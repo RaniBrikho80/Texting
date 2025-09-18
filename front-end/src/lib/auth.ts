@@ -51,7 +51,6 @@ export function useAuth() {
 export async function signIn(email: string, password: string) {
   try {
     console.log('[Auth] Starting sign in process for:', email);
-    console.log('[Auth] Using Supabase URL:', import.meta.env.VITE_SUPABASE_URL?.substring(0, 30) + '...');
     
     // Step 1: Authenticate with Supabase
     const { data: authData, error: authError } = await withTimeout(
@@ -63,11 +62,7 @@ export async function signIn(email: string, password: string) {
     );
     
     if (authError) {
-      console.error('[Auth] Authentication failed:', {
-        message: authError.message,
-        status: authError.status,
-        code: authError.code || 'UNKNOWN'
-      });
+      console.error('[Auth] Authentication failed:', authError);
       throw authError;
     }
     
