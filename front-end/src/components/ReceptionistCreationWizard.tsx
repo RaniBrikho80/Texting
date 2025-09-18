@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ArrowRight, ArrowLeft, CheckCircle2, Sparkles, Settings, Mic, Bot, Play, Pause, Star, User, Volume2, AlertCircle } from 'lucide-react';
+import { X, ArrowRight, ArrowLeft, CheckCircle2, Sparkles, Settings, Mic, Bot, Play, Pause, Star, User, Volume2, AlertCircle, Search } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { VoiceSelectionStep } from './VoiceSelectionStep';
 import { PersonalityStep } from './PersonalityStep';
