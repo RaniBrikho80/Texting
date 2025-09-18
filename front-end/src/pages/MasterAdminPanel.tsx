@@ -1,0 +1,448 @@
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  Shield, Activity, Building2, Users, DollarSign, Settings, 
+  Database, Server, TrendingUp, AlertCircle, Menu, X, Home,
+  Plus, FileText, Bell, Search, ChevronDown, LogOut, Key,
+  BarChart3, Globe, Zap, Lock
+} from 'lucide-react';
+import { useAuth } from '../lib/auth';
+import SystemOverview from './MasterAdmin/Dashboard/SystemOverview';
+import OrganizationsList from './MasterAdmin/Organizations/OrganizationsList';
+import CreateOrganizationWizard from './MasterAdmin/Organizations/CreateOrganizationWizard';
+
+interface SidebarItem {
+  id: string;
+  label: string;
+  icon: any;
+  description: string;
+  color: string;
+  section: 'dashboard' | 'organizations' | 'analytics' | 'system';
+}
+
+const sidebarItems: SidebarItem[] = [
+  // Dashboard Section
+  {
+    id: 'overview',
+    label: 'System Overview',
+    icon: Activity,
+    description: 'Master control center',
+    color: 'purple',
+    section: 'dashboard'
+  },
+  // Organizations Section
+  {
+    id: 'organizations',
+    label: 'Organizations',
+    icon: Building2,
+    description: 'Manage all organizations',
+    color: 'blue',
+    section: 'organizations'
+  },
+  {
+    id: 'create-org',
+    label: 'Create Organization',
+    icon: Plus,
+    description: 'Add new organization',
+    color: 'green',
+    section: 'organizations'
+  },
+  // Analytics Section
+  {
+    id: 'analytics',
+    label: 'Server Analytics',
+    icon: BarChart3,
+    description: 'System-wide metrics',
+    color: 'yellow',
+    section: 'analytics'
+  },
+  {
+    id: 'billing',
+    label: 'Billing Overview',
+    icon: DollarSign,
+    description: 'Revenue and subscriptions',
+    color: 'emerald',
+    section: 'analytics'
+  },
+  // System Section
+  {
+    id: 'database',
+    label: 'Database Manager',
+    icon: Database,
+    description: 'Manage database and backups',
+    color: 'cyan',
+    section: 'system'
+  },
+  {
+    id: 'servers',
+    label: 'Server Status',
+    icon: Server,
+    description: 'Infrastructure monitoring',
+    color: 'pink',
+    section: 'system'
+  },
+  {
+    id: 'settings',
+    label: 'System Settings',
+    icon: Settings,
+    description: 'Global configuration',
+    color: 'slate',
+    section: 'system'
+  }
+];
+
+const MasterAdminPanel: React.FC = () => {
+  const navigate = useNavigate();
+  const { user, isMasterAdmin, loading: authLoading } = useAuth();
+  const [activeSection, setActiveSection] = useState('overview');
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    // Redirect if not master admin
+    if (!authLoading && !isMasterAdmin) {
+      navigate('/admin');
+    }
+  }, [isMasterAdmin, authLoading, navigate]);
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900/10 to-slate-900">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500" />
+      </div>
+    );
+  }
+
+  if (!isMasterAdmin) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-purple-900/10 to-slate-900">
+        <div className="text-center">
+          <Shield className="w-16 h-16 text-red-500 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-white mb-2">Access Denied</h2>
+          <p className="text-slate-400 mb-6">Master Admin privileges required</p>
+          <button
+            onClick={() => navigate('/')}
+            className="px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl transition-colors"
+          >
+            Return to Dashboard
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const renderContent = () => {
+    switch (activeSection) {
+      case 'overview':
+        return <SystemOverview />;
+      case 'organizations':
+        return <OrganizationsList />;
+      case 'create-org':
+        return <CreateOrganizationWizard />;
+      case 'analytics':
+        return <ServerAnalytics />;
+      case 'billing':
+        return <BillingOverview />;
+      case 'database':
+        return <DatabaseManager />;
+      case 'servers':
+        return <ServerStatus />;
+      case 'settings':
+        return <SystemSettings />;
+      default:
+        return <SystemOverview />;
+    }
+  };
+
+  const getSectionItems = (section: string) => {
+    return sidebarItems.filter(item => item.section === section);
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900/10 to-slate-900">
+      {/* Sidebar */}
+      <motion.aside
+        initial={{ x: -300 }}
+        animate={{ x: 0 }}
+        className={`fixed top-0 left-0 h-full bg-slate-900/95 backdrop-blur-xl border-r border-slate-800 z-40 transition-all duration-300 ${
+          isSidebarCollapsed ? 'w-20' : 'w-72'
+        } hidden lg:block`}
+      >
+        {/* Logo Section */}
+        <div className="p-6 border-b border-slate-800">
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <div className="absolute inset-0 bg-purple-600 blur-xl opacity-50" />
+              <Shield className="w-10 h-10 text-purple-500 relative" />
+            </div>
+            {!isSidebarCollapsed && (
+              <div>
+                <h1 className="text-xl font-bold text-white">Master Admin</h1>
+                <p className="text-xs text-slate-400">ClearVoice Control</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Navigation */}
+        <div className="flex-1 overflow-y-auto py-4">
+          {/* Dashboard Section */}
+          {!isSidebarCollapsed && (
+            <div className="px-4 py-2">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Dashboard</p>
+            </div>
+          )}
+          {getSectionItems('dashboard').map((item) => (
+            <SidebarButton
+              key={item.id}
+              item={item}
+              isActive={activeSection === item.id}
+              isCollapsed={isSidebarCollapsed}
+              onClick={() => setActiveSection(item.id)}
+            />
+          ))}
+
+          {/* Organizations Section */}
+          {!isSidebarCollapsed && (
+            <div className="px-4 py-2 mt-4">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Organizations</p>
+            </div>
+          )}
+          {getSectionItems('organizations').map((item) => (
+            <SidebarButton
+              key={item.id}
+              item={item}
+              isActive={activeSection === item.id}
+              isCollapsed={isSidebarCollapsed}
+              onClick={() => setActiveSection(item.id)}
+            />
+          ))}
+
+          {/* Analytics Section */}
+          {!isSidebarCollapsed && (
+            <div className="px-4 py-2 mt-4">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Analytics</p>
+            </div>
+          )}
+          {getSectionItems('analytics').map((item) => (
+            <SidebarButton
+              key={item.id}
+              item={item}
+              isActive={activeSection === item.id}
+              isCollapsed={isSidebarCollapsed}
+              onClick={() => setActiveSection(item.id)}
+            />
+          ))}
+
+          {/* System Section */}
+          {!isSidebarCollapsed && (
+            <div className="px-4 py-2 mt-4">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">System</p>
+            </div>
+          )}
+          {getSectionItems('system').map((item) => (
+            <SidebarButton
+              key={item.id}
+              item={item}
+              isActive={activeSection === item.id}
+              isCollapsed={isSidebarCollapsed}
+              onClick={() => setActiveSection(item.id)}
+            />
+          ))}
+        </div>
+
+        {/* Collapse Button */}
+        <div className="p-4 border-t border-slate-800">
+          <button
+            onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+            className="w-full flex items-center justify-center p-2 rounded-lg hover:bg-slate-800 transition-colors"
+          >
+            <Menu className="w-5 h-5 text-slate-400" />
+          </button>
+        </div>
+      </motion.aside>
+
+      {/* Main Content */}
+      <div className={`transition-all duration-300 ${isSidebarCollapsed ? 'lg:ml-20' : 'lg:ml-72'}`}>
+        {/* Top Bar */}
+        <header className="sticky top-0 z-30 bg-slate-900/80 backdrop-blur-xl border-b border-slate-800">
+          <div className="flex items-center justify-between p-4">
+            {/* Mobile Menu Button */}
+            <button
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="lg:hidden p-2 rounded-lg hover:bg-slate-800 transition-colors"
+            >
+              <Menu className="w-6 h-6 text-slate-400" />
+            </button>
+
+            {/* Search Bar */}
+            <div className="flex-1 max-w-xl mx-4">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Search organizations, users, settings..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-purple-500 transition-colors"
+                />
+              </div>
+            </div>
+
+            {/* Right Actions */}
+            <div className="flex items-center gap-3">
+              {/* Notifications */}
+              <button className="relative p-2 rounded-lg hover:bg-slate-800 transition-colors">
+                <Bell className="w-5 h-5 text-slate-400" />
+                <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
+              </button>
+
+              {/* User Menu */}
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
+                  <span className="text-white text-sm font-bold">MA</span>
+                </div>
+                <span className="text-sm text-white hidden sm:block">Master Admin</span>
+                <ChevronDown className="w-4 h-4 text-slate-400" />
+              </div>
+
+              {/* Exit Button */}
+              <button
+                onClick={() => navigate('/admin')}
+                className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl transition-colors"
+              >
+                <Home className="w-5 h-5" />
+                <span className="hidden sm:block">Exit Master Admin</span>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {/* Page Content */}
+        <main className="p-6">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeSection}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.3 }}
+            >
+              {renderContent()}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+      </div>
+
+      {/* Mobile Menu */}
+      {isMobileMenuOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 bg-slate-900/95 backdrop-blur-xl">
+          <div className="p-4">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-bold text-white">Master Admin Menu</h2>
+              <button
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="p-2 rounded-lg hover:bg-slate-800 transition-colors"
+              >
+                <X className="w-6 h-6 text-slate-400" />
+              </button>
+            </div>
+            <div className="space-y-2">
+              {sidebarItems.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    setActiveSection(item.id);
+                    setIsMobileMenuOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all ${
+                    activeSection === item.id
+                      ? 'bg-purple-600 text-white'
+                      : 'hover:bg-slate-800 text-slate-300'
+                  }`}
+                >
+                  <item.icon className="w-5 h-5" />
+                  <div className="text-left">
+                    <p className="font-medium">{item.label}</p>
+                    <p className="text-xs opacity-75">{item.description}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Sidebar Button Component
+const SidebarButton: React.FC<{
+  item: SidebarItem;
+  isActive: boolean;
+  isCollapsed: boolean;
+  onClick: () => void;
+}> = ({ item, isActive, isCollapsed, onClick }) => {
+  const Icon = item.icon;
+  
+  return (
+    <motion.button
+      whileHover={{ scale: 1.02 }}
+      whileTap={{ scale: 0.98 }}
+      onClick={onClick}
+      className={`w-full flex items-center gap-3 px-4 py-3 mx-2 my-1 rounded-xl transition-all ${
+        isActive
+          ? `bg-gradient-to-r from-${item.color}-500/20 to-${item.color}-600/20 text-white border border-${item.color}-500/50`
+          : 'hover:bg-slate-800 text-slate-400 hover:text-white'
+      }`}
+    >
+      <Icon className={`w-5 h-5 flex-shrink-0 ${isActive ? `text-${item.color}-400` : ''}`} />
+      {!isCollapsed && (
+        <div className="text-left">
+          <p className="font-medium text-sm">{item.label}</p>
+          <p className="text-xs opacity-75">{item.description}</p>
+        </div>
+      )}
+    </motion.button>
+  );
+};
+
+// Placeholder Components - These will be replaced with real implementations
+const ServerAnalytics = () => (
+  <div className="text-white">
+    <h2 className="text-3xl font-bold mb-4">Server Analytics</h2>
+    <p className="text-slate-400">Server analytics implementation coming soon...</p>
+  </div>
+);
+
+const BillingOverview = () => (
+  <div className="text-white">
+    <h2 className="text-3xl font-bold mb-4">Billing Overview</h2>
+    <p className="text-slate-400">Billing overview implementation coming soon...</p>
+  </div>
+);
+
+const DatabaseManager = () => (
+  <div className="text-white">
+    <h2 className="text-3xl font-bold mb-4">Database Manager</h2>
+    <p className="text-slate-400">Database manager implementation coming soon...</p>
+  </div>
+);
+
+const ServerStatus = () => (
+  <div className="text-white">
+    <h2 className="text-3xl font-bold mb-4">Server Status</h2>
+    <p className="text-slate-400">Server status implementation coming soon...</p>
+  </div>
+);
+
+const SystemSettings = () => (
+  <div className="text-white">
+    <h2 className="text-3xl font-bold mb-4">System Settings</h2>
+    <p className="text-slate-400">System settings implementation coming soon...</p>
+  </div>
+);
+
+export default MasterAdminPanel;

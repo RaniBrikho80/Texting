@@ -264,6 +264,14 @@ function hasSystemAdminPrivileges(systemRole, level = 'admin') {
 }
 
 /**
+ * Middleware to require Master Administrator privileges
+ * This is an alias to isMasterAdmin for consistency with other middleware
+ */
+export async function requireMasterAdmin(req, res, next) {
+  return isMasterAdmin(req, res, next);
+}
+
+/**
  * Middleware to check if the authenticated user is a Master Administrator.
  * Assumes a preceding authentication middleware populates `req.user` with user details, including `id`.
  */

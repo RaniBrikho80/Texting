@@ -831,6 +831,10 @@ app.use('/api/v1/organizations', authenticateToken, organizationAdminRoutes);
 // Organization Industry Admin Routes
 app.use('/api/v1/admin/organizations', authenticateToken, organizationIndustryAdminRoutes);
 
+// Master Admin routes - import and use
+import adminRoutes from './routes/admin.js';
+app.use('/api/v1/admin', authenticateToken, adminRoutes);
+
 // Add reporting routes
 app.use('/api/v1/master/reporting', authenticateToken, reportingRouter); // Master Admin reporting
 app.use('/api/v1/reporting', authenticateToken, reportingRouter); // Organization-level reporting
