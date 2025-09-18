@@ -28,6 +28,8 @@ import { Pipeline } from './components/portal/Pipeline';
 import { MyDay } from './components/portal/MyDay';
 import { Analytics } from './components/portal/Analytics';
 import { Settings } from './components/portal/Settings';
+import OrganizationsList from './pages/MasterAdmin/Organizations/OrganizationsList.tsx';
+import CreateOrganizationWizard from './pages/MasterAdmin/Organizations/CreateOrganizationWizard.tsx';
 import './index.css';
 
 createRoot(document.getElementById('root')!).render(
@@ -62,6 +64,8 @@ createRoot(document.getElementById('root')!).render(
                         <Route path="/users" element={<UserManagementPage />} />
                         <Route path="/master-admin" element={<MasterAdminPanel />} />
                         <Route path="/admin" element={<AdminPanel />} />
+                        <Route path="/admin/master-organizations" element={<OrganizationsList />} />
+                        <Route path="/admin/master-organizations/new" element={<CreateOrganizationWizard />} />
                         <Route path="/portal" element={<PortalLayout />}>
                           <Route index element={<Pipeline />} />
                           <Route path="my-day" element={<MyDay />} />
