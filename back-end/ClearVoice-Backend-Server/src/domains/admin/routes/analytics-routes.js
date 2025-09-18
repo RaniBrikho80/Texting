@@ -5,6 +5,18 @@ import AdminAnalyticsService from '../services/AdminAnalyticsService.js';
 const router = express.Router();
 const analyticsService = new AdminAnalyticsService();
 
+// Get comprehensive server analytics (for Master Admin Panel)
+router.get('/server', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { range = '7d' } = req.query;
+    const serverAnalytics = await analyticsService.getServerAnalytics(range);
+    res.json(serverAnalytics);
+  } catch (error) {
+    console.error('Error fetching server analytics:', error);
+    res.status(500).json({ error: 'Failed to fetch server analytics' });
+  }
+});
+
 // Get server-wide analytics dashboard
 router.get('/dashboard', authenticateToken, requireMasterAdmin, async (req, res) => {
   try {
