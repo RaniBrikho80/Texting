@@ -1,0 +1,564 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { Users, Search, Plus, Edit2, Trash2, AlertCircle, Loader2, CheckCircle2, X, Filter, RefreshCcw, Shield, UserPlus, Settings } from 'lucide-react';
+import { useOrganization } from '../lib/context';
+import { useAuth } from '../lib/auth';
+import { User, Role } from '../types';
+import { UserManagementModal } from './UserManagementModal';
+import { DeleteUserModal } from './DeleteUserModal';
+import { motion } from 'framer-motion';
+
+export function UserManagement() {
+  const { organization } = useOrganization();
+  const { isAdmin, isOrganizationAdmin, isMasterAdmin } = useAuth();
+  const [activeTab, setActiveTab] = useState<'users' | 'roles'>('users');
+  const [users, setUsers] = useState<User[]>([]);
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showUserModal, setShowUserModal] = useState(false);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState<string | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalUsers, setTotalUsers] = useState(0);
+  const [pageSize] = useState(10);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [roleFilter, setRoleFilter] = useState<string>('all');
+
+  // Fetch data based on active tab
+  useEffect(() => {
+    if (organization?.id) {
+      if (activeTab === 'users') {
+        fetchUsers();
+      } else {
+        fetchRoles();
+      }
+    }
+  }, [activeTab, organization?.id, currentPage, statusFilter, roleFilter]);
+
+  // Fetch users with pagination and filters
+  const fetchUsers = async () => {
+    if (!organization?.id) return;
+
+    try {
+      setLoading(true);
+      setError(null);
+      const token = localStorage.getItem('jwt_token');
+
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      // Build query parameters
+      const params = new URLSearchParams({
+        page: currentPage.toString(),
+        limit: pageSize.toString()
+      });
+
+      if (searchQuery) {
+        params.append('search', searchQuery);
+      }
+
+      if (statusFilter !== 'all') {
+        params.append('status', statusFilter);
+      }
+
+      if (roleFilter !== 'all') {
+        params.append('role_id', roleFilter);
+      }
+
+      const response = await fetch(`https://clearaivoice.com/api/v1/users/organization/${organization.id}?${params}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/json',
+          'X-Organization-ID': organization.id
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch users: ${response.status}`);
+      }
+
+      const data = await response.json();
+      
+      // Transform data to match our User interface
+      const transformedUsers = data.users.map((user: any) => ({
+        id: user.id,
+        username: user.username || user.email.split('@')[0],
+        email: user.email,
+        full_name: user.full_name,
+        system_role: user.system_role,
+        created_at: user.created_at,
+        last_login: user.last_login,
+        status: user.status,
+        role: user.role
+      }));
+
+      setUsers(transformedUsers);
+      setTotalUsers(data.total || transformedUsers.length);
+    } catch (error) {
+      console.error('Error fetching users:', error);
+      setError(error instanceof Error ? error.message : 'Failed to load users');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fetch roles
+  const fetchRoles = async () => {
+    if (!organization?.id) return;
+
+    try {
+      setLoading(true);
+      setError(null);
+      const token = localStorage.getItem('jwt_token');
+
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      const response = await fetch(`https://clearaivoice.com/api/v1/roles/?organizationId=${organization.id}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/json',
+          'X-Organization-ID': organization.id
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch roles: ${response.status}`);
+      }
+
+      const data = await response.json();
+      setRoles(data.roles || []);
+    } catch (error) {
+      console.error('Error fetching roles:', error);
+      setError(error instanceof Error ? error.message : 'Failed to load roles');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Handle user creation
+  const handleCreateUser = async (data: any) => {
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token || !organization?.id) {
+        throw new Error('Authentication or organization context missing');
+      }
+
+      const response = await fetch('https://clearaivoice.com/api/v1/users/create-with-organization', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-Organization-ID': organization.id
+        },
+        body: JSON.stringify({
+          ...data,
+          organization_id: organization.id
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create user');
+      }
+
+      // Refresh user list
+      fetchUsers();
+      setShowUserModal(false);
+    } catch (error) {
+      console.error('Error creating user:', error);
+      throw error;
+    }
+  };
+
+  // Handle user update
+  const handleUpdateUser = async (userId: string, data: any) => {
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token || !organization?.id) {
+        throw new Error('Authentication or organization context missing');
+      }
+
+      // Update user details
+      const userResponse = await fetch(`https://clearaivoice.com/api/v1/users/${userId}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-Organization-ID': organization.id
+        },
+        body: JSON.stringify({
+          full_name: data.full_name,
+          status: data.status
+        })
+      });
+
+      if (!userResponse.ok) {
+        const errorData = await userResponse.json();
+        throw new Error(errorData.message || 'Failed to update user details');
+      }
+
+      // Refresh user list
+      fetchUsers();
+      setEditingUser(null);
+    } catch (error) {
+      console.error('Error updating user:', error);
+      throw error;
+    }
+  };
+
+  // Handle user removal
+  const handleRemoveUser = async (userId: string) => {
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token || !organization?.id) {
+        throw new Error('Authentication or organization context missing');
+      }
+
+      const response = await fetch(`https://clearaivoice.com/api/v1/users/${userId}/organization/${organization.id}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/json',
+          'X-Organization-ID': organization.id
+        }
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to remove user');
+      }
+
+      // Refresh user list
+      fetchUsers();
+      setShowDeleteModal(null);
+    } catch (error) {
+      console.error('Error removing user:', error);
+      throw error;
+    }
+  };
+
+  // Filter users based on search query
+  const filteredUsers = users.filter(user => {
+    const matchesSearch = 
+      (user.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
+      user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (user.username?.toLowerCase().includes(searchQuery.toLowerCase()) || false);
+    
+    return matchesSearch;
+  });
+
+  // Filter roles based on search query
+  const filteredRoles = roles.filter(role => {
+    return role.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+           (role.description?.toLowerCase().includes(searchQuery.toLowerCase()) || false);
+  });
+
+  // Check if user has permission to manage users
+  if (!isAdmin && !isOrganizationAdmin && !isMasterAdmin) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center">
+          <div className="w-16 h-16 bg-gradient-to-br from-red-100 to-red-200 
+                       rounded-2xl flex items-center justify-center mx-auto mb-4
+                       shadow-[0_8px_24px_rgba(239,68,68,0.15)]">
+            <Shield className="w-8 h-8 text-red-600" />
+          </div>
+          <p className="text-gray-600 font-medium">You don't have permission to manage users</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      {/* Enhanced Header */}
+      <div className="bg-gradient-to-br from-slate-800/50 via-indigo-900/20 to-purple-900/30 
+                    rounded-3xl border-2 border-slate-700/50 p-8 
+                    shadow-[0_12px_40px_rgba(0,0,0,0.4)]
+                    hover:shadow-[0_16px_48px_rgba(79,70,229,0.3)]
+                    transition-all duration-300">
+        <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center gap-6">
+            <div className="relative">
+              <div className="w-20 h-20 bg-gradient-to-br from-indigo-500 to-purple-600 
+                           rounded-3xl flex items-center justify-center 
+                           shadow-[0_12px_32px_rgba(79,70,229,0.25)]
+                           hover:shadow-[0_16px_40px_rgba(79,70,229,0.35)]
+                           transition-all duration-300">
+                <Users className="w-10 h-10 text-white" />
+              </div>
+              <div className="absolute -top-2 -right-2 w-8 h-8 bg-indigo-500 rounded-full 
+                           flex items-center justify-center animate-pulse">
+                <div className="w-3 h-3 bg-white rounded-full"></div>
+              </div>
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold text-white mb-2">User Management</h1>
+              <p className="text-lg text-slate-300 font-medium">
+                {organization?.name || 'Organization'} • Users & Roles
+              </p>
+            </div>
+          </div>
+          
+          <div className="flex items-center gap-4">
+            <motion.button
+              onClick={() => setShowUserModal(true)}
+              whileHover={{ scale: 1.02, y: -2 }}
+              whileTap={{ scale: 0.98 }}
+              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 
+                       text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 
+                       transition-all duration-200 shadow-lg hover:shadow-xl
+                       transform hover:-translate-y-0.5 font-semibold"
+            >
+              <UserPlus className="w-5 h-5" />
+              Add User
+            </motion.button>
+            <motion.button
+              onClick={fetchUsers}
+              disabled={loading}
+              whileHover={{ scale: 1.02, y: -2 }}
+              whileTap={{ scale: 0.98 }}
+              className="flex items-center gap-2 px-6 py-3 text-slate-300 bg-slate-700/50 
+                       hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
+                       rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
+                       transform hover:-translate-y-0.5 font-semibold backdrop-blur-sm"
+            >
+              <RefreshCcw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </motion.button>
+          </div>
+        </div>
+      </div>
+
+      {/* Search and Filters */}
+      <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 p-6 shadow-sm">
+        <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
+          <div className="w-full md:w-96 relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search users..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-600/50 
+                       focus:ring-2 focus:ring-indigo-400/20 focus:border-indigo-400
+                       bg-slate-700/50 text-white placeholder-slate-400 backdrop-blur-sm"
+            />
+          </div>
+          
+          <div className="flex gap-4">
+            <div className="relative">
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+                className="pl-10 pr-4 py-2 border border-slate-600/50 rounded-lg
+                         text-sm font-medium text-white appearance-none backdrop-blur-sm
+                         bg-slate-700/50 focus:outline-none focus:ring-2 focus:ring-indigo-400/20"
+              >
+                <option value="all">All Status</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            </div>
+            
+            <div className="relative">
+              <select
+                value={roleFilter}
+                onChange={(e) => setRoleFilter(e.target.value)}
+                className="pl-10 pr-4 py-2 border border-slate-600/50 rounded-lg
+                         text-sm font-medium text-white appearance-none backdrop-blur-sm
+                         bg-slate-700/50 focus:outline-none focus:ring-2 focus:ring-indigo-400/20"
+              >
+                <option value="all">All Roles</option>
+                {roles.map(role => (
+                  <option key={role.id} value={role.id}>{role.name}</option>
+                ))}
+              </select>
+              <Shield className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Error Message */}
+      {error && (
+        <div className="flex items-center gap-3 p-6 bg-red-500/20 backdrop-blur-xl border border-red-400/50
+                      text-red-300 rounded-xl shadow-lg">
+          <AlertCircle className="w-6 h-6 flex-shrink-0" />
+          <p className="text-base font-medium">{error}</p>
+          <button
+            onClick={() => setError(null)}
+            className="ml-auto p-1 hover:bg-red-500/30 rounded-lg transition-colors"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      {/* Loading State */}
+      {loading ? (
+        <div className="flex items-center justify-center h-64">
+          <div className="text-center">
+            <div className="w-16 h-16 bg-gradient-to-br from-indigo-100 to-indigo-200 
+                         rounded-2xl flex items-center justify-center mx-auto mb-4
+                         shadow-[0_8px_24px_rgba(79,70,229,0.15)]">
+              <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
+            </div>
+            <p className="text-gray-600 font-medium">Loading users...</p>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* Users Tab Content */}
+          <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-slate-700/30 border-b border-slate-600/50">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                      User
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                      Role
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                      Status
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                      Last Login
+                    </th>
+                    <th className="px-6 py-3 text-right text-xs font-medium text-slate-300 uppercase tracking-wider">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-600/30">
+                  {filteredUsers.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="px-6 py-12 text-center text-slate-400">
+                        {searchQuery ? 'No users match your search criteria' : 'No users found'}
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredUsers.map((user) => (
+                      <tr key={user.id} className="hover:bg-slate-700/30 transition-colors">
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center">
+                            <div className="flex-shrink-0 h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
+                              <span className="text-indigo-600 font-medium">
+                                {user.full_name?.split(' ').map(n => n[0]).join('') || user.email[0].toUpperCase()}
+                              </span>
+                            </div>
+                            <div className="ml-4">
+                              <div className="text-sm font-medium text-white">{user.full_name}</div>
+                              <div className="text-sm text-slate-400">{user.email}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-indigo-100 text-indigo-800">
+                            {user.role?.name || 'No Role'}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                            user.status === 'active' 
+                              ? 'bg-green-100 text-green-800' 
+                              : 'bg-red-100 text-red-800'
+                          }`}>
+                            {user.status}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-400">
+                          {user.last_login ? new Date(user.last_login).toLocaleString() : 'Never'}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              onClick={() => setEditingUser(user)}
+                              className="text-indigo-400 hover:text-indigo-300 p-1 rounded hover:bg-indigo-500/20"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => setShowDeleteModal(user.id)}
+                              className="text-red-400 hover:text-red-300 p-1 rounded hover:bg-red-500/20"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination */}
+            {totalUsers > pageSize && (
+              <div className="px-6 py-4 bg-slate-700/30 border-t border-slate-600/50 flex items-center justify-between">
+                <div className="text-sm text-slate-300">
+                  Showing {((currentPage - 1) * pageSize) + 1} to {Math.min(currentPage * pageSize, totalUsers)} of {totalUsers} users
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="px-3 py-1 border border-slate-600/50 rounded-md text-sm font-medium text-slate-300 
+                             bg-slate-700/50 hover:bg-slate-600/50 hover:text-white disabled:opacity-50"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    onClick={() => setCurrentPage(p => p + 1)}
+                    disabled={currentPage * pageSize >= totalUsers}
+                    className="px-3 py-1 border border-slate-600/50 rounded-md text-sm font-medium text-slate-300 
+                             bg-slate-700/50 hover:bg-slate-600/50 hover:text-white disabled:opacity-50"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {/* User Management Modal */}
+      {(showUserModal || editingUser) && (
+        <UserManagementModal
+          isOpen={true}
+          onClose={() => {
+            setShowUserModal(false);
+            setEditingUser(null);
+          }}
+          onSubmit={editingUser ? 
+            (data) => handleUpdateUser(editingUser.id, data) : 
+            handleCreateUser
+          }
+          user={editingUser}
+          mode={editingUser ? 'edit' : 'create'}
+          organizationId={organization?.id || ''}
+        />
+      )}
+
+      {/* Delete User Confirmation Modal */}
+      {showDeleteModal && (
+        <DeleteUserModal
+          isOpen={true}
+          onClose={() => setShowDeleteModal(null)}
+          onConfirm={() => handleRemoveUser(showDeleteModal)}
+          username={users.find(u => u.id === showDeleteModal)?.full_name || 'this user'}
+        />
+      )}
+    </div>
+  );
+}

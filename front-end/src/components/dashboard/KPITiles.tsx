@@ -1,0 +1,417 @@
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Phone, TrendingUp, TrendingDown, Clock, Target, ArrowRightLeft, PhoneOff, Info } from 'lucide-react';
+import { KpiData, DateRange } from '../../types';
+import { useAuth } from '../../lib/auth';
+import { useOrganization } from '../../lib/context';
+import { formatDuration } from '../../utils/format';
+import { useInterval } from '../../hooks/useInterval';
+import axios from 'axios';
+
+interface KPITilesProps {
+  dateRange: DateRange;
+}
+
+// Updated interface to match new metrics
+interface DashboardMetrics {
+  todayCalls: number;
+  potentialDeals: number;
+  avgHandleTime: number;
+  transfersCompleted: number;
+}
+
+// Helper function to check if a date string is today
+const isDateWithinRange = (dateString: string, range: DateRange): boolean => {
+  const date = new Date(dateString);
+  const today = new Date();
+  
+  switch (range) {
+    case 'today':
+      return date.toDateString() === today.toDateString();
+    case '7days': {
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(today.getDate() - 7);
+      return date >= sevenDaysAgo && date <= today;
+    }
+    case '30days': {
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(today.getDate() - 30);
+      return date >= thirtyDaysAgo && date <= today;
+    }
+    case 'ytd': {
+      const startOfYear = new Date(today.getFullYear(), 0, 1);
+      return date >= startOfYear && date <= today;
+    }
+    default:
+      return false;
+  }
+};
+
+const isToday = (dateString: string): boolean => {
+  const date = new Date(dateString);
+  const today = new Date();
+  return date.toDateString() === today.toDateString();
+};
+
+interface KPITileProps {
+  icon: React.ComponentType<any>;
+  title: string;
+  value: number;
+  color: string;
+  index: number;
+  showInfo?: boolean;
+  infoTooltip?: string;
+}
+
+function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip }: KPITileProps) {
+  const [showTooltip, setShowTooltip] = useState(false);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20, scale: 0.9 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ 
+        delay: index * 0.1, 
+        duration: 0.6, 
+        ease: [0.22, 1, 0.36, 1] 
+      }}
+      whileHover={{ 
+        scale: 1.02, 
+        y: -4,
+        transition: { duration: 0.2, ease: "easeOut" }
+      }}
+      className="group relative bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 
+               p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),_0_4px_16px_rgba(0,0,0,0.3)]
+               hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.15),_0_8px_24px_rgba(0,0,0,0.4)]
+               hover:border-slate-600/50 transition-all duration-300 overflow-hidden cursor-pointer"
+    >
+      {/* Ambient glow */}
+      <div className={`absolute inset-0 bg-gradient-to-br ${color}/10 
+                     opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-xl`} />
+      
+      {/* Content */}
+      <div className="relative z-10 flex items-center justify-between">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-3 mb-2">
+            <motion.div 
+              className={`w-8 h-8 rounded-lg bg-gradient-to-br ${color} 
+                        flex items-center justify-center shadow-lg`}
+              whileHover={{ scale: 1.1, rotate: 5 }}
+              transition={{ type: "spring", stiffness: 300 }}
+            >
+              <Icon className="w-4 h-4 text-white" />
+            </motion.div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-slate-400 tracking-wide uppercase">
+                {title}
+              </span>
+              {showInfo && (
+                <div className="relative">
+                  <motion.button
+                    onMouseEnter={() => setShowTooltip(true)}
+                    onMouseLeave={() => setShowTooltip(false)}
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.9 }}
+                    className="w-4 h-4 rounded-full bg-slate-600/50 hover:bg-slate-500/50 
+                             flex items-center justify-center transition-all duration-200
+                             border border-slate-500/30 hover:border-slate-400/50"
+                  >
+                    <Info className="w-2.5 h-2.5 text-slate-400 hover:text-slate-300" />
+                  </motion.button>
+                  
+                  <AnimatePresence>
+                    {showTooltip && infoTooltip && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                        className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-[9999]"
+                      >
+                        <div className="bg-slate-900/98 backdrop-blur-xl border border-slate-600/80 
+                                     rounded-xl p-4 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.8)] max-w-xs w-80">
+                          <div className="flex items-start gap-3">
+                            <div className="w-8 h-8 bg-gradient-to-br from-cyan-500 to-blue-600 
+                                         rounded-lg flex items-center justify-center shadow-lg flex-shrink-0">
+                              <Target className="w-4 h-4 text-white" />
+                            </div>
+                            <div>
+                              <h4 className="font-semibold text-white mb-2">Potential Deals</h4>
+                              <p className="text-slate-300 text-sm leading-relaxed">
+                                {infoTooltip}
+                              </p>
+                            </div>
+                          </div>
+                          
+                          {/* Tooltip arrow */}
+                          <div className="absolute top-full left-1/2 -translate-x-1/2">
+                            <div className="w-3 h-3 bg-slate-900/98 border-r border-b border-slate-600/80 
+                                         transform rotate-45 -mt-1.5"></div>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              )}
+            </div>
+          </div>
+          
+          <div className="flex items-baseline gap-2">
+            <motion.span 
+              className="text-2xl font-bold text-white tabular-nums"
+              key={value} // Trigger animation on value change
+              initial={{ scale: 1.2, opacity: 0.7 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.3, ease: "easeOut" }}
+            >
+              {value}
+            </motion.span>
+          </div>
+        </div>
+      </div>
+
+      {/* Shimmer effect */}
+      <motion.div
+        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/8 to-transparent 
+                 rounded-xl opacity-0 pointer-events-none"
+        animate={{
+          x: ['-100%', '100%'],
+          opacity: [0, 0.6, 0]
+        }}
+        transition={{
+          duration: 2,
+          repeat: Infinity,
+          repeatDelay: 6,
+          ease: "easeInOut"
+        }}
+      />
+    </motion.div>
+  );
+}
+
+export function KPITiles({ dateRange }: KPITilesProps) {
+  const { user } = useAuth();
+  const { organization } = useOrganization();
+  const [data, setData] = useState<DashboardMetrics | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [lastFetchTime, setLastFetchTime] = useState<Date | null>(null);
+
+  const getDateRangeStartDate = (range: DateRange): string => {
+    const today = new Date();
+    
+    switch (range) {
+      case 'today':
+        return today.toISOString().split('T')[0];
+      case '7days': {
+        const sevenDaysAgo = new Date();
+        sevenDaysAgo.setDate(today.getDate() - 7);
+        return sevenDaysAgo.toISOString().split('T')[0];
+      }
+      case '30days': {
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(today.getDate() - 30);
+        return thirtyDaysAgo.toISOString().split('T')[0];
+      }
+      case 'ytd': {
+        const startOfYear = new Date(today.getFullYear(), 0, 1);
+        return startOfYear.toISOString().split('T')[0];
+      }
+      default:
+        return today.toISOString().split('T')[0];
+    }
+  };
+
+  const fetchData = async () => {
+    if (!user || !organization?.id) {
+      console.log('[KPITiles] Missing user or organization, skipping fetch');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError(null);
+      
+      const token = localStorage.getItem('jwt_token');
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      const headers = {
+        'Authorization': `Bearer ${token}`,
+        'X-Organization-ID': organization.id,
+        'Accept': 'application/json'
+      };
+
+      // Prepare API requests
+      const startDate = getDateRangeStartDate(dateRange);
+      
+      const reportingSummaryRequest = axios.get(`https://clearaivoice.com/api/v1/reporting/summary?range=${dateRange}`, { headers });
+      const potentialDealsRequest = axios.get(`https://clearaivoice.com/api/v1/potential_deals?start_date=${startDate}&limit=100`, { headers });
+
+      // Execute requests concurrently
+      const [reportingResponse, dealsResponse] = await Promise.all([
+        reportingSummaryRequest.catch(err => {
+          console.warn('[KPITiles] Reporting summary failed:', err);
+          return { data: null };
+        }),
+        potentialDealsRequest.catch(err => {
+          console.warn('[KPITiles] Potential deals failed:', err);
+          return { data: { data: [] } };
+        })
+      ]);
+
+      // The API response contains the data directly, not nested under 'summary'
+      const reportingData = reportingResponse.data || {};
+      const dealsData = dealsResponse.data?.data || [];
+
+      console.log('[KPITiles] Reporting data structure:', reportingData);
+      console.log('[KPITiles] Transfers data:', reportingData.transfers);
+
+      // Calculate metrics
+      const todayCalls = reportingData.autodialer?.total_calls || 
+                        reportingData.leads?.total_leads || 0;
+
+      const potentialDeals = dealsData.filter(deal => 
+        deal.ai_confidence > 70 && 
+        isToday(deal.call_datetime)
+      ).length;
+
+      // Parse avg handle time from formatted string or use raw seconds
+      let avgHandleTime = 0;
+      if (reportingData.talk_time?.average_duration_formatted) {
+        const formatted = reportingData.talk_time.average_duration_formatted;
+        const [minutes, seconds] = formatted.split(':').map(Number);
+        avgHandleTime = (minutes * 60) + (seconds || 0);
+      } else if (reportingData.talk_time?.avg_call_sec) {
+        avgHandleTime = reportingData.talk_time.avg_call_sec;
+      }
+
+      const transfersCompleted = reportingData.transfers?.successful || 0;
+      console.log('[KPITiles] Extracted transfersCompleted:', transfersCompleted);
+
+      setData({
+        todayCalls,
+        potentialDeals,
+        avgHandleTime,
+        transfersCompleted
+      });
+      
+      setLastFetchTime(new Date());
+      console.log('[KPITiles] Metrics updated:', { 
+        todayCalls, 
+        potentialDeals, 
+        avgHandleTime, 
+        transfersCompleted 
+      });
+
+    } catch (err) {
+      console.error('[KPITiles] Error fetching metrics:', err);
+      setError('Failed to load dashboard metrics');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, [user, organization?.id, dateRange]);
+
+  const formatTime = (seconds: number) => {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+  };
+
+  const kpiTiles = data ? [
+    {
+      icon: Phone,
+      title: dateRange === 'ytd' ? 'Calls Made YTD' : 'Today Calls',
+      value: data.todayCalls,
+      color: 'from-emerald-500 to-emerald-600'
+    },
+    {
+      icon: Target,
+      title: 'Potential Deals',
+      value: data.potentialDeals,
+      color: 'from-emerald-500 to-emerald-600',
+      showInfo: true,
+      infoTooltip: 'AI-powered opportunity detection that continuously monitors all phone interactions across your system. When our intelligent algorithms detect positive engagement, buying intent, or conversion signals during any call, those conversations are automatically flagged and pushed to your Potential Deals dashboard for immediate human review and follow-up, ensuring no sales opportunity is ever missed.'
+    },
+    {
+      icon: Clock,
+      title: 'Avg Handle Time',
+      value: data.avgHandleTime,
+      color: 'from-blue-500 to-blue-600'
+    },
+    {
+      icon: ArrowRightLeft,
+      title: 'Transfers Completed',
+      value: data.transfersCompleted,
+      color: 'from-blue-500 to-blue-600'
+    }
+  ] : [];
+
+  if (loading) {
+    return (
+      <div className="grid grid-cols-4 gap-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.1, duration: 0.5 }}
+            className="bg-slate-800/30 backdrop-blur-xl rounded-xl border border-slate-700/50 
+                     p-4 h-24"
+          >
+            <motion.div
+              className="space-y-3"
+              animate={{ opacity: [0.3, 0.7, 0.3] }}
+              transition={{ duration: 1.2, repeat: Infinity }}
+            >
+              <div className="h-4 bg-slate-700/50 rounded w-20" />
+              <div className="h-6 bg-slate-700/50 rounded w-16" />
+            </motion.div>
+          </motion.div>
+        ))}
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="grid grid-cols-4 gap-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="bg-slate-800/30 backdrop-blur-xl rounded-xl border border-red-500/50 
+                                p-4 h-24 flex flex-col items-center justify-center">
+            <span className="text-red-300 text-xs mb-1">API Error</span>
+            <button 
+              onClick={fetchData}
+              className="text-xs text-red-400 hover:text-red-300 underline"
+            >
+              Retry
+            </button>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-4 gap-4">
+      {kpiTiles.map((tile, index) => (
+        <KPITile
+          key={tile.title}
+          icon={tile.icon}
+          title={tile.title}
+          value={tile.value}
+          color={tile.color}
+          index={index}
+          showInfo={tile.showInfo}
+          infoTooltip={tile.infoTooltip}
+        />
+      ))}
+    </div>
+  );
+}

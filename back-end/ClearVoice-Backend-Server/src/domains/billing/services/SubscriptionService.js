@@ -1,0 +1,1869 @@
+import { createClient } from '@supabase/supabase-js';
+import Stripe from 'stripe';
+import { logInfo, logError, logWarn } from '../../../../logger.js';
+import { analyzeInboundCallLegitimacy, analyzeOutboundCallType } from '../../analytics/services/ai-transcript-analyzer.js';
+
+// Initialize Stripe with environment variable or fallback to sandbox key
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_51RbRmKC4Buinh5QdFC0zvAhCuN2HAknfgkwTT6P0yvRTQuotjxsRTWqQLXN0GY7n2qXHhvj8cNhh7COZ7sAUjdC000uNJHYHiW');
+
+// Validate required environment variables
+const supabaseUrl = process.env.SUPABASE_URL;
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!supabaseUrl || !serviceRoleKey) {
+    throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set in environment variables');
+}
+
+// Initialize Supabase client with service role key for backend operations
+const supabase = createClient(
+    supabaseUrl,
+    serviceRoleKey,
+    {
+        auth: {
+            autoRefreshToken: false,
+            persistSession: false
+        }
+    }
+);
+
+class SubscriptionService {
+    /**
+     * Get Supabase client instance
+     */
+    getSupabaseClient() {
+        return supabase;
+    }
+
+    /**
+     * Check if user is master admin (bypasses all subscription requirements)
+     */
+    isMasterAdmin(user) {
+        return user && user.system_role === 'master_admin';
+    }
+
+    /**
+     * Get all available subscription plans
+     */
+    async getAvailablePlans(serviceType = null) {
+        try {
+            logInfo('SubscriptionService', 'Fetching available subscription plans', { serviceType });
+
+            let query = supabase
+                .from('subscription_plans')
+                .select('*')
+                .eq('is_active', true)
+                .order('service_type')
+                .order('monthly_price_cents');
+
+            if (serviceType) {
+                query = query.eq('service_type', serviceType);
+            }
+
+            const { data: plans, error } = await query;
+
+            if (error) {
+                logError('SubscriptionService', 'Error fetching subscription plans', { error: error.message });
+                throw new Error(`Failed to fetch subscription plans: ${error.message}`);
+            }
+
+            // Filter out Custom Agents plans (inbound service_type) as they're disabled
+            const activePlans = plans?.filter(plan => plan.service_type !== 'inbound') || [];
+
+            logInfo('SubscriptionService', 'Successfully fetched subscription plans', {
+                planCount: activePlans.length,
+                serviceType
+            });
+            
+            return activePlans;
+        } catch (error) {
+            logError('SubscriptionService', 'Error in getAvailablePlans', { error: error.message });
+            throw error;
+        }
+    }
+
+    /**
+     * Get subscription plan by ID
+     */
+    async getPlanById(planId) {
+        try {
+            const { data: plan, error } = await supabase
+                .from('subscription_plans')
+                .select('*')
+                .eq('id', planId)
+                .eq('is_active', true)
+                .single();
+
+            if (error) {
+                if (error.code === 'PGRST116') {
+                    return null; // Plan not found
+                }
+                throw new Error(`Failed to fetch subscription plan: ${error.message}`);
+            }
+
+            // Don't allow Custom Agents plans
+            if (plan && plan.service_type === 'inbound') {
+                return null;
+            }
+
+            return plan;
+        } catch (error) {
+            logError('SubscriptionService', 'Error in getPlanById', { planId, error: error.message });
+            throw error;
+        }
+    }
+
+    /**
+     * Create a new subscription with Stripe integration
+     */
+    async createSubscriptionWithStripe(userId, planId, organizationId = null) {
+        try {
+            logInfo('SubscriptionService', 'Creating new subscription with Stripe', {
+                userId,
+                planId,
+                organizationId
+            });
+
+            // Get the plan details including Stripe price ID
+            const plan = await this.getPlanById(planId);
+            if (!plan || !plan.stripe_price_id) {
+                throw new Error('Invalid plan or missing Stripe integration');
+            }
+
+            // Get user details
+            const { data: user, error: userError } = await supabase
+                .from('users')
+                .select('id, email, full_name')
+                .eq('id', userId)
+                .single();
+
+            if (userError || !user) {
+                throw new Error('User not found');
+            }
+
+            // Get or create organization if organizationId provided
+            let organization = null;
+            if (organizationId) {
+                const { data: org, error: orgError } = await supabase
+                    .from('organizations')
+                    .select('id, name, stripe_customer_id')
+                    .eq('id', organizationId)
+                    .single();
+
+                if (orgError) {
+                    throw new Error('Organization not found');
+                }
+                organization = org;
+            }
+
+            // Create or get Stripe customer
+            let stripeCustomerId = organization?.stripe_customer_id;
+            
+            if (!stripeCustomerId) {
+                const customer = await stripe.customers.create({
+                    email: user.email,
+                    name: user.full_name,
+                    metadata: {
+                        user_id: userId,
+                        organization_id: organizationId || 'pending'
+                    }
+                });
+                stripeCustomerId = customer.id;
+
+                // Update organization with Stripe customer ID if organization exists
+                if (organization) {
+                    await supabase
+                        .from('organizations')
+                        .update({ stripe_customer_id: stripeCustomerId })
+                        .eq('id', organizationId);
+                }
+            }
+
+            // Create Stripe subscription
+            const stripeSubscription = await stripe.subscriptions.create({
+                customer: stripeCustomerId,
+                items: [{ price: plan.stripe_price_id }],
+                metadata: {
+                    user_id: userId,
+                    plan_id: planId,
+                    organization_id: organizationId || 'pending',
+                    plan_name: plan.name,
+                    service_type: plan.service_type
+                },
+                expand: ['latest_invoice.payment_intent']
+            });
+
+            // Create subscription record in database
+            const subscriptionData = {
+                user_id: userId,
+                subscription_plan_id: planId,
+                status: stripeSubscription.status,
+                stripe_subscription_id: stripeSubscription.id,
+                current_period_start: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
+                current_period_end: new Date(stripeSubscription.current_period_end * 1000).toISOString(),
+                calls_used_this_period: 0,
+                metadata: {
+                    stripe_customer_id: stripeCustomerId,
+                    plan_name: plan.name,
+                    service_type: plan.service_type,
+                    call_limits: plan.metadata?.call_limits || {}
+                }
+            };
+
+            const { data: subscription, error } = await supabase
+                .from('user_subscriptions')
+                .insert(subscriptionData)
+                .select('*')
+                .single();
+
+            if (error) {
+                // Rollback Stripe subscription if DB insert fails
+                await stripe.subscriptions.cancel(stripeSubscription.id);
+                logError('SubscriptionService', 'Error creating subscription record', { error: error.message });
+                throw new Error(`Failed to create subscription: ${error.message}`);
+            }
+
+            // Link to organization if provided
+            if (organizationId) {
+                await supabase
+                    .from('organization_subscriptions')
+                    .insert({
+                        organization_id: organizationId,
+                        user_subscription_id: subscription.id,
+                        is_primary: true
+                    });
+            }
+
+            logInfo('SubscriptionService', 'Successfully created subscription with Stripe', {
+                subscriptionId: subscription.id,
+                stripeSubscriptionId: stripeSubscription.id
+            });
+
+            return {
+                subscription,
+                stripe_subscription: stripeSubscription,
+                client_secret: stripeSubscription.latest_invoice?.payment_intent?.client_secret,
+                requires_action: stripeSubscription.latest_invoice?.payment_intent?.status === 'requires_action'
+            };
+
+        } catch (error) {
+            logError('SubscriptionService', 'Error in createSubscriptionWithStripe', {
+                userId,
+                planId,
+                error: error.message
+            });
+            throw error;
+        }
+    }
+
+    /**
+     * Create a new subscription with organization creation (Frontend API)
+     * This method handles the frontend subscription flow that creates an organization automatically
+     */
+    async createSubscriptionWithOrganization({ user_id, service_type, plan_tier, billing_cycle, payment_method_id }) {
+        try {
+            logInfo('SubscriptionService', 'Creating subscription with organization for new user', {
+                userId: user_id,
+                serviceType: service_type,
+                planTier: plan_tier,
+                billingCycle: billing_cycle
+            });
+
+            // Find the plan based on service type, tier, and billing cycle
+            const { data: plans, error: planError } = await supabase
+                .from('subscription_plans')
+                .select('*')
+                .eq('service_type', service_type)
+                .eq('is_active', true);
+
+            if (planError) {
+                throw new Error(`Failed to fetch plans: ${planError.message}`);
+            }
+
+            // Find the matching plan for tier and billing cycle
+            const plan = plans?.find(p => {
+                const tierMatches = p.name.toLowerCase().includes(plan_tier.toLowerCase());
+                const cycleMatches = billing_cycle === 'annual' ?
+                    p.name.toLowerCase().includes('annual') :
+                    !p.name.toLowerCase().includes('annual');
+                return tierMatches && cycleMatches;
+            });
+
+            if (!plan || !plan.stripe_price_id) {
+                throw new Error(`No matching plan found for ${service_type} ${plan_tier} ${billing_cycle}`);
+            }
+
+            logInfo('SubscriptionService', 'Found matching plan', {
+                planId: plan.id,
+                planName: plan.name,
+                stripePriceId: plan.stripe_price_id
+            });
+
+            // Get user details
+            const { data: user, error: userError } = await supabase
+                .from('users')
+                .select('id, email, full_name')
+                .eq('id', user_id)
+                .single();
+
+            if (userError || !user) {
+                throw new Error('User not found');
+            }
+
+            // Create organization for the user with unique name handling
+            const baseName = `${user.full_name || user.email}'s Organization`;
+            let orgName = baseName;
+            let organization = null;
+            let orgError = null;
+            let attemptCount = 0;
+            const maxAttempts = 10;
+
+            // Try to create organization with unique name
+            while (!organization && attemptCount < maxAttempts) {
+                const { data: org, error: err } = await supabase
+                    .from('organizations')
+                    .insert({
+                        name: orgName,
+                        owner_user_id: user_id,
+                        industry: 'general', // Default industry, can be changed later
+                        status: 'pending_approval', // Will default to pending_approval now
+                        organization_type: 'business',
+                        max_users: 50,
+                        autodialer_is_active: false,
+                        autodialer_dial_rate: 1.0,
+                        autodialer_max_concurrent_calls: 5
+                    })
+                    .select('*')
+                    .single();
+
+                if (err && err.code === '23505' && err.message.includes('organizations_name_key')) {
+                    // Duplicate name constraint violation, try with incremented name
+                    attemptCount++;
+                    orgName = `${baseName} (${attemptCount})`;
+                    logInfo('SubscriptionService', 'Organization name collision, trying new name', {
+                        originalName: baseName,
+                        newName: orgName,
+                        attempt: attemptCount
+                    });
+                } else if (err) {
+                    // Other error, break the loop
+                    orgError = err;
+                    break;
+                } else {
+                    // Success
+                    organization = org;
+                }
+            }
+
+            if (!organization) {
+                const errorMessage = orgError ? orgError.message : 'Failed to create unique organization name after multiple attempts';
+                logError('SubscriptionService', 'Error creating organization', { error: errorMessage });
+                throw new Error(`Failed to create organization: ${errorMessage}`);
+            }
+
+            if (orgError) {
+                logError('SubscriptionService', 'Error creating organization', { error: orgError.message });
+                throw new Error(`Failed to create organization: ${orgError.message}`);
+            }
+
+            logInfo('SubscriptionService', 'Created organization', {
+                organizationId: organization.id,
+                organizationName: organization.name
+            });
+
+            // Create Stripe customer for the organization
+            const stripeCustomer = await stripe.customers.create({
+                email: user.email,
+                name: user.full_name,
+                metadata: {
+                    user_id: user_id,
+                    organization_id: organization.id,
+                    organization_name: organization.name
+                }
+            });
+
+            // Update organization with Stripe customer ID
+            await supabase
+                .from('organizations')
+                .update({ stripe_customer_id: stripeCustomer.id })
+                .eq('id', organization.id);
+
+            // Attach payment method to customer with error handling
+            try {
+                await stripe.paymentMethods.attach(payment_method_id, {
+                    customer: stripeCustomer.id,
+                });
+
+                // Set as default payment method
+                await stripe.customers.update(stripeCustomer.id, {
+                    invoice_settings: {
+                        default_payment_method: payment_method_id,
+                    },
+                });
+            } catch (paymentMethodError) {
+                logError('SubscriptionService', 'Error attaching payment method', {
+                    error: paymentMethodError.message,
+                    paymentMethodId: payment_method_id,
+                    customerId: stripeCustomer.id
+                });
+                
+                // Cleanup: Delete the created organization and customer
+                try {
+                    await stripe.customers.del(stripeCustomer.id);
+                    await supabase.from('organizations').delete().eq('id', organization.id);
+                } catch (cleanupError) {
+                    logError('SubscriptionService', 'Error during payment method failure cleanup', {
+                        error: cleanupError.message
+                    });
+                }
+                
+                throw new Error(`Invalid payment method: ${paymentMethodError.message}`);
+            }
+
+            // Create Stripe subscription
+            const stripeSubscription = await stripe.subscriptions.create({
+                customer: stripeCustomer.id,
+                items: [{ price: plan.stripe_price_id }],
+                default_payment_method: payment_method_id,
+                metadata: {
+                    user_id: user_id,
+                    plan_id: plan.id,
+                    organization_id: organization.id,
+                    plan_name: plan.name,
+                    service_type: service_type,
+                    plan_tier: plan_tier,
+                    billing_cycle: billing_cycle
+                },
+                expand: ['latest_invoice.payment_intent']
+            });
+
+            logInfo('SubscriptionService', 'Created Stripe subscription', {
+                stripeSubscriptionId: stripeSubscription.id,
+                status: stripeSubscription.status
+            });
+
+            // Create subscription record in database
+            const subscriptionData = {
+                user_id: user_id,
+                subscription_plan_id: plan.id,
+                status: stripeSubscription.status,
+                stripe_subscription_id: stripeSubscription.id,
+                current_period_start: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
+                current_period_end: new Date(stripeSubscription.current_period_end * 1000).toISOString(),
+                calls_used_this_period: 0,
+                metadata: {
+                    stripe_customer_id: stripeCustomer.id,
+                    plan_name: plan.name,
+                    service_type: service_type,
+                    plan_tier: plan_tier,
+                    billing_cycle: billing_cycle,
+                    call_limits: plan.metadata?.call_limits || {},
+                    organization_id: organization.id
+                }
+            };
+
+            const { data: subscription, error: subError } = await supabase
+                .from('user_subscriptions')
+                .insert(subscriptionData)
+                .select('*')
+                .single();
+
+            if (subError) {
+                // Rollback: Cancel Stripe subscription and delete organization
+                try {
+                    await stripe.subscriptions.cancel(stripeSubscription.id);
+                    await supabase.from('organizations').delete().eq('id', organization.id);
+                } catch (rollbackError) {
+                    logError('SubscriptionService', 'Error during rollback', { error: rollbackError.message });
+                }
+                
+                logError('SubscriptionService', 'Error creating subscription record', { error: subError.message });
+                throw new Error(`Failed to create subscription: ${subError.message}`);
+            }
+
+            // Link subscription to organization
+            await supabase
+                .from('organization_subscriptions')
+                .insert({
+                    organization_id: organization.id,
+                    user_subscription_id: subscription.id,
+                    is_primary: true
+                });
+
+            // Make user an admin of the organization
+            const { data: adminRole, error: roleError } = await supabase
+                .from('roles')
+                .select('id')
+                .eq('slug', 'admin')
+                .single();
+
+            if (!roleError && adminRole) {
+                await supabase
+                    .from('user_roles')
+                    .insert({
+                        user_id: user_id,
+                        organization_id: organization.id,
+                        role_id: adminRole.id
+                    });
+            }
+
+            // Apply industry template (optional, can be done later)
+            // For now, we'll just log that this could be done
+            logInfo('SubscriptionService', 'Industry template application can be implemented here', {
+                organizationId: organization.id,
+                industry: organization.industry
+            });
+
+            logInfo('SubscriptionService', 'Successfully created subscription with organization', {
+                subscriptionId: subscription.id,
+                stripeSubscriptionId: stripeSubscription.id,
+                organizationId: organization.id
+            });
+
+            return {
+                subscription,
+                stripe_subscription: stripeSubscription,
+                organization,
+                client_secret: stripeSubscription.latest_invoice?.payment_intent?.client_secret,
+                requires_action: stripeSubscription.latest_invoice?.payment_intent?.status === 'requires_action'
+            };
+
+        } catch (error) {
+            logError('SubscriptionService', 'Error in createSubscriptionWithOrganization', {
+                userId: user_id,
+                error: error.message
+            });
+            throw error;
+        }
+    }
+
+    /**
+     * Renew subscription for existing organization (Frontend API)
+     * This method handles subscription renewal for existing organization admins
+     */
+    async renewOrganizationSubscription({ user_id, organization_id, service_type, plan_tier, billing_cycle, payment_method_id }) {
+        try {
+            logInfo('SubscriptionService', 'Renewing subscription for existing organization', {
+                userId: user_id,
+                organizationId: organization_id,
+                serviceType: service_type,
+                planTier: plan_tier,
+                billingCycle: billing_cycle
+            });
+
+            // Find the plan based on service type, tier, and billing cycle
+            const { data: plans, error: planError } = await supabase
+                .from('subscription_plans')
+                .select('*')
+                .eq('service_type', service_type)
+                .eq('is_active', true);
+
+            if (planError) {
+                throw new Error(`Failed to fetch plans: ${planError.message}`);
+            }
+
+            // Find the matching plan for tier and billing cycle
+            const plan = plans?.find(p => {
+                const tierMatches = p.name.toLowerCase().includes(plan_tier.toLowerCase());
+                const cycleMatches = billing_cycle === 'annual' ?
+                    p.name.toLowerCase().includes('annual') :
+                    !p.name.toLowerCase().includes('annual');
+                return tierMatches && cycleMatches;
+            });
+
+            if (!plan || !plan.stripe_price_id) {
+                throw new Error(`No matching plan found for ${service_type} ${plan_tier} ${billing_cycle}`);
+            }
+
+            logInfo('SubscriptionService', 'Found matching plan for renewal', {
+                planId: plan.id,
+                planName: plan.name,
+                stripePriceId: plan.stripe_price_id
+            });
+
+            // Get user details
+            const { data: user, error: userError } = await supabase
+                .from('users')
+                .select('id, email, full_name')
+                .eq('id', user_id)
+                .single();
+
+            if (userError || !user) {
+                throw new Error('User not found');
+            }
+
+            // Get organization details
+            const { data: organization, error: orgError } = await supabase
+                .from('organizations')
+                .select('id, name, stripe_customer_id')
+                .eq('id', organization_id)
+                .single();
+
+            if (orgError || !organization) {
+                throw new Error('Organization not found');
+            }
+
+            // Get or create Stripe customer for organization
+            let stripeCustomerId = organization.stripe_customer_id;
+            
+            if (!stripeCustomerId) {
+                const stripeCustomer = await stripe.customers.create({
+                    email: user.email,
+                    name: user.full_name,
+                    metadata: {
+                        user_id: user_id,
+                        organization_id: organization_id,
+                        organization_name: organization.name
+                    }
+                });
+                stripeCustomerId = stripeCustomer.id;
+
+                // Update organization with Stripe customer ID
+                await supabase
+                    .from('organizations')
+                    .update({ stripe_customer_id: stripeCustomerId })
+                    .eq('id', organization_id);
+            }
+
+            // Attach payment method to customer with error handling
+            try {
+                await stripe.paymentMethods.attach(payment_method_id, {
+                    customer: stripeCustomerId,
+                });
+
+                // Set as default payment method
+                await stripe.customers.update(stripeCustomerId, {
+                    invoice_settings: {
+                        default_payment_method: payment_method_id,
+                    },
+                });
+            } catch (paymentMethodError) {
+                logError('SubscriptionService', 'Error attaching payment method for renewal', {
+                    error: paymentMethodError.message,
+                    paymentMethodId: payment_method_id,
+                    customerId: stripeCustomerId
+                });
+                
+                throw new Error(`Invalid payment method: ${paymentMethodError.message}`);
+            }
+
+            // Create Stripe subscription
+            const stripeSubscription = await stripe.subscriptions.create({
+                customer: stripeCustomerId,
+                items: [{ price: plan.stripe_price_id }],
+                default_payment_method: payment_method_id,
+                metadata: {
+                    user_id: user_id,
+                    plan_id: plan.id,
+                    organization_id: organization_id,
+                    plan_name: plan.name,
+                    service_type: service_type,
+                    plan_tier: plan_tier,
+                    billing_cycle: billing_cycle,
+                    renewal: true
+                },
+                expand: ['latest_invoice.payment_intent']
+            });
+
+            logInfo('SubscriptionService', 'Created Stripe subscription for renewal', {
+                stripeSubscriptionId: stripeSubscription.id,
+                status: stripeSubscription.status
+            });
+
+            // Create subscription record in database
+            const subscriptionData = {
+                user_id: user_id,
+                subscription_plan_id: plan.id,
+                status: stripeSubscription.status,
+                stripe_subscription_id: stripeSubscription.id,
+                current_period_start: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
+                current_period_end: new Date(stripeSubscription.current_period_end * 1000).toISOString(),
+                calls_used_this_period: 0,
+                metadata: {
+                    stripe_customer_id: stripeCustomerId,
+                    plan_name: plan.name,
+                    service_type: service_type,
+                    plan_tier: plan_tier,
+                    billing_cycle: billing_cycle,
+                    call_limits: plan.metadata?.call_limits || {},
+                    organization_id: organization_id,
+                    renewal: true
+                }
+            };
+
+            const { data: subscription, error: subError } = await supabase
+                .from('user_subscriptions')
+                .insert(subscriptionData)
+                .select('*')
+                .single();
+
+            if (subError) {
+                // Rollback: Cancel Stripe subscription
+                try {
+                    await stripe.subscriptions.cancel(stripeSubscription.id);
+                } catch (rollbackError) {
+                    logError('SubscriptionService', 'Error during rollback', { error: rollbackError.message });
+                }
+                
+                logError('SubscriptionService', 'Error creating renewal subscription record', { error: subError.message });
+                throw new Error(`Failed to create renewal subscription: ${subError.message}`);
+            }
+
+            // Link subscription to organization
+            await supabase
+                .from('organization_subscriptions')
+                .insert({
+                    organization_id: organization_id,
+                    user_subscription_id: subscription.id,
+                    is_primary: true
+                });
+
+            logInfo('SubscriptionService', 'Successfully renewed subscription for organization', {
+                subscriptionId: subscription.id,
+                stripeSubscriptionId: stripeSubscription.id,
+                organizationId: organization_id
+            });
+
+            return {
+                subscription,
+                stripe_subscription: stripeSubscription,
+                organization,
+                client_secret: stripeSubscription.latest_invoice?.payment_intent?.client_secret,
+                requires_action: stripeSubscription.latest_invoice?.payment_intent?.status === 'requires_action'
+            };
+
+        } catch (error) {
+            logError('SubscriptionService', 'Error in renewOrganizationSubscription', {
+                userId: user_id,
+                organizationId: organization_id,
+                error: error.message
+            });
+            throw error;
+        }
+    }
+
+    /**
+     * Create a new subscription for a user (legacy method)
+     */
+    async createSubscription(userId, planId, stripeSubscriptionId = null) {
+        try {
+            logInfo('SubscriptionService', 'Creating new subscription', { userId, planId, stripeSubscriptionId });
+
+            // Verify the plan exists and is active
+            const plan = await this.getPlanById(planId);
+            if (!plan || !plan.is_active) {
+                throw new Error('Invalid or inactive subscription plan');
+            }
+
+            // Create the subscription record
+            const subscriptionData = {
+                user_id: userId,
+                subscription_plan_id: planId,
+                status: stripeSubscriptionId ? 'active' : 'pending',
+                stripe_subscription_id: stripeSubscriptionId,
+                current_period_start: new Date().toISOString(),
+                current_period_end: this.calculateNextBillingDate().toISOString(),
+                calls_used_this_period: 0,
+                metadata: {}
+            };
+
+            const { data: subscription, error } = await supabase
+                .from('user_subscriptions')
+                .insert(subscriptionData)
+                .select('*')
+                .single();
+
+            if (error) {
+                logError('SubscriptionService', 'Error creating subscription', { error: error.message });
+                throw new Error(`Failed to create subscription: ${error.message}`);
+            }
+
+            // If this is an active subscription, load initial balance
+            if (subscription.status === 'active') {
+                await this.loadSubscriptionBalance(subscription.id);
+            }
+
+            logInfo('SubscriptionService', 'Successfully created subscription', { subscriptionId: subscription.id });
+            return subscription;
+        } catch (error) {
+            logError('SubscriptionService', 'Error in createSubscription', { userId, planId, error: error.message });
+            throw error;
+        }
+    }
+
+    /**
+     * Get user's active subscriptions with enhanced details
+     */
+    async getUserSubscriptions(userId, status = null) {
+        try {
+            let query = supabase
+                .from('user_subscriptions')
+                .select(`
+                    *,
+                    subscription_plans (*),
+                    organization_subscriptions (
+                        organization_id,
+                        is_primary,
+                        organization:organizations (
+                            id,
+                            name,
+                            stripe_customer_id
+                        )
+                    )
+                `)
+                .eq('user_id', userId)
+                .order('created_at', { ascending: false });
+
+            if (status) {
+                query = query.eq('status', status);
+            }
+
+            const { data: subscriptions, error } = await query;
+
+            if (error) {
+                logError('SubscriptionService', 'Error fetching user subscriptions', { error: error.message });
+                throw new Error(`Failed to fetch user subscriptions: ${error.message}`);
+            }
+
+            return subscriptions || [];
+        } catch (error) {
+            logError('SubscriptionService', 'Error in getUserSubscriptions', { userId, error: error.message });
+            throw error;
+        }
+    }
+
+    /**
+     * Check if plan is Enterprise (requires balance-based billing)
+     */
+    isEnterprisePlan(plan) {
+        return plan && plan.name && plan.name.toLowerCase().includes('enterprise');
+    }
+
+    /**
+     * Load monthly balance for Enterprise plans only
+     * This integrates with your existing billing system by adding credits to the organization balance
+     */
+    async loadSubscriptionBalance(subscriptionId) {
+        try {
+            logInfo('SubscriptionService', 'Loading subscription balance', { subscriptionId });
+
+            // Get subscription and plan details
+            const { data: subscription, error: subError } = await supabase
+                .from('user_subscriptions')
+                .select(`
+                    *,
+                    subscription_plans (*)
+                `)
+                .eq('id', subscriptionId)
+                .single();
+
+            if (subError || !subscription) {
+                throw new Error(`Subscription not found: ${subError?.message}`);
+            }
+
+            const plan = subscription.subscription_plans;
+            if (!plan) {
+                throw new Error('Subscription plan not found');
+            }
+
+            // Only load balance for Enterprise plans
+            if (!this.isEnterprisePlan(plan)) {
+                logInfo('SubscriptionService', 'Skipping balance load for non-Enterprise plan', {
+                    planName: plan.name,
+                    subscriptionId
+                });
+                
+                // For standard plans, just reset the call counter
+                await supabase
+                    .from('user_subscriptions')
+                    .update({
+                        calls_used_this_period: 0,
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq('id', subscriptionId);
+                
+                return;
+            }
+
+            // Convert plan price from cents to dollars for balance
+            const balanceToAdd = plan.monthly_price_cents / 100;
+
+            // Get user's organizations where they can load balance
+            const { data: userOrgs, error: orgError } = await supabase
+                .from('user_roles')
+                .select(`
+                    organization_id,
+                    organizations (*)
+                `)
+                .eq('user_id', subscription.user_id);
+
+            if (orgError) {
+                throw new Error(`Failed to get user organizations: ${orgError.message}`);
+            }
+
+            // Load balance for primary organization (or first organization if no primary)
+            const primaryOrg = userOrgs?.[0];
+            if (!primaryOrg) {
+                logWarn('SubscriptionService', 'No organization found for user, skipping balance load', { userId: subscription.user_id });
+                return;
+            }
+
+            // Add balance to organization using existing balance system
+            const { error: balanceError } = await supabase
+                .from('organization_balances')
+                .upsert({
+                    organization_id: primaryOrg.organization_id,
+                    balance: supabase.sql`balance + ${balanceToAdd}`,
+                    updated_at: new Date().toISOString()
+                }, {
+                    onConflict: 'organization_id'
+                });
+
+            if (balanceError) {
+                logError('SubscriptionService', 'Error updating organization balance', { error: balanceError.message });
+                throw new Error(`Failed to load subscription balance: ${balanceError.message}`);
+            }
+
+            // Update subscription with reload timestamp
+            await supabase
+                .from('user_subscriptions')
+                .update({
+                    last_balance_reload_at: new Date().toISOString(),
+                    calls_used_this_period: 0, // Reset usage counter
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', subscriptionId);
+
+            // Create balance transaction record for tracking
+            await supabase
+                .from('balance_transactions')
+                .insert({
+                    organization_id: primaryOrg.organization_id,
+                    amount: balanceToAdd,
+                    type: 'subscription_reload',
+                    description: `Monthly subscription reload: ${plan.name}`,
+                    reference_id: subscriptionId,
+                    metadata: {
+                        subscription_id: subscriptionId,
+                        plan_id: plan.id,
+                        plan_name: plan.name,
+                        calls_included: plan.monthly_calls_included
+                    }
+                });
+
+            logInfo('SubscriptionService', 'Successfully loaded subscription balance for Enterprise plan', {
+                subscriptionId,
+                organizationId: primaryOrg.organization_id,
+                balanceAdded: balanceToAdd
+            });
+
+        } catch (error) {
+            logError('SubscriptionService', 'Error in loadSubscriptionBalance', { subscriptionId, error: error.message });
+            throw error;
+        }
+    }
+
+    /**
+     * Process monthly subscription renewals
+     * This should be called by a cron job or scheduled task
+     */
+    async processMonthlyRenewals() {
+        try {
+            logInfo('SubscriptionService', 'Processing monthly subscription renewals');
+
+            // Find subscriptions that need renewal (current_period_end has passed)
+            const { data: expiredSubscriptions, error } = await supabase
+                .from('user_subscriptions')
+                .select(`
+                    *,
+                    subscription_plans (*)
+                `)
+                .eq('status', 'active')
+                .lt('current_period_end', new Date().toISOString());
+
+            if (error) {
+                throw new Error(`Failed to fetch expired subscriptions: ${error.message}`);
+            }
+
+            if (!expiredSubscriptions || expiredSubscriptions.length === 0) {
+                logInfo('SubscriptionService', 'No subscriptions to renew');
+                return;
+            }
+
+            logInfo('SubscriptionService', 'Processing renewals', { count: expiredSubscriptions.length });
+
+            for (const subscription of expiredSubscriptions) {
+                try {
+                    // Update subscription period
+                    await supabase
+                        .from('user_subscriptions')
+                        .update({
+                            current_period_start: new Date().toISOString(),
+                            current_period_end: this.calculateNextBillingDate().toISOString(),
+                            calls_used_this_period: 0,
+                            updated_at: new Date().toISOString()
+                        })
+                        .eq('id', subscription.id);
+
+                    // Load balance for new period
+                    await this.loadSubscriptionBalance(subscription.id);
+
+                    logInfo('SubscriptionService', 'Renewed subscription', { subscriptionId: subscription.id });
+                } catch (renewError) {
+                    logError('SubscriptionService', 'Error renewing individual subscription', {
+                        subscriptionId: subscription.id,
+                        error: renewError.message
+                    });
+                }
+            }
+
+            logInfo('SubscriptionService', 'Completed monthly renewal processing');
+        } catch (error) {
+            logError('SubscriptionService', 'Error in processMonthlyRenewals', { error: error.message });
+            throw error;
+        }
+    }
+
+    /**
+     * Update subscription status (for Stripe webhook handling)
+     */
+    async updateSubscriptionStatus(stripeSubscriptionId, status, metadata = {}) {
+        try {
+            logInfo('SubscriptionService', 'Updating subscription status', { stripeSubscriptionId, status });
+
+            const { data: subscription, error } = await supabase
+                .from('user_subscriptions')
+                .update({
+                    status,
+                    metadata: { ...metadata },
+                    updated_at: new Date().toISOString()
+                })
+                .eq('stripe_subscription_id', stripeSubscriptionId)
+                .select('*')
+                .single();
+
+            if (error) {
+                throw new Error(`Failed to update subscription status: ${error.message}`);
+            }
+
+            // If subscription is being activated, load initial balance (Enterprise only)
+            if (status === 'active' && subscription) {
+                await this.loadSubscriptionBalance(subscription.id);
+            }
+
+            return subscription;
+        } catch (error) {
+            logError('SubscriptionService', 'Error in updateSubscriptionStatus', { stripeSubscriptionId, status, error: error.message });
+            throw error;
+        }
+    }
+
+    /**
+     * Cancel subscription
+     */
+    async cancelSubscription(subscriptionId, cancelAtPeriodEnd = true) {
+        try {
+            logInfo('SubscriptionService', 'Cancelling subscription', { subscriptionId, cancelAtPeriodEnd });
+
+            const updateData = {
+                cancel_at_period_end: cancelAtPeriodEnd,
+                updated_at: new Date().toISOString()
+            };
+
+            if (!cancelAtPeriodEnd) {
+                updateData.status = 'cancelled';
+                updateData.cancelled_at = new Date().toISOString();
+            }
+
+            const { data: subscription, error } = await supabase
+                .from('user_subscriptions')
+                .update(updateData)
+                .eq('id', subscriptionId)
+                .select('*')
+                .single();
+
+            if (error) {
+                throw new Error(`Failed to cancel subscription: ${error.message}`);
+            }
+
+            logInfo('SubscriptionService', 'Successfully cancelled subscription', { subscriptionId });
+            return subscription;
+        } catch (error) {
+            logError('SubscriptionService', 'Error in cancelSubscription', { subscriptionId, error: error.message });
+            throw error;
+        }
+    }
+
+    /**
+     * Check if user has sufficient subscription allowance for service type
+     */
+    async checkSubscriptionAllowance(userId, serviceType) {
+        try {
+            // Check if user is master admin - they bypass all subscription requirements
+            const { data: user, error: userError } = await supabase
+                .from('users')
+                .select('system_role')
+                .eq('id', userId)
+                .single();
+
+            if (!userError && user && user.system_role === 'master_admin') {
+                logInfo('SubscriptionService', 'Master admin detected - bypassing subscription allowance check', {
+                    userId,
+                    serviceType
+                });
+                return true;
+            }
+
+            // Get user's active subscription for service type
+            const { data: result, error } = await supabase
+                .rpc('user_has_active_subscription', {
+                    p_user_id: userId,
+                    p_service_type: serviceType
+                });
+
+            if (error) {
+                logWarn('SubscriptionService', 'Error checking subscription allowance', { error: error.message });
+                return false;
+            }
+
+            return result || false;
+        } catch (error) {
+            logError('SubscriptionService', 'Error in checkSubscriptionAllowance', { userId, serviceType, error: error.message });
+            return false;
+        }
+    }
+
+    /**
+     * Get user's call allowance for service type
+     */
+    async getUserCallAllowance(userId, serviceType) {
+        try {
+            const { data: allowance, error } = await supabase
+                .rpc('get_user_call_allowance', {
+                    p_user_id: userId,
+                    p_service_type: serviceType
+                });
+
+            if (error) {
+                logWarn('SubscriptionService', 'Error getting call allowance', { error: error.message });
+                return 0;
+            }
+
+            return allowance || 0;
+        } catch (error) {
+            logError('SubscriptionService', 'Error in getUserCallAllowance', { userId, serviceType, error: error.message });
+            return 0;
+        }
+    }
+
+    /**
+     * Track call usage for subscription
+     * Handles both Standard plans (call counting) and Enterprise plans (balance deduction)
+     */
+    async trackCallUsage(userId, serviceType, callCount = 1, callCost = null) {
+        try {
+            logInfo('SubscriptionService', 'Tracking call usage', { userId, serviceType, callCount, callCost });
+
+            // Check if user is master admin - skip usage tracking for master admins
+            const { data: user, error: userError } = await supabase
+                .from('users')
+                .select('system_role')
+                .eq('id', userId)
+                .single();
+
+            if (!userError && user && user.system_role === 'master_admin') {
+                logInfo('SubscriptionService', 'Master admin detected - skipping call usage tracking', {
+                    userId,
+                    serviceType,
+                    callCount,
+                    callCost
+                });
+                return; // Skip tracking for master admins
+            }
+
+            // Find active subscription for service type
+            const { data: subscription, error } = await supabase
+                .from('user_subscriptions')
+                .select(`
+                    *,
+                    subscription_plans (*)
+                `)
+                .eq('user_id', userId)
+                .eq('status', 'active')
+                .eq('subscription_plans.service_type', serviceType)
+                .single();
+
+            if (error || !subscription) {
+                logWarn('SubscriptionService', 'No active subscription found for call tracking', { userId, serviceType });
+                return;
+            }
+
+            const plan = subscription.subscription_plans;
+
+            // For Enterprise plans, deduct from organization balance
+            if (this.isEnterprisePlan(plan)) {
+                if (!callCost) {
+                    logWarn('SubscriptionService', 'Call cost not provided for Enterprise plan usage tracking', { userId, serviceType });
+                    return;
+                }
+
+                try {
+                    // Get user's organization
+                    const { data: userOrg, error: orgError } = await supabase
+                        .from('user_roles')
+                        .select('organization_id')
+                        .eq('user_id', userId)
+                        .single();
+
+                    if (orgError || !userOrg) {
+                        logWarn('SubscriptionService', 'No organization found for Enterprise usage tracking', { userId });
+                        return;
+                    }
+
+                    // Deduct cost from organization balance
+                    const { error: balanceError } = await supabase
+                        .from('organization_balances')
+                        .update({
+                            balance: supabase.sql`balance - ${callCost}`,
+                            updated_at: new Date().toISOString()
+                        })
+                        .eq('organization_id', userOrg.organization_id);
+
+                    if (balanceError) {
+                        logError('SubscriptionService', 'Error deducting balance for Enterprise call', { error: balanceError.message });
+                        return;
+                    }
+
+                    // Record the transaction
+                    await supabase
+                        .from('balance_transactions')
+                        .insert({
+                            organization_id: userOrg.organization_id,
+                            amount: -callCost,
+                            type: 'call_usage',
+                            description: `${serviceType} call usage`,
+                            reference_id: subscription.id,
+                            metadata: {
+                                subscription_id: subscription.id,
+                                service_type: serviceType,
+                                call_count: callCount,
+                                call_cost: callCost
+                            }
+                        });
+
+                    logInfo('SubscriptionService', 'Successfully tracked Enterprise call usage via balance deduction', {
+                        subscriptionId: subscription.id,
+                        callCount,
+                        callCost,
+                        organizationId: userOrg.organization_id
+                    });
+
+                } catch (balanceError) {
+                    logError('SubscriptionService', 'Error processing Enterprise call usage', {
+                        userId,
+                        serviceType,
+                        error: balanceError.message
+                    });
+                }
+                return;
+            }
+
+            // For Standard plans, update usage counter
+            await supabase
+                .from('user_subscriptions')
+                .update({
+                    calls_used_this_period: supabase.sql`calls_used_this_period + ${callCount}`,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', subscription.id);
+
+            logInfo('SubscriptionService', 'Successfully tracked Standard plan call usage', {
+                subscriptionId: subscription.id,
+                callCount,
+                planType: 'standard'
+            });
+
+        } catch (error) {
+            logError('SubscriptionService', 'Error in trackCallUsage', { userId, serviceType, callCount, error: error.message });
+        }
+    }
+
+    /**
+     * Helper method to calculate next billing date (30 days from now)
+     */
+    calculateNextBillingDate() {
+        const nextBilling = new Date();
+        nextBilling.setDate(nextBilling.getDate() + 30);
+        return nextBilling;
+    }
+
+    /**
+     * Get subscription usage summary
+     */
+    async getSubscriptionUsageSummary(subscriptionId) {
+        try {
+            const { data: subscription, error } = await supabase
+                .from('user_subscriptions')
+                .select(`
+                    *,
+                    subscription_plans (*)
+                `)
+                .eq('id', subscriptionId)
+                .single();
+
+            if (error || !subscription) {
+                throw new Error('Subscription not found');
+            }
+
+            const plan = subscription.subscription_plans;
+            const usagePercentage = plan.monthly_calls_included > 0 
+                ? (subscription.calls_used_this_period / plan.monthly_calls_included) * 100
+                : 0;
+
+            return {
+                subscription_id: subscription.id,
+                plan_name: plan.name,
+                service_type: plan.service_type,
+                calls_included: plan.monthly_calls_included,
+                calls_used: subscription.calls_used_this_period,
+                calls_remaining: Math.max(0, plan.monthly_calls_included - subscription.calls_used_this_period),
+                usage_percentage: Math.min(100, usagePercentage),
+                period_start: subscription.current_period_start,
+                period_end: subscription.current_period_end,
+                status: subscription.status
+            };
+        } catch (error) {
+            logError('SubscriptionService', 'Error in getSubscriptionUsageSummary', { subscriptionId, error: error.message });
+            throw error;
+        }
+    }
+
+    /**
+     * Handle Stripe webhook events
+     */
+    async handleStripeWebhook(event) {
+        try {
+            logInfo('SubscriptionService', 'Processing Stripe webhook', { type: event.type });
+
+            switch (event.type) {
+                case 'customer.subscription.created':
+                case 'customer.subscription.updated':
+                    await this.handleSubscriptionUpdated(event.data.object);
+                    break;
+
+                case 'customer.subscription.deleted':
+                    await this.handleSubscriptionCancelled(event.data.object);
+                    break;
+
+                case 'invoice.payment_succeeded':
+                    await this.handlePaymentSucceeded(event.data.object);
+                    break;
+
+                case 'invoice.payment_failed':
+                    await this.handlePaymentFailed(event.data.object);
+                    break;
+
+                default:
+                    logInfo('SubscriptionService', 'Unhandled webhook event type', { type: event.type });
+            }
+
+            return { received: true };
+        } catch (error) {
+            logError('SubscriptionService', 'Error handling Stripe webhook', {
+                eventType: event.type,
+                error: error.message
+            });
+            throw error;
+        }
+    }
+
+    /**
+     * Handle subscription status updates from Stripe
+     */
+    async handleSubscriptionUpdated(stripeSubscription) {
+        try {
+            const { data: subscription, error } = await supabase
+                .from('user_subscriptions')
+                .update({
+                    status: stripeSubscription.status,
+                    current_period_start: new Date(stripeSubscription.current_period_start * 1000).toISOString(),
+                    current_period_end: new Date(stripeSubscription.current_period_end * 1000).toISOString(),
+                    cancel_at_period_end: stripeSubscription.cancel_at_period_end,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('stripe_subscription_id', stripeSubscription.id)
+                .select('*')
+                .single();
+
+            if (error) {
+                throw new Error(`Failed to update subscription: ${error.message}`);
+            }
+
+            // Reset usage counter if subscription is active and in new period
+            if (stripeSubscription.status === 'active') {
+                await supabase
+                    .from('user_subscriptions')
+                    .update({ calls_used_this_period: 0 })
+                    .eq('id', subscription.id);
+            }
+
+            logInfo('SubscriptionService', 'Updated subscription from Stripe webhook', {
+                subscriptionId: subscription.id,
+                status: stripeSubscription.status
+            });
+
+            return subscription;
+        } catch (error) {
+            logError('SubscriptionService', 'Error updating subscription from webhook', {
+                stripeSubscriptionId: stripeSubscription.id,
+                error: error.message
+            });
+            throw error;
+        }
+    }
+
+    /**
+     * Handle subscription cancellation
+     */
+    async handleSubscriptionCancelled(stripeSubscription) {
+        try {
+            const { data: subscription, error } = await supabase
+                .from('user_subscriptions')
+                .update({
+                    status: 'cancelled',
+                    cancelled_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString()
+                })
+                .eq('stripe_subscription_id', stripeSubscription.id)
+                .select('*')
+                .single();
+
+            if (error) {
+                throw new Error(`Failed to cancel subscription: ${error.message}`);
+            }
+
+            logInfo('SubscriptionService', 'Cancelled subscription from Stripe webhook', {
+                subscriptionId: subscription.id
+            });
+
+            return subscription;
+        } catch (error) {
+            logError('SubscriptionService', 'Error cancelling subscription from webhook', {
+                stripeSubscriptionId: stripeSubscription.id,
+                error: error.message
+            });
+            throw error;
+        }
+    }
+
+    /**
+     * Handle successful payment
+     */
+    async handlePaymentSucceeded(invoice) {
+        try {
+            const stripeSubscriptionId = invoice.subscription;
+            
+            logInfo('SubscriptionService', 'Payment succeeded for subscription', {
+                subscriptionId: stripeSubscriptionId,
+                amount: invoice.amount_paid
+            });
+
+            // You can add additional logic here like sending confirmation emails,
+            // updating billing records, etc.
+
+        } catch (error) {
+            logError('SubscriptionService', 'Error handling payment success', {
+                invoiceId: invoice.id,
+                error: error.message
+            });
+            throw error;
+        }
+    }
+
+    /**
+     * Handle failed payment
+     */
+    async handlePaymentFailed(invoice) {
+        try {
+            const stripeSubscriptionId = invoice.subscription;
+            
+            logError('SubscriptionService', 'Payment failed for subscription', {
+                subscriptionId: stripeSubscriptionId,
+                amount: invoice.amount_due
+            });
+
+            // You can add additional logic here like sending failure notifications,
+            // updating subscription status, etc.
+
+        } catch (error) {
+            logError('SubscriptionService', 'Error handling payment failure', {
+                invoiceId: invoice.id,
+                error: error.message
+            });
+            throw error;
+        }
+    }
+
+    /**
+     * Check if user has sufficient call allowance for service type
+     * Handles both Standard plans (fixed allowances) and Enterprise plans (balance-based)
+     */
+    async checkCallAllowance(userId, serviceType) {
+        try {
+            // First check if user is master admin - they get unlimited access
+            const { data: user, error: userError } = await supabase
+                .from('users')
+                .select('system_role')
+                .eq('id', userId)
+                .single();
+
+            if (!userError && user && user.system_role === 'master_admin') {
+                logInfo('SubscriptionService', 'Master admin detected - granting unlimited call allowance', {
+                    userId,
+                    serviceType
+                });
+                return {
+                    hasAllowance: true,
+                    remaining: 'unlimited',
+                    total: 'unlimited',
+                    used: 0,
+                    planType: 'master_admin',
+                    bypass_subscription: true
+                };
+            }
+
+            // Get user's active subscription for service type
+            const { data: subscription, error } = await supabase
+                .from('user_subscriptions')
+                .select(`
+                    *,
+                    subscription_plans (*)
+                `)
+                .eq('user_id', userId)
+                .eq('status', 'active')
+                .eq('subscription_plans.service_type', serviceType)
+                .single();
+
+            if (error || !subscription) {
+                return { hasAllowance: false, remaining: 0, total: 0, planType: 'none' };
+            }
+
+            const plan = subscription.subscription_plans;
+            
+            // For Enterprise plans, check organization balance instead of call limits
+            if (this.isEnterprisePlan(plan)) {
+                try {
+                    // Get user's organization balance
+                    const { data: orgBalance, error: balanceError } = await supabase
+                        .from('user_roles')
+                        .select(`
+                            organization_id,
+                            organizations!inner (
+                                id,
+                                name,
+                                organization_balances (balance)
+                            )
+                        `)
+                        .eq('user_id', userId)
+                        .single();
+
+                    if (balanceError || !orgBalance) {
+                        return { hasAllowance: false, remaining: 0, total: 0, planType: 'enterprise', balance: 0 };
+                    }
+
+                    const balance = orgBalance.organizations?.organization_balances?.[0]?.balance || 0;
+                    
+                    return {
+                        hasAllowance: balance > 0,
+                        remaining: balance,
+                        total: 'unlimited', // Enterprise plans have no fixed limits
+                        used: 'pay-per-use',
+                        planType: 'enterprise',
+                        balance: balance
+                    };
+
+                } catch (balanceError) {
+                    logError('SubscriptionService', 'Error checking Enterprise plan balance', {
+                        userId,
+                        serviceType,
+                        error: balanceError.message
+                    });
+                    return { hasAllowance: false, remaining: 0, total: 0, planType: 'enterprise', balance: 0 };
+                }
+            }
+
+            // For Standard plans (Starter, Basic, Professional), check call limits
+            const used = subscription.calls_used_this_period || 0;
+            const total = plan.monthly_calls_included;
+            const remaining = Math.max(0, total - used);
+
+            return {
+                hasAllowance: remaining > 0 || total === 0, // 0 means unlimited
+                remaining,
+                total,
+                used,
+                planType: 'standard'
+            };
+
+        } catch (error) {
+            logError('SubscriptionService', 'Error checking call allowance', {
+                userId,
+                serviceType,
+                error: error.message
+            });
+            return { hasAllowance: false, remaining: 0, total: 0, planType: 'error' };
+        }
+    }
+
+    /**
+     * Validate if user can make a call before initiating (pre-call validation)
+     */
+    async validateCallAllowance(userId, serviceType) {
+        try {
+            logInfo('SubscriptionService', 'Validating call allowance before call initiation', {
+                userId,
+                serviceType
+            });
+
+            const allowance = await this.checkCallAllowance(userId, serviceType);
+            
+            return {
+                canMakeCall: allowance.hasAllowance,
+                reason: allowance.hasAllowance ? 'sufficient_allowance' : 'insufficient_allowance',
+                allowanceDetails: allowance
+            };
+
+        } catch (error) {
+            logError('SubscriptionService', 'Error validating call allowance', {
+                userId,
+                serviceType,
+                error: error.message
+            });
+            return {
+                canMakeCall: false,
+                reason: 'validation_error',
+                allowanceDetails: { hasAllowance: false, remaining: 0, total: 0, planType: 'error' }
+            };
+        }
+    }
+
+    /**
+     * Process intelligent call billing with transcript analysis
+     * This integrates with the AI transcript analyzer for legitimate call validation
+     */
+    async processCallBilling({ call_id, user_id, organization_id, service_type, transcript, call_duration }) {
+        try {
+            logInfo('SubscriptionService', 'Processing intelligent call billing', {
+                callId: call_id,
+                userId: user_id,
+                organizationId: organization_id,
+                serviceType: service_type,
+                duration: call_duration
+            });
+
+            // Check if user is master admin - skip billing for master admins
+            const { data: user, error: userError } = await supabase
+                .from('users')
+                .select('system_role')
+                .eq('id', user_id)
+                .single();
+
+            if (!userError && user && user.system_role === 'master_admin') {
+                logInfo('SubscriptionService', 'Master admin detected - skipping call billing', {
+                    userId: user_id,
+                    callId: call_id
+                });
+                return {
+                    billed: false,
+                    reason: 'master_admin_bypass',
+                    cost: 0,
+                    legitimate: true
+                };
+            }
+
+            // Get user's active subscription
+            const { data: subscription, error: subError } = await supabase
+                .from('user_subscriptions')
+                .select(`
+                    *,
+                    subscription_plans (*)
+                `)
+                .eq('user_id', user_id)
+                .eq('status', 'active')
+                .eq('subscription_plans.service_type', service_type)
+                .single();
+
+            if (subError || !subscription) {
+                logWarn('SubscriptionService', 'No active subscription found for call billing', {
+                    userId: user_id,
+                    serviceType: service_type
+                });
+                return {
+                    billed: false,
+                    reason: 'no_active_subscription',
+                    cost: 0,
+                    legitimate: false
+                };
+            }
+
+            const plan = subscription.subscription_plans;
+
+            // Analyze call legitimacy using AI transcript analyzer
+            let isLegitimate = true;
+            let legitimacyScore = 1.0;
+
+            try {
+                if (service_type === 'receptionist') {
+                    const analysis = await analyzeInboundCallLegitimacy(transcript);
+                    isLegitimate = analysis.isLegitimate;
+                    legitimacyScore = analysis.legitimacyScore;
+                    
+                    logInfo('SubscriptionService', 'Inbound call legitimacy analysis', {
+                        callId: call_id,
+                        isLegitimate,
+                        legitimacyScore,
+                        analysis: analysis
+                    });
+                } else if (service_type === 'outbound') {
+                    const analysis = await analyzeOutboundCallType(transcript);
+                    // For outbound, we assume legitimate unless analysis indicates otherwise
+                    isLegitimate = analysis.callType !== 'spam' && analysis.callType !== 'invalid';
+                    legitimacyScore = analysis.confidence || 1.0;
+                    
+                    logInfo('SubscriptionService', 'Outbound call type analysis', {
+                        callId: call_id,
+                        callType: analysis.callType,
+                        isLegitimate,
+                        confidence: legitimacyScore
+                    });
+                }
+            } catch (analysisError) {
+                logWarn('SubscriptionService', 'AI analysis failed, defaulting to legitimate', {
+                    callId: call_id,
+                    error: analysisError.message
+                });
+                // Default to legitimate if AI analysis fails
+                isLegitimate = true;
+                legitimacyScore = 1.0;
+            }
+
+            // For non-legitimate calls on Standard plans, don't bill
+            if (!isLegitimate && !this.isEnterprisePlan(plan)) {
+                logInfo('SubscriptionService', 'Non-legitimate call detected on Standard plan - not billing', {
+                    callId: call_id,
+                    planType: 'standard',
+                    legitimacyScore
+                });
+                
+                return {
+                    billed: false,
+                    reason: 'illegitimate_call_standard_plan',
+                    cost: 0,
+                    legitimate: false,
+                    legitimacyScore
+                };
+            }
+
+            // Calculate cost and process billing
+            let cost = 0;
+            let billingResult = null;
+
+            if (this.isEnterprisePlan(plan)) {
+                // Enterprise: Pay-per-minute billing regardless of legitimacy
+                // Base rate: $0.50 per minute, with legitimacy adjustments
+                const baseRatePerMinute = 0.50;
+                const minutes = Math.ceil(call_duration / 60);
+                
+                // Adjust cost based on legitimacy for Enterprise
+                const legitimacyMultiplier = isLegitimate ? 1.0 : 0.5; // 50% discount for non-legitimate calls
+                cost = minutes * baseRatePerMinute * legitimacyMultiplier;
+                
+                logInfo('SubscriptionService', 'Enterprise billing calculation', {
+                    callId: call_id,
+                    minutes,
+                    baseRate: baseRatePerMinute,
+                    legitimacyMultiplier,
+                    totalCost: cost
+                });
+
+                // Deduct from organization balance
+                try {
+                    await this.trackCallUsage(user_id, service_type, 1, cost);
+                    billingResult = 'balance_deducted';
+                } catch (billingError) {
+                    logError('SubscriptionService', 'Error deducting Enterprise balance', {
+                        callId: call_id,
+                        error: billingError.message
+                    });
+                    billingResult = 'billing_failed';
+                }
+            } else {
+                // Standard plans: Count legitimate calls only
+                if (isLegitimate) {
+                    try {
+                        await this.trackCallUsage(user_id, service_type, 1);
+                        billingResult = 'call_counted';
+                        cost = 0; // Standard plans don't have per-call costs
+                    } catch (billingError) {
+                        logError('SubscriptionService', 'Error counting Standard plan call', {
+                            callId: call_id,
+                            error: billingError.message
+                        });
+                        billingResult = 'counting_failed';
+                    }
+                } else {
+                    billingResult = 'illegitimate_not_counted';
+                }
+            }
+
+            // Record the billing event
+            const billingRecord = {
+                call_id,
+                user_id,
+                organization_id,
+                subscription_id: subscription.id,
+                service_type,
+                call_duration,
+                cost,
+                is_legitimate: isLegitimate,
+                legitimacy_score: legitimacyScore,
+                billing_result: billingResult,
+                plan_type: this.isEnterprisePlan(plan) ? 'enterprise' : 'standard',
+                metadata: {
+                    plan_name: plan.name,
+                    transcript_analyzed: true,
+                    ai_analysis_success: true
+                }
+            };
+
+            // Store billing record (this would go to a billing_events table if you have one)
+            // For now, we'll log it
+            logInfo('SubscriptionService', 'Call billing processed', billingRecord);
+
+            return {
+                billed: billingResult === 'balance_deducted' || billingResult === 'call_counted',
+                reason: billingResult,
+                cost,
+                legitimate: isLegitimate,
+                legitimacyScore,
+                billingDetails: billingRecord
+            };
+
+        } catch (error) {
+            logError('SubscriptionService', 'Error processing call billing', {
+                callId: call_id,
+                userId: user_id,
+                error: error.message
+            });
+            
+            return {
+                billed: false,
+                reason: 'billing_error',
+                cost: 0,
+                legitimate: false,
+                error: error.message
+            };
+        }
+    }
+}
+
+export default new SubscriptionService();

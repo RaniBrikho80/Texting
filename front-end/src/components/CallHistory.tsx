@@ -1,0 +1,802 @@
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  Phone, Search, Filter, RefreshCcw, Download, Calendar, Clock, 
+  User, Activity, MoreVertical, Play, Eye, FileText, ExternalLink,
+  ChevronDown, ChevronUp, Loader2, AlertCircle, PhoneCall, PhoneOff, 
+  MessageSquare, CheckCircle2, XCircle, Target, Zap, ArrowUpDown,
+  TrendingUp, TrendingDown, BarChart3, Users, DollarSign, Shield,
+  Sparkles
+} from 'lucide-react';
+import { useCallHistory } from '../hooks/useCallHistory';
+import { formatDuration, formatPhoneNumber } from '../utils/format';
+import CallHistorySkeleton from './CallHistorySkeleton';
+import { useAuth } from '../lib/auth';
+import { useOrganization } from '../lib/context';
+
+interface Call {
+  id: string;
+  call_sid: string;
+  ultravox_call_id?: string;
+  to_number: string;
+  from_number?: string;
+  duration: number;
+  created_at: string;
+  ended_at?: string;
+  status: string;
+  answered_by?: string;
+  disposition?: string;
+  campaign_name?: string;
+  lead_name?: string;
+  agent_name?: string;
+  transfer_info?: {
+    transferred_to?: string;
+    transfer_reason?: string;
+  };
+  call_type?: 'inbound' | 'outbound' | 'transfer';
+  recording_url?: string;
+  transcript_available?: boolean;
+}
+
+const callTypeIcons = {
+  'inbound': PhoneCall,
+  'outbound': Phone,
+  'transfer': ExternalLink,
+  'default': Phone
+};
+
+const statusColors = {
+  'completed': 'text-emerald-400 bg-emerald-500/20 border-emerald-400/50',
+  'failed': 'text-red-400 bg-red-500/20 border-red-400/50',
+  'busy': 'text-amber-400 bg-amber-500/20 border-amber-400/50',
+  'no-answer': 'text-slate-400 bg-slate-500/20 border-slate-400/50',
+  'in-progress': 'text-blue-400 bg-blue-500/20 border-blue-400/50',
+  'default': 'text-slate-400 bg-slate-500/20 border-slate-400/50'
+};
+
+const dispositionColors = {
+  'answered': 'text-emerald-400 bg-emerald-500/10',
+  'voicemail': 'text-amber-400 bg-amber-500/10',
+  'busy': 'text-red-400 bg-red-500/10',
+  'failed': 'text-red-400 bg-red-500/10',
+  'default': 'text-slate-400 bg-slate-500/10'
+};
+
+export function CallHistory() {
+  const { user } = useAuth();
+  const { organization } = useOrganization();
+  const {
+    callHistory,
+    stats,
+    loading,
+    error,
+    filters,
+    updateFilters,
+    searchCalls,
+    refreshData,
+    getCallDetails,
+    getRecordingUrl,
+    getTranscript
+  } = useCallHistory();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCall, setSelectedCall] = useState<Call | null>(null);
+  const [expandedCall, setExpandedCall] = useState<string | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [searchTimeoutId, setSearchTimeoutId] = useState<NodeJS.Timeout | null>(null);
+
+  // Handle search with proper debouncing to prevent excessive API calls
+  useEffect(() => {
+    // Clear existing timeout
+    if (searchTimeoutId) {
+      clearTimeout(searchTimeoutId);
+    }
+    
+    // Set new timeout for search
+    const timeoutId = setTimeout(() => {
+      if (searchQuery.trim()) {
+        searchCalls(searchQuery);
+      } else {
+        // Only update filters if search query was actually cleared
+        refreshData();
+      }
+    }, 500); // 500ms debounce
+    
+    setSearchTimeoutId(timeoutId);
+    
+    // Cleanup timeout on unmount or dependency change
+    return () => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+    };
+  }, [searchQuery]); // Only depend on searchQuery to prevent infinite loops
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await refreshData();
+    setTimeout(() => setIsRefreshing(false), 500);
+  };
+
+  const handleSort = (field: string) => {
+    const newOrder = filters.sortBy === field && filters.sortOrder === 'desc' ? 'asc' : 'desc';
+    updateFilters({ sortBy: field, sortOrder: newOrder });
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'completed': return CheckCircle2;
+      case 'failed': return XCircle;
+      case 'busy': return PhoneOff;
+      case 'no-answer': return PhoneOff;
+      case 'in-progress': return Activity;
+      default: return Phone;
+    }
+  };
+
+  const getCallTypeIcon = (callType?: string) => {
+    return callTypeIcons[callType as keyof typeof callTypeIcons] || callTypeIcons.default;
+  };
+
+  const formatDateTime = (dateString: string) => {
+    // Handle null, undefined, or empty dateString
+    if (!dateString) {
+      return {
+        date: 'N/A',
+        time: 'N/A'
+      };
+    }
+
+    const date = new Date(dateString);
+    
+    // Handle invalid dates
+    if (isNaN(date.getTime())) {
+      return {
+        date: 'Invalid Date',
+        time: 'Invalid Date'
+      };
+    }
+
+    return {
+      date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      time: date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+    };
+  };
+
+  if (loading) {
+    return <CallHistorySkeleton rowCount={8} />;
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="text-center max-w-md"
+        >
+          <div className="w-20 h-20 bg-red-500/20 rounded-3xl flex items-center justify-center mx-auto mb-6">
+            <AlertCircle className="w-10 h-10 text-red-400" />
+          </div>
+          <h3 className="text-2xl font-bold text-white mb-4">Failed to Load Call History</h3>
+          <p className="text-slate-400 text-lg mb-8">{error}</p>
+          <motion.button
+            onClick={handleRefresh}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            className="px-6 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl 
+                     hover:from-red-600 hover:to-red-700 transition-all duration-200 
+                     shadow-lg hover:shadow-xl font-medium"
+          >
+            Try Again
+          </motion.button>
+        </motion.div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-8">
+      {/* Premium Header */}
+      <motion.div 
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-8
+                 shadow-[0_12px_40px_rgba(0,0,0,0.4)]
+                 hover:shadow-[0_16px_48px_rgba(59,130,246,0.3)]
+                 transition-all duration-300 relative overflow-hidden"
+      >
+        {/* Background particles */}
+        <div className="absolute inset-0 overflow-hidden">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <motion.div
+              key={i}
+              className="absolute w-1 h-1 bg-blue-400/20 rounded-full"
+              style={{
+                left: `${Math.random() * 100}%`,
+                top: `${Math.random() * 100}%`
+              }}
+              animate={{
+                opacity: [0.2, 0.8, 0.2],
+                scale: [1, 1.5, 1]
+              }}
+              transition={{
+                duration: 3 + Math.random() * 2,
+                repeat: Infinity,
+                delay: Math.random() * 3,
+                ease: "easeInOut"
+              }}
+            />
+          ))}
+        </div>
+
+        <div className="flex items-center justify-between mb-8 relative z-10">
+          <div className="flex items-center gap-6">
+            <motion.div 
+              initial={{ scale: 0, rotate: -180 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ delay: 0.2, duration: 0.5, type: "spring", stiffness: 200, damping: 15 }}
+              className="relative"
+            >
+              <div className="w-20 h-20 bg-gradient-to-br from-indigo-500 to-purple-600 
+                           rounded-3xl flex items-center justify-center 
+                           shadow-[0_12px_32px_rgba(79,70,229,0.25)]
+                           hover:shadow-[0_16px_40px_rgba(79,70,229,0.35)]
+                           transition-all duration-300">
+                <Phone className="w-10 h-10 text-white" />
+              </div>
+              <motion.div
+                animate={{
+                  scale: [1, 1.2, 1],
+                  rotate: [0, 10, -10, 0]
+                }}
+                transition={{
+                  duration: 2,
+                  repeat: Infinity,
+                  repeatDelay: 3
+                }}
+                className="absolute -top-2 -right-2 w-8 h-8 bg-gradient-to-r from-cyan-400 to-blue-500 
+                         rounded-full flex items-center justify-center shadow-lg"
+              >
+                <Sparkles className="w-4 h-4 text-white" />
+              </motion.div>
+            </motion.div>
+            <div>
+              <motion.h1 
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.3, duration: 0.4 }}
+                className="text-4xl font-bold mb-2 leading-tight"
+                style={{
+                  background: `linear-gradient(135deg, 
+                    #ffffff 0%, 
+                    #e0e7ff 25%, 
+                    #c7d2fe 50%, 
+                    #a5b4fc 75%, 
+                    #8b5cf6 100%
+                  )`,
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  backgroundClip: 'text'
+                }}
+              >
+                Call History
+              </motion.h1>
+              <motion.p 
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.4, duration: 0.4 }}
+                className="text-lg text-blue-100/80 font-light leading-relaxed"
+              >
+                {organization?.name || 'Organization'} • Complete call analytics and records
+              </motion.p>
+            </div>
+          </div>
+          
+          <motion.button
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            whileHover={{ scale: 1.05, y: -2 }}
+            whileTap={{ scale: 0.95 }}
+            className="flex items-center gap-2 px-6 py-3 bg-slate-700/50 
+                     hover:bg-slate-600/50 text-slate-300 hover:text-white 
+                     border border-slate-600/50 hover:border-slate-500/50 
+                     rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
+                     disabled:opacity-50 font-medium"
+          >
+            <motion.div
+              animate={{ rotate: isRefreshing ? 360 : 0 }}
+              transition={{ duration: 1, repeat: isRefreshing ? Infinity : 0, ease: "linear" }}
+            >
+              <RefreshCcw className="w-5 h-5" />
+            </motion.div>
+            Refresh
+          </motion.button>
+        </div>
+
+        {/* Enhanced Stats Grid */}
+        {stats && (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 relative z-10">
+            {[
+              {
+                icon: Phone,
+                label: 'Total Calls',
+                value: (stats.total_calls || 0).toLocaleString(),
+                color: 'from-blue-500 to-indigo-600',
+                change: '+12.5%'
+              },
+              {
+                icon: Clock,
+                label: 'Total Duration',
+                value: stats.formatted_total_duration || '0:00',
+                color: 'from-emerald-500 to-teal-600',
+                change: '+8.3%'
+              },
+              {
+                icon: Target,
+                label: 'Success Rate',
+                value: `${(stats.success_rate_percentage || 0).toFixed(1)}%`,
+                color: 'from-purple-500 to-violet-600',
+                change: '+2.1%'
+              },
+              {
+                icon: Activity,
+                label: 'Avg Duration',
+                value: stats.formatted_average_duration || '0:00',
+                color: 'from-amber-500 to-orange-600',
+                change: '-0.5%'
+              }
+            ].map((stat, index) => {
+              const Icon = stat.icon;
+              const isPositive = stat.change.startsWith('+');
+              const TrendIcon = isPositive ? TrendingUp : TrendingDown;
+              
+              return (
+                <motion.div
+                  key={stat.label}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.1 + 0.3, duration: 0.5 }}
+                  whileHover={{ scale: 1.02, y: -2 }}
+                  className="bg-slate-700/30 backdrop-blur-sm rounded-2xl p-6 border border-slate-600/50
+                           hover:border-slate-500/50 transition-all duration-300 group relative overflow-hidden"
+                >
+                  {/* Card shine effect */}
+                  <motion.div
+                    className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent rounded-2xl opacity-0 group-hover:opacity-100"
+                    animate={{
+                      x: ['-100%', '100%']
+                    }}
+                    transition={{
+                      duration: 1.5,
+                      repeat: Infinity,
+                      repeatDelay: 4,
+                      ease: "easeInOut"
+                    }}
+                  />
+                  
+                  <div className="relative z-10">
+                    <div className="flex items-center gap-4 mb-4">
+                      <div className={`w-12 h-12 rounded-xl bg-gradient-to-r ${stat.color} 
+                                    flex items-center justify-center shadow-lg
+                                    group-hover:scale-110 transition-transform duration-300`}>
+                        <Icon className="w-6 h-6 text-white" />
+                      </div>
+                      <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium
+                                    ${isPositive ? 'text-emerald-400 bg-emerald-500/20' : 'text-red-400 bg-red-500/20'}`}>
+                        <TrendIcon className="w-3 h-3" />
+                        {stat.change}
+                      </div>
+                    </div>
+                    <div className="text-2xl font-bold text-white mb-2">{stat.value}</div>
+                    <div className="text-slate-400 font-medium">{stat.label}</div>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        )}
+      </motion.div>
+
+      {/* Search and Filters */}
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2 }}
+        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6
+                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]
+                 hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-all duration-300"
+      >
+        <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
+          {/* Search */}
+          <div className="flex-1 relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search by caller, number, or disposition..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-12 pr-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                       text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none
+                       transition-all duration-300 shadow-sm hover:bg-slate-700/70"
+            />
+          </div>
+          
+          {/* Filter Controls */}
+          <div className="flex items-center gap-3">
+            <motion.button
+              onClick={() => setShowFilters(!showFilters)}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className={`flex items-center gap-2 px-4 py-3 rounded-xl transition-all duration-200 font-medium
+                       ${showFilters 
+                         ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg' 
+                         : 'bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 hover:text-white border border-slate-600/50'
+                       }`}
+            >
+              <Filter className="w-4 h-4" />
+              Filters
+              <motion.div
+                animate={{ rotate: showFilters ? 180 : 0 }}
+                transition={{ duration: 0.2 }}
+              >
+                <ChevronDown className="w-4 h-4" />
+              </motion.div>
+            </motion.button>
+            
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className="flex items-center gap-2 px-4 py-3 bg-slate-700/50 hover:bg-slate-600/50 
+                       text-slate-300 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
+                       rounded-xl transition-all duration-200 font-medium"
+            >
+              <Download className="w-4 h-4" />
+              Export
+            </motion.button>
+          </div>
+        </div>
+
+        {/* Expandable Filters */}
+        <AnimatePresence>
+          {showFilters && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden"
+            >
+              <div className="pt-6 mt-6 border-t border-slate-600/50">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-300 mb-2">Call Type</label>
+                    <select 
+                      className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg
+                               text-white focus:border-purple-400 focus:outline-none transition-all duration-200"
+                    >
+                      <option value="">All Types</option>
+                      <option value="inbound">Inbound</option>
+                      <option value="outbound">Outbound</option>
+                      <option value="transfer">Transfer</option>
+                    </select>
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-300 mb-2">Status</label>
+                    <select 
+                      className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg
+                               text-white focus:border-purple-400 focus:outline-none transition-all duration-200"
+                    >
+                      <option value="">All Status</option>
+                      <option value="completed">Completed</option>
+                      <option value="failed">Failed</option>
+                      <option value="busy">Busy</option>
+                      <option value="no-answer">No Answer</option>
+                    </select>
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-300 mb-2">Date Range</label>
+                    <select 
+                      className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg
+                               text-white focus:border-purple-400 focus:outline-none transition-all duration-200"
+                    >
+                      <option value="today">Today</option>
+                      <option value="7days">Last 7 Days</option>
+                      <option value="30days">Last 30 Days</option>
+                      <option value="ytd">Year to Date</option>
+                    </select>
+                  </div>
+                  
+                  <div className="flex items-end">
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className="w-full px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-300 hover:text-red-200
+                               border border-red-400/50 hover:border-red-400/70 rounded-lg transition-all duration-200 font-medium"
+                    >
+                      Clear Filters
+                    </motion.button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
+
+      {/* Premium Call History Table */}
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.4 }}
+        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl overflow-hidden
+                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]
+                 hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-all duration-300"
+      >
+        {callHistory?.calls?.length === 0 ? (
+          <div className="text-center py-16">
+            <div className="w-20 h-20 bg-slate-700/50 rounded-3xl flex items-center justify-center mx-auto mb-6">
+              <Phone className="w-10 h-10 text-slate-400" />
+            </div>
+            <h3 className="text-2xl font-bold text-white mb-3">No Call History</h3>
+            <p className="text-slate-400 text-lg">Recent call activity will appear here</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              {/* Enhanced Table Header */}
+              <thead className="bg-slate-700/30 border-b border-slate-600/50">
+                <tr>
+                  {[
+                    { key: 'caller', label: 'Caller Information', icon: User, sortable: true },
+                    { key: 'duration', label: 'Duration', icon: Clock, sortable: true },
+                    { key: 'created_at', label: 'Date & Time', icon: Calendar, sortable: true },
+                    { key: 'status', label: 'Status', icon: Activity, sortable: true },
+                    { key: 'campaign', label: 'Campaign/Source', icon: Target, sortable: false },
+                    { key: 'actions', label: 'Actions', icon: MoreVertical, sortable: false }
+                  ].map((header) => {
+                    const Icon = header.icon;
+                    const isCurrentSort = filters.sortBy === header.key;
+                    
+                    return (
+                      <th 
+                        key={header.key}
+                        className={`px-8 py-6 text-left text-sm font-bold text-slate-300 uppercase tracking-wider
+                                 ${header.sortable ? 'cursor-pointer hover:bg-slate-700/30' : ''} transition-colors`}
+                        onClick={() => header.sortable && handleSort(header.key)}
+                      >
+                        <div className="flex items-center gap-3">
+                          <Icon className="w-4 h-4" />
+                          <span>{header.label}</span>
+                          {header.sortable && (
+                            <ArrowUpDown className={`w-4 h-4 transition-colors ${
+                              isCurrentSort ? 'text-cyan-400' : 'text-slate-500'
+                            }`} />
+                          )}
+                        </div>
+                      </th>
+                    );
+                  })}
+                </tr>
+              </thead>
+              
+              {/* Enhanced Table Body */}
+              <tbody className="divide-y divide-slate-600/30">
+                <AnimatePresence>
+                  {callHistory?.calls?.map((call, index) => {
+                    const CallTypeIcon = getCallTypeIcon(call.call_type);
+                    const StatusIcon = getStatusIcon(call.status);
+                    const statusColor = statusColors[call.status as keyof typeof statusColors] || statusColors.default;
+                    const dispositionColor = dispositionColors[call.disposition as keyof typeof dispositionColors] || dispositionColors.default;
+                    const dateTime = formatDateTime(call.created_at);
+                    
+                    return (
+                      <motion.tr
+                        key={call.id}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -20 }}
+                        transition={{ delay: index * 0.05, duration: 0.4 }}
+                        whileHover={{ scale: 1.01, backgroundColor: 'rgba(71, 85, 105, 0.3)' }}
+                        className="bg-slate-800/30 backdrop-blur-xl border-b border-slate-700/30 
+                                 hover:bg-slate-700/30 transition-all duration-300 cursor-pointer
+                                 group relative overflow-hidden"
+                        onClick={() => setExpandedCall(expandedCall === call.id ? null : call.id)}
+                      >
+                        {/* Row hover effect */}
+                        <td colSpan={6} className="absolute inset-0 pointer-events-none">
+                          <motion.div
+                            className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-transparent 
+                                     opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+                          />
+                        </td>
+                        
+                        {/* Caller Information */}
+                        <td className="px-8 py-6 relative z-10">
+                          <div className="flex items-center gap-4">
+                            <motion.div 
+                              className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500/20 to-indigo-500/20 
+                                       flex items-center justify-center border border-blue-400/30
+                                       group-hover:scale-110 transition-transform duration-300"
+                              whileHover={{ rotate: 5 }}
+                            >
+                              <CallTypeIcon className="w-6 h-6 text-blue-400" />
+                            </motion.div>
+                            <div>
+                              <div className="font-semibold text-white">
+                                {call.lead_name || formatPhoneNumber(call.to_number)}
+                              </div>
+                              <div className="text-sm text-slate-400 font-mono">
+                                {formatPhoneNumber(call.from_number || call.to_number)}
+                              </div>
+                              {call.agent_name && (
+                                <div className="text-xs text-purple-300">
+                                  Agent: {call.agent_name}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        
+                        {/* Duration */}
+                        <td className="px-8 py-6 relative z-10">
+                          <div className="flex items-center gap-2">
+                            <Clock className="w-4 h-4 text-slate-400" />
+                            <span className="font-mono text-white font-semibold">
+                              {formatDuration(call.duration)}
+                            </span>
+                          </div>
+                        </td>
+                        
+                        {/* Date & Time */}
+                        <td className="px-8 py-6 relative z-10">
+                          <div className="space-y-1">
+                            <div className="font-semibold text-white">{dateTime.date}</div>
+                            <div className="text-sm text-slate-400">{dateTime.time}</div>
+                          </div>
+                        </td>
+                        
+                        {/* Status */}
+                        <td className="px-8 py-6 relative z-10">
+                          <motion.div
+                            whileHover={{ scale: 1.05 }}
+                            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-semibold border ${statusColor}`}
+                          >
+                            <StatusIcon className="w-4 h-4" />
+                            <span className="capitalize">{call.status.replace('-', ' ')}</span>
+                          </motion.div>
+                          {call.disposition && (
+                            <div className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium mt-2 ${dispositionColor}`}>
+                              {call.disposition}
+                            </div>
+                          )}
+                        </td>
+                        
+                        {/* Campaign/Source */}
+                        <td className="px-8 py-6 relative z-10">
+                          <div className="space-y-1">
+                            {call.campaign_name && (
+                              <div className="font-medium text-white">{call.campaign_name}</div>
+                            )}
+                            <div className="text-sm text-slate-400">
+                              {call.call_type?.charAt(0).toUpperCase() + call.call_type?.slice(1) || 'Standard'}
+                            </div>
+                          </div>
+                        </td>
+                        
+                        {/* Actions */}
+                        <td className="px-8 py-6 relative z-10">
+                          <div className="flex items-center gap-2 opacity-60 group-hover:opacity-100 transition-opacity">
+                            {call.recording_url && (
+                              <motion.button
+                                whileHover={{ scale: 1.1 }}
+                                whileTap={{ scale: 0.9 }}
+                                className="p-2 text-blue-400 hover:text-blue-300 rounded-lg hover:bg-blue-500/20
+                                         transition-all duration-200"
+                                title="Play Recording"
+                              >
+                                <Play className="w-4 h-4" />
+                              </motion.button>
+                            )}
+                            {call.transcript_available && (
+                              <motion.button
+                                whileHover={{ scale: 1.1 }}
+                                whileTap={{ scale: 0.9 }}
+                                className="p-2 text-emerald-400 hover:text-emerald-300 rounded-lg hover:bg-emerald-500/20
+                                         transition-all duration-200"
+                                title="View Transcript"
+                              >
+                                <FileText className="w-4 h-4" />
+                              </motion.button>
+                            )}
+                            <motion.button
+                              whileHover={{ scale: 1.1 }}
+                              whileTap={{ scale: 0.9 }}
+                              className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50
+                                       transition-all duration-200"
+                              title="View Details"
+                            >
+                              <Eye className="w-4 h-4" />
+                            </motion.button>
+                            <motion.button
+                              whileHover={{ scale: 1.1 }}
+                              whileTap={{ scale: 0.9 }}
+                              className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50
+                                       transition-all duration-200"
+                              title="More Options"
+                            >
+                              <MoreVertical className="w-4 h-4" />
+                            </motion.button>
+                          </div>
+                        </td>
+                      </motion.tr>
+                    );
+                  })}
+                </AnimatePresence>
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Load More Button */}
+        {callHistory?.pagination?.has_more && callHistory.calls.length > 0 && (
+          <div className="p-6 border-t border-slate-700/50 text-center">
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              className="px-6 py-3 bg-slate-700/50 text-slate-300 hover:text-white
+                       border border-slate-600/50 hover:border-slate-500/50 
+                       rounded-xl transition-all duration-200 font-medium"
+            >
+              Load More Calls ({((callHistory.pagination?.total ?? 0) - callHistory.calls.length)} remaining)
+            </motion.button>
+          </div>
+        )}
+      </motion.div>
+
+      {/* Call Details Modal/Drawer */}
+      <AnimatePresence>
+        {expandedCall && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setExpandedCall(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
+                       w-full max-w-4xl max-h-[90vh] overflow-hidden
+                       shadow-[0_32px_80px_rgba(0,0,0,0.4)]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="p-8 border-b border-slate-700/50">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-2xl font-bold text-white">Call Details</h3>
+                  <motion.button
+                    onClick={() => setExpandedCall(null)}
+                    whileHover={{ scale: 1.05, rotate: 90 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50"
+                  >
+                    <XCircle className="w-6 h-6" />
+                  </motion.button>
+                </div>
+              </div>
+              
+              <div className="p-8">
+                <p className="text-slate-300">Detailed call information will be displayed here.</p>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

@@ -1,0 +1,832 @@
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { X, Phone, Search, Plus, Edit2, Trash2, User, Mail, Building2, Hash, FileText, Users, AlertCircle, Loader2, CheckCircle2 } from 'lucide-react';
+
+interface PhoneBookEntry {
+  id: string;
+  name: string;
+  phone_number: string;
+  email?: string;
+  department?: string;
+  extension?: string;
+  category_id: string;
+  notes?: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+interface PhoneBookCategory {
+  id: string;
+  name: string;
+  description?: string;
+  color: string;
+  priority: number;
+}
+
+interface PhoneBookModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  organizationId: string;
+  onSave?: (data: { totalEntries: number; categories: number; entries: any[] }) => void;
+  initialData?: { totalEntries: number; categories: number; entries: any[] } | null;
+}
+
+export function PhoneBookModal({ isOpen, onClose, organizationId, onSave, initialData }: PhoneBookModalProps) {
+  const [entries, setEntries] = useState<PhoneBookEntry[]>([]);
+  const [categories, setCategories] = useState<PhoneBookCategory[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<PhoneBookEntry | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [localEntries, setLocalEntries] = useState<PhoneBookEntry[]>([]);
+  const [localCategories] = useState<PhoneBookCategory[]>([
+    {
+      id: 'management',
+      name: 'Management',
+      description: 'Executive and management team',
+      color: '#3B82F6',
+      priority: 1
+    },
+    {
+      id: 'sales',
+      name: 'Sales',
+      description: 'Sales team and account managers',
+      color: '#10B981',
+      priority: 2
+    },
+    {
+      id: 'support',
+      name: 'Support',
+      description: 'Customer support and technical assistance',
+      color: '#F59E0B',
+      priority: 3
+    },
+    {
+      id: 'operations',
+      name: 'Operations',
+      description: 'Operations and administrative staff',
+      color: '#8B5CF6',
+      priority: 4
+    },
+    {
+      id: 'emergency',
+      name: 'Emergency',
+      description: 'Emergency contacts and escalations',
+      color: '#EF4444',
+      priority: 5
+    }
+  ]);
+
+  // Initialize with saved data if available
+  useEffect(() => {
+    if (isOpen) {
+      // Load existing data if available
+      if (initialData && initialData.entries) {
+        console.log('Loading existing phone book data:', initialData);
+        setLocalEntries(initialData.entries);
+      } else {
+        setLocalEntries([]);
+      }
+      setLoading(false);
+      setError(null);
+    }
+  }, [isOpen, initialData]);
+
+  const handleSaveEntry = async (entryData: Partial<PhoneBookEntry>) => {
+    try {
+      const newEntry: PhoneBookEntry = {
+        id: editingEntry?.id || Date.now().toString(),
+        name: entryData.name || '',
+        phone_number: entryData.phone_number || '',
+        email: entryData.email,
+        department: entryData.department,
+        extension: entryData.extension,
+        category_id: entryData.category_id || 'support',
+        notes: entryData.notes,
+        is_active: true,
+        created_at: editingEntry?.created_at || new Date().toISOString()
+      };
+
+      if (editingEntry) {
+        setLocalEntries(localEntries.map(e => e.id === editingEntry.id ? newEntry : e));
+      } else {
+        setLocalEntries([...localEntries, newEntry]);
+      }
+
+      setShowAddForm(false);
+      setEditingEntry(null);
+    } catch (error) {
+      console.error('Error saving entry:', error);
+      setError('Failed to save contact');
+    }
+  };
+
+  const handleDeleteEntry = (entryId: string) => {
+    setLocalEntries(localEntries.filter(e => e.id !== entryId));
+  };
+
+  const handleSave = () => {
+    // Format data for receptionist creation
+    const phoneBookData = {
+      entries: localEntries.map(entry => ({
+        name: entry.name,
+        phone_number: entry.phone_number,
+        department: entry.department,
+        category: localCategories.find(c => c.id === entry.category_id)?.name || 'Staff',
+        email: entry.email,
+        notes: entry.notes,
+        extension: entry.extension
+      })),
+      totalEntries: localEntries.length,
+      totalCategories: localCategories.length
+    };
+    
+    onSave?.({
+      ...phoneBookData
+    });
+    onClose();
+  };
+
+  const filteredEntries = localEntries.filter(entry => {
+    const matchesSearch = 
+      entry.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      entry.phone_number.includes(searchQuery) ||
+      (entry.email && entry.email.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (entry.department && entry.department.toLowerCase().includes(searchQuery.toLowerCase()));
+    
+    const matchesCategory = selectedCategory === 'all' || entry.category_id === selectedCategory;
+    
+    return matchesSearch && matchesCategory;
+  });
+
+  const getCategoryById = (categoryId: string) => {
+    return localCategories.find(c => c.id === categoryId) || localCategories[0];
+  };
+
+  const formatPhoneNumber = (phone: string) => {
+    const cleaned = phone.replace(/\D/g, '');
+    if (cleaned.length === 11 && cleaned.startsWith('1')) {
+      const number = cleaned.substring(1);
+      return `(${number.slice(0, 3)}) ${number.slice(3, 6)}-${number.slice(6)}`;
+    }
+    return phone;
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[70] flex items-center justify-center p-4"
+        onClick={onClose}
+      >
+        <motion.div
+          initial={{ scale: 0.95, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ scale: 0.95, opacity: 0 }}
+          className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
+                   w-full max-w-6xl max-h-[90vh] overflow-hidden
+                   shadow-[0_32px_80px_rgba(0,0,0,0.4)]"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Header */}
+          <div className="p-8 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-6">
+                <motion.div 
+                  initial={{ scale: 0, rotate: -180 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{ delay: 0.2, duration: 0.5, type: "spring", stiffness: 200, damping: 15 }}
+                  className="relative"
+                >
+                  <div className="w-20 h-20 bg-gradient-to-br from-purple-500 via-indigo-600 to-blue-600 
+                               rounded-3xl flex items-center justify-center
+                               shadow-[0_16px_40px_rgba(79,70,229,0.3)]
+                               hover:shadow-[0_20px_48px_rgba(79,70,229,0.4)]
+                               transition-all duration-300 border-2 border-white/20">
+                    <Phone className="w-10 h-10 text-white" />
+                  </div>
+                  <motion.div
+                    animate={{
+                      scale: [1, 1.2, 1],
+                      rotate: [0, 10, -10, 0]
+                    }}
+                    transition={{
+                      duration: 2,
+                      repeat: Infinity,
+                      repeatDelay: 3
+                    }}
+                    className="absolute -top-2 -right-2 w-8 h-8 bg-gradient-to-r from-cyan-400 to-blue-500 
+                             rounded-full flex items-center justify-center shadow-lg"
+                  >
+                    <Users className="w-4 h-4 text-white" />
+                  </motion.div>
+                </motion.div>
+                <div>
+                  <motion.h2 
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.2, duration: 0.4 }}
+                    className="text-4xl font-bold mb-2 leading-tight"
+                    style={{
+                      background: `linear-gradient(135deg, 
+                        #ffffff 0%, 
+                        #e0e7ff 25%, 
+                        #c7d2fe 50%, 
+                        #a5b4fc 75%, 
+                        #8b5cf6 100%
+                      )`,
+                      WebkitBackgroundClip: 'text',
+                      WebkitTextFillColor: 'transparent',
+                      backgroundClip: 'text'
+                    }}
+                  >
+                    Phone Book Management
+                  </motion.h2>
+                  <motion.p 
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.3, duration: 0.4 }}
+                    className="text-lg text-blue-100/80 font-light leading-relaxed"
+                  >
+                    Manage contacts for intelligent call routing and transfers
+                  </motion.p>
+                </div>
+              </div>
+              <div className="flex items-center gap-4">
+                <motion.button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowAddForm(true);
+                  }}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 
+                           text-white rounded-xl hover:from-emerald-700 hover:to-teal-700 
+                           transition-all duration-200 shadow-lg hover:shadow-xl font-medium"
+                >
+                  <Plus className="w-5 h-5" />
+                  Add Contact
+                </motion.button>
+                <motion.button
+                  onClick={onClose}
+                  whileHover={{ scale: 1.05, rotate: 90 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="p-4 text-slate-300 hover:text-white rounded-xl hover:bg-slate-700/50
+                           transition-all duration-200 shadow-lg hover:shadow-xl"
+                >
+                  <X className="w-7 h-7" />
+                </motion.button>
+              </div>
+            </div>
+          </div>
+
+          {/* Search and Filter Bar */}
+          <div className="p-8 border-b border-slate-700/50 bg-slate-800/20">
+            <div className="flex flex-col md:flex-row gap-4">
+              <div className="flex-1 relative">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Search contacts by name, phone, email, or department..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-12 pr-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                           text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none
+                           transition-all duration-300 shadow-sm hover:bg-slate-700/70"
+                />
+              </div>
+              
+              <div className="flex items-center gap-4">
+                <select
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  className="px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                           text-white focus:border-purple-400 focus:outline-none
+                           transition-all duration-300"
+                >
+                  <option value="all">All Categories</option>
+                  {categories.map(category => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+                
+                <div className="text-sm text-slate-400">
+                  {filteredEntries.length} of {entries.length} contacts
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Content */}
+          <div className="flex-1 overflow-y-auto p-8" style={{ maxHeight: 'calc(90vh - 300px)' }}>
+            {loading ? (
+              <div className="flex items-center justify-center h-64">
+                <div className="text-center">
+                  <Loader2 className="w-12 h-12 text-purple-400 animate-spin mx-auto mb-4" />
+                  <p className="text-slate-300 font-medium">Loading contacts...</p>
+                </div>
+              </div>
+            ) : error ? (
+              <div className="flex items-center gap-3 p-6 bg-red-500/20 border border-red-400/50
+                           text-red-300 rounded-xl">
+                <AlertCircle className="w-6 h-6" />
+                <p>{error}</p>
+              </div>
+            ) : showAddForm || editingEntry ? (
+              <PhoneBookEntryForm
+                entry={editingEntry}
+                categories={localCategories}
+                onSave={handleSaveEntry}
+                onCancel={() => {
+                  setShowAddForm(false);
+                  setEditingEntry(null);
+                }}
+              />
+            ) : (
+              <PhoneBookEntryList
+                entries={filteredEntries}
+                categories={localCategories}
+                onEdit={setEditingEntry}
+                onDelete={handleDeleteEntry}
+              />
+            )}
+          </div>
+
+          {/* Footer */}
+          <div className="p-8 border-t border-slate-700/50 bg-slate-800/30">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-6 text-slate-400">
+                <div className="flex items-center gap-2">
+                  <Users className="w-4 h-4" />
+                  <span className="text-sm font-medium">{localEntries.length} total contacts</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Building2 className="w-4 h-4" />
+                  <span className="text-sm font-medium">{localCategories.length} categories</span>
+                </div>
+              </div>
+              
+              <div className="flex gap-4">
+                <motion.button
+                  onClick={onClose}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="px-6 py-3 text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-600/50 
+                           border border-slate-600/50 hover:border-slate-500/50 
+                           rounded-xl transition-all duration-200 font-medium"
+                >
+                  Cancel
+                </motion.button>
+                
+                <motion.button
+                  onClick={handleSave}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="px-8 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 
+                           text-white rounded-xl hover:from-purple-700 hover:to-indigo-700 
+                           transition-all duration-200 shadow-lg hover:shadow-xl font-semibold"
+                >
+                  Save Changes
+                </motion.button>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
+// Phone Book Entry List Component
+function PhoneBookEntryList({ 
+  entries, 
+  categories, 
+  onEdit, 
+  onDelete 
+}: {
+  entries: PhoneBookEntry[];
+  categories: PhoneBookCategory[];
+  onEdit: (entry: PhoneBookEntry) => void;
+  onDelete: (entryId: string) => void;
+}) {
+  const getCategoryById = (categoryId: string) => {
+    return categories.find(c => c.id === categoryId) || categories[0];
+  };
+
+  const formatPhoneNumber = (phone: string) => {
+    const cleaned = phone.replace(/\D/g, '');
+    if (cleaned.length === 11 && cleaned.startsWith('1')) {
+      const number = cleaned.substring(1);
+      return `(${number.slice(0, 3)}) ${number.slice(3, 6)}-${number.slice(6)}`;
+    }
+    return phone;
+  };
+
+  if (entries.length === 0) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="text-center py-16"
+      >
+        <div className="w-20 h-20 bg-slate-700/50 rounded-3xl flex items-center justify-center mx-auto mb-6">
+          <Phone className="w-10 h-10 text-slate-400" />
+        </div>
+        <h3 className="text-xl font-bold text-white mb-3">No contacts found</h3>
+        <p className="text-slate-400 mb-6">Add your first contact to get started with intelligent routing</p>
+      </motion.div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {entries.map((entry, index) => {
+        const category = getCategoryById(entry.category_id);
+        
+        return (
+          <motion.div
+            key={entry.id}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.05, duration: 0.3 }}
+            className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50
+                     hover:border-slate-600/50 transition-all duration-300 group"
+          >
+            <div className="flex items-start justify-between">
+              <div className="flex items-start gap-4 flex-1">
+                <div 
+                  className="w-12 h-12 rounded-xl flex items-center justify-center shadow-lg"
+                  style={{ backgroundColor: `${category?.color}30`, border: `2px solid ${category?.color}40` }}
+                >
+                  <User className="w-6 h-6" style={{ color: category?.color }} />
+                </div>
+                
+                <div className="flex-1 space-y-3">
+                  <div>
+                    <h3 className="text-lg font-bold text-white">{entry.name}</h3>
+                    <div className="flex items-center gap-3 mt-1">
+                      <span 
+                        className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium text-white"
+                        style={{ backgroundColor: category?.color }}
+                      >
+                        {category?.name}
+                      </span>
+                      {entry.department && (
+                        <span className="text-slate-400 text-sm">{entry.department}</span>
+                      )}
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="flex items-center gap-2">
+                      <Phone className="w-4 h-4 text-slate-400" />
+                      <span className="font-mono text-white">{formatPhoneNumber(entry.phone_number)}</span>
+                      {entry.extension && (
+                        <span className="text-slate-400">ext. {entry.extension}</span>
+                      )}
+                    </div>
+                    
+                    {entry.email && (
+                      <div className="flex items-center gap-2">
+                        <Mail className="w-4 h-4 text-slate-400" />
+                        <span className="text-slate-300">{entry.email}</span>
+                      </div>
+                    )}
+                    
+                    {entry.notes && (
+                      <div className="flex items-center gap-2">
+                        <FileText className="w-4 h-4 text-slate-400" />
+                        <span className="text-slate-300 text-sm truncate">{entry.notes}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+              
+              <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                <motion.button
+                  onClick={() => onEdit(entry)}
+                  whileHover={{ scale: 1.1 }}
+                  whileTap={{ scale: 0.9 }}
+                  className="p-2 text-blue-400 hover:text-blue-300 rounded-lg hover:bg-blue-500/20"
+                >
+                  <Edit2 className="w-4 h-4" />
+                </motion.button>
+                <motion.button
+                  onClick={() => onDelete(entry.id)}
+                  whileHover={{ scale: 1.1 }}
+                  whileTap={{ scale: 0.9 }}
+                  className="p-2 text-red-400 hover:text-red-300 rounded-lg hover:bg-red-500/20"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </motion.button>
+              </div>
+            </div>
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+}
+
+// Phone Book Entry Form Component
+function PhoneBookEntryForm({
+  entry,
+  categories,
+  onSave,
+  onCancel
+}: {
+  entry?: PhoneBookEntry | null;
+  categories: PhoneBookCategory[];
+  onSave: (data: Partial<PhoneBookEntry>) => void;
+  onCancel: () => void;
+}) {
+  const [formData, setFormData] = useState({
+    name: entry?.name || '',
+    phone_number: entry?.phone_number || '',
+    email: entry?.email || '',
+    department: entry?.department || '',
+    extension: entry?.extension || '',
+    category_id: entry?.category_id || categories[0]?.id || '',
+    notes: entry?.notes || ''
+  });
+  
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {};
+    
+    if (!formData.name.trim()) {
+      newErrors.name = 'Name is required';
+    }
+    
+    if (!formData.phone_number.trim()) {
+      newErrors.phone_number = 'Phone number is required';
+    } else {
+      const cleaned = formData.phone_number.replace(/\D/g, '');
+      if (cleaned.length < 10) {
+        newErrors.phone_number = 'Phone number must be at least 10 digits';
+      }
+    }
+    
+    if (!formData.category_id) {
+      newErrors.category_id = 'Category is required';
+    }
+    
+    if (formData.email && !/\S+@\S+\.\S+/.test(formData.email)) {
+      newErrors.email = 'Invalid email format';
+    }
+    
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!validateForm()) return;
+    
+    setSaving(true);
+    
+    try {
+      // Simulate save delay
+      await new Promise(resolve => setTimeout(resolve, 500));
+      onSave(formData);
+    } catch (error) {
+      setErrors({ submit: 'Failed to save contact' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const formatPhoneNumber = (value: string) => {
+    const phoneNumber = value.replace(/\D/g, '');
+    if (phoneNumber.length <= 3) {
+      return phoneNumber;
+    } else if (phoneNumber.length <= 6) {
+      return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3)}`;
+    } else if (phoneNumber.length <= 10) {
+      return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3, 6)}-${phoneNumber.slice(6)}`;
+    } else {
+      return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3, 6)}-${phoneNumber.slice(6, 10)}`;
+    }
+  };
+
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const formatted = formatPhoneNumber(e.target.value);
+    setFormData({ ...formData, phone_number: formatted });
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="space-y-8"
+    >
+      <div className="flex items-center gap-4">
+        <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-teal-600 
+                     rounded-xl flex items-center justify-center shadow-lg">
+          {entry ? <Edit2 className="w-6 h-6 text-white" /> : <Plus className="w-6 h-6 text-white" />}
+        </div>
+        <div>
+          <h3 className="text-2xl font-bold text-white">
+            {entry ? 'Edit Contact' : 'Add New Contact'}
+          </h3>
+          <p className="text-slate-400">
+            {entry ? 'Update contact information' : 'Create a new phone book entry'}
+          </p>
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-semibold text-slate-300 mb-3">
+                Contact Name <span className="text-red-400">*</span>
+              </label>
+              <input
+                type="text"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className={`w-full px-4 py-3 rounded-xl border transition-all duration-200
+                         bg-slate-700/50 text-white placeholder-slate-400 ${
+                  errors.name 
+                    ? 'border-red-400/50 focus:border-red-400 focus:ring-red-400/20' 
+                    : 'border-slate-600/50 focus:border-purple-400 focus:ring-purple-400/20'
+                }`}
+                placeholder="Enter full name"
+              />
+              {errors.name && <p className="mt-1 text-sm text-red-300">{errors.name}</p>}
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-300 mb-3">
+                Phone Number <span className="text-red-400">*</span>
+              </label>
+              <input
+                type="tel"
+                value={formData.phone_number}
+                onChange={handlePhoneChange}
+                className={`w-full px-4 py-3 rounded-xl border transition-all duration-200
+                         bg-slate-700/50 text-white placeholder-slate-400 font-mono ${
+                  errors.phone_number 
+                    ? 'border-red-400/50 focus:border-red-400 focus:ring-red-400/20' 
+                    : 'border-slate-600/50 focus:border-purple-400 focus:ring-purple-400/20'
+                }`}
+                placeholder="(555) 123-4567"
+              />
+              {errors.phone_number && <p className="mt-1 text-sm text-red-300">{errors.phone_number}</p>}
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-300 mb-3">
+                Category <span className="text-red-400">*</span>
+              </label>
+              <select
+                value={formData.category_id}
+                onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
+                className={`w-full px-4 py-3 rounded-xl border transition-all duration-200
+                         bg-slate-700/50 text-white ${
+                  errors.category_id 
+                    ? 'border-red-400/50 focus:border-red-400 focus:ring-red-400/20' 
+                    : 'border-slate-600/50 focus:border-purple-400 focus:ring-purple-400/20'
+                }`}
+              >
+                <option value="">Select category...</option>
+                {categories.map(category => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+              {errors.category_id && <p className="mt-1 text-sm text-red-300">{errors.category_id}</p>}
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-300 mb-3">
+                Department
+              </label>
+              <input
+                type="text"
+                value={formData.department}
+                onChange={(e) => setFormData({ ...formData, department: e.target.value })}
+                className="w-full px-4 py-3 rounded-xl border border-slate-600/50
+                         bg-slate-700/50 text-white placeholder-slate-400
+                         focus:border-purple-400 focus:ring-purple-400/20 transition-all duration-200"
+                placeholder="Sales, Support, Operations, etc."
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-300 mb-3">
+                Email Address
+              </label>
+              <input
+                type="email"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                className={`w-full px-4 py-3 rounded-xl border transition-all duration-200
+                         bg-slate-700/50 text-white placeholder-slate-400 ${
+                  errors.email 
+                    ? 'border-red-400/50 focus:border-red-400 focus:ring-red-400/20' 
+                    : 'border-slate-600/50 focus:border-purple-400 focus:ring-purple-400/20'
+                }`}
+                placeholder="contact@company.com"
+              />
+              {errors.email && <p className="mt-1 text-sm text-red-300">{errors.email}</p>}
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-slate-300 mb-3">
+                Extension
+              </label>
+              <input
+                type="text"
+                value={formData.extension}
+                onChange={(e) => setFormData({ ...formData, extension: e.target.value })}
+                className="w-full px-4 py-3 rounded-xl border border-slate-600/50
+                         bg-slate-700/50 text-white placeholder-slate-400 font-mono
+                         focus:border-purple-400 focus:ring-purple-400/20 transition-all duration-200"
+                placeholder="101"
+              />
+            </div>
+
+            <div className="col-span-full">
+              <label className="block text-sm font-semibold text-slate-300 mb-3">
+                Notes
+              </label>
+              <textarea
+                value={formData.notes}
+                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                rows={3}
+                maxLength={500}
+                className="w-full px-4 py-3 rounded-xl border border-slate-600/50
+                         bg-slate-700/50 text-white placeholder-slate-400 resize-none
+                         focus:border-purple-400 focus:ring-purple-400/20 transition-all duration-200"
+                placeholder="Additional notes about this contact..."
+              />
+              <div className="text-xs text-slate-500 mt-1">
+                {formData.notes.length}/500 characters
+              </div>
+            </div>
+          </div>
+
+          {errors.submit && (
+            <div className="mt-6 flex items-center gap-3 p-4 bg-red-500/20 border border-red-400/50
+                         text-red-300 rounded-xl">
+              <AlertCircle className="w-5 h-5" />
+              <p className="text-sm">{errors.submit}</p>
+            </div>
+          )}
+        </div>
+
+        <div className="flex justify-end gap-4">
+          <motion.button
+            type="button"
+            onClick={onCancel}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+            className="px-6 py-3 text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-600/50 
+                     border border-slate-600/50 hover:border-slate-500/50 
+                     rounded-xl transition-all duration-200 font-medium"
+          >
+            Cancel
+          </motion.button>
+          
+          <motion.button
+            type="submit"
+            disabled={saving}
+            whileHover={{ scale: saving ? 1 : 1.02 }}
+            whileTap={{ scale: saving ? 1 : 0.98 }}
+            className="px-8 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 
+                     text-white rounded-xl hover:from-emerald-700 hover:to-teal-700 
+                     transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
+                     flex items-center gap-3 shadow-lg hover:shadow-xl font-semibold"
+          >
+            {saving ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                Saving...
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="w-5 h-5" />
+                {entry ? 'Update Contact' : 'Add Contact'}
+              </>
+            )}
+          </motion.button>
+        </div>
+      </form>
+    </motion.div>
+  );
+}

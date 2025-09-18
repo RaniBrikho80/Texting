@@ -1,0 +1,780 @@
+import { createClient } from '@supabase/supabase-js';
+import { logInfo, logError, logDebug } from '../../../shared/logger.js';
+import { getCampaignSuccessMetrics } from '../../../../tools/analysis/campaign-transcript-analyzer.js';
+import { BillingService } from '../../billing/services/BillingService.js';
+
+/**
+ * Campaign Service - Main business logic for campaign management
+ * Handles CRUD operations and campaign lifecycle management
+ */
+class CampaignService {
+    constructor(supabase = null) {
+        // Initialize Supabase client if not provided
+        if (!supabase) {
+            // Validate required environment variables
+            const supabaseUrl = process.env.SUPABASE_URL;
+            const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+            
+            if (!supabaseUrl || !serviceRoleKey) {
+                throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set in environment variables');
+            }
+            
+            this.supabase = createClient(
+                supabaseUrl,
+                serviceRoleKey,
+                {
+                    auth: {
+                        autoRefreshToken: false,
+                        persistSession: false
+                    }
+                }
+            );
+        } else {
+            this.supabase = supabase;
+        }
+        
+        // Initialize billing service for balance checks
+        this.billingService = new BillingService();
+        
+        // Cache for campaign data
+        this.campaignCache = new Map();
+        
+        // Cache for campaign progress to improve performance for frequent polling
+        this.progressCache = new Map();
+        this.progressCacheExpiry = 5000; // 5 seconds cache for progress data
+        
+        // Minimum balance required to start a campaign (in dollars)
+        this.minimumCampaignBalance = 10.00; // $10 minimum to cover initial calls
+    }
+
+    /**
+     * Invalidate progress cache for a campaign
+     * Call this when campaign data changes (new calls, lead updates, etc.)
+     */
+    invalidateProgressCache(organizationId, campaignId) {
+        const cacheKey = `${organizationId}-${campaignId}`;
+        this.progressCache.delete(cacheKey);
+        logDebug('CampaignService', `Invalidated progress cache for campaign ${campaignId}`);
+    }
+
+    /**
+     * Get the minimum balance required to start a campaign
+     * @returns {number} Minimum balance in dollars
+     */
+    getMinimumCampaignBalance() {
+        return this.minimumCampaignBalance;
+    }
+
+    /**
+     * Set the minimum balance required to start a campaign
+     * @param {number} amount - Minimum balance in dollars
+     */
+    setMinimumCampaignBalance(amount) {
+        if (amount < 0) {
+            throw new Error('Minimum campaign balance cannot be negative');
+        }
+        this.minimumCampaignBalance = amount;
+        logInfo('CampaignService', `Minimum campaign balance updated to $${amount.toFixed(2)}`);
+    }
+
+    /**
+     * Create a new campaign
+     * @param {string} organizationId - Organization ID
+     * @param {Object} campaignData - Campaign configuration
+     * @param {string} userId - User creating the campaign
+     * @returns {Promise<Object>} Created campaign
+     */
+    async createCampaign(organizationId, campaignData, userId = null) {
+        try {
+            logInfo('CampaignService', `Creating campaign for organization ${organizationId}`, { campaignData });
+
+            // Validate required fields
+            if (!campaignData.name) {
+                throw new Error('Campaign name is required');
+            }
+
+            // Prepare campaign data with defaults
+            const campaign = {
+                organization_id: organizationId,
+                name: campaignData.name,
+                description: campaignData.description || null,
+                status: 'draft',
+                max_attempts: campaignData.max_attempts || 3,
+                attempt_spacing_minutes: campaignData.attempt_spacing_minutes || 60,
+                dialing_window_start: campaignData.dialing_window_start || '09:00:00',
+                dialing_window_end: campaignData.dialing_window_end || '17:00:00',
+                dialing_window_timezone: campaignData.dialing_window_timezone || 'America/New_York',
+                auto_flag_non_responsive: campaignData.auto_flag_non_responsive !== false,
+                auto_flag_attempts_threshold: campaignData.auto_flag_attempts_threshold || 3,
+                max_concurrent_calls: campaignData.max_concurrent_calls || null,
+                transfer_mode: campaignData.transfer_mode || 'softphone',
+                transfer_phone_number: campaignData.transfer_phone_number || campaignData.transfer_number || null,
+                created_by: userId
+            };
+
+            // Validate transfer configuration
+            if (campaign.transfer_mode === 'phone' && !campaign.transfer_phone_number) {
+                throw new Error('Transfer phone number is required when transfer mode is set to phone');
+            }
+
+            const { data, error } = await this.supabase
+                .from('campaigns')
+                .insert(campaign)
+                .select()
+                .single();
+
+            if (error) {
+                throw new Error(`Failed to create campaign: ${error.message}`);
+            }
+
+            // Clear cache
+            this._clearCampaignCache(organizationId);
+
+            logInfo('CampaignService', `Campaign created successfully: ${data.id}`);
+            return data;
+        } catch (error) {
+            logError('CampaignService', `Failed to create campaign for organization ${organizationId}`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Get campaign by ID
+     * @param {string} organizationId - Organization ID
+     * @param {string} campaignId - Campaign ID
+     * @returns {Promise<Object>} Campaign data
+     */
+    async getCampaign(organizationId, campaignId) {
+        try {
+            const cacheKey = `${organizationId}-${campaignId}`;
+            
+            // Check cache first
+            if (this.campaignCache.has(cacheKey)) {
+                return this.campaignCache.get(cacheKey);
+            }
+
+            const { data, error } = await this.supabase
+                .from('campaigns')
+                .select(`
+                    *,
+                    created_by_user:users!campaigns_created_by_fkey(id, email, full_name)
+                `)
+                .eq('id', campaignId)
+                .eq('organization_id', organizationId)
+                .single();
+
+            if (error) {
+                throw new Error(`Failed to get campaign: ${error.message}`);
+            }
+
+            if (!data) {
+                throw new Error('Campaign not found');
+            }
+
+            // Cache the result
+            this.campaignCache.set(cacheKey, data);
+
+            return data;
+        } catch (error) {
+            logError('CampaignService', `Failed to get campaign ${campaignId} for organization ${organizationId}`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * List campaigns for organization
+     * @param {string} organizationId - Organization ID
+     * @param {Object} filters - Optional filters
+     * @returns {Promise<Array>} List of campaigns
+     */
+    async listCampaigns(organizationId, filters = {}) {
+        try {
+            let query = this.supabase
+                .from('campaigns')
+                .select('*')
+                .eq('organization_id', organizationId);
+
+            // Apply filters
+            if (filters.status) {
+                query = query.eq('status', filters.status);
+            }
+            if (filters.search) {
+                query = query.or(`name.ilike.%${filters.search}%,description.ilike.%${filters.search}%`);
+            }
+
+            const { data, error } = await query.order('created_at', { ascending: false });
+
+            if (error) {
+                throw new Error(`Failed to list campaigns: ${error.message}`);
+            }
+
+            return data || [];
+        } catch (error) {
+            logError('CampaignService', `Failed to list campaigns for organization ${organizationId}`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Update campaign
+     * @param {string} organizationId - Organization ID
+     * @param {string} campaignId - Campaign ID
+     * @param {Object} updates - Fields to update
+     * @returns {Promise<Object>} Updated campaign
+     */
+    async updateCampaign(organizationId, campaignId, updates) {
+        try {
+            logInfo('CampaignService', `Updating campaign ${campaignId}`, { updates });
+
+            // Remove fields that shouldn't be updated directly
+            const allowedUpdates = { ...updates };
+            delete allowedUpdates.id;
+            delete allowedUpdates.organization_id;
+            delete allowedUpdates.created_at;
+            delete allowedUpdates.created_by;
+
+            const { data, error } = await this.supabase
+                .from('campaigns')
+                .update(allowedUpdates)
+                .eq('id', campaignId)
+                .eq('organization_id', organizationId)
+                .select()
+                .single();
+
+            if (error) {
+                throw new Error(`Failed to update campaign: ${error.message}`);
+            }
+
+            if (!data) {
+                throw new Error('Campaign not found');
+            }
+
+            // Clear cache
+            this._clearCampaignCache(organizationId, campaignId);
+
+            logInfo('CampaignService', `Campaign updated successfully: ${campaignId}`);
+            return data;
+        } catch (error) {
+            logError('CampaignService', `Failed to update campaign ${campaignId}`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Delete campaign
+     * @param {string} organizationId - Organization ID
+     * @param {string} campaignId - Campaign ID
+     * @returns {Promise<boolean>} Success status
+     */
+    async deleteCampaign(organizationId, campaignId) {
+        try {
+            logInfo('CampaignService', `Deleting campaign ${campaignId}`);
+
+            // Check if campaign can be deleted (not active)
+            const campaign = await this.getCampaign(organizationId, campaignId);
+            if (campaign.status === 'active') {
+                throw new Error('Cannot delete active campaign. Please pause or complete it first.');
+            }
+
+            const { error } = await this.supabase
+                .from('campaigns')
+                .delete()
+                .eq('id', campaignId)
+                .eq('organization_id', organizationId);
+
+            if (error) {
+                throw new Error(`Failed to delete campaign: ${error.message}`);
+            }
+
+            // Clear cache
+            this._clearCampaignCache(organizationId, campaignId);
+
+            logInfo('CampaignService', `Campaign deleted successfully: ${campaignId}`);
+            return true;
+        } catch (error) {
+            logError('CampaignService', `Failed to delete campaign ${campaignId}`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Check if organization has sufficient balance to start a campaign
+     * @param {string} organizationId - Organization ID
+     * @returns {Promise<boolean>} True if sufficient balance, throws error if not
+     * @private
+     */
+    async _checkMinimumBalance(organizationId) {
+        try {
+            // Validate organization ID format
+            if (!organizationId || typeof organizationId !== 'string') {
+                throw new Error('Invalid organization ID provided');
+            }
+            
+            // Check if it looks like a UUID (basic validation)
+            const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+            if (!uuidRegex.test(organizationId)) {
+                throw new Error('Organization ID must be a valid UUID format');
+            }
+            
+            const balance = await this.billingService.getOrganizationBalance(organizationId);
+            
+            if (balance.balance < this.minimumCampaignBalance) {
+                throw new Error(
+                    `Insufficient balance to start campaign. Minimum required: $${this.minimumCampaignBalance.toFixed(2)}, ` +
+                    `current balance: $${balance.balance.toFixed(2)}. Please add funds to your account.`
+                );
+            }
+            
+            logDebug('CampaignService',
+                `Balance check passed for organization ${organizationId}: $${balance.balance.toFixed(2)} >= $${this.minimumCampaignBalance.toFixed(2)}`
+            );
+            
+            return true;
+        } catch (error) {
+            if (error.message.includes('Insufficient balance') ||
+                error.message.includes('Invalid organization ID') ||
+                error.message.includes('Organization ID must be')) {
+                throw error; // Re-throw validation and balance-specific errors
+            }
+            
+            // Handle database-specific errors
+            if (error.message.includes('invalid input syntax for type uuid')) {
+                throw new Error('Invalid organization ID format provided');
+            }
+            
+            logError('CampaignService', `Failed to check balance for organization ${organizationId}`, error);
+            throw new Error(`Unable to verify account balance. Please try again or contact support.`);
+        }
+    }
+
+    /**
+     * Launch campaign
+     * @param {string} organizationId - Organization ID
+     * @param {string} campaignId - Campaign ID
+     * @returns {Promise<Object>} Updated campaign
+     */
+    async launchCampaign(organizationId, campaignId) {
+        try {
+            logInfo('CampaignService', `Launching campaign ${campaignId}`);
+
+            // Check minimum balance requirement before launching
+            await this._checkMinimumBalance(organizationId);
+
+            const updates = {
+                status: 'active',
+                launched_at: new Date().toISOString(),
+                paused_at: null,
+                completed_at: null,
+                cancelled_at: null
+            };
+
+            const campaign = await this.updateCampaign(organizationId, campaignId, updates);
+            
+            logInfo('CampaignService', `Campaign launched successfully: ${campaignId}`);
+            return campaign;
+        } catch (error) {
+            logError('CampaignService', `Failed to launch campaign ${campaignId}`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Pause campaign
+     * @param {string} organizationId - Organization ID
+     * @param {string} campaignId - Campaign ID
+     * @returns {Promise<Object>} Updated campaign
+     */
+    async pauseCampaign(organizationId, campaignId) {
+        try {
+            logInfo('CampaignService', `Pausing campaign ${campaignId}`);
+
+            const updates = {
+                status: 'paused',
+                paused_at: new Date().toISOString()
+            };
+
+            const campaign = await this.updateCampaign(organizationId, campaignId, updates);
+            
+            logInfo('CampaignService', `Campaign paused successfully: ${campaignId}`);
+            return campaign;
+        } catch (error) {
+            logError('CampaignService', `Failed to pause campaign ${campaignId}`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Resume campaign
+     * @param {string} organizationId - Organization ID
+     * @param {string} campaignId - Campaign ID
+     * @returns {Promise<Object>} Updated campaign
+     */
+    async resumeCampaign(organizationId, campaignId) {
+        try {
+            logInfo('CampaignService', `Resuming campaign ${campaignId}`);
+
+            // Check minimum balance requirement before resuming
+            await this._checkMinimumBalance(organizationId);
+
+            const updates = {
+                status: 'active',
+                paused_at: null
+            };
+
+            const campaign = await this.updateCampaign(organizationId, campaignId, updates);
+            
+            logInfo('CampaignService', `Campaign resumed successfully: ${campaignId}`);
+            return campaign;
+        } catch (error) {
+            logError('CampaignService', `Failed to resume campaign ${campaignId}`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Complete campaign
+     * @param {string} organizationId - Organization ID
+     * @param {string} campaignId - Campaign ID
+     * @returns {Promise<Object>} Updated campaign
+     */
+    async completeCampaign(organizationId, campaignId) {
+        try {
+            logInfo('CampaignService', `Completing campaign ${campaignId}`);
+
+            const updates = {
+                status: 'completed',
+                completed_at: new Date().toISOString()
+            };
+
+            const campaign = await this.updateCampaign(organizationId, campaignId, updates);
+            
+            logInfo('CampaignService', `Campaign completed successfully: ${campaignId}`);
+            return campaign;
+        } catch (error) {
+            logError('CampaignService', `Failed to complete campaign ${campaignId}`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Get campaign analytics
+     * @param {string} organizationId - Organization ID
+     * @param {string} campaignId - Campaign ID
+     * @param {Object} filters - Date filters
+     * @returns {Promise<Array>} Analytics data
+     */
+    async getCampaignAnalytics(organizationId, campaignId, filters = {}) {
+        try {
+            let query = this.supabase
+                .from('campaign_analytics')
+                .select('*')
+                .eq('organization_id', organizationId)
+                .eq('campaign_id', campaignId);
+
+            if (filters.startDate) {
+                query = query.gte('date', filters.startDate);
+            }
+            if (filters.endDate) {
+                query = query.lte('date', filters.endDate);
+            }
+
+            const { data, error } = await query.order('date', { ascending: true });
+
+            if (error) {
+                throw new Error(`Failed to get campaign analytics: ${error.message}`);
+            }
+
+            return data || [];
+        } catch (error) {
+            logError('CampaignService', `Failed to get analytics for campaign ${campaignId}`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Get comprehensive campaign analytics including success rates and progress
+     * @param {string} organizationId - Organization ID
+     * @param {string} campaignId - Campaign ID
+     * @param {Object} filters - Date filters
+     * @returns {Promise<Object>} Comprehensive analytics data
+     */
+    async getCampaignAnalyticsWithSuccessRate(organizationId, campaignId, filters = {}) {
+        try {
+            logInfo('CampaignService', `Getting comprehensive analytics for campaign ${campaignId}`);
+
+            // Get basic analytics from campaign_analytics table
+            const basicAnalytics = await this.getCampaignAnalytics(organizationId, campaignId, filters);
+
+            // Get campaign progress
+            const progress = await this.getCampaignProgress(organizationId, campaignId);
+
+            // Get success rate metrics from AI analysis
+            const successMetrics = await getCampaignSuccessMetrics(organizationId, campaignId, filters);
+
+            // Combine all analytics
+            const comprehensiveAnalytics = {
+                basicAnalytics,
+                progress,
+                successRate: {
+                    totalAnalyzed: successMetrics.totalAnalyzed,
+                    successfulCalls: successMetrics.successfulCalls,
+                    failedCalls: successMetrics.failedCalls,
+                    successRate: successMetrics.successRate,
+                    averageConfidence: successMetrics.averageConfidence
+                }
+            };
+
+            logDebug('CampaignService', `Comprehensive analytics retrieved for campaign ${campaignId}`, comprehensiveAnalytics);
+            return comprehensiveAnalytics;
+        } catch (error) {
+            logError('CampaignService', `Failed to get comprehensive analytics for campaign ${campaignId}`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Get campaign progress metrics
+     * @param {string} organizationId - Organization ID
+     * @param {string} campaignId - Campaign ID
+     * @returns {Promise<Object>} Progress metrics
+     */
+    async getCampaignProgress(organizationId, campaignId) {
+        try {
+            // Check cache first
+            const cacheKey = `${organizationId}-${campaignId}`;
+            const cached = this.progressCache.get(cacheKey);
+            
+            if (cached && (Date.now() - cached.timestamp) < this.progressCacheExpiry) {
+                // Using cached progress - no need to log this frequently
+                return cached.data;
+            }
+
+            // Get total leads count
+            const { data: totalLeadsData, error: totalError, count: totalLeadsCount } = await this.supabase
+                .from('leads')
+                .select('id', { count: 'exact' })
+                .eq('organization_id', organizationId)
+                .eq('campaign_id', campaignId);
+
+            if (totalError) {
+                throw new Error(`Failed to get total leads count: ${totalError.message}`);
+            }
+
+            const totalLeads = totalLeadsCount || 0;
+
+            // Get attempted leads count (leads with at least one call attempt)
+            const { data: attemptedLeadsData, error: attemptedError, count: attemptedLeadsCount } = await this.supabase
+                .from('leads')
+                .select(`
+                    id,
+                    calls!inner(id)
+                `, { count: 'exact' })
+                .eq('organization_id', organizationId)
+                .eq('campaign_id', campaignId);
+
+            if (attemptedError) {
+                throw new Error(`Failed to get attempted leads count: ${attemptedError.message}`);
+            }
+
+            const leadsAttempted = attemptedLeadsCount || 0;
+            const leadsRemaining = Math.max(0, totalLeads - leadsAttempted);
+            const completionPercentage = totalLeads > 0 ? (leadsAttempted / totalLeads) * 100 : 0;
+
+            // Get call count first - use direct campaign_id filter instead of expensive join
+            const { data: callCountData, error: callCountError, count: totalCallsCount } = await this.supabase
+                .from('calls')
+                .select('id', { count: 'exact' })
+                .eq('organization_id', organizationId)
+                .eq('campaign_id', campaignId);
+
+            if (callCountError) {
+                throw new Error(`Failed to get calls count: ${callCountError.message}`);
+            }
+
+            const totalCalls = totalCallsCount || 0;
+
+            // Get call duration data (with pagination if needed)
+            let totalCallDuration = 0;
+            if (totalCalls > 0) {
+                const BATCH_SIZE = 1000;
+                let offset = 0;
+                let hasMore = true;
+
+                while (hasMore) {
+                    const { data: callsBatch, error: callsBatchError } = await this.supabase
+                        .from('calls')
+                        .select('duration')
+                        .eq('organization_id', organizationId)
+                        .eq('campaign_id', campaignId)
+                        .range(offset, offset + BATCH_SIZE - 1);
+
+                    if (callsBatchError) {
+                        throw new Error(`Failed to get calls duration batch: ${callsBatchError.message}`);
+                    }
+
+                    if (callsBatch && callsBatch.length > 0) {
+                        totalCallDuration += callsBatch.reduce((sum, call) => sum + (call.duration || 0), 0);
+                        offset += BATCH_SIZE;
+                        
+                        if (callsBatch.length < BATCH_SIZE) {
+                            hasMore = false;
+                        }
+                    } else {
+                        hasMore = false;
+                    }
+                }
+            }
+
+            const averageCallDuration = totalCalls > 0 ? totalCallDuration / totalCalls : 0;
+
+            const result = {
+                totalLeads,
+                leadsAttempted,
+                leadsRemaining,
+                completionPercentage: Math.round(completionPercentage * 100) / 100,
+                totalCalls,
+                averageCallDuration: Math.round(averageCallDuration * 100) / 100
+            };
+
+            // Cache the result for performance
+            this.progressCache.set(cacheKey, {
+                data: result,
+                timestamp: Date.now()
+            });
+
+            return result;
+        } catch (error) {
+            logError('CampaignService', `Failed to get campaign progress for ${campaignId}`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Update campaign analytics with success rate data
+     * @param {string} organizationId - Organization ID
+     * @param {string} campaignId - Campaign ID
+     * @param {string} date - Date in YYYY-MM-DD format
+     * @returns {Promise<boolean>} Success status
+     */
+    async updateCampaignAnalyticsWithSuccessRate(organizationId, campaignId, date = null) {
+        try {
+            const analyticsDate = date || new Date().toISOString().split('T')[0];
+            
+            logInfo('CampaignService', `Updating campaign analytics with success rate for ${campaignId} on ${analyticsDate}`);
+
+            // Get success metrics for the specific date
+            const filters = {
+                startDate: `${analyticsDate}T00:00:00Z`,
+                endDate: `${analyticsDate}T23:59:59Z`
+            };
+            
+            const successMetrics = await getCampaignSuccessMetrics(organizationId, campaignId, filters);
+            const progress = await this.getCampaignProgress(organizationId, campaignId);
+
+            // Update or insert analytics record
+            const { error } = await this.supabase
+                .from('campaign_analytics')
+                .upsert({
+                    organization_id: organizationId,
+                    campaign_id: campaignId,
+                    date: analyticsDate,
+                    calls_analyzed: successMetrics.totalAnalyzed,
+                    calls_successful: successMetrics.successfulCalls,
+                    success_rate: successMetrics.successRate,
+                    average_success_confidence: successMetrics.averageConfidence,
+                    total_leads: progress.totalLeads,
+                    leads_attempted: progress.leadsAttempted,
+                    leads_remaining: progress.leadsRemaining,
+                    completion_percentage: progress.completionPercentage,
+                    updated_at: new Date().toISOString()
+                }, {
+                    onConflict: 'organization_id,campaign_id,date'
+                });
+
+            if (error) {
+                throw new Error(`Failed to update campaign analytics: ${error.message}`);
+            }
+
+            logInfo('CampaignService', `Campaign analytics updated successfully for ${campaignId} on ${analyticsDate}`);
+            return true;
+        } catch (error) {
+            logError('CampaignService', `Failed to update campaign analytics with success rate for ${campaignId}`, error);
+            throw error;
+        }
+    }
+
+    // Private helper methods
+
+    /**
+     * Clear campaign cache
+     * @private
+     */
+    _clearCampaignCache(organizationId, campaignId = null) {
+        if (campaignId) {
+            const cacheKey = `${organizationId}-${campaignId}`;
+            this.campaignCache.delete(cacheKey);
+        } else {
+            // Clear all cache entries for this organization
+            for (const key of this.campaignCache.keys()) {
+                if (key.startsWith(`${organizationId}-`)) {
+                    this.campaignCache.delete(key);
+                }
+            }
+        }
+    }
+
+    /**
+     * Get all leads for a campaign
+     * @param {string} organizationId - Organization ID
+     * @param {string} campaignId - Campaign ID
+     * @returns {Promise<Array>} Campaign leads
+     */
+    async getCampaignLeads(organizationId, campaignId) {
+        try {
+            logInfo('CampaignService', `Getting leads for campaign ${campaignId}`);
+
+            // Verify campaign exists and belongs to organization
+            await this.getCampaign(organizationId, campaignId);
+
+            // Implement pagination to fetch all leads (Supabase has 1000 row limit per query)
+            const BATCH_SIZE = 1000;
+            let allLeads = [];
+            let offset = 0;
+            let hasMore = true;
+
+            while (hasMore) {
+                const { data: batch, error } = await this.supabase
+                    .from('leads')
+                    .select('*')
+                    .eq('organization_id', organizationId)
+                    .eq('campaign_id', campaignId)
+                    .order('created_at', { ascending: false })
+                    .range(offset, offset + BATCH_SIZE - 1);
+
+                if (error) {
+                    throw new Error(`Failed to fetch campaign leads batch: ${error.message}`);
+                }
+
+                if (batch && batch.length > 0) {
+                    allLeads = allLeads.concat(batch);
+                    offset += BATCH_SIZE;
+                    
+                    // If we got less than BATCH_SIZE, we've reached the end
+                    if (batch.length < BATCH_SIZE) {
+                        hasMore = false;
+                    }
+                } else {
+                    hasMore = false;
+                }
+            }
+
+            logDebug('CampaignService', `Found ${allLeads.length} leads for campaign ${campaignId} (fetched in ${Math.ceil(allLeads.length / BATCH_SIZE)} batches)`);
+            return allLeads;
+        } catch (error) {
+            logError('CampaignService', `Failed to get leads for campaign ${campaignId}`, error);
+            throw error;
+        }
+    }
+}
+
+export default CampaignService;

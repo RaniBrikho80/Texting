@@ -1,0 +1,12 @@
+services:
+  backend:
+    image: clearvoice-backend-image
+    container_name: ClearVoice-Backend
+    ports:
+      - "6000:6000"
+    environment:
+      - NODE_ENV=production
+      - PORT=6000
+    restart: unless-stopped
+    volumes:
+      - ./logs:/app/logs

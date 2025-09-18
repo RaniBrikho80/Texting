@@ -1,0 +1,1803 @@
+import { createClient } from '@supabase/supabase-js';
+import { logInfo, logError, logWarn, logDebug } from '../../../shared/logger.js';
+import OpenRouterService from '../../../../chatbot/services/OpenRouterService.js';
+
+/**
+ * PhoneBookService - Standalone service for managing phone book entries and categories
+ * 
+ * This service provides comprehensive phone book functionality for receptionists including:
+ * - CRUD operations for categories and entries
+ * - Optional lookup integration with transfer logic
+ * - Search and fuzzy matching capabilities
+ * - Analytics and usage tracking
+ * - Bulk import/export operations
+ * - Emergency contact management
+ * 
+ * The service is designed to work independently and can be optionally integrated
+ * with existing transfer methods without breaking existing functionality.
+ * 
+ * @class PhoneBookService
+ */
+class PhoneBookService {
+    constructor() {
+        this.supabase = createClient(
+            process.env.SUPABASE_URL,
+            process.env.SUPABASE_SERVICE_ROLE_KEY
+        );
+        
+        // Cache for frequently accessed data
+        this.categoryCache = new Map();
+        this.settingsCache = new Map();
+        
+        logInfo('PhoneBookService', 'Service initialized');
+    }
+
+    // ====================================
+    // CATEGORY MANAGEMENT OPERATIONS
+    // ====================================
+
+    /**
+     * Create a new phone book category
+     * 
+     * @param {string} organizationId - Organization ID
+     * @param {Object} categoryData - Category data
+     * @param {string} categoryData.name - Category name
+     * @param {string} [categoryData.description] - Category description
+     * @param {string} [categoryData.receptionistConfigId] - Specific receptionist config ID
+     * @param {number} [categoryData.displayOrder] - Display order
+     * @param {string} [categoryData.icon] - Icon name
+     * @param {string} [categoryData.color] - Hex color code
+     * @param {string} [categoryData.createdBy] - User ID of creator
+     * @returns {Promise<Object>} Result object with success status and data
+     */
+    async createCategory(organizationId, categoryData) {
+        try {
+            logDebug('PhoneBookService', 'Creating category', { organizationId, name: categoryData.name });
+
+            // Input validation
+            if (!organizationId || !categoryData.name) {
+                throw new Error('Organization ID and category name are required');
+            }
+
+            if (categoryData.color && !/^#[0-9A-Fa-f]{6}$/.test(categoryData.color)) {
+                throw new Error('Color must be a valid hex color code (#RRGGBB)');
+            }
+
+            const insertData = {
+                organization_id: organizationId,
+                name: categoryData.name.trim(),
+                description: categoryData.description?.trim() || null,
+                display_order: categoryData.displayOrder || 0,
+                icon: categoryData.icon || null,
+                color: categoryData.color || null,
+                created_by: categoryData.createdBy || null,
+                receptionist_config_id: categoryData.receptionistConfigId || null,
+                is_active: true,
+                metadata: categoryData.metadata || {}
+            };
+
+            const { data, error } = await this.supabase
+                .from('phone_book_categories')
+                .insert(insertData)
+                .select()
+                .single();
+
+            if (error) {
+                logError('PhoneBookService', 'Error creating category', error);
+                throw new Error(`Failed to create category: ${error.message}`);
+            }
+
+            // Clear cache
+            this.categoryCache.delete(`${organizationId}:${categoryData.receptionistConfigId || 'all'}`);
+
+            logInfo('PhoneBookService', 'Category created successfully', { categoryId: data.id, name: data.name });
+            return { success: true, data };
+
+        } catch (error) {
+            logError('PhoneBookService', 'createCategory failed', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Update an existing category
+     * 
+     * @param {string} categoryId - Category ID
+     * @param {Object} updateData - Data to update
+     * @param {string} organizationId - Organization ID for security
+     * @returns {Promise<Object>} Result object with success status and data
+     */
+    async updateCategory(categoryId, updateData, organizationId) {
+        try {
+            logDebug('PhoneBookService', 'Updating category', { categoryId, organizationId });
+
+            if (!categoryId || !organizationId) {
+                throw new Error('Category ID and organization ID are required');
+            }
+
+            if (updateData.color && !/^#[0-9A-Fa-f]{6}$/.test(updateData.color)) {
+                throw new Error('Color must be a valid hex color code (#RRGGBB)');
+            }
+
+            const updateFields = {
+                updated_at: new Date().toISOString()
+            };
+
+            // Only update provided fields
+            if (updateData.name !== undefined) updateFields.name = updateData.name.trim();
+            if (updateData.description !== undefined) updateFields.description = updateData.description?.trim() || null;
+            if (updateData.displayOrder !== undefined) updateFields.display_order = updateData.displayOrder;
+            if (updateData.icon !== undefined) updateFields.icon = updateData.icon;
+            if (updateData.color !== undefined) updateFields.color = updateData.color;
+            if (updateData.isActive !== undefined) updateFields.is_active = updateData.isActive;
+            if (updateData.metadata !== undefined) updateFields.metadata = updateData.metadata;
+
+            const { data, error } = await this.supabase
+                .from('phone_book_categories')
+                .update(updateFields)
+                .eq('id', categoryId)
+                .eq('organization_id', organizationId)
+                .select()
+                .single();
+
+            if (error) {
+                logError('PhoneBookService', 'Error updating category', error);
+                throw new Error(`Failed to update category: ${error.message}`);
+            }
+
+            // Clear cache
+            this.categoryCache.clear();
+
+            logInfo('PhoneBookService', 'Category updated successfully', { categoryId });
+            return { success: true, data };
+
+        } catch (error) {
+            logError('PhoneBookService', 'updateCategory failed', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Delete a category
+     * 
+     * @param {string} categoryId - Category ID
+     * @param {string} organizationId - Organization ID for security
+     * @returns {Promise<Object>} Result object with success status
+     */
+    async deleteCategory(categoryId, organizationId) {
+        try {
+            logDebug('PhoneBookService', 'Deleting category', { categoryId, organizationId });
+
+            if (!categoryId || !organizationId) {
+                throw new Error('Category ID and organization ID are required');
+            }
+
+            // Check if category has entries
+            const { data: entries, error: checkError } = await this.supabase
+                .from('phone_book_entries')
+                .select('id')
+                .eq('category_id', categoryId)
+                .eq('organization_id', organizationId)
+                .limit(1);
+
+            if (checkError) {
+                throw new Error(`Failed to check category usage: ${checkError.message}`);
+            }
+
+            if (entries && entries.length > 0) {
+                throw new Error('Cannot delete category that contains phone book entries');
+            }
+
+            const { error } = await this.supabase
+                .from('phone_book_categories')
+                .delete()
+                .eq('id', categoryId)
+                .eq('organization_id', organizationId);
+
+            if (error) {
+                logError('PhoneBookService', 'Error deleting category', error);
+                throw new Error(`Failed to delete category: ${error.message}`);
+            }
+
+            // Clear cache
+            this.categoryCache.clear();
+
+            logInfo('PhoneBookService', 'Category deleted successfully', { categoryId });
+            return { success: true };
+
+        } catch (error) {
+            logError('PhoneBookService', 'deleteCategory failed', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Get all categories for an organization
+     * 
+     * @param {string} organizationId - Organization ID
+     * @param {string} [receptionistConfigId] - Optional receptionist config ID filter
+     * @returns {Promise<Object>} Result object with success status and categories
+     */
+    async getCategories(organizationId, receptionistConfigId = null) {
+        try {
+            logDebug('PhoneBookService', 'Getting categories', { organizationId, receptionistConfigId });
+
+            if (!organizationId) {
+                throw new Error('Organization ID is required');
+            }
+
+            const cacheKey = `${organizationId}:${receptionistConfigId || 'all'}`;
+            if (this.categoryCache.has(cacheKey)) {
+                return { success: true, data: this.categoryCache.get(cacheKey) };
+            }
+
+            let query = this.supabase
+                .from('phone_book_categories')
+                .select('*')
+                .eq('organization_id', organizationId)
+                .eq('is_active', true)
+                .order('display_order', { ascending: true })
+                .order('name', { ascending: true });
+
+            if (receptionistConfigId) {
+                query = query.eq('receptionist_config_id', receptionistConfigId);
+            }
+
+            const { data, error } = await query;
+
+            if (error) {
+                logError('PhoneBookService', 'Error getting categories', error);
+                throw new Error(`Failed to get categories: ${error.message}`);
+            }
+
+            // Cache the result
+            this.categoryCache.set(cacheKey, data || []);
+
+            logDebug('PhoneBookService', 'Categories retrieved successfully', { count: data?.length || 0 });
+            return { success: true, data: data || [] };
+
+        } catch (error) {
+            logError('PhoneBookService', 'getCategories failed', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    // ====================================
+    // PHONE BOOK ENTRY OPERATIONS
+    // ====================================
+
+    /**
+     * Create a new phone book entry
+     * 
+     * @param {string} organizationId - Organization ID
+     * @param {Object} entryData - Entry data
+     * @param {string} entryData.name - Contact name
+     * @param {string} entryData.phoneNumber - Phone number
+     * @param {string} entryData.receptionistConfigId - Receptionist config ID
+     * @param {string} [entryData.categoryId] - Category ID
+     * @param {string} [entryData.title] - Contact title
+     * @param {string} [entryData.department] - Department
+     * @param {string} [entryData.email] - Email address
+     * @param {string} [entryData.extension] - Extension
+     * @param {string} [entryData.transferMode] - Transfer mode (phone/softphone)
+     * @param {number} [entryData.transferPriority] - Transfer priority (1-10)
+     * @param {boolean} [entryData.isEmergencyContact] - Emergency contact flag
+     * @param {string[]} [entryData.emergencyKeywords] - Emergency keywords
+     * @param {Object} [entryData.businessHours] - Business hours
+     * @param {string} [entryData.timezone] - Timezone
+     * @param {string} [entryData.notes] - Notes
+     * @param {string[]} [entryData.tags] - Tags
+     * @param {string} [entryData.createdBy] - User ID of creator
+     * @returns {Promise<Object>} Result object with success status and data
+     */
+    async createEntry(organizationId, entryData) {
+        try {
+            logDebug('PhoneBookService', 'Creating entry', { organizationId, name: entryData.name });
+
+            // Input validation
+            if (!organizationId || !entryData.name || !entryData.phoneNumber || !entryData.receptionistConfigId) {
+                throw new Error('Organization ID, name, phone number, and receptionist config ID are required');
+            }
+
+            // Validate phone number format
+            if (!/^[+]?[0-9\s\-\(\)\.]{10,20}$/.test(entryData.phoneNumber)) {
+                throw new Error('Invalid phone number format');
+            }
+
+            // Validate email if provided
+            if (entryData.email && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(entryData.email)) {
+                throw new Error('Invalid email format');
+            }
+
+            // Validate extension if provided
+            if (entryData.extension && !/^[0-9]{1,10}$/.test(entryData.extension)) {
+                throw new Error('Invalid extension format');
+            }
+
+            const insertData = {
+                organization_id: organizationId,
+                receptionist_config_id: entryData.receptionistConfigId,
+                category_id: entryData.categoryId || null,
+                name: entryData.name.trim(),
+                title: entryData.title?.trim() || null,
+                department: entryData.department?.trim() || null,
+                phone_number: entryData.phoneNumber.trim(),
+                extension: entryData.extension?.trim() || null,
+                email: entryData.email?.trim() || null,
+                transfer_mode: entryData.transferMode || 'phone',
+                transfer_priority: entryData.transferPriority || 5,
+                is_emergency_contact: entryData.isEmergencyContact || false,
+                emergency_keywords: entryData.emergencyKeywords || [],
+                business_hours: entryData.businessHours || {},
+                timezone: entryData.timezone || 'America/New_York',
+                availability_notes: entryData.availabilityNotes || null,
+                preferred_contact_method: entryData.preferredContactMethod || 'phone',
+                screening_required: entryData.screeningRequired || false,
+                screening_message: entryData.screeningMessage || null,
+                notes: entryData.notes?.trim() || null,
+                tags: entryData.tags || [],
+                search_keywords: entryData.searchKeywords || [],
+                metadata: entryData.metadata || {},
+                is_active: true,
+                contact_count: 0,
+                created_by: entryData.createdBy || null
+            };
+
+            const { data, error } = await this.supabase
+                .from('phone_book_entries')
+                .insert(insertData)
+                .select(`
+                    *,
+                    phone_book_categories (
+                        id,
+                        name,
+                        icon,
+                        color
+                    )
+                `)
+                .single();
+
+            if (error) {
+                logError('PhoneBookService', 'Error creating entry', error);
+                throw new Error(`Failed to create entry: ${error.message}`);
+            }
+
+            logInfo('PhoneBookService', 'Entry created successfully', {
+                entryId: data.id,
+                name: data.name,
+                phoneNumber: data.phone_number
+            });
+            return { success: true, data };
+
+        } catch (error) {
+            logError('PhoneBookService', 'createEntry failed', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Update an existing phone book entry
+     * 
+     * @param {string} entryId - Entry ID
+     * @param {Object} updateData - Data to update
+     * @param {string} organizationId - Organization ID for security
+     * @returns {Promise<Object>} Result object with success status and data
+     */
+    async updateEntry(entryId, updateData, organizationId) {
+        try {
+            logDebug('PhoneBookService', 'Updating entry', { entryId, organizationId });
+
+            if (!entryId || !organizationId) {
+                throw new Error('Entry ID and organization ID are required');
+            }
+
+            // Validate phone number if provided
+            if (updateData.phoneNumber && !/^[+]?[0-9\s\-\(\)\.]{10,20}$/.test(updateData.phoneNumber)) {
+                throw new Error('Invalid phone number format');
+            }
+
+            // Validate email if provided
+            if (updateData.email && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(updateData.email)) {
+                throw new Error('Invalid email format');
+            }
+
+            const updateFields = {
+                updated_at: new Date().toISOString(),
+                last_modified_by: updateData.lastModifiedBy || null
+            };
+
+            // Only update provided fields
+            if (updateData.name !== undefined) updateFields.name = updateData.name.trim();
+            if (updateData.title !== undefined) updateFields.title = updateData.title?.trim() || null;
+            if (updateData.department !== undefined) updateFields.department = updateData.department?.trim() || null;
+            if (updateData.phoneNumber !== undefined) updateFields.phone_number = updateData.phoneNumber.trim();
+            if (updateData.extension !== undefined) updateFields.extension = updateData.extension?.trim() || null;
+            if (updateData.email !== undefined) updateFields.email = updateData.email?.trim() || null;
+            if (updateData.categoryId !== undefined) updateFields.category_id = updateData.categoryId;
+            if (updateData.transferMode !== undefined) updateFields.transfer_mode = updateData.transferMode;
+            if (updateData.transferPriority !== undefined) updateFields.transfer_priority = updateData.transferPriority;
+            if (updateData.isEmergencyContact !== undefined) updateFields.is_emergency_contact = updateData.isEmergencyContact;
+            if (updateData.emergencyKeywords !== undefined) updateFields.emergency_keywords = updateData.emergencyKeywords;
+            if (updateData.businessHours !== undefined) updateFields.business_hours = updateData.businessHours;
+            if (updateData.timezone !== undefined) updateFields.timezone = updateData.timezone;
+            if (updateData.availabilityNotes !== undefined) updateFields.availability_notes = updateData.availabilityNotes;
+            if (updateData.preferredContactMethod !== undefined) updateFields.preferred_contact_method = updateData.preferredContactMethod;
+            if (updateData.screeningRequired !== undefined) updateFields.screening_required = updateData.screeningRequired;
+            if (updateData.screeningMessage !== undefined) updateFields.screening_message = updateData.screeningMessage;
+            if (updateData.notes !== undefined) updateFields.notes = updateData.notes?.trim() || null;
+            if (updateData.tags !== undefined) updateFields.tags = updateData.tags;
+            if (updateData.searchKeywords !== undefined) updateFields.search_keywords = updateData.searchKeywords;
+            if (updateData.metadata !== undefined) updateFields.metadata = updateData.metadata;
+            if (updateData.isActive !== undefined) updateFields.is_active = updateData.isActive;
+
+            const { data, error } = await this.supabase
+                .from('phone_book_entries')
+                .update(updateFields)
+                .eq('id', entryId)
+                .eq('organization_id', organizationId)
+                .select(`
+                    *,
+                    phone_book_categories (
+                        id,
+                        name,
+                        icon,
+                        color
+                    )
+                `)
+                .single();
+
+            if (error) {
+                logError('PhoneBookService', 'Error updating entry', error);
+                throw new Error(`Failed to update entry: ${error.message}`);
+            }
+
+            logInfo('PhoneBookService', 'Entry updated successfully', { entryId });
+            return { success: true, data };
+
+        } catch (error) {
+            logError('PhoneBookService', 'updateEntry failed', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Delete a phone book entry
+     * 
+     * @param {string} entryId - Entry ID
+     * @param {string} organizationId - Organization ID for security
+     * @returns {Promise<Object>} Result object with success status
+     */
+    async deleteEntry(entryId, organizationId) {
+        try {
+            logDebug('PhoneBookService', 'Deleting entry', { entryId, organizationId });
+
+            if (!entryId || !organizationId) {
+                throw new Error('Entry ID and organization ID are required');
+            }
+
+            const { error } = await this.supabase
+                .from('phone_book_entries')
+                .delete()
+                .eq('id', entryId)
+                .eq('organization_id', organizationId);
+
+            if (error) {
+                logError('PhoneBookService', 'Error deleting entry', error);
+                throw new Error(`Failed to delete entry: ${error.message}`);
+            }
+
+            logInfo('PhoneBookService', 'Entry deleted successfully', { entryId });
+            return { success: true };
+
+        } catch (error) {
+            logError('PhoneBookService', 'deleteEntry failed', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Get phone book entries with filtering and pagination
+     * 
+     * @param {string} organizationId - Organization ID
+     * @param {Object} [filters] - Filter options
+     * @param {string} [filters.receptionistConfigId] - Receptionist config ID
+     * @param {string} [filters.categoryId] - Category ID
+     * @param {string} [filters.searchQuery] - Search query
+     * @param {boolean} [filters.emergencyOnly] - Emergency contacts only
+     * @param {boolean} [filters.activeOnly] - Active entries only
+     * @param {string[]} [filters.tags] - Filter by tags
+     * @param {number} [filters.limit] - Limit results
+     * @param {number} [filters.offset] - Offset for pagination
+     * @returns {Promise<Object>} Result object with success status and entries
+     */
+    async getEntries(organizationId, filters = {}) {
+        try {
+            logDebug('PhoneBookService', 'Getting entries', { organizationId, filters });
+
+            if (!organizationId) {
+                throw new Error('Organization ID is required');
+            }
+
+            let query = this.supabase
+                .from('phone_book_entries')
+                .select(`
+                    *,
+                    phone_book_categories (
+                        id,
+                        name,
+                        icon,
+                        color
+                    )
+                `)
+                .eq('organization_id', organizationId);
+
+            // Apply filters
+            if (filters.receptionistConfigId) {
+                query = query.eq('receptionist_config_id', filters.receptionistConfigId);
+            }
+
+            if (filters.categoryId) {
+                query = query.eq('category_id', filters.categoryId);
+            }
+
+            if (filters.emergencyOnly) {
+                query = query.eq('is_emergency_contact', true);
+            }
+
+            if (filters.activeOnly !== false) {
+                query = query.eq('is_active', true);
+            }
+
+            if (filters.tags && filters.tags.length > 0) {
+                query = query.overlaps('tags', filters.tags);
+            }
+
+            // Search functionality
+            if (filters.searchQuery && filters.searchQuery.trim()) {
+                const searchTerm = filters.searchQuery.trim();
+                query = query.or(`
+                    name.ilike.%${searchTerm}%,
+                    department.ilike.%${searchTerm}%,
+                    title.ilike.%${searchTerm}%,
+                    phone_number.ilike.%${searchTerm}%,
+                    tags.cs.{${searchTerm}}
+                `);
+            }
+
+            // Order by priority and usage
+            query = query.order('is_emergency_contact', { ascending: false })
+                         .order('transfer_priority', { ascending: false })
+                         .order('contact_count', { ascending: false })
+                         .order('name', { ascending: true });
+
+            // Apply pagination
+            if (filters.limit) {
+                query = query.limit(filters.limit);
+            }
+
+            if (filters.offset) {
+                query = query.range(filters.offset, filters.offset + (filters.limit || 50) - 1);
+            }
+
+            const { data, error } = await query;
+
+            if (error) {
+                logError('PhoneBookService', 'Error getting entries', error);
+                throw new Error(`Failed to get entries: ${error.message}`);
+            }
+
+            logDebug('PhoneBookService', 'Entries retrieved successfully', { count: data?.length || 0 });
+            return { success: true, data: data || [] };
+
+        } catch (error) {
+            logError('PhoneBookService', 'getEntries failed', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    // ====================================
+    // PHONE BOOK LOOKUP METHODS (OPTIONAL INTEGRATION)
+    // ====================================
+
+    /**
+     * Main lookup method for transfer integration
+     * Uses AI-powered matching to intelligently find contacts
+     * Returns null if no match (allowing fallback to other transfer methods)
+     *
+     * @param {string} query - Search query (name, department, title, etc.)
+     * @param {string} organizationId - Organization ID
+     * @param {string} receptionistId - Receptionist ID
+     * @returns {Promise<Object|null>} Contact details or null if no match
+     */
+    async resolveTransferTarget(query, organizationId, receptionistId) {
+        try {
+            logDebug('PhoneBookService', 'Resolving transfer target with AI matching', { query, organizationId, receptionistId });
+
+            if (!query || !organizationId || !receptionistId) {
+                return null;
+            }
+
+            // Check if phone book is enabled for this receptionist
+            const isEnabled = await this.isPhoneBookEnabled(organizationId, receptionistId);
+            if (!isEnabled) {
+                logDebug('PhoneBookService', 'Phone book not enabled for receptionist', { receptionistId });
+                return null;
+            }
+
+            // NEW: Check for Zoom channel resolution first
+            const zoomChannelResult = await this.getZoomChannelInfo(organizationId, query, receptionistId);
+            if (zoomChannelResult) {
+                logInfo('PhoneBookService', 'Resolved to Zoom channel', {
+                    query,
+                    channelName: zoomChannelResult.zoomChannelName,
+                    channelType: zoomChannelResult.transferMode
+                });
+                return zoomChannelResult;
+            }
+
+            // Try AI-powered intelligent matching first
+            let result = await this.findAIMatch(organizationId, query, { receptionistConfigId: receptionistId });
+
+            if (result.success && result.data) {
+                const contact = result.data;
+                await this.logTransferAttempt(contact.id, null, true, query, organizationId, {
+                    matchType: 'ai_powered',
+                    confidence: result.confidence
+                });
+                return this._formatContactForTransfer(contact);
+            }
+
+            // Fallback to exact match
+            result = await this.findByExactMatch(organizationId, {
+                name: query,
+                receptionistConfigId: receptionistId
+            });
+
+            if (result.success && result.data && result.data.length > 0) {
+                const contact = result.data[0];
+                await this.logTransferAttempt(contact.id, null, true, query, organizationId, { matchType: 'exact' });
+                return this._formatContactForTransfer(contact);
+            }
+
+            // Fallback to emergency keyword match
+            result = await this.getEmergencyContacts(organizationId, receptionistId);
+            if (result.success && result.data && result.data.length > 0) {
+                for (const contact of result.data) {
+                    if (contact.emergency_keywords && contact.emergency_keywords.length > 0) {
+                        const keywords = contact.emergency_keywords.map(k => k.toLowerCase());
+                        if (keywords.some(keyword => query.toLowerCase().includes(keyword))) {
+                            await this.logTransferAttempt(contact.id, null, true, query, organizationId, { matchType: 'emergency' });
+                            return this._formatContactForTransfer(contact);
+                        }
+                    }
+                }
+            }
+
+            // FALLBACK: If no specific match found, route to highest priority phone book entry
+            logDebug('PhoneBookService', 'No specific match found, attempting fallback to default contact', { query });
+            const fallbackResult = await this.getEntries(organizationId, {
+                receptionistConfigId: receptionistId,
+                activeOnly: true,
+                limit: 1 // Get the highest priority contact
+            });
+
+            if (fallbackResult.success && fallbackResult.data && fallbackResult.data.length > 0) {
+                const fallbackContact = fallbackResult.data[0];
+                await this.logTransferAttempt(fallbackContact.id, null, true, query, organizationId, {
+                    matchType: 'fallback_default',
+                    reasoning: 'No specific match found, routed to highest priority contact'
+                });
+                
+                logInfo('PhoneBookService', 'Using fallback contact for transfer', {
+                    query,
+                    fallbackContact: fallbackContact.name,
+                    phoneNumber: fallbackContact.phone_number,
+                    reasoning: 'No specific match found, routing to highest priority contact'
+                });
+                
+                return this._formatContactForTransfer(fallbackContact);
+            }
+
+            logDebug('PhoneBookService', 'No contacts available for fallback', { query });
+            return null;
+
+        } catch (error) {
+            logError('PhoneBookService', 'resolveTransferTarget failed', error);
+            return null; // Return null on error to allow fallback
+        }
+    }
+
+    /**
+     * AI-powered intelligent phone book matching
+     * Uses lightweight LLM to match transfer requests to contacts with high accuracy
+     *
+     * @param {string} organizationId - Organization ID
+     * @param {string} query - Transfer request query
+     * @param {Object} options - Options including receptionistConfigId
+     * @returns {Promise<Object>} Result with matched contact and confidence
+     */
+    async findAIMatch(organizationId, query, options = {}) {
+        try {
+            logDebug('PhoneBookService', 'Starting AI-powered phone book matching', { organizationId, query, options });
+
+            if (!organizationId || !query || !options.receptionistConfigId) {
+                return { success: false, error: 'Missing required parameters' };
+            }
+
+            // Get all available contacts for this receptionist
+            const contactsResult = await this.getEntries(organizationId, {
+                receptionistConfigId: options.receptionistConfigId,
+                activeOnly: true
+            });
+
+            if (!contactsResult.success || !contactsResult.data || contactsResult.data.length === 0) {
+                logDebug('PhoneBookService', 'No contacts available for AI matching');
+                return { success: false, error: 'No contacts available' };
+            }
+
+            const contacts = contactsResult.data;
+            logDebug('PhoneBookService', `Found ${contacts.length} contacts for AI analysis`);
+
+            // Prepare contact list for AI analysis
+            const contactList = contacts.map((contact, index) => ({
+                index,
+                name: contact.name,
+                title: contact.title || '',
+                department: contact.department || '',
+                phoneNumber: contact.phone_number,
+                notes: contact.notes || ''
+            }));
+
+            // Prepare AI prompt for intelligent matching
+            const messages = [
+                {
+                    role: 'system',
+                    content: `You are an intelligent phone book matching system. Your job is to analyze a transfer request and find the best matching contact from the available phone book entries.
+
+CRITICAL INSTRUCTIONS:
+1. FOCUS ONLY on who the caller wants to be TRANSFERRED TO, not the caller's identity
+2. IGNORE caller names that appear after phrases like "I'm", "My name is", "This is"
+3. PRIORITIZE department/team keywords (intake, team, auto, accident, injury, billing, support, etc.)
+4. PRIORITIZE department names over individual person names when context suggests department transfer
+5. Look for keywords that match phone book entry search_keywords or departments
+6. Only match individual names when explicitly requesting "transfer me to [person name]"
+7. Consider phonetic similarities for individual names only when clearly requesting a person
+8. Return the index of the best match with a confidence score (0-100)
+9. Only return a match if you're at least 70% confident
+
+EXAMPLES:
+- "New Case - Auto Accident - Randy - 586-873-4576" → Should match "Intake Team" (focus on "auto accident", ignore "Randy" as caller name)
+- "Transfer me to Rani Brikho" → Should match "Rani Brikho" (explicit person request)
+- "I'm John, need billing help" → Should match billing department (ignore "John" as caller name)
+
+RESPONSE FORMAT (JSON only):
+{
+  "match": {
+    "index": <number or null>,
+    "confidence": <number 0-100>,
+    "reasoning": "<brief explanation>"
+  }
+}`
+                },
+                {
+                    role: 'user',
+                    content: `TRANSFER REQUEST: "${query}"
+
+AVAILABLE CONTACTS:
+${contactList.map(c => `${c.index}: ${c.name}${c.title ? ` (${c.title})` : ''}${c.department ? ` - ${c.department}` : ''}`).join('\n')}
+
+Please analyze this transfer request and find the best matching contact. Consider phonetic similarities, name variations, and context.`
+                }
+            ];
+
+            // Call OpenRouter AI service
+            const aiResponse = await OpenRouterService.createChatCompletion(messages, {
+                model: 'mistralai/mistral-7b-instruct', // Lightweight, fast model
+                temperature: 0.1, // Low temperature for consistent results
+                maxTokens: 200
+            });
+
+            if (!aiResponse?.choices?.[0]?.message?.content) {
+                logError('PhoneBookService', 'Invalid AI response format');
+                return { success: false, error: 'Invalid AI response' };
+            }
+
+            // Parse AI response
+            let aiResult;
+            try {
+                const content = aiResponse.choices[0].message.content.trim();
+                // Extract JSON from response (in case there's extra text)
+                const jsonMatch = content.match(/\{[\s\S]*\}/);
+                if (jsonMatch) {
+                    aiResult = JSON.parse(jsonMatch[0]);
+                } else {
+                    aiResult = JSON.parse(content);
+                }
+            } catch (parseError) {
+                logError('PhoneBookService', 'Failed to parse AI response', { content: aiResponse.choices[0].message.content, parseError });
+                return { success: false, error: 'Failed to parse AI response' };
+            }
+
+            const match = aiResult.match;
+            if (!match || match.index === null || match.confidence < 70) {
+                logDebug('PhoneBookService', 'AI found no confident match', { match });
+                return { success: false, error: 'No confident match found' };
+            }
+
+            // Validate the matched contact index
+            if (match.index < 0 || match.index >= contacts.length) {
+                logError('PhoneBookService', 'AI returned invalid contact index', { index: match.index, totalContacts: contacts.length });
+                return { success: false, error: 'Invalid contact index' };
+            }
+
+            const matchedContact = contacts[match.index];
+            
+            logInfo('PhoneBookService', 'AI successfully matched contact', {
+                query,
+                matchedName: matchedContact.name,
+                confidence: match.confidence,
+                reasoning: match.reasoning
+            });
+
+            return {
+                success: true,
+                data: matchedContact,
+                confidence: match.confidence,
+                reasoning: match.reasoning,
+                matchType: 'ai_powered'
+            };
+
+        } catch (error) {
+            logError('PhoneBookService', 'AI matching failed', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Search entries with full-text search capabilities
+     * 
+     * @param {string} organizationId - Organization ID
+     * @param {string} query - Search query
+     * @param {Object} [filters] - Additional filters
+     * @returns {Promise<Object>} Result object with success status and entries
+     */
+    async searchEntries(organizationId, query, filters = {}) {
+        try {
+            logDebug('PhoneBookService', 'Searching entries', { organizationId, query, filters });
+
+            if (!organizationId || !query) {
+                throw new Error('Organization ID and search query are required');
+            }
+
+            // Use the database function for optimized search
+            const { data, error } = await this.supabase
+                .rpc('search_phone_book_entries', {
+                    p_organization_id: organizationId,
+                    p_receptionist_config_id: filters.receptionistConfigId || null,
+                    p_search_query: query.trim(),
+                    p_category_id: filters.categoryId || null,
+                    p_emergency_only: filters.emergencyOnly || false,
+                    p_limit: filters.limit || 50
+                });
+
+            if (error) {
+                logError('PhoneBookService', 'Error searching entries', error);
+                throw new Error(`Failed to search entries: ${error.message}`);
+            }
+
+            logDebug('PhoneBookService', 'Search completed', { results: data?.length || 0 });
+            return { success: true, data: data || [] };
+
+        } catch (error) {
+            logError('PhoneBookService', 'searchEntries failed', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Find entries by exact match on specified fields
+     * 
+     * @param {string} organizationId - Organization ID
+     * @param {Object} searchTerms - Search terms
+     * @param {string} [searchTerms.name] - Exact name match
+     * @param {string} [searchTerms.phoneNumber] - Exact phone number match
+     * @param {string} [searchTerms.email] - Exact email match
+     * @param {string} [searchTerms.receptionistConfigId] - Receptionist config ID
+     * @returns {Promise<Object>} Result object with success status and entries
+     */
+    async findByExactMatch(organizationId, searchTerms) {
+        try {
+            logDebug('PhoneBookService', 'Finding by exact match', { organizationId, searchTerms });
+
+            if (!organizationId || !searchTerms) {
+                throw new Error('Organization ID and search terms are required');
+            }
+
+            let query = this.supabase
+                .from('phone_book_entries')
+                .select(`
+                    *,
+                    phone_book_categories (
+                        id,
+                        name,
+                        icon,
+                        color
+                    )
+                `)
+                .eq('organization_id', organizationId)
+                .eq('is_active', true);
+
+            if (searchTerms.receptionistConfigId) {
+                query = query.eq('receptionist_config_id', searchTerms.receptionistConfigId);
+            }
+
+            if (searchTerms.name) {
+                query = query.ilike('name', searchTerms.name.trim());
+            }
+
+            if (searchTerms.phoneNumber) {
+                query = query.eq('phone_number', searchTerms.phoneNumber.trim());
+            }
+
+            if (searchTerms.email) {
+                query = query.ilike('email', searchTerms.email.trim());
+            }
+
+            query = query.order('transfer_priority', { ascending: false })
+                         .order('contact_count', { ascending: false });
+
+            const { data, error } = await query;
+
+            if (error) {
+                logError('PhoneBookService', 'Error finding by exact match', error);
+                throw new Error(`Failed to find by exact match: ${error.message}`);
+            }
+
+            logDebug('PhoneBookService', 'Exact match search completed', { results: data?.length || 0 });
+            return { success: true, data: data || [] };
+
+        } catch (error) {
+            logError('PhoneBookService', 'findByExactMatch failed', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Find entries using fuzzy/partial matching
+     * 
+     * @param {string} organizationId - Organization ID
+     * @param {string} query - Search query
+     * @param {Object} [options] - Search options
+     * @param {string} [options.receptionistConfigId] - Receptionist config ID
+     * @param {number} [options.limit] - Limit results
+     * @returns {Promise<Object>} Result object with success status and entries
+     */
+    async findFuzzyMatches(organizationId, query, options = {}) {
+        try {
+            logDebug('PhoneBookService', 'Finding fuzzy matches', { organizationId, query, options });
+
+            if (!organizationId || !query) {
+                throw new Error('Organization ID and search query are required');
+            }
+
+            const searchTerm = query.trim().toLowerCase();
+            
+            let dbQuery = this.supabase
+                .from('phone_book_entries')
+                .select(`
+                    *,
+                    phone_book_categories (
+                        id,
+                        name,
+                        icon,
+                        color
+                    )
+                `)
+                .eq('organization_id', organizationId)
+                .eq('is_active', true);
+
+            if (options.receptionistConfigId) {
+                dbQuery = dbQuery.eq('receptionist_config_id', options.receptionistConfigId);
+            }
+
+            // Use simple text search approach - search for individual words
+            const searchWords = searchTerm.split(/\s+/).filter(word => word.length > 2);
+            if (searchWords.length > 0) {
+                // Look for any of the significant words in name, department, or title
+                const wordConditions = searchWords.map(word =>
+                    `name.ilike.%${word}%,department.ilike.%${word}%,title.ilike.%${word}%`
+                );
+                dbQuery = dbQuery.or(wordConditions.join(','));
+            }
+
+            dbQuery = dbQuery.order('transfer_priority', { ascending: false })
+                            .order('contact_count', { ascending: false })
+                            .limit(options.limit || 10);
+
+            const { data, error } = await dbQuery;
+
+            if (error) {
+                logError('PhoneBookService', 'Error finding fuzzy matches', error);
+                throw new Error(`Failed to find fuzzy matches: ${error.message}`);
+            }
+
+            logDebug('PhoneBookService', 'Fuzzy match search completed', { results: data?.length || 0 });
+            return { success: true, data: data || [] };
+
+        } catch (error) {
+            logError('PhoneBookService', 'findFuzzyMatches failed', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Check if phone book is enabled for organization/receptionist
+     * 
+     * @param {string} organizationId - Organization ID
+     * @param {string} receptionistId - Receptionist ID
+     * @returns {Promise<boolean>} True if enabled, false otherwise
+     */
+    async isPhoneBookEnabled(organizationId, receptionistId) {
+        try {
+            const cacheKey = `enabled:${organizationId}:${receptionistId}`;
+            if (this.settingsCache.has(cacheKey)) {
+                return this.settingsCache.get(cacheKey);
+            }
+
+            const { data, error } = await this.supabase
+                .from('receptionist_configs')
+                .select('phone_book_enabled')
+                .eq('id', receptionistId)
+                .eq('organization_id', organizationId)
+                .single();
+
+            if (error || !data) {
+                logDebug('PhoneBookService', 'Receptionist config not found or error', { receptionistId, error });
+                return false;
+            }
+
+            const isEnabled = data.phone_book_enabled !== false; // Default to true if not explicitly disabled
+            this.settingsCache.set(cacheKey, isEnabled);
+
+            return isEnabled;
+
+        } catch (error) {
+            logError('PhoneBookService', 'isPhoneBookEnabled check failed', error);
+            return false;
+        }
+    }
+
+    // ====================================
+    // MANAGEMENT OPERATIONS
+    // ====================================
+
+    /**
+     * Bulk import phone book entries
+     * 
+     * @param {string} organizationId - Organization ID
+     * @param {Array} entries - Array of entry data objects
+     * @param {Object} [options] - Import options
+     * @param {string} [options.receptionistConfigId] - Default receptionist config ID
+     * @param {boolean} [options.skipDuplicates] - Skip duplicate phone numbers
+     * @param {boolean} [options.updateExisting] - Update existing entries with same phone number
+     * @returns {Promise<Object>} Result object with import statistics
+     */
+    async bulkImportEntries(organizationId, entries, options = {}) {
+        try {
+            logInfo('PhoneBookService', 'Starting bulk import', { 
+                organizationId, 
+                entryCount: entries.length,
+                options 
+            });
+
+            if (!organizationId || !Array.isArray(entries) || entries.length === 0) {
+                throw new Error('Organization ID and entries array are required');
+            }
+
+            const stats = {
+                total: entries.length,
+                successful: 0,
+                failed: 0,
+                skipped: 0,
+                updated: 0,
+                errors: []
+            };
+
+            for (let i = 0; i < entries.length; i++) {
+                const entry = entries[i];
+                
+                try {
+                    // Validate required fields
+                    if (!entry.name || !entry.phoneNumber) {
+                        stats.failed++;
+                        stats.errors.push({
+                            index: i,
+                            entry: entry.name || 'Unknown',
+                            error: 'Missing required fields (name, phoneNumber)'
+                        });
+                        continue;
+                    }
+
+                    // Check for duplicates if enabled
+                    if (options.skipDuplicates || options.updateExisting) {
+                        const existing = await this.findByExactMatch(organizationId, {
+                            phoneNumber: entry.phoneNumber,
+                            receptionistConfigId: options.receptionistConfigId
+                        });
+
+                        if (existing.success && existing.data && existing.data.length > 0) {
+                            if (options.updateExisting) {
+                                const result = await this.updateEntry(
+                                    existing.data[0].id,
+                                    entry,
+                                    organizationId
+                                );
+                                if (result.success) {
+                                    stats.updated++;
+                                } else {
+                                    stats.failed++;
+                                    stats.errors.push({
+                                        index: i,
+                                        entry: entry.name,
+                                        error: result.error
+                                    });
+                                }
+                            } else {
+                                stats.skipped++;
+                            }
+                            continue;
+                        }
+                    }
+
+                    // Create new entry
+                    const entryData = {
+                        ...entry,
+                        receptionistConfigId: entry.receptionistConfigId || options.receptionistConfigId
+                    };
+
+                    const result = await this.createEntry(organizationId, entryData);
+                    if (result.success) {
+                        stats.successful++;
+                    } else {
+                        stats.failed++;
+                        stats.errors.push({
+                            index: i,
+                            entry: entry.name,
+                            error: result.error
+                        });
+                    }
+
+                } catch (entryError) {
+                    stats.failed++;
+                    stats.errors.push({
+                        index: i,
+                        entry: entry.name || 'Unknown',
+                        error: entryError.message
+                    });
+                }
+            }
+
+            logInfo('PhoneBookService', 'Bulk import completed', stats);
+            return { success: true, data: stats };
+
+        } catch (error) {
+            logError('PhoneBookService', 'bulkImportEntries failed', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Export phone book entries
+     * 
+     * @param {string} organizationId - Organization ID
+     * @param {string} format - Export format ('json', 'csv')
+     * @param {Object} [filters] - Export filters
+     * @returns {Promise<Object>} Result object with exported data
+     */
+    async exportEntries(organizationId, format = 'json', filters = {}) {
+        try {
+            logInfo('PhoneBookService', 'Exporting entries', { organizationId, format, filters });
+
+            if (!organizationId) {
+                throw new Error('Organization ID is required');
+            }
+
+            if (!['json', 'csv'].includes(format)) {
+                throw new Error('Format must be either "json" or "csv"');
+            }
+
+            const result = await this.getEntries(organizationId, {
+                ...filters,
+                limit: null, // Get all entries
+                offset: null
+            });
+
+            if (!result.success) {
+                throw new Error(result.error);
+            }
+
+            const entries = result.data;
+
+            if (format === 'json') {
+                return {
+                    success: true,
+                    data: {
+                        format: 'json',
+                        count: entries.length,
+                        exportedAt: new Date().toISOString(),
+                        entries: entries
+                    }
+                };
+            }
+
+            if (format === 'csv') {
+                const csvHeaders = [
+                    'name', 'title', 'department', 'phone_number', 'extension', 'email',
+                    'transfer_mode', 'transfer_priority', 'is_emergency_contact',
+                    'business_hours', 'timezone', 'notes', 'tags'
+                ];
+
+                const csvRows = entries.map(entry => 
+                    csvHeaders.map(header => {
+                        let value = entry[header];
+                        if (Array.isArray(value)) {
+                            value = value.join(';');
+                        } else if (typeof value === 'object' && value !== null) {
+                            value = JSON.stringify(value);
+                        }
+                        return `"${String(value || '').replace(/"/g, '""')}"`;
+                    }).join(',')
+                );
+
+                const csvContent = [
+                    csvHeaders.join(','),
+                    ...csvRows
+                ].join('\n');
+
+                return {
+                    success: true,
+                    data: {
+                        format: 'csv',
+                        count: entries.length,
+                        exportedAt: new Date().toISOString(),
+                        content: csvContent
+                    }
+                };
+            }
+
+        } catch (error) {
+            logError('PhoneBookService', 'exportEntries failed', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Get emergency contacts for organization/receptionist
+     * 
+     * @param {string} organizationId - Organization ID
+     * @param {string} [receptionistId] - Receptionist ID
+     * @returns {Promise<Object>} Result object with emergency contacts
+     */
+    async getEmergencyContacts(organizationId, receptionistId = null) {
+        try {
+            logDebug('PhoneBookService', 'Getting emergency contacts', { organizationId, receptionistId });
+
+            return await this.getEntries(organizationId, {
+                receptionistConfigId: receptionistId,
+                emergencyOnly: true,
+                activeOnly: true
+            });
+
+        } catch (error) {
+            logError('PhoneBookService', 'getEmergencyContacts failed', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Get contacts by department
+     * 
+     * @param {string} organizationId - Organization ID
+     * @param {string} department - Department name
+     * @param {string} [receptionistId] - Receptionist ID
+     * @returns {Promise<Object>} Result object with department contacts
+     */
+    async getDepartmentContacts(organizationId, department, receptionistId = null) {
+        try {
+            logDebug('PhoneBookService', 'Getting department contacts', { organizationId, department, receptionistId });
+
+            if (!organizationId || !department) {
+                throw new Error('Organization ID and department are required');
+            }
+
+            let query = this.supabase
+                .from('phone_book_entries')
+                .select(`
+                    *,
+                    phone_book_categories (
+                        id,
+                        name,
+                        icon,
+                        color
+                    )
+                `)
+                .eq('organization_id', organizationId)
+                .eq('is_active', true)
+                .ilike('department', department.trim());
+
+            if (receptionistId) {
+                query = query.eq('receptionist_config_id', receptionistId);
+            }
+
+            query = query.order('transfer_priority', { ascending: false })
+                         .order('name', { ascending: true });
+
+            const { data, error } = await query;
+
+            if (error) {
+                logError('PhoneBookService', 'Error getting department contacts', error);
+                throw new Error(`Failed to get department contacts: ${error.message}`);
+            }
+
+            logDebug('PhoneBookService', 'Department contacts retrieved', { 
+                department, 
+                count: data?.length || 0 
+            });
+            return { success: true, data: data || [] };
+
+        } catch (error) {
+            logError('PhoneBookService', 'getDepartmentContacts failed', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    // ====================================
+    // ANALYTICS & LOGGING
+    // ====================================
+
+    /**
+     * Log a transfer attempt for analytics
+     * 
+     * @param {string} entryId - Phone book entry ID
+     * @param {string} [callId] - Call ID
+     * @param {boolean} success - Transfer success status
+     * @param {string} query - Search query used
+     * @param {string} organizationId - Organization ID
+     * @param {Object} [additionalData] - Additional logging data
+     * @returns {Promise<void>}
+     */
+    async logTransferAttempt(entryId, callId, success, query, organizationId, additionalData = {}) {
+        try {
+            logDebug('PhoneBookService', 'Logging transfer attempt', { 
+                entryId, 
+                callId, 
+                success, 
+                query,
+                organizationId 
+            });
+
+            // Get receptionist config ID from entry
+            const { data: entry } = await this.supabase
+                .from('phone_book_entries')
+                .select('receptionist_config_id')
+                .eq('id', entryId)
+                .eq('organization_id', organizationId)
+                .single();
+
+            if (!entry) {
+                logWarn('PhoneBookService', 'Entry not found for transfer logging', { entryId });
+                return;
+            }
+
+            const logData = {
+                organization_id: organizationId,
+                receptionist_config_id: entry.receptionist_config_id,
+                phone_book_entry_id: entryId,
+                call_sid: callId,
+                transfer_success: success,
+                search_query: query?.substring(0, 255), // Limit length
+                transfer_method: 'phone_book',
+                user_action: 'transfer_resolved',
+                session_id: additionalData.sessionId || null,
+                user_id: additionalData.userId || null,
+                caller_number: additionalData.callerNumber || null,
+                caller_name: additionalData.callerName || null,
+                transfer_reason: additionalData.transferReason || null,
+                transfer_duration_seconds: additionalData.transferDurationSeconds || null,
+                response_time_ms: additionalData.responseTimeMs || null
+            };
+
+            await this.supabase
+                .from('phone_book_usage_logs')
+                .insert(logData);
+
+            // Update contact count and success rate on entry
+            if (success) {
+                await this.supabase
+                    .from('phone_book_entries')
+                    .update({
+                        contact_count: await this._getContactCount(entryId),
+                        last_contacted_at: new Date().toISOString(),
+                        success_rate: await this._calculateSuccessRate(entryId)
+                    })
+                    .eq('id', entryId)
+                    .eq('organization_id', organizationId);
+            }
+
+        } catch (error) {
+            logError('PhoneBookService', 'Failed to log transfer attempt', error);
+            // Don't throw error - logging failures shouldn't break functionality
+        }
+    }
+
+    /**
+     * Get transfer analytics for organization/receptionist
+     * 
+     * @param {string} organizationId - Organization ID
+     * @param {Object} [options] - Analytics options
+     * @param {string} [options.receptionistId] - Receptionist ID
+     * @param {string} [options.dateRange] - Date range ('7d', '30d', '90d')
+     * @returns {Promise<Object>} Result object with analytics data
+     */
+    async getTransferAnalytics(organizationId, options = {}) {
+        try {
+            logDebug('PhoneBookService', 'Getting transfer analytics', { organizationId, options });
+
+            if (!organizationId) {
+                throw new Error('Organization ID is required');
+            }
+
+            const daysBack = this._parseDateRange(options.dateRange || '30d');
+
+            // Use the database function for comprehensive analytics
+            const { data, error } = await this.supabase
+                .rpc('get_phone_book_analytics', {
+                    p_organization_id: organizationId,
+                    p_receptionist_config_id: options.receptionistId || null,
+                    p_days_back: daysBack
+                });
+
+            if (error) {
+                logError('PhoneBookService', 'Error getting analytics', error);
+                throw new Error(`Failed to get analytics: ${error.message}`);
+            }
+
+            logDebug('PhoneBookService', 'Analytics retrieved successfully');
+            return { success: true, data: data?.[0] || {} };
+
+        } catch (error) {
+            logError('PhoneBookService', 'getTransferAnalytics failed', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Get most popular/frequently used entries
+     * 
+     * @param {string} organizationId - Organization ID
+     * @param {number} [limit] - Number of entries to return
+     * @param {string} [receptionistId] - Receptionist ID
+     * @returns {Promise<Object>} Result object with popular entries
+     */
+    async getPopularEntries(organizationId, limit = 10, receptionistId = null) {
+        try {
+            logDebug('PhoneBookService', 'Getting popular entries', { organizationId, limit, receptionistId });
+
+            if (!organizationId) {
+                throw new Error('Organization ID is required');
+            }
+
+            let query = this.supabase
+                .from('phone_book_entries')
+                .select(`
+                    *,
+                    phone_book_categories (
+                        id,
+                        name,
+                        icon,
+                        color
+                    )
+                `)
+                .eq('organization_id', organizationId)
+                .eq('is_active', true)
+                .gt('contact_count', 0);
+
+            if (receptionistId) {
+                query = query.eq('receptionist_config_id', receptionistId);
+            }
+
+            query = query.order('contact_count', { ascending: false })
+                         .order('success_rate', { ascending: false })
+                         .limit(limit);
+
+            const { data, error } = await query;
+
+            if (error) {
+                logError('PhoneBookService', 'Error getting popular entries', error);
+                throw new Error(`Failed to get popular entries: ${error.message}`);
+            }
+
+            logDebug('PhoneBookService', 'Popular entries retrieved', { count: data?.length || 0 });
+            return { success: true, data: data || [] };
+
+        } catch (error) {
+            logError('PhoneBookService', 'getPopularEntries failed', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    // ====================================
+    // PRIVATE HELPER METHODS
+    // ====================================
+
+    /**
+     * Format contact data for transfer integration
+     * @private
+     */
+    _formatContactForTransfer(contact) {
+        return {
+            phoneNumber: contact.phone_number,
+            name: contact.name,
+            department: contact.department,
+            title: contact.title,
+            extension: contact.extension,
+            transferMode: contact.transfer_mode,
+            priority: contact.transfer_priority,
+            isEmergency: contact.is_emergency_contact,
+            screeningRequired: contact.screening_required,
+            screeningMessage: contact.screening_message,
+            contactId: contact.id,
+            categoryName: contact.phone_book_categories?.name,
+            metadata: {
+                phoneBookEntry: true,
+                entryId: contact.id,
+                lastContacted: contact.last_contacted_at,
+                contactCount: contact.contact_count,
+                successRate: contact.success_rate
+            }
+        };
+    }
+
+    /**
+     * Parse date range string to days
+     * @private
+     */
+    _parseDateRange(dateRange) {
+        const ranges = {
+            '7d': 7,
+            '30d': 30,
+            '90d': 90,
+            '1y': 365
+        };
+        return ranges[dateRange] || 30;
+    }
+
+    /**
+     * Get contact count for an entry
+     * @private
+     */
+    async _getContactCount(entryId) {
+        try {
+            const { count, error } = await this.supabase
+                .from('phone_book_usage_logs')
+                .select('*', { count: 'exact', head: true })
+                .eq('phone_book_entry_id', entryId);
+
+            return error ? 0 : (count || 0);
+        } catch {
+            return 0;
+        }
+    }
+
+    /**
+     * Calculate success rate for an entry
+     * @private
+     */
+    async _calculateSuccessRate(entryId) {
+        try {
+            const { data, error } = await this.supabase
+                .from('phone_book_usage_logs')
+                .select('transfer_success')
+                .eq('phone_book_entry_id', entryId);
+
+            if (error || !data || data.length === 0) {
+                return null;
+            }
+
+            const successful = data.filter(log => log.transfer_success === true).length;
+            return Math.round((successful / data.length) * 100 * 100) / 100; // Round to 2 decimal places
+
+        } catch {
+            return null;
+        }
+    }
+
+    // ====================================
+    // ZOOM INTEGRATION METHODS
+    // ====================================
+
+    /**
+     * Get Zoom channel information for transfer routing
+     * @param {string} organizationId - Organization ID
+     * @param {string} query - Search query (department, team name, etc.)
+     * @param {string} receptionistId - Receptionist ID
+     * @returns {Promise<Object|null>} Zoom channel transfer data or null
+     */
+    async getZoomChannelInfo(organizationId, query, receptionistId) {
+        try {
+            logDebug('PhoneBookService', 'Checking for Zoom channel routing', { organizationId, query, receptionistId });
+
+            if (!organizationId || !query) {
+                return null;
+            }
+
+            // Import ZoomCredentialsService to check if Zoom is enabled
+            const ZoomCredentialsService = (await import('./ZoomCredentialsService.js')).default;
+            
+            // Check if organization has valid Zoom credentials
+            const hasValidCredentials = await ZoomCredentialsService.hasValidCredentials(organizationId);
+            if (!hasValidCredentials) {
+                logDebug('PhoneBookService', 'No valid Zoom credentials for organization', { organizationId });
+                return null;
+            }
+
+            // Search for matching Zoom channels
+            const queryLower = query.toLowerCase();
+            
+            // Look for channels that match the query
+            const { data: channels, error: channelError } = await this.supabase
+                .from('zoom_channels')
+                .select(`
+                    id,
+                    channel_name,
+                    channel_display_name,
+                    zoom_channel_id,
+                    zoom_channel_type,
+                    transfer_mode,
+                    priority,
+                    is_default_channel,
+                    business_hours_only,
+                    available_days,
+                    available_time_start,
+                    available_time_end,
+                    timezone
+                `)
+                .eq('organization_id', organizationId)
+                .eq('is_active', true)
+                .or(`
+                    channel_name.ilike.%${queryLower}%,
+                    channel_display_name.ilike.%${queryLower}%
+                `)
+                .order('priority', { ascending: false })
+                .order('is_default_channel', { ascending: false });
+
+            if (channelError) {
+                logError('PhoneBookService', 'Error querying Zoom channels', channelError);
+                return null;
+            }
+
+            if (!channels || channels.length === 0) {
+                logDebug('PhoneBookService', 'No matching Zoom channels found', { query });
+                return null;
+            }
+
+            // Select the best matching channel (highest priority first)
+            const selectedChannel = channels[0];
+
+            // Check if channel is available based on business hours
+            const isAvailable = await this._checkZoomChannelAvailability(selectedChannel);
+            
+            if (!isAvailable && !selectedChannel.is_default_channel) {
+                logDebug('PhoneBookService', 'Zoom channel not available during business hours', {
+                    channelName: selectedChannel.channel_name,
+                    businessHoursOnly: selectedChannel.business_hours_only
+                });
+                return null;
+            }
+
+            // Import ZoomIntegrationService to check channel availability
+            const ZoomIntegrationService = (await import('./ZoomIntegrationService.js')).default;
+            
+            // Check real-time channel availability
+            const availabilityResult = await ZoomIntegrationService.getChannelAvailability(
+                organizationId,
+                selectedChannel.channel_name
+            );
+
+            if (!availabilityResult.success && !selectedChannel.is_default_channel) {
+                logWarn('PhoneBookService', 'Zoom channel not accessible', {
+                    channelName: selectedChannel.channel_name,
+                    error: availabilityResult.error
+                });
+                return null;
+            }
+
+            logInfo('PhoneBookService', 'Zoom channel resolved for transfer', {
+                query,
+                channelName: selectedChannel.channel_name,
+                channelType: selectedChannel.zoom_channel_type,
+                priority: selectedChannel.priority,
+                isDefault: selectedChannel.is_default_channel
+            });
+
+            // Return Zoom channel transfer data
+            return {
+                transferMode: 'zoom_channel',
+                zoomChannelName: selectedChannel.channel_name,
+                zoomChannelDisplayName: selectedChannel.channel_display_name,
+                zoomChannelId: selectedChannel.zoom_channel_id,
+                zoomChannelType: selectedChannel.zoom_channel_type,
+                zoomChannelAvailable: availabilityResult.success,
+                priority: selectedChannel.priority,
+                isDefault: selectedChannel.is_default_channel,
+                metadata: {
+                    phoneBookEntry: false,
+                    zoomChannel: true,
+                    channelId: selectedChannel.id,
+                    transferMode: selectedChannel.transfer_mode,
+                    businessHoursOnly: selectedChannel.business_hours_only,
+                    availableDays: selectedChannel.available_days,
+                    timezone: selectedChannel.timezone,
+                    matchType: 'zoom_channel',
+                    query: query
+                }
+            };
+
+        } catch (error) {
+            logError('PhoneBookService', 'getZoomChannelInfo failed', error);
+            return null;
+        }
+    }
+
+    /**
+     * Check if Zoom channel is available based on business hours
+     * @private
+     * @param {Object} channel - Zoom channel data
+     * @returns {boolean} True if available
+     */
+    _checkZoomChannelAvailability(channel) {
+        try {
+            // If not restricted by business hours, always available
+            if (!channel.business_hours_only) {
+                return true;
+            }
+
+            // Check day of week
+            const now = new Date();
+            const currentDay = now.getDay(); // 0 = Sunday, 1 = Monday, etc.
+            const mondayBasedDay = currentDay === 0 ? 7 : currentDay; // Convert to Monday=1 format
+
+            if (!channel.available_days || !channel.available_days.includes(mondayBasedDay)) {
+                return false;
+            }
+
+            // Check time of day if specified
+            if (channel.available_time_start && channel.available_time_end) {
+                // Convert current time to channel timezone
+                const channelTz = channel.timezone || 'America/New_York';
+                const currentTimeInTz = new Date().toLocaleTimeString('en-US', {
+                    timeZone: channelTz,
+                    hour12: false,
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+
+                const startTime = channel.available_time_start;
+                const endTime = channel.available_time_end;
+
+                if (currentTimeInTz < startTime || currentTimeInTz > endTime) {
+                    return false;
+                }
+            }
+
+            return true;
+
+        } catch (error) {
+            logWarn('PhoneBookService', 'Error checking Zoom channel availability', error);
+            return true; // Default to available on error
+        }
+    }
+}
+
+// Export singleton instance
+export default new PhoneBookService();

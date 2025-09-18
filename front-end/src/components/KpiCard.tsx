@@ -1,0 +1,182 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, useSpring, useTransform, useMotionValueEvent } from 'framer-motion';
+
+interface KpiCardProps {
+  label: string;
+  value: number;
+  suffix?: string;
+  decimals?: number;
+  className?: string;
+  gradient?: string;
+  icon?: React.ComponentType<any>;
+}
+
+export function KpiCard({ 
+  label, 
+  value, 
+  suffix = '', 
+  decimals = 0, 
+  className = '',
+  gradient = 'from-blue-400 to-indigo-400',
+  icon: Icon
+}: KpiCardProps) {
+  const [prevValue, setPrevValue] = useState(value);
+  const [deltaColor, setDeltaColor] = useState('');
+  const [isUpdating, setIsUpdating] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [shouldAnimate, setShouldAnimate] = useState(true);
+  const [currentDisplayValue, setCurrentDisplayValue] = useState('0');
+
+  // Check for reduced motion preference
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setShouldAnimate(!mediaQuery.matches);
+    
+    const handleChange = () => setShouldAnimate(!mediaQuery.matches);
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, []);
+
+  // Animated value using Framer Motion spring
+  const springValue = useSpring(value, {
+    duration: shouldAnimate ? 600 + Math.random() * 300 : 0, // 0.6-0.9s
+    bounce: 0.1
+  });
+  
+  const displayValue = useTransform(springValue, (latest) => {
+    if (decimals > 0) {
+      return latest.toFixed(decimals);
+    }
+    return Math.round(latest).toLocaleString();
+  });
+
+  // Track the display value for rendering
+  useMotionValueEvent(displayValue, "change", (latest) => {
+    setCurrentDisplayValue(latest);
+  });
+
+  // Initialize display value
+  useEffect(() => {
+    setCurrentDisplayValue(displayValue.get());
+  }, [displayValue]);
+
+  // Handle value changes with delta flash
+  useEffect(() => {
+    if (value !== prevValue && shouldAnimate) {
+      setIsUpdating(true);
+      
+      // Determine delta color
+      if (value > prevValue) {
+        setDeltaColor('text-[#34D399]'); // mint for up
+      } else if (value < prevValue) {
+        setDeltaColor('text-[#FCA5A5]'); // coral for down
+      }
+      
+      // Flash effect duration
+      setTimeout(() => {
+        setDeltaColor('');
+        setIsUpdating(false);
+      }, 250);
+      
+      setPrevValue(value);
+    } else if (!shouldAnimate) {
+      // Immediate update for reduced motion
+      setPrevValue(value);
+    }
+  }, [value, prevValue, shouldAnimate]);
+
+  // Sheen sweep effect
+  useEffect(() => {
+    if (!shouldAnimate || !cardRef.current) return;
+    
+    const interval = setInterval(() => {
+      const card = cardRef.current;
+      if (card) {
+        card.classList.add('sheen-sweep');
+        setTimeout(() => {
+          card?.classList.remove('sheen-sweep');
+        }, 700);
+      }
+    }, 10000 + Math.random() * 5000); // 10-15s random interval
+    
+    return () => clearInterval(interval);
+  }, [shouldAnimate]);
+
+  const formatDisplayValue = (value: number) => {
+    // Special formatting for time values (Avg Handle Time)
+    if (label === 'Avg Handle Time') {
+      if (!value || isNaN(value)) return '0:00';
+      const minutes = Math.floor(value / 60);
+      const seconds = value % 60;
+      return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    }
+    
+    // Default formatting
+    if (!value || isNaN(value)) return '0';
+    if (decimals > 0) {
+      return value.toFixed(decimals);
+    }
+    return Math.round(value).toLocaleString();
+  };
+  return (
+    <motion.div
+      ref={cardRef}
+      initial={{ opacity: 0, y: 20, scale: 0.95 }}
+      animate={{ 
+        opacity: 1, 
+        y: 0, 
+        scale: isUpdating ? [1, 1.02, 1] : 1
+      }}
+      transition={{ 
+        duration: 0.5,
+        ease: [0.22, 1, 0.36, 1],
+        scale: { duration: 0.18 }
+      }}
+      whileHover={{ 
+        y: -2, 
+        transition: { duration: 0.12 }
+      }}
+      className={`p-6 bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 
+                shadow-sm hover:shadow-lg hover:ring-2 hover:ring-white/20 
+                transition-all duration-200 relative overflow-hidden group ${className}`}
+    >
+      {/* Sheen overlay */}
+      <div className="absolute inset-0 opacity-0 pointer-events-none">
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/8 to-transparent 
+                     transform -skew-x-12 translate-x-[-100%] sheen-element transition-transform duration-700" />
+      </div>
+
+      <div className="relative z-10">
+        {Icon && (
+          <motion.div 
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ delay: 0.2, type: "spring" }}
+            className="mb-4"
+          >
+            <div className={`w-12 h-12 rounded-xl bg-gradient-to-r ${gradient} 
+                          flex items-center justify-center shadow-lg`}>
+              <Icon className="w-6 h-6 text-white" />
+            </div>
+          </motion.div>
+        )}
+        
+        <div className="text-center">
+          <motion.span 
+            className={`text-3xl font-bold tabular-nums transition-colors duration-250 ${
+              deltaColor || `bg-gradient-to-r ${gradient} bg-clip-text text-transparent`
+            }`}
+            aria-live="polite"
+           aria-label={`${label} updated to ${formatDisplayValue(value)}${suffix}`}
+          >
+           {formatDisplayValue(parseFloat(currentDisplayValue))}
+            {suffix}
+          </motion.span>
+          <div className="text-slate-400 font-medium text-sm mt-1 opacity-60">
+            {label}
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}

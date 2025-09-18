@@ -1,0 +1,410 @@
+import express from 'express';
+import StripeService from '../services/StripeService.js';
+import { BillingService } from '../services/BillingService.js';
+import { authenticateToken } from '../../../shared/middleware/auth.js';
+import { requirePermission } from '../../../shared/middleware/rbac.js';
+import { createClient } from '@supabase/supabase-js';
+
+const router = express.Router();
+const stripeService = new StripeService();
+const billingService = new BillingService();
+
+// Initialize Supabase client with validation
+let supabase;
+if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    supabase = createClient(
+        process.env.SUPABASE_URL,
+        process.env.SUPABASE_SERVICE_ROLE_KEY
+    );
+} else {
+    console.warn('Payment routes: Supabase credentials not configured. Payment functionality will be limited.');
+    supabase = null;
+}
+
+function ensureSupabaseConfigured() {
+    if (!supabase) {
+        throw new Error('Supabase is not configured. Please set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY environment variables.');
+    }
+}
+
+// Create a payment intent for adding balance
+router.post('/create-payment-intent', authenticateToken, async (req, res) => {
+    try {
+        ensureSupabaseConfigured();
+        const { amount } = req.body;
+        const organizationId = req.headers['x-organization-id'];
+
+        if (!organizationId) {
+            console.error('No x-organization-id header found');
+            return res.status(400).json({ error: 'Organization ID header required' });
+        }
+
+        // BULLETPROOF AMOUNT VALIDATION - Handles any frontend input safely
+        let normalizedAmount;
+        
+        try {
+            // Handle various input types from frontend
+            let rawAmount = amount;
+            if (typeof amount === 'string') {
+                rawAmount = amount.replace(/[,$\s]/g, ''); // Remove currency symbols, commas, spaces
+            }
+            
+            const numericAmount = parseFloat(rawAmount);
+            console.log(`🔍 PAYMENT DEBUG: Raw: "${amount}", Cleaned: "${rawAmount}", Parsed: ${numericAmount}`);
+            
+            if (!numericAmount || isNaN(numericAmount) || numericAmount <= 0) {
+                return res.status(400).json({
+                    error: 'Invalid amount provided. Must be a positive number.'
+                });
+            }
+            
+            // SMART DETECTION: Determine if input is in dollars or cents
+            if (numericAmount >= 1000) {
+                // Likely in cents (e.g., 2500 = $25.00)
+                normalizedAmount = numericAmount / 100;
+                console.log(`💡 DETECTED CENTS: ${numericAmount} cents = $${normalizedAmount}`);
+            } else {
+                // Likely in dollars (e.g., 25.00 = $25.00)
+                normalizedAmount = numericAmount;
+                console.log(`💡 DETECTED DOLLARS: $${normalizedAmount}`);
+            }
+            
+            // TEMPORARY SAFETY LIMITS - $100 max to prevent overcharge issues
+            const MAX_AMOUNT = 100;   // $100 maximum (TEMPORARY LIMIT)
+            const MIN_AMOUNT = 10;    // $10 minimum
+            
+            if (normalizedAmount > MAX_AMOUNT) {
+                return res.status(400).json({
+                    error: `Maximum payment amount is $${MAX_AMOUNT.toLocaleString()} per transaction`
+                });
+            }
+            
+            if (normalizedAmount < MIN_AMOUNT) {
+                return res.status(400).json({
+                    error: `Minimum payment amount is $${MIN_AMOUNT}`
+                });
+            }
+            
+            // FINAL VALIDATION: Ensure amount makes sense
+            if (normalizedAmount > 5000) {
+                console.warn(`⚠️  LARGE PAYMENT: $${normalizedAmount} - requires extra validation`);
+            }
+            
+            console.log(`✅ VALIDATED AMOUNT: $${normalizedAmount} (from input: ${amount})`);
+            
+        } catch (error) {
+            console.error('Amount validation error:', error);
+            return res.status(400).json({
+                error: 'Invalid amount format'
+            });
+        }
+        
+        // Use the normalized amount for the rest of the function
+        const validatedAmount = normalizedAmount;
+
+        // Create payment intent
+        const { data: org, error: orgError } = await supabase
+            .from('organizations')
+            .select('stripe_customer_id, name')
+            .eq('id', organizationId)
+            .single();
+            
+        if (orgError || !org) {
+            console.error('Organization not found:', orgError);
+            return res.status(400).json({ error: 'Organization not found' });
+        }
+
+        let customerId = org?.stripe_customer_id;
+
+        // Create customer if doesn't exist
+        if (!customerId) {
+            const customer = await stripeService.createCustomer(
+                organizationId,
+                req.user.email,
+                org.name
+            );
+            customerId = customer.id;
+        }
+
+        const paymentIntent = await stripeService.createPaymentIntent(
+            customerId,
+            validatedAmount,
+            organizationId
+        );
+
+        res.json({
+            clientSecret: paymentIntent.client_secret,
+            paymentIntentId: paymentIntent.id
+        });
+    } catch (error) {
+        console.error('Create payment intent error:', error);
+        res.status(500).json({ error: 'Failed to create payment intent' });
+    }
+});
+
+// Stripe webhook handler
+router.post('/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+    const sig = req.headers['stripe-signature'];
+    
+    try {
+        ensureSupabaseConfigured();
+        const event = await stripeService.handleWebhook(req.body, sig);
+        
+        // Handle the event
+        switch (event.type) {
+            case 'payment_intent.succeeded':
+                const paymentIntent = event.data.object;
+                
+                // Process successful payment
+                await stripeService.processSuccessfulPayment(paymentIntent);
+                
+                // Add balance to organization
+                const { data: payment } = await supabase
+                    .from('stripe_payments')
+                    .select('organization_id, amount')
+                    .eq('payment_intent_id', paymentIntent.id)
+                    .single();
+                
+                if (payment) {
+                    await billingService.addBalance(
+                        payment.organization_id,
+                        payment.amount / 100, // Convert from cents
+                        'stripe_payment',
+                        `Stripe payment: ${paymentIntent.id}`
+                    );
+                }
+                break;
+                
+            case 'payment_intent.payment_failed':
+                const failedPayment = event.data.object;
+                await supabase
+                    .from('stripe_payments')
+                    .update({ 
+                        status: 'failed',
+                        failure_message: failedPayment.last_payment_error?.message 
+                    })
+                    .eq('payment_intent_id', failedPayment.id);
+                break;
+        }
+        
+        res.json({ received: true });
+    } catch (error) {
+        console.error('Webhook error:', error);
+        res.status(400).send(`Webhook Error: ${error.message}`);
+    }
+});
+
+// Get payment methods
+router.get('/payment-methods', authenticateToken, async (req, res) => {
+    try {
+        ensureSupabaseConfigured();
+        const organizationId = req.headers['x-organization-id'];
+        
+        if (!organizationId) {
+            console.error('No x-organization-id header found');
+            return res.status(400).json({ error: 'Organization ID header required' });
+        }
+        
+        const { data: org, error: orgError } = await supabase
+            .from('organizations')
+            .select('stripe_customer_id')
+            .eq('id', organizationId)
+            .single();
+            
+        if (orgError || !org) {
+            console.error('Organization not found:', orgError);
+            return res.status(400).json({ error: 'Organization not found' });
+        }
+            
+        if (!org?.stripe_customer_id) {
+            return res.json({ paymentMethods: [] });
+        }
+        
+        const paymentMethods = await stripeService.getPaymentMethods(org.stripe_customer_id);
+        
+        res.json({ 
+            paymentMethods: paymentMethods.map(pm => ({
+                id: pm.id,
+                brand: pm.card.brand,
+                last4: pm.card.last4,
+                expMonth: pm.card.exp_month,
+                expYear: pm.card.exp_year,
+                isDefault: pm.id === pm.customer.default_source
+            }))
+        });
+    } catch (error) {
+        console.error('Get payment methods error:', error);
+        res.status(500).json({ error: 'Failed to get payment methods' });
+    }
+});
+
+// Add a payment method
+router.post('/payment-methods', authenticateToken, async (req, res) => {
+    try {
+        ensureSupabaseConfigured();
+        const { paymentMethodId } = req.body;
+        const organizationId = req.headers['x-organization-id'];
+        
+        if (!organizationId) {
+            console.error('No x-organization-id header found');
+            return res.status(400).json({ error: 'Organization ID header required' });
+        }
+        
+        const { data: org, error: orgError } = await supabase
+            .from('organizations')
+            .select('stripe_customer_id, name')
+            .eq('id', organizationId)
+            .single();
+            
+        if (orgError || !org) {
+            console.error('Organization not found:', orgError);
+            return res.status(400).json({ error: 'Organization not found' });
+        }
+            
+        let customerId = org?.stripe_customer_id;
+        
+        // Create customer if doesn't exist
+        if (!customerId) {
+            const customer = await stripeService.createCustomer(
+                organizationId,
+                req.user.email,
+                org.name
+            );
+            customerId = customer.id;
+        }
+        
+        const paymentMethod = await stripeService.attachPaymentMethod(
+            customerId,
+            paymentMethodId
+        );
+        
+        res.json({ 
+            paymentMethod: {
+                id: paymentMethod.id,
+                brand: paymentMethod.card.brand,
+                last4: paymentMethod.card.last4,
+                expMonth: paymentMethod.card.exp_month,
+                expYear: paymentMethod.card.exp_year
+            }
+        });
+    } catch (error) {
+        console.error('Add payment method error:', error);
+        res.status(500).json({ error: 'Failed to add payment method' });
+    }
+});
+
+// Remove a payment method
+router.delete('/payment-methods/:id', authenticateToken, async (req, res) => {
+    try {
+        const paymentMethodId = req.params.id;
+        
+        await stripeService.detachPaymentMethod(paymentMethodId);
+        
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Remove payment method error:', error);
+        res.status(500).json({ error: 'Failed to remove payment method' });
+    }
+});
+
+// Set default payment method
+router.post('/payment-methods/:id/set-default', authenticateToken, async (req, res) => {
+    try {
+        ensureSupabaseConfigured();
+        const paymentMethodId = req.params.id;
+        const organizationId = req.headers['x-organization-id'];
+        
+        if (!organizationId) {
+            console.error('No x-organization-id header found');
+            return res.status(400).json({ error: 'Organization ID header required' });
+        }
+        
+        const { data: org, error: orgError } = await supabase
+            .from('organizations')
+            .select('stripe_customer_id')
+            .eq('id', organizationId)
+            .single();
+            
+        if (orgError || !org) {
+            console.error('Organization not found:', orgError);
+            return res.status(400).json({ error: 'Organization not found' });
+        }
+            
+        if (!org?.stripe_customer_id) {
+            return res.status(400).json({ error: 'No Stripe customer found' });
+        }
+        
+        await stripeService.setDefaultPaymentMethod(
+            org.stripe_customer_id,
+            paymentMethodId
+        );
+        
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Set default payment method error:', error);
+        res.status(500).json({ error: 'Failed to set default payment method' });
+    }
+});
+
+// Get payment history
+router.get('/payment-history', authenticateToken, async (req, res) => {
+    try {
+        ensureSupabaseConfigured();
+        const organizationId = req.headers['x-organization-id'];
+        
+        if (!organizationId) {
+            console.error('No x-organization-id header found');
+            return res.status(400).json({ error: 'Organization ID header required' });
+        }
+        const { limit = 10, offset = 0 } = req.query;
+        
+        const { data: payments, error } = await supabase
+            .from('stripe_payments')
+            .select('*')
+            .eq('organization_id', organizationId)
+            .order('created_at', { ascending: false })
+            .range(offset, offset + limit - 1);
+            
+        if (error) throw error;
+        
+        res.json({ 
+            payments: payments.map(p => ({
+                id: p.payment_intent_id,
+                amount: p.amount / 100, // Convert from cents
+                status: p.status,
+                createdAt: p.created_at,
+                description: p.description
+            }))
+        });
+    } catch (error) {
+        console.error('Get payment history error:', error);
+        res.status(500).json({ error: 'Failed to get payment history' });
+    }
+});
+
+// Test auto-recharge
+router.post('/test-auto-recharge', authenticateToken, requirePermission('billing_manage'), async (req, res) => {
+    try {
+        const organizationId = req.headers['x-organization-id'];
+        
+        if (!organizationId) {
+            console.error('No x-organization-id header found');
+            return res.status(400).json({ error: 'Organization ID header required' });
+        }
+        
+        const result = await billingService.checkAndTriggerAutoRecharge(organizationId);
+        
+        res.json({ 
+            success: true,
+            autoRechargeTriggered: result.triggered,
+            currentBalance: result.currentBalance,
+            rechargeThreshold: result.threshold,
+            rechargeAmount: result.amount
+        });
+    } catch (error) {
+        console.error('Test auto-recharge error:', error);
+        res.status(500).json({ error: 'Failed to test auto-recharge' });
+    }
+});
+
+export default router;

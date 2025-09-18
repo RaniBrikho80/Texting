@@ -1,0 +1,824 @@
+import React, { useState } from 'react';
+import { useLocation, Link, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Home, Briefcase, Calendar, FileText, Menu, X, Cable as Cannabis, LayoutDashboard, Users, Star, Bot, Car, Phone, PhoneCall, PhoneIncoming, ChevronDown, ChevronRight } from 'lucide-react';
+import { useOrganization } from '../lib/context';
+import { useAuth } from '../lib/auth';
+import { motion, AnimatePresence } from 'framer-motion';
+
+const allNavItems = [
+  {
+    path: '/transfers',
+    label: 'Dashboard',
+    icon: Home,
+    description: 'Main dashboard overview',
+    featureKey: null
+  },
+  {
+    path: '/potential-deals',
+    label: 'Potential Deals',
+    icon: Briefcase,
+    description: 'Review AI-identified opportunities',
+    featureKey: 'potential_deals'
+  },
+  {
+    path: '/scheduler',
+    label: 'Scheduler',
+    icon: Calendar,
+    description: 'Manage follow-up appointments',
+    featureKey: 'scheduler'
+  },
+  {
+    path: '/document-collection',
+    label: 'Document Collection',
+    icon: FileText,
+    description: 'Track required documents',
+    featureKey: 'document_collector'
+  },
+  {
+    path: null,
+    label: 'Agentic Calling',
+    icon: Phone,
+    description: 'AI-powered calling solutions',
+    featureKey: null,
+    isParent: true,
+    children: [
+      {
+        path: '/agentic-calling/outbound',
+        label: 'Outbound',
+        icon: PhoneCall,
+        description: 'Campaign management & dialing',
+        featureKey: null
+      },
+      {
+        path: '/agentic-calling/inbound',
+        label: 'Inbound',
+        icon: PhoneIncoming,
+        description: 'AI receptionist management',
+        featureKey: null
+      }
+    ]
+  },
+  {
+    path: '/dutchie-connect',
+    label: 'Dutchie Connect',
+    icon: Cannabis,
+    description: 'Manage dispensary inventory',
+    featureKey: 'dutchie_connect_marijuana_dispensary'
+  },
+  {
+    path: '/loyalty-enrollments',
+    label: 'Loyalty',
+    icon: Users,
+    description: 'Manage loyalty enrollments',
+    featureKey: 'loyalty_enrollments_marijuana_dispensary'
+  },
+  {
+    path: '/review-booster',
+    label: 'Reviews',
+    icon: Star,
+    description: 'Manage customer reviews',
+    featureKey: 'review_booster_marijuana_dispensary'
+  },
+  {
+    path: '/order-ready-curbside',
+    label: 'Curbside',
+    icon: Car,
+    description: 'Manage curbside pickups',
+    featureKey: 'order_ready_curbside_marijuana_dispensary'
+  }
+];
+
+interface DashboardNavProps {
+  onItemClick?: () => void; // For mobile sidebar closing
+}
+
+export function DashboardNav({ onItemClick }: DashboardNavProps) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [navKey, setNavKey] = useState(0);
+  const [expandedParents, setExpandedParents] = useState<{ [key: string]: boolean }>({});
+  const [hoveredParent, setHoveredParent] = useState<string | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
+  const { organization, features } = useOrganization();
+  const { isAdmin } = useAuth();
+
+  // Check if we're on mobile
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 1024);
+    };
+    
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
+  // Force re-render of navigation when organization changes
+  useEffect(() => {
+    console.log('[DashboardNav] Organization changed, forcing nav refresh:', {
+      organizationId: organization?.id,
+      organizationName: organization?.name,
+      featuresCount: features?.length,
+      currentPath: location.pathname
+    });
+    // Only force re-render if organization actually changed, not on every navigation
+    // setNavKey(prev => prev + 1);
+  }, [organization?.id]);
+
+  // Debug navigation clicks
+  const handleNavClick = (path: string, e?: React.MouseEvent) => {
+    console.log('[DashboardNav] Nav click:', {
+      path,
+      currentPath: location.pathname,
+      organizationId: organization?.id,
+      event: e?.type
+    });
+    
+    // Call the onItemClick callback for mobile sidebar closing
+    onItemClick?.();
+    
+    // Force navigation using navigate instead of Link if needed
+    if (e) {
+      e.preventDefault();
+      navigate(path);
+    }
+  };
+
+  const toggleParent = (parentLabel: string) => {
+    setExpandedParents(prev => ({
+      ...prev,
+      [parentLabel]: !prev[parentLabel]
+    }));
+  };
+
+  const isParentActive = (children: any[]) => {
+    return children.some(child => 
+      location.pathname === child.path
+    );
+  };
+
+  const isChildActive = (childPath: string) => {
+    return location.pathname === childPath;
+  };
+  // Filter nav items based on enabled features
+  const navItems = allNavItems.filter(item =>
+    // Show item if it's a core feature (no featureKey) or if its feature is enabled
+    (!item.featureKey || (features && features.includes(item.featureKey))) &&
+    // Hide admin-only items from non-admins
+    (!item.adminOnly || isAdmin)
+  );
+
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        duration: 0.6,
+        staggerChildren: 0.05
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, x: -20 },
+    visible: {
+      opacity: 1,
+      x: 0,
+      transition: {
+        duration: 0.4,
+        ease: [0.22, 1, 0.36, 1]
+      }
+    }
+  };
+  
+  return (
+    <div className="space-y-2">
+      {navItems.map((item, index) => {
+        const isActive = item.path ? location.pathname === item.path : false;
+        const isParentItem = item.isParent && item.children;
+        const parentActive = isParentItem ? isParentActive(item.children) : false;
+        const parentExpanded = expandedParents[item.label] || false;
+        const shouldShowExpanded = isMobile ? parentExpanded : (hoveredParent === item.label || parentExpanded);
+        const Icon = item.icon;
+        
+        return (
+          <motion.div
+            key={item.path}
+            variants={itemVariants}
+          >
+            {isParentItem ? (
+              <div
+                onMouseEnter={() => !isMobile && setHoveredParent(item.label)}
+                onMouseLeave={() => !isMobile && setHoveredParent(null)}
+              >
+                {/* Parent Item */}
+                <div className="relative">
+                  <motion.div
+                  whileHover={{ scale: 1.02, x: 4 }}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                  <button
+                    onClick={() => {
+                      if (isMobile) {
+                        toggleParent(item.label);
+                      } else {
+                        // On desktop, navigate to first available child or do nothing
+                        const firstChild = item.children?.find(child => 
+                          !child.featureKey || (features && features.includes(child.featureKey))
+                        );
+                        if (firstChild?.path) {
+                          handleNavClick(firstChild.path);
+                        }
+                      }
+                    }}
+                    className={`group relative flex items-center gap-4 px-6 py-3 rounded-xl w-full
+                              transition-all duration-300 overflow-hidden ${
+                      parentActive 
+                        ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg shadow-blue-500/25 border border-blue-400/50' 
+                        : 'text-slate-400 hover:text-white hover:bg-slate-700/50 hover:border-slate-600/50 border border-transparent'
+                    }`}
+                  >
+                    {/* Active state background glow */}
+                    {parentActive && (
+                      <motion.div
+                        className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-indigo-500/20 rounded-xl"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ duration: 0.3 }}
+                      />
+                    )}
+
+                    {/* Navigation Icon */}
+                    <motion.div
+                      className={`relative z-10 w-9 h-9 rounded-lg flex items-center justify-center
+                                ${parentActive 
+                                  ? 'bg-white/20 text-white' 
+                                  : 'bg-slate-700/50 text-slate-400 group-hover:bg-slate-600/50 group-hover:text-white'
+                                } transition-all duration-300`}
+                      whileHover={{ rotate: parentActive ? 0 : 8, scale: 1.05 }}
+                      transition={{ type: "spring", stiffness: 300 }}
+                    >
+                      {item.label === 'Agentic Calling' ? (
+                        <motion.div
+                          animate={{
+                            boxShadow: [
+                              '0 0 0 rgba(147, 51, 234, 0)',
+                              '0 0 20px rgba(147, 51, 234, 0.6)',
+                              '0 0 0 rgba(147, 51, 234, 0)'
+                            ]
+                          }}
+                          transition={{
+                            duration: 2,
+                            repeat: Infinity,
+                            ease: "easeInOut"
+                          }}
+                          className="rounded-lg"
+                        >
+                          <Icon className="w-5 h-5 text-purple-400" />
+                        </motion.div>
+                      ) : (
+                        <Icon className="w-5 h-5" />
+                      )}
+                    </motion.div>
+                    
+                    {/* Navigation Text */}
+                    <div className="relative z-10 flex-1 ml-1">
+                      <div className={`font-semibold ${parentActive ? 'text-white' : 'text-slate-300 group-hover:text-white'} 
+                                     transition-colors duration-300`}>
+                        {item.label}
+                      </div>
+                      <div className={`text-xs mt-0.5 ${parentActive ? 'text-blue-100' : 'text-slate-500 group-hover:text-slate-400'} 
+                                     transition-colors duration-300 leading-relaxed`}>
+                        {item.description}
+                      </div>
+                    </div>
+
+                    {/* Expand/Collapse Icon */}
+                    <motion.div
+                      className={`relative z-10 ${parentActive ? 'text-white' : 'text-slate-400 group-hover:text-white'} 
+                                 transition-colors duration-300`}
+                      animate={{ rotate: shouldShowExpanded ? 90 : 0 }}
+                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </motion.div>
+
+                    {/* Active indicator */}
+                    {parentActive && (
+                      <motion.div
+                        className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-white rounded-full shadow-lg"
+                        initial={{ scaleY: 0 }}
+                        animate={{ scaleY: 1 }}
+                        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                      />
+                    )}
+
+                    {/* Hover shine effect */}
+                    <motion.div
+                      className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent 
+                               rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+                      initial={{ x: '-100%' }}
+                      whileHover={{ x: '100%' }}
+                      transition={{ duration: 0.6, ease: "easeInOut" }}
+                    />
+                  </button>
+                  </motion.div>
+
+                  {/* Mobile inline expansion */}
+                  <motion.div
+                    initial={false}
+                    animate={{
+                      height: (isMobile && parentExpanded) ? 'auto' : 0,
+                      opacity: (isMobile && parentExpanded) ? 1 : 0
+                    }}
+                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                    className="overflow-hidden lg:hidden"
+                  >
+                    <div className="pl-4 space-y-1 mt-1">
+                      {item.children?.filter(child =>
+                        !child.featureKey || (features && features.includes(child.featureKey))
+                      ).map((child) => {
+                        const isChildActiveState = isChildActive(child.path);
+                        const ChildIcon = child.icon;
+                        
+                        return (
+                          <motion.div
+                            key={child.path}
+                            whileHover={{ scale: 1.02, x: 4 }}
+                            whileTap={{ scale: 0.98 }}
+                            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                          >
+                            <Link
+                              to={child.path}
+                              onClick={(e) => {
+                                handleNavClick(child.path, e);
+                                if (isMobile) {
+                                  setExpandedParents(prev => ({ ...prev, [item.label]: false }));
+                                }
+                              }}
+                              className={`group relative flex items-center gap-4 px-6 py-2 rounded-xl 
+                                        transition-all duration-300 overflow-hidden ${
+                                isChildActiveState 
+                                  ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg shadow-blue-500/25 border border-blue-400/50' 
+                                  : 'text-slate-400 hover:text-white hover:bg-slate-700/50 hover:border-slate-600/50 border border-transparent'
+                              }`}
+                            >
+                              {/* Active state background glow */}
+                              {isChildActiveState && (
+                                <motion.div
+                                  className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-indigo-500/20 rounded-xl"
+                                  initial={{ opacity: 0 }}
+                                  animate={{ opacity: 1 }}
+                                  transition={{ duration: 0.3 }}
+                                />
+                              )}
+
+                              {/* Child Navigation Icon */}
+                              <motion.div
+                                className={`relative z-10 w-8 h-8 rounded-lg flex items-center justify-center
+                                          ${isChildActiveState 
+                                            ? 'bg-white/20 text-white' 
+                                            : 'bg-slate-700/50 text-slate-400 group-hover:bg-slate-600/50 group-hover:text-white'
+                                          } transition-all duration-300`}
+                                whileHover={{ rotate: isChildActiveState ? 0 : 5 }}
+                                transition={{ type: "spring", stiffness: 300 }}
+                              >
+                                {child.label === 'Inbound' ? (
+                                  <motion.div
+                                    animate={{
+                                      boxShadow: [
+                                        '0 0 0 rgba(16, 185, 129, 0)',
+                                        '0 0 15px rgba(16, 185, 129, 0.6)',
+                                        '0 0 0 rgba(16, 185, 129, 0)'
+                                      ]
+                                    }}
+                                    transition={{
+                                      duration: 2,
+                                      repeat: Infinity,
+                                      ease: "easeInOut"
+                                    }}
+                                    className="rounded-lg"
+                                  >
+                                    <ChildIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                  </motion.div>
+                                ) : child.label === 'Outbound' ? (
+                                  <motion.div
+                                    animate={{
+                                      boxShadow: [
+                                        '0 0 0 rgba(16, 185, 129, 0)',
+                                        '0 0 15px rgba(16, 185, 129, 0.6)',
+                                        '0 0 0 rgba(16, 185, 129, 0)'
+                                      ]
+                                    }}
+                                    transition={{
+                                      duration: 2,
+                                      repeat: Infinity,
+                                      ease: "easeInOut"
+                                    }}
+                                    className="rounded-lg"
+                                  >
+                                    <ChildIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                  </motion.div>
+                                ) : (
+                                  <ChildIcon className="w-3.5 h-3.5" />
+                                )}
+                              </motion.div>
+                              
+                              {/* Child Navigation Text */}
+                              <div className="relative z-10 flex-1">
+                                <div className={`font-semibold text-sm ${isChildActiveState ? 'text-white' : 'text-slate-300 group-hover:text-white'} 
+                                               transition-colors duration-300`}>
+                                  {child.label}
+                                </div>
+                                <div className={`text-xs ${isChildActiveState ? 'text-blue-100' : 'text-slate-500 group-hover:text-slate-400'} 
+                                               transition-colors duration-300 leading-relaxed`}>
+                                  {child.description}
+                                </div>
+                              </div>
+
+                              {/* Child Active indicator */}
+                              {isChildActiveState && (
+                                <motion.div
+                                  className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-4 bg-white rounded-full shadow-lg"
+                                  initial={{ scaleY: 0 }}
+                                  animate={{ scaleY: 1 }}
+                                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                                />
+                              )}
+
+                              {/* Child Hover shine effect */}
+                              <motion.div
+                                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent 
+                                         rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+                                initial={{ x: '-100%' }}
+                                whileHover={{ x: '100%' }}
+                                transition={{ duration: 0.6, ease: "easeInOut" }}
+                              />
+                            </Link>
+                          </motion.div>
+                        );
+                      })}
+                    </div>
+                  </motion.div>
+
+                  {/* Desktop Floating Sub-menu */}
+                  <AnimatePresence>
+                    {!isMobile && hoveredParent === item.label && (
+                      <motion.div
+                        initial={{ opacity: 0, x: -10, scale: 0.95 }}
+                        animate={{ opacity: 1, x: 0, scale: 1 }}
+                        exit={{ opacity: 0, x: -10, scale: 0.95 }}
+                        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                        className="absolute left-full top-0 ml-4 z-[60] pointer-events-auto min-w-[280px] hidden lg:block"
+                      >
+                        <div className="bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 
+                                      rounded-2xl shadow-2xl py-3 min-w-[280px] overflow-hidden">
+                          {/* Sub-menu header */}
+                          <div className="px-6 py-3 border-b border-slate-600/50">
+                            <div className="flex items-center gap-3">
+                              <div className="relative w-8 h-8 rounded-lg bg-gradient-to-r from-purple-600/90 to-violet-600/90 
+                                           flex items-center justify-center">
+                                {/* Floating particles around sub-menu header icon */}
+                                {Array.from({ length: 4 }).map((_, i) => (
+                                  <motion.div
+                                    key={i}
+                                    className="absolute w-1 h-1 bg-purple-400/60 rounded-full"
+                                    style={{
+                                      left: `${50 + Math.cos((i * 90) * Math.PI / 180) * 20}%`,
+                                      top: `${50 + Math.sin((i * 90) * Math.PI / 180) * 20}%`,
+                                    }}
+                                    animate={{
+                                      scale: [0, 1, 0],
+                                      opacity: [0, 1, 0],
+                                      rotate: [0, 360]
+                                    }}
+                                    transition={{
+                                      duration: 2,
+                                      repeat: Infinity,
+                                      delay: i * 0.5,
+                                      ease: "easeInOut"
+                                    }}
+                                  />
+                                ))}
+                                <motion.div
+                                  animate={{
+                                    boxShadow: [
+                                      '0 0 0 rgba(147, 51, 234, 0)',
+                                      '0 0 20px rgba(147, 51, 234, 0.8)',
+                                      '0 0 0 rgba(147, 51, 234, 0)'
+                                    ]
+                                  }}
+                                  transition={{
+                                    duration: 2,
+                                    repeat: Infinity,
+                                    ease: "easeInOut"
+                                  }}
+                                  className="rounded-lg"
+                                >
+                                  <Icon className="w-4 h-4 text-white" />
+                                </motion.div>
+                              </div>
+                              <div>
+                                <div className="font-semibold text-white text-sm">{item.label}</div>
+                                <div className="text-xs text-slate-400">{item.description}</div>
+                              </div>
+                            </div>
+                          </div>
+                          
+                          {/* Sub-menu items */}
+                          <div className="py-2">
+                            {item.children?.filter(child =>
+                              !child.featureKey || (features && features.includes(child.featureKey))
+                            ).map((child) => {
+                              const isChildActiveState = isChildActive(child.path);
+                              const ChildIcon = child.icon;
+                              
+                              return (
+                                <motion.div
+                                  key={child.path}
+                                  whileHover={{ x: 4 }}
+                                  transition={{ duration: 0.2 }}
+                                >
+                                  <Link
+                                    to={child.path}
+                                    onClick={(e) => {
+                                      handleNavClick(child.path, e);
+                                      setHoveredParent(null);
+                                    }}
+                                    className={`group relative flex items-center gap-4 px-6 py-3 
+                                              transition-all duration-300 overflow-hidden ${
+                                      isChildActiveState 
+                                        ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg' 
+                                        : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                                    }`}
+                                  >
+                                    {isChildActiveState && (
+                                      <motion.div
+                                        className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-indigo-500/20 rounded-xl"
+                                        initial={{ opacity: 0 }}
+                                        animate={{ opacity: 1 }}
+                                        transition={{ duration: 0.3 }}
+                                      />
+                                    )}
+
+                                    {/* Child Navigation Icon */}
+                                    <motion.div
+                                      className={`relative z-10 w-8 h-8 rounded-lg flex items-center justify-center
+                                                ${isChildActiveState 
+                                                  ? 'bg-white/20 text-white' 
+                                                  : 'bg-slate-700/50 text-slate-400 group-hover:bg-slate-600/50 group-hover:text-white'
+                                                } transition-all duration-300`}
+                                      whileHover={{ rotate: isChildActiveState ? 0 : 5 }}
+                                      transition={{ type: "spring", stiffness: 300 }}
+                                    >
+                                      {child.label === 'Inbound' ? (
+                                        <div className="relative">
+                                          {/* Floating particles around mobile Inbound icon */}
+                                          {Array.from({ length: 4 }).map((_, i) => (
+                                            <motion.div
+                                              key={i}
+                                              className="absolute w-0.5 h-0.5 bg-emerald-400/60 rounded-full"
+                                              style={{
+                                                left: `${50 + Math.cos((i * 90) * Math.PI / 180) * 18}%`,
+                                                top: `${50 + Math.sin((i * 90) * Math.PI / 180) * 18}%`,
+                                              }}
+                                              animate={{
+                                                scale: [0, 1, 0],
+                                                opacity: [0, 1, 0]
+                                              }}
+                                              transition={{
+                                                duration: 1.5,
+                                                repeat: Infinity,
+                                                delay: i * 0.4,
+                                                ease: "easeInOut"
+                                              }}
+                                            />
+                                          ))}
+                                          <motion.div
+                                            animate={{
+                                              boxShadow: [
+                                                '0 0 0 rgba(16, 185, 129, 0)',
+                                                '0 0 15px rgba(16, 185, 129, 0.8)',
+                                                '0 0 0 rgba(16, 185, 129, 0)'
+                                              ]
+                                            }}
+                                            transition={{
+                                              duration: 2,
+                                              repeat: Infinity,
+                                              ease: "easeInOut"
+                                            }}
+                                            className="rounded-lg"
+                                          >
+                                            <ChildIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                          </motion.div>
+                                        </div>
+                                      ) : child.label === 'Outbound' ? (
+                                        <div className="relative">
+                                          {/* Floating particles around mobile Outbound icon */}
+                                          {Array.from({ length: 4 }).map((_, i) => (
+                                            <motion.div
+                                              key={i}
+                                              className="absolute w-0.5 h-0.5 bg-emerald-400/60 rounded-full"
+                                              style={{
+                                                left: `${50 + Math.cos((i * 90) * Math.PI / 180) * 18}%`,
+                                                top: `${50 + Math.sin((i * 90) * Math.PI / 180) * 18}%`,
+                                              }}
+                                              animate={{
+                                                scale: [0, 1, 0],
+                                                opacity: [0, 1, 0]
+                                              }}
+                                              transition={{
+                                                duration: 1.5,
+                                                repeat: Infinity,
+                                                delay: i * 0.4,
+                                                ease: "easeInOut"
+                                              }}
+                                            />
+                                          ))}
+                                          <motion.div
+                                            animate={{
+                                              boxShadow: [
+                                                '0 0 0 rgba(16, 185, 129, 0)',
+                                                '0 0 15px rgba(16, 185, 129, 0.8)',
+                                                '0 0 0 rgba(16, 185, 129, 0)'
+                                              ]
+                                            }}
+                                            transition={{
+                                              duration: 2,
+                                              repeat: Infinity,
+                                              ease: "easeInOut"
+                                            }}
+                                            className="rounded-lg"
+                                          >
+                                            <ChildIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                          </motion.div>
+                                        </div>
+                                      ) : (
+                                        <ChildIcon className="w-3.5 h-3.5" />
+                                      )}
+                                    </motion.div>
+                                    
+                                    {/* Child Navigation Text */}
+                                    <div className="relative z-10 flex-1">
+                                      <div className={`font-semibold text-sm ${isChildActiveState ? 'text-white' : 'text-slate-300 group-hover:text-white'} 
+                                                     transition-colors duration-300`}>
+                                        {child.label}
+                                      </div>
+                                      <div className={`text-xs ${isChildActiveState ? 'text-blue-100' : 'text-slate-500 group-hover:text-slate-400'} 
+                                                     transition-colors duration-300 leading-relaxed`}>
+                                        {child.description}
+                                      </div>
+                                    </div>
+
+                                    {/* Child Active indicator */}
+                                    {isChildActiveState && (
+                                      <motion.div
+                                        className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-4 bg-white rounded-full shadow-lg"
+                                        initial={{ scaleY: 0 }}
+                                        animate={{ scaleY: 1 }}
+                                        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                                      />
+                                    )}
+
+                                    {/* Child Hover shine effect */}
+                                    <motion.div
+                                      className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent 
+                                               rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+                                      initial={{ x: '-100%' }}
+                                      whileHover={{ x: '100%' }}
+                                      transition={{ duration: 0.6, ease: "easeInOut" }}
+                                    />
+                                  </Link>
+                                </motion.div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </div>
+            ) : (
+              <motion.div
+                whileHover={{ scale: 1.02, x: 4 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <Link
+                  to={item.path}
+                  onClick={(e) => handleNavClick(item.path, e)}
+                  className={`group relative flex items-center gap-4 px-6 py-3 rounded-xl 
+                            transition-all duration-300 overflow-hidden ${
+                    isActive 
+                      ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg shadow-blue-500/25 border border-blue-400/50' 
+                      : 'text-slate-400 hover:text-white hover:bg-slate-700/50 hover:border-slate-600/50 border border-transparent'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.div
+                      className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-indigo-500/20 rounded-xl"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.3 }}
+                    />
+                  )}
+
+                  {/* Navigation Icon */}
+                  <motion.div
+                    className={`relative z-10 w-9 h-9 rounded-lg flex items-center justify-center
+                              ${isActive 
+                                ? 'bg-white/20 text-white' 
+                                : 'bg-slate-700/50 text-slate-400 group-hover:bg-slate-600/50 group-hover:text-white'
+                              } transition-all duration-300`}
+                    whileHover={{ rotate: isActive ? 0 : 8, scale: 1.05 }}
+                    transition={{ type: "spring", stiffness: 300 }}
+                  >
+                    {item.label === 'Agentic Calling' ? (
+                      <div className="relative">
+                        {/* Floating particles around main Agentic Calling icon */}
+                        {Array.from({ length: 6 }).map((_, i) => (
+                          <motion.div
+                            key={i}
+                            className="absolute w-1 h-1 bg-purple-400/60 rounded-full"
+                            style={{
+                              left: `${50 + Math.cos((i * 60) * Math.PI / 180) * 25}%`,
+                              top: `${50 + Math.sin((i * 60) * Math.PI / 180) * 25}%`,
+                            }}
+                            animate={{
+                              scale: [0, 1, 0],
+                              opacity: [0, 1, 0],
+                              rotate: [0, 360]
+                            }}
+                            transition={{
+                              duration: 2,
+                              repeat: Infinity,
+                              delay: i * 0.3,
+                              ease: "easeInOut"
+                            }}
+                          />
+                        ))}
+                        <motion.div
+                          animate={{
+                            boxShadow: [
+                              '0 0 0 rgba(147, 51, 234, 0)',
+                              '0 0 20px rgba(147, 51, 234, 0.8)',
+                              '0 0 0 rgba(147, 51, 234, 0)'
+                            ]
+                          }}
+                          transition={{
+                            duration: 2,
+                            repeat: Infinity,
+                            ease: "easeInOut"
+                          }}
+                          className="rounded-lg"
+                        >
+                          <Icon className="w-5 h-5 text-purple-400" />
+                        </motion.div>
+                      </div>
+                    ) : (
+                      <Icon className="w-5 h-5" />
+                    )}
+                  </motion.div>
+                  
+                  {/* Navigation Text */}
+                  <div className="relative z-10 flex-1 ml-1">
+                    <div className={`font-semibold ${isActive ? 'text-white' : 'text-slate-300 group-hover:text-white'} 
+                                   transition-colors duration-300`}>
+                      {item.label}
+                    </div>
+                    <div className={`text-xs mt-0.5 ${isActive ? 'text-blue-100' : 'text-slate-500 group-hover:text-slate-400'} 
+                                   transition-colors duration-300 leading-relaxed`}>
+                      {item.description}
+                    </div>
+                  </div>
+
+                  {/* Active indicator */}
+                  {isActive && (
+                    <motion.div
+                      className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-white rounded-full shadow-lg"
+                      initial={{ scaleY: 0 }}
+                      animate={{ scaleY: 1 }}
+                      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                    />
+                  )}
+
+                  {/* Hover shine effect */}
+                  <motion.div
+                    className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent 
+                             rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+                    initial={{ x: '-100%' }}
+                    whileHover={{ x: '100%' }}
+                    transition={{ duration: 0.6, ease: "easeInOut" }}
+                  />
+                </Link>
+              </motion.div>
+            )}
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+}

@@ -1,0 +1,79 @@
+  | 'requires_org_approval'
+  | 'org_approval_rejected';
+// Subscription-specific types
+export interface SubscriptionStatus {
+  requiresSubscription: boolean;
+  status: "new_user" | "active_subscriber" | "needs_renewal";
+  reason: "no_organization" | "no_subscription" | null;
+  userProfile: {
+    system_role: string;
+    organizations: Organization[];
+    hasActiveSubscription: boolean;
+    bypassedDueToRole: boolean;
+  };
+  submitted_at?: string;
+  rejection_reason?: string;
+  organization_id?: string;
+  organization_name?: string;
+}
+
+export interface ServiceType {
+  id: 'receptionist' | 'inbound' | 'outbound';
+  name: string;
+  tagline: string;
+  description: string;
+  icon: React.ComponentType<any>;
+  color: {
+    primary: string;
+    secondary: string;
+    gradient: string;
+    bg: string;
+  };
+  benefits: string[];
+  useCases: string[];
+}
+
+export interface SubscriptionPlan {
+  id: string;
+  tier: 'starter' | 'basic' | 'professional' | 'enterprise';
+  name: string;
+  price: number;
+  annualPrice: number;
+  callsIncluded: number;
+  features: string[];
+  isPopular?: boolean;
+  isEnterprise?: boolean;
+  stripePriceId: string | null;
+  stripeAnnualPriceId?: string | null;
+}
+
+export interface SubscriptionContext {
+  selectedService: ServiceType | null;
+  selectedPlan: SubscriptionPlan | null;
+  billingCycle: 'monthly' | 'annual';
+  currentStep: number;
+  subscriptionId?: string;
+  organizationData: {
+    name: string;
+    type: string;
+    phone?: string;
+    website?: string;
+  };
+}
+
+interface PaymentResult {
+  success: boolean;
+  subscriptionId?: string;
+  organizationId?: string;
+  error?: string;
+  stripePaymentIntentId?: string;
+  requires_action?: boolean;
+  client_secret?: string;
+}
+
+export interface IndustryTemplate {
+  id: string;
+  name: string;
+  | 'master_admin_access'
+  description: string;
+}

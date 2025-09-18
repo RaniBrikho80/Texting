@@ -1,0 +1,914 @@
+import express from 'express';
+import cors from 'cors';
+import { authenticateToken, requirePermission } from '../../../shared/middleware/auth.js';
+import CampaignService from '../services/CampaignService.js';
+import CampaignEngine from '../services/CampaignEngine.js';
+import unifiedConcurrencyManager from '../../telephony/services/UnifiedConcurrencyManager.js';
+import { logInfo, logError, logDebug } from '../../../shared/logger.js';
+import { storeLeadsInSupabase } from '../../leads/services/leads.js';
+import autodialer, { clearQueueForOrganization } from '../services/autodialer.js';
+
+const router = express.Router();
+
+// Initialize services
+const campaignService = new CampaignService();
+const campaignEngine = new CampaignEngine();
+
+// Add CORS middleware for campaign routes
+router.use(cors({
+    origin: ['https://brilliant-bublanina-ad8817.netlify.app', 'https://clearaivoice.com'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'Content-Length',
+        'X-Requested-With',
+        'X-Organization-ID',
+        'Origin',
+        'Accept',
+        'Cache-Control',
+        'X-Api-Key',
+        'Pragma',
+        'If-None-Match',
+        'If-Modified-Since'
+    ],
+    credentials: true,
+    preflightContinue: false,
+    optionsSuccessStatus: 204
+}));
+
+// Create a new campaign (admin only)
+router.post('/', authenticateToken, requirePermission('campaigns:create'), async (req, res) => {
+    const organization_id = req.organization_id;
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        // Check campaign limit (1 active campaign per organization initially)
+        // Only count active campaigns - completed campaigns don't count toward the limit
+        const activeCampaigns = await campaignService.listCampaigns(organization_id, { status: 'active' });
+        if (activeCampaigns.length >= 1) {
+            return res.status(400).json({
+                success: false,
+                message: 'Campaign limit reached. Each organization can have a maximum of 1 active campaign.',
+                limit: 1,
+                current: activeCampaigns.length,
+                note: 'You can create a new campaign once all existing campaigns are completed.'
+            });
+        }
+
+        const campaign = await campaignService.createCampaign(organization_id, req.body, req.user?.id);
+        
+        logInfo('Campaign created', {
+            campaign_id: campaign.id,
+            organization_id,
+            created_by: req.user?.id,
+            user_role: req.user?.organization_role
+        });
+
+        res.status(201).json({
+            success: true,
+            message: 'Campaign created successfully',
+            campaign: campaign
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error creating campaign for organization ${organization_id}`, error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to create campaign',
+            error: error.message
+        });
+    }
+});
+
+// Get all campaigns for organization (admin only)
+router.get('/', authenticateToken, requirePermission('campaigns:read'), async (req, res) => {
+    const organization_id = req.organization_id;
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        const filters = {
+            status: req.query.status,
+            search: req.query.search
+        };
+
+        const campaigns = await campaignService.listCampaigns(organization_id, filters);
+        res.json({
+            success: true,
+            campaigns: campaigns
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error listing campaigns for organization ${organization_id}`, error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to list campaigns',
+            error: error.message
+        });
+    }
+});
+
+// Get draft campaigns for organization with lead counts (admin only)
+router.get('/draft/current', authenticateToken, requirePermission('campaigns:read'), async (req, res) => {
+    const organization_id = req.organization_id;
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        // Get draft campaigns
+        const draftCampaigns = await campaignService.listCampaigns(organization_id, { status: 'draft' });
+        
+        // For each draft campaign, get lead count directly from database
+        const campaignsWithLeadCounts = await Promise.all(
+            draftCampaigns.map(async (campaign) => {
+                try {
+                    // Count leads for this campaign using campaignEngine's supabase client
+                    const { count, error } = await campaignEngine.supabase
+                        .from('leads')
+                        .select('*', { count: 'exact', head: true })
+                        .eq('campaign_id', campaign.id);
+                    
+                    if (error) {
+                        logError('CampaignRoutes', `Error counting leads for campaign ${campaign.id}`, error);
+                        return {
+                            ...campaign,
+                            leadCount: 0,
+                            hasLeads: false
+                        };
+                    }
+                    
+                    const leadCount = count || 0;
+                    return {
+                        ...campaign,
+                        leadCount: leadCount,
+                        hasLeads: leadCount > 0
+                    };
+                } catch (error) {
+                    logError('CampaignRoutes', `Error getting lead count for campaign ${campaign.id}`, error);
+                    return {
+                        ...campaign,
+                        leadCount: 0,
+                        hasLeads: false
+                    };
+                }
+            })
+        );
+
+        res.json({
+            success: true,
+            draftCampaigns: campaignsWithLeadCounts
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error getting draft campaigns for organization ${organization_id}`, error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to get draft campaigns',
+            error: error.message
+        });
+    }
+});
+
+// Get specific campaign (admin only)
+router.get('/:campaignId', authenticateToken, requirePermission('campaigns:read'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        const campaign = await campaignService.getCampaign(organization_id, campaignId);
+        res.json({
+            success: true,
+            campaign: campaign
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error getting campaign ${campaignId} for organization ${organization_id}`, error);
+        
+        if (error.message.includes('not found')) {
+            res.status(404).json({
+                success: false,
+                message: 'Campaign not found'
+            });
+        } else {
+            res.status(500).json({
+                success: false,
+                message: 'Failed to get campaign',
+                error: error.message
+            });
+        }
+    }
+});
+
+// Update campaign (admin only)
+router.put('/:campaignId', authenticateToken, requirePermission('campaigns:update'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        const campaign = await campaignService.updateCampaign(organization_id, campaignId, req.body);
+        
+        // Clear cache for this campaign since it was updated
+        campaignEngine.clearCampaignCache(organization_id, campaignId);
+        logDebug('CampaignRoutes', `Cache cleared for updated campaign ${campaignId}`);
+        
+        res.json({
+            success: true,
+            message: 'Campaign updated successfully',
+            campaign: campaign
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error updating campaign ${campaignId} for organization ${organization_id}`, error);
+        
+        if (error.message.includes('not found')) {
+            res.status(404).json({
+                success: false,
+                message: 'Campaign not found'
+            });
+        } else {
+            res.status(500).json({
+                success: false,
+                message: 'Failed to update campaign',
+                error: error.message
+            });
+        }
+    }
+});
+
+// Delete campaign (admin only)
+router.delete('/:campaignId', authenticateToken, requirePermission('campaigns:delete'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        await campaignService.deleteCampaign(organization_id, campaignId);
+        
+        // Clear the autodialer queue to prevent stale lead references
+        logInfo('CampaignRoutes', `Clearing autodialer queue for organization ${organization_id} due to campaign deletion`);
+        try {
+            const clearedCount = clearQueueForOrganization(organization_id);
+            logInfo('CampaignRoutes', `Cleared ${clearedCount} leads from autodialer queue for organization ${organization_id}`);
+        } catch (queueError) {
+            logError('CampaignRoutes', `Failed to clear autodialer queue for organization ${organization_id}`, queueError);
+            // Don't fail the campaign deletion if queue clearing fails
+        }
+        
+        // Automatically stop the autodialer when campaign is deleted
+        logInfo('CampaignRoutes', `Stopping autodialer for organization ${organization_id} due to campaign deletion`);
+        try {
+            const autodialerStopped = await autodialer.stop(organization_id);
+            if (autodialerStopped) {
+                logInfo('CampaignRoutes', `Autodialer stopped successfully for organization ${organization_id}`);
+            } else {
+                logInfo('CampaignRoutes', `Autodialer was already stopped for organization ${organization_id}`);
+            }
+        } catch (autodialerError) {
+            logError('CampaignRoutes', `Failed to stop autodialer for organization ${organization_id}`, autodialerError);
+            // Don't fail the campaign deletion if autodialer fails to stop
+        }
+        
+        res.json({
+            success: true,
+            message: 'Campaign deleted successfully'
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error deleting campaign ${campaignId} for organization ${organization_id}`, error);
+        
+        if (error.message.includes('not found')) {
+            res.status(404).json({
+                success: false,
+                message: 'Campaign not found'
+            });
+        } else if (error.message.includes('Cannot delete active campaign')) {
+            res.status(400).json({
+                success: false,
+                message: error.message
+            });
+        } else {
+            res.status(500).json({
+                success: false,
+                message: 'Failed to delete campaign',
+                error: error.message
+            });
+        }
+    }
+});
+
+// Launch campaign (admin only)
+router.post('/:campaignId/launch', authenticateToken, requirePermission('campaigns:manage'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        const campaign = await campaignService.launchCampaign(organization_id, campaignId);
+        
+        // Automatically start the autodialer when campaign is launched
+        logInfo('CampaignRoutes', `Starting autodialer for organization ${organization_id} due to campaign launch`);
+        try {
+            const autodialerStarted = await autodialer.start(organization_id);
+            if (autodialerStarted) {
+                logInfo('CampaignRoutes', `Autodialer started successfully for organization ${organization_id}`);
+            } else {
+                logInfo('CampaignRoutes', `Autodialer was already running for organization ${organization_id}`);
+            }
+        } catch (autodialerError) {
+            logError('CampaignRoutes', `Failed to start autodialer for organization ${organization_id}`, autodialerError);
+            // Don't fail the campaign launch if autodialer fails to start
+        }
+        
+        res.json({
+            success: true,
+            message: 'Campaign launched successfully',
+            campaign: campaign
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error launching campaign ${campaignId} for organization ${organization_id}`, error);
+        
+        if (error.message.includes('not found')) {
+            res.status(404).json({
+                success: false,
+                message: 'Campaign not found'
+            });
+        } else {
+            res.status(500).json({
+                success: false,
+                message: 'Failed to launch campaign',
+                error: error.message
+            });
+        }
+    }
+});
+
+// Pause campaign (admin only)
+router.post('/:campaignId/pause', authenticateToken, requirePermission('campaigns:manage'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        const campaign = await campaignService.pauseCampaign(organization_id, campaignId);
+        
+        // Automatically stop the autodialer when campaign is paused
+        logInfo('CampaignRoutes', `Stopping autodialer for organization ${organization_id} due to campaign pause`);
+        try {
+            const autodialerStopped = await autodialer.stop(organization_id);
+            if (autodialerStopped) {
+                logInfo('CampaignRoutes', `Autodialer stopped successfully for organization ${organization_id}`);
+            } else {
+                logInfo('CampaignRoutes', `Autodialer was already stopped for organization ${organization_id}`);
+            }
+        } catch (autodialerError) {
+            logError('CampaignRoutes', `Failed to stop autodialer for organization ${organization_id}`, autodialerError);
+            // Don't fail the campaign pause if autodialer fails to stop
+        }
+        
+        res.json({
+            success: true,
+            message: 'Campaign paused successfully',
+            campaign: campaign
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error pausing campaign ${campaignId} for organization ${organization_id}`, error);
+        
+        if (error.message.includes('not found')) {
+            res.status(404).json({
+                success: false,
+                message: 'Campaign not found'
+            });
+        } else {
+            res.status(500).json({
+                success: false,
+                message: 'Failed to pause campaign',
+                error: error.message
+            });
+        }
+    }
+});
+
+// Resume campaign (admin only)
+router.post('/:campaignId/resume', authenticateToken, requirePermission('campaigns:manage'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        const campaign = await campaignService.resumeCampaign(organization_id, campaignId);
+        
+        // Automatically start the autodialer when campaign is resumed
+        logInfo('CampaignRoutes', `Starting autodialer for organization ${organization_id} due to campaign resume`);
+        try {
+            const autodialerStarted = await autodialer.start(organization_id);
+            if (autodialerStarted) {
+                logInfo('CampaignRoutes', `Autodialer started successfully for organization ${organization_id}`);
+            } else {
+                logInfo('CampaignRoutes', `Autodialer was already running for organization ${organization_id}`);
+            }
+        } catch (autodialerError) {
+            logError('CampaignRoutes', `Failed to start autodialer for organization ${organization_id}`, autodialerError);
+            // Don't fail the campaign resume if autodialer fails to start
+        }
+        
+        res.json({
+            success: true,
+            message: 'Campaign resumed successfully',
+            campaign: campaign
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error resuming campaign ${campaignId} for organization ${organization_id}`, error);
+        
+        if (error.message.includes('not found')) {
+            res.status(404).json({
+                success: false,
+                message: 'Campaign not found'
+            });
+        } else {
+            res.status(500).json({
+                success: false,
+                message: 'Failed to resume campaign',
+                error: error.message
+            });
+        }
+    }
+});
+
+// Complete campaign (admin only)
+router.post('/:campaignId/complete', authenticateToken, requirePermission('campaigns:manage'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        const campaign = await campaignService.completeCampaign(organization_id, campaignId);
+        
+        // Automatically stop the autodialer when campaign is completed
+        logInfo('CampaignRoutes', `Stopping autodialer for organization ${organization_id} due to campaign completion`);
+        try {
+            const autodialerStopped = await autodialer.stop(organization_id);
+            if (autodialerStopped) {
+                logInfo('CampaignRoutes', `Autodialer stopped successfully for organization ${organization_id}`);
+            } else {
+                logInfo('CampaignRoutes', `Autodialer was already stopped for organization ${organization_id}`);
+            }
+        } catch (autodialerError) {
+            logError('CampaignRoutes', `Failed to stop autodialer for organization ${organization_id}`, autodialerError);
+            // Don't fail the campaign completion if autodialer fails to stop
+        }
+        
+        res.json({
+            success: true,
+            message: 'Campaign completed successfully',
+            campaign: campaign
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error completing campaign ${campaignId} for organization ${organization_id}`, error);
+        
+        if (error.message.includes('not found')) {
+            res.status(404).json({
+                success: false,
+                message: 'Campaign not found'
+            });
+        } else {
+            res.status(500).json({
+                success: false,
+                message: 'Failed to complete campaign',
+                error: error.message
+            });
+        }
+    }
+});
+
+// Get campaign statistics (admin only)
+router.get('/:campaignId/stats', authenticateToken, requirePermission('campaigns:read'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        const stats = await campaignEngine.getCampaignStats(organization_id, campaignId);
+        res.json({
+            success: true,
+            stats: stats
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error getting campaign stats ${campaignId} for organization ${organization_id}`, error);
+        
+        if (error.message.includes('not found')) {
+            res.status(404).json({
+                success: false,
+                message: 'Campaign not found'
+            });
+        } else {
+            res.status(500).json({
+                success: false,
+                message: 'Failed to get campaign statistics',
+                error: error.message
+            });
+        }
+    }
+});
+
+// Get campaign analytics (admin only)
+router.get('/:campaignId/analytics', authenticateToken, requirePermission('campaigns:read'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        const filters = {
+            startDate: req.query.start_date,
+            endDate: req.query.end_date
+        };
+
+        const analytics = await campaignService.getCampaignAnalytics(organization_id, campaignId, filters);
+        res.json({
+            success: true,
+            analytics: analytics
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error getting campaign analytics ${campaignId} for organization ${organization_id}`, error);
+        
+        if (error.message.includes('not found')) {
+            res.status(404).json({
+                success: false,
+                message: 'Campaign not found'
+            });
+        } else {
+            res.status(500).json({
+                success: false,
+                message: 'Failed to get campaign analytics',
+                error: error.message
+            });
+        }
+    }
+});
+
+// Get comprehensive campaign analytics with success rates and progress (admin only)
+router.get('/:campaignId/analytics/comprehensive', authenticateToken, requirePermission('campaigns:read'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        const filters = {
+            startDate: req.query.start_date,
+            endDate: req.query.end_date
+        };
+
+        const comprehensiveAnalytics = await campaignService.getCampaignAnalyticsWithSuccessRate(organization_id, campaignId, filters);
+        
+        res.json({
+            success: true,
+            analytics: comprehensiveAnalytics
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error getting comprehensive campaign analytics ${campaignId} for organization ${organization_id}`, error);
+        
+        if (error.message.includes('not found')) {
+            res.status(404).json({
+                success: false,
+                message: 'Campaign not found'
+            });
+        } else {
+            res.status(500).json({
+                success: false,
+                message: 'Failed to get comprehensive campaign analytics',
+                error: error.message
+            });
+        }
+    }
+});
+
+// Get campaign progress metrics (admin only)
+router.get('/:campaignId/progress', authenticateToken, requirePermission('campaigns:read'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        const progress = await campaignService.getCampaignProgress(organization_id, campaignId);
+        
+        res.json({
+            success: true,
+            progress: progress
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error getting campaign progress ${campaignId} for organization ${organization_id}`, error);
+        
+        if (error.message.includes('not found')) {
+            res.status(404).json({
+                success: false,
+                message: 'Campaign not found'
+            });
+        } else {
+            res.status(500).json({
+                success: false,
+                message: 'Failed to get campaign progress',
+                error: error.message
+            });
+        }
+    }
+});
+
+// Manually trigger campaign analytics update (admin only)
+router.post('/:campaignId/analytics/update', authenticateToken, requirePermission('campaigns:manage'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        const date = req.body.date || new Date().toISOString().split('T')[0];
+        
+        const success = await campaignService.updateCampaignAnalyticsWithSuccessRate(organization_id, campaignId, date);
+        
+        if (success) {
+            res.json({
+                success: true,
+                message: 'Campaign analytics updated successfully',
+                date: date
+            });
+        } else {
+            res.status(500).json({
+                success: false,
+                message: 'Failed to update campaign analytics'
+            });
+        }
+    } catch (error) {
+        logError('CampaignRoutes', `Error updating campaign analytics ${campaignId} for organization ${organization_id}`, error);
+        
+        res.status(500).json({
+            success: false,
+            message: 'Failed to update campaign analytics',
+            error: error.message
+        });
+    }
+});
+
+// Check concurrency limits (admin only)
+router.get('/:campaignId/concurrency', authenticateToken, requirePermission('campaigns:read'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        const availability = await campaignEngine.canMakeCallForCampaign(organization_id, campaignId);
+        
+        if (!availability.canMakeCall) {
+            res.status(429).json({
+                success: false,
+                message: availability.reason,
+                limits: availability.limits
+            });
+        } else {
+            res.json({
+                success: true,
+                message: 'Call can be made',
+                limits: availability.limits
+            });
+        }
+    } catch (error) {
+        logError('CampaignRoutes', `Error checking concurrency for campaign ${campaignId}`, error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to check concurrency limits',
+            error: error.message
+        });
+    }
+});
+
+// Get all leads for a campaign (admin only)
+router.get('/:campaignId/leads', authenticateToken, requirePermission('campaigns:read_leads'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        const leads = await campaignService.getCampaignLeads(organization_id, campaignId);
+        
+        res.json({
+            success: true,
+            leads: leads,
+            count: leads.length
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error getting leads for campaign ${campaignId}`, error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to get campaign leads',
+            error: error.message
+        });
+    }
+});
+
+// Upload leads to a campaign (admin only)
+router.post('/:campaignId/leads', authenticateToken, requirePermission('campaigns:manage_leads'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    if (!req.body.leads || !Array.isArray(req.body.leads)) {
+        return res.status(400).json({ success: false, message: 'leads array is required in request body.' });
+    }
+
+    try {
+        // Verify campaign exists and belongs to organization
+        const campaign = await campaignService.getCampaign(organization_id, campaignId);
+        
+        if (campaign.status !== 'draft') {
+            const statusMessage = campaign.status === 'completed' || campaign.status === 'cancelled'
+                ? `Cannot upload leads to a ${campaign.status} campaign.`
+                : `Cannot upload leads to a ${campaign.status} campaign.`;
+            
+            return res.status(400).json({
+                success: false,
+                message: `${statusMessage} Lead uploads are only allowed for campaigns in draft status. Once launched, leads cannot be modified.`
+            });
+        }
+
+        // Use the existing lead upload logic from leads.js
+        const data = await storeLeadsInSupabase(req.body.leads, organization_id, campaignId);
+        
+        res.json({
+            success: true,
+            inserted: data,
+            campaign: {
+                id: campaign.id,
+                name: campaign.name,
+                status: campaign.status
+            }
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error uploading leads to campaign ${campaignId}`, error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to upload leads',
+            error: error.message
+        });
+    }
+});
+
+// Get next leads to call (admin only)
+router.get('/:campaignId/next-leads', authenticateToken, requirePermission('campaigns:read_leads'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        const limit = parseInt(req.query.limit) || 10;
+        const leads = await campaignEngine.getNextLeadsToCall(organization_id, campaignId, limit);
+        
+        res.json({
+            success: true,
+            leads: leads,
+            count: leads.length
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error getting next leads for campaign ${campaignId}`, error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to get next leads',
+            error: error.message
+        });
+    }
+});
+
+// Apply disposition to lead (admin only)
+router.post('/:campaignId/leads/:leadId/disposition', authenticateToken, requirePermission('campaigns:manage_leads'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId, leadId } = req.params;
+    const { disposition_id, call_id } = req.body;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    if (!disposition_id) {
+        return res.status(400).json({ success: false, message: 'disposition_id is required.' });
+    }
+
+    try {
+        const lead = await campaignEngine.applyDisposition(organization_id, campaignId, leadId, disposition_id, call_id);
+        
+        res.json({
+            success: true,
+            message: 'Disposition applied successfully',
+            lead: lead
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error applying disposition to lead ${leadId}`, error);
+        
+        if (error.message.includes('not found')) {
+            res.status(404).json({
+                success: false,
+                message: 'Lead or disposition not found'
+            });
+        } else {
+            res.status(500).json({
+                success: false,
+                message: 'Failed to apply disposition',
+                error: error.message
+            });
+        }
+    }
+});
+
+// Clear campaign cache (admin only) - useful when campaign settings are updated directly in database
+router.post('/:campaignId/clear-cache', authenticateToken, requirePermission('campaigns:manage'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        // Clear cache for this specific campaign
+        campaignEngine.clearCampaignCache(organization_id, campaignId);
+        
+        logInfo('CampaignRoutes', `Cache cleared for campaign ${campaignId} in organization ${organization_id}`);
+        
+        res.json({
+            success: true,
+            message: 'Campaign cache cleared successfully'
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error clearing cache for campaign ${campaignId}`, error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to clear campaign cache',
+            error: error.message
+        });
+    }
+});
+
+// Get minimum balance requirement for campaigns
+router.get('/minimum-balance', authenticateToken, async (req, res) => {
+    try {
+        const minimumBalance = campaignService.getMinimumCampaignBalance();
+        res.json({
+            success: true,
+            minimumBalance: minimumBalance,
+            message: `Minimum balance of $${minimumBalance.toFixed(2)} required to start campaigns`
+        });
+    } catch (error) {
+        logError('CampaignRoutes', 'Error getting minimum balance requirement', error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to get minimum balance requirement',
+            error: error.message
+        });
+    }
+});
+
+export default router;

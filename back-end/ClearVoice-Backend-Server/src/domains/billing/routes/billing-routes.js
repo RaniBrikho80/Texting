@@ -1,0 +1,675 @@
+import express from 'express';
+import { createClient } from '@supabase/supabase-js';
+import { BillingService } from '../services/BillingService.js';
+import { authenticateToken, requirePermission, requireAnyPermission } from '../../../shared/middleware/auth.js';
+import { requireApprovedOrganization } from '../../../shared/middleware/organization.js';
+import receptionistBillingRoutes from './receptionist-billing-routes.js';
+
+const router = express.Router();
+
+// Initialize Supabase client
+const supabase = createClient(
+    process.env.SUPABASE_URL || 'https://tlknuakuqrqktrjrfogv.supabase.co',
+    process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRsa251YWt1cXJxa3RyanJmb2d2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzkzMDU1MjEsImV4cCI6MjA1NDg4MTUyMX0.BupFX99LZwtFu_6ZYXeHj8pFcZStey6rd9zjT81QJGI'
+);
+
+// Initialize billing service
+const billingService = new BillingService();
+
+// ============================================================================
+// USAGE-BASED BILLING ROUTES
+// ============================================================================
+
+/**
+ * GET /api/v1/billing/organizations/:org_id/usage-summary
+ * Get usage summary for organization
+ */
+router.get('/organizations/:org_id/usage-summary', authenticateToken, requireApprovedOrganization, requireAnyPermission(['billing:read', 'billing:read_own']), async (req, res) => {
+    try {
+        const organizationId = req.params.org_id;
+        const filters = {};
+        
+        // Optional filters
+        if (req.query.billing_period_id) {
+            filters.billingPeriodId = req.query.billing_period_id;
+        }
+        if (req.query.usage_type) {
+            filters.usageType = req.query.usage_type;
+        }
+
+        const summary = await billingService.getUsageSummary(organizationId, filters);
+        res.json({ success: true, summary });
+    } catch (error) {
+        console.error('Error getting usage summary:', error);
+        res.status(500).json({ 
+            success: false, 
+            error: 'Failed to get usage summary',
+            details: error.message 
+        });
+    }
+});
+
+/**
+ * GET /api/v1/billing/organizations/:org_id/current-costs
+ * Get current costs for organization (real-time)
+ */
+router.get('/organizations/:org_id/current-costs', authenticateToken, requireApprovedOrganization, requireAnyPermission(['billing:read', 'billing:read_own']), async (req, res) => {
+    try {
+        const organizationId = req.params.org_id;
+        const costs = await billingService.getCurrentCosts(organizationId);
+        res.json({ success: true, costs });
+    } catch (error) {
+        console.error('Error getting current costs:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to get current costs',
+            details: error.message
+        });
+    }
+});
+
+// ============================================================================
+// FRONTEND-FRIENDLY CALL-BASED BILLING ROUTES
+// ============================================================================
+
+/**
+ * GET /api/v1/billing/organizations/:org_id/usage-summary
+ * Get usage summary for frontend (hides service details)
+ */
+router.get('/organizations/:org_id/usage-summary', authenticateToken, requireApprovedOrganization, requireAnyPermission(['billing:read', 'billing:read_own']), async (req, res) => {
+    try {
+        const organizationId = req.params.org_id;
+        const filters = {};
+        
+        console.log(`DEBUG BILLING ROUTE: Received request for org ${organizationId}`);
+        console.log(`DEBUG BILLING ROUTE: Query parameters:`, req.query);
+        
+        // Optional filters
+        if (req.query.billing_period_id) {
+            filters.billingPeriodId = req.query.billing_period_id;
+            console.log(`DEBUG BILLING ROUTE: Added billing_period_id filter: ${filters.billingPeriodId}`);
+        }
+        if (req.query.start_date) {
+            filters.startDate = req.query.start_date;
+            console.log(`DEBUG BILLING ROUTE: Added start_date filter: ${filters.startDate}`);
+        }
+        if (req.query.end_date) {
+            filters.endDate = req.query.end_date;
+            console.log(`DEBUG BILLING ROUTE: Added end_date filter: ${filters.endDate}`);
+        }
+        if (req.query.campaign_id) {
+            filters.campaignId = req.query.campaign_id;
+            console.log(`DEBUG BILLING ROUTE: Added campaign_id filter: ${filters.campaignId}`);
+        }
+
+        console.log(`DEBUG BILLING ROUTE: Final filters object:`, filters);
+        
+        const summary = await billingService.getCallBasedUsageSummary(organizationId, filters);
+        
+        console.log(`DEBUG BILLING ROUTE: Received summary from service:`, {
+            totalCalls: summary.totalCalls,
+            totalCostDollars: summary.totalCostDollars,
+            totalMinutes: summary.totalMinutes
+        });
+        
+        res.json({ success: true, summary });
+    } catch (error) {
+        console.error('Error getting usage summary:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to get usage summary',
+            details: error.message 
+        });
+    }
+});
+
+/**
+ * GET /api/v1/billing/organizations/:org_id/usage
+ * Get current usage and costs for organization (frontend-friendly)
+ */
+router.get('/organizations/:org_id/usage', authenticateToken, requireApprovedOrganization, requireAnyPermission(['billing:read', 'billing:read_own']), async (req, res) => {
+    try {
+        const organizationId = req.params.org_id;
+        const costs = await billingService.getCallBasedCurrentCosts(organizationId);
+        res.json({ success: true, costs });
+    } catch (error) {
+        console.error('Error getting current usage:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to get current usage',
+            details: error.message 
+        });
+    }
+});
+
+/**
+ * GET /api/v1/billing/organizations/:org_id/pricing
+ * Get pricing information for frontend
+ */
+router.get('/organizations/:org_id/pricing', authenticateToken, requireApprovedOrganization, requireAnyPermission(['billing:read', 'billing:read_own']), async (req, res) => {
+    try {
+        const organizationId = req.params.org_id;
+        const pricing = billingService.getCallBasedPricing();
+        res.json({ success: true, pricing });
+    } catch (error) {
+        console.error('Error getting pricing:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to get pricing',
+            details: error.message
+        });
+    }
+});
+
+/**
+ * GET /api/v1/billing/organizations/:org_id/usage-records
+ * Get usage records for organization with filtering (supports campaign filtering)
+ */
+router.get('/organizations/:org_id/usage-records', authenticateToken, requireApprovedOrganization, requireAnyPermission(['billing:read', 'billing:read_own']), async (req, res) => {
+    try {
+        const organizationId = req.params.org_id;
+        const filters = {};
+        
+        console.log(`DEBUG BILLING ROUTE: Getting usage records for org ${organizationId}`);
+        console.log(`DEBUG BILLING ROUTE: Query parameters:`, req.query);
+        
+        // Apply filters from query parameters
+        if (req.query.usage_type) {
+            filters.usageType = req.query.usage_type;
+            console.log(`DEBUG BILLING ROUTE: Added usage_type filter: ${filters.usageType}`);
+        }
+        if (req.query.billing_period_id) {
+            filters.billingPeriodId = req.query.billing_period_id;
+            console.log(`DEBUG BILLING ROUTE: Added billing_period_id filter: ${filters.billingPeriodId}`);
+        }
+        if (req.query.start_date) {
+            filters.startDate = req.query.start_date;
+            console.log(`DEBUG BILLING ROUTE: Added start_date filter: ${filters.startDate}`);
+        }
+        if (req.query.end_date) {
+            filters.endDate = req.query.end_date;
+            console.log(`DEBUG BILLING ROUTE: Added end_date filter: ${filters.endDate}`);
+        }
+        if (req.query.campaign_id) {
+            filters.campaignId = req.query.campaign_id;
+            console.log(`DEBUG BILLING ROUTE: Added campaign_id filter: ${filters.campaignId}`);
+        }
+
+        console.log(`DEBUG BILLING ROUTE: Final filters object:`, filters);
+
+        const summary = await billingService.getUsageSummary(organizationId, filters);
+        res.json({
+            success: true,
+            records: summary.records,
+            totalCost: summary.totalCost,
+            totalRecords: summary.totalRecords,
+            billingPeriod: summary.billingPeriod
+        });
+    } catch (error) {
+        console.error('Error getting usage records:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to get usage records',
+            details: error.message
+        });
+    }
+});
+
+/**
+ * GET /api/v1/billing/organizations/:org_id/billing-settings
+ * Get billing settings for organization
+ */
+router.get('/organizations/:org_id/billing-settings', authenticateToken, requireApprovedOrganization, requireAnyPermission(['billing:read', 'billing:read_own']), async (req, res) => {
+    try {
+        const organizationId = req.params.org_id;
+        const settings = await billingService.getBillingSettings(organizationId);
+        res.json({ success: true, settings });
+    } catch (error) {
+        console.error('Error getting billing settings:', error);
+        res.status(500).json({ 
+            success: false, 
+            error: 'Failed to get billing settings',
+            details: error.message 
+        });
+    }
+});
+
+/**
+ * PUT /api/v1/billing/organizations/:org_id/billing-settings
+ * Update billing settings for organization
+ */
+router.put('/organizations/:org_id/billing-settings', authenticateToken, requireApprovedOrganization, requireAnyPermission(['billing:manage', 'billing:manage_own']), async (req, res) => {
+    try {
+        const organizationId = req.params.org_id;
+        const settings = req.body;
+        
+        const updatedSettings = await billingService.updateBillingSettings(organizationId, settings);
+        res.json({ success: true, settings: updatedSettings });
+    } catch (error) {
+        console.error('Error updating billing settings:', error);
+        res.status(500).json({ 
+            success: false, 
+            error: 'Failed to update billing settings',
+            details: error.message 
+        });
+    }
+});
+
+/**
+ * GET /api/v1/billing/pricing-rules
+ * Get current pricing rules
+ */
+router.get('/pricing-rules', authenticateToken, async (req, res) => {
+    try {
+        const pricingRules = await billingService.getPricingRules();
+        res.json({ success: true, pricingRules });
+    } catch (error) {
+        console.error('Error getting pricing rules:', error);
+        res.status(500).json({ 
+            success: false, 
+            error: 'Failed to get pricing rules',
+            details: error.message 
+        });
+    }
+});
+
+// ============================================================================
+// BALANCE AND TRANSACTION ROUTES (EXISTING)
+// ============================================================================
+
+/**
+ * GET /api/v1/billing/organizations/:org_id/balance
+ * Get organization balance
+ */
+router.get('/organizations/:org_id/balance', authenticateToken, requireApprovedOrganization, requireAnyPermission(['billing:read', 'billing:read_own']), async (req, res) => {
+    try {
+        const organizationId = req.params.org_id;
+        const balance = await billingService.getOrganizationBalance(organizationId);
+        res.json({ success: true, balance });
+    } catch (error) {
+        console.error('Error getting organization balance:', error);
+        res.status(500).json({ 
+            success: false, 
+            error: 'Failed to get organization balance',
+            details: error.message 
+        });
+    }
+});
+
+/**
+ * POST /api/v1/billing/organizations/:org_id/add-credit
+ * Add credit to organization balance
+ */
+router.post('/organizations/:org_id/add-credit', authenticateToken, requireApprovedOrganization, requirePermission('billing:manage_credits'), async (req, res) => {
+    try {
+        const organizationId = req.params.org_id;
+        const { amount, description, referenceType, referenceId, metadata } = req.body;
+        
+        if (!amount || amount <= 0) {
+            return res.status(400).json({ 
+                success: false, 
+                error: 'Amount must be a positive number' 
+            });
+        }
+
+        const result = await billingService.addCredit(
+            organizationId,
+            amount,
+            description || 'Manual credit adjustment',
+            referenceType || 'manual_adjustment',
+            referenceId,
+            req.user?.id,
+            metadata || {}
+        );
+
+        res.json({ success: true, result });
+    } catch (error) {
+        console.error('Error adding credit:', error);
+        res.status(500).json({ 
+            success: false, 
+            error: 'Failed to add credit',
+            details: error.message 
+        });
+    }
+});
+
+/**
+ * GET /api/v1/billing/organizations/:org_id/transactions
+ * Get transaction history for organization
+ */
+router.get('/organizations/:org_id/transactions', authenticateToken, requireApprovedOrganization, requireAnyPermission(['billing:read', 'billing:read_own']), async (req, res) => {
+    try {
+        const organizationId = req.params.org_id;
+        const filters = {};
+        
+        // Apply filters from query parameters
+        if (req.query.transaction_type) {
+            filters.transactionType = req.query.transaction_type;
+        }
+        if (req.query.reference_type) {
+            filters.referenceType = req.query.reference_type;
+        }
+        if (req.query.start_date) {
+            filters.startDate = req.query.start_date;
+        }
+        if (req.query.end_date) {
+            filters.endDate = req.query.end_date;
+        }
+
+        const limit = parseInt(req.query.limit) || 50;
+        const offset = parseInt(req.query.offset) || 0;
+
+        const transactions = await billingService.getTransactionHistory(organizationId, filters, limit, offset);
+        res.json({ success: true, transactions });
+    } catch (error) {
+        console.error('Error getting transaction history:', error);
+        res.status(500).json({ 
+            success: false, 
+            error: 'Failed to get transaction history',
+            details: error.message 
+        });
+    }
+});
+
+/**
+ * GET /api/v1/billing/organizations/:org_id/billing-summary
+ * Get billing summary for organization
+ */
+router.get('/organizations/:org_id/billing-summary', authenticateToken, requireApprovedOrganization, requireAnyPermission(['billing:read', 'billing:read_own']), async (req, res) => {
+    try {
+        const organizationId = req.params.org_id;
+        const startDate = req.query.start_date;
+        const endDate = req.query.end_date;
+        
+        if (!startDate || !endDate) {
+            return res.status(400).json({ 
+                success: false, 
+                error: 'start_date and end_date are required' 
+            });
+        }
+
+        const summary = await billingService.getBillingSummary(organizationId, startDate, endDate);
+        res.json({ success: true, summary });
+    } catch (error) {
+        console.error('Error getting billing summary:', error);
+        res.status(500).json({ 
+            success: false, 
+            error: 'Failed to get billing summary',
+            details: error.message 
+        });
+    }
+});
+
+// ============================================================================
+// MASTER ADMIN ROUTES
+// ============================================================================
+
+/**
+ * POST /api/v1/billing/master-admin/record-usage
+ * Master admin endpoint to manually record usage
+ */
+router.post('/master-admin/record-usage', authenticateToken, requirePermission('billing:record_usage'), async (req, res) => {
+    try {
+        const { organizationId, usageType, quantity, unitCost, metadata } = req.body;
+        
+        if (!organizationId || !usageType || !quantity || !unitCost) {
+            return res.status(400).json({ 
+                success: false, 
+                error: 'organizationId, usageType, quantity, and unitCost are required' 
+            });
+        }
+
+        const result = await billingService.recordUsage(
+            organizationId,
+            usageType,
+            quantity,
+            unitCost,
+            { ...metadata, recorded_by: req.user?.id, manual_entry: true }
+        );
+
+        res.json({ success: true, result });
+    } catch (error) {
+        console.error('Error recording usage:', error);
+        res.status(500).json({ 
+            success: false, 
+            error: 'Failed to record usage',
+            details: error.message 
+        });
+    }
+});
+
+/**
+ * GET /api/v1/billing/master-admin/organizations/:org_id/full-summary
+ * Master admin endpoint to get comprehensive billing information
+ */
+router.get('/master-admin/organizations/:org_id/full-summary', authenticateToken, requirePermission('billing:read'), async (req, res) => {
+    try {
+        const organizationId = req.params.org_id;
+        
+        // Get all billing information
+        const [balance, usageSummary, currentCosts, settings] = await Promise.all([
+            billingService.getOrganizationBalance(organizationId),
+            billingService.getUsageSummary(organizationId),
+            billingService.getCurrentCosts(organizationId),
+            billingService.getBillingSettings(organizationId)
+        ]);
+
+        res.json({ 
+            success: true, 
+            summary: {
+                balance,
+                usage: usageSummary,
+                currentCosts,
+                settings
+            }
+        });
+    } catch (error) {
+        console.error('Error getting full billing summary:', error);
+        res.status(500).json({ 
+            success: false, 
+            error: 'Failed to get full billing summary',
+            details: error.message 
+        });
+    }
+});
+
+/**
+ * GET /api/v1/billing/organizations/:org_id/overview
+ * Get unified billing overview for organization (intelligent billing panel)
+ */
+router.get('/organizations/:org_id/overview', authenticateToken, requireApprovedOrganization, requireAnyPermission(['billing:read', 'billing:read_own']), async (req, res) => {
+    try {
+        const organizationId = req.params.org_id;
+        const userId = req.user?.id;
+        
+        console.log(`[BillingOverview] Processing request for organization ${organizationId} by user ${userId}`);
+
+        // Import the SubscriptionService
+        const { default: SubscriptionService } = await import('../services/SubscriptionService.js');
+
+        // 1. Get organization details
+        const { data: organization, error: orgError } = await supabase
+            .from('organizations')
+            .select('id, name, stripe_customer_id')
+            .eq('id', organizationId)
+            .single();
+
+        if (orgError || !organization) {
+            console.error(`[BillingOverview] Organization not found: ${orgError?.message}`);
+            return res.status(404).json({
+                success: false,
+                error: 'Organization not found'
+            });
+        }
+
+        // 2. Get user's active subscriptions for this organization
+        const { data: orgSubscriptions, error: orgSubError } = await supabase
+            .from('organization_subscriptions')
+            .select(`
+                user_subscription_id,
+                is_primary,
+                user_subscriptions!inner (
+                    id,
+                    status,
+                    current_period_start,
+                    current_period_end,
+                    calls_used_this_period,
+                    stripe_subscription_id,
+                    subscription_plans!inner (
+                        id,
+                        name,
+                        service_type,
+                        monthly_price_cents,
+                        monthly_calls_included,
+                        metadata
+                    )
+                )
+            `)
+            .eq('organization_id', organizationId)
+            .eq('user_subscriptions.status', 'active');
+
+        if (orgSubError) {
+            console.error(`[BillingOverview] Error fetching organization subscriptions: ${orgSubError.message}`);
+            return res.status(500).json({
+                success: false,
+                error: 'Failed to fetch subscription data'
+            });
+        }
+
+        // 3. Process active subscriptions
+        const activeSubscriptions = [];
+        let totalMonthlyRecurring = 0;
+        let nextBillingDate = null;
+        let standardSubscriptions = 0;
+        let enterpriseSubscriptions = 0;
+
+        if (orgSubscriptions && orgSubscriptions.length > 0) {
+            for (const orgSub of orgSubscriptions) {
+                const subscription = orgSub.user_subscriptions;
+                const plan = subscription.subscription_plans;
+                
+                // Determine if this is an Enterprise plan
+                const isEnterprise = SubscriptionService.isEnterprisePlan(plan);
+                
+                if (isEnterprise) {
+                    enterpriseSubscriptions++;
+                } else {
+                    standardSubscriptions++;
+                }
+
+                // Convert price from cents to dollars
+                const monthlyPrice = plan.monthly_price_cents / 100;
+                totalMonthlyRecurring += monthlyPrice;
+
+                // Determine plan tier from plan name
+                const planName = plan.name.toLowerCase();
+                let planTier = 'custom';
+                if (planName.includes('starter')) planTier = 'starter';
+                else if (planName.includes('basic')) planTier = 'basic';
+                else if (planName.includes('professional') || planName.includes('pro')) planTier = 'pro';
+                else if (planName.includes('enterprise')) planTier = 'enterprise';
+
+                // Calculate usage data
+                const callsUsed = subscription.calls_used_this_period || 0;
+                const callsIncluded = plan.monthly_calls_included || 0;
+                const callsRemaining = Math.max(0, callsIncluded - callsUsed);
+                const usagePercentage = callsIncluded > 0 ? Math.min(100, (callsUsed / callsIncluded) * 100) : 0;
+
+                // Track next billing date (use the earliest upcoming date)
+                const periodEnd = new Date(subscription.current_period_end);
+                if (!nextBillingDate || periodEnd < nextBillingDate) {
+                    nextBillingDate = periodEnd;
+                }
+
+                activeSubscriptions.push({
+                    id: subscription.id,
+                    service_type: plan.service_type,
+                    plan_tier: planTier,
+                    plan_name: plan.name,
+                    monthly_cost: monthlyPrice,
+                    status: subscription.status,
+                    current_period_end: subscription.current_period_end,
+                    usage: {
+                        calls_used: callsUsed,
+                        calls_included: callsIncluded,
+                        calls_remaining: callsRemaining,
+                        usage_percentage: Math.round(usagePercentage)
+                    },
+                    stripe_subscription_id: subscription.stripe_subscription_id
+                });
+            }
+        }
+
+        // 4. Get organization balance
+        const { data: balanceData, error: balanceError } = await supabase
+            .from('organization_balances')
+            .select('balance, currency, updated_at')
+            .eq('organization_id', organizationId)
+            .single();
+
+        const balance = {
+            current: balanceData?.balance || 0.00,
+            currency: balanceData?.currency || 'USD',
+            last_updated: balanceData?.updated_at || new Date().toISOString()
+        };
+
+        // 5. Determine billing model
+        let billingModel = 'balance'; // Default
+        if (activeSubscriptions.length > 0) {
+            if (enterpriseSubscriptions > 0 && standardSubscriptions > 0) {
+                billingModel = 'hybrid';
+            } else if (standardSubscriptions > 0) {
+                billingModel = 'subscription';
+            } else {
+                billingModel = 'balance'; // Enterprise-only is balance-based
+            }
+        }
+
+        // 6. Construct response
+        const response = {
+            success: true,
+            data: {
+                organization: {
+                    id: organization.id,
+                    name: organization.name,
+                    stripe_customer_id: organization.stripe_customer_id
+                },
+                billing_model: billingModel,
+                active_subscriptions: activeSubscriptions,
+                balance: balance,
+                monthly_recurring_total: Math.round(totalMonthlyRecurring * 100) / 100, // Round to 2 decimal places
+                next_billing_date: nextBillingDate ? nextBillingDate.toISOString() : null,
+                billing_summary: {
+                    total_subscriptions: activeSubscriptions.length,
+                    enterprise_subscriptions: enterpriseSubscriptions,
+                    standard_subscriptions: standardSubscriptions
+                }
+            }
+        };
+
+        console.log(`[BillingOverview] Successfully processed overview for organization ${organizationId}:`, {
+            billingModel,
+            subscriptionCount: activeSubscriptions.length,
+            monthlyTotal: totalMonthlyRecurring
+        });
+
+        res.json(response);
+
+    } catch (error) {
+        console.error(`[BillingOverview] Error processing billing overview:`, error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to fetch billing overview',
+            details: error.message
+        });
+    }
+});
+
+// ============================================================================
+// RECEPTIONIST BILLING ROUTES
+// ============================================================================
+
+// Mount receptionist billing routes
+router.use('/receptionist', receptionistBillingRoutes);
+
+export default router;

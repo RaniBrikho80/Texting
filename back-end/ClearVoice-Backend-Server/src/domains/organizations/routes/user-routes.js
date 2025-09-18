@@ -1,0 +1,779 @@
+import express from 'express';
+const router = express.Router();
+import { createClient } from '@supabase/supabase-js'; // For serviceRoleSupabase
+
+// Ensure this path is correct for your project structure
+// It's common to have a central supabase client initialization
+// Supabase client will be passed from index.js
+// For now, define a placeholder to avoid immediate ReferenceError during module loading
+// Initialize Supabase client with proper configuration
+const supabase = createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY
+);
+
+import { authenticateToken, requirePermission, isMasterAdmin } from '../../../shared/middleware/auth.js';
+import UserService from '../services/UserService.js';
+
+// Initialize UserService
+const userService = new UserService();
+
+// Error handling utility function
+const handleError = (res, error, message = 'An error occurred') => {
+    console.error(message, error);
+    return res.status(500).json({
+        message,
+        error: error.message || error,
+        code: error.code || 'UNKNOWN_ERROR'
+    });
+};
+
+// --- Create a new user with organization and role assignment (Master Admin only) ---
+router.post('/create-with-organization', isMasterAdmin, async (req, res) => {
+    const {
+        email,
+        password,
+        full_name,
+        system_role,
+        organization_id,
+        role_id,
+        username
+    } = req.body;
+
+    // Validate required fields
+    if (!email || !password || !full_name || !system_role || !organization_id) {
+        return res.status(400).json({
+            message: 'Email, password, full_name, system_role, and organization_id are required.'
+        });
+    }
+
+    if (!['user', 'beta_tester', 'developer', 'admin', 'master_admin'].includes(system_role)) {
+        return res.status(400).json({
+            message: "Invalid system_role. Must be one of: 'user', 'beta_tester', 'developer', 'admin', 'master_admin'."
+        });
+    }
+
+    try {
+        const userData = {
+            email,
+            password,
+            full_name,
+            system_role,
+            organization_id,
+            role_id,
+            username
+        };
+
+        const result = await userService.createUserWithOrganizationAndRole(userData, req.user.id);
+
+        res.status(201).json({
+            message: 'User created successfully with organization and role assignment',
+            data: result
+        });
+
+    } catch (error) {
+        console.error('Error creating user with organization:', error.message);
+        
+        if (error.message.includes('already exists')) {
+            return res.status(409).json({ message: error.message });
+        }
+        if (error.message.includes('not found')) {
+            return res.status(404).json({ message: error.message });
+        }
+        if (error.message.includes('Invalid')) {
+            return res.status(400).json({ message: error.message });
+        }
+        
+        return res.status(500).json({
+            message: 'Internal server error creating user',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
+    }
+});
+
+// --- Create a new user (Legacy endpoint - basic user creation without organization) ---
+router.post('/', requirePermission('users:create'), async (req, res) => {
+    const { email, password, full_name, system_role, organization_id } = req.body;
+
+    if (!email || !password || !full_name || !system_role) {
+        return res.status(400).json({ message: 'Email, password, full_name, and system_role are required.' });
+    }
+
+    // For legacy compatibility, if no organization_id provided, this endpoint creates system-level users
+    // System-level users (master_admin, admin, developer, beta_tester) don't need organization assignment
+    const isSystemUser = ['master_admin', 'admin', 'developer', 'beta_tester'].includes(system_role);
+    
+    if (!isSystemUser && !organization_id) {
+        return res.status(400).json({
+            message: 'Organization ID is required for user role. Use /organizations/:id/users endpoint for organization users.'
+        });
+    }
+
+    try {
+        // Use UserService for race-condition-safe user creation
+        const result = await userService.createUserWithOrganizationAndRole({
+            email,
+            password,
+            full_name,
+            system_role,
+            organization_id: organization_id || null, // null for system users
+            username: req.body.username,
+            role_id: null // No specific role assignment for system users
+        }, req.user?.id || 'system', true); // (userData, createdBy, skipUserLimit)
+
+        res.status(201).json({
+            id: result.user.id,
+            email: result.user.email,
+            full_name: result.user.full_name,
+            system_role: result.user.system_role,
+            status: result.user.status,
+            created_at: result.user.created_at
+        });
+    } catch (error) {
+        console.error('Error in legacy user creation endpoint:', error);
+        
+        if (error.message.includes('already exists')) {
+            return res.status(409).json({ message: error.message });
+        }
+        if (error.message.includes('not found')) {
+            return res.status(404).json({ message: error.message });
+        }
+        if (error.message.includes('Invalid')) {
+            return res.status(400).json({ message: error.message });
+        }
+        
+        return res.status(500).json({
+            message: 'Internal server error creating user',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
+    }
+});
+
+// --- List all users ---
+router.get('/', requirePermission('users:read'), async (req, res) => {
+    let { limit = 10, offset = 0 } = req.query;
+    limit = parseInt(limit, 10);
+    offset = parseInt(offset, 10);
+
+    if (isNaN(limit) || isNaN(offset) || limit < 1 || offset < 0) {
+        return res.status(400).json({ message: 'Invalid limit or offset parameter. Limit must be > 0, offset >= 0.' });
+    }
+
+    try {
+        // Since requirePermission('users:read') middleware passed, we can use service role to bypass RLS
+        // that might be requiring X-Organization-ID for general user listing.
+        // createClient is already imported at the top
+        
+        if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+            console.error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set in environment variables to use service role client.");
+            return handleError(res, null, 'Server configuration error for master admin access.', 500);
+        }
+
+        const serviceRoleSupabase = createClient(
+            process.env.SUPABASE_URL,
+            process.env.SUPABASE_SERVICE_ROLE_KEY,
+            {
+                auth: {
+                    autoRefreshToken: false,
+                    persistSession: false
+                }
+            }
+        );
+
+        const { data: users, error, count } = await serviceRoleSupabase
+            .from('users')
+            .select('*', { count: 'exact' })
+            .order('created_at', { ascending: false })
+            .range(offset, offset + limit - 1);
+
+        if (error) {
+            return handleError(res, error, 'Error fetching users.');
+        }
+        res.status(200).json({
+            data: users,
+            total: count,
+            limit: limit,
+            offset: offset
+        });
+    } catch (error) {
+        handleError(res, error, 'Unexpected error fetching users.');
+    }
+});
+
+// --- Get details for a specific user with roles and organizations ---
+router.get('/:userId', requirePermission('users:read'), async (req, res) => {
+    const { userId } = req.params;
+
+    // Basic UUID validation (optional but good practice)
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    if (!uuidRegex.test(userId)) {
+        return res.status(400).json({ message: 'Invalid User ID format.' });
+    }
+
+    try {
+        // Use UserService to get comprehensive user data with roles
+        const userData = await userService.getUserWithRoles(userId);
+        res.status(200).json(userData);
+
+    } catch (error) {
+        console.error('Error fetching user with roles:', error.message);
+        
+        if (error.message.includes('not found')) {
+            return res.status(404).json({ message: 'User not found.' });
+        }
+        
+        return res.status(500).json({
+            message: 'Error fetching user details',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
+    }
+});
+
+// --- Get basic user details (legacy endpoint) ---
+router.get('/:userId/basic', requirePermission('users:read'), async (req, res) => {
+    const { userId } = req.params;
+
+    // Basic UUID validation (optional but good practice)
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    if (!uuidRegex.test(userId)) {
+        return res.status(400).json({ message: 'Invalid User ID format.' });
+    }
+
+    try {
+        const { data: user, error } = await supabase
+            .from('users')
+            .select('*')
+            .eq('id', userId)
+            .single();
+
+        if (error) {
+            if (error.code === 'PGRST116') {
+                return res.status(404).json({ message: 'User not found.' });
+            }
+            return handleError(res, error, 'Error fetching user details.');
+        }
+        // .single() should throw PGRST116 if not found, so this is a redundant check but safe.
+        if (!user) {
+            return res.status(404).json({ message: 'User not found.' });
+        }
+
+        res.status(200).json(user);
+    } catch (error) {
+        handleError(res, error, 'Unexpected error fetching user details.');
+    }
+});
+
+// --- Update user role in organization (Master Admin or Org Admin only) ---
+router.put('/:userId/role', authenticateToken, async (req, res) => {
+    const { userId } = req.params;
+    const { organization_id, role_id } = req.body;
+
+    console.log(`[USER-ROUTES] PUT /:userId/role called`);
+    console.log(`[USER-ROUTES] Request params:`, { userId });
+    console.log(`[USER-ROUTES] Request body:`, { organization_id, role_id });
+    console.log(`[USER-ROUTES] Request user:`, {
+        id: req.user?.id,
+        email: req.user?.email,
+        system_role: req.user?.system_role
+    });
+
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    
+    console.log(`[USER-ROUTES] UUID validation - userId: ${userId}, valid: ${uuidRegex.test(userId)}`);
+    
+    if (!uuidRegex.test(userId)) {
+        console.log(`[USER-ROUTES] UUID validation failed for userId`);
+        return res.status(400).json({ message: 'Invalid User ID format.' });
+    }
+
+    if (!organization_id || !role_id) {
+        return res.status(400).json({ message: 'Organization ID and role ID are required.' });
+    }
+
+    try {
+        // Check if user has permission to update roles in this organization
+        const isMaster = req.user.system_role === 'master_admin';
+        
+        if (!isMaster) {
+            // Check if user is org admin of the target organization
+            // Check organization admin role using RBAC user_roles table
+            const { data: userRole, error: roleError } = await supabase
+                .from('user_roles')
+                .select(`
+                    roles!inner(slug)
+                `)
+                .eq('user_id', req.user.id)
+                .eq('organization_id', organization_id)
+                .in('roles.slug', ['organization_admin', 'org_admin'])
+                .single();
+
+            if (roleError || !userRole || !userRole.roles?.slug) {
+                return res.status(403).json({
+                    message: 'Insufficient permissions to update user roles in this organization.'
+                });
+            }
+        }
+
+        const result = await userService.updateUserRole(userId, organization_id, role_id, req.user.id);
+
+        res.status(200).json({
+            message: 'User role updated successfully',
+            data: result
+        });
+
+    } catch (error) {
+        console.error('Error updating user role:', error.message);
+        
+        if (error.message.includes('not found') || error.message.includes('not a member')) {
+            return res.status(404).json({ message: error.message });
+        }
+        if (error.message.includes('inactive')) {
+            return res.status(400).json({ message: error.message });
+        }
+        
+        return res.status(500).json({
+            message: 'Error updating user role',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
+    }
+});
+
+// --- Remove user from organization (Master Admin or Org Admin only) ---
+router.delete('/:userId/organization/:organizationId', authenticateToken, async (req, res) => {
+    const { userId, organizationId } = req.params;
+
+    console.log(`[USER-ROUTES] DELETE /:userId/organization/:organizationId called`);
+    console.log(`[USER-ROUTES] Request params:`, { userId, organizationId });
+    console.log(`[USER-ROUTES] Request user:`, {
+        id: req.user?.id,
+        email: req.user?.email,
+        system_role: req.user?.system_role
+    });
+
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    
+    console.log(`[USER-ROUTES] UUID validation - userId: ${userId}, valid: ${uuidRegex.test(userId)}`);
+    console.log(`[USER-ROUTES] UUID validation - organizationId: ${organizationId}, valid: ${uuidRegex.test(organizationId)}`);
+    
+    if (!uuidRegex.test(userId) || !uuidRegex.test(organizationId)) {
+        console.log(`[USER-ROUTES] UUID validation failed`);
+        return res.status(400).json({ message: 'Invalid User ID or Organization ID format.' });
+    }
+
+    try {
+        console.log(`[USER-ROUTES] Checking permissions for user removal`);
+        
+        // Check if user has permission to remove users from this organization
+        const isMasterAdmin = req.user.system_role === 'master_admin';
+        console.log(`[USER-ROUTES] Is Master Admin: ${isMasterAdmin}`);
+        
+        if (!isMasterAdmin) {
+            console.log(`[USER-ROUTES] Checking if user is Organization Admin`);
+            // Verify user has organization admin role in RBAC system
+            // Check if user is org admin of the target organization
+            const { data: userRole, error: roleError } = await supabase
+                .from('user_roles')
+                .select(`
+                    roles!inner(slug)
+                `)
+                .eq('user_id', req.user.id)
+                .eq('organization_id', organizationId)
+                .in('roles.slug', ['organization_admin', 'org_admin'])
+                .single();
+
+            console.log(`[USER-ROUTES] User role query result:`, { userRole, roleError });
+
+            if (roleError || !userRole || !userRole.roles?.slug) {
+                console.log(`[USER-ROUTES] Permission denied - not organization admin`);
+                return res.status(403).json({
+                    message: 'Insufficient permissions to remove users from this organization.'
+                });
+            }
+            console.log(`[USER-ROUTES] User is organization admin`);
+        }
+
+        console.log(`[USER-ROUTES] Calling userService.removeUserFromOrganization`);
+        const result = await userService.removeUserFromOrganization(userId, organizationId, req.user.id);
+        console.log(`[USER-ROUTES] User removal successful:`, result);
+
+        res.status(200).json({
+            message: 'User removed from organization successfully',
+            data: result
+        });
+
+    } catch (error) {
+        console.error('Error removing user from organization:', error.message);
+        
+        if (error.message.includes('not found') || error.message.includes('not a member')) {
+            return res.status(404).json({ message: error.message });
+        }
+        if (error.message.includes('inactive')) {
+            return res.status(400).json({ message: error.message });
+        }
+        
+        return res.status(500).json({
+            message: 'Error removing user from organization',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
+    }
+});
+
+// --- Get available roles for an organization ---
+router.get('/organization/:organizationId/roles', requirePermission('roles:read'), async (req, res) => {
+    const { organizationId } = req.params;
+
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    if (!uuidRegex.test(organizationId)) {
+        return res.status(400).json({ message: 'Invalid Organization ID format.' });
+    }
+
+    try {
+        const roles = await userService.getOrganizationRoles(organizationId);
+
+        res.status(200).json({
+            organization_id: organizationId,
+            roles: roles
+        });
+
+    } catch (error) {
+        console.error('Error fetching organization roles:', error.message);
+        
+        return res.status(500).json({
+            message: 'Error fetching organization roles',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
+    }
+});
+
+// --- Get organizations a specific user belongs to ---
+router.get('/:userId/organizations', requirePermission('users:read'), async (req, res) => {
+    const { userId } = req.params;
+
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    if (!uuidRegex.test(userId)) {
+        return res.status(400).json({ message: 'Invalid User ID format.' });
+    }
+
+    try {
+        // Query user roles from RBAC user_roles table
+        const { data: userRoles, error } = await supabase
+            .from('user_roles')
+            .select(`
+                id,
+                organization_id,
+                roles!inner(slug, display_name),
+                organizations (
+                    id,
+                    name,
+                    industry,
+                    description,
+                    status,
+                    organization_type
+                )
+            `)
+            .eq('user_id', userId);
+
+        if (error) {
+            console.error(`Error fetching organizations for user ${userId}:`, error.message);
+            return handleError(res, error, 'Error fetching user organizations.');
+        }
+
+        // Flatten the structure to make it easier for the frontend
+        const userOrganizations = userRoles.map(userRole => ({
+            user_role_id: userRole.id,
+            organization_id: userRole.organization_id,
+            role: userRole.roles?.slug || 'unknown',
+            role_display_name: userRole.roles?.display_name || 'Unknown Role',
+            ...userRole.organizations // Spread organization details
+        }));
+
+        res.status(200).json(userOrganizations);
+    } catch (error) {
+        handleError(res, error, 'Unexpected error fetching user organizations.');
+    }
+});
+
+
+// --- Update user details ---
+router.put('/:userId', requirePermission('users:update'), async (req, res) => {
+    const { userId } = req.params;
+    const { full_name, system_role, status } = req.body;
+
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    if (!uuidRegex.test(userId)) {
+        return res.status(400).json({ message: 'Invalid User ID format.' });
+    }
+
+    const updatePayload = {};
+    if (full_name !== undefined) updatePayload.full_name = full_name;
+    if (system_role !== undefined) {
+        if (!['user', 'beta_tester', 'developer', 'admin', 'master_admin'].includes(system_role)) {
+            return res.status(400).json({ message: "Invalid system_role. Must be one of: 'user', 'beta_tester', 'developer', 'admin', 'master_admin'." });
+        }
+        updatePayload.system_role = system_role;
+    }
+    if (status !== undefined) {
+        if (!['active', 'inactive'].includes(status)) {
+            return res.status(400).json({ message: "Invalid status. Must be one of: 'active', 'inactive'." });
+        }
+        updatePayload.status = status;
+    }
+
+    if (Object.keys(updatePayload).length === 0) {
+        return res.status(400).json({ message: 'No updateable fields provided (full_name, system_role, status).' });
+    }
+
+    // Add updated_at manually if your trigger isn't working or for explicit control
+    // updatePayload.updated_at = new Date().toISOString();
+
+    try {
+        const { data: updatedUser, error } = await supabase
+            .from('users')
+            .update(updatePayload)
+            .eq('id', userId)
+            .select()
+            .single();
+
+        if (error) {
+            if (error.code === 'PGRST116') { // Not found
+                return res.status(404).json({ message: 'User not found to update.' });
+            }
+            return handleError(res, error, 'Error updating user details.');
+        }
+        if (!updatedUser) { // Should be caught by PGRST116
+             return res.status(404).json({ message: 'User not found after update attempt (should not happen if PGRST116 is handled).' });
+        }
+
+        res.status(200).json(updatedUser);
+    } catch (error) {
+        handleError(res, error, 'Unexpected error updating user details.');
+    }
+});
+
+// --- Soft delete a user ---
+router.delete('/:userId', requirePermission('users:delete'), async (req, res) => {
+    const { userId } = req.params;
+
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    if (!uuidRegex.test(userId)) {
+        return res.status(400).json({ message: 'Invalid User ID format.' });
+    }
+
+    try {
+        // First, check if user exists and is not already inactive
+        const { data: existingUser, error: fetchError } = await supabase
+            .from('users')
+            .select('status')
+            .eq('id', userId)
+            .single();
+
+        if (fetchError) {
+            if (fetchError.code === 'PGRST116') {
+                return res.status(404).json({ message: 'User not found.' });
+            }
+            return handleError(res, fetchError, 'Error checking user status before delete.');
+        }
+
+        if (existingUser && existingUser.status === 'inactive') {
+            return res.status(200).json({ message: 'User is already inactive.', user: existingUser });
+        }
+
+        const { data: updatedUser, error: updateError } = await supabase
+            .from('users')
+            .update({ status: 'inactive' /*, updated_at: new Date().toISOString() */ })
+            .eq('id', userId)
+            .select()
+            .single();
+
+        if (updateError) {
+            // PGRST116 here means the user was deleted between the check and the update.
+            if (updateError.code === 'PGRST116') {
+                return res.status(404).json({ message: 'User not found to soft delete (possibly deleted concurrently).' });
+            }
+            return handleError(res, updateError, 'Error soft deleting user.');
+        }
+         if (!updatedUser) { // Should be caught by PGRST116
+              return res.status(404).json({ message: 'User not found after soft delete attempt (should not happen if PGRST116 is handled).' });
+         }
+
+        // Optional: Disable Supabase Auth user
+        // For now, as per instructions, focus on public.users table.
+        // if (supabase.auth && supabase.auth.admin && supabase.auth.admin.updateUserById) {
+        //     try {
+        //         await supabase.auth.admin.updateUserById(userId, {
+        //             // Supabase doesn't have a direct 'disable' flag like Firebase.
+        //             // You might ban the user or set a custom metadata flag.
+        //             // ban_duration: 'none' (to lift a ban), or a time string like '24h', '7d', '365d'
+        //             // For a permanent "disable", you might use a very long ban_duration or rely on app logic + 'inactive' status.
+        //             // For example, setting a custom metadata:
+        //             // user_metadata: { disabled: true }
+        //             // Or if you want to ban:
+        //             // ban_duration: '876000h' // 100 years
+        //         });
+        //         console.log(`Supabase Auth user ${userId} also updated/banned as part of soft delete.`);
+        //     } catch (authUpdateError) {
+        //         console.error(`Failed to update/ban Supabase Auth user ${userId} during soft delete:`, authUpdateError);
+        //         // Do not fail the whole operation for this, but log it.
+        //     }
+        // }
+
+
+        res.status(200).json({ message: 'User successfully soft-deleted.', user: updatedUser });
+    } catch (error) {
+        handleError(res, error, 'Unexpected error soft deleting user.');
+    }
+});
+
+// --- Cleanup orphaned users (Master Admin only) ---
+router.post('/cleanup-orphaned', isMasterAdmin, async (req, res) => {
+    try {
+        console.log('[UserRoutes] Starting orphaned user cleanup...');
+        
+        const cleanupResult = await userService.cleanupOrphanedUsers();
+        
+        res.status(200).json({
+            message: 'Orphaned user cleanup completed',
+            result: cleanupResult
+        });
+
+    } catch (error) {
+        return handleError(res, error, 'Error during orphaned user cleanup');
+    }
+});
+
+// --- Get current user's admin status for frontend visibility ---
+router.get('/me/admin-status', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const userEmail = req.user.email;
+        
+        console.log(`[AdminStatus] Checking admin status for user: ${userEmail} (ID: ${userId})`);
+        
+        // Check if user is master admin
+        const { data: userData, error: userError } = await supabase
+            .from('users')
+            .select('system_role, email')
+            .eq('id', userId)
+            .single();
+
+        if (userError) {
+            console.error(`[AdminStatus] Error checking user system role for ${userEmail}:`, userError);
+            return res.status(500).json({ error: 'Failed to check admin status' });
+        }
+
+        console.log(`[AdminStatus] User data for ${userEmail}:`, {
+            systemRole: userData?.system_role,
+            email: userData?.email
+        });
+
+        if (userData?.system_role === 'master_admin') {
+            console.log(`[AdminStatus] User ${userEmail} is master admin`);
+            return res.json({
+                isAdmin: true,
+                type: 'master_admin',
+                permissions: ['all'],
+                organizationId: null
+            });
+        }
+
+        // Check all user roles first for debugging
+        const { data: allUserRoles, error: allRolesError } = await supabase
+            .from('user_roles')
+            .select(`
+                organization_id,
+                is_active,
+                roles!inner(
+                    slug,
+                    organization_id
+                ),
+                organizations!inner(
+                    name,
+                    status
+                )
+            `)
+            .eq('user_id', userId);
+
+        if (allRolesError) {
+            console.error(`[AdminStatus] Error checking all user roles for ${userEmail}:`, allRolesError);
+        } else {
+            console.log(`[AdminStatus] All roles for user ${userEmail}:`, allUserRoles?.map(role => ({
+                organizationId: role.organization_id,
+                organizationName: role.organizations?.name,
+                roleSlug: role.roles?.slug,
+                isActive: role.is_active,
+                orgStatus: role.organizations?.status
+            })));
+        }
+
+        // Check if user has organization admin role using RBAC system
+        // Accept both 'org_admin' and 'organization_admin' slugs for compatibility
+        const { data: userRoles, error: rolesError } = await supabase
+            .from('user_roles')
+            .select(`
+                organization_id,
+                roles!inner(
+                    slug,
+                    organization_id
+                ),
+                organizations!inner(
+                    name,
+                    status
+                )
+            `)
+            .eq('user_id', userId)
+            .in('roles.slug', ['organization_admin', 'org_admin'])
+            .eq('is_active', true);
+
+        if (rolesError) {
+            console.error(`[AdminStatus] Error checking organization admin roles for ${userEmail}:`, rolesError);
+            return res.status(500).json({ error: 'Failed to check admin status' });
+        }
+
+        console.log(`[AdminStatus] Organization admin roles for user ${userEmail}:`, userRoles?.map(role => ({
+            organizationId: role.organization_id,
+            organizationName: role.organizations?.name,
+            roleSlug: role.roles?.slug,
+            orgStatus: role.organizations?.status
+        })));
+
+        // Returns user organization roles from RBAC system
+        // All role checking uses the RBAC user_roles table with proper role slug validation
+
+        if (userRoles && userRoles.length > 0) {
+            // Return the first active organization admin role
+            const activeRole = userRoles.find(role => role.organizations.status === 'active') || userRoles[0];
+            
+            console.log(`[AdminStatus] User ${userEmail} is organization admin for:`, {
+                organizationId: activeRole.organization_id,
+                organizationName: activeRole.organizations.name,
+                totalAdminOrgs: userRoles.length
+            });
+            
+            return res.json({
+                isAdmin: true,
+                type: 'organization_admin',
+                organizationId: activeRole.organization_id,
+                organizationName: activeRole.organizations.name,
+                organizations: userRoles.map(role => ({
+                    id: role.organization_id,
+                    name: role.organizations.name,
+                    status: role.organizations.status
+                }))
+            });
+        }
+
+        // User is not an admin
+        console.log(`[AdminStatus] User ${userEmail} is NOT an admin - no organization_admin roles found`);
+        res.json({
+            isAdmin: false,
+            type: null,
+            organizationId: null
+        });
+
+    } catch (error) {
+        console.error('Error checking admin status:', error);
+        res.status(500).json({ error: 'Failed to check admin status' });
+    }
+});
+
+export default router;

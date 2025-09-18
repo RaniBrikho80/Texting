@@ -1,0 +1,236 @@
+import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Target, TrendingUp, Clock } from 'lucide-react';
+import { useBillingData } from '../../hooks/useBillingData';
+import { PlanOverviewResponse } from '../../services/planDetectionApi';
+import { UsageMeter } from './UsageMeter';
+import { PlanInfoDisplay } from './PlanInfoDisplay';
+import { AnalyticsDashboard } from './AnalyticsDashboard';
+import { QuotaMonitor } from './QuotaMonitor';
+import { CallHistoryTable } from './CallHistoryTable';
+
+interface ReceptionistDashboardProps {
+  organizationId: string;
+  planOverview: PlanOverviewResponse['data'] | null;
+}
+
+export function ReceptionistDashboard({ organizationId, planOverview }: ReceptionistDashboardProps) {
+  const [activeSection, setActiveSection] = useState<'overview' | 'analytics' | 'history'>('overview');
+
+  const {
+    usageData,
+    quotaStatus,
+    planInfo,
+    callHistory,
+    analytics,
+    validationStats,
+    loading,
+    error,
+    lastUpdated,
+    refreshAll
+  } = useBillingData(organizationId);
+
+  // Determine if this is an enterprise plan
+  const isEnterprise = planOverview?.organization?.organization_type === 'enterprise';
+  const showBalance = planOverview?.ui_configuration?.show_balance_section;
+
+  const tabContentVariants = {
+    initial: { opacity: 0, x: 20 },
+    animate: { 
+      opacity: 1, 
+      x: 0,
+      transition: {
+        duration: 0.4,
+        ease: [0.22, 1, 0.36, 1]
+      }
+    },
+    exit: { 
+      opacity: 0, 
+      x: -20,
+      transition: {
+        duration: 0.3,
+        ease: [0.22, 1, 0.36, 1]
+      }
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      {/* Section Navigation within Receptionist */}
+      <motion.div 
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-2"
+      >
+        <nav className="flex">
+          {[
+            { id: 'overview', label: 'Overview', icon: Target },
+            { id: 'analytics', label: 'Analytics', icon: TrendingUp },
+            { id: 'history', label: 'Call History', icon: Clock }
+          ].map((section) => {
+            const Icon = section.icon;
+            const isActive = activeSection === section.id;
+            
+            return (
+              <motion.button
+                key={section.id}
+                onClick={() => setActiveSection(section.id as any)}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className={`flex items-center gap-3 px-6 py-3 rounded-xl font-semibold text-base transition-all duration-300 ${
+                  isActive
+                    ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700/30'
+                }`}
+              >
+                <Icon className="w-5 h-5" />
+                <span>{section.label}</span>
+              </motion.button>
+            );
+          })}
+        </nav>
+      </motion.div>
+
+      {/* Tab Content */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={activeSection}
+          variants={tabContentVariants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+        >
+          {activeSection === 'overview' && (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              {/* Usage Meter */}
+              <div className="lg:col-span-1">
+                <UsageMeter
+                  callsUsed={usageData?.quota.calls_used || 0}
+                  callsIncluded={usageData?.quota.calls_included || 0}
+                  usagePercentage={usageData?.quota.usage_percentage || 0}
+                  quotaStatus={quotaStatus?.quota_status || 'normal'}
+                  daysRemaining={usageData?.current_period.days_remaining || 0}
+                  overageCalls={usageData?.quota.overage_calls || 0}
+                  estimatedOverageCost={quotaStatus?.estimated_overage_cost || 0}
+                  legitimacyRate={usageData?.call_breakdown.legitimacy_rate || 0}
+                  loading={loading.usage}
+                />
+              </div>
+
+              {/* Plan Info */}
+              <div className="lg:col-span-1">
+                <PlanInfoDisplay
+                  planDetails={planInfo?.plan || {
+                    plan_name: 'Loading...',
+                    plan_tier: 'basic',
+                    monthly_price: 0,
+                    calls_included: 0,
+                    overage_rate: 0,
+                    features: [],
+                    status: 'active',
+                    next_billing_date: new Date().toISOString(),
+                    is_unlimited: false,
+                    description: ''
+                  }}
+                  usageMetrics={planInfo?.usage_metrics || {
+                    current_usage: 0,
+                    usage_efficiency: 0,
+                    spam_filter_rate: 0
+                  }}
+                  loading={loading.plan}
+                />
+              </div>
+
+              {/* Quota Monitor */}
+              <div className="lg:col-span-1">
+                <QuotaMonitor
+                  quotaStatus={quotaStatus}
+                  onRefresh={refreshAll}
+                  autoRefresh={true}
+                  refreshInterval={60000}
+                />
+              </div>
+            </div>
+          )}
+
+          {activeSection === 'analytics' && (
+            <div className="space-y-8">
+              <AnalyticsDashboard
+                analyticsData={analytics}
+                timeframe="month"
+                onTimeframeChange={() => {}}
+                onRefresh={refreshAll}
+                loading={loading.analytics}
+              />
+              
+              {/* Validation Statistics */}
+              {validationStats && (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {[
+                    {
+                      label: 'Total Analyzed',
+                      value: validationStats.summary.total_calls_analyzed.toLocaleString(),
+                      icon: Target,
+                      color: 'from-blue-500 to-blue-600'
+                    },
+                    {
+                      label: 'AI Accuracy',
+                      value: `${validationStats.summary.ai_accuracy_rate.toFixed(1)}%`,
+                      icon: Target,
+                      color: 'from-purple-500 to-purple-600'
+                    },
+                    {
+                      label: 'Avg Confidence',
+                      value: `${(validationStats.summary.average_confidence * 100).toFixed(1)}%`,
+                      icon: Target,
+                      color: 'from-emerald-500 to-emerald-600'
+                    },
+                    {
+                      label: 'Processing Time',
+                      value: `${validationStats.summary.average_processing_time.toFixed(1)}ms`,
+                      icon: Clock,
+                      color: 'from-amber-500 to-amber-600'
+                    }
+                  ].map((stat, index) => {
+                    const Icon = stat.icon;
+                    return (
+                      <motion.div
+                        key={stat.label}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: index * 0.1, duration: 0.4 }}
+                        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50
+                                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+                      >
+                        <div className="flex items-center gap-3 mb-4">
+                          <div className={`w-10 h-10 rounded-lg bg-gradient-to-r ${stat.color} 
+                                        flex items-center justify-center shadow-lg`}>
+                            <Icon className="w-5 h-5 text-white" />
+                          </div>
+                        </div>
+                        <div className="text-2xl font-bold text-white mb-1">
+                          {stat.value}
+                        </div>
+                        <div className="text-slate-400 font-medium">{stat.label}</div>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeSection === 'history' && (
+            <CallHistoryTable
+              callHistory={callHistory}
+              loading={loading.history}
+              onViewDetails={(callId) => {
+                console.log('View call details:', callId);
+              }}
+            />
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}

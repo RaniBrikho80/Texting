@@ -1,0 +1,390 @@
+/**
+ * Logging Configuration
+ * 
+ * This file allows you to control the verbosity level of logging in the system.
+ * Adjusting the LOG_LEVEL will filter logs based on importance.
+ * 
+ * Available log levels:
+ * - LOG_LEVELS.CRITICAL (0): Only critical errors and failures
+ * - LOG_LEVELS.IMPORTANT (1): Important operations plus critical errors
+ * - LOG_LEVELS.INFO (2): General information plus important and critical
+ * - LOG_LEVELS.DEBUG (3): Detailed debugging information plus all above
+ * - LOG_LEVELS.TRACE (4): Extremely verbose logging (all messages)
+ */
+import { createClient } from '@supabase/supabase-js';
+
+// Supabase configuration
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tlknuakuqrqktrjrfogv.supabase.co';
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRsa251YWt1cXJxa3RyanJmb2d2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzkzMDU1MjEsImV4cCI6MjA1NDg4MTUyMX0.BupFX99LZwtFu_6ZYXeHj8pFcZStey6rd9zjT81QJGI';
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+export const LOG_LEVELS = {
+    CRITICAL: 0,  // Always show - errors, failures, critical state changes
+    IMPORTANT: 1, // Show in most cases - key state transitions, transfers
+    INFO: 2,      // General information - agent status, call progress
+    DEBUG: 3,     // Detailed debugging - heartbeats, routine checks, etc.
+    TRACE: 4      // Extremely verbose - all internal state changes
+};
+
+// Set the desired log level here
+// Changed from DEBUG to CRITICAL to fix server timeout issues caused by excessive logging
+// For testing business intelligence, temporarily set to INFO to see analysis logs
+export const CURRENT_LOG_LEVEL = LOG_LEVELS.INFO;
+
+// Special filter for high-frequency events
+// Set to true to disable heartbeat logs entirely
+export const DISABLE_HEARTBEAT_LOGS = true;
+
+// Set to true to disable status broadcast logs
+export const DISABLE_STATUS_BROADCAST_LOGS = true;
+
+// Set to true to disable device status update logs
+export const DISABLE_DEVICE_STATUS_LOGS = true;
+
+// Set to true to disable agent cleanup logs
+export const DISABLE_CLEANUP_LOGS = true;
+
+// Set to true to disable HTTP request logs
+// Set to false to see all HTTP request logs, including twilio-token endpoint
+export const DISABLE_HTTP_REQUEST_LOGS = true;
+
+// Set to true to disable authentication logs
+// Set to false to see authentication logs for debugging
+export const DISABLE_AUTH_LOGS = true;
+
+// Set to true to disable debug logs from autodialer master dial loop
+export const DISABLE_AUTODIALER_DEBUG_LOGS = false;
+
+// Set to true to disable cleanup operation logs
+export const DISABLE_CLEANUP_OPERATION_LOGS = true;
+
+// Set to true to disable Twilio sync logs
+export const DISABLE_TWILIO_SYNC_LOGS = true;
+
+// Set to true to disable active calls debug logs
+export const DISABLE_ACTIVE_CALLS_DEBUG_LOGS = true;
+
+// Campaign logging controls
+export const DISABLE_CAMPAIGN_DEBUG_LOGS = false;
+export const DISABLE_DID_LOOKUP_LOGS = true;
+export const DISABLE_CAMPAIGN_QUEUE_LOGS = false;
+export const DISABLE_WEBHOOK_DEBUG_LOGS = false;
+
+// Set to true to disable billing debug logs
+export const DISABLE_BILLING_DEBUG_LOGS = true;
+
+// Set to true to disable receptionist debug logs
+export const DISABLE_RECEPTIONIST_DEBUG_LOGS = false;
+
+// Set to true to disable receptionist webhook logs
+export const DISABLE_RECEPTIONIST_WEBHOOK_LOGS = false;
+
+// Set to true to disable receptionist service logs
+export const DISABLE_RECEPTIONIST_SERVICE_LOGS = false;
+
+// Set to true to disable phone book service logs
+export const DISABLE_PHONE_BOOK_LOGS = false;
+
+// Business Intelligence logging controls
+export const DISABLE_BUSINESS_INTELLIGENCE_LOGS = false;
+export const DISABLE_ONBOARDING_INTELLIGENCE_LOGS = false;
+export const DISABLE_PROMPT_ENHANCEMENT_LOGS = false;
+
+// --- Reporting Implementation ---
+// Export LOGGING_CONFIG object for compatibility
+export const LOGGING_CONFIG = {
+  LOG_LEVELS,
+  CURRENT_LOG_LEVEL,
+  DISABLE_HEARTBEAT_LOGS,
+  DISABLE_STATUS_BROADCAST_LOGS,
+  DISABLE_DEVICE_STATUS_LOGS,
+  DISABLE_CLEANUP_LOGS,
+  DISABLE_HTTP_REQUEST_LOGS,
+  DISABLE_AUTH_LOGS,
+  DISABLE_AUTODIALER_DEBUG_LOGS,
+  DISABLE_CLEANUP_OPERATION_LOGS,
+  DISABLE_TWILIO_SYNC_LOGS,
+  DISABLE_ACTIVE_CALLS_DEBUG_LOGS,
+  DISABLE_CAMPAIGN_DEBUG_LOGS,
+  DISABLE_DID_LOOKUP_LOGS,
+  DISABLE_CAMPAIGN_QUEUE_LOGS,
+  DISABLE_WEBHOOK_DEBUG_LOGS,
+  DISABLE_BILLING_DEBUG_LOGS,
+  DISABLE_RECEPTIONIST_DEBUG_LOGS,
+  DISABLE_RECEPTIONIST_WEBHOOK_LOGS,
+  DISABLE_RECEPTIONIST_SERVICE_LOGS,
+  DISABLE_PHONE_BOOK_LOGS,
+  DISABLE_BUSINESS_INTELLIGENCE_LOGS,
+  DISABLE_ONBOARDING_INTELLIGENCE_LOGS,
+  DISABLE_PROMPT_ENHANCEMENT_LOGS
+};
+
+// Helper logging functions
+export const debugLog = (message, data = null) => {
+  if (CURRENT_LOG_LEVEL >= LOG_LEVELS.DEBUG) {
+    if (data) {
+      console.log(`[DEBUG] ${message}`, data);
+    } else {
+      console.log(`[DEBUG] ${message}`);
+    }
+  }
+};
+
+export const webhookLog = (message, data = null) => {
+  if (!DISABLE_WEBHOOK_DEBUG_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.DEBUG) {
+    if (data) {
+      console.log(`[WEBHOOK] ${message}`, data);
+    } else {
+      console.log(`[WEBHOOK] ${message}`);
+    }
+  }
+};
+
+export const campaignLog = (message, data = null) => {
+  if (!DISABLE_CAMPAIGN_DEBUG_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.DEBUG) {
+    if (data) {
+      console.log(`[CAMPAIGN] ${message}`, data);
+    } else {
+      console.log(`[CAMPAIGN] ${message}`);
+    }
+  }
+};
+
+export const logCampaignDebug = (message, data = null) => {
+  if (!DISABLE_CAMPAIGN_DEBUG_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.DEBUG) {
+    if (data) {
+      console.log(`[CAMPAIGN DEBUG] ${message}`, data);
+    } else {
+      console.log(`[CAMPAIGN DEBUG] ${message}`);
+    }
+  }
+};
+
+export const logWebhookDebug = (message, data = null) => {
+  if (!DISABLE_WEBHOOK_DEBUG_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.DEBUG) {
+    if (data) {
+      console.log(`[WEBHOOK DEBUG] ${message}`, data);
+    } else {
+      console.log(`[WEBHOOK DEBUG] ${message}`);
+    }
+  }
+};
+
+export const logDIDDebug = (message, data = null) => {
+  if (!DISABLE_DID_LOOKUP_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.DEBUG) {
+    if (data) {
+      console.log(`[DID DEBUG] ${message}`, data);
+    } else {
+      console.log(`[DID DEBUG] ${message}`);
+    }
+  }
+};
+
+export const billingLog = (message, data = null) => {
+  if (!DISABLE_BILLING_DEBUG_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.DEBUG) {
+    if (data) {
+      console.log(`[BILLING DEBUG] ${message}`, data);
+    } else {
+      console.log(`[BILLING DEBUG] ${message}`);
+    }
+  }
+};
+
+export const receptionistLog = (message, data = null) => {
+  if (!DISABLE_RECEPTIONIST_DEBUG_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.DEBUG) {
+    if (data) {
+      console.log(`[RECEPTIONIST DEBUG] ${message}`, data);
+    } else {
+      console.log(`[RECEPTIONIST DEBUG] ${message}`);
+    }
+  }
+};
+
+export const receptionistWebhookLog = (message, data = null) => {
+  if (!DISABLE_RECEPTIONIST_WEBHOOK_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.DEBUG) {
+    if (data) {
+      console.log(`[RECEPTIONIST WEBHOOK] ${message}`, data);
+    } else {
+      console.log(`[RECEPTIONIST WEBHOOK] ${message}`);
+    }
+  }
+};
+
+export const receptionistServiceLog = (message, data = null) => {
+  if (!DISABLE_RECEPTIONIST_SERVICE_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.DEBUG) {
+    if (data) {
+      console.log(`[RECEPTIONIST SERVICE] ${message}`, data);
+    } else {
+      console.log(`[RECEPTIONIST SERVICE] ${message}`);
+    }
+  }
+};
+
+// Business Intelligence logging functions
+export const businessIntelligenceLog = (message, data = null) => {
+  if (!DISABLE_BUSINESS_INTELLIGENCE_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.INFO) {
+    const timestamp = new Date().toISOString();
+    if (data) {
+      console.log(`[${timestamp}] [BUSINESS_INTELLIGENCE] ${message}`, data);
+    } else {
+      console.log(`[${timestamp}] [BUSINESS_INTELLIGENCE] ${message}`);
+    }
+  }
+};
+
+export const onboardingIntelligenceLog = (message, data = null) => {
+  if (!DISABLE_ONBOARDING_INTELLIGENCE_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.INFO) {
+    const timestamp = new Date().toISOString();
+    if (data) {
+      console.log(`[${timestamp}] [ONBOARDING_INTELLIGENCE] ${message}`, data);
+    } else {
+      console.log(`[${timestamp}] [ONBOARDING_INTELLIGENCE] ${message}`);
+    }
+  }
+};
+
+export const promptEnhancementLog = (message, data = null) => {
+  if (!DISABLE_PROMPT_ENHANCEMENT_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.INFO) {
+    const timestamp = new Date().toISOString();
+    if (data) {
+      console.log(`[${timestamp}] [PROMPT_ENHANCEMENT] ${message}`, data);
+    } else {
+      console.log(`[${timestamp}] [PROMPT_ENHANCEMENT] ${message}`);
+    }
+  }
+};
+
+// Enhanced business intelligence logging with step tracking
+export const businessIntelligenceStepLog = (step, organizationId, message, data = {}) => {
+  if (!DISABLE_BUSINESS_INTELLIGENCE_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.INFO) {
+    const timestamp = new Date().toISOString();
+    const logData = {
+      step,
+      organizationId,
+      timestamp,
+      ...data
+    };
+    console.log(`[${timestamp}] [BI_STEP_${step.toUpperCase()}] [ORG:${organizationId}] ${message}`, logData);
+  }
+};
+
+// Business intelligence error logging (always visible)
+export const businessIntelligenceErrorLog = (operation, organizationId, error, context = {}) => {
+  const timestamp = new Date().toISOString();
+  const logData = {
+    operation,
+    organizationId,
+    error: error.message,
+    stack: error.stack,
+    timestamp,
+    ...context
+  };
+  console.error(`[${timestamp}] [BI_ERROR] [ORG:${organizationId}] [${operation}] ${error.message}`, logData);
+};
+
+// Business intelligence performance logging
+export const businessIntelligencePerfLog = (operation, organizationId, duration, context = {}) => {
+  if (!DISABLE_BUSINESS_INTELLIGENCE_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.INFO) {
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] [BI_PERF] [ORG:${organizationId}] [${operation}] Duration: ${duration}ms`, context);
+  }
+};
+
+// Enhanced receptionist logging with detailed context
+export const receptionistDetailLog = (operation, message, context = {}) => {
+  if (DISABLE_RECEPTIONIST_DEBUG_LOGS) return;
+  const timestamp = new Date().toISOString();
+  const logData = {
+    operation,
+    timestamp,
+    ...context
+  };
+  console.log(`[${timestamp}] [RECEPTIONIST_DETAIL] [${operation}] ${message}`, logData);
+};
+
+// Receptionist error logging
+export const receptionistErrorLog = (operation, error, context = {}) => {
+  const timestamp = new Date().toISOString();
+  const logData = {
+    operation,
+    error: error.message,
+    stack: error.stack,
+    timestamp,
+    ...context
+  };
+  console.error(`[${timestamp}] [RECEPTIONIST_ERROR] [${operation}] ${error.message}`, logData);
+};
+
+// Receptionist performance logging
+export const receptionistPerfLog = (operation, duration, context = {}) => {
+  if (DISABLE_RECEPTIONIST_DEBUG_LOGS) return;
+  const timestamp = new Date().toISOString();
+  console.log(`[${timestamp}] [RECEPTIONIST_PERF] [${operation}] Duration: ${duration}ms`, context);
+};
+
+// Phone Book logging functions
+export const phoneBookLog = (message, data = null) => {
+  if (!DISABLE_PHONE_BOOK_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.INFO) {
+    const timestamp = new Date().toISOString();
+    if (data) {
+      console.log(`[${timestamp}] [PHONE_BOOK] ${message}`, data);
+    } else {
+      console.log(`[${timestamp}] [PHONE_BOOK] ${message}`);
+    }
+  }
+};
+
+export const phoneBookDetailLog = (operation, message, context = {}) => {
+  if (!DISABLE_PHONE_BOOK_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.DEBUG) {
+    const timestamp = new Date().toISOString();
+    const logData = {
+      operation,
+      timestamp,
+      ...context
+    };
+    console.log(`[${timestamp}] [PHONE_BOOK_DETAIL] [${operation}] ${message}`, logData);
+  }
+};
+
+export const phoneBookErrorLog = (operation, error, context = {}) => {
+  const timestamp = new Date().toISOString();
+  const logData = {
+    operation,
+    error: error.message,
+    stack: error.stack,
+    timestamp,
+    ...context
+  };
+  console.error(`[${timestamp}] [PHONE_BOOK_ERROR] [${operation}] ${error.message}`, logData);
+};
+
+export const phoneBookPerfLog = (operation, duration, context = {}) => {
+  if (!DISABLE_PHONE_BOOK_LOGS && CURRENT_LOG_LEVEL >= LOG_LEVELS.INFO) {
+    const timestamp = new Date().toISOString();
+    console.log(`[${timestamp}] [PHONE_BOOK_PERF] [${operation}] Duration: ${duration}ms`, context);
+  }
+};
+
+// Helper function to determine if a log should be shown based on the current log level
+export const shouldLog = (level) => {
+  return CURRENT_LOG_LEVEL >= level;
+};
+
+// --- Reporting Implementation ---
+export async function getErrorMetrics(organization_id) {
+  if (!organization_id) {
+    return { total_errors: 0, critical_errors: 0 }; // Return zero for safety
+  }
+  
+  // Since error_logs table doesn't exist, return default metrics
+  // In the future, this could be implemented when error logging is set up
+  try {
+    return {
+      total_errors: 0,
+      critical_errors: 0
+    };
+  } catch (err) {
+    console.error(`Unexpected error in getErrorMetrics for org ${organization_id}:`, err);
+    return { total_errors: 0, critical_errors: 0 };
+  }
+}

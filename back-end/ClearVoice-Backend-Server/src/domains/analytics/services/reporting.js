@@ -1,0 +1,712 @@
+// reporting.js
+// Aggregates metrics for the reporting system as described in REPORTING_SYSTEM_PLAN.md
+
+import { createClient } from '@supabase/supabase-js';
+import express from 'express';
+import { requirePermission } from '../../../shared/middleware/auth.js'; // Import authentication middleware
+
+// Import required modules for metrics aggregation
+import { getTransfersMetrics, getTalkTimeMetrics } from '../../telephony/services/transfers.js';
+import { getPotentialDealsMetrics } from './ai-transcript-analyzer.js';
+import { getDocumentCollectionMetrics } from '../../document-collection/routes/ai5-document-collection-routes.js';
+import { getAIAgentsMetrics } from '../../agents/services/ai-agents.js';
+import { getAutodialerMetrics } from '../../campaigns/services/autodialer.js';
+import { getLeadsMetrics } from '../../leads/services/leads.js';
+import { getErrorMetrics } from '../../../shared/logging-config.js';
+import { getMissingAreaCodes } from '../../telephony/services/dids.js'; // getDIDsAreaCodes is not used here
+
+// Import Organizational Analytics Service
+import OrganizationalAnalyticsService from './OrganizationalAnalyticsService.js';
+
+// Validate required environment variables
+const supabaseUrl = process.env.SUPABASE_URL;
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!supabaseUrl || !serviceRoleKey) {
+    throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set in environment variables');
+}
+
+// Initialize Supabase client with service role key for backend operations
+const supabase = createClient(
+    supabaseUrl,
+    serviceRoleKey,
+    {
+        auth: {
+            autoRefreshToken: false,
+            persistSession: false
+        }
+    }
+);
+
+// Function to get online users metrics
+async function getOnlineUsersMetrics(organization_id, startDate = null, endDate = null) {
+  try {
+    if (!organization_id) {
+      throw new Error('organization_id is required for online users metrics');
+    }
+
+    // Get online agents from softphone_extensions (users currently registered/available)
+    const { data: onlineAgents, error: agentsError } = await supabase
+      .from('softphone_extensions')
+      .select('user_email, status, device_status, last_seen')
+      .eq('organization_id', organization_id)
+      .in('status', ['available', 'busy', 'in-transfer']);
+
+    if (agentsError) {
+      console.error('Error fetching online agents:', agentsError);
+    }
+
+    // Get total users in the organization via organization memberships
+    const { data: totalUsers, error: usersError } = await supabase
+      .from('v_organization_memberships')
+      .select('user_id')
+      .eq('organization_id', organization_id);
+
+    if (usersError) {
+      console.error('Error fetching total users:', usersError);
+    }
+
+    // Calculate metrics
+    const onlineCount = onlineAgents ? onlineAgents.length : 0;
+    const availableCount = onlineAgents ? onlineAgents.filter(agent => agent.status === 'available').length : 0;
+    const busyCount = onlineAgents ? onlineAgents.filter(agent => agent.status === 'busy' || agent.status === 'in-transfer').length : 0;
+    const totalUsersCount = totalUsers ? totalUsers.length : 0;
+
+    // Calculate percentage of users online
+    const onlinePercentage = totalUsersCount > 0 ? Math.round((onlineCount / totalUsersCount) * 100) : 0;
+
+    return {
+      total_online: onlineCount,
+      available_agents: availableCount,
+      busy_agents: busyCount,
+      total_users: totalUsersCount,
+      online_percentage: onlinePercentage,
+      agents_details: onlineAgents || []
+    };
+
+  } catch (error) {
+    console.error('Error calculating online users metrics:', error);
+    return {
+      total_online: 0,
+      available_agents: 0,
+      busy_agents: 0,
+      total_users: 0,
+      online_percentage: 0,
+      agents_details: []
+    };
+  }
+}
+
+const router = express.Router();
+
+// Helper function to parse range parameter and return start/end dates
+function parseTimeRange(range) {
+  const now = new Date();
+  let startDate, endDate = now;
+
+  switch (range) {
+    case '7days':
+      startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      break;
+    case '30days':
+      startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      break;
+    case 'ytd':
+      startDate = new Date(now.getFullYear(), 0, 1); // January 1st of current year
+      break;
+    case '1year':
+      startDate = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+      break;
+    default:
+      // Default to last 30 days
+      startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      break;
+  }
+
+  return {
+    startDate: startDate.toISOString(),
+    endDate: endDate.toISOString()
+  };
+}
+
+// Main function to aggregate all metrics for a single organization
+export async function getReportingSummary(organization_id, range = '30days') {
+  if (!organization_id) {
+    throw new Error('organization_id is required for multi-tenant reporting');
+  }
+  
+  const { startDate, endDate } = parseTimeRange(range);
+  console.log(`[Reporting] Fetching summary for organization: ${organization_id}, range: ${range} (${startDate} to ${endDate})`);
+  
+  return {
+    transfers: await getTransfersMetrics(organization_id, startDate, endDate),
+    potential_deals: await getPotentialDealsMetrics(organization_id, startDate, endDate),
+    talk_time: await getTalkTimeMetrics(organization_id, startDate, endDate),
+    document_collection: await getDocumentCollectionMetrics(organization_id, startDate, endDate),
+    ai_agents: await getAIAgentsMetrics(organization_id, startDate, endDate),
+    autodialer: await getAutodialerMetrics(organization_id, startDate, endDate),
+    leads: await getLeadsMetrics(organization_id, startDate, endDate),
+    errors: await getErrorMetrics(organization_id, startDate, endDate),
+    missing_area_codes: await getMissingAreaCodes(organization_id, startDate, endDate),
+    online_users: await getOnlineUsersMetrics(organization_id, startDate, endDate)
+  };
+}
+
+// New function to aggregate system-wide metrics for Master Admins
+export async function getSystemWideReportingSummary() {
+  console.log('[Reporting] Fetching system-wide reporting summary.');
+  let systemSummary = {
+    transfers: { total: 0, successful: 0, failed: 0, queue_length: 0, avg_time_sec: 0 },
+    potential_deals: { total_created: 0, total_converted: 0, conversion_rate: 0 },
+    talk_time: { total_today_sec: 0, avg_call_sec: 0 },
+    document_collection: { total_requests: 0, successful_requests: 0, failed_requests: 0 },
+    ai_agents: { total_agents: 0, active_agents: 0, available_agents: 0 },
+    autodialer: { total_active_orgs: 0, total_leads_in_queue: 0, total_active_calls: 0 },
+    leads: { total_leads: 0, pending_leads: 0, completed_leads: 0 },
+    errors: { total_errors: 0, critical_errors: 0 },
+    missing_area_codes: { total_missing: 0 },
+    online_users: { total_online: 0, available_agents: 0, busy_agents: 0, total_users: 0, online_percentage: 0 }
+  };
+
+  try {
+    const { data: organizations, error: orgsError } = await supabase
+      .from('organizations')
+      .select('id');
+
+    if (orgsError) {
+      console.error('Error fetching organizations for system-wide reporting:', orgsError);
+      throw new Error('Failed to fetch organizations for system-wide reporting.');
+    }
+
+    if (!organizations || organizations.length === 0) {
+      console.warn('No organizations found for system-wide reporting.');
+      return systemSummary; // Return empty summary if no orgs
+    }
+
+    for (const org of organizations) {
+      try {
+        const orgSummary = await getReportingSummary(org.id);
+        
+        // Aggregate metrics from each organization
+        systemSummary.transfers.total += orgSummary.transfers.total || 0;
+        systemSummary.transfers.successful += orgSummary.transfers.successful || 0;
+        systemSummary.transfers.failed += orgSummary.transfers.failed || 0;
+        systemSummary.transfers.queue_length += orgSummary.transfers.queue_length || 0;
+        // Average time needs re-calculation or more complex aggregation
+        // For simplicity, we'll just sum total duration and count successful transfers for a new average
+        systemSummary.talk_time.total_today_sec += orgSummary.talk_time.total_today_sec || 0;
+        // avg_call_sec is tricky to average across averages, might need raw data or more complex logic
+
+        systemSummary.potential_deals.total_created += orgSummary.potential_deals.total_created || 0;
+        systemSummary.potential_deals.total_converted += orgSummary.potential_deals.total_converted || 0;
+        // conversion_rate needs re-calculation at the end
+
+        systemSummary.document_collection.total_requests += orgSummary.document_collection.total_requests || 0;
+        systemSummary.document_collection.successful_requests += orgSummary.document_collection.successful_requests || 0;
+        systemSummary.document_collection.failed_requests += orgSummary.document_collection.failed_requests || 0;
+
+        systemSummary.ai_agents.total_agents += orgSummary.ai_agents.total_agents || 0;
+        systemSummary.ai_agents.active_agents += orgSummary.ai_agents.active_agents || 0;
+        systemSummary.ai_agents.available_agents += orgSummary.ai_agents.available_agents || 0;
+
+        if (orgSummary.autodialer.isActive) {
+            systemSummary.autodialer.total_active_orgs++;
+        }
+        systemSummary.autodialer.total_leads_in_queue += orgSummary.autodialer.total_leads_in_queue || 0;
+        systemSummary.autodialer.total_active_calls += orgSummary.autodialer.total_active_calls || 0;
+
+        systemSummary.leads.total_leads += orgSummary.leads.total_leads || 0;
+        systemSummary.leads.pending_leads += orgSummary.leads.pending_leads || 0;
+        systemSummary.leads.completed_leads += orgSummary.leads.completed_leads || 0;
+
+        systemSummary.errors.total_errors += orgSummary.errors.total_errors || 0;
+        systemSummary.errors.critical_errors += orgSummary.errors.critical_errors || 0;
+
+        systemSummary.missing_area_codes.total_missing += orgSummary.missing_area_codes.total_missing || 0;
+
+        // Aggregate online users metrics
+        systemSummary.online_users.total_online += orgSummary.online_users.total_online || 0;
+        systemSummary.online_users.available_agents += orgSummary.online_users.available_agents || 0;
+        systemSummary.online_users.busy_agents += orgSummary.online_users.busy_agents || 0;
+        systemSummary.online_users.total_users += orgSummary.online_users.total_users || 0;
+
+      } catch (orgError) {
+        console.error(`Error fetching reporting summary for organization ${org.id}:`, orgError);
+        // Continue to next organization even if one fails
+      }
+    }
+
+    // Final calculations for averages/rates
+    systemSummary.potential_deals.conversion_rate = systemSummary.potential_deals.total_created > 0
+      ? (systemSummary.potential_deals.total_converted / systemSummary.potential_deals.total_created) * 100
+      : 0;
+    
+    // Calculate overall online percentage
+    systemSummary.online_users.online_percentage = systemSummary.online_users.total_users > 0
+      ? Math.round((systemSummary.online_users.total_online / systemSummary.online_users.total_users) * 100)
+      : 0;
+    
+    // Recalculate overall average talk time if needed, requires summing total durations and total call counts from each org.
+    // For now, avg_call_sec will remain 0 in systemSummary unless more data is passed from getReportingSummary.
+
+    console.log('[Reporting] System-wide reporting summary generated successfully.');
+    return systemSummary;
+
+  } catch (error) {
+    console.error('Critical error generating system-wide reporting summary:', error);
+    throw error;
+  }
+}
+
+// Organization-specific reporting endpoint
+router.get('/summary', requirePermission('reporting:read'), async (req, res) => {
+  try {
+    const organization_id = req.headers['x-organization-id'] || req.query.organization_id;
+    const range = req.query.range || '30days'; // Default to 30 days if not specified
+    
+    if (!organization_id) {
+      return res.status(400).json({
+        error: 'organization_id is required. Provide it via X-Organization-ID header or organization_id query parameter.'
+      });
+    }
+
+    console.log(`[Reporting API] Fetching summary for organization: ${organization_id}, range: ${range}`);
+    const summaryData = await getReportingSummary(organization_id, range);
+    
+    // Return in the format expected by frontend: {summary: {...}}
+    res.json({
+      summary: summaryData
+    });
+  } catch (error) {
+    console.error('Error in /api/v1/reporting/summary endpoint:', error);
+    res.status(500).json({ error: 'Failed to retrieve reporting summary.' });
+  }
+});
+
+// Endpoint for system-wide reporting (Master Admin only)
+router.get('/system-summary', requirePermission('reporting:read'), async (req, res) => {
+  try {
+    const summary = await getSystemWideReportingSummary();
+    res.json(summary);
+  } catch (error) {
+    console.error('Error in /api/v1/master/reporting/system-summary endpoint:', error);
+    res.status(500).json({ error: 'Failed to retrieve system-wide reporting summary.' });
+  }
+});
+
+// Enhanced organization analytics dashboard endpoint
+router.get('/organization-analytics-dashboard', requirePermission('reporting:read'), async (req, res) => {
+  try {
+    const organization_id = req.headers['x-organization-id'] || req.query.organization_id;
+    const range = req.query.range || '7days';
+    
+    console.log(`[OrganizationAnalytics] Request received:`, {
+      organization_id,
+      range,
+      timestamp: new Date().toISOString()
+    });
+    
+    if (!organization_id) {
+      return res.status(400).json({
+        error: 'organization_id is required'
+      });
+    }
+
+    const organizationalAnalyticsService = new OrganizationalAnalyticsService();
+    console.log(`[OrganizationAnalytics] Service initialized, calling getOrganizationAnalyticsDashboard...`);
+    
+    const dashboardData = await organizationalAnalyticsService.getOrganizationAnalyticsDashboard(organization_id, range);
+    
+    console.log(`[OrganizationAnalytics] Dashboard data retrieved successfully for org ${organization_id}`);
+    res.json({
+      success: true,
+      data: dashboardData
+    });
+  } catch (error) {
+    console.error('Error in organization analytics dashboard endpoint:', {
+      error: error.message,
+      stack: error.stack,
+      organization_id: req.headers['x-organization-id'] || req.query.organization_id,
+      range: req.query.range,
+      timestamp: new Date().toISOString()
+    });
+    res.status(500).json({
+      success: false,
+      error: 'Failed to retrieve organization analytics dashboard data.',
+      debug: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+});
+
+// Account health check endpoint
+router.get('/account-health', requirePermission('reporting:read'), async (req, res) => {
+  try {
+    const organization_id = req.headers['x-organization-id'] || req.query.organization_id;
+    
+    if (!organization_id) {
+      return res.status(400).json({
+        error: 'organization_id is required'
+      });
+    }
+
+    const organizationalAnalyticsService = new OrganizationalAnalyticsService();
+    const healthData = await organizationalAnalyticsService.getAccountHealth(organization_id);
+    
+    res.json({
+      success: true,
+      data: healthData
+    });
+  } catch (error) {
+    console.error('Error in account health endpoint:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to retrieve account health data.'
+    });
+  }
+});
+
+// Enhanced call analytics endpoint
+router.get('/call-analytics', requirePermission('reporting:read'), async (req, res) => {
+  try {
+    const organization_id = req.headers['x-organization-id'] || req.query.organization_id;
+    const range = req.query.range || '7days';
+    
+    if (!organization_id) {
+      return res.status(400).json({
+        error: 'organization_id is required'
+      });
+    }
+
+    const organizationalAnalyticsService = new OrganizationalAnalyticsService();
+    const dateRange = organizationalAnalyticsService.parseDateRange(range);
+    const callAnalytics = await organizationalAnalyticsService.getCallAnalytics(organization_id, dateRange);
+    
+    res.json({
+      success: true,
+      data: callAnalytics
+    });
+  } catch (error) {
+    console.error('Error in call analytics endpoint:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to retrieve call analytics data.'
+    });
+  }
+});
+
+// Campaign performance endpoint
+router.get('/campaign-performance', requirePermission('reporting:read'), async (req, res) => {
+  try {
+    const organization_id = req.headers['x-organization-id'] || req.query.organization_id;
+    const range = req.query.range || '7days';
+    
+    if (!organization_id) {
+      return res.status(400).json({
+        error: 'organization_id is required'
+      });
+    }
+
+    const organizationalAnalyticsService = new OrganizationalAnalyticsService();
+    const dateRange = organizationalAnalyticsService.parseDateRange(range);
+    const campaignPerformance = await organizationalAnalyticsService.getCampaignPerformance(organization_id, dateRange);
+    
+    res.json({
+      success: true,
+      data: campaignPerformance
+    });
+  } catch (error) {
+    console.error('Error in campaign performance endpoint:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to retrieve campaign performance data.'
+    });
+  }
+});
+
+// Agent efficiency endpoint
+router.get('/agent-efficiency', requirePermission('reporting:read'), async (req, res) => {
+  try {
+    const organization_id = req.headers['x-organization-id'] || req.query.organization_id;
+    const range = req.query.range || '7days';
+    
+    if (!organization_id) {
+      return res.status(400).json({
+        error: 'organization_id is required'
+      });
+    }
+
+    const organizationalAnalyticsService = new OrganizationalAnalyticsService();
+    const dateRange = organizationalAnalyticsService.parseDateRange(range);
+    const agentEfficiency = await organizationalAnalyticsService.getAgentEfficiency(organization_id, dateRange);
+    
+    res.json({
+      success: true,
+      data: agentEfficiency
+    });
+  } catch (error) {
+    console.error('Error in agent efficiency endpoint:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to retrieve agent efficiency data.'
+    });
+  }
+});
+
+// Business impact endpoint
+router.get('/business-impact', requirePermission('reporting:read'), async (req, res) => {
+  try {
+    const organization_id = req.headers['x-organization-id'] || req.query.organization_id;
+    const range = req.query.range || '7days';
+    
+    if (!organization_id) {
+      return res.status(400).json({
+        error: 'organization_id is required'
+      });
+    }
+
+    const organizationalAnalyticsService = new OrganizationalAnalyticsService();
+    const dateRange = organizationalAnalyticsService.parseDateRange(range);
+    const businessImpact = await organizationalAnalyticsService.getBusinessImpact(organization_id, dateRange);
+    
+    res.json({
+      success: true,
+      data: businessImpact
+    });
+  } catch (error) {
+    console.error('Error in business impact endpoint:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to retrieve business impact data.'
+    });
+  }
+});
+
+// Agent-specific analytics endpoints
+
+// Get comprehensive analytics for a specific agent
+router.get('/agent/:agent_id/analytics', requirePermission('reporting:read'), async (req, res) => {
+  try {
+    const organization_id = req.headers['x-organization-id'] || req.query.organization_id;
+    const { agent_id } = req.params;
+    const range = req.query.range || '7days';
+    
+    console.log(`[AgentAnalytics] Request received for agent analytics:`, {
+      organization_id,
+      agent_id,
+      range,
+      timestamp: new Date().toISOString()
+    });
+    
+    if (!organization_id) {
+      return res.status(400).json({
+        error: 'organization_id is required'
+      });
+    }
+
+    if (!agent_id) {
+      return res.status(400).json({
+        error: 'agent_id is required'
+      });
+    }
+
+    const organizationalAnalyticsService = new OrganizationalAnalyticsService();
+    console.log(`[AgentAnalytics] Service initialized, calling getAgentSpecificAnalytics...`);
+    
+    const agentAnalytics = await organizationalAnalyticsService.getAgentSpecificAnalytics(organization_id, agent_id, range);
+    
+    console.log(`[AgentAnalytics] Agent analytics retrieved successfully for agent ${agent_id}`);
+    res.json({
+      success: true,
+      data: agentAnalytics
+    });
+  } catch (error) {
+    console.error('Error in agent analytics endpoint:', {
+      error: error.message,
+      stack: error.stack,
+      organization_id: req.headers['x-organization-id'] || req.query.organization_id,
+      agent_id: req.params.agent_id,
+      range: req.query.range,
+      timestamp: new Date().toISOString()
+    });
+    res.status(500).json({
+      success: false,
+      error: 'Failed to retrieve agent analytics data.',
+      debug: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+});
+
+// Get comprehensive receptionist dashboard (enhanced for receptionists)
+router.get('/receptionist/:agent_id/dashboard', requirePermission('reporting:read'), async (req, res) => {
+  try {
+    const organization_id = req.headers['x-organization-id'] || req.query.organization_id;
+    const { agent_id } = req.params;
+    const range = req.query.range || '7days';
+    
+    console.log(`[ReceptionistDashboard] Request received:`, {
+      organization_id,
+      agent_id,
+      range,
+      timestamp: new Date().toISOString()
+    });
+    
+    if (!organization_id) {
+      return res.status(400).json({
+        error: 'organization_id is required'
+      });
+    }
+
+    if (!agent_id) {
+      return res.status(400).json({
+        error: 'agent_id is required'
+      });
+    }
+
+    const organizationalAnalyticsService = new OrganizationalAnalyticsService();
+    console.log(`[ReceptionistDashboard] Service initialized, calling getReceptionistDashboard...`);
+    
+    const dashboardData = await organizationalAnalyticsService.getReceptionistDashboard(organization_id, agent_id, range);
+    
+    console.log(`[ReceptionistDashboard] Receptionist dashboard retrieved successfully for agent ${agent_id}`);
+    res.json({
+      success: true,
+      data: dashboardData
+    });
+  } catch (error) {
+    console.error('Error in receptionist dashboard endpoint:', {
+      error: error.message,
+      stack: error.stack,
+      organization_id: req.headers['x-organization-id'] || req.query.organization_id,
+      agent_id: req.params.agent_id,
+      range: req.query.range,
+      timestamp: new Date().toISOString()
+    });
+    res.status(500).json({
+      success: false,
+      error: 'Failed to retrieve receptionist dashboard data.',
+      debug: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+});
+
+// Get call analytics for a specific agent
+router.get('/agent/:agent_id/call-analytics', requirePermission('reporting:read'), async (req, res) => {
+  try {
+    const organization_id = req.headers['x-organization-id'] || req.query.organization_id;
+    const { agent_id } = req.params;
+    const range = req.query.range || '7days';
+    
+    if (!organization_id) {
+      return res.status(400).json({
+        error: 'organization_id is required'
+      });
+    }
+
+    const organizationalAnalyticsService = new OrganizationalAnalyticsService();
+    const dateRange = organizationalAnalyticsService.parseDateRange(range);
+    const callAnalytics = await organizationalAnalyticsService.getAgentCallAnalytics(organization_id, agent_id, dateRange);
+    
+    res.json({
+      success: true,
+      data: callAnalytics
+    });
+  } catch (error) {
+    console.error('Error in agent call analytics endpoint:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to retrieve agent call analytics data.'
+    });
+  }
+});
+
+// Get performance metrics for a specific agent
+router.get('/agent/:agent_id/performance', requirePermission('reporting:read'), async (req, res) => {
+  try {
+    const organization_id = req.headers['x-organization-id'] || req.query.organization_id;
+    const { agent_id } = req.params;
+    const range = req.query.range || '7days';
+    
+    if (!organization_id) {
+      return res.status(400).json({
+        error: 'organization_id is required'
+      });
+    }
+
+    const organizationalAnalyticsService = new OrganizationalAnalyticsService();
+    const dateRange = organizationalAnalyticsService.parseDateRange(range);
+    const performanceMetrics = await organizationalAnalyticsService.getAgentPerformanceMetrics(organization_id, agent_id, dateRange);
+    
+    res.json({
+      success: true,
+      data: performanceMetrics
+    });
+  } catch (error) {
+    console.error('Error in agent performance endpoint:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to retrieve agent performance data.'
+    });
+  }
+});
+
+// Get utilization data for a specific agent
+router.get('/agent/:agent_id/utilization', requirePermission('reporting:read'), async (req, res) => {
+  try {
+    const organization_id = req.headers['x-organization-id'] || req.query.organization_id;
+    const { agent_id } = req.params;
+    const range = req.query.range || '7days';
+    
+    if (!organization_id) {
+      return res.status(400).json({
+        error: 'organization_id is required'
+      });
+    }
+
+    const organizationalAnalyticsService = new OrganizationalAnalyticsService();
+    const dateRange = organizationalAnalyticsService.parseDateRange(range);
+    const utilizationData = await organizationalAnalyticsService.getAgentUtilizationData(organization_id, agent_id, dateRange);
+    
+    res.json({
+      success: true,
+      data: utilizationData
+    });
+  } catch (error) {
+    console.error('Error in agent utilization endpoint:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to retrieve agent utilization data.'
+    });
+  }
+});
+
+// Get phone number analytics for a specific agent
+router.get('/agent/:agent_id/phone-analytics', requirePermission('reporting:read'), async (req, res) => {
+  try {
+    const organization_id = req.headers['x-organization-id'] || req.query.organization_id;
+    const { agent_id } = req.params;
+    const range = req.query.range || '7days';
+    
+    if (!organization_id) {
+      return res.status(400).json({
+        error: 'organization_id is required'
+      });
+    }
+
+    const organizationalAnalyticsService = new OrganizationalAnalyticsService();
+    const dateRange = organizationalAnalyticsService.parseDateRange(range);
+    const phoneAnalytics = await organizationalAnalyticsService.getAgentPhoneNumberAnalytics(organization_id, agent_id, dateRange);
+    
+    res.json({
+      success: true,
+      data: phoneAnalytics
+    });
+  } catch (error) {
+    console.error('Error in agent phone analytics endpoint:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to retrieve agent phone analytics data.'
+    });
+  }
+});
+
+export { router as reportingRouter };

@@ -1,0 +1,496 @@
+import React, { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { LogOut, Menu, X, Building2, Shield, Settings } from 'lucide-react';
+import { useAuth } from '../lib/auth';
+import { useOrganization } from '../lib/context';
+import { DashboardNav } from './DashboardNav';
+import { motion, AnimatePresence } from 'framer-motion';
+
+interface DashboardLayoutProps {
+  children: React.ReactNode;
+}
+
+export function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const { user, signOut, isAdmin, isMasterAdmin, adminLoading } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { organization, features } = useOrganization();
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+
+  // Mouse tracking for parallax effects
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      setMousePosition({
+        x: (e.clientX / window.innerWidth) * 100,
+        y: (e.clientY / window.innerHeight) * 100
+      });
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, []);
+
+  // Route persistence logic
+  useEffect(() => {
+    // Save route when it changes
+    if (user && organization && !location.pathname.match(/^\/(login|select-org|master-admin|admin)$/)) {
+      localStorage.setItem('lastVisitedRoute', location.pathname);
+    }
+  }, [location.pathname, user, organization]);
+
+  // Restore route on mount
+  useEffect(() => {
+    // Don't restore routes if we just came from organization selection
+    const isComingFromOrgSelect = document.referrer.includes('/select-org') || 
+                                  sessionStorage.getItem('justSelectedOrg') === 'true';
+    
+    // Reset scroll position if coming from org selection
+    if (isComingFromOrgSelect) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+    
+    console.log('[DashboardLayout] Route restoration check:', {
+      isComingFromOrgSelect,
+      currentPath: location.pathname,
+      hasUser: !!user,
+      hasOrganization: !!organization,
+      organizationName: organization?.name
+    });
+    
+    if (isComingFromOrgSelect) {
+      console.log('[DashboardLayout] Skipping route restoration - just selected org');
+      sessionStorage.removeItem('justSelectedOrg');
+      return;
+    }
+    
+    const lastRoute = localStorage.getItem('lastVisitedRoute');
+    console.log('[DashboardLayout] Last visited route:', lastRoute);
+    
+    // Only restore route if:
+    // 1. User is authenticated
+    // 2. Organization is selected
+    // 3. We have a saved route
+    // 4. Current path is default route (excluding overview-dashboard to prevent immediate redirects)
+    if (user && organization && lastRoute && (location.pathname === '/' || location.pathname === '/transfers')) {
+      console.log('[DashboardLayout] Restoring route to:', lastRoute);
+      navigate(lastRoute, { replace: true });
+    } else if (user && organization && (location.pathname === '/' || location.pathname === '/transfers')) {
+      // If no saved route but user is authenticated and has an organization, go to overview dashboard
+      console.log('[DashboardLayout] Navigating to overview dashboard (no saved route)');
+      navigate('/overview-dashboard', { replace: true });
+    }
+  }, [user, organization, navigate]);
+
+  const sidebarVariants = {
+    open: {
+      x: 0,
+      transition: {
+        type: "spring",
+        stiffness: 300,
+        damping: 30
+      }
+    },
+    closed: {
+      x: "-100%",
+      transition: {
+        type: "spring",
+        stiffness: 300,
+        damping: 30
+      }
+    }
+  };
+
+  const overlayVariants = {
+    open: {
+      opacity: 1,
+      transition: {
+        duration: 0.3
+      }
+    },
+    closed: {
+      opacity: 0,
+      transition: {
+        duration: 0.3
+      }
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-transparent overflow-hidden flex relative"
+         style={{
+           background: `
+             radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+             linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
+             radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+             radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
+           `
+         }}>
+      
+      {/* Floating particles background */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+        {Array.from({ length: 30 }).map((_, i) => (
+          <motion.div
+            key={i}
+            className="absolute w-1 h-1 bg-white/10 rounded-full"
+            style={{
+              left: `${Math.random() * 100}%`,
+              top: `${Math.random() * 100}%`
+            }}
+            animate={{
+              y: [0, -30, 0],
+              opacity: [0.1, 0.6, 0.1],
+              scale: [1, 2, 1]
+            }}
+            transition={{
+              duration: 6 + Math.random() * 4,
+              repeat: Infinity,
+              delay: Math.random() * 8,
+              ease: "easeInOut"
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Ambient lighting effects */}
+      <motion.div
+        className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl pointer-events-none"
+        style={{
+          background: `radial-gradient(circle, #3b82f6 0%, transparent 70%)`,
+          transform: `translate(${mousePosition.x * 0.02}px, ${mousePosition.y * 0.02}px)`,
+          zIndex: 0
+        }}
+        animate={{
+          scale: [1, 1.2, 1],
+          opacity: [0.1, 0.3, 0.1]
+        }}
+        transition={{
+          duration: 8,
+          repeat: Infinity,
+          ease: "easeInOut"
+        }}
+      />
+      <motion.div
+        className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full opacity-15 blur-3xl pointer-events-none"
+        style={{
+          background: `radial-gradient(circle, #8b5cf6 0%, transparent 70%)`,
+          transform: `translate(${mousePosition.x * -0.03}px, ${mousePosition.y * -0.03}px)`,
+          zIndex: 0
+        }}
+        animate={{
+          scale: [1.2, 1, 1.2],
+          opacity: [0.15, 0.25, 0.15]
+        }}
+        transition={{
+          duration: 10,
+          repeat: Infinity,
+          ease: "easeInOut"
+        }}
+      />
+
+      {/* Desktop Sidebar */}
+      <motion.nav 
+        className="hidden lg:flex fixed top-0 left-0 bottom-0 w-80 z-50 flex-col overflow-visible
+                 bg-slate-800/50 backdrop-blur-xl border-r border-slate-700/50
+                 shadow-[0_8px_32px_rgba(0,0,0,0.3)]"
+        initial={{ x: 0 }}
+        animate={{ x: 0 }}
+      >
+        {/* Sidebar Header */}
+        <div className="pt-4 px-6 pb-4 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
+          <motion.div 
+            className="flex items-center gap-4 mb-2"
+          >
+            <img 
+              src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/lojiq_logo_web.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbG9qaXFfbG9nb193ZWIucG5nIiwiaWF0IjoxNzU1MDM1OTU0LCJleHAiOjMzNjMzNzE5NTR9.tLTNIrZByeIaT5co2gBc47TLOIPxb5LUAr1wjo_B41o"
+              alt="Lojiq AI" 
+              className="h-24 w-auto object-contain hover:scale-105 transition-transform duration-300"
+            />
+          </motion.div>
+          
+          {/* Organization Info */}
+          <div className="relative">
+            <div className="bg-slate-700/30 backdrop-blur-sm rounded-xl p-3 border border-slate-600/50
+                          shadow-[0_8px_24px_rgba(0,0,0,0.3)] hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)]
+                          transition-all duration-300">
+              <div className="text-center">
+                {organization?.video_logo_url ? (
+                  <motion.video 
+                    src={organization.video_logo_url}
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    className="h-10 mx-auto object-contain transition-all duration-300 rounded-lg mb-2"
+                    whileHover={{ scale: 1.05 }}
+                  />
+                ) : organization?.logo_url ? (
+                  <motion.img 
+                    src={organization.logo_url}
+                    alt={organization.name}
+                    className="h-10 mx-auto object-contain transition-all duration-300 hover:scale-105 mb-2"
+                    whileHover={{ scale: 1.05 }}
+                  />
+                ) : (
+                  <motion.div 
+                    className="w-10 h-10 mx-auto mb-2 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 
+                             rounded-xl flex items-center justify-center border border-blue-400/30"
+                    whileHover={{ scale: 1.05, rotate: 5 }}
+                  >
+                    <Building2 className="w-5 h-5 text-blue-400" />
+                  </motion.div>
+                )}
+                
+                <h1 className="text-base font-bold text-white mb-1 tracking-tight">
+                  {organization?.name || 'Demo Organization'}
+                </h1>
+                <p className="text-xs text-slate-400 capitalize">
+                  {organization?.organization_type?.replace('_', ' ') || 'Enterprise'}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Navigation Items */}
+        <div className="flex-1 p-3" key={organization?.id}>
+          <DashboardNav />
+        </div>
+
+        {/* Sidebar Footer - Action Buttons */}
+        <div className="p-3 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm space-y-2">
+          <button
+            onClick={() => navigate('/select-org')}
+            className="w-full flex items-center gap-3 px-4 py-2.5 text-slate-300 bg-slate-700/50 
+                     hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
+                     rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
+                     backdrop-blur-sm font-medium"
+          >
+            <Building2 className="w-5 h-5" />
+            <span>Organizations</span>
+          </button>
+          
+          {isAdmin && (
+            <button
+              onClick={() => navigate('/admin')}
+              className="w-full flex items-center gap-3 px-4 py-2.5 text-purple-300 bg-purple-500/20 
+                       hover:bg-purple-500/30 hover:text-white border border-purple-400/30 hover:border-purple-400/50 
+                       rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
+                       backdrop-blur-sm font-medium"
+            >
+              <Shield className="w-5 h-5" />
+              <span>Admin Panel</span>
+            </button>
+          )}
+          
+          <button
+            onClick={async () => {
+              await signOut();
+              navigate('/login');
+            }}
+            className="w-full flex items-center gap-3 px-4 py-2.5 text-red-300 bg-red-500/20 
+                     hover:bg-red-500/30 hover:text-white border border-red-400/30 hover:border-red-400/50 
+                     rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
+                     backdrop-blur-sm font-medium"
+          >
+            <LogOut className="w-5 h-5" />
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </motion.nav>
+
+      {/* Mobile Header */}
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 
+                    bg-slate-800/50 backdrop-blur-xl border-b border-slate-700/50
+                    shadow-[0_8px_32px_rgba(0,0,0,0.3)]">
+        <div className="px-6 py-4">
+          <div className="flex items-center justify-between">
+            <motion.button
+              onClick={() => setIsSidebarOpen(true)}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className="p-3 text-slate-300 hover:text-white rounded-xl hover:bg-slate-700/50
+                       transition-all duration-200"
+            >
+              <Menu className="w-6 h-6" />
+            </motion.button>
+            
+            <motion.div 
+              className="flex items-center gap-3"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.2 }}
+            >
+              {organization?.logo_url ? (
+                <img 
+                  src={organization.logo_url}
+                  alt={organization.name}
+                  className="h-8 w-auto object-contain"
+                />
+              ) : (
+                <div className="w-8 h-8 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 
+                             rounded-lg flex items-center justify-center border border-blue-400/30">
+                  <Building2 className="w-4 h-4 text-blue-400" />
+                </div>
+              )}
+              <span className="text-white font-semibold">
+                {organization?.name || 'Demo Organization'}
+              </span>
+            </motion.div>
+            
+            <div className="w-12" /> {/* Spacer for balance */}
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Sidebar */}
+      <AnimatePresence>
+        {isSidebarOpen && (
+          <>
+            {/* Overlay */}
+            <motion.div
+              variants={overlayVariants}
+              initial="closed"
+              animate="open"
+              exit="closed"
+              className="lg:hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-40"
+              onClick={() => setIsSidebarOpen(false)}
+            />
+            
+            {/* Mobile Sidebar */}
+            <motion.nav
+              variants={sidebarVariants}
+              initial="closed"
+              animate="open"
+              exit="closed"
+              className="lg:hidden fixed top-0 left-0 bottom-0 w-80 z-50 flex flex-col
+                       bg-slate-800/95 backdrop-blur-xl border-r border-slate-700/50
+                       shadow-[0_8px_32px_rgba(0,0,0,0.5)]"
+            >
+              {/* Mobile Sidebar Header */}
+              <div className="pt-4 px-6 pb-4 border-b border-slate-600/50 bg-slate-800/30 backdrop-blur-sm">
+                <div className="flex items-center justify-between mb-6">
+                  <motion.img 
+                    src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/lojiq_logo_web.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbG9qaXFfbG9nb193ZWIucG5nIiwiaWF0IjoxNzU1MDM1OTU0LCJleHAiOjMzNjMzNzE5NTR9.tLTNIrZByeIaT5co2gBc47TLOIPxb5LUAr1wjo_B41o"
+                    alt="Lojiq AI" 
+                    className="h-12 w-auto object-contain"
+                    whileHover={{ scale: 1.05 }}
+                  />
+                  <motion.button
+                    onClick={() => setIsSidebarOpen(false)}
+                    whileHover={{ scale: 1.05, rotate: 90 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="p-3 text-slate-300 hover:text-white rounded-xl hover:bg-slate-700/50
+                             transition-all duration-200"
+                  >
+                    <X className="w-6 h-6" />
+                  </motion.button>
+                </div>
+                
+                {/* Mobile Organization Info */}
+                <div className="bg-slate-700/30 backdrop-blur-sm rounded-xl p-3 border border-slate-600/50">
+                  <div className="text-center">
+                    {organization?.video_logo_url ? (
+                      <video 
+                        src={organization.video_logo_url}
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        className="h-8 mx-auto object-contain rounded-lg mb-2"
+                      />
+                    ) : organization?.logo_url ? (
+                      <img 
+                        src={organization.logo_url}
+                        alt={organization.name}
+                        className="h-8 mx-auto object-contain mb-2"
+                      />
+                    ) : (
+                      <div className="w-8 h-8 mx-auto mb-2 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 
+                                   rounded-lg flex items-center justify-center border border-blue-400/30">
+                        <Building2 className="w-4 h-4 text-blue-400" />
+                      </div>
+                    )}
+                    
+                    <h1 className="text-sm font-bold text-white mb-1">
+                      {organization?.name || 'Demo Organization'}
+                    </h1>
+                    <p className="text-xs text-slate-400 capitalize leading-tight">
+                      {organization?.organization_type?.replace('_', ' ') || 'Enterprise'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Mobile Navigation Items */}
+              <div className="flex-1 overflow-y-auto p-4">
+                <DashboardNav onItemClick={() => setIsSidebarOpen(false)} />
+              </div>
+
+              {/* Mobile Sidebar Footer */}
+              <div className="p-4 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm space-y-2">
+                <button
+                  onClick={() => {
+                    navigate('/select-org');
+                    setIsSidebarOpen(false);
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-slate-300 bg-slate-700/50 
+                           hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
+                           rounded-xl transition-all duration-200 font-medium"
+                >
+                  <Building2 className="w-5 h-5" />
+                  <span>Organizations</span>
+                </button>
+                
+                {isAdmin && (
+                  <button
+                    onClick={() => {
+                      navigate('/admin');
+                      setIsSidebarOpen(false);
+                    }}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-purple-300 bg-purple-500/20 
+                             hover:bg-purple-500/30 hover:text-white border border-purple-400/30 hover:border-purple-400/50 
+                             rounded-xl transition-all duration-200 font-medium"
+                  >
+                    <Shield className="w-5 h-5" />
+                    <span>Admin Panel</span>
+                  </button>
+                )}
+                
+                <button
+                  onClick={async () => {
+                    await signOut();
+                    navigate('/login');
+                    setIsSidebarOpen(false);
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-red-300 bg-red-500/20 
+                           hover:bg-red-500/30 hover:text-white border border-red-400/30 hover:border-red-400/50 
+                           rounded-xl transition-all duration-200 font-medium"
+                >
+                  <LogOut className="w-5 h-5" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            </motion.nav>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Main Content */}
+      <main className="flex-1 lg:ml-80 lg:pt-0 pt-20 overflow-y-auto relative z-10">
+        {/* Hidden video preloader for smooth organization selection transitions */}
+        <video
+          src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/videos/shortened_lojiq_loading_screen.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aWRlb3Mvc2hvcnRlbmVkX2xvamlxX2xvYWRpbmdfc2NyZWVuLm1wNCIsImlhdCI6MTc1Nzk2MjUwNiwiZXhwIjozMzY2Mjk4NTA2fQ.krgLrrIX2QGfcMAJ8NWDnfuMHe_y3gKJqMKSUlEBZfA"
+          preload="auto"
+          muted
+          style={{ display: 'none' }}
+          aria-hidden="true"
+        />
+        <div className="min-h-screen">
+          {children}
+        </div>
+      </main>
+    </div>
+  );
+}

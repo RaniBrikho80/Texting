@@ -1,0 +1,750 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useOrganization } from '../lib/context';
+import { Clock, Phone, CheckCircle2, XCircle, Play, Pause, Volume2, MessageSquare, ChevronDown, ChevronUp, Loader2, Bot, Sparkles, Zap, User, Star } from 'lucide-react';
+import { formatPhoneNumber, formatDuration } from '../utils/format';
+import { DashboardLayout } from '../components/DashboardLayout';
+import { useAuth } from '../lib/auth';
+import { motion, AnimatePresence } from 'framer-motion';
+import { PotentialDealsSkeleton } from '../components/PotentialDealsSkeleton';
+
+interface PotentialDeal {
+  id: string;
+  timestamp: string;
+  leadName: string;
+  phoneNumber: string;
+  duration: number;
+  aiConfidence: number;
+  transcript: string[];
+  ultravox_call_id?: string;
+  status: 'pending' | 'contacted' | 'not_interested' | 'assigned';
+  snaggedBy?: string;
+}
+
+export function PotentialDeals() {
+  const { organization } = useOrganization();
+  const { user } = useAuth();
+  const [deals, setDeals] = useState<PotentialDeal[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [expandedDeal, setExpandedDeal] = useState<string | null>(null);
+  const [playingAudio, setPlayingAudio] = useState<string | null>(null);
+  const [audioProgress, setAudioProgress] = useState<number>(0);
+  const [activeTab, setActiveTab] = useState<'allDeals' | 'myDeals'>('allDeals');
+  const [grabLoading, setGrabLoading] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const audioRef = React.useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    fetchDeals();
+  }, []);
+
+  const fetchDeals = async () => {
+    setLoading(true);
+    try {
+      console.log('[Deals] Fetching potential deals...');
+      
+      const token = localStorage.getItem('jwt_token');
+      
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      if (!organization?.id) {
+        throw new Error('No organization ID found');
+      }
+      
+      const response = await fetch('https://clearaivoice.com/api/v1/potential_deals', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization.id,
+          'Accept': 'application/json',
+          'Cache-Control': 'no-cache'
+        }
+      });
+      
+      console.log('[Deals] Response status:', response.status);
+      
+      if (!response.ok) throw new Error('Failed to fetch deals');
+      
+      // Get raw response text first
+      const responseText = await response.text();
+      console.log('[Deals] Raw response:', responseText);
+      
+      // Try to parse the response
+      let data;
+      try {
+        data = JSON.parse(responseText);
+        // Extract deals from nested data structure
+        const deals = data?.data || [];
+        
+        console.log('[Deals] Parsed response:', {
+          totalDeals: deals.length,
+          pagination: data?.pagination,
+          firstDeal: deals.length > 0 ? {
+            id: deals[0].id,
+            timestamp: deals[0].call_datetime,
+            aiConfidence: deals[0].ai_confidence,
+            hasTranscript: !!deals[0].transcript,
+            hasRecording: !!deals[0].recording_url
+          } : 'no deals'
+        });
+        
+        // Transform the data to match our interface
+        const transformedDeals = deals.map(deal => ({
+          id: deal.id,
+          timestamp: deal.call_datetime,
+          leadName: deal.lead_name || 'Unknown Lead',
+          phoneNumber: deal.phone_number,
+          duration: deal.call_length_seconds,
+          aiConfidence: deal.ai_confidence,
+          transcript: [deal.transcript], // Wrap in array since our interface expects string[]
+          ultravox_call_id: deal.ultravox_call_id,
+          status: 'pending' as const,
+          snaggedBy: null
+        }));
+        
+        // Add some mock deals assigned to current user for demo
+        if (transformedDeals.length > 0) {
+          // Assign first deal to current user if we have deals
+          transformedDeals[0] = {
+            ...transformedDeals[0],
+            status: 'assigned',
+            snaggedBy: user?.id || 'mock-user-id'
+          };
+        }
+        
+        setDeals(transformedDeals);
+      } catch (e) {
+        console.error('[Deals] Failed to parse response:', e);
+        throw new Error('Invalid response format from server');
+      }
+    } catch (error) {
+      console.error('[Deals] Error fetching deals:', {
+        error,
+        message: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : undefined
+      });
+      setError('Failed to load potential deals');
+      // Set mock deals on error to prevent mapping issues
+      const mockDeals: PotentialDeal[] = [
+        {
+          id: 'mock-1',
+          timestamp: new Date().toISOString(),
+          leadName: 'John Smith',
+          phoneNumber: '5551234567',
+          duration: 180,
+          aiConfidence: 85,
+          transcript: ['Hello, I\'m interested in learning more about your mortgage rates.'],
+          status: 'pending',
+          snaggedBy: null
+        },
+        {
+          id: 'mock-2',
+          timestamp: new Date(Date.now() - 3600000).toISOString(),
+          leadName: 'Sarah Johnson',
+          phoneNumber: '5559876543',
+          duration: 240,
+          aiConfidence: 92,
+          transcript: ['I\'d like to refinance my current mortgage. Can you help?'],
+          status: 'assigned',
+          snaggedBy: user?.id || 'mock-user-id'
+        }
+      ];
+      setDeals(mockDeals);
+    } finally {
+      console.log('[Deals] Fetch complete');
+      // Add 200ms delay to show skeleton animation longer
+      setTimeout(() => {
+        setLoading(false);
+      }, 200);
+    }
+  };
+
+  const handleGrabDeal = async (dealId: string) => {
+    if (!user?.id) {
+      setError('User authentication required to grab deals');
+      return;
+    }
+
+    try {
+      setGrabLoading(dealId);
+      setError(null);
+
+      // Mock API call delay
+      await new Promise(resolve => setTimeout(resolve, 800));
+
+      // Update local state to assign deal to current user
+      setDeals(prevDeals =>
+        prevDeals.map(deal =>
+          deal.id === dealId
+            ? { ...deal, status: 'assigned' as const, snaggedBy: user.id }
+            : deal
+        )
+      );
+
+      // Show success message
+      setSuccessMessage('Deal successfully added to your deal book!');
+      setTimeout(() => setSuccessMessage(null), 3000);
+
+    } catch (error) {
+      console.error('Error grabbing deal:', error);
+      setError('Failed to grab deal. Please try again.');
+    } finally {
+      setGrabLoading(null);
+    }
+  };
+
+  const handleAudioPlay = async (dealId: string, ultravoxCallId: string) => {
+    if (playingAudio === dealId) {
+      audioRef.current?.pause();
+      setPlayingAudio(null);
+      return;
+    }
+    
+    try {
+      // Fetch fresh recording URL
+      const token = localStorage.getItem('jwt_token');
+      
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      const response = await fetch(`https://clearaivoice.com/api/v1/potential_deals/${ultravoxCallId}/recording`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization.id,
+          'Accept': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch recording URL');
+      }
+      
+      const { recordingUrl } = await response.json();
+      if (!recordingUrl) {
+        throw new Error('No recording URL returned');
+      }
+
+      // Initialize audio if needed
+      if (!audioRef.current) {
+        audioRef.current = new Audio();
+      }
+
+      // Set up event listeners if not already set
+      if (!audioRef.current.onended) {
+        audioRef.current.addEventListener('ended', () => {
+          setPlayingAudio(null);
+          setAudioProgress(0);
+        });
+        audioRef.current.addEventListener('timeupdate', () => {
+          if (audioRef.current) {
+            setAudioProgress((audioRef.current.currentTime / audioRef.current.duration) * 100);
+          }
+        });
+      }
+
+      // Update source and play
+      audioRef.current.src = recordingUrl;
+      audioRef.current.currentTime = 0;
+      audioRef.current.play();
+      setPlayingAudio(dealId);
+    } catch (error) {
+      console.error('Error playing recording:', error);
+      setError('Failed to play recording. Please try again.');
+    }
+  };
+
+  const handleStatusUpdate = async (dealId: string, status: 'contacted' | 'not_interested') => {
+    try {
+      const token = localStorage.getItem('jwt_token');
+      
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      const response = await fetch(`https://clearaivoice.com/api/v1/potential_deals/${dealId}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization.id,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({ status })
+      });
+
+      if (!response.ok) throw new Error('Failed to update status');
+      
+      setDeals(prev => prev.map(deal => 
+        deal.id === dealId ? { ...deal, status } : deal
+      ));
+    } catch (error) {
+      console.error('Error updating deal status:', error);
+      // Revert optimistic update on error
+      await fetchDeals();
+    }
+  };
+
+  // Filter deals based on active tab
+  const filteredDeals = deals.filter(deal => {
+    if (activeTab === 'allDeals') {
+      return deal.status === 'pending' && !deal.snaggedBy;
+    } else {
+      return deal.snaggedBy === user?.id;
+    }
+  });
+
+  const getConfidenceColor = (confidence: number) => {
+    if (confidence >= 80) return 'text-emerald-600 bg-emerald-50';
+    if (confidence >= 60) return 'text-amber-600 bg-amber-50';
+    return 'text-red-600 bg-red-50';
+  };
+
+  const getConfidenceEmoji = (confidence: number) => {
+    if (confidence >= 80) return '✅';
+    if (confidence >= 60) return '🤔';
+    return '🚨';
+  };
+
+  if (loading) {
+    return (
+      <DashboardLayout>
+        <PotentialDealsSkeleton dealCount={3} />
+      </DashboardLayout>
+    );
+  }
+
+  if (error) {
+    return (
+      <DashboardLayout>
+        <div className="min-h-screen overflow-x-hidden">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div className="text-center py-12 max-w-full">
+              <p className="text-red-600 mb-4">{error}</p>
+              <button
+                onClick={fetchDeals}
+                className="px-4 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100"
+              >
+                Try Again
+              </button>
+            </div>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  return (
+    <DashboardLayout>
+      <div className="min-h-screen overflow-x-hidden">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          {/* Success Toast */}
+          <AnimatePresence>
+            {successMessage && (
+              <motion.div
+                initial={{ opacity: 0, y: -50, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -50, scale: 0.9 }}
+                className="fixed top-24 left-1/2 -translate-x-1/2 z-[60]
+                         bg-emerald-500/20 backdrop-blur-xl border border-emerald-400/50 
+                         text-emerald-300 rounded-2xl p-6
+                         shadow-[0_8px_32px_rgba(16,185,129,0.3)]"
+              >
+                <div className="flex items-center gap-3">
+                  <CheckCircle2 className="w-6 h-6" />
+                  <p className="font-medium">{successMessage}</p>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Deals List */}
+          <div className="space-y-6">
+            {/* Header */}
+            <motion.div 
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mb-8"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-gradient-to-br from-purple-500/20 to-indigo-500/20 
+                             rounded-2xl flex items-center justify-center
+                             shadow-[0_4px_16px_rgba(79,70,229,0.3)]">
+                  <Bot className="w-6 h-6 text-indigo-600" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-semibold text-white tracking-tight">AI-Identified Opportunities</h2>
+                  <p className="text-sm text-slate-400 mt-0.5 leading-relaxed">
+                    Review potential leads automatically identified by our AI system
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Enhanced Tabs Navigation */}
+            <motion.div 
+              initial={{ opacity: 0, y: 40, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ delay: 0.7, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+              className="max-w-2xl mx-auto mb-12"
+            >
+              <div className="bg-slate-800/30 backdrop-blur-xl rounded-2xl border border-slate-700/50 shadow-xl">
+                <div className="flex p-2">
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => setActiveTab('allDeals')}
+                    className={`flex-1 px-6 py-4 rounded-xl font-semibold text-base transition-all duration-300 relative z-10 ${
+                      activeTab === 'allDeals'
+                        ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg'
+                        : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-center gap-3">
+                      <Bot className="w-5 h-5" />
+                      <span>All Potential Deals</span>
+                      <div className="w-6 h-6 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center">
+                        <span className="text-xs font-bold">
+                          {deals.filter(d => d.status === 'pending' && !d.snaggedBy).length}
+                        </span>
+                      </div>
+                    </div>
+                  </motion.button>
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => setActiveTab('myDeals')}
+                    className={`flex-1 px-6 py-4 rounded-xl font-semibold text-base transition-all duration-300 relative z-10 ${
+                      activeTab === 'myDeals'
+                        ? 'bg-gradient-to-r from-purple-600 to-violet-600 text-white shadow-lg'
+                        : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-center gap-3">
+                      <User className="w-5 h-5" />
+                      <span>My Potential Deals</span>
+                      <div className="w-6 h-6 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center">
+                        <span className="text-xs font-bold">
+                          {deals.filter(d => d.snaggedBy === user?.id).length}
+                        </span>
+                      </div>
+                    </div>
+                  </motion.button>
+                </div>
+              </div>
+            </motion.div>
+
+            {filteredDeals.length === 0 ? (
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="text-center py-16 bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 
+                         rounded-3xl shadow-[0_12px_40px_rgba(0,0,0,0.4)] overflow-hidden"
+              >
+                <div className="relative inline-block mb-6">
+                  <div className="w-20 h-20 bg-slate-700/50 border border-slate-600/50 rounded-2xl flex items-center justify-center">
+                    {activeTab === 'allDeals' ? (
+                      <Bot className="w-10 h-10 text-slate-400" />
+                    ) : (
+                      <User className="w-10 h-10 text-slate-400" />
+                    )}
+                  </div>
+                  <motion.div
+                    animate={{
+                      scale: [1, 1.2, 1],
+                      rotate: [0, 10, -10, 0]
+                    }}
+                    transition={{
+                      duration: 2,
+                      repeat: Infinity,
+                      repeatDelay: 3
+                    }}
+                    className="absolute -top-2 -right-2 w-8 h-8 bg-blue-500 rounded-full 
+                             flex items-center justify-center shadow-lg"
+                  >
+                    <Sparkles className="w-5 h-5 text-white" />
+                  </motion.div>
+                </div>
+                <h3 className="text-xl font-semibold text-white mb-2">
+                  {activeTab === 'allDeals' ? 'No Available Deals' : 'No Deals in Your Book'}
+                </h3>
+                <p className="text-slate-400">
+                  {activeTab === 'allDeals' 
+                    ? 'Check back later for AI-identified opportunities' 
+                    : 'Grab some deals from the All Potential Deals tab to build your portfolio'
+                  }
+                </p>
+              </motion.div>
+            ) : (
+              <AnimatePresence mode="popLayout">
+                {filteredDeals.map((deal, index) => (
+                  <motion.div
+                    key={deal.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 20 }}
+                    transition={{ delay: index * 0.1 }}
+                    className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 overflow-hidden 
+                             rounded-3xl shadow-[0_8px_24px_rgba(0,0,0,0.3)] hover:shadow-[0_12px_32px_rgba(59,130,246,0.2)] transition-all duration-300"
+                  >
+                    <div
+                      className="p-6 cursor-pointer hover:bg-slate-700/30"
+                      onClick={() => setExpandedDeal(expandedDeal === deal.id ? null : deal.id)}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center">
+                            {activeTab === 'myDeals' ? (
+                              <Star className="w-6 h-6 text-purple-500" />
+                            ) : (
+                              <Clock className="w-6 h-6 text-blue-500" />
+                            )}
+                          </div>
+                          <div className="flex flex-col">
+                            <span className="text-sm text-slate-400">
+                              {new Date(deal.timestamp).toLocaleTimeString([], { 
+                                hour: 'numeric', 
+                                minute: '2-digit' 
+                              })}
+                            </span>
+                            <h3 className="font-medium text-white">{deal.leadName}</h3>
+                            <p className="text-sm text-slate-400 font-mono">
+                              {formatPhoneNumber(deal.phoneNumber)}
+                            </p>
+                            {activeTab === 'myDeals' && (
+                              <div className="flex items-center gap-2 mt-1">
+                                <div className="w-2 h-2 bg-purple-400 rounded-full" />
+                                <span className="text-xs text-purple-300 font-medium">In Your Deal Book</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-6">
+                          {/* Grab Deal Button for All Deals tab */}
+                          {activeTab === 'allDeals' && deal.status === 'pending' && !deal.snaggedBy && (
+                            <motion.button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleGrabDeal(deal.id);
+                              }}
+                              disabled={grabLoading === deal.id}
+                              whileHover={{ scale: 1.05, y: -2 }}
+                              whileTap={{ scale: 0.95 }}
+                              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 
+                                       text-white rounded-lg hover:from-emerald-600 hover:to-teal-600 
+                                       transition-all duration-200 shadow-lg hover:shadow-xl
+                                       transform hover:-translate-y-0.5 font-medium text-sm
+                                       disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              {grabLoading === deal.id ? (
+                                <>
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                  Grabbing...
+                                </>
+                              ) : (
+                                <>
+                                  <Zap className="w-4 h-4" />
+                                  Grab Deal
+                                </>
+                              )}
+                            </motion.button>
+                          )}
+                          
+                          <div className="text-right">
+                            <div className={`inline-flex items-center px-3 py-1 rounded-full text-sm
+                                        ${getConfidenceColor(deal.aiConfidence)}`}>
+                              <motion.div
+                                initial={{ scale: 0 }}
+                                animate={{ scale: 1 }}
+                                transition={{ delay: 0.2 }}
+                                className="flex items-center gap-2"
+                              >
+                                <Sparkles className="w-4 h-4" />
+                                <span className="font-medium">{deal.aiConfidence}%</span>
+                              </motion.div>
+                            </div>
+                            <p className="text-sm text-gray-500 mt-1">
+                              {formatDuration(deal.duration)}
+                            </p>
+                          </div>
+                          {expandedDeal === deal.id ? (
+                            <motion.div
+                              initial={{ rotate: 0 }}
+                              animate={{ rotate: 180 }}
+                            >
+                              <ChevronUp className="w-5 h-5 text-gray-400" />
+                            </motion.div>
+                          ) : (
+                            <motion.div
+                              initial={{ rotate: 180 }}
+                              animate={{ rotate: 0 }}
+                            >
+                              <ChevronDown className="w-5 h-5 text-gray-400" />
+                            </motion.div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Expanded Content */}
+                    <AnimatePresence>
+                      {expandedDeal === deal.id && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          className="border-t border-slate-600/50"
+                        >
+                          {/* Audio Player */}
+                          {deal.ultravox_call_id && (
+                            <div className="p-6 bg-slate-700/30 border-b border-slate-600/50">
+                              <div className="flex items-center gap-4">
+                                <button
+                                  onClick={() => handleAudioPlay(deal.id, deal.ultravox_call_id!)}
+                                  className="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center
+                                         hover:bg-blue-700 transition-all duration-300 hover:scale-105"
+                                >
+                                  {playingAudio === deal.id ? (
+                                    <Pause className="w-5 h-5" />
+                                  ) : (
+                                    <Play className="w-5 h-5" />
+                                  )}
+                                </button>
+                                
+                                <div className="flex-1">
+                                  <div className="h-2 bg-slate-600/50 rounded-full overflow-hidden">
+                                    <motion.div 
+                                      className="h-full bg-blue-600 transition-all duration-300"
+                                      style={{ width: `${playingAudio === deal.id ? audioProgress : 0}%` }}
+                                      initial={{ width: '0%' }}
+                                      animate={{ width: `${playingAudio === deal.id ? audioProgress : 0}%` }}
+                                      transition={{ duration: 0.3 }}
+                                    />
+                                  </div>
+                                </div>
+
+                                <Volume2 className="w-5 h-5 text-slate-400" />
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Transcript */}
+                          <div className="p-6 space-y-4">
+                            <div className="flex items-center gap-2 mb-4">
+                              <MessageSquare className="w-5 h-5 text-slate-400" />
+                              <h4 className="font-medium text-white">Conversation Transcript</h4>
+                            </div>
+                            
+                            <div className="space-y-4">
+                              {deal.transcript.map((message, index) => (
+                                <motion.div
+                                  key={index}
+                                  initial={{ opacity: 0, x: index % 2 === 0 ? -20 : 20 }}
+                                  animate={{ opacity: 1, x: 0 }}
+                                  transition={{ delay: index * 0.1 }}
+                                  className={`flex ${index % 2 === 0 ? 'justify-start' : 'justify-end'}`}
+                                >
+                                  <div
+                                    className={`rounded-lg px-4 py-2 max-w-[80%] ${
+                                      index % 2 === 0
+                                        ? 'bg-slate-700/50 text-white shadow-sm'
+                                        : 'bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-md'
+                                    }`}
+                                  >
+                                    <p className="text-sm">{message}</p>
+                                  </div>
+                                </motion.div>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Actions */}
+                          <div className="p-6 bg-slate-700/30 border-t border-slate-600/50">
+                            <div className="flex items-center justify-end gap-3">
+                              {activeTab === 'allDeals' && deal.status === 'pending' && !deal.snaggedBy ? (
+                                <>
+                                  <motion.button
+                                    onClick={() => handleStatusUpdate(deal.id, 'not_interested')}
+                                    whileHover={{ scale: 1.02 }}
+                                    whileTap={{ scale: 0.98 }}
+                                    className="flex items-center gap-2 px-4 py-2 text-red-400 bg-red-500/20
+                                             hover:bg-red-500/30 border border-red-500/30 rounded-lg transition-all duration-300"
+                                  >
+                                    <XCircle className="w-5 h-5" />
+                                    Not Interested
+                                  </motion.button>
+                                  <motion.button
+                                    onClick={() => handleGrabDeal(deal.id)}
+                                    disabled={grabLoading === deal.id}
+                                    whileHover={{ scale: 1.02 }}
+                                    whileTap={{ scale: 0.98 }}
+                                    className="flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 
+                                             text-white rounded-lg hover:from-emerald-600 hover:to-teal-600 
+                                             transition-all duration-200 shadow-lg hover:shadow-xl
+                                             transform hover:-translate-y-0.5 font-medium
+                                             disabled:opacity-50 disabled:cursor-not-allowed"
+                                  >
+                                    {grabLoading === deal.id ? (
+                                      <>
+                                        <Loader2 className="w-4 h-4 animate-spin" />
+                                        Grabbing Deal...
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Zap className="w-5 h-5" />
+                                        Grab Deal
+                                      </>
+                                    )}
+                                  </motion.button>
+                                </>
+                              ) : activeTab === 'myDeals' ? (
+                                <>
+                                  <motion.button
+                                    onClick={() => handleStatusUpdate(deal.id, 'contacted')}
+                                    whileHover={{ scale: 1.02 }}
+                                    whileTap={{ scale: 0.98 }}
+                                    className="flex items-center gap-2 px-4 py-2 text-emerald-400 bg-emerald-500/20
+                                             hover:bg-emerald-500/30 border border-emerald-500/30 rounded-lg transition-all duration-300"
+                                  >
+                                    <CheckCircle2 className="w-5 h-5" />
+                                    Mark as Contacted
+                                  </motion.button>
+                                  <motion.button
+                                    onClick={() => {
+                                      // Mock release deal functionality
+                                      setDeals(prevDeals =>
+                                        prevDeals.map(d =>
+                                          d.id === deal.id
+                                            ? { ...d, status: 'pending' as const, snaggedBy: null }
+                                            : d
+                                        )
+                                      );
+                                    }}
+                                    whileHover={{ scale: 1.02 }}
+                                    whileTap={{ scale: 0.98 }}
+                                    className="flex items-center gap-2 px-4 py-2 text-amber-400 bg-amber-500/20
+                                             hover:bg-amber-500/30 border border-amber-500/30 rounded-lg transition-all duration-300"
+                                  >
+                                    <XCircle className="w-5 h-5" />
+                                    Release Deal
+                                  </motion.button>
+                                </>
+                              ) : null}
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            )}
+          </div>
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+}

@@ -1,0 +1,281 @@
+import { Lead, Task, SMSMessage, SMSTemplate } from '../types/portal';
+
+const API_BASE_URL = 'https://clearaivoice.com/api/v1/portal';
+
+// Get auth headers for API requests
+const getAuthHeaders = () => {
+  const token = localStorage.getItem('jwt_token');
+  const organizationId = localStorage.getItem('current_organization_id');
+  
+  if (!token || !organizationId) {
+    throw new Error('Missing authentication token or organization ID');
+  }
+
+  return {
+    'Authorization': `Bearer ${token}`,
+    'X-Organization-ID': organizationId,
+    'Content-Type': 'application/json'
+  };
+};
+
+// Generic API error handler
+const handleApiResponse = async (response: Response) => {
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.message || errorData.error || `HTTP ${response.status}: ${response.statusText}`);
+  }
+  return response.json();
+};
+
+// LEADS API
+export const leadsApi = {
+  // Get all leads with optional filtering
+  getLeads: async (params?: {
+    search?: string;
+    stage?: string;
+  }): Promise<{ data: Lead[]; count: number; message: string }> => {
+    const searchParams = new URLSearchParams();
+    if (params?.search) searchParams.append('search', params.search);
+    if (params?.stage) searchParams.append('stage', params.stage);
+    
+    const response = await fetch(`${API_BASE_URL}/leads?${searchParams}`, {
+      headers: getAuthHeaders()
+    });
+    
+    return handleApiResponse(response);
+  },
+
+  // Get specific lead by ID
+  getLead: async (leadId: string): Promise<Lead> => {
+    const response = await fetch(`${API_BASE_URL}/leads/${leadId}`, {
+      headers: getAuthHeaders()
+    });
+    
+    const result = await handleApiResponse(response);
+    return result.data;
+  },
+
+  // Create new lead
+  createLead: async (leadData: {
+    organizationId: string;
+    organizationName: string;
+    contactName: string;
+    email?: string;
+    phone?: string;
+    stage?: string;
+    priority?: 'low' | 'medium' | 'high' | 'urgent';
+    value?: number;
+    source?: string;
+    notes?: string;
+    assignedTo?: string;
+  }): Promise<Lead> => {
+    const response = await fetch(`${API_BASE_URL}/leads`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(leadData)
+    });
+    
+    const result = await handleApiResponse(response);
+    return result.data;
+  },
+
+  // Update lead stage
+  updateLeadStage: async (leadId: string, stage: string): Promise<Lead> => {
+    const response = await fetch(`${API_BASE_URL}/leads/${leadId}/stage`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ stage })
+    });
+    
+    const result = await handleApiResponse(response);
+    return result.data;
+  },
+
+  // Update lead notes
+  updateLeadNotes: async (leadId: string, notes: string): Promise<Lead> => {
+    const response = await fetch(`${API_BASE_URL}/leads/${leadId}/notes`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ notes })
+    });
+    
+    const result = await handleApiResponse(response);
+    return result.data;
+  }
+};
+
+// SMS API
+export const smsApi = {
+  // Get SMS messages for a lead
+  getMessages: async (leadId: string): Promise<{ data: SMSMessage[]; count: number }> => {
+    const response = await fetch(`${API_BASE_URL}/leads/${leadId}/sms`, {
+      headers: getAuthHeaders()
+    });
+    
+    return handleApiResponse(response);
+  },
+
+  // Send SMS message
+  sendMessage: async (leadId: string, message: string): Promise<SMSMessage> => {
+    const response = await fetch(`${API_BASE_URL}/leads/${leadId}/sms`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ message })
+    });
+    
+    const result = await handleApiResponse(response);
+    return result.data;
+  }
+};
+
+// TASKS API
+export const tasksApi = {
+  // Get all tasks with optional filtering
+  getTasks: async (params?: {
+    status?: 'all' | 'pending' | 'completed';
+    dueDateStart?: string;
+    dueDateEnd?: string;
+    assigneeId?: string;
+    leadId?: string;
+  }): Promise<{ data: Task[]; message: string }> => {
+    const searchParams = new URLSearchParams();
+    if (params?.status && params.status !== 'all') searchParams.append('status', params.status);
+    if (params?.dueDateStart) searchParams.append('dueDateStart', params.dueDateStart);
+    if (params?.dueDateEnd) searchParams.append('dueDateEnd', params.dueDateEnd);
+    if (params?.assigneeId) searchParams.append('assigneeId', params.assigneeId);
+    if (params?.leadId) searchParams.append('leadId', params.leadId);
+    
+    const response = await fetch(`${API_BASE_URL}/tasks?${searchParams}`, {
+      headers: getAuthHeaders()
+    });
+    
+    return handleApiResponse(response);
+  },
+
+  // Create new task
+  createTask: async (taskData: {
+    title: string;
+    description?: string;
+    dueDate: string;
+    priority: 'low' | 'medium' | 'high';
+    type: 'call' | 'email' | 'meeting' | 'follow-up' | 'other';
+    leadId?: string;
+  }): Promise<Task> => {
+    const response = await fetch(`${API_BASE_URL}/tasks`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(taskData)
+    });
+    
+    const result = await handleApiResponse(response);
+    return result.data;
+  },
+
+  // Update task
+  updateTask: async (taskId: string, updates: Partial<Task>): Promise<Task> => {
+    const response = await fetch(`${API_BASE_URL}/tasks/${taskId}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(updates)
+    });
+    
+    const result = await handleApiResponse(response);
+    return result.data;
+  },
+
+  // Get specific task by ID
+  getTask: async (taskId: string): Promise<Task> => {
+    const response = await fetch(`${API_BASE_URL}/tasks/${taskId}`, {
+      headers: getAuthHeaders()
+    });
+    
+    const result = await handleApiResponse(response);
+    return result.data;
+  }
+};
+
+// ANALYTICS API
+export const analyticsApi = {
+  // Get sales funnel data
+  getSalesFunnel: async (): Promise<any[]> => {
+    const response = await fetch(`${API_BASE_URL}/analytics/sales-funnel`, {
+      headers: getAuthHeaders()
+    });
+    
+    const result = await handleApiResponse(response);
+    return result.data;
+  },
+
+  // Get MRR trend data
+  getMrrTrend: async (): Promise<any[]> => {
+    const response = await fetch(`${API_BASE_URL}/analytics/mrr-trend`, {
+      headers: getAuthHeaders()
+    });
+    
+    const result = await handleApiResponse(response);
+    return result.data;
+  },
+
+  // Get customer acquisition data
+  getCustomerAcquisition: async (): Promise<any[]> => {
+    const response = await fetch(`${API_BASE_URL}/analytics/customer-acquisition`, {
+      headers: getAuthHeaders()
+    });
+    
+    const result = await handleApiResponse(response);
+    return result.data;
+  },
+
+  // Get KPIs
+  getKpis: async (): Promise<any> => {
+    const response = await fetch(`${API_BASE_URL}/analytics/kpis`, {
+      headers: getAuthHeaders()
+    });
+    
+    const result = await handleApiResponse(response);
+    return result.data;
+  }
+};
+
+// ORGANIZATIONS API
+export const organizationsApi = {
+  // Get all organizations for admin view
+  getOrganizations: async (): Promise<{ data: OrganizationMetrics[]; count: number }> => {
+    const response = await fetch(`${API_BASE_URL}/organizations`, {
+      headers: getAuthHeaders()
+    });
+    
+    return handleApiResponse(response);
+  },
+
+  // Get detailed metrics for a specific organization
+  getOrganizationMetrics: async (orgId: string): Promise<OrganizationMetrics> => {
+    const response = await fetch(`${API_BASE_URL}/organizations/${orgId}/metrics`, {
+      headers: getAuthHeaders()
+    });
+    
+    const result = await handleApiResponse(response);
+    return result.data;
+  },
+
+  // Get organization activity timeline
+  getOrganizationActivity: async (orgId: string): Promise<{ data: any[]; count: number }> => {
+    const response = await fetch(`${API_BASE_URL}/organizations/${orgId}/activity`, {
+      headers: getAuthHeaders()
+    });
+    
+    return handleApiResponse(response);
+  }
+};
+
+// SMS TEMPLATES API
+export const smsTemplatesApi = {
+  // Get all SMS templates
+  getTemplates: async (): Promise<{ data: SMSTemplate[]; count: number }> => {
+    const response = await fetch(`${API_BASE_URL}/sms-templates`, {
+      headers: getAuthHeaders()
+    });
+    
+    return handleApiResponse(response);
+  }
+};

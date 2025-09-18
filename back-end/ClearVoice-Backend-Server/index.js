@@ -1,0 +1,6765 @@
+// Use process.stdout.write directly to bypass module loading order issues
+process.stdout.write("<<<<<<<<<< EXECUTING INDEX.JS - VS CODE WORKSPACE VERSION - TOP LEVEL CHECK >>>>>>>>>>\n");
+process.stdout.write("[IndexJS_Entry] Script execution started.\n");
+
+// throw new Error('[IndexJS_ForcedError] This is a deliberate error at the very start of index.js!'); // FORCED ERROR - Commented out for debugging
+import { logCritical, logImportant, logInfo, logDebug, logTrace, logError, logWarn } from './logger.js';
+import dotenv from 'dotenv';
+try {
+    process.stdout.write("INDEX.JS: BEFORE dotenv.config() IN INDEX.JS\n");
+    dotenv.config();
+    process.stdout.write("INDEX.JS: AFTER dotenv.config() IN INDEX.JS - SUCCESS\n");
+    console.log('[IndexJS_ImportStep] dotenv.config() successfully called.');
+} catch (e) {
+    process.stdout.write("INDEX.JS: AFTER dotenv.config() IN INDEX.JS - ERROR\n");
+    console.error('[IndexJS_ImportStep] ERROR during dotenv.config():', e);
+    process.exit(1); // Exit if dotenv fails, as it's critical
+}
+
+import express from 'express';
+import CampaignLogger from './utils/CampaignLogger.js';
+import bodyParser from 'body-parser';
+import cors from 'cors';
+import twilio from 'twilio';
+import https from 'https';
+import crypto from 'crypto';
+import { createClient } from '@supabase/supabase-js';
+import { leadsRouter } from './src/domains/leads/index.js';
+import callTracker, { transfersRouter } from './src/domains/telephony/services/transfers.js';
+import { createServer } from 'http'; // Keeping
+import { Server as SocketIOServer } from 'socket.io';
+import { getMatchingDID, checkDIDCoverage, autoProvisionDIDs, getTwilioClientForOrganization } from './src/domains/telephony/services/dids.js';
+import autodialer from './src/domains/campaigns/services/autodialer.js';
+import { selectedTools, createUltravoxCall, getUltravoxCallDetails, getUltravoxRecordingUrl } from './src/domains/telephony/services/ultravox.js';
+import xmlbuilder from 'xmlbuilder';
+import { v4 as uuidv4 } from 'uuid';
+import { readFileSync } from 'fs';
+import path from 'path';
+import moment from 'moment';
+import { LOG_LEVELS, CURRENT_LOG_LEVEL, DISABLE_HEARTBEAT_LOGS, DISABLE_STATUS_BROADCAST_LOGS, DISABLE_DEVICE_STATUS_LOGS, DISABLE_HTTP_REQUEST_LOGS, DISABLE_AUTH_LOGS, DISABLE_CLEANUP_OPERATION_LOGS, DISABLE_WEBHOOK_DEBUG_LOGS, DISABLE_CAMPAIGN_DEBUG_LOGS, DISABLE_DID_LOOKUP_LOGS, shouldLog } from './src/shared/logging-config.js';
+import { analyzeTranscriptWithAI } from './src/domains/analytics/services/ai-transcript-analyzer.js';
+import { analyzeCampaignTranscript, storeCampaignAnalysis } from './tools/analysis/campaign-transcript-analyzer.js';
+import CampaignService from './src/domains/campaigns/services/CampaignService.js';
+import unifiedConcurrencyManager from './src/domains/telephony/services/UnifiedConcurrencyManager.js';
+import MeteringService from './src/domains/billing/services/MeteringService.js';
+
+// Track calls currently being analyzed to prevent duplicates
+const callsBeingAnalyzed = new Set();
+import multer from 'multer';
+import { format } from 'date-fns';
+import areaCodeRoutes from './src/domains/telephony/routes/area-code-routes.js';
+import { getReportingSummary, reportingRouter } from './src/domains/analytics/services/reporting.js'; // Import reportingRouter
+import { initializeSchedulerProcessor } from './src/domains/telephony/services/scheduler-processor.js';
+import DIDDailyResetService from './src/domains/telephony/services/DIDDailyResetService.js';
+import organizationRoutes from './src/domains/organizations/routes/organization-routes.js';
+import { masterAdminPromptsRouter } from './src/domains/organizations/services/prompts.js';
+import { authenticateToken, requirePermission, requireAnyPermission } from './src/shared/middleware/auth.js'; // Keeping
+import userRoutes from './src/domains/organizations/routes/user-routes.js';
+import didRoutes from './src/domains/telephony/routes/did-routes.js';
+import billingRoutes from './src/domains/billing/routes/billing-routes.js';
+import meteringRoutes from './src/domains/billing/routes/metering-routes.js';
+import paymentRoutes from './src/domains/billing/routes/payment-routes.js';
+import subscriptionRoutes from './src/domains/billing/routes/subscription-routes.js';
+import notificationRoutes from './src/domains/notifications/routes/notification-routes.js';
+import roleRoutes from './src/domains/organizations/routes/role-routes.js';
+import permissionRoutes from './src/domains/organizations/routes/permission-routes.js';
+import roleTemplateRoutes from './src/domains/organizations/routes/role-template-routes.js';
+import industryTemplateRoutes from './src/domains/organizations/routes/industry-template-routes.js';
+import organizationAdminRoutes from './src/domains/organizations/routes/organization-admin-routes.js';
+import organizationIndustryAdminRoutes from './src/domains/organizations/routes/organization-industry-admin-routes.js';
+import receptionistWebhookRoutes from './src/domains/telephony/routes/receptionist-webhooks.js';
+import receptionistRoutes from './src/domains/telephony/routes/receptionist-routes.js';
+import voicemailRoutes from './src/domains/telephony/routes/voicemail-routes.js';
+import voicemailTwiMLRoutes from './src/domains/telephony/routes/voicemail-twiml-routes.js';
+import timeBasedRoutingRoutes from './src/domains/telephony/routes/time-based-routing-routes.js';
+import callRecordingRoutes from './src/domains/telephony/routes/call-recording-routes.js';
+import callHistoryRoutes from './src/domains/telephony/routes/call-history-routes.js';
+import phoneBookRoutes from './src/domains/telephony/routes/phone-book-routes.js';
+import zoomRoutes from './src/domains/telephony/routes/zoom-routes.js';
+import PhoneBookService from './src/domains/telephony/services/PhoneBookService.js';
+import CallRecordingService from './src/domains/telephony/services/CallRecordingService.js';
+import { transcriptRoutes, dailyActivityRoutes, recentActivityRoutes } from './src/domains/analytics/index.js';
+import portalLeadRoutes from './src/domains/portal/routes/portal-lead-routes.js';
+import portalSmsRoutes from './src/domains/portal/routes/portal-sms-routes.js';
+import portalTaskRoutes from './src/domains/portal/routes/portal-task-routes.js';
+import portalTemplateRoutes from './src/domains/portal/routes/portal-template-routes.js';
+import { default as authModule } from './src/domains/auth/index.js';
+import onboardingRoutes from './src/domains/onboarding/routes/onboarding-routes.js';
+import portalAnalyticsRoutes from './src/domains/portal/routes/portal-analytics-routes.js';
+import { BillingService } from './src/domains/billing/services/BillingService.js';
+import TwilioSyncService from './src/domains/telephony/services/TwilioSyncService.js';
+const { VoiceResponse } = twilio.twiml;
+
+// Debug mode configuration
+const DEBUG_MODE = process.env.DEBUG_MODE === 'true';
+
+// Debug logging utility
+const debugLog = (...args) => {
+    if (DEBUG_MODE) {
+        console.log(...args);
+    }
+};
+
+// Override console.log to respect our logging settings
+const originalConsoleLog = console.log;
+console.log = function(...args) {
+    // Skip auth logs if disabled, but keep logs related to twilio-token
+    if (DISABLE_AUTH_LOGS &&
+        args.length > 0 &&
+        typeof args[0] === 'string' &&
+        args[0].includes('[AuthMiddleware]') &&
+        !args.some(arg => typeof arg === 'string' && arg.includes('twilio-token'))) {
+        return;
+    }
+    
+    // Skip HTTP request logs if disabled, but keep logs related to twilio-token
+    if (DISABLE_HTTP_REQUEST_LOGS &&
+        args.length > 0 &&
+        typeof args[0] === 'string' &&
+        args[0].includes('[GlobalEntryLog]') &&
+        !args.some(arg => typeof arg === 'string' && arg.includes('twilio-token'))) {
+        return;
+    }
+    
+    // Call the original console.log
+    originalConsoleLog.apply(console, args);
+};
+
+const app = express();
+const PORT = process.env.PORT || 6000;
+
+logDebug('IndexJS', '[IndexJS_MainBlock] Reached main block of code after imports and const definitions.'); // New Log B
+
+// Global request logger - VERY FIRST middleware
+app.use((req, res, next) => {
+  if (!DISABLE_HTTP_REQUEST_LOGS) {
+    console.log(`[GlobalEntryLog] Received request: ${req.method} ${req.originalUrl} from ${req.ip}`);
+    console.log(`[GlobalEntryLog] Origin: ${req.headers.origin || 'no-origin'}`);
+    console.log(`[GlobalEntryLog] Headers: ${JSON.stringify(req.headers, null, 2)}`);
+  }
+  next();
+});
+
+app.use(cors({
+    origin: function (origin, callback) {
+        // Log the origin for debugging
+        console.log(`[CORS] Origin: ${origin || 'no-origin'}`);
+        
+        // Allow requests with no origin (like mobile apps or curl requests)
+        if (!origin) {
+            console.log(`[CORS] Allowing request with no origin`);
+            return callback(null, true);
+        }
+        
+        // Define allowed origins
+        const allowedOrigins = [
+            'https://app.lojiq.ai',
+            'https://clearaivoice.com',
+            'https://clearvoice.com',
+            'http://localhost:3000',
+            'http://localhost:3001',
+            'http://localhost:5173',
+            'http://localhost:8080'
+        ];
+        
+        // Allow any localhost or local development origins
+        if (origin.includes('localhost') || origin.includes('127.0.0.1') || origin.includes('::1')) {
+            console.log(`[CORS] Allowing localhost origin: ${origin}`);
+            return callback(null, true);
+        }
+        
+        // Check if origin is in allowed list
+        if (allowedOrigins.includes(origin)) {
+            console.log(`[CORS] Allowing whitelisted origin: ${origin}`);
+            return callback(null, true);
+        }
+        
+        // For development/preview environments, allow all origins
+        if (process.env.NODE_ENV === 'development' || process.env.CORS_ALLOW_ALL === 'true') {
+            console.log(`[CORS] Allowing all origins due to development mode`);
+            return callback(null, true);
+        }
+        
+        // Temporary: Allow all origins to fix immediate issue (remove in production)
+        console.log(`[CORS] Temporarily allowing all origins - origin: ${origin}`);
+        return callback(null, true);
+        
+        // Otherwise reject (commented out for now)
+        // console.log(`[CORS] Rejecting origin: ${origin}`);
+        // callback(new Error('Not allowed by CORS'));
+    },
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'Content-Length',
+        'X-Requested-With',
+        'Origin',
+        'Accept',
+        'Cache-Control',
+        'X-Api-Key',
+        'Pragma',
+        'If-None-Match',
+        'If-Modified-Since',
+        'X-Organization-ID'
+    ],
+    credentials: true,
+    preflightContinue: false,
+    optionsSuccessStatus: 204
+}));
+
+app.use(bodyParser.json({ limit: '50mb' }));
+app.use(bodyParser.urlencoded({ extended: true, limit: '50mb' }));  // Required for Twilio webhooks
+
+// Middleware to extract Organization ID
+const organizationIdMiddleware = async (req, res, next) => {
+    const organizationIdHeader = req.headers['x-organization-id'];
+
+    // Define routes that DO NOT require X-Organization-ID header from the client.
+    // For these routes, organization_id will be derived server-side (e.g., from CallSid for Twilio webhooks)
+    // or is not applicable (e.g. truly public, non-org-specific endpoints if any).
+    const noHeaderRequiredRoutes = [
+        '/api/v1/call-status',          // Twilio webhook, org ID derived from CallSid/To
+        '/api/v1/stream-status',        // Twilio webhook, org ID derived from CallSid/To
+        '/api/v1/connect-action',       // Twilio webhook, org ID derived from CallSid/To
+        '/voice',                    // Twilio voice webhook, org ID derived from CallSid/To
+        '/twilio-events',            // Twilio conference events, org ID derived from ConferenceSid or related CallSid
+        '/api/v1/amd-status',           // Twilio AMD webhook, org ID derived from CallSid/To
+        '/api/v1/amd-result',           // Twilio AMD result webhook, org ID derived from query params
+        '/api/v1/ultravox/webhooks/',   // Base path for all Ultravox webhooks. Add specific sub-paths if needed.
+        '/api/v1/webhooks/ultravox/',   // Actual Ultravox webhook paths (includes call-ended)
+        '/api/v1/ai-agents/incoming',   // AI agent incoming call webhook, org ID derived from phone number (To field)
+        '/api/v1/auth',              // Authentication routes - no org context needed for signup/signin
+        '/api/v1/organizations',     // Organization CRUD, POST doesn't need existing org ID
+        '/api/v1/organizations/me',  // Get organizations for the current user
+        '/api/v1/admin/organizations/approvals', // Admin organization approval routes - work across all organizations
+        '/api/v1/master/prompts',    // Master admin prompt management
+        '/api/v1/master/reporting/system-summary', // Master admin system-wide reporting
+        '/api/v1/chat/sessions',        // Chat session management - uses own auth system for lead generation
+        '/api/v1/chat/tools',           // Chat tools endpoint
+        '/api/v1/chat/context-session', // Context session endpoint
+        '/api/v1/portal',            // Client Success Portal routes - org ID derived from JWT token/permissions
+        // Example: '/public-stats',
+        '/api/v1/users',            // User management routes (e.g., for Master Admins)
+        '/api/v1/initiate-transfer', // Transfer endpoint - gets org ID from request body/call record
+        '/api/v1/subscriptions/status', // Subscription status check - determines user's organization state
+        '/api/v1/subscriptions',     // New subscription creation - creates organization as part of process
+        '/api/v1/onboarding'         // Onboarding routes - organization setup after subscription
+    ];
+
+    // Check if the current request path starts with any of the noHeaderRequiredRoutes
+    const requiresHeader = !noHeaderRequiredRoutes.some(route => req.path.startsWith(route));
+
+    if (requiresHeader) {
+        if (!organizationIdHeader) {
+            // Log the specific path that was missing the header
+            console.warn(`Missing X-Organization-ID header for required route: ${req.method} ${req.path}`);
+            return res.status(400).json({ error: 'X-Organization-ID header is required.' });
+        }
+        req.organization_id = organizationIdHeader;
+        // Log successful extraction for routes that require it
+        // console.log(`Extracted X-Organization-ID '${organizationIdHeader}' for route: ${req.method} ${req.path}`);
+    }
+    // If header is not required by this middleware (e.g. webhooks), req.organization_id will be undefined here.
+    // It's the responsibility of the specific route handlers for webhooks to populate it using getOrganizationIdForWebhook.
+    next();
+};
+
+app.use(organizationIdMiddleware); // Apply globally. Ensure this is before your routes.
+
+
+// Reporting summary endpoint
+// Reporting summary endpoint (corrected to /api/v1/reporting/summary)
+app.get('/api/v1/reporting/summary', authenticateToken, requirePermission('reporting:read'), async (req, res) => {
+    const organization_id = req.organization_id; // Use ID from middleware
+    const { range } = req.query; // Extract range parameter
+    
+    if (!organization_id) {
+        // This case should ideally be caught by the middleware if the route isn't in noHeaderRequiredRoutes
+        // However, good to double check here or if middleware logic changes.
+        return res.status(400).json({ error: 'Organization ID is required and was not found.' });
+    }
+    try {
+        const summaryData = await getReportingSummary(organization_id, range);
+        res.json({ summary: summaryData }); // Wrap in summary object as expected by frontend
+    } catch (err) {
+        console.error(`Error generating reporting summary for org ${organization_id}:`, err);
+        res.status(500).json({ error: 'Failed to generate reporting summary' });
+    }
+});
+
+// Modify the request logging middleware
+app.use((req, res, next) => {
+    // Skip logging for heartbeat requests, agent registration, or if debug mode is off
+    if (!DEBUG_MODE || 
+        req.path === '/api/v1/agent-heartbeat' ||
+        req.path === '/api/v1/register-agent' ||
+        req.path === '/api/v1/device-status' ||
+        req.path === '/api/v1/manage-extension' ||
+        req.path === '/api/v1/call-status' ||
+        req.path === '/api/v1/stream-status') {  // Added stream-status to skipped paths
+        return next();
+    }
+
+    // Only log essential API calls
+    if (req.path.includes('/api/v1/make-call') ||
+        req.path.includes('/api/v1/mass-call') ||
+        req.path.includes('/api/v1/initiate-transfer')) {
+        debugLog('api', `${req.method} ${req.path}`);
+    if (req.body && Object.keys(req.body).length > 0) {
+            const sanitizedBody = { ...req.body };
+            delete sanitizedBody.headers;
+            delete sanitizedBody.userAgent;
+            debugLog('api', 'Request payload:', sanitizedBody);
+        }
+    }
+
+    next();
+});
+
+// Supabase configuration
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tlknuakuqrqktrjrfogv.supabase.co'; // Replace with actual environment variable
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRsa251YWt1cXJxa3RyanJmb2d2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzkzMDU1MjEsImV4cCI6MjA1NDg4MTUyMX0.BupFX99LZwtFu_6ZYXeHj8pFcZStey6rd9zjT81QJGI';
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+export const supabaseServiceRole = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+const billingService = new BillingService();
+const meteringService = new MeteringService();
+const callRecordingService = new CallRecordingService();
+
+// Make services available to routes
+app.locals.meteringService = meteringService;
+app.locals.callRecordingService = callRecordingService;
+app.locals.supabase = supabase;
+// userRoutes is now imported directly as a router, no factory call needed
+
+// Function to clean up orphaned calls from previous server sessions
+async function cleanupOrphanedCalls() {
+    try {
+        if (!DISABLE_CLEANUP_OPERATION_LOGS) {
+            console.log('[Cleanup] Starting orphaned call cleanup...');
+        }
+        
+        // Define time thresholds for different scenarios
+        // - Calls older than 5 minutes in 'initiated' status are definitely stuck (webhook issues)
+        // - Calls older than 10 minutes in 'ringing' status are likely stuck
+        // - Calls older than 30 minutes in 'in-progress' status are likely stuck
+        const initiatedThreshold = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+        const ringingThreshold = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+        const inProgressThreshold = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+        
+        if (!DISABLE_CLEANUP_OPERATION_LOGS) {
+            console.log(`[Cleanup] Looking for stuck calls with different thresholds:`);
+            console.log(`[Cleanup]   - 'initiated' calls older than ${initiatedThreshold}`);
+            console.log(`[Cleanup]   - 'ringing' calls older than ${ringingThreshold}`);
+            console.log(`[Cleanup]   - 'in-progress' calls older than ${inProgressThreshold}`);
+        }
+        
+        // Find calls that are stuck in non-terminal states with different thresholds
+        const { data: orphanedCalls, error: fetchError } = await supabase
+            .from('calls')
+            .select('call_sid, status, created_at, organization_id')
+            .or(`and(status.eq.initiated,created_at.lt.${initiatedThreshold}),and(status.eq.ringing,created_at.lt.${ringingThreshold}),and(status.eq.in-progress,created_at.lt.${inProgressThreshold})`);
+            
+        if (fetchError) {
+            console.error('[Cleanup] Error fetching orphaned calls:', fetchError);
+            return;
+        }
+        
+        if (!DISABLE_CLEANUP_OPERATION_LOGS) {
+            console.log(`[Cleanup] Query completed. Found ${orphanedCalls?.length || 0} orphaned calls`);
+        }
+        
+        if (!orphanedCalls || orphanedCalls.length === 0) {
+            if (!DISABLE_CLEANUP_OPERATION_LOGS) {
+                console.log('[Cleanup] No orphaned calls found.');
+            }
+            return;
+        }
+        
+        if (!DISABLE_CLEANUP_OPERATION_LOGS) {
+            console.log(`[Cleanup] Found ${orphanedCalls.length} orphaned calls to clean up:`);
+            orphanedCalls.slice(0, 5).forEach(call => {
+                console.log(`[Cleanup]   - ${call.call_sid} (${call.status}) created: ${call.created_at}`);
+            });
+            if (orphanedCalls.length > 5) {
+                console.log(`[Cleanup]   ... and ${orphanedCalls.length - 5} more calls`);
+            }
+        }
+        
+        // Get unique call_sids to handle duplicates
+        const uniqueCallSids = [...new Set(orphanedCalls.map(call => call.call_sid))];
+        if (!DISABLE_CLEANUP_OPERATION_LOGS) {
+            console.log(`[Cleanup] Processing ${uniqueCallSids.length} unique call SIDs (${orphanedCalls.length - uniqueCallSids.length} duplicates found)`);
+            console.log(`[Cleanup] Updating ${uniqueCallSids.length} unique call SIDs to 'failed' status...`);
+        }
+        
+        // Update orphaned calls to 'failed' status with ended_at timestamp
+        // Use call_sid only to handle duplicates properly
+        const { data: updateData, error: updateError } = await supabase
+            .from('calls')
+            .update({
+                status: 'failed',
+                ended_at: new Date().toISOString(),
+                updated_at: new Date().toISOString()
+            })
+            .in('call_sid', uniqueCallSids)
+            .select('call_sid, status'); // Return updated records for verification
+            
+        if (updateError) {
+            console.error('[Cleanup] Error updating orphaned calls:', updateError);
+            return;
+        }
+        
+        if (!DISABLE_CLEANUP_OPERATION_LOGS) {
+            console.log(`[Cleanup] Successfully updated ${updateData?.length || 0} call records to 'failed' status`);
+        }
+        
+        // Log summary by organization
+        const orgSummary = orphanedCalls.reduce((acc, call) => {
+            const orgId = call.organization_id || 'unknown';
+            acc[orgId] = (acc[orgId] || 0) + 1;
+            return acc;
+        }, {});
+        
+        if (!DISABLE_CLEANUP_OPERATION_LOGS) {
+            console.log('[Cleanup] Orphaned calls cleaned up by organization:', orgSummary);
+            console.log(`[Cleanup] Successfully cleaned up ${uniqueCallSids.length} unique orphaned calls`);
+        }
+        
+        // Also clean up any duplicate records for the same call_sid
+        await cleanupDuplicateCallRecords();
+        
+    } catch (error) {
+        console.error('[Cleanup] Unexpected error during orphaned call cleanup:', error);
+    }
+}
+
+// Function to clean up duplicate call records
+async function cleanupDuplicateCallRecords() {
+    try {
+        console.log('[Cleanup] Checking for duplicate call records...');
+        
+        // Find call_sids that have multiple records
+        const { data: duplicates, error: duplicateError } = await supabase
+            .rpc('find_duplicate_calls');
+            
+        if (duplicateError) {
+            console.log('[Cleanup] No duplicate cleanup function available, skipping duplicate cleanup');
+            return;
+        }
+        
+        if (duplicates && duplicates.length > 0) {
+            console.log(`[Cleanup] Found ${duplicates.length} call_sids with duplicate records`);
+            
+            for (const duplicate of duplicates) {
+                // Keep the most recent record, delete older ones
+                const { error: deleteError } = await supabase
+                    .from('calls')
+                    .delete()
+                    .eq('call_sid', duplicate.call_sid)
+                    .not('id', 'eq', duplicate.latest_id);
+                    
+                if (deleteError) {
+                    console.error(`[Cleanup] Error deleting duplicate records for call ${duplicate.call_sid}:`, deleteError);
+                }
+            }
+            
+            console.log(`[Cleanup] Cleaned up duplicate records for ${duplicates.length} calls`);
+        }
+        
+    } catch (error) {
+        console.log('[Cleanup] Duplicate cleanup not available, continuing...');
+    }
+}
+
+// Periodic cleanup function to run every 15 minutes during runtime
+async function startPeriodicCleanup() {
+    const CLEANUP_INTERVAL = 15 * 60 * 1000; // 15 minutes
+    
+    console.log('[Cleanup] Starting periodic orphaned call cleanup (every 15 minutes)');
+    
+    // Run cleanup immediately after a short delay to catch any existing stuck calls
+    setTimeout(async () => {
+        if (!DISABLE_CLEANUP_OPERATION_LOGS) {
+            console.log('[Cleanup] Running immediate post-startup cleanup...');
+        }
+        await cleanupOrphanedCalls();
+    }, 5000); // 5 second delay to let server fully start
+    
+    setInterval(async () => {
+        if (!DISABLE_CLEANUP_OPERATION_LOGS) {
+            console.log('[Cleanup] Running periodic orphaned call cleanup...');
+        }
+        await cleanupOrphanedCalls();
+    }, CLEANUP_INTERVAL);
+}
+
+// Load and validate environment variables
+const TWILIO_MASTER_ACCOUNT_SID = process.env.TWILIO_MASTER_ACCOUNT_SID;
+const TWILIO_MASTER_AUTH_TOKEN = process.env.TWILIO_MASTER_AUTH_TOKEN;
+const TWILIO_MASTER_API_KEY = process.env.TWILIO_MASTER_API_KEY; // Renamed
+const TWILIO_MASTER_API_SECRET = process.env.TWILIO_MASTER_API_SECRET; // Renamed
+const TWILIO_TWIML_APP_SID = process.env.TWILIO_TWIML_APP_SID; // Usage needs review for multi-tenancy
+const TWILIO_PHONE_NUMBER = process.env.TWILIO_PHONE_NUMBER; // Usage needs review for multi-tenancy
+const MAX_CONCURRENT_CALLS = parseInt(process.env.MAX_CONCURRENT_CALLS) || 45;
+
+// Validate Master Credentials explicitly
+if (!TWILIO_MASTER_ACCOUNT_SID || !TWILIO_MASTER_AUTH_TOKEN) {
+    console.error('FATAL: Missing required Master Twilio Account SID or Auth Token (TWILIO_MASTER_ACCOUNT_SID, TWILIO_MASTER_AUTH_TOKEN)');
+    process.exit(1);
+}
+// Validate Master API Key/Secret if they are expected for master operations
+if (!TWILIO_MASTER_API_KEY || !TWILIO_MASTER_API_SECRET) {
+    console.warn('Warning: TWILIO_MASTER_API_KEY or TWILIO_MASTER_API_SECRET is missing. Master operations requiring these may fail.');
+}
+
+// These global operational variables need careful review for a multi-tenant setup.
+// Their presence might still be checked if some fallback or global default is absolutely necessary,
+// but primary operations should rely on per-organization settings.
+if (!TWILIO_TWIML_APP_SID) {
+    console.warn('Warning: Global TWILIO_TWIML_APP_SID is missing. Ensure TwiML apps are managed per organization.');
+}
+if (!TWILIO_PHONE_NUMBER) {
+    console.warn('Warning: Global TWILIO_PHONE_NUMBER is missing. Ensure phone numbers are managed per organization or a valid global default is intended.');
+}
+
+// Log successful loading of credentials and configuration (without exposing sensitive data)
+console.log('Twilio credentials and configuration loaded:', {
+    masterAccountSid: TWILIO_MASTER_ACCOUNT_SID ? 'Present' : 'Missing',
+    masterAuthToken: TWILIO_MASTER_AUTH_TOKEN ? 'Present' : 'Missing',
+    masterApiKey: TWILIO_MASTER_API_KEY ? 'Present' : 'Missing',
+    // apiSecret is sensitive, so just confirm presence of key
+    // globalTwimlAppSid: TWILIO_TWIML_APP_SID ? 'Present' : 'Missing', // Review if this log is still relevant
+    // globalPhoneNumber: TWILIO_PHONE_NUMBER ? 'Present' : 'Missing', // Review if this log is still relevant
+    maxConcurrentCalls: MAX_CONCURRENT_CALLS
+});
+
+// Ultravox configuration
+const ULTRAVOX_API_KEY = 'OTZvWZhW.4C1TFYhXa31DFOGBy9BQWf8pcIX6JZ4z';
+const ULTRAVOX_API_URL = 'https://api.ultravox.ai/api/calls';
+
+
+
+// Helper function to convert numbers to words
+function numberToWords(num) {
+    if (num === null || num === undefined) return 'not available';
+    
+    const ones = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+    const tens = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+    const teens = ['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+
+    if (num === 0) return 'zero';
+
+    function convertGroup(n) {
+        if (n === 0) return '';
+        
+        let result = '';
+        
+        // Handle hundreds
+        if (n >= 100) {
+            result += ones[Math.floor(n / 100)] + ' hundred';
+            if (n % 100 !== 0) result += ' and ';
+            n %= 100;
+        }
+        
+        // Handle tens and ones
+        if (n >= 20) {
+            result += tens[Math.floor(n / 10)];
+            if (n % 10 !== 0) result += '-' + ones[n % 10];
+        } else if (n >= 10) {
+            result += teens[n - 10];
+        } else if (n > 0) {
+            result += ones[n];
+        }
+        
+        return result;
+    }
+
+    return convertGroup(num);
+}
+
+// Function to get the call details (including duration) from Twilio
+// Needs organization_id to use the correct Twilio client
+async function getCallDuration(organization_id, callSid) {
+    if (!organization_id) {
+        console.error('getCallDuration: organization_id is required.');
+        throw new Error('organization_id is required to fetch call duration.');
+    }
+    if (!callSid) {
+        console.error('getCallDuration: callSid is required.');
+        throw new Error('callSid is required to fetch call duration.');
+    }
+    try {
+        const client = await getTwilioClientForOrganization(organization_id);
+        if (!client) {
+            console.error(`getCallDuration: Could not get Twilio client for organization ${organization_id}`);
+            throw new Error(`Failed to initialize Twilio client for organization ${organization_id}.`);
+        }
+        const call = await client.calls(callSid).fetch();
+        return call.duration; // Duration is in seconds
+    } catch (error) {
+        console.error(`Error fetching call duration for CallSid ${callSid}, Org ${organization_id}:`, error.message);
+        throw error; // Re-throw to be handled by caller
+    }
+}
+
+// Function to fetch all leads from Supabase
+async function getAllLeads() {
+    const { data, error } = await supabase
+        .from('leads')
+        .select('*');
+    
+    if (error) throw new Error(`Failed to fetch leads: ${error.message}`);
+    return data;
+}
+
+// Function to delay between calls
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// The global createTwilioClient used master credentials.
+// It will be replaced by calls to getTwilioClientForOrganization(orgId) where needed.
+// Or, if a master client is still needed for some operations:
+function createMasterTwilioClient() {
+    const accountSid = process.env.TWILIO_MASTER_ACCOUNT_SID?.trim(); // Updated
+    const authToken = process.env.TWILIO_MASTER_AUTH_TOKEN?.trim(); // Updated
+    if (!accountSid || !authToken) {
+        console.error('FATAL: Master Twilio credentials (TWILIO_MASTER_ACCOUNT_SID, TWILIO_MASTER_AUTH_TOKEN) are not set in .env. Master client operations will fail.');
+        // Depending on strictness, could throw new Error('Missing master Twilio credentials');
+        return null; // Or a non-functional client that throws on use
+    }
+    return twilio(accountSid, authToken);
+}
+// const masterTwilioClient = createMasterTwilioClient(); // Initialize if needed globally
+
+// Helper function to get organization_id for Twilio webhooks and other derived contexts
+async function getOrganizationIdForWebhook(req, callSidFromPath = null) {
+    const { CallSid: CallSidBody, To, From, ConferenceSid } = req.body; // Common Twilio webhook parameters
+    const effectiveCallSid = callSidFromPath || CallSidBody;
+
+    // Log entry into the function for easier debugging
+    // console.log(`Webhook OrgID Lookup: Attempting to find organization_id for request to ${req.path}`, { effectiveCallSid, ConferenceSid, To, From });
+
+    if (effectiveCallSid) {
+        // Attempt 1: Lookup by CallSid in 'calls' table
+        // This table should store active/recent calls and their associated organization_id
+        try {
+            const { data: callData, error: callError } = await supabase
+                .from('calls') // Ensure this table name is correct
+                .select('organization_id')
+                .eq('call_sid', effectiveCallSid)
+                .maybeSingle();
+
+            if (callError) {
+                console.error(`Webhook OrgID Lookup: Supabase error fetching call data for CallSid ${effectiveCallSid}:`, callError.message);
+            } else if (callData && callData.organization_id) {
+                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                    console.log(`Webhook OrgID Lookup: Found organization_id '${callData.organization_id}' via CallSid ${effectiveCallSid} in 'calls' table for path ${req.path}.`);
+                }
+                return callData.organization_id;
+            }
+        } catch (e) {
+            console.error(`Webhook OrgID Lookup: Exception during 'calls' table lookup for CallSid ${effectiveCallSid}:`, e.message);
+        }
+
+        // Fallback: Check callTracker (might have lead.organization_id or call.organization_id)
+        const trackedCall = callTracker.activeCalls.get(effectiveCallSid);
+        if (trackedCall) {
+            if (trackedCall.organization_id) {
+                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                    console.log(`Webhook OrgID Lookup: Found organization_id '${trackedCall.organization_id}' via trackedCall.organization_id for CallSid ${effectiveCallSid} for path ${req.path}.`);
+                }
+                return trackedCall.organization_id;
+            }
+            if (trackedCall.lead && trackedCall.lead.organization_id) {
+                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                    console.log(`Webhook OrgID Lookup: Found organization_id '${trackedCall.lead.organization_id}' via trackedCall.lead.organization_id for CallSid ${effectiveCallSid} for path ${req.path}.`);
+                }
+                return trackedCall.lead.organization_id;
+            }
+        }
+    }
+
+    if (ConferenceSid) {
+        // Attempt 1.5: Lookup by ConferenceSid. This might involve a join or a specific table.
+        // Assuming 'conference_participants' links ConferenceSid to a CallSid, which then links to an organization_id.
+        try {
+            const { data: confCallData, error: confCallError } = await supabase
+                .from('conference_participants') // Ensure this table and linkage are correct
+                .select('call_sid, organization_id') // Prefer direct organization_id if available
+                .eq('conference_sid', ConferenceSid)
+                .limit(1) // Get one participant to find the org
+                .maybeSingle();
+
+            if (confCallError) {
+                console.error(`Webhook OrgID Lookup: Supabase error fetching participant data for ConferenceSid ${ConferenceSid}:`, confCallError.message);
+            } else if (confCallData) {
+                if (confCallData.organization_id) {
+                    if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                        console.log(`Webhook OrgID Lookup: Found organization_id '${confCallData.organization_id}' directly via ConferenceSid ${ConferenceSid} in 'conference_participants' for path ${req.path}.`);
+                    }
+                    return confCallData.organization_id;
+                }
+                if (confCallData.call_sid) {
+                    // Now lookup org_id using this call_sid from the 'calls' table
+                    const { data: callDataFromConf, error: callErrFromConf } = await supabase
+                        .from('calls')
+                        .select('organization_id')
+                        .eq('call_sid', confCallData.call_sid)
+                        .maybeSingle();
+                    if (callErrFromConf) {
+                         console.error(`Webhook OrgID Lookup: Supabase error fetching call data for CallSid ${confCallData.call_sid} (from ConferenceSid ${ConferenceSid}):`, callErrFromConf.message);
+                    } else if (callDataFromConf && callDataFromConf.organization_id) {
+                        if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                            console.log(`Webhook OrgID Lookup: Found organization_id '${callDataFromConf.organization_id}' via ConferenceSid ${ConferenceSid} -> CallSid ${confCallData.call_sid} for path ${req.path}.`);
+                        }
+                        return callDataFromConf.organization_id;
+                    }
+                }
+            }
+        } catch (e) {
+            console.error(`Webhook OrgID Lookup: Exception during 'conference_participants' lookup for ConferenceSid ${ConferenceSid}:`, e.message);
+        }
+    }
+
+    // Attempt 2: Lookup by 'To' number (DID) in 'phone_numbers' table for inbound calls
+    if (To) {
+        const normalizedTo = To.startsWith('+') ? To : `+${To}`; // Ensure E.164 format
+        try {
+            const { data: didData, error: didError } = await supabase
+                .from('phone_numbers') // Ensure this table name is correct
+                .select('organization_id')
+                .eq('phone_number', normalizedTo)
+                .maybeSingle();
+
+            if (didError) {
+                console.error(`Webhook OrgID Lookup: Supabase error fetching DID data for 'To' number ${normalizedTo}:`, didError.message);
+            } else if (didData && didData.organization_id) {
+                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                    console.log(`Webhook OrgID Lookup: Found organization_id '${didData.organization_id}' via 'To' number ${normalizedTo} for path ${req.path}.`);
+                }
+                return didData.organization_id;
+            }
+        } catch (e) {
+            console.error(`Webhook OrgID Lookup: Exception during 'phone_numbers' lookup for 'To' number ${normalizedTo}:`, e.message);
+        }
+    }
+    
+    // Attempt 3: Lookup by 'From' number (less common for primary identification but can be a fallback)
+    if (From) {
+         const normalizedFrom = From.startsWith('+') ? From : `+${From}`; // Ensure E.164 format
+         try {
+            const { data: fromData, error: fromError } = await supabase
+                .from('phone_numbers')
+                .select('organization_id')
+                .eq('phone_number', normalizedFrom)
+                .maybeSingle();
+
+            if (fromError) {
+                console.error(`Webhook OrgID Lookup: Supabase error fetching DID data for 'From' number ${normalizedFrom}:`, fromError.message);
+            } else if (fromData && fromData.organization_id) {
+                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                    console.log(`Webhook OrgID Lookup: Found organization_id '${fromData.organization_id}' via 'From' number ${normalizedFrom} for path ${req.path}.`);
+                }
+                return fromData.organization_id;
+            }
+        } catch (e) {
+            console.error(`Webhook OrgID Lookup: Exception during 'phone_numbers' lookup for 'From' number ${normalizedFrom}:`, e.message);
+        }
+    }
+
+    if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+        console.warn(`Webhook OrgID Lookup: Could not determine organization_id for webhook: ${req.method} ${req.path}`, { effectiveCallSid, ConferenceSid, To, From });
+    }
+    return null; // Or throw an error if org_id is strictly required and lookup fails
+}
+
+// Import autodialer routes
+import autodialerRoutes from './src/domains/campaigns/routes/autodialer-routes.js';
+import campaignRoutes from './src/domains/campaigns/routes/campaign-routes.js';
+import aiAgentsRouter from './src/domains/agents/services/ai-agents.js';
+import aiSchedulerRouter from './src/domains/telephony/routes/ai-scheduler-routes.js';
+import documentCollectionRouter from './src/domains/document-collection/routes/ai5-document-collection-routes.js';
+import organizationPromptsRouter from './src/domains/organizations/routes/organization-prompts.js';
+
+// Import chat routes and WebSocket handler
+import chatRoutes from './chatbot/routes/chat-routes.js';
+import modularChatRoutes from './chatbot/routes/modular-chat-routes.js';
+import chatWebSocketHandler from './chatbot/websocket-handlers/chat-handler.js';
+import { authenticateChatbotToken } from './src/shared/middleware/chatbot-auth.js';
+import { WebSocketServer } from 'ws';
+import jwt from 'jsonwebtoken';
+
+// Organization Management Routes
+app.use('/api/v1/master/prompts', authenticateToken, masterAdminPromptsRouter);
+
+// Ensure autodialer starts inactive
+await autodialer.StopAllOrgs(); // Call the new method to ensure all autodialers are off by default
+
+// Remove the old mass-call endpoint and replace with new autodialer routes
+app.use('/api/v1/autodialer', authenticateToken, autodialerRoutes); // Added authenticateToken middleware
+app.use('/api/v1/campaigns', authenticateToken, campaignRoutes); // Campaign management routes
+app.use('/api/v1/ai-agents', aiAgentsRouter); // No auth middleware - /incoming endpoint is a Twilio webhook
+app.use('/api/v1/ai-scheduler', aiSchedulerRouter);
+app.use('/api/v1/document-collection', documentCollectionRouter);
+
+// User management routes (must be before more general /api/v1 routes)
+app.use('/api/v1/users', authenticateToken, (req, res, next) => {
+  // Optional: Add logging here if needed, but authenticateToken already logs.
+  next();
+}, userRoutes);
+app.use('/api/v1/organizations', authenticateToken, organizationRoutes);
+
+// Organization Approval Management Routes
+import organizationApprovalRoutes from './src/domains/organizations/routes/organization-approval-routes.js';
+app.use('/api/v1/admin/organizations/approvals', authenticateToken, organizationApprovalRoutes);
+
+// Business Intelligence Management Routes
+import businessIntelligenceRoutes from './src/domains/organizations/routes/business-intelligence-routes.js';
+app.use('/api/v1/organizations/business-intelligence', authenticateToken, businessIntelligenceRoutes);
+
+// Organization Prompts Management Routes
+app.use('/api/v1/organization-prompts', authenticateToken, organizationPromptsRouter);
+
+// RBAC Management Routes
+app.use('/api/v1/roles', authenticateToken, roleRoutes);
+app.use('/api/v1/permissions', authenticateToken, permissionRoutes);
+app.use('/api/v1/role-templates', authenticateToken, roleTemplateRoutes);
+app.use('/api/v1/industry-templates', authenticateToken, industryTemplateRoutes);
+app.use('/api/v1/organizations', authenticateToken, organizationAdminRoutes);
+
+// Organization Industry Admin Routes
+app.use('/api/v1/admin/organizations', authenticateToken, organizationIndustryAdminRoutes);
+
+// Add reporting routes
+app.use('/api/v1/master/reporting', authenticateToken, reportingRouter); // Master Admin reporting
+app.use('/api/v1/reporting', authenticateToken, reportingRouter); // Organization-level reporting
+
+// Add transcript analytics routes
+app.use('/api/v1/analytics/transcripts', authenticateToken, transcriptRoutes);
+
+// Add daily activity analytics routes
+app.use('/api/v1/analytics/daily-activity', authenticateToken, dailyActivityRoutes);
+
+// Add recent activity analytics routes
+app.use('/api/v1/analytics/recent-activity', authenticateToken, recentActivityRoutes);
+
+// Add DID management routes
+app.use('/api/v1/dids', didRoutes);
+
+// Add unified billing management routes (includes usage-based billing)
+app.use('/api/v1/billing', billingRoutes);
+
+// Add subscription management routes
+app.use('/api/v1/subscriptions', authenticateToken, subscriptionRoutes);
+
+// Add Stripe payment routes
+app.use('/api/v1/payments', paymentRoutes);
+
+// Add metering routes for call tracking and verification
+app.use('/api/v1/metering', meteringRoutes);
+
+// Add notification management routes
+app.use('/api/v1/notifications', authenticateToken, notificationRoutes);
+
+// Remove duplicate payment route (keeping the one above)
+
+
+// Public authentication routes (no auth required)
+app.use('/api/v1/auth', authModule.routes);
+
+// Onboarding routes (requires authentication)
+app.use('/api/v1/onboarding', authenticateToken, onboardingRoutes);
+// Add chat routes with /api/v1 prefix (using chatbot-specific auth middleware)
+app.use('/api/v1/chat', authenticateChatbotToken, chatRoutes);
+
+// Add modular chat routes for different chatbot types (escalation, etc.)
+app.use('/api/v1/modular-chat', modularChatRoutes);
+
+// Debug endpoint to test modular chat route registration
+app.post('/api/v1/modular-chat/debug-test', (req, res) => {
+    console.log('[DEBUG] Modular chat debug endpoint hit');
+    res.json({ success: true, message: 'Modular chat routes are working' });
+});
+
+// Add receptionist webhook routes (no auth required - uses signature verification)
+app.use('/api/v1/receptionist/webhooks', receptionistWebhookRoutes);
+
+// Add receptionist management routes (requires authentication)
+app.use('/api/v1/telephony/receptionists', authenticateToken, receptionistRoutes);
+
+// Add voicemail management routes (requires authentication)
+app.use('/api/v1/voicemails', authenticateToken, voicemailRoutes);
+
+// Add voicemail TwiML routes (no auth required - uses organization-scoped signature verification)
+app.use('/api/v1/twiml/voicemail', voicemailTwiMLRoutes);
+
+// Add time-based routing management routes (requires authentication)
+app.use('/api/v1/time-based-routing', authenticateToken, timeBasedRoutingRoutes);
+
+// Add call recording management routes (requires authentication)
+app.use('/api/v1/telephony/recordings', callRecordingRoutes);
+
+// Add call history management routes (requires authentication)
+app.use('/api/v1/telephony/call-history', authenticateToken, callHistoryRoutes);
+
+// Add phone book management routes (requires authentication)
+app.use('/api/v1/telephony', authenticateToken, phoneBookRoutes);
+
+// Add Zoom integration management routes (requires authentication)
+app.use('/api/v1/organizations', authenticateToken, zoomRoutes);
+
+// Client Success Portal Routes
+app.use('/api/v1/portal', authenticateToken, portalLeadRoutes);
+app.use('/api/v1/portal', authenticateToken, portalSmsRoutes);
+app.use('/api/v1/portal', authenticateToken, portalTaskRoutes);
+app.use('/api/v1/portal', authenticateToken, portalTemplateRoutes);
+app.use('/api/v1/portal/analytics', authenticateToken, portalAnalyticsRoutes);
+
+// TwilioSyncService API endpoints
+app.get('/api/v1/twilio-sync/status', authenticateToken, (req, res) => {
+    try {
+        const syncService = global.twilioSyncService;
+        if (!syncService) {
+            return res.status(503).json({
+                error: 'TwilioSyncService not initialized',
+                status: 'unavailable'
+            });
+        }
+        
+        const status = syncService.getStatus();
+        res.json({
+            success: true,
+            status: status,
+            message: status.isRunning ? 'Service is running' : 'Service is stopped'
+        });
+    } catch (error) {
+        console.error('Error getting TwilioSyncService status:', error);
+        res.status(500).json({
+            error: 'Failed to get sync service status',
+            details: error.message
+        });
+    }
+});
+
+app.post('/api/v1/twilio-sync/force-sync', authenticateToken, async (req, res) => {
+    try {
+        const syncService = global.twilioSyncService;
+        if (!syncService) {
+            return res.status(503).json({
+                error: 'TwilioSyncService not initialized',
+                status: 'unavailable'
+            });
+        }
+        
+        console.log('[API] Manual sync requested by user');
+        await syncService.forcSync();
+        
+        res.json({
+            success: true,
+            message: 'Manual sync completed successfully'
+        });
+    } catch (error) {
+        console.error('Error during manual sync:', error);
+        res.status(500).json({
+            error: 'Failed to perform manual sync',
+            details: error.message
+        });
+    }
+});
+
+// Add area code routes (more general /api/v1 route, so comes after specific ones)
+app.use('/api/v1', areaCodeRoutes);
+
+// Update the make-call endpoint to use the new autodialer system
+app.post('/api/v1/make-call', authenticateToken, async (req, res) => {
+    try {
+        // organization_id is now from middleware
+        const organization_id = req.organization_id;
+        const { phoneNumber, leadData, manualDial, transfer_mode, transfer_number } = req.body;
+
+        if (!phoneNumber) {
+            return res.status(400).json({ error: 'Phone number is required.' });
+        }
+        if (!organization_id) {
+            // This should be caught by middleware, but as a safeguard:
+            return res.status(400).json({ error: 'Organization ID is required and was not found (X-Organization-ID header).' });
+        }
+
+        // Format phone number
+        const formatted_number = phoneNumber.replace(/\D/g, '');
+        const digits = formatted_number.length === 11 && formatted_number.startsWith('1')
+            ? formatted_number.substring(1)
+            : formatted_number.slice(-10);
+
+        console.log('Checking do not call status before making call:', {
+            phoneNumber,
+            formatted: digits,
+            timestamp: new Date().toISOString()
+        });
+
+        // Check DNC list
+        const { data: doNotCallEntry, error: doNotCallError } = await supabase
+            .from('do_not_call')
+            .select('*')
+            .eq('formatted_number', digits)
+            .maybeSingle();
+
+        if (doNotCallError) {
+            console.error('Error checking do not call list:', {
+                error: doNotCallError.message,
+                timestamp: new Date().toISOString()
+            });
+            // Proceed despite error
+        } else if (doNotCallEntry) {
+            console.log('Number is in do not call list - rejecting call', {
+                phoneNumber,
+                reason: doNotCallEntry.reason,
+                timestamp: new Date().toISOString()
+            });
+            return res.status(403).json({
+                error: 'Number is in do not call list',
+                reason: doNotCallEntry.reason,
+                entry: doNotCallEntry
+            });
+        }
+
+        if (manualDial) {
+            console.log('Manual AI dial request received');
+            
+            // Log transfer settings from API request
+            console.log('Transfer settings in API request:', {
+                transfer_mode: transfer_mode || 'not provided',
+                transfer_number: transfer_number || 'not provided',
+                hasTransferMode: !!transfer_mode,
+                hasTransferNumber: !!transfer_number,
+                timestamp: new Date().toISOString()
+            });
+
+            // Prepare lead object (do NOT save to DB)
+            const lead = {
+                phone_number: phoneNumber,
+                ...leadData,
+                status: 'manual'
+            };
+
+            try {
+                // --- Select AI Agent for Manual Dial ---
+                // --- Select Organization Prompt for Manual Dial ---
+                const promptName = 'MANUAL_DIALER_PROMPT';
+                const agentType = 'MANUAL_DIALER_AGENT';
+                let selectedPrompt = null;
+
+                // 1. Try to find a prompt specific to this organization
+                const { data: orgPrompt, error: orgPromptError } = await supabase
+                    .from('organization_prompts')
+                    .select('*')
+                    .eq('organization_id', organization_id)
+                    .eq('prompt_name', promptName)
+                    .eq('agent_type', agentType)
+                    .maybeSingle();
+
+                if (orgPromptError) {
+                    console.error(`Error fetching organization-specific manual dial prompt for org ${organization_id}:`, orgPromptError);
+                }
+                if (orgPrompt) {
+                    selectedPrompt = orgPrompt;
+                    console.log(`Using organization-specific manual dial prompt (prompt_name: ${promptName}, agent_type: ${agentType}) for org ${organization_id}`);
+                } else {
+                    // 2. If no org-specific prompt, try to find a system-level (null organization_id) prompt
+                    const { data: systemPrompt, error: systemPromptError } = await supabase
+                        .from('organization_prompts')
+                        .select('*')
+                        .is('organization_id', null)
+                        .eq('prompt_name', promptName)
+                        .eq('agent_type', agentType)
+                        .maybeSingle();
+
+                    if (systemPromptError) {
+                        console.error(`Error fetching system-level manual dial prompt (prompt_name: ${promptName}, agent_type: ${agentType}):`, systemPromptError);
+                    }
+                    if (systemPrompt) {
+                        selectedPrompt = systemPrompt;
+                        console.log(`Using system-level manual dial prompt (prompt_name: ${promptName}, agent_type: ${agentType}) for org ${organization_id}`);
+                    }
+                }
+
+                if (!selectedPrompt) {
+                    console.error(`No suitable prompt with prompt_name '${promptName}' and agent_type '${agentType}' found for organization ${organization_id} or system-wide. Cannot initiate AI call.`);
+                    return res.status(500).json({ error: `No prompt configured for manual dialing (prompt_name: ${promptName}, agent_type: ${agentType}).` });
+                }
+                // --- End Select Organization Prompt ---
+
+                // 1. Store call details for later Ultravox creation (only if human detected)
+                const callDetails = {
+                    call_type: 'manual',
+                    lead: lead, // Pass the prepared lead object
+                    prompt_content: selectedPrompt.prompt_content, // Pass the prompt content to the call session
+                    organization_id: organization_id, // Pass call's organization_id for context
+                    transfer_mode: transfer_mode || 'softphone', // Include transfer settings
+                    transfer_number: transfer_number || null
+                    // caller_id: null // Not needed for outbound, Ultravox handles this with Twilio medium
+                };
+
+                // Check if AMD should be skipped
+                const skipAMD = process.env.SKIP_AMD === 'true';
+                console.log(`SKIP_AMD environment variable: ${process.env.SKIP_AMD}, skipAMD boolean: ${skipAMD}`);
+                
+                let twiml;
+                let ultravoxCallId = null;
+                
+                if (skipAMD) {
+                    console.log('SKIP_AMD is enabled - bypassing AMD and creating Ultravox call immediately');
+                    
+                    // Create Ultravox call immediately
+                    try {
+                        // Include organization_id in callDetails
+                        callDetails.organization_id = organization_id;
+                        const ultravoxResponse = await createUltravoxCall(callDetails);
+                        ultravoxCallId = ultravoxResponse.callId;
+                        const ultravoxJoinUrl = ultravoxResponse.joinUrl;
+                        
+                        console.log(`Ultravox call created (AMD skipped): ${ultravoxCallId}`);
+                        console.log(`Using Ultravox joinUrl: ${ultravoxJoinUrl}`);
+                        
+                        // Generate TwiML that connects directly to Ultravox
+                        const twilioVoiceResponse = new twilio.twiml.VoiceResponse();
+                        const connect = twilioVoiceResponse.connect({
+                            action: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/connect-action`
+                        });
+                        connect.stream({
+                            url: ultravoxJoinUrl,
+                            track: 'inbound_track',
+                            statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/stream-status`,
+                            statusCallbackMethod: 'POST'
+                        });
+                        
+                        twiml = twilioVoiceResponse.toString();
+                    } catch (ultravoxError) {
+                        console.error('Error creating Ultravox call (AMD skipped):', ultravoxError);
+                        return res.status(500).json({ error: 'Failed to create Ultravox call' });
+                    }
+                } else {
+                    // 2. Generate TwiML that redirects to AMD result handler
+                    // Store call details in database temporarily to avoid URL size limits
+                    // Let database auto-generate UUID for proper data type compatibility
+                    const { data: tempRecord, error: insertError } = await supabase
+                        .from('temp_call_details')
+                        .insert({
+                            call_details: callDetails,
+                            organization_id: organization_id,
+                            created_at: new Date().toISOString(),
+                            expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString() // Expires in 10 minutes
+                        })
+                        .select('id')
+                        .single();
+                    
+                    if (insertError || !tempRecord) {
+                        console.error('Error storing temporary call details:', insertError);
+                        return res.status(500).json({ error: 'Failed to store call details for AMD processing' });
+                    }
+                    
+                    const callDetailsId = tempRecord.id;
+                    console.log(`Stored call details with UUID: ${callDetailsId} for AMD processing`);
+
+                    const twilioVoiceResponse = new twilio.twiml.VoiceResponse();
+                    twilioVoiceResponse.redirect({
+                        method: 'POST'
+                    }, `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/amd-result?callDetailsId=${callDetailsId}&organizationId=${organization_id}`);
+                    
+                    twiml = twilioVoiceResponse.toString();
+                }
+
+                // 3. Get matching DID for the organization
+                let fromNumber = null;
+                try {
+                    // The third argument to getMatchingDID is suppressLogs, defaulting to false.
+                    fromNumber = await getMatchingDID(phoneNumber, organization_id);
+                    
+                    if (fromNumber) {
+                        console.log(`Using matching DID for manual call: ${fromNumber} for org ${organization_id} to ${phoneNumber}`);
+                        // The verifyTwilioDIDOwnership check is now part of getMatchingDID, so no need for the IIFE here.
+                    } else {
+                        console.warn(`No specific DID found by getMatchingDID for manual call to ${phoneNumber} for org ${organization_id}. An outbound call might fail or use a generic Twilio number if not handled.`);
+                        // If no org-specific DID is found, explicitly prevent the call.
+                        return res.status(400).json({ error: `Could not determine a valid Caller ID for organization ${organization_id} to call ${phoneNumber}.` });
+                    }
+                } catch (didError) {
+                    console.error(`Error fetching matching DID for manual call, org ${organization_id}:`, didError.message);
+                    return res.status(500).json({ error: 'Failed to determine Caller ID due to an internal error.' });
+                }
+
+                // 4. Initiate Twilio call with TwiML using org-specific client
+                const orgTwilioClient = await getTwilioClientForOrganization(organization_id);
+                
+                console.log('Initiating call with parameters:', {
+                    to: phoneNumber,
+                    from: fromNumber,
+                    baseUrl: process.env.BASE_URL || 'https://clearaivoice.com',
+                    organizationId: organization_id
+                });
+                
+                // Configure call parameters based on SKIP_AMD flag
+                const callParams = {
+                    to: phoneNumber,
+                    from: fromNumber,
+                    twiml,
+                    statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/call-status`,
+                    statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed'],
+                    statusCallbackMethod: 'POST'
+                };
+                
+                // Only add AMD settings if not skipping
+                if (!skipAMD) {
+                    console.log('Adding AMD parameters to Twilio call');
+                    // Enable Synchronous AMD to avoid Ultravox costs for voicemail
+                    callParams.machineDetection = 'Enable';
+                    callParams.asyncAmd = 'false'; // Synchronous - blocks until detection complete
+                    callParams.machineDetectionTimeout = 5000; // 5 seconds max detection time
+                    callParams.machineDetectionSpeechThreshold = 1000; // Minimum allowed value (1000ms) - detects humans with shorter greetings
+                    callParams.machineDetectionSpeechEndThreshold = 1200; // Time of silence after speech to consider end of greeting
+                    callParams.machineDetectionSilenceTimeout = 3000; // Increased from 2000ms - more time before considering it a machine
+                } else {
+                    console.log('Skipping AMD parameters - call will connect directly to Ultravox when answered');
+                }
+                
+                // Check organization balance before making the call
+                console.log('Checking organization balance before manual dial...');
+                const estimatedCost = skipAMD ? 0.45 : 0.06; // Ultravox: $0.45 (3 min avg), Twilio: $0.06 (3 min avg)
+                const balanceCheck = await billingService.checkSufficientBalance(
+                    organization_id,
+                    estimatedCost,
+                    0.10 // 10% buffer
+                );
+                
+                if (!balanceCheck.hasSufficientBalance) {
+                    console.error(`Insufficient balance for manual dial. Current: $${balanceCheck.currentBalance}, Required: $${balanceCheck.requiredAmount}`);
+                    return res.status(402).json({
+                        error: 'Insufficient balance',
+                        currentBalance: balanceCheck.currentBalance,
+                        requiredAmount: balanceCheck.requiredAmount,
+                        estimatedCost: balanceCheck.estimatedCost
+                    });
+                }
+                
+                console.log(`Balance check passed. Current: $${balanceCheck.currentBalance}, Required: $${balanceCheck.requiredAmount}`);
+                console.log('Creating Twilio call with params:', JSON.stringify(callParams, null, 2));
+                const call = await orgTwilioClient.calls.create(callParams);
+
+                console.log('Manual AI call initiated:', call.sid);
+                console.log('Call details:', {
+                    sid: call.sid,
+                    status: call.status,
+                    direction: call.direction,
+                    from: call.from,
+                    to: call.to
+                });
+
+                // 5. Create minimal database record for webhook processing
+                // Full call tracking will be updated in AMD result handler (only for humans)
+                try {
+                    const { error: insertError } = await supabase
+                        .from('calls')
+                        .insert({
+                            call_sid: call.sid,
+                            to_number: phoneNumber,
+                            status: 'initiated',
+                            duration: 0,
+                            organization_id: organization_id,
+                            ultravox_call_id: ultravoxCallId, // Add Ultravox call ID if we skipped AMD
+                            transfer_mode: transfer_mode || 'softphone',
+                            transfer_number: transfer_number || null,
+                            created_at: new Date().toISOString(),
+                            updated_at: new Date().toISOString()
+                        });
+                    
+                    if (insertError) {
+                        console.error('Error creating initial call record:', insertError.message);
+                    } else {
+                        if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                            console.log('Initial call record created for webhook processing');
+                        }
+                    }
+                } catch (dbError) {
+                    console.error('Exception creating initial call record:', dbError.message);
+                }
+
+                // 6. Do NOT update lead in Supabase (manual dial leads are not saved)
+
+                return res.json({
+                    success: true,
+                    message: 'Manual AI call initiated successfully',
+                    callSid: call.sid
+                });
+            } catch (err) {
+                console.error('Error initiating manual AI call:', err);
+                return res.status(500).json({ error: 'Failed to initiate manual AI call' });
+            }
+        } else {
+            // Default autodialer behavior
+            const autodialerStatus = autodialer.getStatus();
+            if (!autodialerStatus.isActive) {
+                return res.status(403).json({
+                    error: 'Autodialer Disabled',
+                    message: 'Autodialer is currently disabled. Please enable it to make calls.'
+                });
+            }
+
+            const lead = {
+                phone_number: phoneNumber,
+                ...leadData,
+                status: 'pending',
+                organization_id: organization_id // Use organization_id from middleware
+            };
+
+            const { data, error } = await supabase
+                .from('leads')
+                .insert(lead)
+                .select()
+                .single();
+
+            if (error) {
+                console.error('Error storing lead:', error);
+                return res.status(500).json({ error: 'Failed to store lead' });
+            }
+            // Ensure the organization_id added to the queue is the one from the middleware/request context
+            autodialer.callQueue.push({ ...data, organization_id: organization_id });
+
+            return res.json({
+                success: true,
+                message: 'Call queued successfully',
+                lead: data
+            });
+        }
+    } catch (error) {
+        console.error('Error in make-call endpoint:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Add this function near the top of your file, after the other imports and declarations
+function sendEmptyResponse(res) {
+  try {
+    // Set standard headers to ensure Twilio can process the response
+    res.set({
+      'Content-Type': 'text/plain',
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'Pragma': 'no-cache',
+      'Expires': '0'
+    });
+    // Send 200 OK with empty content
+    res.status(200).send('');
+  } catch (error) {
+    console.error('Error sending empty response:', error);
+    // Last resort attempt
+    res.status(200).end();
+  }
+}
+
+// Update all Twilio webhook endpoint handlers to use the new error handling approach
+
+// For the stream status webhook
+app.post('/api/v1/stream-status', async (req, res) => {
+    const { CallSid, StreamSid, StreamStatus, StreamEvent } = req.body;
+    let organization_id;
+
+    try {
+        organization_id = await getOrganizationIdForWebhook(req);
+        if (!organization_id) {
+            console.error(`Stream Status Webhook: Could not determine organization_id for CallSid ${CallSid}.`);
+            // Potentially log to a specific 'orphaned_webhooks' table or similar for investigation
+            sendEmptyResponse(res);
+            return;
+        }
+        // console.log(`Stream Status Webhook: OrgID ${organization_id} determined for CallSid ${CallSid}.`);
+
+        if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+            console.log('\n=== Stream Status Webhook ===');
+            console.log(`Received stream status update for Org ${organization_id}, CallSid ${CallSid}:`, {
+                callSid: CallSid,
+                streamSid: StreamSid,
+                status: StreamStatus,
+                event: StreamEvent,
+                timestamp: new Date().toISOString()
+            });
+        }
+        
+        // Fetch call from Supabase as it's the source of truth
+        // Handle potential duplicates by ordering by created_at DESC and taking the first one
+        const { data: calls, error: callFetchError } = await supabase
+            .from('calls')
+            .select('*')
+            .eq('call_sid', CallSid)
+            .order('created_at', { ascending: false });
+
+        if (callFetchError || !calls || calls.length === 0) {
+            console.error(`Error fetching call ${CallSid} for stream status update:`, callFetchError?.message || 'Call not found');
+            res.status(404).send('Call not found or error fetching.');
+            return;
+        }
+
+        // Use the most recent call record if there are duplicates
+        const call = calls[0];
+        
+        // Log if duplicates were found
+        if (calls.length > 1) {
+            console.warn(`Found ${calls.length} duplicate records for call ${CallSid} in stream status, using most recent one (ID: ${call.id})`);
+        }
+
+        // Update stream status in Supabase
+        const { error: updateError } = await supabase
+            .from('calls')
+            .update({
+                stream_status: StreamStatus || StreamEvent,
+                stream_sid: StreamSid
+            })
+            .eq('call_sid', CallSid);
+
+        if (updateError) {
+            console.error(`Error updating stream status for call ${CallSid} in Supabase:`, updateError);
+        } else {
+            console.log('Stream status updated successfully in Supabase:', {
+                callSid: CallSid,
+                streamSid: StreamSid,
+                status: StreamStatus || StreamEvent,
+                timestamp: new Date().toISOString()
+            });
+        }
+        if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+            console.log('=== Stream Status Webhook Complete ===\n');
+        }
+        
+        // Send success response
+        sendEmptyResponse(res);
+    } catch (error) {
+        console.error('Error processing stream status webhook:', error);
+        // Ensure we always send a response
+        if (!res.headersSent) {
+            sendEmptyResponse(res);
+        }
+    }
+});
+
+// For the call status webhook
+app.post('/api/v1/call-status', async (req, res) => {
+    const { CallSid, CallStatus, CallDuration, Timestamp, AnsweredBy } = req.body;
+    
+    try {
+        // Log additional Twilio error details for failed calls
+        if (CallStatus === 'failed') {
+            const { ErrorCode, ErrorMessage, ErrorUrl } = req.body;
+            // We'll log this with the phone number once we have the call data
+        }
+        
+        // Get organization_id for this webhook
+        const organization_id = await getOrganizationIdForWebhook(req);
+        if (!organization_id) {
+            if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                console.warn(`Call Status Webhook: Could not determine organization_id for CallSid ${CallSid}.`);
+            }
+            return sendEmptyResponse(res);
+        }
+        
+        // Fetch call from Supabase as it's the source of truth
+        // Use LEFT JOIN to handle both manual calls (no lead) and campaign calls (with lead)
+        // Handle potential duplicates by ordering by created_at DESC and taking the first one
+        const { data: calls, error: callFetchError } = await supabase
+            .from('calls')
+            .select(`
+                *,
+                leads(campaign_id)
+            `)
+            .eq('call_sid', CallSid)
+            .order('created_at', { ascending: false });
+
+        if (callFetchError || !calls || calls.length === 0) {
+            console.error(`Error fetching call ${CallSid} for status update:`, callFetchError?.message || 'Call not found');
+            return sendEmptyResponse(res);
+        }
+
+        // Use the most recent call record if there are duplicates
+        const call = calls[0];
+        
+        // Log if duplicates were found
+        if (calls.length > 1) {
+            console.warn(`Found ${calls.length} duplicate records for call ${CallSid}, using most recent one (ID: ${call.id})`);
+        }
+
+        if (callFetchError || !call) {
+            console.error(`Error fetching call ${CallSid} for status update:`, callFetchError?.message || 'Call not found');
+            return sendEmptyResponse(res);
+        }
+
+        // Update call in Supabase - only include valid fields
+        const callData = {
+            status: CallStatus
+        };
+        
+        // Only add duration if it exists
+        if (CallDuration) {
+            callData.duration = parseInt(CallDuration);
+        }
+        
+        // Add answered_by if provided
+        if (AnsweredBy) {
+            callData.answered_by = AnsweredBy;
+        }
+        
+        // Set ended_at timestamp for terminal states
+        const terminalStates = ['completed', 'failed', 'busy', 'no-answer', 'canceled'];
+        if (terminalStates.includes(CallStatus) && !call.ended_at) {
+            callData.ended_at = new Date().toISOString();
+        }
+        
+        // Update the call with validated fields - add organization_id filter for safety
+        const { data, error } = await supabase
+            .from('calls')
+            .update(callData)
+            .eq('call_sid', CallSid)
+            .eq('organization_id', organization_id);
+        
+        if (error) {
+            console.error('Error updating call in Supabase:', error);
+        } else {
+            console.log('Successfully updated call status in Supabase:', {
+                callSid: CallSid,
+                status: CallStatus,
+                duration: callData.duration,
+                timestamp: new Date().toISOString()
+            });
+
+            // Record Twilio usage for billing when call is completed
+            if (terminalStates.includes(CallStatus) && CallDuration && parseInt(CallDuration) > 0) {
+                // Use setImmediate to ensure usage recording doesn't block webhook response
+                setImmediate(async () => {
+                    try {
+                        if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                            console.log(`[TwilioWebhook] Starting Twilio usage recording for call ${CallSid}, duration: ${CallDuration}s`);
+                        }
+                        
+                        const usageResult = await billingService.recordTwilioUsage(
+                            organization_id,
+                            parseInt(CallDuration),
+                            {
+                                call_id: call.id,
+                                campaign_id: call.campaign_id,
+                                twilio_call_sid: CallSid,
+                                direction: call.direction || 'outbound',
+                                started_at: call.created_at,
+                                ended_at: callData.ended_at || new Date().toISOString(),
+                                webhook_source: 'twilio_status',
+                                webhook_timestamp: new Date().toISOString()
+                            }
+                        );
+
+                        if (usageResult.success) {
+                            if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                                console.log(`[TwilioWebhook] ✅ Successfully recorded Twilio usage: ${CallDuration}s for org ${organization_id}, call ${CallSid}, cost: $${usageResult.totalCostDollars.toFixed(4)}`);
+                            }
+                            meteringService.recordMeteringSuccess('twilio', CallSid, parseInt(CallDuration), usageResult.totalCostDollars);
+                        } else {
+                            console.error(`[TwilioWebhook] ❌ Failed to record Twilio usage - no success flag returned`);
+                            meteringService.recordMeteringFailure('twilio', CallSid, new Error('No success flag returned'), { organization_id, duration: CallDuration });
+                        }
+                    } catch (usageError) {
+                        console.error('[TwilioWebhook] 💥 Critical error recording Twilio usage:', {
+                            error: usageError.message,
+                            stack: usageError.stack,
+                            callSid: CallSid,
+                            organizationId: organization_id,
+                            duration: CallDuration,
+                            callId: call.id
+                        });
+                        
+                        // Log this as a critical billing error that needs attention
+                        console.error(`[TwilioWebhook] 🚨 BILLING ALERT: Usage record creation failed for call ${CallSid} - manual intervention may be required`);
+                        
+                        // Track metering failure
+                        meteringService.recordMeteringFailure('twilio', CallSid, usageError, {
+                            organization_id,
+                            duration: CallDuration,
+                            call_id: call.id,
+                            call_status: CallStatus
+                        });
+                    }
+                });
+            } else {
+                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                    console.log(`[TwilioWebhook] Skipping usage recording - Status: ${CallStatus}, Duration: ${CallDuration}, Terminal: ${terminalStates.includes(CallStatus)}`);
+                }
+            }
+        }
+
+        // Update call tracker - but skip if this is a terminal state to avoid race conditions
+        // Terminal states are already handled by the database update above
+        if (callTracker && !terminalStates.includes(CallStatus)) {
+            await callTracker.updateCallStatus(CallSid, CallStatus, {
+                duration: CallDuration ? parseInt(CallDuration) : undefined,
+                answeredBy: AnsweredBy
+            }, organization_id);
+        } else if (terminalStates.includes(CallStatus)) {
+            console.log(`Skipping call tracker update for terminal state '${CallStatus}' to avoid race condition`);
+        }
+
+        // Update lead status if this call has an associated lead
+        if (call.lead_id) {
+            let leadStatus = null;
+            let notes = '';
+            
+            switch (CallStatus) {
+                case 'completed':
+                    leadStatus = 'contacted';
+                    notes = `Call completed successfully. Duration: ${CallDuration || 'unknown'} seconds.`;
+                    break;
+                case 'answered':
+                    leadStatus = 'contacted';
+                    notes = `Call answered. Duration: ${CallDuration || 'unknown'} seconds.`;
+                    break;
+                case 'busy':
+                    leadStatus = 'busy';
+                    notes = 'Call resulted in busy signal.';
+                    break;
+                case 'no-answer':
+                    leadStatus = 'no_answer';
+                    notes = 'Call was not answered.';
+                    break;
+                case 'failed':
+                    leadStatus = 'call_failed';
+                    notes = 'Call failed to connect.';
+                    break;
+                case 'canceled':
+                    leadStatus = 'call_canceled';
+                    notes = 'Call was canceled.';
+                    break;
+            }
+            
+            if (leadStatus) {
+                // Get current lead data to preserve existing notes
+                const { data: leadData } = await supabase
+                    .from('leads')
+                    .select('notes')
+                    .eq('id', call.lead_id)
+                    .single();
+                
+                // Update the lead status
+                const { error: updateError } = await supabase
+                    .from('leads')
+                    .update({
+                        status: leadStatus,
+                        last_call_attempt: new Date().toISOString(),
+                        notes: leadData?.notes ? `${leadData.notes}\n${notes}` : notes
+                    })
+                    .eq('id', call.lead_id);
+                
+                if (updateError) {
+                    console.error(`Error updating lead ${call.lead_id}:`, updateError);
+                } else {
+                    console.log(`Updated lead ${call.lead_id} status to '${leadStatus}'`);
+                }
+            }
+        }
+
+        // Check if this is a final status for the call
+        const isFinalStatus = ['completed', 'failed', 'canceled', 'no-answer', 'busy'].includes(CallStatus);
+
+        if (isFinalStatus) {
+            // --- Handle Scheduled Call Status Update (Atomic) ---
+            if (call.scheduler_id) {
+                console.log(`Call ${CallSid} is a scheduled call (${call.scheduler_id}). Attempting atomic status update.`);
+                try {
+                    const finalSchedulerStatus = (CallStatus === 'completed') ? 'completed' : 'failed';
+
+                    const { error: schedulerUpdateError, count } = await supabase
+                        .from('ai_scheduler')
+                        .update({
+                            status: finalSchedulerStatus,
+                            completed_at: new Date().toISOString(),
+                            failure_reason: CallStatus !== 'completed' ? `Call ended with status: ${CallStatus}` : null
+                        }, { count: 'exact' })
+                        .eq('scheduler_id', call.scheduler_id)
+                        .eq('status', 'processing');
+
+                    if (schedulerUpdateError) {
+                        console.error(`Error performing atomic update for scheduled call ${call.scheduler_id}:`, schedulerUpdateError);
+                    } else if (count > 0) {
+                        console.log(`Successfully updated scheduled call ${call.scheduler_id} status to '${finalSchedulerStatus}'.`);
+                    } else {
+                        console.log(`Scheduled call ${call.scheduler_id} status already updated (atomic condition failed).`);
+                    }
+                } catch (atomicError) {
+                    console.error(`Unexpected error during atomic update for scheduled call ${call.scheduler_id}:`, atomicError);
+                }
+            }
+
+            // Trigger campaign analysis if this is a completed campaign call
+            if ((CallStatus === 'completed' || CallStatus === 'answered') &&
+                call.leads?.campaign_id &&
+                call.ultravox_call_id) {
+                
+                console.log(`[Campaign Analysis] Triggering analysis for campaign call ${CallSid}`);
+                
+                // Run analysis asynchronously to avoid blocking the callback response
+                setImmediate(async () => {
+                    try {
+                        await analyzeCampaignCallTranscript(
+                            CallSid,
+                            call.ultravox_call_id,
+                            call.leads.campaign_id,
+                            organization_id
+                        );
+                    } catch (error) {
+                        console.error(`[Campaign Analysis] Failed to analyze call ${CallSid}:`, error);
+                    }
+                });
+            }
+
+            // Remove call from active calls if completed or failed
+            if (callTracker) {
+                callTracker.removeCall(CallSid);
+            }
+        }
+
+        console.log('Call status updated successfully:', {
+            callSid: CallSid,
+            status: CallStatus,
+            timestamp: new Date().toISOString()
+        });
+        
+        if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+            console.log('=== Call Status Webhook Complete ===\n');
+        }
+    } catch (error) {
+        console.error('Error processing call status webhook:', error);
+    } finally {
+        // Always send a valid response to Twilio to avoid 502 errors
+        // Only send if response hasn't been sent already
+        if (!res.headersSent) {
+            sendEmptyResponse(res);
+        }
+    }
+});
+
+// For the connect action webhook
+app.post('/api/v1/connect-action', async (req, res) => {
+    const { CallSid } = req.body;
+    
+    try {
+        logInfo('connect-action', '\n=== Connect Action Webhook ===');
+        logInfo('connect-action', 'Received connect action:', {
+            callSid: CallSid,
+            body: req.body,
+            timestamp: new Date().toISOString()
+        });
+        
+        // Fetch call from Supabase as it's the source of truth
+        // Handle potential duplicates by ordering by created_at DESC and taking the first one
+        const { data: calls, error: callFetchError } = await supabase
+            .from('calls')
+            .select('*')
+            .eq('call_sid', CallSid)
+            .order('created_at', { ascending: false });
+
+        if (callFetchError || !calls || calls.length === 0) {
+            logError('connect-action', `Error fetching call ${CallSid} for connect action:`, callFetchError?.message || 'Call not found');
+            return res.status(404).send('Call not found or error fetching.');
+        }
+
+        // Use the most recent call record if there are duplicates
+        const call = calls[0];
+        
+        // Log if duplicates were found
+        if (calls.length > 1) {
+            console.warn(`Found ${calls.length} duplicate records for call ${CallSid} in connect-action, using most recent one (ID: ${call.id})`);
+        }
+        
+        // Check if call is already in a terminal state - if so, hang up
+        if (['completed', 'failed', 'busy', 'no-answer', 'canceled'].includes(call.status)) {
+            logInfo('connect-action', `Call ${CallSid} is already in terminal state '${call.status}'. Hanging up.`);
+            return res.type('text/xml').send('<Response><Hangup/></Response>');
+        }
+        
+        // Track retry attempts to prevent infinite loops
+        let retryCount = parseInt(call.stream_retry_count || 0);
+        const MAX_RETRIES = 3;
+        
+        if (retryCount >= MAX_RETRIES) {
+            logWarn('connect-action', `Call ${CallSid} has exceeded maximum stream retry attempts (${MAX_RETRIES}). Hanging up.`);
+            
+            // Update call status to failed due to stream connection issues
+            await supabase
+                .from('calls')
+                .update({
+                    status: 'failed',
+                    ended_at: new Date().toISOString(),
+                    stream_retry_count: retryCount + 1
+                })
+                .eq('call_sid', CallSid)
+                .eq('organization_id', call.organization_id);
+                
+            return res.type('text/xml').send('<Response><Hangup/></Response>');
+        }
+        
+        // Increment retry count
+        await supabase
+            .from('calls')
+            .update({ stream_retry_count: retryCount + 1 })
+            .eq('call_sid', CallSid)
+            .eq('organization_id', call.organization_id);
+        
+        // If this is an Ultravox call, get the WebSocket URL from metadata
+        let ultravoxCallId = call?.ultravox_call_id; // Use ultravox_call_id from DB
+        let wsUrl = null;
+        
+        if (ultravoxCallId && call?.metadata?.joinUrl) {
+            wsUrl = call.metadata.joinUrl;
+            logInfo('connect-action', `Found Ultravox joinUrl for call ID ${ultravoxCallId}, Twilio call ${CallSid} (retry ${retryCount + 1}/${MAX_RETRIES})`);
+        } else if (ultravoxCallId) {
+            // If we have ultravox_call_id but no joinUrl in metadata, log warning and use fallback
+            logWarn('connect-action', `Ultravox call ID ${ultravoxCallId} found but no joinUrl in metadata for Twilio call ${CallSid}`);
+            wsUrl = 'wss://clearaivoice.com/ultravox-stream';
+        } else {
+            logInfo('connect-action', `No Ultravox call ID found for Twilio call ${CallSid}, using default stream URL (retry ${retryCount + 1}/${MAX_RETRIES})`);
+            // Use a fallback URL that complies with Twilio's requirements (wss:// protocol)
+            wsUrl = 'wss://clearaivoice.com/ultravox-stream';
+        }
+        
+        // Extract relevant data from the webhook body
+        const { CallStatus, From, To, CallDuration, AnsweredBy } = req.body;
+        const organization_id = call.organization_id; // Get org ID from the call object
+        
+        logInfo('connect-action', `Processing connect action for CallSid ${CallSid}, Org ${organization_id}`);
+        
+        // Determine the new transfer status based on CallStatus
+        let newTransferStatus = 'in-progress'; // Default
+        if (CallStatus === 'completed') {
+            newTransferStatus = 'completed';
+        } else if (['failed', 'no-answer', 'busy', 'canceled'].includes(CallStatus)) {
+            newTransferStatus = 'failed';
+        }
+        
+        // Update the call's transfer status in Supabase
+        const { error: updateError } = await supabase
+            .from('calls')
+            .update({ transfer_status: newTransferStatus })
+            .eq('call_sid', CallSid);
+        
+        if (updateError) {
+            logCritical('connect-action', `Error updating transfer status for call ${CallSid} in Supabase:`, updateError);
+            return res.status(500).send('Error updating transfer status.');
+        }
+        
+        logInfo('connect-action', `Call ${CallSid} transfer status updated to ${newTransferStatus} in Supabase.`);
+        
+        // If the transfer is completed or failed, update agent status
+        if (newTransferStatus === 'completed' || newTransferStatus === 'failed') {
+            if (call.transferred_to) {
+                logInfo('connect-action', `Transfer for CallSid ${CallSid} is ${newTransferStatus}. Checking agent status for ${call.transferred_to}.`);
+                // Check if the agent has other active transfers
+                let hasOtherActiveTransfers = false;
+                try {
+                    const { data: otherCalls, error: otherCallsError } = await supabase
+                        .from('call_transfers')
+                        .select('call_sid')
+                        .eq('agent_id', call.transferred_to)
+                        .eq('organization_id', organization_id)
+                        .neq('call_sid', CallSid)
+                        .in('transfer_status', ['in-progress'])
+                        .filter('transfer_status', 'not.eq', 'completed')
+                        .filter('transfer_status', 'not.eq', 'failed')
+                        .filter('transfer_status', 'not.eq', 'busy')
+                        .filter('transfer_status', 'not.eq', 'no-answer')
+                        .filter('transfer_status', 'not.eq', 'canceled');
+                    if (!otherCallsError && otherCalls && otherCalls.length > 0) {
+                        hasOtherActiveTransfers = true;
+                    }
+                } catch (err) {
+                    logError('connect-action', `Error checking other active transfers for agent ${call.transferred_to}:`, err);
+                }
+                
+                if (!hasOtherActiveTransfers) {
+                    logInfo('connect-action', `Agent ${call.transferred_to} has no other active transfers. Setting status to available.`);
+                    await callTracker.updateAgentStatus(call.transferred_to, 'available', organization_id);
+                } else {
+                    logInfo('connect-action', `Agent ${call.transferred_to} still has other active transfers. Not changing status.`);
+                }
+            } else {
+                logWarn('connect-action', `Call ${CallSid} completed/failed but no transferred_to agent found.`);
+            }
+        }
+        
+        // If the call was transferred and completed, remove it from the queue
+        if (newTransferStatus === 'completed' && call.transfer_status === 'queued') {
+            logInfo('connect-action', `Call ${CallSid} completed after being queued. Removing from transfer queue.`);
+            callTracker.transferQueueSystem.removeTransfer(CallSid);
+        }
+        
+        // If the call was transferred and completed, insert into transfer_history
+        if (newTransferStatus === 'completed' && call.transferred_to) {
+            logInfo('connect-action', `Call ${CallSid} completed and transferred. Inserting into transfer history.`);
+            await insertTransferHistory(CallSid, call, organization_id);
+        }
+        
+        // Generate TwiML response
+        let twiml; // Declare twiml here
+        if (newTransferStatus === 'completed') {
+            twiml = '<Response><Hangup/></Response>';
+        } else {
+            // If transfer failed or is still in progress, keep the stream open
+            // This is a fallback, ideally the call should be handled by the main call flow
+            logWarn('connect-action', `Transfer for CallSid ${CallSid} is ${newTransferStatus}. Generating fallback TwiML.`);
+            twiml = `<Response><Connect action="${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/connect-action" method="POST"><Stream name="ultravox_stream" url="wss://clearaivoice.com/ultravox-stream" statusCallback="${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/stream-status" statusCallbackMethod="POST"/></Connect></Response>`;
+            logInfo('connect-action', `Generated fallback TwiML: ${twiml}`);
+        }
+        
+        res.type('text/xml').send(twiml);
+    } catch (error) {
+        logError('connect-action', 'Error processing connect action webhook:', error);
+        
+        // Generate a simple TwiML response in case of error - with ONLY supported attributes
+        try {
+            const twiml = new VoiceResponse(); // This twiml is fine, it's in a nested try block
+            
+            const connect = twiml.connect({
+                action: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/connect-action`,
+                method: 'POST'
+            });
+            
+            // Even in error case, ensure the URL attribute is present
+            connect.stream({
+                name: 'ultravox_stream',
+                url: 'wss://clearaivoice.com/ultravox-stream',
+                statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/stream-status`,
+                statusCallbackMethod: 'POST'
+            });
+            
+            const twimlString = twiml.toString();
+            logInfo('connect-action', 'Generated fallback TwiML:', twimlString);
+            
+            res.type('text/xml');
+            res.send(twimlString);
+        } catch (twimlError) {
+            logError('connect-action', 'Error generating error TwiML:', twimlError);
+            
+            // Last resort - simple TwiML with ONLY the required attributes
+            const simpleTwiml = `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Connect action="${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/connect-action" method="POST">
+    <Stream name="ultravox_stream" url="wss://clearaivoice.com/ultravox-stream" statusCallback="${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/stream-status" statusCallbackMethod="POST" />
+  </Connect>
+</Response>`;
+            
+            logInfo('connect-action', 'Generated simple static TwiML as last resort');
+            
+            res.type('text/xml');
+            res.send(simpleTwiml);
+        }
+    }
+});
+
+// Add this after your other middleware
+app.use(authenticateToken, leadsRouter);
+
+// Add the transfers router
+app.use('/api/v1', transfersRouter);
+
+// Add endpoint to handle TwiML App status callbacks
+app.post('/call-status', (req, res) => {
+  try {
+    // Log the call status for debugging
+    console.log('Call Status Update:', req.body);
+    
+    // Send a valid response
+    res.status(200).type('text/xml').send('<Response></Response>');
+  } catch (error) {
+    console.error('Error handling call status:', error);
+    res.status(500).send('Error handling call status');
+  }
+});
+
+// NOTE: /twilio-status-callback endpoint removed - all calls now use /api/v1/call-status
+
+/**
+ * Analyze campaign call transcript and store results
+ * @param {string} callSid - Twilio call SID
+ * @param {string} ultravoxCallId - Ultravox call ID
+ * @param {string} campaignId - Campaign ID
+ * @param {string} organizationId - Organization ID
+ */
+async function analyzeCampaignCallTranscript(callSid, ultravoxCallId, campaignId, organizationId, retryCount = 0) {
+  const MAX_RETRIES = 3;
+  const RETRY_DELAY = 30000; // 30 seconds
+  
+  try {
+    console.log(`[Campaign Analysis] Starting analysis for call ${callSid}, campaign ${campaignId} (attempt ${retryCount + 1}/${MAX_RETRIES + 1})`);
+    
+    // Check if this call is already being analyzed
+    if (callsBeingAnalyzed.has(callSid)) {
+      console.log(`[Campaign Analysis] Call ${callSid} is already being analyzed, skipping duplicate attempt`);
+      return;
+    }
+    
+    // Add to processing set
+    callsBeingAnalyzed.add(callSid);
+    
+    // Check if this call has already been analyzed to prevent duplicates
+    const { data: existingCall, error: checkError } = await supabase
+      .from('calls')
+      .select('analyzed_at, campaign_success')
+      .eq('call_sid', callSid)
+      .eq('organization_id', organizationId)
+      .single();
+    
+    if (checkError && checkError.code !== 'PGRST116') { // PGRST116 = no rows found
+      console.error(`[Campaign Analysis] Error checking existing analysis for call ${callSid}:`, checkError);
+      callsBeingAnalyzed.delete(callSid);
+      return;
+    }
+    
+    if (existingCall && existingCall.analyzed_at) {
+      console.log(`[Campaign Analysis] Call ${callSid} already analyzed at ${existingCall.analyzed_at}, skipping`);
+      callsBeingAnalyzed.delete(callSid);
+      return;
+    }
+    
+    // Wait a bit for the call to fully complete and transcript to be available
+    await new Promise(resolve => setTimeout(resolve, 5000));
+    
+    // Get the Ultravox call details to retrieve the transcript
+    const callDetails = await getUltravoxCallDetails(ultravoxCallId);
+    
+    if (!callDetails || !callDetails.transcript) {
+      if (retryCount < MAX_RETRIES) {
+        console.log(`[Campaign Analysis] No transcript available yet for call ${callSid}, will retry in ${RETRY_DELAY/1000}s (attempt ${retryCount + 1}/${MAX_RETRIES + 1})`);
+        
+        // Remove from processing set before scheduling retry
+        callsBeingAnalyzed.delete(callSid);
+        
+        // Schedule a retry with incremented retry count
+        setTimeout(async () => {
+          try {
+            await analyzeCampaignCallTranscript(callSid, ultravoxCallId, campaignId, organizationId, retryCount + 1);
+          } catch (retryError) {
+            console.error(`[Campaign Analysis] Retry ${retryCount + 1} failed for call ${callSid}:`, retryError);
+          }
+        }, RETRY_DELAY);
+        
+        return;
+      } else {
+        console.log(`[Campaign Analysis] Max retries (${MAX_RETRIES}) reached for call ${callSid}, giving up on transcript analysis`);
+        callsBeingAnalyzed.delete(callSid);
+        return;
+      }
+    }
+    
+    // Check if transcript is substantial enough to analyze (avoid analyzing very short calls)
+    if (callDetails.transcript.length < 100) {
+      console.log(`[Campaign Analysis] Transcript too short for call ${callSid}, skipping analysis`);
+      callsBeingAnalyzed.delete(callSid);
+      return;
+    }
+    
+    // Get campaign details to determine campaign type
+    const campaignService = new CampaignService(supabase);
+    const campaign = await campaignService.getCampaign(organizationId, campaignId);
+    const campaignType = campaign.description || 'general'; // Use description as campaign type hint
+    
+    // Analyze the transcript
+    const analysis = await analyzeCampaignTranscript(callDetails.transcript, campaignType);
+    
+    console.log(`[Campaign Analysis] Analysis complete for call ${callSid}: ${analysis.isSuccess ? 'SUCCESS' : 'FAILURE'} (${analysis.confidence}%)`);
+    
+    // Store the analysis results
+    await storeCampaignAnalysis(callSid, ultravoxCallId, analysis, organizationId);
+    
+    // Update campaign analytics with the new data
+    await campaignService.updateCampaignAnalyticsWithSuccessRate(organizationId, campaignId);
+    
+    console.log(`[Campaign Analysis] Successfully completed analysis and updated analytics for call ${callSid}`);
+    
+    // Remove from processing set on successful completion
+    callsBeingAnalyzed.delete(callSid);
+    
+  } catch (error) {
+    console.error(`[Campaign Analysis] Error analyzing call ${callSid}:`, error);
+    // Remove from processing set on error
+    callsBeingAnalyzed.delete(callSid);
+    throw error;
+  }
+}
+
+// Update token generation for extension 20
+app.get('/api/v1/twilio-token', async (req, res) => {
+    try {
+        // Check for organization_id in query parameters or headers
+        let organization_id = req.query.organization_id;
+        
+        // If not in query parameters, check headers
+        if (!organization_id) {
+            organization_id = req.headers['x-organization-id'];
+        }
+        
+        if (!organization_id) {
+            console.log('Missing X-Organization-ID header for required route: GET /api/v1/twilio-token');
+            return res.status(400).json({ error: 'organization_id is required in query parameters or x-organization-id header' });
+        }
+        console.log('\n=== Token Generation Request ===');
+        console.log('Request URL:', req.url);
+        console.log('Query parameters:', req.query);
+        console.log('Headers:', {
+            ...req.headers,
+            host: req.headers.host,
+            origin: req.headers.origin,
+            referer: req.headers.referer
+        });
+        
+        // Get the agent's email from the query parameters
+        const agentEmail = req.query.agentEmail;
+        
+        if (!agentEmail) {
+            console.log('Error: Missing agentEmail in query parameters');
+            throw new Error('Agent email is required');
+        }
+        
+        // Look up the agent's extension in Supabase
+        const { data: extensionData, error: extensionError } = await supabaseServiceRole
+            .from('softphone_extensions')
+            .select('client_name, extension')
+            .eq('user_email', agentEmail)
+            .eq('organization_id', organization_id)
+            .single();
+            
+        if (extensionError || !extensionData) {
+            console.error('Supabase error:', extensionError);
+            throw new Error('Agent not found in Supabase');
+        }
+        
+        const clientName = extensionData.client_name;
+        console.log('Found extension data:', {
+            clientName,
+            extension: extensionData.extension,
+            email: agentEmail
+        });
+        
+        // Fetch the org's TwiML App SID AND Twilio subaccount credentials
+        const { data: orgConfig, error: orgConfigError } = await supabaseServiceRole
+            .from('organizations')
+            .select('twiml_app_sid, twilio_account_sid, twilio_api_key, twilio_api_secret') // Assuming these columns exist
+            .eq('id', organization_id)
+            .single();
+
+        if (orgConfigError || !orgConfig) {
+            console.error(`Error fetching Twilio configuration for organization ${organization_id}:`, orgConfigError || 'Not found');
+            throw new Error(`Twilio configuration not found for organization ${organization_id}.`);
+        }
+        
+        const {
+            twiml_app_sid: twimlAppSid,
+            twilio_account_sid: orgAccountSid,
+            twilio_api_key: orgApiKey,
+            twilio_api_secret: orgApiSecret
+        } = orgConfig;
+
+        if (!twimlAppSid || !orgAccountSid || !orgApiKey || !orgApiSecret) {
+            console.error(`Incomplete Twilio configuration for organization ${organization_id}. Missing one or more of: TwiML App SID, Account SID, API Key, API Secret.`);
+            throw new Error(`Incomplete Twilio configuration for organization ${organization_id}.`);
+        }
+
+        const AccessToken = twilio.jwt.AccessToken;
+        const VoiceGrant = AccessToken.VoiceGrant;
+    
+        // Use organization-specific credentials
+        const accountSid = orgAccountSid.trim();
+        const apiKey = orgApiKey.trim();
+        const apiSecret = orgApiSecret.trim();
+    
+        // twimlAppSid is already fetched and validated above.
+        // No need to re-validate here as it's part of the orgConfig check.
+    
+        // Log credential format (without exposing actual values)
+        console.log('Credential format check:', {
+            accountSidLength: accountSid.length,
+            accountSidPrefix: accountSid.substring(0, 2),
+            apiKeyLength: apiKey.length,
+            apiKeyPrefix: apiKey.substring(0, 2),
+            apiSecretLength: apiSecret.length,
+            twimlAppSidLength: twimlAppSid.length,
+            twimlAppSidPrefix: twimlAppSid.substring(0, 2)
+        });
+    
+        // Create a new Access Token with explicit configuration
+        const accessToken = new AccessToken(
+            accountSid,
+            apiKey,
+            apiSecret,
+            {
+                identity: clientName,
+                ttl: 3600 // 1 hour
+            }
+        );
+    
+        // Create a Voice grant with explicit configuration
+        const voiceGrant = new VoiceGrant({
+            outgoingApplicationSid: twimlAppSid,
+            incomingAllow: true,
+            pushCredentialSid: undefined
+        });
+    
+        // Add the grant to the token
+        accessToken.addGrant(voiceGrant);
+    
+        // Generate the token
+        const token = accessToken.toJwt();
+    
+        // Log token details (without exposing the actual token)
+        console.log('Token details:', {
+            length: token.length,
+            identity: clientName,
+            grants: accessToken.grants.map(grant => ({
+                key: grant.key,
+                incomingAllow: grant.incomingAllow,
+                outgoingApplicationSid: grant.outgoingApplicationSid
+            })),
+            ttl: 3600,
+            timestamp: new Date().toISOString()
+        });
+    
+        // Send the token and configuration
+        res.json({
+            token: token,
+            identity: clientName,
+            twilioConfig: {
+                accountSid: accountSid,
+                applicationSid: twimlAppSid,
+                apiKey: apiKey,
+                edge: 'ashburn',
+                region: 'us1'
+            }
+        });
+    } catch (error) {
+        console.error('Error in token generation:', error);
+        res.status(500).json({
+            error: 'Failed to generate token',
+            message: error.message,
+            details: {
+                timestamp: new Date().toISOString(),
+                stack: error.stack
+            }
+        });
+    }
+});
+
+// Add endpoint to manage extensions
+app.post('/api/v1/manage-extension', async (req, res) => {
+    try {
+        console.log('\n=== Manage Extension Request ===');
+        console.log('Request headers:', req.headers);
+        console.log('Request body:', req.body);
+
+        const middleware_organization_id = req.organization_id; // Use ID from middleware
+        const { email, extension } = req.body; // organization_id removed from here
+
+        if (!email || !extension) {
+            console.log('Missing email or extension parameters');
+            return res.status(400).json({
+                error: 'Email and extension are required in the body',
+                received: { email, extension }
+            });
+        }
+        if (!middleware_organization_id) {
+            console.log('Missing organization_id from X-Organization-ID header');
+            return res.status(400).json({ error: 'X-Organization-ID header is required and was not found.' });
+        }
+
+        console.log('Processing extension registration:', { email, extension, organization_id: middleware_organization_id });
+        const clientName = `client:extension${extension}`;
+
+        // Update Supabase with initial offline status using service role to bypass RLS
+        try {
+            // First check if the user already exists in this organization
+            const { data: existingData, error: existingError } = await supabaseServiceRole
+                .from('softphone_extensions')
+                .select('*')
+                .eq('user_email', email)
+                .eq('organization_id', middleware_organization_id)
+                .maybeSingle();
+
+            if (existingError) {
+                console.error('Error checking for existing extension:', existingError);
+                throw existingError;
+            }
+
+            let data;
+            let error;
+
+            if (existingData) {
+                console.log('Existing extension found for this organization, updating:', existingData);
+                // Update the existing record
+                const { data: updateData, error: updateError } = await supabaseServiceRole
+                    .from('softphone_extensions')
+                    .update({
+                        extension: extension,
+                        client_name: clientName,
+                        status: 'offline',
+                        last_seen: new Date().toISOString()
+                    })
+                    .eq('user_email', email)
+                    .eq('organization_id', middleware_organization_id)
+                    .select()
+                    .single();
+                
+                data = updateData;
+                error = updateError;
+            } else {
+                console.log('No existing extension found for this organization, inserting new record');
+                // Insert a new record
+                const { data: insertData, error: insertError } = await supabaseServiceRole
+                    .from('softphone_extensions')
+                    .insert({
+                        user_email: email,
+                        extension: extension,
+                        client_name: clientName,
+                        status: 'offline',
+                        last_seen: new Date().toISOString(),
+                        organization_id: middleware_organization_id
+                    })
+                    .select()
+                    .single();
+                
+                data = insertData;
+                error = insertError;
+            }
+
+            if (error) {
+                console.error('Supabase error:', error);
+                throw error;
+            }
+            console.log('Supabase update successful:', data);
+
+            // Only register the agent with CallTracker if it's a new record
+            // This prevents repeated registrations that flood the logs
+            if (!existingData) {
+                await callTracker.registerAgent(email, extension, middleware_organization_id, 'offline');
+                console.log(`New agent ${email} (ext: ${extension}) registered with CallTracker for org ${middleware_organization_id}`);
+            } else {
+                console.log(`Agent ${email} (ext: ${extension}) already exists in database for org ${middleware_organization_id}, skipping registration`);
+            }
+            
+            console.log('=== Manage Extension Complete ===\n');
+            res.json(data);
+        } catch (error) {
+            console.error('Error managing extension:', {
+                message: error.message,
+                stack: error.stack,
+                timestamp: new Date().toISOString()
+            });
+            res.status(500).json({
+                error: 'Failed to manage extension',
+                message: error.message,
+                timestamp: new Date().toISOString()
+            });
+        }
+    } catch (error) {
+        console.error('Error in manage-extension endpoint:', error);
+        res.status(500).json({
+            error: 'Internal server error',
+            message: error.message,
+            timestamp: new Date().toISOString()
+        });
+    }
+});
+
+// Add endpoints for Ultravox tools
+app.post('/api/v1/update-interest', async (req, res) => {
+    const { callId, organization_id } = req.query;
+    const { interestLevel, notes } = req.body;
+
+    if (!organization_id) {
+        return res.status(400).json({ error: 'organization_id is required' });
+    }
+
+    try {
+        const call = callTracker.activeCalls.get(callId);
+        if (!call || call.organization_id !== organization_id) {
+            throw new Error('Call not found for this organization');
+        }
+
+        // Update call data with interest level and notes
+        call.interestLevel = interestLevel;
+        call.transferNotes = notes;
+        callTracker.activeCalls.set(callId, call);
+
+        // Broadcast update to clients
+        callTracker._broadcastUpdate();
+
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Error updating interest level:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Transfer initiation endpoint
+app.post('/api/v1/initiate-transfer', async (req, res) => {
+    try {
+        // Extract callId and fields from request body - including new target and transfer_notes fields
+        const { callId: requestedCallId, reason, notes, target, transfer_notes, organization_id: provided_org_id, transfer_mode, transfer_number } = req.body;
+
+        let organization_id = provided_org_id;
+        
+        console.log('\n=== Transfer Initiation Request ===');
+        console.log('Transfer request details:', {
+            requestedCallId,
+            reason,
+            notes,
+            target,
+            transfer_notes,
+            organization_id,
+            timestamp: new Date().toISOString(),
+            requestBody: req.body
+        });
+
+        // Log current active calls for debugging
+        const trackerCalls = Array.from(callTracker.activeCalls.keys());
+        const autodialerCalls = autodialer.activeCalls ? Object.keys(autodialer.activeCalls) : [];
+        
+        console.log('Currently active calls:', {
+            trackerCallsCount: trackerCalls.length,
+            trackerCalls,
+            autodialerCallsCount: autodialerCalls.length,
+            autodialerCalls,
+            timestamp: new Date().toISOString()
+        });
+
+        // Check if the callId is valid
+        let callId = requestedCallId;
+        
+        // Basic validation
+        if (!callId) {
+            return res.status(400).json({ 
+                error: 'Missing callId',
+                message: 'The callId parameter is required for initiating a transfer.'
+            });
+        }
+        
+        // Validate Call SID format - must be CA followed by 32 hex chars
+        const validCallIdPattern = /^CA[a-f0-9]{32}$/;
+        
+        // Validate UUID format for Ultravox callId - 8-4-4-4-12 hex chars
+        const validUuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        
+        // If it's not a Twilio Call SID format
+        if (!validCallIdPattern.test(callId)) {
+            console.log('Non-Twilio call ID format detected:', {
+                callId,
+                isUuid: validUuidPattern.test(callId),
+                timestamp: new Date().toISOString()
+            });
+            
+            try {
+                // If organization_id is not provided and this is an Ultravox call, fetch it from call details
+                if (!organization_id && validUuidPattern.test(callId)) {
+                    console.log('Fetching Ultravox call details to extract organization_id...');
+                    try {
+                        const ultravoxCallDetails = await getUltravoxCallDetails(callId);
+                        if (ultravoxCallDetails?.metadata?.db_organization_id) {
+                            organization_id = ultravoxCallDetails.metadata.db_organization_id;
+                            console.log(`Extracted organization_id ${organization_id} from Ultravox call metadata`);
+                        } else {
+                            console.error('Could not extract organization_id from Ultravox call metadata');
+                            return res.status(400).json({ error: 'organization_id is required and could not be extracted from call metadata' });
+                        }
+                    } catch (error) {
+                        console.error('Error fetching Ultravox call details:', error);
+                        return res.status(500).json({ error: 'Failed to fetch call details' });
+                    }
+                }
+                
+                // Validate organization_id is present now
+                if (!organization_id) {
+                    return res.status(400).json({ error: 'organization_id is required' });
+                }
+                
+                // Attempt to initiate transfer using the potentially Ultravox ID
+                // The enhanced initiateTransfer method will handle the mapping internally
+                console.log('Attempting transfer with potential Ultravox call ID:', callId);
+                
+                // Try to get transfer settings - priority order:
+                // 1. Request body parameters
+                // 2. Call record in database
+                // 3. Campaign settings
+                // 4. Defaults
+                let transferMode = transfer_mode;
+                let transferNumber = transfer_number;
+                
+                // If not provided in request, check call record
+                if (!transferMode || !transferNumber) {
+                    try {
+                        // First try to get from calls table using either Twilio SID or Ultravox ID
+                        const { data: callRecord } = await supabase
+                            .from('calls')
+                            .select('transfer_mode, transfer_number')
+                            .or(`call_sid.eq.${callId},ultravox_call_id.eq.${callId}`)
+                            .single();
+                        
+                        if (callRecord) {
+                            transferMode = transferMode || callRecord.transfer_mode;
+                            transferNumber = transferNumber || callRecord.transfer_number;
+                            console.log('Found transfer settings in call record:', { transferMode, transferNumber });
+                        }
+                    } catch (err) {
+                        console.log('No call record found or error fetching:', err.message);
+                    }
+                }
+                
+                const tempCall = callTracker.activeCalls.get(callId);
+                // If still not found, try campaign settings
+                if ((!transferMode || !transferNumber) && tempCall && tempCall.lead_id) {
+                    try {
+                        const { data: lead } = await supabase
+                            .from('leads')
+                            .select('campaign_id')
+                            .eq('id', tempCall.lead_id)
+                            .single();
+                        
+                        if (lead && lead.campaign_id) {
+                            const { data: campaign } = await supabase
+                                .from('campaigns')
+                                .select('transfer_mode, transfer_number')
+                                .eq('id', lead.campaign_id)
+                                .single();
+                            
+                            if (campaign) {
+                                transferMode = transferMode || campaign.transfer_mode;
+                                transferNumber = transferNumber || campaign.transfer_number;
+                                console.log('Found transfer settings in campaign:', { transferMode, transferNumber });
+                            }
+                        }
+                    } catch (err) {
+                        console.error('Error fetching campaign settings for call:', err);
+                    }
+                }
+                
+                // NEW: Enhanced phone book lookup for receptionist calls using target and transfer_notes
+                // Use target field for phone book lookup if provided, otherwise fall back to reason
+                const phoneBookQuery = target || reason;
+                if (!transferMode && phoneBookQuery) {
+                    console.log('Checking if this is a receptionist call for phone book lookup:', {
+                        callId,
+                        reason,
+                        target,
+                        transfer_notes,
+                        phoneBookQuery,
+                        organization_id,
+                        timestamp: new Date().toISOString()
+                    });
+                    
+                    try {
+                        // Check if this call is associated with a receptionist by getting call record
+                        console.log('🔍 PHONE BOOK: Looking up call record:', {
+                            searchCallId: callId,
+                            organization_id,
+                            phoneBookQuery,
+                            timestamp: new Date().toISOString()
+                        });
+                        
+                        // First try to map Ultravox ID to Twilio SID, then search by Twilio SID
+                        let searchCallSid = callId;
+                        if (callTracker.ultravoxToTwilioMap && callTracker.ultravoxToTwilioMap.has(callId)) {
+                            searchCallSid = callTracker.ultravoxToTwilioMap.get(callId);
+                            console.log('🔍 PHONE BOOK: Mapped Ultravox ID to Twilio SID:', {
+                                ultravoxId: callId,
+                                twilioSid: searchCallSid
+                            });
+                        }
+                        
+                        // Retry mechanism for database timing issues
+                        let callRecord = null;
+                        let callError = null;
+                        const maxRetries = 3;
+                        
+                        for (let attempt = 1; attempt <= maxRetries; attempt++) {
+                            console.log(`🔍 PHONE BOOK: Call record lookup attempt ${attempt}/${maxRetries}:`, {
+                                searchCallSid,
+                                organization_id
+                            });
+                            
+                            // Use supabaseServiceRole to ensure we can read call records (RLS bypass)
+                            const { data, error } = await supabaseServiceRole
+                                .from('calls')
+                                .select('call_sid, ultravox_call_id, metadata, status, created_at')
+                                .eq('call_sid', searchCallSid)  // Search by Twilio SID specifically
+                                .eq('organization_id', organization_id)
+                                .maybeSingle();  // Handle no records gracefully
+                            
+                            callRecord = data;
+                            callError = error;
+                            
+                            if (callRecord || attempt === maxRetries) {
+                                break;
+                            }
+                            
+                            // Wait 1 second before retrying
+                            console.log(`🔍 PHONE BOOK: Call record not found on attempt ${attempt}, retrying in 1s...`);
+                            await new Promise(resolve => setTimeout(resolve, 1000));
+                        }
+                        
+                        console.log('🔍 PHONE BOOK: Call record lookup result:', {
+                            searchedBy: 'twilio_call_sid',
+                            searchCallSid: searchCallSid,
+                            found: !!callRecord,
+                            error: callError?.message || 'none',
+                            callRecord: callRecord || 'not found',
+                            attempts: maxRetries
+                        });
+                        
+                        if (!callError && callRecord) {
+                            // Get ai_agent_id from metadata
+                            const aiAgentId = callRecord.metadata?.ai_agent_id || callRecord.metadata?.leadData?.ai_agent_id;
+                            
+                            console.log('🔍 PHONE BOOK: Found call record for phone book lookup:', {
+                                callSid: callRecord.call_sid,
+                                ultravoxCallId: callRecord.ultravox_call_id,
+                                hasMetadata: !!callRecord.metadata,
+                                metadataKeys: callRecord.metadata ? Object.keys(callRecord.metadata) : 'no metadata',
+                                aiAgentId: aiAgentId,
+                                fullMetadata: callRecord.metadata
+                            });
+                            
+                            // Check if this call has a receptionist AI agent
+                            let isReceptionistCall = false;
+                            let receptionistConfigId = null;
+                            
+                            if (aiAgentId) {
+                                const { data: aiAgent, error: agentError } = await supabaseServiceRole
+                                    .from('ai_agents')
+                                    .select('agent_role, agent_type')
+                                    .eq('agent_id', aiAgentId)
+                                    .eq('organization_id', organization_id)
+                                    .single();
+                                
+                                if (!agentError && aiAgent) {
+                                    isReceptionistCall = aiAgent.agent_role === 'RECEPTIONIST' || aiAgent.agent_type === 'receptionist';
+                                    
+                                    // Get receptionist config ID from receptionist_configs table
+                                    if (isReceptionistCall) {
+                                        console.log('🔍 PHONE BOOK: Looking up receptionist config:', {
+                                            agentId: aiAgentId,
+                                            organization_id,
+                                            timestamp: new Date().toISOString()
+                                        });
+                                        
+                                        const { data: receptionistConfig, error: configError } = await supabaseServiceRole
+                                            .from('receptionist_configs')
+                                            .select('id')
+                                            .eq('agent_id', aiAgentId)
+                                            .eq('organization_id', organization_id)
+                                            .single();
+                                        
+                                        console.log('🔍 PHONE BOOK: Receptionist config lookup result:', {
+                                            found: !!receptionistConfig,
+                                            configId: receptionistConfig?.id || 'not found',
+                                            error: configError?.message || 'none',
+                                            agentId: aiAgentId,
+                                            organization_id
+                                        });
+                                        
+                                        if (!configError && receptionistConfig) {
+                                            receptionistConfigId = receptionistConfig.id;
+                                        } else if (configError) {
+                                            console.error('🔍 PHONE BOOK: Error looking up receptionist config:', configError);
+                                        }
+                                    }
+                                    
+                                    console.log('AI agent details for phone book lookup:', {
+                                        agentId: aiAgentId,
+                                        agentRole: aiAgent.agent_role,
+                                        agentType: aiAgent.agent_type,
+                                        isReceptionistCall,
+                                        receptionistConfigId
+                                    });
+                                }
+                            }
+                            
+                            // If this is a receptionist call, attempt phone book lookup
+                            if (isReceptionistCall && receptionistConfigId) {
+                                console.log('🔍 PHONE BOOK: Performing phone book lookup for receptionist call:', {
+                                    query: phoneBookQuery,
+                                    target,
+                                    reason,
+                                    receptionistConfigId,
+                                    organization_id
+                                });
+                                
+                                try {
+                                    const phoneBookMatch = await PhoneBookService.resolveTransferTarget(
+                                        phoneBookQuery,
+                                        organization_id,
+                                        receptionistConfigId
+                                    );
+                                    
+                                    if (phoneBookMatch) {
+                                        transferMode = 'phone';
+                                        transferNumber = phoneBookMatch.phoneNumber;
+                                        
+                                        console.log('✅ PHONE BOOK MATCH FOUND:', {
+                                            contactName: phoneBookMatch.name,
+                                            phoneNumber: phoneBookMatch.phoneNumber,
+                                            department: phoneBookMatch.department,
+                                            transferMode: phoneBookMatch.transferMode,
+                                            isEmergency: phoneBookMatch.isEmergency,
+                                            query: phoneBookQuery,
+                                            targetField: target,
+                                            reasonField: reason
+                                        });
+                                        
+                                        // Log the successful phone book resolution
+                                        console.log('✅ PHONE BOOK TRANSFER: Resolved transfer target', {
+                                            originalQuery: phoneBookQuery,
+                                            targetField: target,
+                                            reasonField: reason,
+                                            resolvedContact: phoneBookMatch.name,
+                                            phoneNumber: phoneBookMatch.phoneNumber,
+                                            department: phoneBookMatch.department,
+                                            contactId: phoneBookMatch.contactId,
+                                            isEmergency: phoneBookMatch.isEmergency,
+                                            callId,
+                                            organization_id,
+                                            timestamp: new Date().toISOString()
+                                        });
+                                    } else {
+                                        console.log('❌ PHONE BOOK: No match found for receptionist transfer:', {
+                                            query: phoneBookQuery,
+                                            target,
+                                            reason,
+                                            receptionistConfigId,
+                                            organization_id,
+                                            willFallbackTo: 'softphone transfer'
+                                        });
+                                    }
+                                } catch (phoneBookError) {
+                                    console.error('❌ PHONE BOOK: Error during phone book lookup:', {
+                                        error: phoneBookError.message,
+                                        query: phoneBookQuery,
+                                        target,
+                                        reason,
+                                        receptionistConfigId,
+                                        organization_id,
+                                        willFallbackTo: 'softphone transfer'
+                                    });
+                                    // Continue with fallback logic - don't let phone book errors break transfers
+                                }
+                            } else {
+                                console.log('ℹ️ PHONE BOOK: Not a receptionist call, skipping phone book lookup:', {
+                                    isReceptionistCall,
+                                    receptionistConfigId,
+                                    aiAgentId
+                                });
+                            }
+                        }
+                    } catch (error) {
+                        console.error('❌ PHONE BOOK: Error checking call record for phone book lookup:', {
+                            error: error.message,
+                            callId,
+                            organization_id
+                        });
+                        // Continue with existing logic on error
+                    }
+                }
+                
+                // Final defaults (after phone book lookup)
+                transferMode = transferMode || 'softphone';
+                transferNumber = transferNumber || null;
+
+                // Use transfer_notes if provided, otherwise fall back to notes or reason
+                const transferNotes = transfer_notes || notes || reason;
+                
+                const transferResult = await callTracker.initiateTransfer(
+                    callId,
+                    null, // Don't specify an agent, let the queue system handle it
+                    transferNotes,
+                    organization_id,
+                    transferMode,
+                    transferNumber
+                );
+                
+                console.log('Transfer request received:', {
+                    originalCallId: callId,
+                    twilioCallId: transferResult.transferId,
+                    status: transferResult.status,
+                    queuePosition: transferResult.queuePosition,
+                    phoneNumber: transferResult.phoneNumber,
+                    timestamp: new Date().toISOString()
+                });
+                
+                return res.json({
+                    success: true,
+                    originalCallId: callId,
+                    transferId: transferResult.transferId,
+                    status: transferResult.status,
+                    queuePosition: transferResult.queuePosition,
+                    phoneNumber: transferResult.phoneNumber
+                });
+            } catch (error) {
+                console.error('Error initiating transfer with potential Ultravox ID:', {
+                    error: error.message,
+                    callId,
+                    timestamp: new Date().toISOString()
+                });
+                
+                return res.status(400).json({ 
+                    error: 'Invalid call ID format',
+                    message: `Could not process call ID: ${error.message}`,
+                    callId
+                });
+            }
+        }
+        
+        // Continue with Twilio SID format handling
+        // Check if call exists in active calls
+        if (!callTracker.activeCalls.has(callId)) {
+            console.error('Call not found in active calls:', {
+                callId,
+                activeCallsCount: callTracker.activeCalls.size,
+                activeCalls: Array.from(callTracker.activeCalls.keys()),
+                timestamp: new Date().toISOString()
+            });
+            
+            return res.status(404).json({ 
+                error: 'Call not found',
+                message: 'The specified call is not currently active.',
+                callId,
+                activeCalls: Array.from(callTracker.activeCalls.keys())
+            });
+        }
+        
+        console.log('Call validation successful:', {
+            callId,
+            timestamp: new Date().toISOString()
+        });
+        
+        // Check for existing transfer
+        const call = callTracker.activeCalls.get(callId);
+        if (!call || call.organization_id !== organization_id) {
+            return res.status(404).json({
+                error: 'Call not found for this organization',
+                callId,
+                organization_id
+            });
+        }
+        if (call.transferStatus === 'in-progress' || call.transferStatus === 'queued') {
+            console.log('Transfer already in progress or queued:', {
+                callId,
+                transferStatus: call.transferStatus,
+                transferredTo: call.transferredTo,
+                timestamp: new Date().toISOString()
+            });
+            
+            // Return the current queue status for this call
+            return res.json({
+                success: true,
+                message: 'Transfer already in progress or queued',
+                transferId: call.transferId || callId,
+                status: call.transferStatus,
+                queuePosition: call.queuePosition,
+                transferredTo: call.transferredTo
+            });
+        }
+
+        // Determine transfer settings with this priority:
+        // 1. Direct request parameters (highest priority)
+        // 2. Phone book lookup for receptionist calls (NEW)
+        // 3. Campaign settings (if call is from a campaign)
+        // 4. Default to softphone
+        
+        let transferMode = transfer_mode || null; // Don't default yet, allow phone book lookup first
+        let transferNumber = transfer_number || null;
+        let phoneBookMatch = null;
+        
+        // Enhanced logging for transfer mode determination (moved after phoneBookMatch declaration)
+        const logTransferSettings = () => {
+            console.log('Final transfer settings determined:', {
+                transferMode,
+                transferNumber,
+                phoneBookMatch: phoneBookMatch ? {
+                    contactName: phoneBookMatch.name,
+                    phoneNumber: phoneBookMatch.phoneNumber,
+                    department: phoneBookMatch.department,
+                    wasMatched: true
+                } : { wasMatched: false },
+                originalQuery: reason,
+                callId,
+                organization_id,
+                timestamp: new Date().toISOString()
+            });
+        };
+        
+        // NEW: Enhanced phone book lookup for receptionist calls (if no direct transfer mode specified)
+        // Use target field for phone book lookup if provided, otherwise fall back to reason
+        const phoneBookQuery = target || reason;
+        if (!transferMode && phoneBookQuery) {
+            console.log('Checking if this is a receptionist call for phone book lookup:', {
+                callId,
+                reason,
+                target,
+                transfer_notes,
+                phoneBookQuery,
+                organization_id,
+                timestamp: new Date().toISOString()
+            });
+            
+            try {
+                // First, check if this call is associated with a receptionist config
+                // We can determine this by checking the call record for receptionist-related data
+                
+                // Retry mechanism for database timing issues
+                let callRecord = null;
+                let callError = null;
+                const maxRetries = 3;
+                
+                for (let attempt = 1; attempt <= maxRetries; attempt++) {
+                    console.log(`🔍 PHONE BOOK: Call record lookup attempt ${attempt}/${maxRetries} (duplicate section):`, {
+                        callId,
+                        organization_id
+                    });
+                    
+                    // Use supabaseServiceRole to ensure we can read call records (RLS bypass)
+                    const { data, error } = await supabaseServiceRole
+                        .from('calls')
+                        .select('call_sid, ultravox_call_id, metadata, status, created_at')
+                        .or(`call_sid.eq.${callId},ultravox_call_id.eq.${callId}`)
+                        .eq('organization_id', organization_id)
+                        .single();
+                    
+                    callRecord = data;
+                    callError = error;
+                    
+                    if (callRecord || attempt === maxRetries) {
+                        break;
+                    }
+                    
+                    // Wait 1 second before retrying
+                    console.log(`🔍 PHONE BOOK: Call record not found on attempt ${attempt} (duplicate section), retrying in 1s...`);
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                }
+                
+                if (!callError && callRecord) {
+                    // Get ai_agent_id from metadata instead of direct column
+                    const aiAgentId = callRecord.metadata?.ai_agent_id || callRecord.metadata?.leadData?.ai_agent_id;
+                    
+                    console.log('🔍 PHONE BOOK: Found call record for phone book lookup (duplicate section):', {
+                        callSid: callRecord.call_sid,
+                        ultravoxCallId: callRecord.ultravox_call_id,
+                        hasMetadata: !!callRecord.metadata,
+                        aiAgentId: aiAgentId,
+                        status: callRecord.status
+                    });
+                    
+                    // Check if this call has a receptionist AI agent
+                    let isReceptionistCall = false;
+                    let receptionistConfigId = null;
+                    
+                    if (aiAgentId) {
+                        const { data: aiAgent, error: agentError } = await supabaseServiceRole
+                            .from('ai_agents')
+                            .select('agent_role, agent_type')
+                            .eq('agent_id', aiAgentId)
+                            .eq('organization_id', organization_id)
+                            .single();
+                        
+                        if (!agentError && aiAgent) {
+                            isReceptionistCall = aiAgent.agent_role === 'RECEPTIONIST' || aiAgent.agent_type === 'receptionist';
+                            
+                            // Get receptionist config ID from receptionist_configs table
+                            if (isReceptionistCall) {
+                                console.log('🔍 PHONE BOOK: Looking up receptionist config (duplicate section):', {
+                                    agentId: aiAgentId,
+                                    organization_id,
+                                    timestamp: new Date().toISOString()
+                                });
+                                
+                                const { data: receptionistConfig, error: configError } = await supabaseServiceRole
+                                    .from('receptionist_configs')
+                                    .select('id')
+                                    .eq('agent_id', aiAgentId)
+                                    .eq('organization_id', organization_id)
+                                    .single();
+                                
+                                console.log('🔍 PHONE BOOK: Receptionist config lookup result (duplicate section):', {
+                                    found: !!receptionistConfig,
+                                    configId: receptionistConfig?.id || 'not found',
+                                    error: configError?.message || 'none',
+                                    agentId: aiAgentId,
+                                    organization_id
+                                });
+                                
+                                if (!configError && receptionistConfig) {
+                                    receptionistConfigId = receptionistConfig.id;
+                                } else if (configError) {
+                                    console.error('🔍 PHONE BOOK: Error looking up receptionist config (duplicate section):', configError);
+                                }
+                            }
+                            
+                            console.log('AI agent details for phone book lookup:', {
+                                agentId: aiAgentId,
+                                agentRole: aiAgent.agent_role,
+                                agentType: aiAgent.agent_type,
+                                isReceptionistCall,
+                                receptionistConfigId
+                            });
+                        }
+                    }
+                    
+                    // If this is a receptionist call, attempt phone book lookup
+                    if (isReceptionistCall && receptionistConfigId) {
+                        console.log('Performing phone book lookup for receptionist call:', {
+                            query: phoneBookQuery,
+                            target,
+                            reason,
+                            receptionistConfigId,
+                            organization_id
+                        });
+                        
+                        try {
+                            phoneBookMatch = await PhoneBookService.resolveTransferTarget(
+                                phoneBookQuery,
+                                organization_id,
+                                receptionistConfigId
+                            );
+                            
+                            if (phoneBookMatch) {
+                                transferMode = 'phone';
+                                transferNumber = phoneBookMatch.phoneNumber;
+                                
+                                console.log('Phone book match found:', {
+                                    contactName: phoneBookMatch.name,
+                                    phoneNumber: phoneBookMatch.phoneNumber,
+                                    department: phoneBookMatch.department,
+                                    transferMode: phoneBookMatch.transferMode,
+                                    isEmergency: phoneBookMatch.isEmergency,
+                                    query: phoneBookQuery,
+                                    targetField: target,
+                                    reasonField: reason
+                                });
+                                
+                                // Log the successful phone book resolution
+                                console.log('✅ PHONE BOOK TRANSFER: Resolved transfer target', {
+                                    originalQuery: phoneBookQuery,
+                                    targetField: target,
+                                    reasonField: reason,
+                                    resolvedContact: phoneBookMatch.name,
+                                    phoneNumber: phoneBookMatch.phoneNumber,
+                                    department: phoneBookMatch.department,
+                                    contactId: phoneBookMatch.contactId,
+                                    isEmergency: phoneBookMatch.isEmergency,
+                                    callId,
+                                    organization_id,
+                                    timestamp: new Date().toISOString()
+                                });
+                            } else {
+                                console.log('No phone book match found for receptionist transfer:', {
+                                    query: phoneBookQuery,
+                                    target,
+                                    reason,
+                                    receptionistConfigId,
+                                    organization_id,
+                                    willFallbackTo: 'softphone transfer'
+                                });
+                            }
+                        } catch (phoneBookError) {
+                            console.error('Error during phone book lookup:', {
+                                error: phoneBookError.message,
+                                query: phoneBookQuery,
+                                target,
+                                reason,
+                                receptionistConfigId,
+                                organization_id,
+                                willFallbackTo: 'softphone transfer'
+                            });
+                            // Continue with fallback logic - don't let phone book errors break transfers
+                        }
+                    } else {
+                        console.log('Not a receptionist call, skipping phone book lookup:', {
+                            isReceptionistCall,
+                            receptionistConfigId,
+                            aiAgentId: callRecord.ai_agent_id
+                        });
+                    }
+                }
+            } catch (error) {
+                console.error('Error checking call record for phone book lookup:', {
+                    error: error.message,
+                    callId,
+                    organization_id
+                });
+                // Continue with existing logic on error
+            }
+        }
+        
+        // Only check campaign settings if no direct params provided and call has a lead_id
+        if (!transferMode && call.lead_id) {
+            console.log('No direct transfer settings provided, checking campaign settings for lead:', call.lead_id);
+            try {
+                const { data: lead, error: leadError } = await supabase
+                    .from('leads')
+                    .select('campaign_id')
+                    .eq('id', call.lead_id)
+                    .single();
+                
+                if (!leadError && lead && lead.campaign_id) {
+                    const { data: campaign, error: campaignError } = await supabase
+                        .from('campaigns')
+                        .select('transfer_mode, transfer_number')
+                        .eq('id', lead.campaign_id)
+                        .single();
+                    
+                    if (!campaignError && campaign) {
+                        transferMode = campaign.transfer_mode || 'softphone';
+                        transferNumber = campaign.transfer_number;
+                        console.log('Campaign transfer settings:', {
+                            campaign_id: lead.campaign_id,
+                            transferMode,
+                            transferNumber
+                        });
+                    }
+                }
+            } catch (error) {
+                console.error('Error fetching campaign transfer settings:', error);
+                // Continue with current values
+            }
+        }
+        
+        // Validate transfer settings
+        if (transferMode === 'phone' && !transferNumber) {
+            return res.status(400).json({
+                error: 'Transfer number required',
+                message: 'A phone number is required when using Direct Cell Transfer mode'
+            });
+        }
+
+        // Log final transfer settings before initiating
+        logTransferSettings();
+        
+        // Get queue status information for the response
+        const queueStatus = callTracker.transferQueueSystem.getStatus();
+
+        // Initiate transfer directly
+        console.log('Initiating transfer:', {
+            callId,
+            callsInQueue: queueStatus.queueSize,
+            notes,
+            transferMode,
+            transferNumber,
+            timestamp: new Date().toISOString()
+        });
+
+        // Use transfer_notes if provided, otherwise fall back to notes or reason
+        const transferNotes = transfer_notes || notes || reason;
+        
+        const transferResult = await callTracker.initiateTransfer(
+            callId,
+            null, // Don't specify an agent, let the queue system handle it
+            transferNotes,
+            organization_id,
+            transferMode,
+            transferNumber
+        );
+
+        console.log('Transfer request received:', {
+            callId,
+            transferId: transferResult.transferId,
+            status: transferResult.status,
+            queuePosition: transferResult.queuePosition,
+            phoneNumber: transferResult.phoneNumber,
+            timestamp: new Date().toISOString()
+        });
+
+        res.json({
+            success: true,
+            transferId: transferResult.transferId,
+            status: transferResult.status,
+            queuePosition: transferResult.queuePosition,
+            phoneNumber: transferResult.phoneNumber
+        });
+    } catch (error) {
+        console.error('Error initiating transfer:', {
+            error: error.message,
+            stack: error.stack,
+            callId: req.body?.callId,
+            timestamp: new Date().toISOString()
+        });
+        
+        // Send a more specific error message to help with debugging
+        if (!req.body?.callId) {
+            return res.status(400).json({ 
+                error: 'Missing or invalid callId',
+                message: 'The callId parameter is required for initiating a transfer. The callId should be the Twilio Call SID (starts with CA) or an Ultravox Call ID (UUID format).',
+                requestBody: req.body
+            });
+        }
+        
+        res.status(500).json({ 
+            error: 'Internal server error',
+            message: error.message,
+            callId: req.body.callId
+        });
+    }
+});
+
+// Add transfer queue monitor function
+function startTransferQueueMonitor(callId, conferenceName) {
+    console.log(`Starting transfer queue monitor for call ${callId} in conference ${conferenceName}`);
+    
+    const monitorInterval = setInterval(async () => {
+        try {
+            const call = callTracker.activeCalls.get(callId);
+            
+            // Check if call still exists and is active
+            if (!call) {
+                console.log(`Call ${callId} no longer exists - stopping monitor`);
+                clearInterval(monitorInterval);
+                return;
+            }
+
+            // Check if call is completed or already transferred
+            if (call.status === 'completed' || call.transferStatus === 'completed') {
+                console.log(`Call ${callId} is completed - stopping monitor`);
+                clearInterval(monitorInterval);
+                return;
+            }
+
+            // Check if we've been waiting too long (e.g., 10 minutes)
+            const waitingTime = Date.now() - call.transferStartTime;
+            if (waitingTime > 600000) { // 10 minutes
+                console.log(`Transfer queue timeout for call ${callId} after ${Math.floor(waitingTime/1000)}s`);
+                clearInterval(monitorInterval);
+                
+                // Create Twilio client
+                const client = createTwilioClient();
+                
+                // Inform the customer that no agents were available
+                await client.calls(callId).update({
+                    twiml: `
+                        <Response>
+                            <Say>We apologize, but all our agents are currently busy. Please try your call again later.</Say>
+                            <Hangup/>
+                        </Response>
+                    `
+                });
+                return;
+            }
+
+            // Check for available agents
+            const availableAgents = callTracker.getAvailableAgents();
+            console.log(`Checking for available agents for call ${callId}:`, {
+                availableCount: availableAgents?.length || 0,
+                waitTime: Math.floor(waitingTime/1000)
+            });
+            
+            if (availableAgents && availableAgents.length > 0) {
+                console.log(`Agent available for queued transfer ${callId} - initiating transfer`);
+                
+                try {
+                    // Stop the interval before initiating transfer
+                    clearInterval(monitorInterval);
+                    
+                    // Initiate transfer to the available agent
+                    const transferResult = await callTracker.initiateTransfer(
+                        callId,
+                        availableAgents[0].agentId,
+                        call.transferNotes,
+                        call.organization_id,
+                        'softphone', // Queue monitor always uses softphone for agent transfers
+                        null
+                    );
+                    
+                    console.log(`Transfer initiated successfully for call ${callId}:`, transferResult);
+                } catch (transferError) {
+                    console.error(`Error initiating transfer for call ${callId}:`, transferError);
+                    
+                    // If transfer fails, restart the monitor to try again
+                    startTransferQueueMonitor(callId, conferenceName);
+                }
+            } else {
+                console.log(`No agents available for call ${callId} - continuing to hold (${Math.floor(waitingTime/1000)}s elapsed)`);
+            }
+    } catch (error) {
+            console.error(`Error in transfer queue monitor for call ${callId}:`, error);
+        }
+    }, 5000); // Check every 5 seconds
+
+    // Store the interval ID in the call data to allow cleanup
+    const call = callTracker.activeCalls.get(callId);
+    if (call) {
+        call.queueMonitorInterval = monitorInterval;
+        callTracker.activeCalls.set(callId, call);
+    }
+}
+
+// Add endpoint to serve hold music
+app.get('/hold-music.xml', (req, res) => {
+    const twiml = new twilio.twiml.VoiceResponse();
+    twiml.play({
+        loop: 0,  // Loop indefinitely
+        volume: -5  // Slightly reduced volume for better experience
+    }, 'http://com.twilio.music.classical.s3.amazonaws.com/BusyStrings.mp3');  // Use Twilio's classical music
+    res.type('text/xml');
+    res.send(twiml.toString());
+});
+
+// Add endpoint to handle transfer digits
+app.post('/api/v1/handle-transfer-digits', async (req, res) => {
+    const twiml = new VoiceResponse();
+    const digits = req.body.Digits;
+    const { organization_id } = req.body;
+
+    if (!organization_id) {
+        twiml.say('Organization ID is required.');
+        res.type('text/xml');
+        return res.send(twiml.toString());
+    }
+    
+    if (digits === '20') {
+        // Fetch client name from Supabase
+        const { data: extensionData, error: extensionError } = await supabase
+            .from('softphone_extensions')
+            .select('client_name')
+            .eq('extension', digits)
+            .eq('organization_id', organization_id)
+            .single();
+
+        if (extensionError || !extensionData) {
+            console.error('Error fetching extension data:', extensionError);
+            twiml.say('Error connecting to extension. Please try again.');
+            const gather = twiml.gather({
+                numDigits: 2,
+                action: '/api/v1/handle-transfer-digits',
+                method: 'POST'
+            });
+            gather.say('Please enter your two-digit extension.');
+        } else {
+        // Connect to extension 20
+        const dial = twiml.dial();
+            dial.client(extensionData.client_name);
+        }
+    } else {
+        twiml.say('Invalid extension. Please try again.');
+        const gather = twiml.gather({
+            numDigits: 2,
+            action: '/api/v1/handle-transfer-digits',
+            method: 'POST'
+        });
+        gather.say('Please enter your two-digit extension.');
+    }
+    
+    res.type('text/xml');
+    res.send(twiml.toString());
+});
+
+// Add endpoint to get call data including lead information
+app.get('/api/v1/call-data/:callId', async (req, res) => {
+    const { callId } = req.params;
+    const organization_id = req.organization_id; // From middleware
+
+    if (!organization_id) {
+        return res.status(400).json({ error: 'X-Organization-ID header is required.' });
+    }
+    
+    try {
+        const call = callTracker.activeCalls.get(callId);
+        if (!call || call.organization_id !== organization_id) {
+            // Also check Supabase for historical calls if not in active tracker, ensuring org match
+            const { data: dbCall, error: dbError } = await supabase
+                .from('calls')
+                .select('*') // Select necessary fields
+                .eq('call_sid', callId)
+                .eq('organization_id', organization_id)
+                .single();
+            
+            if (dbError || !dbCall) {
+                return res.status(404).json({ error: 'Call not found or does not belong to this organization.' });
+            }
+            // If found in DB, format and return a subset of data similar to active calls if needed
+            // This example assumes we only return active calls from callTracker for this specific endpoint.
+            // If historical data is needed, the response structure might differ.
+            // For now, if not active and matching org, treat as not found for this live data endpoint.
+            return res.status(404).json({ error: 'Call not found in active calls for this organization.' });
+        }
+
+        // Return call data including lead information
+        res.json({
+            callId: callId,
+            status: call.status,
+            startTime: call.startTime,
+            duration: Math.floor((Date.now() - call.startTime) / 1000),
+            leadData: call.leadData || null,
+            interestLevel: call.interestLevel,
+            transferNotes: call.transferNotes
+        });
+    } catch (error) {
+        console.error('Error fetching call data:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Modify the existing calls-stream endpoint to include lead data
+app.get('/api/v1/calls-stream', (req, res) => {
+    const organization_id = req.organization_id; // From middleware
+    if (!organization_id) {
+        // Middleware should catch this, but as a safeguard
+        res.status(400).json({ error: 'X-Organization-ID header is required.' });
+        return;
+    }
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+
+    // Send initial data with lead information for the org
+    const callsData = callTracker.getActiveCalls()
+        .filter(call => call.organization_id === organization_id)
+        .map(call => ({
+            callId: call.callSid,
+            status: call.status,
+            startTime: call.startTime,
+            duration: Math.floor((Date.now() - call.startTime) / 1000),
+            leadData: call.leadData || null,
+            interestLevel: call.interestLevel,
+            transferNotes: call.transferNotes
+        }));
+    
+    res.write(`data: ${JSON.stringify(callsData)}\n\n`);
+
+    // Keep the connection open and send org-specific updates every 5 seconds
+    const interval = setInterval(() => {
+        const updatedCallsData = callTracker.getActiveCalls()
+            .filter(call => call.organization_id === organization_id)
+            .map(call => ({
+                callId: call.callSid,
+                status: call.status,
+                startTime: call.startTime,
+                duration: Math.floor((Date.now() - call.startTime) / 1000),
+                leadData: call.leadData || null,
+                interestLevel: call.interestLevel,
+                transferNotes: call.transferNotes
+            }));
+        res.write(`data: ${JSON.stringify(updatedCallsData)}\n\n`);
+    }, 5000);
+
+    req.on('close', () => {
+        clearInterval(interval);
+        callTracker.removeClient(res);
+    });
+});
+
+// Add endpoint to handle transfer completion and update lead data
+app.post('/api/v1/transfer-complete', async (req, res) => {
+    const { CallSid, DialCallSid, DialCallStatus } = req.body;
+    
+    try {
+        const call = callTracker.activeCalls.get(CallSid);
+        if (call) {
+            // Get the lead phone number for logging
+            const leadPhoneNumber = call.leadData?.phone_number || 
+                                   call.phoneNumber || 
+                                   call.toNumber;
+            
+            console.log('\n=== Transfer Completion ===', {
+                CallSid,
+                DialCallSid,
+                DialCallStatus,
+                leadId: call.leadData?.id,
+                leadName: call.leadData?.full_name,
+                leadPhoneNumber,
+                transferredTo: call.transferredTo,
+                transferStartTime: call.transferStartTime,
+                timestamp: new Date().toISOString()
+            });
+            
+            // Update transfer status
+            call.transferStatus = DialCallStatus;
+            call.transferCompletedAt = new Date().toISOString();
+            callTracker.activeCalls.set(CallSid, call);
+            
+            // Check if agent has no other active transfers
+            if (call.transferredTo) {
+                const hasOtherTransfers = Array.from(callTracker.activeCalls.values()).some(otherCall => 
+                    otherCall.transferredTo === call.transferredTo && 
+                    otherCall.callSid !== CallSid &&
+                    (otherCall.transferStatus === 'in-progress' || otherCall.status === 'in-progress')
+                );
+
+                if (!hasOtherTransfers) {
+                    console.log(`No other active transfers for agent ${call.transferredTo} - setting to available`);
+                    await callTracker.updateAgentStatus(call.transferredTo, 'available');
+                }
+            }
+            
+            // Broadcast updates
+            callTracker._broadcastUpdate();
+        }
+        
+        const response = new VoiceResponse();
+        res.type('text/xml');
+        res.send(response.toString());
+    } catch (error) {
+        console.error('Error handling transfer completion:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Add new heartbeat endpoint to the router
+app.post('/api/v1/agent-heartbeat', async (req, res) => {
+    if (!DISABLE_HEARTBEAT_LOGS) {
+        logInfo('HEARTBEAT', 'Agent Heartbeat Request', {
+            url: req.url,
+            body: req.body,
+            headers: {
+                ...req.headers,
+                host: req.headers.host,
+                origin: req.headers.origin,
+                referer: req.headers.referer
+            }
+        });
+    }
+
+    const { agentId, deviceStatus } = req.body;
+    
+    if (!agentId) {
+        logImportant('HEARTBEAT', 'Error: Missing agentId parameter');
+        return res.status(400).json({ error: 'Missing agentId parameter' });
+    }
+
+    try {
+        // Query Supabase for agent info instead of using activeAgents
+        const { data: agent, error: agentError } = await supabase
+            .from('softphone_extensions')
+            .select('*')
+            .eq('user_email', agentId)
+            .maybeSingle();
+            
+        logTrace('HEARTBEAT', 'Current agent state', {
+            agentId,
+            exists: !!agent,
+            status: agent?.status,
+            deviceStatus: agent?.device_status,
+            lastSeen: agent?.last_seen
+        });
+
+        if (agentError || !agent) {
+            logImportant('HEARTBEAT', `Agent ${agentId} not found - attempting to register`);
+            try {
+                const { data: extData, error: extError } = await supabase
+                    .from('softphone_extensions')
+                    .select('extension')
+                    .eq('user_email', agentId)
+                    .maybeSingle();
+
+                if (extError) {
+                    throw extError;
+                }
+
+                if (!extData?.extension) {
+                    console.error(`No extension found in Supabase for agent ${agentId}. Skipping registration to avoid incorrect default.`);
+                    return res.status(400).json({
+                        error: 'No extension found for agent',
+                        message: `Agent ${agentId} must have a registered extension before heartbeat can be processed`
+                    });
+                } else {
+                    await callTracker.registerAgent(agentId, extData.extension, 'available');
+                    logInfo('HEARTBEAT', `Agent ${agentId} registered successfully`);
+                }
+            } catch (regError) {
+                logCritical('HEARTBEAT', 'Registration error', regError);
+                return res.status(404).json({ error: 'Agent registration failed' });
+            }
+        }
+
+        // Check if agent is in a transfer
+        const isInTransfer = Array.from(callTracker.activeCalls.values()).some(call =>
+            call.transferredTo === agentId &&
+            (call.transferStatus === 'in-progress' || call.transferStatus === 'pending')
+        );
+
+        // Prepare updated status
+        const now = new Date();
+        let updatedStatus = agent.status;
+        
+        // Don't change status if in transfer
+        if (!isInTransfer) {
+            if (agent.status === 'offline' && deviceStatus !== 'offline') {
+                updatedStatus = 'available';
+                logInfo('HEARTBEAT', `Setting agent ${agentId} to available on heartbeat`);
+            }
+        }
+
+        // Update Supabase directly
+        const { data: updatedAgent, error } = await supabase
+            .from('softphone_extensions')
+            .update({
+                status: updatedStatus,
+                last_seen: now.toISOString(),
+                device_status: deviceStatus || agent.device_status
+            })
+            .eq('user_email', agentId)
+            .select()
+            .single();
+
+        if (error) {
+            logCritical('HEARTBEAT', 'Supabase update error', error);
+            return res.status(500).json({ error: 'Failed to update agent status' });
+        }
+
+        await callTracker._broadcastAgentStatus();
+        
+        logTrace('HEARTBEAT', 'Heartbeat response', {
+            success: true,
+            status: updatedAgent.status,
+            isInTransfer,
+            timestamp: now.toISOString()
+        });
+
+        res.json({
+            success: true,
+            status: updatedAgent.status,
+            isInTransfer
+        });
+    } catch (error) {
+        logCritical('HEARTBEAT', 'Error processing heartbeat', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Add new device status endpoint
+app.post('/api/v1/device-status', async (req, res) => {
+    try {
+        const { agentId, extension: reqExtension, deviceStatus } = req.body;
+        const middleware_organization_id = req.organization_id; // Get organization_id from middleware
+        let extension = reqExtension;
+
+        if (!middleware_organization_id) {
+            logWarn('DEVICE', 'Missing organization_id from X-Organization-ID header');
+            return res.status(400).json({ error: 'X-Organization-ID header is required and was not found.' });
+        }
+
+        if (!extension) {
+            const { data: extData, error: extError } = await supabaseServiceRole
+                .from('softphone_extensions')
+                .select('extension')
+                .eq('user_email', agentId)
+                .eq('organization_id', middleware_organization_id)
+                .maybeSingle();
+
+            if (extError && !extError.message.includes('No rows found')) {
+                throw extError;
+            }
+
+            if (!extData?.extension) {
+                console.error(`No extension found in Supabase for agent ${agentId} in organization ${middleware_organization_id}. Skipping registration to avoid incorrect default.`);
+                return res.status(400).json({
+                    error: 'No extension found for agent',
+                    message: `Agent ${agentId} must have a registered extension before device status can be updated`
+                });
+            } else {
+                extension = extData.extension;
+            }
+        }
+
+        logInfo('DEVICE', 'Device Status Update', { agentId, deviceStatus });
+
+        if (!agentId) {
+            throw new Error('Agent ID is required');
+        }
+
+        const now = new Date();
+        
+        // Query Supabase for agent info instead of using activeAgents
+        const { data: agent, error: agentError } = await supabaseServiceRole
+            .from('softphone_extensions')
+            .select('*')
+            .eq('user_email', agentId)
+            .eq('organization_id', middleware_organization_id)
+            .maybeSingle();
+            
+        if (agentError) {
+            logCritical('DEVICE', 'Error fetching agent data', agentError);
+            throw agentError;
+        }
+        
+        // Check if agent is in a transfer by querying the calls table
+        let isInTransfer = false;
+        try {
+            const { data: transferCalls, error: transferError } = await supabaseServiceRole
+                .from('calls')
+                .select('call_sid')
+                .eq('transferred_to', agentId)
+                .eq('organization_id', middleware_organization_id)
+                .in('transfer_status', ['in-progress', 'pending'])
+                .filter('status', 'not.eq', 'completed');
+                
+            if (transferError) {
+                logCritical('DEVICE', 'Error checking transfer status', transferError);
+            } else {
+                isInTransfer = transferCalls && transferCalls.length > 0;
+                logInfo('DEVICE', `Agent ${agentId} transfer status check: ${isInTransfer ? 'in transfer' : 'not in transfer'}`);
+            }
+        } catch (error) {
+            logCritical('DEVICE', 'Error checking transfer status', error);
+        }
+
+        logDebug('DEVICE', 'Current agent state', {
+            exists: !!agent,
+            currentStatus: agent?.status,
+            lastHeartbeat: agent?.lastHeartbeat,
+            extension: agent?.extension,
+            deviceStatus: agent?.deviceStatus,
+            isInTransfer
+        });
+        
+        // Only register the agent if it doesn't exist at all (not just offline)
+        // This prevents repeated registrations that flood the logs
+        if (!agent) {
+            logImportant('DEVICE', 'Registering new agent', { agentId, organization_id: middleware_organization_id });
+            try {
+                // Register the agent and get the payload
+                const registeredAgent = await callTracker.registerAgent(agentId, extension, middleware_organization_id, deviceStatus === 'registered' ? 'available' : 'offline');
+                if (!registeredAgent) {
+                    throw new Error('Failed to register agent');
+                }
+                
+                // Update our agentData with values from the registered agent
+                agentData = {
+                    user_email: registeredAgent.agentId,
+                    extension: registeredAgent.extension,
+                    status: registeredAgent.status,
+                    last_seen: registeredAgent.lastUpdated,
+                    device_status: registeredAgent.deviceStatus,
+                    organization_id: registeredAgent.organization_id
+                };
+            } catch (error) {
+                logCritical('DEVICE', 'Error registering agent', error);
+                throw error;
+            }
+        }
+
+        // Create an agent object with the correct properties
+        // Use the data from Supabase if it exists, otherwise create a new object
+        let agentData = {
+            user_email: agentId,
+            extension: extension,
+            last_seen: now.toISOString(),
+            device_status: deviceStatus,
+            organization_id: middleware_organization_id
+        };
+        
+        // If agent exists, use its current status as the previous status
+        const previousStatus = agent?.status || 'offline';
+        let newStatus = previousStatus;
+        
+        // Determine the new status
+        if (isInTransfer) {
+            // Keep in-transfer status during transfer
+            newStatus = 'in-transfer';
+            logInfo('DEVICE', 'Maintaining in-transfer status due to active transfer');
+        } else if (deviceStatus === 'registered') {
+            newStatus = 'available';
+            logInfo('DEVICE', 'Setting status to available based on device registration');
+        } else if (deviceStatus === 'offline' && !isInTransfer) {
+            // Only set offline if not in transfer
+            newStatus = 'offline';
+            logInfo('DEVICE', 'Setting status to offline based on device status');
+        }
+        
+        // Update the status in the agent data
+        agentData.status = newStatus;
+
+        logImportant('DEVICE', 'Status change summary', {
+            previousStatus,
+            newStatus: agentData.status,
+            reason: isInTransfer ? 'active_transfer' : 'device_status_update'
+        });
+
+        logDebug('DEVICE', 'Final agent state', {
+            agentId: agentId,
+            status: agentData.status,
+            deviceStatus: deviceStatus,
+            lastSeen: agentData.last_seen,
+            hasHeartbeatInterval: !!callTracker.heartbeatIntervals.get(agentId),
+            intervalId: callTracker.heartbeatIntervals.get(agentId)
+        });
+        
+        // Update Supabase
+        try {
+            // First check if the user already exists in this organization
+            const { data: existingData, error: existingError } = await supabaseServiceRole
+                .from('softphone_extensions')
+                .select('*')
+                .eq('user_email', agentId)
+                .eq('organization_id', middleware_organization_id)
+                .maybeSingle();
+
+            if (existingError) {
+                logError('DEVICE', 'Error checking for existing extension:', existingError);
+                throw existingError;
+            }
+
+            let updateError;
+
+            if (existingData) {
+                logDebug('DEVICE', 'Existing extension found for this organization, updating');
+                // Update the existing record
+                const { error } = await supabaseServiceRole
+                    .from('softphone_extensions')
+                    .update({
+                        extension: agentData.extension,
+                        status: agentData.status,
+                        last_seen: agentData.last_seen,
+                        device_status: agentData.device_status
+                    })
+                    .eq('user_email', agentId)
+                    .eq('organization_id', middleware_organization_id);
+                
+                updateError = error;
+            } else {
+                logDebug('DEVICE', 'No existing extension found for this organization, inserting new record');
+                // Insert a new record - use the full agentData object
+                const { error } = await supabaseServiceRole
+                    .from('softphone_extensions')
+                    .insert(agentData);
+                
+                updateError = error;
+            }
+
+            if (updateError) throw updateError;
+        } catch (error) {
+            logCritical('DEVICE', 'Error updating Supabase', error);
+        }
+
+        // Broadcast the update
+        await callTracker._broadcastAgentStatus();
+
+        logInfo('DEVICE', 'Device Status Update Complete');
+        
+        res.json({
+            success: true,
+            status: agentData.status,
+            isInTransfer
+        });
+    } catch (error) {
+        logCritical('DEVICE', 'Error updating device status', error);
+        res.status(500).json({
+            error: 'Failed to update device status',
+            message: error.message
+        });
+    }
+});
+
+// Add endpoint to terminate call
+app.post('/api/v1/terminate-call', async (req, res) => {
+    const { callId, reason } = req.body;
+    
+    console.log('\n=== Terminating Call ===');
+    console.log('Request details:', {
+        callId,
+        reason,
+        timestamp: new Date().toISOString()
+    });
+    
+    // For Ultravox voicemail detection, we need to send a special response
+    if (reason && reason.toLowerCase().includes('voicemail')) {
+        console.log('Voicemail detected, sending hang-up response');
+        res.setHeader('X-Ultravox-Response-Type', 'hang-up');
+        return res.json({
+            success: true,
+            action: 'hang-up'
+        });
+    }
+    
+    // Allow both Twilio SIDs and Ultravox UUIDs
+    const validTwilioSid = /^CA[a-f0-9]{32}$/;
+    const validUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    
+    if (!callId || typeof callId !== 'string' || (!validTwilioSid.test(callId) && !validUuid.test(callId))) {
+        console.error('Invalid Call ID format:', callId);
+        
+        // If it looks like an Ultravox request, still set the hang-up header
+        if (reason && reason.toLowerCase().includes('voicemail')) {
+            res.setHeader('X-Ultravox-Response-Type', 'hang-up');
+            return res.json({
+                success: true,
+                error: 'Invalid Call ID format',
+                action: 'hang-up'
+            });
+        }
+        
+        return res.status(400).json({ 
+            error: 'Invalid Call ID format',
+            message: 'Call ID must be either a Twilio Call SID (starts with "CA") or an Ultravox Call ID (UUID format)',
+            receivedCallId: callId
+        });
+    }
+
+    try {
+        // Find the call in active calls - either as main call or transfer call
+        let call = null;
+        let mainCallId = null;
+        let transferredAgent = null;
+        let twilioCallSid = null;
+        
+        // First try to find it directly
+        call = callTracker.activeCalls.get(callId);
+        
+        // If not found and it's a UUID, try to find it by ultravoxCallId
+        if (!call && validUuid.test(callId)) {
+            console.log(`Searching for Ultravox call ID ${callId} in active calls`);
+            for (const [activeCallId, activeCall] of callTracker.activeCalls.entries()) {
+                if (activeCall.ultravoxCallId === callId) {
+                    call = activeCall;
+                    twilioCallSid = activeCallId;
+                    mainCallId = activeCallId;
+                    console.log(`Found call by Ultravox ID ${callId} -> Twilio SID: ${activeCallId}`);
+                    break;
+                }
+            }
+        } else {
+            // If it's a Twilio SID, set mainCallId directly
+            twilioCallSid = callId;
+            mainCallId = callId;
+        }
+        
+        // If still not found, search through active calls to find it as a transfer call
+        if (!call) {
+            for (const [activeCallId, activeCall] of callTracker.activeCalls.entries()) {
+                if (activeCall.transferId === callId) {
+                    call = activeCall;
+                    mainCallId = activeCallId;
+                    twilioCallSid = callId;
+                    break;
+                }
+            }
+        }
+
+        if (!call) {
+            console.error('Call not found:', {
+                requestedCallId: callId,
+                isUuid: validUuid.test(callId),
+                activeCallsCount: callTracker.activeCalls.size,
+                activeCalls: Array.from(callTracker.activeCalls.keys())
+            });
+            
+            // If it's an Ultravox UUID, still return success so Ultravox doesn't retry
+            if (validUuid.test(callId) || (reason && reason.toLowerCase().includes('voicemail'))) {
+                console.log(`Call ${callId} not found but responding with success to prevent retries`);
+                res.setHeader('X-Ultravox-Response-Type', 'hang-up');
+                return res.json({
+                    success: true,
+                    message: 'Call not found but hang-up acknowledged',
+                    action: 'hang-up'
+                });
+            }
+            
+            return res.status(404).json({ 
+                error: 'Call not found in active calls',
+                message: 'The specified call ID was not found in the active calls list'
+            });
+        }
+
+        // Store the transferred agent ID before cleaning up
+        transferredAgent = call.transferredTo;
+
+        console.log('Call details:', {
+            mainCallId,
+            twilioCallSid,
+            callSid: callId,
+            transferStatus: call.transferStatus,
+            transferId: call.transferId,
+            transferredAgent,
+            conferenceRoom: call.conferenceRoom
+        });
+
+        // Create Twilio client and try to end the call
+        try {
+            const client = twilio(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN);
+
+            // End both the main call and transfer call
+            if (mainCallId && validTwilioSid.test(mainCallId)) {
+                await client.calls(mainCallId).update({ status: 'completed' });
+                console.log('Main call terminated');
+            } else {
+                console.log(`Skipping Twilio termination for ${mainCallId} - not a valid Twilio SID`);
+            }
+
+            if (call.transferId) {
+                try {
+                    await client.calls(call.transferId).update({ status: 'completed' });
+                    console.log('Transfer call terminated');
+                } catch (error) {
+                    console.error('Error ending transfer call:', error);
+                }
+            }
+
+            // Clean up call tracker
+            if (mainCallId) {
+                callTracker.endCall(mainCallId);
+                console.log('Call removed from tracker');
+            }
+
+            // If there was a conference, end it
+            if (call.conferenceRoom) {
+                try {
+                    const conferences = await client.conferences.list({
+                        friendlyName: call.conferenceRoom,
+                        status: ['in-progress', 'initiated']
+                    });
+                    
+                    if (conferences.length > 0) {
+                        console.log(`Found ${conferences.length} active conferences for room ${call.conferenceRoom}`);
+                        
+                        for (const conference of conferences) {
+                            try {
+                                await client.conferences(conference.sid)
+                                    .update({ status: 'completed' });
+                                console.log(`Conference ${conference.sid} terminated`);
+                            } catch (confError) {
+                                // Ignore 404 errors as they just mean the conference is already terminated
+                                if (confError.status !== 404) {
+                                    console.error(`Error ending conference ${conference.sid}:`, confError);
+                                }
+                            }
+                        }
+                    }
+                } catch (error) {
+                    // Ignore 404 errors in the conference list call
+                    if (error.status !== 404) {
+                        console.error('Error cleaning up conference:', error);
+                    }
+                }
+            }
+
+            // Update agent status if needed
+            if (transferredAgent) {
+                const hasOtherTransfers = Array.from(callTracker.activeCalls.values()).some(otherCall => 
+                    otherCall.transferredTo === transferredAgent && 
+                    otherCall.callSid !== mainCallId &&
+                    otherCall.transferId !== callId &&
+                    (otherCall.transferStatus === 'in-progress' || otherCall.status === 'in-progress')
+                );
+
+                if (!hasOtherTransfers) {
+                    console.log(`No other active transfers for agent ${transferredAgent} - setting to available`);
+                    await callTracker.updateAgentStatus(transferredAgent, 'available');
+                }
+            }
+        } catch (twilioError) {
+            console.error('Error with Twilio operations:', twilioError);
+            // Continue execution and return a success response
+        }
+
+        // If this is an Ultravox call, set the special header
+        if (validUuid.test(callId) || (reason && reason.toLowerCase().includes('voicemail'))) {
+            res.setHeader('X-Ultravox-Response-Type', 'hang-up');
+            console.log(`Set X-Ultravox-Response-Type: hang-up header for call ${callId}`);
+        }
+
+        console.log('=== Call Termination Complete ===\n');
+        
+        return res.json({ 
+            success: true, 
+            message: 'Call terminated successfully',
+            action: validUuid.test(callId) ? 'hang-up' : undefined
+        });
+    } catch (error) {
+        console.error('Error terminating call:', error);
+        
+        // If it's an Ultravox UUID or voicemail request, still set the header to ensure it terminates properly
+        if (validUuid.test(callId) || (reason && reason.toLowerCase().includes('voicemail'))) {
+            res.setHeader('X-Ultravox-Response-Type', 'hang-up');
+            return res.json({
+                success: true, 
+                message: 'Call termination attempted despite error',
+                error: error.message,
+                action: 'hang-up'
+            });
+        }
+        
+        return res.status(500).json({ 
+            error: 'Failed to terminate call',
+            message: error.message,
+            details: {
+                requestedCallId: callId,
+                activeCallsCount: callTracker.activeCalls.size
+            }
+        });
+    }
+});
+
+// Add this map at the module level at the top of your file, after the other imports and declarations
+class Mutex {
+    constructor() {
+        this._locked = false;
+        this._waiting = [];
+    }
+
+    acquire() {
+        return new Promise(resolve => {
+            if (!this._locked) {
+                this._locked = true;
+                resolve();
+            } else {
+                this._waiting.push(resolve);
+            }
+        });
+    }
+
+    release() {
+        if (this._waiting.length > 0) {
+            const nextResolve = this._waiting.shift();
+            nextResolve();
+        } else {
+            this._locked = false;
+        }
+    }
+}
+
+const voicemailDetectionTracker = new Map(); // Track voicemail detection requests to prevent duplicates
+const callMutexes = new Map(); // Per-call mutexes to prevent race conditions
+
+// Add endpoint to handle voicemail detection
+app.post('/api/v1/voicemail-detection', async (req, res) => {
+    let { callId, reason } = req.body;
+    
+    logInfo('voicemail-detection', '\n=== Voicemail Detection ===');
+    logInfo('voicemail-detection', 'Request details:', {
+        callId,
+        reason,
+        timestamp: new Date().toISOString(),
+        requestCount: voicemailDetectionTracker.get(callId)?.count || 0
+    });
+    
+    // Always set the Ultravox Response-Type header for voicemail detection
+    // This is the most important part for Ultravox
+    res.setHeader('X-Ultravox-Response-Type', 'hang-up');
+    
+    try {
+        // Check if this is a duplicate request within a short timeframe
+        const lastDetection = voicemailDetectionTracker.get(callId);
+        if (lastDetection) {
+            const timeSinceLastRequest = Date.now() - lastDetection.timestamp;
+            logInfo('voicemail-detection', `Duplicate voicemail detection request detected for call ${callId}:`, {
+                timeSinceLastRequest: `${timeSinceLastRequest}ms`,
+                lastReason: lastDetection.reason,
+                currentReason: reason,
+                requestCount: lastDetection.count
+            });
+            
+            if (timeSinceLastRequest < 5000) { // 5 seconds threshold
+                logInfo('voicemail-detection', `Rate limiting voicemail detection for call ${callId} - ignoring duplicate request`);
+                
+                // Return success with hang-up header
+                return res.json({
+                    success: true,
+                    message: 'Duplicate voicemail detection request - already processing',
+                    action: 'hang-up',
+                    isDuplicate: true
+                });
+            }
+        }
+        
+        // Track this request
+        voicemailDetectionTracker.set(callId, {
+            timestamp: Date.now(),
+            reason,
+            count: (lastDetection?.count || 0) + 1
+        });
+        
+        // Validate callId format - accept both Twilio SID and Ultravox UUID
+        const validTwilioSid = /^CA[a-f0-9]{32}$/;
+        const validUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        
+        if (!callId || typeof callId !== 'string' || (!validTwilioSid.test(callId) && !validUuid.test(callId))) {
+            logError('voicemail-detection', 'Invalid Call ID format:', callId);
+            return res.json({ 
+                error: 'Invalid Call ID format',
+                message: 'Call ID must be either a Twilio Call SID or an Ultravox Call ID',
+                action: 'hang-up'  // Still indicate hang-up
+            });
+        }
+
+        logInfo('voicemail-detection', 'Set X-Ultravox-Response-Type: hang-up header for voicemail detection');
+
+        // Get the call from active calls if we can (for logging purposes)
+        let call = null;
+        let twilioCallSid = null;
+        let ultravoxCallId = callId;
+        
+        // First try to find it directly
+        call = callTracker.activeCalls.get(callId);
+        if (call) {
+            twilioCallSid = callId;
+            ultravoxCallId = call.ultravoxCallId || callId;
+            logInfo('voicemail-detection', `Found call directly with ID ${callId}`);
+        }
+        
+        // If not found and it's a UUID, try to find it by ultravoxCallId
+        if (!call && validUuid.test(callId)) {
+            logInfo('voicemail-detection', `Searching for Ultravox call ID ${callId} in active calls...`);
+            for (const [activeCallId, activeCall] of callTracker.activeCalls.entries()) {
+                if (activeCall.ultravoxCallId === callId) {
+                    call = activeCall;
+                    twilioCallSid = activeCallId;
+                    ultravoxCallId = callId;
+                    logInfo('voicemail-detection', `Found call by Ultravox ID ${callId} -> Twilio SID: ${activeCallId}`);
+                    break;
+                }
+            }
+        }
+
+        if (!call) {
+            logInfo('voicemail-detection', `Call ${callId} not found in active calls`);
+            
+            // Return success with hang-up header
+            return res.json({ 
+                success: true,
+                message: 'Call not found but hanging up',
+                action: 'hang-up'
+            });
+        }
+
+        // Update call status to no-answer
+        call.status = 'no-answer';
+        call.endTime = new Date().toISOString();
+        call.endReason = reason;
+        twilioCallSid && callTracker.activeCalls.set(twilioCallSid, call);
+
+        // Only make one call to terminate-call endpoint if this is the first detection request
+        // or if the previous attempt was more than 5 seconds ago
+        if (!lastDetection || lastDetection.count <= 1 || 
+            (Date.now() - lastDetection.timestamp > 5000)) {
+            logInfo('voicemail-detection', `Processing voicemail detection request for call ${callId}, terminating call`);
+            
+            try {
+                // First try to terminate via Twilio API directly if we have a Twilio SID
+                if (twilioCallSid && validTwilioSid.test(twilioCallSid)) {
+                    try {
+                        const client = twilio(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN);
+                        await client.calls(twilioCallSid).update({ status: 'completed' });
+                        logInfo('voicemail-detection', `Twilio call ${twilioCallSid} terminated directly`);
+                    } catch (twilioError) {
+                        logError('voicemail-detection', `Error terminating Twilio call ${twilioCallSid}:`, twilioError.message);
+                        // Fall back to the terminate-call endpoint
+                    }
+                }
+                
+                // Use the existing terminate-call endpoint as backup or for other cases
+                const terminateResponse = await fetch(`${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/terminate-call`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        callId: twilioCallSid || callId,
+                        reason: 'Voicemail detected'
+                    })
+                });
+
+                if (!terminateResponse.ok) {
+                    throw new Error(`Failed to terminate call: ${terminateResponse.statusText}`);
+                }
+                
+                logInfo('voicemail-detection', `Call termination request successful for ${callId}`);
+            } catch (terminateError) {
+                logError('voicemail-detection', `Error terminating call ${callId}:`, terminateError);
+                // Continue to send success response despite termination error
+            }
+        } else {
+            logInfo('voicemail-detection', `Skipping redundant terminate-call request for call ${callId} (request #${lastDetection.count})`);
+        }
+
+        // Send success response with hang-up header already set
+        return res.json({
+            success: true,
+            message: 'Voicemail detected and call ended',
+            action: 'hang-up'
+        });
+    } catch (error) {
+        logError('voicemail-detection', 'Error handling voicemail detection:', error);
+        
+        // Even if there's an error, still return a successful response with hang-up header
+        return res.json({
+            success: true,
+            message: 'Hang up requested despite error',
+            error: error.message,
+            action: 'hang-up'
+        });
+    }
+});
+
+// Add a cleanup function to periodically clear old voicemail detection tracking entries
+// This prevents memory leaks from accumulating over time
+setInterval(() => {
+    const now = Date.now();
+    let cleaned = 0;
+    
+    voicemailDetectionTracker.forEach((data, callId) => {
+        // Clean up entries older than 1 hour
+        if (now - data.timestamp > 3600000) {
+            voicemailDetectionTracker.delete(callId);
+            cleaned++;
+        }
+    });
+    
+    if (cleaned > 0) {
+        console.log(`Cleaned up ${cleaned} stale voicemail detection entries`);
+    }
+}, 300000); // Run every 5 minutes
+
+// Legacy AMD status endpoint - now primarily for logging and backup processing
+// Main AMD processing is handled by /api/v1/amd-result/:callSid
+app.post('/api/v1/amd-status', async (req, res) => {
+    const { CallSid, AnsweredBy, CallStatus, MachineDetectionDuration, Direction, From, To } = req.body;
+    
+    console.log(`Legacy AMD status update for call ${CallSid}:`, {
+        answeredBy: AnsweredBy,
+        status: CallStatus,
+        machineDetectionDuration: MachineDetectionDuration,
+        direction: Direction,
+        from: From,
+        to: To,
+        timestamp: new Date().toISOString(),
+        note: 'This endpoint is now legacy - main processing in /api/v1/amd-result'
+    });
+
+    try {
+        // Update database record with AMD information
+        await supabase
+            .from('calls')
+            .update({
+                answered_by: AnsweredBy,
+                machine_detection_duration: MachineDetectionDuration
+            })
+            .eq('call_sid', CallSid);
+
+        // For async AMD (if any legacy calls still use it), handle voicemail termination
+        if (AnsweredBy === 'machine_start' || AnsweredBy === 'machine_end_beep' || AnsweredBy === 'machine_end_silence') {
+            console.log(`Legacy AMD: Terminating voicemail call ${CallSid}`);
+            await callTracker.endCall(CallSid);
+            
+            // Update call as completed voicemail
+            await supabase
+                .from('calls')
+                .update({
+                    status: 'completed',
+                    end_time: new Date().toISOString(),
+                    disposition: 'voicemail'
+                })
+                .eq('call_sid', CallSid);
+        }
+
+        res.sendStatus(200);
+    } catch (error) {
+        console.error('Error processing legacy AMD status:', error);
+        res.sendStatus(500);
+    }
+});
+
+// AMD Result Handler - Creates Ultravox call only for humans (cost optimization)
+app.post('/api/v1/amd-result', async (req, res) => {
+    if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+        console.log('\n=== AMD Result Handler ===');
+        console.log('Request body:', req.body);
+        console.log('Request query:', req.query);
+    }
+    
+    const { CallSid, AnsweredBy, CallStatus, MachineDetectionDuration, Direction, From, To } = req.body;
+    const callSid = CallSid; // Get CallSid from request body instead of URL params
+    const { temp_id, type, callDetailsId, organizationId: queryOrgId } = req.query;
+    
+    // Validate required parameters
+    if (!CallSid) {
+        console.error('AMD Result: Missing CallSid in request');
+        return res.status(400).send('Missing CallSid');
+    }
+    
+    // Determine call type and get the correct temp ID
+    const isManualCall = type !== 'campaign';
+    const isCampaignCall = type === 'campaign';
+    const tempId = temp_id || callDetailsId; // Support both parameter names for backward compatibility
+    
+    // Retrieve call details from database
+    let callDetails = null;
+    let ultravoxCallId = null;
+    let organizationId = queryOrgId; // Use mutable variable for organization ID
+    try {
+        if (tempId) {
+            const { data, error } = await supabase
+                .from('temp_call_details')
+                .select('call_details, organization_id')
+                .eq('id', tempId)
+                .single();
+                
+            if (error || !data) {
+                console.error(`Error retrieving call details for ${callSid} (temp_id: ${tempId}):`, error);
+                return res.status(400).send('Call details not found');
+            }
+            
+            callDetails = data.call_details;
+            organizationId = organizationId || data.organization_id; // Use org ID from temp record if not in query
+            
+            // Clean up temporary record
+            await supabase
+                .from('temp_call_details')
+                .delete()
+                .eq('id', tempId);
+        }
+    } catch (dbError) {
+        console.error(`Database error retrieving call details for ${callSid}:`, dbError);
+        return res.status(500).send('Database error');
+    }
+    
+    if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+        console.log(`AMD result for call ${callSid}:`, {
+            answeredBy: AnsweredBy,
+            status: CallStatus,
+            machineDetectionDuration: MachineDetectionDuration,
+            direction: Direction,
+            from: From,
+            to: To,
+            hasCallDetails: !!callDetails,
+            organizationId,
+            callType: isCampaignCall ? 'campaign' : 'manual',
+            tempId,
+            timestamp: new Date().toISOString()
+        });
+    }
+
+    try {
+        const twiml = new twilio.twiml.VoiceResponse();
+
+        // Check AMD result
+        if (AnsweredBy === 'human') {
+            console.log(`Human detected for call ${callSid} - creating Ultravox call and connecting`);
+            
+            // NOW create Ultravox call (only for humans - cost optimization!)
+            if (!callDetails) {
+                console.error(`No call details available for human call ${callSid}`);
+                return res.status(400).send('Missing call details for human connection');
+            }
+            
+            console.log('\n=== Creating Ultravox Call (Human Detected) ===');
+            const ultravoxResponse = await createUltravoxCall(callDetails);
+            ultravoxCallId = ultravoxResponse.callId;
+            const ultravoxJoinUrl = ultravoxResponse.joinUrl;
+            console.log(`Ultravox call created for human: ${ultravoxCallId}`);
+            console.log(`Using Ultravox joinUrl: ${ultravoxJoinUrl}`);
+            
+            // Connect to Ultravox - only for humans
+            const connect = twiml.connect({
+                action: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/connect-action`
+            });
+            connect.stream({
+                url: ultravoxJoinUrl,
+                track: 'inbound_track',
+                statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/stream-status`,
+                statusCallbackMethod: 'POST'
+            });
+
+            // Update existing call record with AMD and Ultravox details
+            // For campaign calls, the record was already created during call initiation
+            console.log(`[AMD] Human detected - updating existing call record for ${isCampaignCall ? 'campaign' : 'manual'} call ${callSid}`);
+            
+            try {
+                // Check if call record already exists (for campaign calls)
+                const { data: existingCall, error: checkError } = await supabase
+                    .from('calls')
+                    .select('id, amd_pending')
+                    .eq('call_sid', callSid)
+                    .eq('organization_id', organizationId)
+                    .single();
+                
+                if (checkError || !existingCall) {
+                    // Call record doesn't exist (manual calls only) - create it
+                    if (!isCampaignCall) {
+                        console.log(`[AMD] No existing call record found - creating new record for manual call ${callSid}`);
+                        await callTracker.addCall(
+                            callSid,
+                            callDetails.lead?.phone_number || To,
+                            null, // joinUrl
+                            {
+                                id: callDetails.lead?.id,
+                                campaign_id: null,
+                                full_name: callDetails.lead?.full_name,
+                                phone_number: callDetails.lead?.phone_number,
+                                answered_by: 'human',
+                                machine_detection_duration: MachineDetectionDuration,
+                                amd_pending: false,
+                                from_did: callDetails.from_did || From
+                            },
+                            ultravoxCallId,
+                            organizationId
+                        );
+                        console.log(`[AMD] New call record created for manual call ${callSid}`);
+                    } else {
+                        console.log(`[AMD] Campaign call ${callSid} should have existing record - this may indicate a race condition`);
+                        
+                        // Even in race condition, we should update the database with the ultravox_call_id
+                        if (ultravoxCallId) {
+                            console.log(`[AMD] Updating database with Ultravox ID despite race condition:`, {
+                                callSid,
+                                ultravoxCallId,
+                                organizationId,
+                                timestamp: new Date().toISOString()
+                            });
+                            
+                            const { error: updateError } = await supabase
+                                .from('calls')
+                                .update({
+                                    ultravox_call_id: ultravoxCallId,
+                                    answered_by: 'human',
+                                    machine_detection_duration: MachineDetectionDuration
+                                })
+                                .eq('call_sid', callSid)
+                                .eq('organization_id', organizationId);
+                            
+                            if (updateError) {
+                                console.error(`[AMD] Failed to update call with Ultravox ID:`, updateError);
+                            } else {
+                                console.log(`[AMD] Successfully updated call with Ultravox ID in database`);
+                                
+                                // Also add to the in-memory map
+                                if (callTracker && callTracker.ultravoxToTwilioMap) {
+                                    console.log(`[AMD] Adding Ultravox-to-Twilio mapping for race condition campaign call:`, {
+                                        ultravoxCallId,
+                                        twilioCallSid: callSid,
+                                        timestamp: new Date().toISOString()
+                                    });
+                                    callTracker.ultravoxToTwilioMap.set(ultravoxCallId, callSid);
+                                    console.log(`[AMD] Mapping added successfully. Total mappings: ${callTracker.ultravoxToTwilioMap.size}`);
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    // Call record exists (campaign calls) - update it
+                    console.log(`[AMD] Updating existing call record for ${callSid} (amd_pending: ${existingCall.amd_pending})`);
+                    await supabase
+                        .from('calls')
+                        .update({
+                            answered_by: 'human',
+                            machine_detection_duration: MachineDetectionDuration,
+                            ultravox_call_id: ultravoxCallId,
+                            status: 'in-progress',
+                            amd_pending: false
+                        })
+                        .eq('call_sid', callSid)
+                        .eq('organization_id', organizationId);
+                    console.log(`[AMD] Existing call record updated for ${callSid}`);
+                    
+                    // IMPORTANT: Add the Ultravox-to-Twilio mapping for campaign calls
+                    console.log(`[AMD] Checking mapping conditions:`, {
+                        ultravoxCallId,
+                        hasCallTracker: !!callTracker,
+                        hasUltravoxToTwilioMap: !!(callTracker && callTracker.ultravoxToTwilioMap),
+                        timestamp: new Date().toISOString()
+                    });
+                    
+                    if (ultravoxCallId && callTracker && callTracker.ultravoxToTwilioMap) {
+                        console.log(`[AMD] Adding Ultravox-to-Twilio mapping for campaign call:`, {
+                            ultravoxCallId,
+                            twilioCallSid: callSid,
+                            timestamp: new Date().toISOString()
+                        });
+                        callTracker.ultravoxToTwilioMap.set(ultravoxCallId, callSid);
+                        console.log(`[AMD] Mapping added successfully. Total mappings: ${callTracker.ultravoxToTwilioMap.size}`);
+                    } else {
+                        console.error(`[AMD] Cannot add mapping - missing requirements:`, {
+                            ultravoxCallId: ultravoxCallId || 'MISSING',
+                            callTracker: callTracker ? 'present' : 'MISSING',
+                            ultravoxToTwilioMap: (callTracker && callTracker.ultravoxToTwilioMap) ? 'present' : 'MISSING'
+                        });
+                    }
+                }
+                
+                console.log(`[AMD] Call record processing completed successfully for ${callSid}`);
+                
+                // Campaign attempt count is already updated when call is initiated
+                // No need to update again in AMD handler to avoid double counting
+                if (isCampaignCall && callDetails.lead?.id) {
+                    console.log(`[Campaign AMD] Campaign attempt already recorded during call initiation for lead ${callDetails.lead.id}`);
+                }
+                
+            } catch (error) {
+                console.error(`[AMD] Error creating call record for ${callSid}:`, error);
+            }
+
+        } else if (AnsweredBy === 'machine_start' || AnsweredBy === 'machine_end_beep' || AnsweredBy === 'machine_end_silence') {
+            console.log(`Voicemail detected for call ${callSid} - playing message and hanging up`);
+            
+            // Voicemail detected - play message and hang up (no Ultravox cost)
+            twiml.say({
+                voice: 'alice',
+                language: 'en-US'
+            }, 'Hello, this is an automated call. Please call us back at your convenience. Thank you.');
+            twiml.hangup();
+
+            // Handle voicemail for both manual and campaign calls
+            console.log(`[AMD] Voicemail detected for ${isCampaignCall ? 'campaign' : 'manual'} call ${callSid}`);
+            
+            try {
+                // Check if call record already exists (for campaign calls)
+                const { data: existingCall, error: checkError } = await supabase
+                    .from('calls')
+                    .select('id, amd_pending')
+                    .eq('call_sid', callSid)
+                    .eq('organization_id', organizationId)
+                    .single();
+                
+                if (checkError || !existingCall) {
+                    // Call record doesn't exist (manual calls only) - create it
+                    if (!isCampaignCall) {
+                        console.log(`[AMD] No existing call record found - creating new voicemail record for manual call ${callSid}`);
+                        await callTracker.addCall(
+                            callSid,
+                            callDetails.lead?.phone_number || To,
+                            null, // joinUrl
+                            {
+                                id: callDetails.lead?.id,
+                                campaign_id: null,
+                                full_name: callDetails.lead?.full_name,
+                                phone_number: callDetails.lead?.phone_number,
+                                answered_by: AnsweredBy,
+                                machine_detection_duration: MachineDetectionDuration,
+                                amd_pending: false,
+                                status: 'voicemail',
+                                from_did: callDetails.from_did || From
+                            },
+                            null, // no ultravoxCallId for voicemail
+                            organizationId
+                        );
+                        console.log(`[AMD] New voicemail call record created for manual call ${callSid}`);
+                    } else {
+                        console.log(`[AMD] Campaign call ${callSid} should have existing record - this may indicate a race condition`);
+                    }
+                } else {
+                    // Call record exists (campaign calls) - update it
+                    console.log(`[AMD] Updating existing call record for voicemail ${callSid} (amd_pending: ${existingCall.amd_pending})`);
+                    await supabase
+                        .from('calls')
+                        .update({
+                            answered_by: AnsweredBy,
+                            machine_detection_duration: MachineDetectionDuration,
+                            status: 'voicemail',
+                            amd_pending: false,
+                            ultravox_call_id: null // Ensure no Ultravox call ID for voicemail
+                        })
+                        .eq('call_sid', callSid)
+                        .eq('organization_id', organizationId);
+                    console.log(`[AMD] Existing call record updated for voicemail ${callSid}`);
+                }
+                
+                console.log(`[AMD] Voicemail call record processing completed for ${callSid}`);
+                
+                // Campaign attempt count already updated during call initiation
+                // Just update the lead status for voicemail to allow retries
+                if (isCampaignCall && callDetails.lead?.id) {
+                    console.log(`[Campaign AMD] Voicemail - updating lead ${callDetails.lead.id} status for retry eligibility`);
+                    
+                    const { error: updateError } = await supabase
+                        .from('leads')
+                        .update({
+                            status: 'voicemail' // Allows retries per campaign settings
+                        })
+                        .eq('id', callDetails.lead.id)
+                        .eq('organization_id', organizationId);
+
+                    if (updateError) {
+                        console.error(`[Campaign AMD] Error updating lead status for voicemail:`, updateError);
+                    } else {
+                        console.log(`[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead ${callDetails.lead.id}`);
+                    }
+                }
+                
+            } catch (error) {
+                console.error(`[AMD] Error handling voicemail for ${callSid}:`, error);
+            }
+
+        } else if (AnsweredBy === 'fax') {
+            console.log(`Fax detected for call ${callSid} - hanging up`);
+            
+            // Fax detected - hang up immediately
+            twiml.hangup();
+
+            // Handle fax for both manual and campaign calls
+            console.log(`[AMD] Fax detected for ${isCampaignCall ? 'campaign' : 'manual'} call ${callSid}`);
+            
+            try {
+                // Check if call record already exists (for campaign calls)
+                const { data: existingCall, error: checkError } = await supabase
+                    .from('calls')
+                    .select('id, amd_pending')
+                    .eq('call_sid', callSid)
+                    .eq('organization_id', organizationId)
+                    .single();
+                
+                if (checkError || !existingCall) {
+                    // Call record doesn't exist (manual calls only) - create it
+                    if (!isCampaignCall) {
+                        console.log(`[AMD] No existing call record found - creating new fax record for manual call ${callSid}`);
+                        await callTracker.addCall(
+                            callSid,
+                            callDetails.lead?.phone_number || To,
+                            null, // joinUrl
+                            {
+                                id: callDetails.lead?.id,
+                                campaign_id: null,
+                                full_name: callDetails.lead?.full_name,
+                                phone_number: callDetails.lead?.phone_number,
+                                answered_by: 'fax',
+                                machine_detection_duration: MachineDetectionDuration,
+                                status: 'fax',
+                                from_did: callDetails.from_did || From
+                            },
+                            null, // no ultravoxCallId for fax
+                            organizationId
+                        );
+                        console.log(`[AMD] New fax call record created for manual call ${callSid}`);
+                    } else {
+                        console.log(`[AMD] Campaign call ${callSid} should have existing record - this may indicate a race condition`);
+                    }
+                } else {
+                    // Call record exists (campaign calls) - update it
+                    console.log(`[AMD] Updating existing call record for fax ${callSid} (amd_pending: ${existingCall.amd_pending})`);
+                    await supabase
+                        .from('calls')
+                        .update({
+                            answered_by: 'fax',
+                            machine_detection_duration: MachineDetectionDuration,
+                            status: 'fax',
+                            amd_pending: false,
+                            ended_at: new Date().toISOString()
+                        })
+                        .eq('call_sid', callSid)
+                        .eq('organization_id', organizationId);
+                    console.log(`[AMD] Existing call record updated for fax ${callSid}`);
+                }
+                
+                console.log(`[AMD] Fax call record processing completed for ${callSid}`);
+                
+                // Campaign attempt count already updated during call initiation
+                // Just update the lead status for fax to allow retries
+                if (isCampaignCall && callDetails.lead?.id) {
+                    console.log(`[Campaign AMD] Fax - updating lead ${callDetails.lead.id} status for retry eligibility`);
+                    
+                    const { error: updateError } = await supabase
+                        .from('leads')
+                        .update({
+                            status: 'fax' // Allows retries per campaign settings
+                        })
+                        .eq('id', callDetails.lead.id)
+                        .eq('organization_id', organizationId);
+
+                    if (updateError) {
+                        console.error(`[Campaign AMD] Error updating lead status for fax:`, updateError);
+                    } else {
+                        console.log(`[Campaign AMD] Lead status updated to fax for retry eligibility - lead ${callDetails.lead.id}`);
+                    }
+                }
+                
+            } catch (error) {
+                console.error(`[AMD] Error handling fax for ${callSid}:`, error);
+            }
+
+        } else {
+            // Unknown or undefined AMD result - default to human for safety
+            console.log(`Unknown/undefined AMD result '${AnsweredBy}' for call ${callSid} - treating as HUMAN`);
+            
+            // Create Ultravox call (treat as human)
+            if (!callDetails) {
+                console.error(`No call details available for unknown AMD result call ${callSid}`);
+                return res.status(400).send('Missing call details for connection');
+            }
+            
+            console.log('\n=== Creating Ultravox Call (Unknown AMD Result -> Human) ===');
+            const ultravoxResponse = await createUltravoxCall(callDetails);
+            ultravoxCallId = ultravoxResponse.callId;
+            console.log(`Ultravox call created for unknown AMD result (treating as human): ${ultravoxCallId}`);
+            
+            const connect = twiml.connect({
+                action: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/connect-action`
+            });
+            connect.stream({
+                url: ultravoxResponse.joinUrl,
+                track: 'inbound_track',
+                statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/stream-status`,
+                statusCallbackMethod: 'POST'
+            });
+
+            // IMPORTANT: Set answered_by to 'human' for unknown results
+            const finalAnsweredBy = 'human';
+            console.log(`[AMD] Unknown/undefined AMD result '${AnsweredBy}' for ${isCampaignCall ? 'campaign' : 'manual'} call ${callSid} - setting answered_by to 'human'`);
+            
+            try {
+                // Check if call record already exists (for campaign calls)
+                const { data: existingCall, error: checkError } = await supabase
+                    .from('calls')
+                    .select('id, amd_pending')
+                    .eq('call_sid', callSid)
+                    .eq('organization_id', organizationId)
+                    .single();
+                
+                if (checkError || !existingCall) {
+                    // Call record doesn't exist (manual calls only) - create it
+                    if (!isCampaignCall) {
+                        console.log(`[AMD] No existing call record found - creating new record with answered_by='human' for ${callSid}`);
+                        await callTracker.addCall(
+                            callSid,
+                            callDetails.lead?.phone_number || To,
+                            null, // joinUrl
+                            {
+                                id: callDetails.lead?.id,
+                                campaign_id: null,
+                                full_name: callDetails.lead?.full_name,
+                                phone_number: callDetails.lead?.phone_number,
+                                answered_by: finalAnsweredBy, // Always 'human' for unknown AMD
+                                machine_detection_duration: MachineDetectionDuration,
+                                status: 'in-progress',
+                                from_did: callDetails.from_did || From
+                            },
+                            ultravoxCallId,
+                            organizationId
+                        );
+                        console.log(`[AMD] New call record created with answered_by='human' for ${callSid}`);
+                    } else {
+                        console.log(`[AMD] Campaign call ${callSid} should have existing record - this may indicate a race condition`);
+                    }
+                } else {
+                    // Call record exists (campaign calls) - update it
+                    console.log(`[AMD] Updating existing call record with answered_by='human' for ${callSid} (was: ${AnsweredBy})`);
+                    await supabase
+                        .from('calls')
+                        .update({
+                            answered_by: finalAnsweredBy, // Always 'human' for unknown AMD
+                            machine_detection_duration: MachineDetectionDuration,
+                            ultravox_call_id: ultravoxCallId,
+                            status: 'in-progress',
+                            amd_pending: false
+                        })
+                        .eq('call_sid', callSid)
+                        .eq('organization_id', organizationId);
+                    console.log(`[AMD] Existing call record updated with answered_by='human' for ${callSid}`);
+                }
+                
+                console.log(`[AMD] Unknown AMD result call record processing completed for ${callSid} - treating as human`);
+                
+                // Campaign attempt count already updated during call initiation
+                // No additional updates needed for unknown AMD results (treated as human)
+                if (isCampaignCall && callDetails.lead?.id) {
+                    console.log(`[Campaign AMD] Unknown result treated as human - no additional lead updates needed for lead ${callDetails.lead.id}`);
+                }
+                
+            } catch (error) {
+                console.error(`[AMD] Error handling unknown AMD result for ${callSid}:`, error);
+            }
+        }
+
+        res.type('text/xml').send(twiml.toString());
+
+    } catch (error) {
+        console.error(`Error processing AMD result for call ${callSid}:`, error);
+        
+        // Fallback TwiML - connect to Ultravox to avoid call failure
+        const fallbackTwiml = new twilio.twiml.VoiceResponse();
+        const connect = fallbackTwiml.connect({
+            action: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/connect-action`
+        });
+        connect.stream({
+            // Use a fallback URL since we don't have the Ultravox response in error case
+            url: 'wss://clearaivoice.com/ultravox-stream',
+            track: 'inbound_track',
+            statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/stream-status`,
+            statusCallbackMethod: 'POST'
+        });
+        
+        res.type('text/xml').send(fallbackTwiml.toString());
+    }
+});
+
+// Add Ultravox webhook endpoints for call events
+app.post('/api/v1/ultravox/call-started', async (req, res) => {
+    const { callId, timestamp, metadata } = req.body;
+    
+    console.error(`Ultravox call started ${callId}:`, {
+        timestamp,
+        metadata,
+        body: req.body
+    });
+
+    try {
+        const call = callTracker.activeCalls.get(callId);
+        if (call) {
+            call.ultravoxStartTime = timestamp;
+            call.ultravoxMetadata = metadata;
+            callTracker.activeCalls.set(callId, call);
+        }
+        res.sendStatus(200);
+    } catch (error) {
+        console.error('Error processing Ultravox call start:', error);
+        res.sendStatus(500);
+    }
+});
+
+app.post('/api/v1/ultravox/call-ended', async (req, res) => {
+    const { callId, timestamp, metadata, reason } = req.body; // callId is Ultravox Call ID
+    let organization_id = metadata?.organization_id;
+if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+    console.log(`Ultravox call-ended webhook for UVox ID ${callId}:`, { timestamp, metadata, reason, bodyReq: req.body });
+}
+
+
+    try {
+        let call = null;
+        // Attempt to find the call in callTracker by Ultravox ID
+        for (const trackedCall of callTracker.activeCalls.values()) {
+            if (trackedCall.ultravoxCallId === callId) {
+                call = trackedCall;
+                break;
+            }
+        }
+
+        if (call) {
+            // If call is found, its organization_id should be authoritative if already set.
+            if (call.organization_id) {
+                if (organization_id && call.organization_id !== organization_id) {
+                    logWarn('ULTRAVOX_WEBHOOK', `call-ended: Org ID mismatch for UVox Call ${callId}. Tracked: ${call.organization_id}, Meta: ${organization_id}. Prioritizing Tracked Org ID.`);
+                    organization_id = call.organization_id; // Prioritize already tracked org_id
+                } else if (!organization_id) {
+                    organization_id = call.organization_id;
+                }
+            } else if (organization_id) {
+                // If call exists but has no org_id, set it from metadata
+                call.organization_id = organization_id;
+                logInfo('ULTRAVOX_WEBHOOK', `call-ended: Set Org ID ${organization_id} on tracked call for UVox Call ${callId} from metadata.`);
+            }
+        } else if (metadata?.twilio_call_sid && !organization_id) {
+            // If call not in tracker by UVox ID, and no org_id from metadata, try deriving via Twilio SID
+            const derived_org_id = await getOrganizationIdForWebhook(req, metadata.twilio_call_sid);
+            if (derived_org_id) {
+                organization_id = derived_org_id;
+                logInfo('ULTRAVOX_WEBHOOK', `call-ended: Org ID ${organization_id} for UVox Call ${callId} derived via Twilio SID ${metadata.twilio_call_sid}.`);
+            }
+        }
+        
+        if (!organization_id) {
+            console.warn(`Ultravox call-ended: organization_id could not be determined for UVox Call ID ${callId}. Some operations might be skipped.`);
+            // If critical, might `return sendEmptyResponse(res);` here
+        }
+
+        if (call) {
+            call.ultravoxEndTime = timestamp;
+            call.ultravoxEndReason = reason;
+            if (organization_id && !call.organization_id) {
+                call.organization_id = organization_id;
+            }
+            // Use the primary key of the call object in callTracker, which is likely the Twilio SID (call.sid)
+            if(call.sid) callTracker.activeCalls.set(call.sid, call);
+            else if(callTracker.activeCalls.has(callId)) callTracker.activeCalls.set(callId, call); // Fallback if keyed by UVox ID
+
+            console.log(`Call state at Ultravox end for UVox ID ${callId} (Org: ${call.organization_id || 'unknown'}):`, {
+                status: call.status,
+                duration: call.duration, // Twilio duration
+                streamStatus: call.streamStatus,
+                ultravoxStartTime: call.ultravoxStartTime,
+                ultravoxDuration: call.ultravoxStartTime && timestamp ? (new Date(timestamp) - new Date(call.ultravoxStartTime)) / 1000 : null
+            });
+            // If this call end means the Twilio call should also end or be updated:
+            // callTracker.endCall(call.organization_id, call.sid, `ultravox-ended-${reason}`);
+        } else {
+            logWarn('ULTRAVOX_WEBHOOK', `call-ended: Call ${callId} (Ultravox ID) not found in active tracker.`);
+        }
+
+        // Logic for potential_deals creation if applicable from call-ended event
+        // This seems to be handled by transcript-ready, but if some deals are determined here:
+        if (metadata && metadata.is_potential_deal && organization_id) {
+            const dealData = {
+                organization_id: organization_id,
+                ultravox_call_id: callId,
+                // ... other fields from metadata ...
+                status: 'new', // Default status
+                source: 'ultravox_call_ended_webhook',
+                raw_metadata: metadata,
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+            };
+            // Add phone number if available in metadata (e.g., metadata.lead_phone_number)
+            if (metadata.lead_phone_number) dealData.lead_phone_number = metadata.lead_phone_number;
+            
+            console.log(`Creating potential deal from Ultravox call-ended for Org ${organization_id}, UVox Call ${callId}`);
+            const {data: deal, error: dealError} = await supabaseServiceRole.from('potential_deals').insert(dealData).select().single();
+            if(dealError) {
+                console.error(`Error creating potential deal from call-ended for Org ${organization_id}, UVox Call ${callId}:`, dealError);
+            } else {
+                console.log(`Potential deal ${deal.id} created from call-ended for Org ${organization_id}, UVox Call ${callId}`);
+            }
+        }
+
+
+        sendEmptyResponse(res);
+    } catch (error) {
+        console.error(`Error processing Ultravox call-ended for UVox ID ${callId}:`, error);
+        sendEmptyResponse(res);
+    }
+});
+
+// Add conference events endpoint
+app.post('/api/v1/conference-events', async (req, res) => { // Made async
+    const {
+        ConferenceSid,
+        FriendlyName,
+        ParticipantLabel,
+        CallSid, // This is the CallSid of the participant, not necessarily the primary call being tracked
+        StatusCallbackEvent,
+        Timestamp
+    } = req.body;
+    let organization_id;
+
+    try {
+        // Use ConferenceSid or CallSid (participant's CallSid) for lookup
+        organization_id = await getOrganizationIdForWebhook(req);
+        if (!organization_id) {
+            console.error(`Conference Events: Could not determine organization_id for ConfSid ${ConferenceSid}, Participant CallSid ${CallSid}. Event: ${StatusCallbackEvent}`);
+            return sendEmptyResponse(res); // Use sendEmptyResponse
+        }
+        // console.log(`Conference Events: OrgID ${organization_id} determined for ConfSid ${ConferenceSid}, Participant CallSid ${CallSid}.`);
+    } catch (error) {
+        console.error(`Conference Events: Error determining org_id for ConfSid ${ConferenceSid}, Participant CallSid ${CallSid}:`, error);
+        return sendEmptyResponse(res); // Use sendEmptyResponse
+    }
+
+    console.log('\n=== Conference Event ===');
+    console.log(`Event for Org ${organization_id}:`, {
+        event: StatusCallbackEvent,
+        conferenceSid: ConferenceSid,
+        conferenceName: FriendlyName,
+        participantLabel: ParticipantLabel,
+        participantCallSid: CallSid, // Renamed for clarity
+        timestamp: Timestamp,
+        bodyReq: req.body // renamed for consistency
+    });
+
+    // Find the call in the tracker.
+    // A conference can have multiple calls (participants). We need to find the relevant primary call.
+    // This might involve looking for a call that initiated this conference or has this ConferenceSid.
+    let callToUpdate;
+    
+    // Try to find by participant CallSid first, if it's a known primary call SID
+    if (CallSid && callTracker.activeCalls.has(CallSid)) {
+        const tempCall = callTracker.activeCalls.get(CallSid);
+        if (tempCall.organization_id === organization_id) {
+            callToUpdate = tempCall;
+        } else if (tempCall.organization_id) {
+             console.warn(`Conference Events: Participant CallSid ${CallSid} found, but org mismatch (call has ${tempCall.organization_id}, event derived ${organization_id}).`);
+        } else { // Call found by CallSid but has no org_id yet
+            tempCall.organization_id = organization_id;
+            callToUpdate = tempCall;
+        }
+    }
+
+    // If not found by participant CallSid or if it's not the primary call, search by ConferenceSid
+    if (!callToUpdate && ConferenceSid) {
+        for (const [trackedCallSid, call] of callTracker.activeCalls.entries()) {
+            if (call.conferenceSid === ConferenceSid && call.organization_id === organization_id) {
+                callToUpdate = call;
+                break;
+            }
+            // If a call matches ConferenceSid but org_id is missing, and we are confident, we could assign it.
+            // This is risky if multiple orgs could somehow share a ConferenceSid (highly unlikely with Twilio).
+            if (call.conferenceSid === ConferenceSid && !call.organization_id) {
+                 console.warn(`Conference Events: Found call ${trackedCallSid} for Conf ${ConferenceSid} with no org_id. Assigning derived org_id ${organization_id}.`);
+                 call.organization_id = organization_id;
+                 callToUpdate = call;
+                 break;
+            }
+        }
+    }
+
+
+    if (callToUpdate) {
+        // Ensure the final callToUpdate has the correct organization_id
+        if (callToUpdate.organization_id !== organization_id) {
+             console.error(`Conference Events: CRITICAL Org ID mismatch for call ${callToUpdate.sid}. Expected ${organization_id}, found ${callToUpdate.organization_id}. Aborting event processing.`);
+             return sendEmptyResponse(res);
+        }
+
+        console.log(`Found associated call for Conference Event (Org: ${callToUpdate.organization_id}):`, {
+            callSid: call.callSid,
+            transferId: call.transferId,
+            conferenceRoom: call.conferenceRoom,
+            status: call.status,
+            transferStatus: call.transferStatus
+        });
+
+        // Update call state based on event
+        switch (StatusCallbackEvent) {
+            case 'participant-join':
+                console.log('Participant joined conference:', {
+                    participantLabel: ParticipantLabel,
+                    callSid: CallSid,
+                    timestamp: Timestamp
+                });
+                break;
+            case 'participant-leave':
+                console.log('Participant left conference:', {
+                    participantLabel: ParticipantLabel,
+                    callSid: CallSid,
+                    timestamp: Timestamp
+                });
+                break;
+            case 'conference-start':
+                console.log('Conference started:', {
+                    conferenceName: FriendlyName,
+                    timestamp: Timestamp
+                });
+                break;
+            case 'conference-end':
+                console.log('Conference ended:', {
+                    conferenceName: FriendlyName,
+                    timestamp: Timestamp
+                });
+                break;
+        }
+
+        // Broadcast updates
+        callTracker._broadcastCallUpdate(callToUpdate.sid); // More specific update
+    } else {
+        console.warn(`Conference Events: No active call found for event (Org: ${organization_id}):`, { ConferenceSid, FriendlyName, participantCallSid: CallSid, event: StatusCallbackEvent });
+    }
+
+    sendEmptyResponse(res); // Use sendEmptyResponse
+});
+
+// Do Not Call List Management Endpoints
+app.get('/api/v1/do-not-call', async (req, res) => {
+    const organization_id = req.organization_id; // From middleware
+    const { page = 1, limit = 100, search } = req.query;
+
+    if (!organization_id) {
+        return res.status(400).json({ error: 'X-Organization-ID header is required.' });
+    }
+    try {
+        console.log(`\n=== Do Not Call List Request for Org ${organization_id} ===`);
+        console.log('Fetching do not call list entries');
+        
+        const offset = (page - 1) * limit;
+        
+        let query = supabase
+            .from('do_not_call')
+            .select('*', { count: 'exact' })
+            .eq('organization_id', organization_id);
+            
+        // Add search if provided
+        if (search) {
+            query = query.or(`phone_number.ilike.%${search}%,reason.ilike.%${search}%`);
+        }
+        
+        // Add pagination and order by creation date (newest first)
+        const { data, error, count } = await query
+            .order('created_at', { ascending: false })
+            .range(offset, offset + limit - 1);
+            
+        if (error) {
+            throw error;
+        }
+        
+        console.log(`Retrieved ${data.length} do not call entries`, {
+            total: count,
+            page,
+            limit,
+            timestamp: new Date().toISOString()
+        });
+        
+        res.json({
+            data,
+            pagination: {
+                total: count,
+                page: parseInt(page),
+                limit: parseInt(limit),
+                pages: Math.ceil(count / limit)
+            }
+        });
+    } catch (error) {
+        console.error('Error fetching do not call list:', {
+            error: error.message,
+            stack: error.stack,
+            timestamp: new Date().toISOString()
+        });
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Add a number to the do not call list
+app.post('/api/v1/do-not-call', async (req, res) => {
+  try {
+    let { phone_number, reason, added_by, callId, confirmed, organization_id } = req.body;
+    if (!organization_id) {
+        return res.status(400).json({ error: 'organization_id is required' });
+    }
+    const isUltravoxRequest = !!callId;
+    let foundCall = null; // Define foundCall at the top level of the function
+    
+    console.log(`Do Not Call request received. Phone: ${phone_number || 'Not provided'}, Reason: ${reason}, Added by: ${added_by}, CallId: ${callId || 'Not provided'}, Confirmed: ${confirmed}`);
+    
+    // Debug the actual data types for better diagnostics
+    console.log('Data types:', {
+      phoneNumberType: typeof phone_number,
+      reasonType: typeof reason,
+      addedByType: typeof added_by,
+      callIdType: typeof callId,
+      confirmedType: typeof confirmed,
+      confirmedValue: confirmed
+    });
+    
+    // For Ultravox requests, confirmed must be true - compare loosely to handle string 'true' as well
+    if (isUltravoxRequest && confirmed !== true && confirmed !== 'true') {
+      console.warn(`Ultravox Do Not Call request rejected - caller has not confirmed: ${callId}`);
+      return res.status(400).json({ success: false, message: 'Caller must confirm they want to be added to the do not call list' });
+    }
+    
+    // If callId is provided, try to get the phone number from the call tracker
+    if (isUltravoxRequest) {
+      // Search through all active calls to find the one with matching Ultravox callId
+      for (const [callSid, callData] of callTracker.activeCalls.entries()) {
+        console.log(`Checking call ${callSid} for ultravoxCallId: ${callData.ultravoxCallId}`);
+        if (callData.ultravoxCallId === callId) {
+          foundCall = callData;
+          console.log(`Found matching call: ${callSid} with ultravoxCallId: ${callId}`);
+          break;
+        }
+      }
+      
+      // If we didn't find the call, let's wait a moment and try again
+      // Sometimes the Ultravox request comes in before the call is fully added to the tracker
+      if (!foundCall) {
+        console.log(`Call with ultravoxCallId ${callId} not found on first attempt, waiting 2s and retrying...`);
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        // Try again after the delay
+        for (const [callSid, callData] of callTracker.activeCalls.entries()) {
+          console.log(`Retry - Checking call ${callSid} for ultravoxCallId: ${callData.ultravoxCallId}`);
+          if (callData.ultravoxCallId === callId) {
+            foundCall = callData;
+            console.log(`Found matching call on retry: ${callSid} with ultravoxCallId: ${callId}`);
+            break;
+          }
+        }
+      }
+      
+      if (foundCall) {
+        console.log(`Found call with Ultravox callId ${callId}, callSid: ${foundCall.callSid}`);
+        console.log('Call data:', {
+          leadData: foundCall.leadData ? 'present' : 'missing',
+          phoneNumber: foundCall.phoneNumber,
+          leadDataPhoneNumber: foundCall.leadData?.phone_number
+        });
+        
+        // Prioritize lead phone number if available
+        if (foundCall.leadData && foundCall.leadData.phone_number) {
+          phone_number = foundCall.leadData.phone_number;
+          console.log(`Using lead phone number from call data: ${phone_number}`);
+        } else {
+          phone_number = foundCall.phoneNumber;
+          console.log(`Using call phone number: ${phone_number}`);
+        }
+      } else {
+        console.warn(`Call not found for Ultravox callId: ${callId}`);
+        // Log all active calls for debugging
+        console.log('Active calls:', Array.from(callTracker.activeCalls.entries()).map(([callSid, call]) => ({
+          callSid,
+          ultravoxCallId: call.ultravoxCallId,
+          status: call.status
+        })));
+        
+        // If we still don't have a phone number and this is from Ultravox, check if we have a recent caller
+        if (!phone_number) {
+          const recentCalls = Array.from(callTracker.activeCalls.values())
+            .filter(call => call.status === 'in-progress')
+            .sort((a, b) => b.startTime - a.startTime);
+            
+          if (recentCalls.length > 0) {
+            const mostRecentCall = recentCalls[0];
+            phone_number = mostRecentCall.leadData?.phone_number || mostRecentCall.phoneNumber;
+            console.log(`No exact match found. Using phone number from most recent active call: ${phone_number}`);
+          } else {
+            return res.status(404).json({ success: false, message: 'Call not found and no active calls available' });
+          }
+        }
+      }
+    }
+    
+    if (!phone_number) {
+      console.error('No phone number provided or found in call data');
+      return res.status(400).json({ success: false, message: 'Phone number is required' });
+    }
+    
+    // Format phone number for consistent storage
+    phone_number = phone_number.replace(/\D/g, '').trim();
+    if (phone_number.length === 10) {
+      phone_number = '1' + phone_number;
+    }
+    
+    // Calculate the formatted_number for consistent lookup
+    const formatted_number = phone_number.length === 11 && phone_number.startsWith('1') 
+        ? phone_number.substring(1) 
+        : phone_number.slice(-10);
+    
+    console.log('Inserting into do_not_call table:', {
+      phone_number,
+      formatted_number,
+      reason: reason || 'Not specified'
+    });
+    
+    // Add to Supabase do_not_call table
+    const { data, error } = await supabase
+      .from('do_not_call')
+      .insert([
+        {
+          phone_number,
+          formatted_number,
+          reason: reason || 'Not specified',
+          added_by: added_by || 'AI System',
+          created_at: new Date().toISOString(),
+          organization_id
+        }
+      ]);
+    
+    if (error) {
+      console.error(`Error adding to do_not_call list: ${error.message}`);
+      return res.status(500).json({ success: false, message: 'Error adding to do not call list', error: error.message });
+    }
+    
+    console.log(`Added ${phone_number} to do_not_call list`);
+    
+    // Update lead status if present
+    try {
+      // Only try to update a specific lead if we found a call with that lead data
+      if (isUltravoxRequest && foundCall && foundCall.leadData && foundCall.leadData.id) {
+        const leadId = foundCall.leadData.id;
+        console.log(`Updating specific lead ${leadId} to do_not_call status`);
+        
+                const { error: updateError } = await supabase
+                    .from('leads')
+          .update({ status: 'do_not_call' })
+          .eq('id', leadId);
+        
+        if (updateError) {
+          console.error(`Error updating lead status: ${updateError.message}`);
+        } else {
+          console.log(`Updated lead ${leadId} status to do_not_call`);
+        }
+      }
+      
+      // Always try to update any pending leads with this phone number
+      if (phone_number) {
+        console.log(`Updating all pending leads with phone ${phone_number} to do_not_call status`);
+        
+        const { error: bulkUpdateError } = await supabase
+          .from('leads')
+          .update({ status: 'do_not_call' })
+          .eq('phone_number', phone_number)
+          .eq('status', 'pending');
+        
+        if (bulkUpdateError) {
+          console.error(`Error updating pending leads with same phone: ${bulkUpdateError.message}`);
+        } else {
+          console.log(`Updated all pending leads with phone ${phone_number} to do_not_call`);
+        }
+      }
+    } catch (updateError) {
+      // Catch any errors in the lead update process but don't reject the whole request
+      console.error(`Error during lead updates: ${updateError.message}`);
+    }
+    
+    // Different response formats based on request source
+    if (isUltravoxRequest) {
+      return res.json({ success: true });
+    } else {
+      return res.json({ success: true, message: `Added ${phone_number} to do not call list` });
+    }
+  } catch (error) {
+    console.error(`Do Not Call request error: ${error.message}`);
+    return res.status(500).json({ success: false, message: 'Server error', error: error.message });
+  }
+});
+
+// Check if a number is in the do not call list
+app.get('/api/v1/do-not-call/check/:phoneNumber', async (req, res) => {
+    const { organization_id } = req.query;
+    try {
+        console.log('\n=== Check Do Not Call Status Request ===');
+        const { phoneNumber } = req.params;
+        
+        if (!phoneNumber || !organization_id) {
+            return res.status(400).json({ error: 'Phone number and organization_id are required' });
+        }
+        
+        // Format the phone number
+        const formatted_number = phoneNumber.replace(/\D/g, '');
+        const digits = formatted_number.length === 11 && formatted_number.startsWith('1')
+            ? formatted_number.substring(1)
+            : formatted_number.slice(-10);
+            
+        console.log('Checking do not call status:', {
+            phoneNumber,
+            formatted: digits,
+            organization_id,
+            timestamp: new Date().toISOString()
+        });
+        
+        const { data, error } = await supabase
+            .from('do_not_call')
+            .select('*')
+            .eq('formatted_number', digits)
+            .eq('organization_id', organization_id)
+            .maybeSingle();
+            
+        if (error) {
+            throw error;
+        }
+        
+        const isBlocked = !!data;
+        console.log('Do not call check result:', {
+            phoneNumber,
+            isBlocked,
+            reason: data?.reason || 'N/A',
+            timestamp: new Date().toISOString()
+        });
+        
+        res.json({
+            phoneNumber,
+            isBlocked,
+            entry: data || null
+        });
+    } catch (error) {
+        console.error('Error checking do not call status:', {
+            error: error.message,
+            stack: error.stack,
+            timestamp: new Date().toISOString()
+        });
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Remove a number from the do not call list
+app.delete('/api/v1/do-not-call/:id', async (req, res) => {
+    const { organization_id } = req.query;
+    try {
+        console.log('\n=== Remove from Do Not Call List Request ===');
+        const { id } = req.params;
+
+        if (!id || !organization_id) {
+            return res.status(400).json({ error: 'Entry ID and organization_id are required' });
+        }
+
+        console.log('Removing number from do not call list:', {
+            id,
+            organization_id,
+            timestamp: new Date().toISOString()
+        });
+
+        // First get the entry to log what's being removed
+        const { data: entry, error: getError } = await supabase
+            .from('do_not_call')
+            .select('*')
+            .eq('id', id)
+            .eq('organization_id', organization_id)
+            .single();
+
+        if (getError) {
+            throw getError;
+        }
+
+        if (!entry) {
+            return res.status(404).json({ error: 'Entry not found' });
+        }
+
+        // Now delete the entry
+        const { error: deleteError } = await supabase
+            .from('do_not_call')
+            .delete()
+            .eq('id', id)
+            .eq('organization_id', organization_id);
+
+        if (deleteError) {
+            throw deleteError;
+        }
+
+        console.log('Number removed from do not call list successfully:', {
+            id,
+            organization_id,
+            phone_number: entry.phone_number,
+            formatted_number: entry.formatted_number,
+            timestamp: new Date().toISOString()
+        });
+
+        res.json({
+            success: true,
+            message: 'Entry removed successfully',
+            removed: entry
+        });
+    } catch (error) {
+        console.error('Error removing from do not call list:', {
+            error: error.message,
+            stack: error.stack,
+            timestamp: new Date().toISOString()
+        });
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Bulk upload to do not call list
+app.post('/api/v1/do-not-call/bulk', async (req, res) => {
+    try {
+        console.log('\n=== Bulk Add to Do Not Call List Request ===');
+        const { numbers, reason, added_by, organization_id } = req.body;
+        
+        if (!numbers || !Array.isArray(numbers) || numbers.length === 0 || !organization_id) {
+            return res.status(400).json({
+                error: 'Phone numbers array and organization_id are required',
+                received: typeof numbers
+            });
+        }
+        
+        console.log('Processing bulk upload to do not call list:', {
+            count: numbers.length,
+            reason: reason || 'Bulk upload',
+            added_by: added_by || 'System',
+            timestamp: new Date().toISOString()
+        });
+        
+        // Process numbers in batches of 100 to avoid overloading Supabase
+        const batchSize = 100;
+        const results = {
+            total: numbers.length,
+            processed: 0,
+            added: 0,
+            failed: 0,
+            errors: []
+        };
+        
+        // Process batches sequentially to avoid rate limiting issues
+        for (let i = 0; i < numbers.length; i += batchSize) {
+            const batch = numbers.slice(i, i + batchSize);
+            
+            // Format all numbers in the batch
+            const entries = batch.map(phone_number => {
+                // Skip empty or invalid entries
+                if (!phone_number || typeof phone_number !== 'string') {
+                    results.failed++;
+                    results.errors.push({
+                        number: phone_number,
+                        error: 'Invalid phone number format'
+                    });
+                    return null;
+                }
+                
+                // Format the phone number for consistent storage
+                const formatted_number = phone_number.replace(/\D/g, '');
+                const digits = formatted_number.length === 11 && formatted_number.startsWith('1') 
+                    ? formatted_number.substring(1) 
+                    : formatted_number.slice(-10);
+                    
+                // Validate the formatted number
+                if (digits.length !== 10 || !/^\d+$/.test(digits)) {
+                    results.failed++;
+                    results.errors.push({
+                        number: phone_number,
+                        error: 'Phone number must contain at least 10 digits'
+                    });
+                    return null;
+                }
+                
+                return {
+                    phone_number,
+                    formatted_number: digits,
+                    reason: reason || 'Bulk upload',
+                    added_by: added_by || 'System',
+                    created_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString(),
+                    organization_id
+                };
+            }).filter(entry => entry !== null);
+            
+            // Insert the valid entries
+            if (entries.length > 0) {
+                const { data, error } = await supabase
+                    .from('do_not_call')
+                    .insert(entries)
+                    .select();
+                
+                if (error) {
+                    console.error('Error in bulk upload batch:', {
+                        error: error.message,
+                        batch: i / batchSize + 1,
+                        timestamp: new Date().toISOString()
+                    });
+                    
+                    results.failed += entries.length;
+                    results.errors.push({
+                        batch: i / batchSize + 1,
+                        error: error.message
+                    });
+                } else {
+                    results.added += data.length;
+                    console.log(`Batch ${i / batchSize + 1} processed: ${data.length} numbers added`);
+                }
+            }
+            
+            results.processed += batch.length;
+            
+            // Add a small delay between batches to avoid rate limiting
+            if (i + batchSize < numbers.length) {
+                await new Promise(resolve => setTimeout(resolve, 500));
+            }
+        }
+        
+        console.log('Bulk upload complete:', {
+            processed: results.processed,
+            added: results.added,
+            failed: results.failed,
+            errors: results.errors.length,
+            timestamp: new Date().toISOString()
+        });
+        
+        res.json({
+            success: true,
+            results
+        });
+    } catch (error) {
+        console.error('Error in bulk upload to do not call list:', {
+            error: error.message,
+            stack: error.stack,
+            timestamp: new Date().toISOString()
+        });
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Add transfer queue status endpoint
+app.get('/api/v1/transfer-queue', (req, res) => {
+    const { organization_id } = req.query;
+    if (!organization_id) {
+        return res.status(400).json({ error: 'organization_id is required' });
+    }
+    try {
+        const queueStatus = callTracker.transferQueueSystem.getStatus();
+
+        // Add additional information about waiting calls for the org
+        const waitingCalls = callTracker.activeCalls.size > 0
+            ? Array.from(callTracker.activeCalls.values())
+                .filter(call => (call.transferStatus === 'waiting' || call.transferStatus === 'queued') && call.organization_id === organization_id)
+                .map(call => ({
+                    callId: call.callSid,
+                    status: call.transferStatus,
+                    queuePosition: call.queuePosition,
+                    waitTime: call.transferStartTime ? Math.round((Date.now() - call.transferStartTime) / 1000) : 0,
+                    phoneNumber: call.originalCallerNumber || call.leadData?.phone_number || call.phoneNumber,
+                    leadName: call.leadData?.full_name
+                }))
+            : [];
+
+        // Add information about available agents for the org
+        const availableAgents = callTracker.getAvailableAgents().filter(agent => agent.organization_id === organization_id);
+
+        res.json({
+            success: true,
+            queueStatus,
+            waitingCalls,
+            availableAgentsCount: availableAgents.length,
+            availableAgents: availableAgents.map(agent => ({
+                agentId: agent.agentId,
+                extension: agent.extension,
+                lastUpdated: new Date(agent.lastUpdated).toISOString()
+            }))
+        });
+    } catch (error) {
+        console.error('Error getting transfer queue status:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Potential Deals API Endpoints
+// GET /api/v1/potential_deals - Returns recently identified potential deals
+app.get('/api/v1/potential_deals', async (req, res) => {
+    console.log('\n=== Potential Deals Request ===');
+    console.log('Request headers:', req.headers);
+    console.log('Request query:', req.query);
+    
+    // Set CORS headers explicitly for this endpoint
+    res.header('Access-Control-Allow-Origin', '*');
+    res.header('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    
+    // Handle preflight requests
+    if (req.method === 'OPTIONS') {
+        return res.status(200).end();
+    }
+    
+    try {
+        // Extract query parameters
+        const { 
+            contacted, 
+            interested,
+            start_date, 
+            end_date, 
+            min_confidence,
+            limit = 50, 
+            offset = 0,
+            sort_by = 'call_datetime',
+            sort_order = 'desc'
+        } = req.query;
+        
+        console.log('Building Supabase query with params:', {
+            contacted,
+            interested,
+            start_date,
+            end_date,
+            min_confidence,
+            limit,
+            offset,
+            sort_by,
+            sort_order
+        });
+        
+        // Build the query
+        let query = supabase
+            .from('potential_deals')
+            .select('*', { count: 'exact' })
+            .eq('organization_id', req.organization_id);
+
+        // Apply filters if provided (all ANDed with org scope)
+        if (contacted !== undefined) {
+            query = query.eq('contacted', contacted === 'true');
+        }
+
+        if (interested !== undefined) {
+            if (interested === 'null') {
+                query = query.is('interested', null);
+            } else {
+                query = query.eq('interested', interested === 'true');
+            }
+        }
+
+        if (start_date) {
+            query = query.gte('call_datetime', start_date);
+        }
+
+        if (end_date) {
+            query = query.lte('call_datetime', end_date);
+        }
+
+        if (min_confidence) {
+            query = query.gte('ai_confidence', parseInt(min_confidence));
+        }
+
+        // Apply sorting and pagination
+        query = query.order(sort_by, { ascending: sort_order === 'asc' })
+            .range(parseInt(offset), parseInt(offset) + parseInt(limit) - 1);
+        
+        console.log('Executing Supabase query...');
+        
+        // Execute the query
+        const { data, error, count } = await query;
+        
+        if (error) {
+            console.error('Supabase query error:', error);
+            throw error;
+        }
+        
+        console.log(`Retrieved ${data?.length || 0} potential deals`, {
+            total: count,
+            dataPreview: data?.slice(0, 2) || []
+        });
+        
+        // Return a simplified response format that's easier to consume
+        res.json({
+            status: "success",
+            data: data || [],
+            pagination: {
+                total: count || 0,
+                limit: parseInt(limit),
+                offset: parseInt(offset)
+            }
+        });
+    } catch (error) {
+        console.error('Error fetching potential deals:', {
+            error: error.message,
+            stack: error.stack,
+            timestamp: new Date().toISOString()
+        });
+        
+        // Send a more detailed error response
+        res.status(500).json({ 
+            status: "error",
+            message: "Failed to fetch potential deals",
+            details: error.message,
+            timestamp: new Date().toISOString()
+        });
+    }
+});
+
+// GET /api/v1/potential_deals/{deal_id} - Returns a specific potential deal
+app.get('/api/v1/potential_deals/:deal_id', async (req, res) => {
+    try {
+        const { deal_id } = req.params;
+        const organization_id = req.organization_id;
+
+        if (!deal_id || !organization_id) {
+            return res.status(400).json({
+                status: "error",
+                message: "Deal ID and organization_id are required"
+            });
+        }
+        
+        console.log(`Fetching potential deal ${deal_id} for org ${organization_id}`);
+        
+        const { data, error } = await supabase
+            .from('potential_deals')
+            .select('*')
+            .eq('id', deal_id)
+            .eq('organization_id', organization_id)
+            .single();
+        
+        if (error) {
+            if (error.message.includes('No rows found')) {
+                return res.status(404).json({
+                    status: "error",
+                    message: "Deal not found"
+                });
+            }
+            throw error;
+        }
+        
+        res.json({
+            status: "success",
+            data
+        });
+    } catch (error) {
+        console.error(`Error fetching potential deal ${req.params.deal_id}:`, {
+            error: error.message,
+            stack: error.stack,
+            timestamp: new Date().toISOString()
+        });
+        res.status(500).json({
+            status: "error",
+            message: error.message
+        });
+    }
+});
+
+// PUT /api/v1/potential_deals/{deal_id} - Updates a potential deal (mark as contacted, update interest)
+app.put('/api/v1/potential_deals/:deal_id', async (req, res) => {
+    try {
+        const { deal_id } = req.params;
+        const { contacted, interested, notes } = req.body;
+        const organization_id = req.organization_id;
+
+        if (!deal_id || !organization_id) {
+            return res.status(400).json({
+                status: "error",
+                message: "Deal ID and organization_id are required"
+            });
+        }
+
+        // Validate the update data
+        const updateData = {};
+
+        if (contacted !== undefined) {
+            updateData.contacted = !!contacted;
+        }
+
+        if (interested !== undefined) {
+            updateData.interested = interested === null ? null : !!interested;
+        }
+
+        if (notes) {
+            updateData.notes = notes;
+        }
+
+        if (Object.keys(updateData).length === 0) {
+            return res.status(400).json({
+                status: "error",
+                message: "No update data provided"
+            });
+        }
+
+        console.log(`Updating potential deal ${deal_id} for org ${organization_id}:`, updateData);
+
+        // Check if the deal exists
+        const { data: existingDeal, error: checkError } = await supabase
+            .from('potential_deals')
+            .select('id')
+            .eq('id', deal_id)
+            .eq('organization_id', organization_id)
+            .single();
+
+        if (checkError) {
+            if (checkError.message.includes('No rows found')) {
+                return res.status(404).json({
+                    status: "error",
+                    message: "Deal not found"
+                });
+            }
+            throw checkError;
+        }
+
+        // Update the deal
+        const { data, error } = await supabase
+            .from('potential_deals')
+            .update(updateData)
+            .eq('id', deal_id)
+            .eq('organization_id', organization_id)
+            .select()
+            .single();
+
+        if (error) {
+            throw error;
+        }
+
+        res.json({
+            status: "success",
+            data,
+            message: "Deal updated successfully"
+        });
+    } catch (error) {
+        console.error(`Error updating potential deal ${req.params.deal_id}:`, {
+            error: error.message,
+            stack: error.stack,
+            timestamp: new Date().toISOString()
+        });
+        res.status(500).json({
+            status: "error",
+            message: error.message
+        });
+    }
+});
+
+// Endpoint to fetch a fresh recording URL for a potential deal by deal_id (Ultravox callId)
+app.get('/api/v1/potential_deals/:deal_id/recording', async (req, res) => {
+    try {
+        const { deal_id } = req.params;
+        const organization_id = req.organization_id;
+        if (!deal_id || !organization_id) {
+            return res.status(400).json({ error: "Missing deal_id or organization_id header" });
+        }
+
+        // Debug: list all ultravox_call_id values in the table
+        const { data: allDeals, error: allError } = await supabase
+            .from('potential_deals')
+            .select('ultravox_call_id');
+        if (allError) {
+            console.error('Error fetching all potential deals for debug:', allError);
+        } else {
+            console.log('[Recording Endpoint Debug] All ultravox_call_id values:', allDeals.map(d => d.ultravox_call_id));
+            // Print detailed comparison for each value
+            allDeals.forEach(d => {
+                if (d.ultravox_call_id) {
+                    console.log(`[Debug Compare] Request deal_id: "${deal_id}" (len: ${deal_id.length}) vs DB: "${d.ultravox_call_id}" (len: ${d.ultravox_call_id.length}) | Equal: ${deal_id === d.ultravox_call_id}`);
+                }
+            });
+        }
+
+        // Look up the potential deal in Supabase using deal_id as the Ultravox call ID
+        const { data: deals, error } = await supabase
+            .from('potential_deals')
+            .select('ultravox_call_id')
+            .eq('ultravox_call_id', deal_id)
+            .eq('organization_id', organization_id)
+            .limit(1);
+
+        const deal = Array.isArray(deals) && deals.length > 0 ? deals[0] : null;
+
+        if (error || !deal || !deal.ultravox_call_id) {
+            return res.status(404).json({ error: "Potential deal or Ultravox call ID not found" });
+        }
+
+        // Fetch a fresh recording URL from Ultravox using the correct call ID
+        const recordingUrl = await getUltravoxRecordingUrl(deal.ultravox_call_id, organization_id);
+
+        // Debug logging
+        console.log(`[Recording Endpoint] ultravox_call_id: ${deal_id}, recordingUrl returned: ${recordingUrl}`);
+
+        return res.json({ recordingUrl });
+    } catch (err) {
+        console.error('Error fetching recording URL for potential deal:', err);
+        return res.status(500).json({ error: "Failed to fetch recording URL" });
+    }
+});
+
+// Add agent status endpoint
+app.get('/api/v1/agent-status', async (req, res) => {
+    const { organization_id } = req.query;
+    if (!organization_id) {
+        return res.status(400).json({ error: 'organization_id is required' });
+    }
+    try {
+        // Use the mutex-protected method to get agent status
+        const availableAgents = (await callTracker.getAvailableAgents()).filter(agent => agent.organization_id === organization_id);
+        
+        // Get all agents regardless of status, filtered by org - query from Supabase
+        const { data: allAgentsData, error: allAgentsError } = await supabase
+            .from('softphone_extensions')
+            .select('*')
+            .eq('organization_id', organization_id);
+            
+        if (allAgentsError) {
+            console.error('Error fetching all agents:', allAgentsError);
+            return res.status(500).json({ error: 'Failed to fetch agents' });
+        }
+        
+        const allAgents = allAgentsData.map(data => ({
+            agentId: data.user_email,
+            extension: data.extension,
+            status: data.status,
+            deviceStatus: data.device_status,
+            lastUpdated: new Date(data.last_seen).toISOString(),
+                lastHeartbeat: new Date(data.lastHeartbeat).toISOString(),
+                isAvailable: availableAgents.some(agent => agent.agentId === id),
+                organization_id: data.organization_id
+            }))
+            .filter(agent => agent.organization_id === organization_id);
+        
+        res.json({
+            success: true,
+            availableAgents: availableAgents.map(agent => ({
+                agentId: agent.agentId,
+                extension: agent.extension,
+                lastUpdated: new Date(agent.lastUpdated).toISOString()
+            })),
+            allAgents,
+            totalAgents: allAgents.length,
+            availableCount: availableAgents.length
+        });
+    } catch (error) {
+        console.error('Error getting agent status:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Helper function to calculate duration in seconds
+function calculateDuration(startTime, endTime) {
+    if (!startTime || !endTime) return 0;
+    try {
+        const start = new Date(startTime);
+        const end = new Date(endTime);
+        const durationMs = end.getTime() - start.getTime();
+        return Math.max(0, Math.round(durationMs / 1000)); // Duration in seconds
+    } catch (e) {
+        console.error("Error calculating duration:", e);
+        return 0;
+    }
+}
+
+// Manual cleanup endpoint for debugging stuck calls
+app.post('/api/v1/cleanup-stuck-calls', authenticateToken, requirePermission('system:cleanup'), async (req, res) => {
+    try {
+        console.log('[Manual Cleanup] Triggered manual cleanup of stuck calls...');
+        await cleanupOrphanedCalls();
+        res.json({
+            success: true,
+            message: 'Manual cleanup completed successfully',
+            timestamp: new Date().toISOString()
+        });
+    } catch (error) {
+        console.error('[Manual Cleanup] Error during manual cleanup:', error);
+        res.status(500).json({
+            success: false,
+            error: error.message,
+            timestamp: new Date().toISOString()
+        });
+    }
+});
+
+// Ultravox Webhook for Call Ended
+app.post('/api/v1/webhooks/ultravox/call-ended', async (req, res) => {
+    if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+        console.log('\n=== Ultravox Call Ended Webhook ===');
+    }
+    try {
+        // --- DEBUG LOGGING ---
+        if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+            console.log('Incoming Webhook Headers:', JSON.stringify(req.headers, null, 2));
+            console.log('Expected Secret (from env):', process.env.ULTRAVOX_WEBHOOK_SECRET);
+        }
+        // --- END DEBUG LOGGING ---
+
+        // TODO: Implement proper HMAC verification later
+        // For now, skip verification to get billing working
+        if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+            console.log('Webhook signature verification temporarily disabled');
+        }
+
+        const event = req.body.event;
+        const callId = req.body.call?.callId; // Access nested callId
+
+        if (event !== 'call.ended' || !callId) {
+            console.warn('Received non-call.ended event or missing callId:', req.body);
+            return res.status(400).send('Invalid webhook payload');
+        }
+if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+    console.log('Processing ended call via webhook:', { callId, timestamp: new Date().toISOString() });
+}
+
+        // Extract organization_id from webhook payload
+        let organization_id = null;
+        
+        // First, try to get organization_id from the webhook body metadata
+        if (req.body.call?.metadata?.organization_id) {
+            organization_id = req.body.call.metadata.organization_id;
+            if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                console.log(`[UltravoxWebhook] Found organization_id in metadata: ${organization_id}`);
+            }
+        } else if (req.body.call?.metadata?.db_organization_id) {
+            organization_id = req.body.call.metadata.db_organization_id;
+            if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                console.log(`[UltravoxWebhook] Found organization_id in db_organization_id: ${organization_id}`);
+            }
+        }
+
+        // 1. Fetch call details from Ultravox
+        const details = await getUltravoxCallDetails(callId, organization_id);
+        const transcript = details.summary || details.shortSummary || '';
+
+        // 1.5. Record Ultravox usage for billing
+        // Use setImmediate to ensure usage recording doesn't block webhook response
+        setImmediate(async () => {
+            try {
+                const callLengthSeconds = calculateDuration(details.created, details.ended);
+                
+                // Use the organization_id we extracted from metadata
+                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                    console.log(`[UltravoxWebhook] Starting Ultravox usage recording for call ${callId}, duration: ${callLengthSeconds}s`);
+                }
+
+                
+                if (callLengthSeconds > 0 && organization_id) {
+                    // Check if we already have a usage record for this Ultravox call to prevent duplicates
+                    const { data: existingUsage } = await supabase
+                        .from('usage_records')
+                        .select('id')
+                        .eq('organization_id', organization_id)
+                        .eq('usage_type', 'ultravox_call')
+                        .eq('metadata->>ultravox_call_id', callId)
+                        .single();
+                    
+                    if (existingUsage) {
+                        if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                            console.log(`[UltravoxWebhook] Usage already recorded for call ${callId}, skipping to prevent duplicate billing`);
+                        }
+                        return;
+                    }
+                    
+                    // Find the corresponding call record to get the call ID and campaign ID with retry logic
+                    let callRecordId = null;
+                    let campaignId = null;
+                    if (details.metadata?.twilio_call_sid) {
+                        // Retry finding call record as it might not be immediately available
+                        for (let attempt = 1; attempt <= 3; attempt++) {
+                            const { data: callRecord } = await supabase
+                                .from('calls')
+                                .select('id, campaign_id')
+                                .eq('call_sid', details.metadata.twilio_call_sid)
+                                .single();
+                            
+                            if (callRecord) {
+                                callRecordId = callRecord.id;
+                                campaignId = callRecord.campaign_id;
+                                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                                    console.log(`[UltravoxWebhook] Found call record on attempt ${attempt}: ${callRecordId}, campaign: ${campaignId}`);
+                                }
+                                break;
+                            } else if (attempt < 3) {
+                                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                                    console.log(`[UltravoxWebhook] Call record not found on attempt ${attempt}, retrying in 2s...`);
+                                }
+                                await new Promise(resolve => setTimeout(resolve, 2000));
+                            }
+                        }
+                        
+                        if (!callRecordId) {
+                            if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                                console.warn(`[UltravoxWebhook] ⚠️ Could not find call record for Twilio SID: ${details.metadata.twilio_call_sid}`);
+                            }
+                        }
+                    }
+
+                    const usageResult = await billingService.recordUltravoxUsage(
+                        organization_id,
+                        callLengthSeconds,
+                        {
+                            call_id: callRecordId,
+                            campaign_id: campaignId,
+                            ultravox_call_id: callId,
+                            started_at: details.created,
+                            ended_at: details.ended,
+                            webhook_source: 'ultravox_call_ended',
+                            webhook_timestamp: new Date().toISOString(),
+                            twilio_call_sid: details.metadata?.twilio_call_sid
+                        }
+                    );
+
+                    if (usageResult.success) {
+                        if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                            console.log(`[UltravoxWebhook] ✅ Successfully recorded Ultravox usage: ${callLengthSeconds}s for org ${organization_id}, call ${callId}, cost: $${usageResult.totalCostDollars.toFixed(4)}`);
+                        }
+                        meteringService.recordMeteringSuccess('ultravox', callId, callLengthSeconds, usageResult.totalCostDollars);
+                    } else {
+                        console.error(`[UltravoxWebhook] ❌ Failed to record Ultravox usage - no success flag returned`);
+                        meteringService.recordMeteringFailure('ultravox', callId, new Error('No success flag returned'), { organization_id, duration: callLengthSeconds });
+                    }
+                } else {
+                    if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                        console.log(`[UltravoxWebhook] Skipping usage recording - Duration: ${callLengthSeconds}s, OrgId: ${organization_id}`);
+                    }
+                }
+            } catch (usageError) {
+                console.error('[UltravoxWebhook] 💥 Critical error recording Ultravox usage:', {
+                    error: usageError.message,
+                    stack: usageError.stack,
+                    callId,
+                    organizationId: organization_id,
+                    duration: calculateDuration(details.created, details.ended),
+                    twilioCallSid: details.metadata?.twilio_call_sid
+                });
+                
+                // Log this as a critical billing error that needs attention
+                console.error(`[UltravoxWebhook] 🚨 BILLING ALERT: Usage record creation failed for Ultravox call ${callId} - manual intervention may be required`);
+                
+                // Track metering failure
+                meteringService.recordMeteringFailure('ultravox', callId, usageError, {
+                    organization_id: organization_id,
+                    duration: calculateDuration(details.created, details.ended),
+                    twilio_call_sid: details.metadata?.twilio_call_sid,
+                    ultravox_call_status: details.status
+                });
+            }
+        });
+
+        // 2. Check if transcript is suitable for analysis
+        if (!transcript || transcript.length <= 50) {
+            console.log('Transcript too short or missing, skipping analysis:', { callId, length: transcript?.length || 0 });
+            return res.sendStatus(200); // Acknowledge webhook, but nothing to process
+        }
+
+        // 2.5. Store transcript in database (async, non-blocking)
+        setImmediate(async () => {
+            try {
+                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                    console.log(`[TranscriptStorage] Starting transcript storage for call ${callId}, org ${current_organization_id}`);
+                }
+                
+                // Retry mechanism for race conditions where call record might not exist yet
+                const maxRetries = 3;
+                const retryDelay = 2000; // 2 seconds
+                
+                for (let attempt = 1; attempt <= maxRetries; attempt++) {
+                    try {
+                        // Primary lookup: Search by Twilio call SID if available
+                        let updateResult = null;
+                        if (details.metadata?.twilio_call_sid) {
+                            const { data, error } = await supabaseServiceRole
+                                .from('calls')
+                                .update({ transcript })
+                                .eq('call_sid', details.metadata.twilio_call_sid)
+                                .eq('organization_id', current_organization_id)
+                                .select('id, call_sid');
+                            
+                            updateResult = { data, error };
+                            
+                            if (!error && data && data.length > 0) {
+                                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                                    console.log(`[TranscriptStorage] ✅ Successfully stored transcript via Twilio SID ${details.metadata.twilio_call_sid} on attempt ${attempt}`);
+                                }
+                                break;
+                            }
+                        }
+                        
+                        // Fallback lookup: Search by Ultravox call ID
+                        if (!updateResult?.data || updateResult.data.length === 0) {
+                            const { data, error } = await supabaseServiceRole
+                                .from('calls')
+                                .update({ transcript })
+                                .eq('ultravox_call_id', callId)
+                                .eq('organization_id', current_organization_id)
+                                .select('id, ultravox_call_id');
+                            
+                            updateResult = { data, error };
+                            
+                            if (!error && data && data.length > 0) {
+                                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                                    console.log(`[TranscriptStorage] ✅ Successfully stored transcript via Ultravox ID ${callId} on attempt ${attempt}`);
+                                }
+                                break;
+                            }
+                        }
+                        
+                        // If we reach here, no record was found
+                        if (attempt < maxRetries) {
+                            if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                                console.log(`[TranscriptStorage] Call record not found on attempt ${attempt}/${maxRetries}, retrying in ${retryDelay}ms...`);
+                            }
+                            await new Promise(resolve => setTimeout(resolve, retryDelay));
+                        } else {
+                            console.warn(`[TranscriptStorage] ⚠️ Could not find call record after ${maxRetries} attempts for call ${callId} (Twilio: ${details.metadata?.twilio_call_sid})`);
+                        }
+                        
+                    } catch (storageError) {
+                        console.error(`[TranscriptStorage] ❌ Error storing transcript on attempt ${attempt}:`, {
+                            error: storageError.message,
+                            callId,
+                            twilioCallSid: details.metadata?.twilio_call_sid,
+                            organizationId: current_organization_id,
+                            attempt: `${attempt}/${maxRetries}`
+                        });
+                        
+                        if (attempt === maxRetries) {
+                            throw storageError;
+                        }
+                        
+                        await new Promise(resolve => setTimeout(resolve, retryDelay));
+                    }
+                }
+                
+            } catch (finalError) {
+                console.error(`[TranscriptStorage] 💥 Critical error storing transcript for call ${callId}:`, {
+                    error: finalError.message,
+                    stack: finalError.stack,
+                    callId,
+                    organizationId: current_organization_id,
+                    twilioCallSid: details.metadata?.twilio_call_sid,
+                    transcriptLength: transcript?.length || 0
+                });
+                
+                // Log as non-blocking error - don't let transcript storage failures break webhook processing
+                console.error(`[TranscriptStorage] 🚨 TRANSCRIPT STORAGE ALERT: Failed to store transcript for call ${callId} - analytics may be affected`);
+            }
+        });
+
+        // 3. Analyze transcript
+        // Ensure organization_id is determined before this step.
+        // Use the organization_id we extracted from webhook metadata, not from middleware
+        const current_organization_id = organization_id; // Use the organization_id extracted from webhook payload
+        if (!current_organization_id) {
+            // This means we couldn't extract organization_id from the webhook payload
+            logError('ULTRAVOX_CALL_ENDED_WEBHOOK', `Organization ID missing from webhook metadata for callId ${callId}. Cannot proceed with analysis or deal creation.`);
+            return res.sendStatus(200); // Acknowledge webhook, but cannot process further.
+        }
+
+        const analysis = await analyzeTranscriptWithAI(current_organization_id, transcript, details.metadata?.agent_id, details.metadata?.prompt_version_id, callId);
+        console.log(`Call analysis results for Org ${current_organization_id}, UVox Call ${callId}:`, {
+            callId,
+            potentialDeal: analysis.potentialDeal,
+            confidence: analysis.confidence,
+            reasoning: analysis.reasoning,
+            timestamp: new Date().toISOString()
+        });
+
+        // 4. Check if it's a potential deal based on AI analysis
+        if (analysis.potentialDeal && analysis.confidence >= 50) { // Reverted condition
+            // 5. Extract data for saving
+            const callDateTime = details.created || new Date().toISOString();
+            // Extract lead info from metadata (adjust keys if necessary)
+            const leadName = details.metadata?.full_name || details.metadata?.lead_name || details.metadata?.fullName || '';
+            const phoneNumber = details.metadata?.phoneNumber || ''; // Corrected key to camelCase
+            const callLengthSeconds = calculateDuration(details.created, details.ended);
+            // No longer fetch or store recordingUrl; handled by new endpoint
+
+            // Validate phone number
+            if (!phoneNumber) {
+                console.error('Missing required phone_number in Ultravox metadata for potential deal:', {
+                    callId,
+                    metadata: details.metadata,
+                    timestamp: new Date().toISOString()
+                });
+                return res.sendStatus(200); // Acknowledge webhook, log error
+            }
+
+            // 6. Check for existing potential_deals record with same ultravox_call_id before inserting
+            const { data: existingDeal, error: checkError } = await supabase
+                .from('potential_deals')
+                .select('id')
+                .eq('ultravox_call_id', callId)
+                .maybeSingle();
+
+            if (existingDeal) {
+                // Already exists, skip insert
+                return res.sendStatus(200);
+            }
+
+            // Insert into potential_deals table
+            // organization_id is already determined as current_organization_id and checked.
+            const { data: insertData, error: insertError } = await supabaseServiceRole.from('potential_deals').insert([{
+                call_datetime: callDateTime,
+                lead_name: leadName || null,
+                phone_number: phoneNumber,
+                call_length_seconds: callLengthSeconds,
+                transcript: transcript, // Consider if full transcript should be stored here or just summary
+                ai_confidence: analysis.confidence,
+                contacted: false, // Default values
+                interested: null, // Default values
+                ultravox_call_id: callId,
+                organization_id: current_organization_id, // Use the verified organization_id
+                // Add other fields from analysis or metadata as needed
+                deal_name: analysis.deal_name || `Deal from call ${callId}`,
+                deal_stage: analysis.deal_stage || 'new',
+                deal_value: analysis.deal_value,
+                summary: analysis.summary, // If analysis provides a summary
+                twilio_call_sid: details.metadata?.twilio_call_sid, // Store if available
+                assigned_agent_id: details.metadata?.agent_id, // Store if available
+                raw_analysis_data: analysis, // Store the full analysis object
+                raw_metadata: details.metadata, // Store the full metadata
+                status: 'open', // Default status for a new deal
+                source: 'ultravox_call_ended_webhook'
+            }]).select().single();
+
+            if (insertError) {
+                console.error('Error saving potential deal from webhook:', {
+                    error: insertError.message,
+                    callId,
+                    timestamp: new Date().toISOString()
+                });
+            } else {
+                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                    console.log('Potential deal saved successfully from webhook:', {
+                        callId,
+                        confidence: analysis.confidence,
+                        timestamp: new Date().toISOString()
+                    });
+                }
+            }
+        }
+
+        // 3.5. Process call recording automatically (async, don't block webhook)
+        setImmediate(async () => {
+            try {
+                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                    console.log(`[CallRecording] Processing recording for Ultravox call ${callId}, org ${current_organization_id}`);
+                }
+                
+                const recordingResult = await callRecordingService.processCallRecording(callId, current_organization_id);
+                
+                if (recordingResult && recordingResult.success) {
+                    if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                        console.log(`[CallRecording] ✅ Successfully processed recording for call ${callId}: ${recordingResult.recordingUrl}`);
+                    }
+                } else {
+                    console.error(`[CallRecording] ❌ Failed to process recording for call ${callId}:`, recordingResult?.error || 'Unknown error');
+                }
+            } catch (recordingError) {
+                console.error(`[CallRecording] 💥 Critical error processing recording for call ${callId}:`, {
+                    error: recordingError.message,
+                    stack: recordingError.stack,
+                    callId,
+                    organizationId: current_organization_id
+                });
+            }
+        });
+
+        // Notify UnifiedConcurrencyManager that an Ultravox call succeeded (webhook means success)
+        await unifiedConcurrencyManager.onUltravoxSuccess(organization_id);
+        
+        res.sendStatus(200); // Acknowledge webhook receipt
+
+    } catch (error) {
+        console.error('Error processing Ultravox call.ended webhook:', {
+            error: error.message,
+            stack: error.stack,
+            callId: req.body?.callId,
+            timestamp: new Date().toISOString()
+        });
+        res.status(500).send('Internal Server Error'); // Send 500 on error
+    } finally {
+        if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+            console.log('=== Ultravox Call Ended Webhook Complete ===\n');
+        }
+    }
+});
+
+// Ultravox Concurrency Status Endpoint
+app.get('/api/v1/ultravox/concurrency-status', authenticateToken, async (req, res) => {
+    try {
+        const organizationId = req.organization_id;
+        const stats = await unifiedConcurrencyManager.getStatistics();
+        
+        res.json({
+            success: true,
+            data: stats,
+            timestamp: new Date().toISOString()
+        });
+    } catch (error) {
+        console.error('Error getting Ultravox concurrency status:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to get Ultravox concurrency status',
+            message: error.message
+        });
+    }
+});
+
+// Create HTTP server
+const server = createServer(app);
+
+// Create Socket.IO server for chat with /api/v1 prefix
+const io = new SocketIOServer(server, {
+    cors: {
+        origin: process.env.FRONTEND_URL || "*",
+        methods: ["GET", "POST"],
+        credentials: true
+    },
+    path: '/api/v1/socket.io/'
+});
+
+// Socket.IO authentication middleware
+io.use(async (socket, next) => {
+    try {
+        // Extract token from auth object or handshake
+        const token = socket.handshake.auth?.token || socket.handshake.query?.token;
+        
+        if (!token) {
+            // Allow anonymous connections for lead generation
+            socket.user = { id: null, isAnonymous: true };
+            return next();
+        }
+
+        // Verify JWT token
+        jwt.verify(token, process.env.JWT_SECRET, async (err, decoded) => {
+            if (err) {
+                console.error('[Socket.IO] JWT verification failed:', err);
+                // Allow anonymous connections even with invalid tokens
+                socket.user = { id: null, isAnonymous: true };
+                return next();
+            }
+
+            try {
+                // Get user details from database
+                const { data: user, error: userError } = await supabase
+                    .from('users')
+                    .select('id, email, full_name, organization_id, permissions')
+                    .eq('id', decoded.userId)
+                    .single();
+
+                if (userError || !user) {
+                    console.error('[Socket.IO] User lookup failed:', userError);
+                    // Allow anonymous connections if user lookup fails
+                    socket.user = { id: null, isAnonymous: true };
+                    return next();
+                }
+
+                // Add organization permissions
+                const { data: orgMembership } = await supabase
+                    .from('organization_memberships')
+                    .select('role')
+                    .eq('user_id', user.id)
+                    .eq('organization_id', user.organization_id)
+                    .single();
+
+                if (orgMembership) {
+                    const { data: rolePermissions } = await supabase
+                        .from('role_permissions')
+                        .select('permissions(name)')
+                        .eq('role_id', orgMembership.role);
+
+                    user.permissions = rolePermissions?.map(rp => rp.permissions.name) || [];
+                }
+
+                socket.user = user;
+                next();
+            } catch (dbError) {
+                console.error('[Socket.IO] Database error during auth:', dbError);
+                // Allow anonymous connections if database errors occur
+                socket.user = { id: null, isAnonymous: true };
+                next();
+            }
+        });
+    } catch (error) {
+        console.error('[Socket.IO] Authentication error:', error);
+        // Allow anonymous connections if auth fails
+        socket.user = { id: null, isAnonymous: true };
+        next();
+    }
+});
+
+// Handle Socket.IO connections
+io.on('connection', (socket) => {
+    console.log('[Socket.IO] Client connected:', {
+        id: socket.id,
+        user: socket.user?.id || 'anonymous',
+        isAnonymous: socket.user?.isAnonymous || false
+    });
+
+    // Handle the Socket.IO connection with user context
+    chatWebSocketHandler.handleConnection(socket, socket.user);
+
+    socket.on('disconnect', (reason) => {
+        console.log('[Socket.IO] Client disconnected:', {
+            id: socket.id,
+            user: socket.user?.id || 'anonymous',
+            reason
+        });
+    });
+});
+
+console.log('[Server] Socket.IO server initialized for chat');
+
+console.log('[IndexJS] About to define startServer function...'); // New Log 1
+// Define an async function to handle startup
+async function startServer() {
+  console.log('<<<<<<<<<< ENTERING startServer() - EXECUTING FILE CHECK >>>>>>>>>>'); // NEW VERY VISIBLE LOG
+  console.log('[IndexJS] startServer function invoked.'); // New Log 2
+  try {
+    console.log('<<<<<<<<<< INSIDE startServer(), BEFORE autodialer.initialize() - EXECUTING FILE CHECK >>>>>>>>>>'); // NEW VERY VISIBLE LOG
+    
+    // Clean up orphaned calls from previous server sessions
+    console.log('[Startup] Cleaning up orphaned calls from previous sessions...');
+    await cleanupOrphanedCalls();
+    console.log('[Startup] Orphaned call cleanup completed.');
+    
+    // Start periodic cleanup to handle orphaned calls during runtime
+    console.log('[Startup] Starting periodic orphaned call cleanup...');
+    startPeriodicCleanup();
+    
+    console.log('[Startup] Initializing Autodialer...');
+    await autodialer.initialize(); // Await the autodialer's async initialization
+    console.log('[Startup] Autodialer initialized.');
+    
+    // Auto-start autodialer for organizations with active campaigns
+    console.log('[Startup] Checking for organizations with active campaigns...');
+    try {
+      const { data: activeCampaigns, error: campaignError } = await supabase
+        .from('campaigns')
+        .select('organization_id')
+        .eq('status', 'active');
+      
+      if (campaignError) {
+        console.error('[Startup] Error fetching active campaigns:', campaignError);
+      } else if (activeCampaigns && activeCampaigns.length > 0) {
+        console.log(`[Startup] Found ${activeCampaigns.length} active campaigns. Starting autodialer for organizations...`);
+        
+        // Get unique organization IDs
+        const uniqueOrgIds = [...new Set(activeCampaigns.map(c => c.organization_id))];
+        
+        for (const orgId of uniqueOrgIds) {
+          try {
+            console.log(`[Startup] Starting autodialer for organization: ${orgId}`);
+            const started = await autodialer.start(orgId);
+            if (started) {
+              console.log(`[Startup] ✅ Autodialer started for organization: ${orgId}`);
+            } else {
+              console.log(`[Startup] ⚠️ Autodialer was already running for organization: ${orgId}`);
+            }
+          } catch (startError) {
+            console.error(`[Startup] ❌ Failed to start autodialer for organization ${orgId}:`, startError);
+          }
+        }
+      } else {
+        console.log('[Startup] No active campaigns found. Autodialer will remain idle.');
+      }
+    } catch (error) {
+      console.error('[Startup] Error during autodialer auto-start:', error);
+    }
+
+    // Start the server
+    console.log(`[ServerSetup] Attempting to start server on port ${PORT}...`);
+    server.listen(PORT, () => {
+        console.log(`[Server] ClearVoice Backend Server listening on port ${PORT}`);
+        console.log(`[Server] Access locally at http://localhost:${PORT}`);
+        console.log('Twilio credentials and configuration loaded:', {
+        accountSid: TWILIO_MASTER_ACCOUNT_SID ? 'Present' : 'Missing',
+        authToken: TWILIO_MASTER_AUTH_TOKEN ? 'Present' : 'Missing',
+        apiKey: TWILIO_MASTER_API_KEY ? 'Present' : 'Missing',
+        apiSecret: TWILIO_MASTER_API_SECRET ? 'Present' : 'Missing',
+        twimlAppSid: TWILIO_TWIML_APP_SID ? 'Present' : 'Missing',
+        maxConcurrentCalls: MAX_CONCURRENT_CALLS
+    });
+
+    // Initialize and start TwilioSyncService
+    console.log('[Server] Starting TwilioSyncService...');
+    const twilioSyncService = new TwilioSyncService();
+    twilioSyncService.start();
+    
+    // Store reference for potential shutdown handling
+    global.twilioSyncService = twilioSyncService;
+
+    // Auto-provision DIDs and check coverage on startup
+    // Note: If these operations are critical for startup, an error here might prevent full startup.
+    // For debugging, consider if these should block or run in background.
+    // If checkDIDCoverage or autoProvisionDIDs are async, they need .then().catch() or await in an async iife
+    try {
+        // First check current coverage (DISABLED - requires organization_id for multi-tenant)
+        // console.log('\n=== Initial Coverage Check ===');
+        // checkDIDCoverage(); // If async, this won't be awaited here
+
+        // Auto-provision missing DIDs (DISABLED)
+        // console.log('\n=== Starting Auto-Provisioning ===');
+        // autoProvisionDIDs(); // If async, this won't be awaited here
+        
+        // Check coverage again after provisioning (DISABLED)
+        // if (provisioningResults.successful > 0) { // provisioningResults would be undefined
+        //     console.log('\n=== Updated Coverage After Provisioning ===');
+        //     checkDIDCoverage(); // If async, this won't be awaited here
+        // }
+    } catch (error) {
+        console.error('Error during startup DID operations (sync part):', error);
+    }
+
+    // Initialize and start the AI Scheduler Processor
+    try {
+        initializeSchedulerProcessor();
+    } catch (schedulerError) {
+        console.error('Error initializing AI Scheduler Processor:', schedulerError);
+    }
+
+    // Initialize and start the DID Daily Reset Service
+    try {
+        const didResetService = new DIDDailyResetService();
+        didResetService.start();
+        console.log('✅ DID Daily Reset Service started successfully');
+        
+        // Store reference for potential cleanup on shutdown
+        global.didResetService = didResetService;
+    } catch (resetError) {
+        console.error('Error initializing DID Daily Reset Service:', resetError);
+    }
+    });
+
+    server.on('error', (error) => {
+      console.error(`[ServerEvent] Server error: ${error.message}`);
+      if (error.code === 'EADDRINUSE') {
+        console.error(`[ServerEvent] Port ${PORT} is already in use.`);
+      }
+      process.exit(1); // Exit if server can't start
+    });
+
+  } catch (error) {
+    console.error('[Startup] CRITICAL ERROR during application startup:', error);
+    process.exit(1);
+  }
+}
+
+// Call the async startup function
+console.log('[IndexJS] About to call startServer()...'); // New Log 3
+startServer();
+console.log('[IndexJS] Called startServer(). Script execution continues...'); // New Log 4
+
+export {
+    TWILIO_MASTER_ACCOUNT_SID,
+    TWILIO_MASTER_AUTH_TOKEN,
+    TWILIO_MASTER_API_KEY,
+    TWILIO_MASTER_API_SECRET,
+    TWILIO_TWIML_APP_SID,
+    TWILIO_PHONE_NUMBER,
+    createMasterTwilioClient,
+    logInfo, // Will be imported from logger.js
+    logDebug, // Will be imported from logger.js
+    logImportant as logError, // Will be imported from logger.js
+    logImportant as logWarn // Will be imported from logger.js
+};
+
+// Logging functions have been moved to logger.js
+
+

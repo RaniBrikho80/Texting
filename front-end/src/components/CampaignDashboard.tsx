@@ -1,0 +1,1045 @@
+import React, { useState, useEffect } from 'react';
+import { Play, Pause, Square, Plus, BarChart3, Users, Phone, Clock, Settings, TrendingUp, AlertCircle, Loader2, RefreshCcw, Calendar, Zap, Target } from 'lucide-react';
+import { useOrganization } from '../lib/context';
+import { motion } from 'framer-motion';
+import { CreateCampaignModal } from './CreateCampaignModal';
+import { AnimatedStat } from './AnimatedStat';
+import { CampaignTitle } from './CampaignTitle';
+import { KpiCard } from './KpiCard';
+import { CampaignSettingsModal } from './CampaignSettingsModal';
+import { useInterval } from '../hooks/useInterval';
+import { CampaignAnalyticsModal } from './CampaignAnalyticsModal';
+import CampaignLeadsModal from './CampaignLeadsModal';
+import { DraftCampaignManager } from './DraftCampaignManager';
+import { normalizeAnalytics, DEFAULT_ANALYTICS } from '../models/analytics';
+
+interface Campaign {
+  id: string;
+  name: string;
+  description: string;
+  status: 'draft' | 'active' | 'paused' | 'completed' | 'cancelled';
+  max_attempts: number;
+  attempt_spacing_minutes: number;
+  dialing_window_start: string;
+  dialing_window_end: string;
+  auto_flag_threshold: number;
+  created_at: string;
+}
+
+interface CampaignProgress {
+  totalLeads: number;
+  leadsAttempted: number;
+  leadsRemaining: number;
+  completionPercentage: number;
+  totalCalls: number;
+  averageCallDuration: number;
+}
+
+interface CampaignStats {
+  total_leads: number;
+  leads_called: number;
+  leads_contacted: number;
+  success_rate: number;
+  calls_today: number;
+  active_calls: number;
+  avg_call_duration: number;
+  completion_percentage: number;
+}
+
+export function CampaignDashboard() {
+  const { organization } = useOrganization();
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [draftCampaign, setDraftCampaign] = useState<Campaign | null>(null);
+  const [activeCampaign, setActiveCampaign] = useState<Campaign | null>(null);
+  const [campaignStats, setCampaignStats] = useState<CampaignStats | null>(null);
+  const [campaignProgress, setCampaignProgress] = useState<CampaignProgress | null>(null);
+  const [progressLoading, setProgressLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showAnalyticsModal, setShowAnalyticsModal] = useState(false);
+  const [showLeadsModal, setShowLeadsModal] = useState(false);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [showStopConfirmation, setShowStopConfirmation] = useState(false);
+  const [campaignToStop, setCampaignToStop] = useState<string | null>(null);
+
+  // Use custom interval hook for more reliable polling
+  useEffect(() => {
+    if (organization?.id) {
+      fetchCampaigns();
+      
+      // Set up auto-refresh interval (every 60 seconds)
+      const interval = setInterval(() => {
+        fetchCampaigns(false);
+      }, 60000);
+      
+      return () => {
+        clearInterval(interval);
+      };
+    }
+  }, [organization?.id]);
+
+  // Use custom interval hook for progress polling
+  useInterval(() => {
+    if (activeCampaign?.id) {
+      fetchCampaignProgress(activeCampaign.id);
+    }
+  }, activeCampaign ? 300 : null); // Poll every 300ms only when there's an active campaign
+
+  // Use custom interval hook for stats polling
+  useInterval(() => {
+    if (activeCampaign?.id) {
+      fetchCampaignStats(activeCampaign.id);
+    }
+  }, activeCampaign ? 300 : null); // Poll stats every 300ms for real-time updates
+
+  useEffect(() => {
+    if (activeCampaign) {
+      fetchCampaignProgress(activeCampaign.id);
+      fetchCampaignStats(activeCampaign.id);
+    }
+  }, [activeCampaign]);
+  
+  const fetchCampaigns = async (showLoadingState = true) => {
+    if (!organization?.id) return;
+
+    try {
+      if (showLoadingState) {
+        setLoading(true);
+      }
+      setError(null);
+      const token = localStorage.getItem('jwt_token');
+
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      console.log('[CampaignDashboard] Fetching campaigns for org:', organization.id);
+
+      // Create headers for all requests
+      const headers = {
+        'Authorization': `Bearer ${token}`,
+        'X-Organization-ID': organization.id,
+        'Content-Type': 'application/json'
+      };
+
+      // Create all fetch promises to run concurrently
+      const fetchPromises = [
+        // 1. Fetch draft campaigns
+        fetch('https://clearaivoice.com/api/v1/campaigns/draft/current', { headers }),
+        
+        // 2. Fetch all campaigns
+        fetch('https://clearaivoice.com/api/v1/campaigns', { headers })
+      ];
+
+      // Execute all requests concurrently
+      const results = await Promise.allSettled(fetchPromises);
+      
+      console.log('[CampaignDashboard] All API requests completed:', results.map(r => r.status));
+
+      // Process draft campaign result
+      let draftCampaign = null;
+      if (results[0].status === 'fulfilled') {
+        const draftResponse = results[0].value;
+        console.log('[CampaignDashboard] Draft response status:', draftResponse.status, draftResponse.statusText);
+        
+        if (draftResponse.ok) {
+          try {
+            const draftText = await draftResponse.text();
+            const draftData = JSON.parse(draftText);
+            console.log('[CampaignDashboard] Draft campaign data:', draftData);
+            
+            if (draftData && draftData.id) {
+              draftCampaign = draftData;
+            }
+          } catch (parseError) {
+            console.warn('[CampaignDashboard] Failed to parse draft campaign response:', parseError);
+          }
+        }
+      } else {
+        console.error('[CampaignDashboard] Failed to fetch draft campaign:', results[0].reason);
+      }
+      
+      // Process all campaigns result
+      let campaignsArray = [];
+      if (results[1].status === 'fulfilled') {
+        const allCampaignsResponse = results[1].value;
+        console.log('[CampaignDashboard] All campaigns response status:', allCampaignsResponse.status, allCampaignsResponse.statusText);
+
+        if (!allCampaignsResponse.ok) {
+          throw new Error('Failed to fetch campaigns');
+        }
+
+        const allCampaignsText = await allCampaignsResponse.text();
+        console.log('[CampaignDashboard] Raw response:', allCampaignsText);
+        
+        let allCampaignsData;
+        try {
+          allCampaignsData = JSON.parse(allCampaignsText);
+        } catch (parseError) {
+          console.error('[CampaignDashboard] JSON parse error:', parseError);
+          throw new Error('Invalid response format from server');
+        }
+        
+        console.log('[CampaignDashboard] Parsed data:', allCampaignsData);
+        
+        // Process campaign data
+        if (Array.isArray(allCampaignsData)) {
+          campaignsArray = allCampaignsData;
+        } else if (allCampaignsData && Array.isArray(allCampaignsData.campaigns)) {
+          campaignsArray = allCampaignsData.campaigns;
+        } else if (allCampaignsData && Array.isArray(allCampaignsData.data)) {
+          campaignsArray = allCampaignsData.data;
+        } else {
+          console.warn('[CampaignDashboard] Unexpected data format:', allCampaignsData);
+          campaignsArray = [];
+        }
+      } else {
+        console.error('[CampaignDashboard] Failed to fetch all campaigns:', results[1].reason);
+        throw new Error('Failed to fetch campaigns');
+      }
+      
+      setCampaigns(campaignsArray);
+
+      // Set draft campaign - either from dedicated endpoint or fallback to finding in all campaigns
+      if (draftCampaign) {
+        setDraftCampaign(draftCampaign);
+      } else {
+        // Fallback: find draft in all campaigns
+        const draft = campaignsArray.find((c: Campaign) => c.status === 'draft');
+        setDraftCampaign(draft || null);
+      }
+      
+      // Find active campaign
+      const active = campaignsArray.find((c: Campaign) => c.status === 'active' || c.status === 'paused');
+      console.log('[CampaignDashboard] Campaigns fetched. Active:', active?.name, 'Draft:', draftCampaign?.name);
+      setActiveCampaign(active || null);
+      
+      if (active) {
+        fetchCampaignStats(active.id);
+        
+        // Only fetch progress if we don't already have it
+        if (!campaignProgress) {
+          fetchCampaignProgress(active.id);
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching campaigns:', error);
+      setError(error instanceof Error ? error.message : 'Failed to load campaigns');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchCampaignProgress = async (campaignId: string, showLoadingState = false) => {
+    if (!organization?.id || !campaignId) return;
+
+    // Use a lightweight fetch that doesn't trigger loading states
+    try {
+      if (showLoadingState) {
+        setProgressLoading(true);
+      }
+      const token = localStorage.getItem('jwt_token');
+
+      if (!token) {
+        console.error('No authentication token found');
+        return;
+      }
+
+      const response = await fetch(`https://clearaivoice.com/api/v1/campaigns/${campaignId}/progress`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization.id,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        console.warn('[CampaignDashboard] Failed to fetch campaign progress:', response.status);
+        return;
+      }
+
+      const data = await response.json();
+      
+      if (data.success && data.progress) {
+        setCampaignProgress(data.progress);
+      }
+    } catch (error) {
+      console.error('Error fetching campaign progress:', error);
+    } finally {
+      setProgressLoading(false);
+    }
+  };
+  
+  const fetchCampaignStats = async (campaignId?: string, showLoadingState = false) => {
+    if (!activeCampaign && !campaignId) return;
+
+    try {
+      if (showLoadingState) {
+        setLoading(true);
+      }
+      const token = localStorage.getItem('jwt_token');
+      const id = campaignId || activeCampaign?.id;
+
+      const response = await fetch(`https://clearaivoice.com/api/v1/campaigns/${id}/stats`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization?.id || '',
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (response.ok) {
+        const rawStats = await response.json();
+        const normalizedStats = normalizeAnalytics(rawStats);
+        setCampaignStats(normalizedStats);
+      } else {
+        console.error('Error fetching campaign stats:', response.status, response.statusText);
+        setCampaignStats(DEFAULT_ANALYTICS);
+      }
+    } catch (error) {
+      console.error('Error fetching campaign stats:', error);
+      setCampaignStats(DEFAULT_ANALYTICS);
+    } finally {
+      if (showLoadingState) {
+        setLoading(false);
+      }
+    }
+  };
+
+  const handleCampaignAction = async (action: 'launch' | 'pause' | 'resume' | 'complete', campaignId: string) => {
+    try {
+      setActionLoading(action);
+      const token = localStorage.getItem('jwt_token');
+
+      const response = await fetch(`https://clearaivoice.com/api/v1/campaigns/${campaignId}/${action}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization?.id || '',
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to ${action} campaign`);
+      }
+
+      await fetchCampaigns();
+    } catch (error) {
+      console.error(`Error ${action}ing campaign:`, error);
+      setError(`Failed to ${action} campaign`);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleStopCampaign = (campaignId: string) => {
+    setCampaignToStop(campaignId);
+    setShowStopConfirmation(true);
+  };
+
+  const confirmStopCampaign = async () => {
+    if (campaignToStop) {
+      await handleCampaignAction('complete', campaignToStop);
+      setShowStopConfirmation(false);
+      setCampaignToStop(null);
+    }
+  };
+
+  const handleDeleteCampaign = async (campaignId: string) => {
+    if (!confirm('Are you sure you want to delete this campaign? This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      setActionLoading('delete');
+      const token = localStorage.getItem('jwt_token');
+
+      const response = await fetch(`https://clearaivoice.com/api/v1/campaigns/${campaignId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization?.id || '',
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete campaign');
+      }
+
+      await fetchCampaigns();
+    } catch (error) {
+      console.error('Error deleting campaign:', error);
+      setError('Failed to delete campaign');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'active': return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      case 'paused': return 'bg-amber-100 text-amber-800 border-amber-200';
+      case 'completed': return 'bg-blue-100 text-blue-800 border-blue-200';
+      case 'cancelled': return 'bg-red-100 text-red-800 border-red-200';
+      default: return 'bg-gray-100 text-gray-800 border-gray-200';
+    }
+  };
+
+  const formatDuration = (seconds: number) => {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
+      </div>
+    );
+  }
+
+
+  return (
+    <div className="space-y-8">
+      {/* Background Effects */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        {Array.from({ length: 30 }).map((_, i) => (
+          <motion.div
+            key={i}
+            className="absolute w-2 h-2 bg-blue-400/20 rounded-full"
+            style={{
+              left: `${Math.random() * 100}%`,
+              top: `${Math.random() * 100}%`,
+            }}
+            animate={{
+              y: [0, -30, 0],
+              opacity: [0.1, 0.6, 0.1],
+              scale: [1, 2, 1]
+            }}
+            transition={{
+              duration: 6 + Math.random() * 4,
+              repeat: Infinity,
+              delay: Math.random() * 8,
+              ease: "easeInOut"
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Ambient lighting effects */}
+      <motion.div
+        className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl"
+        style={{ background: `radial-gradient(circle, #3b82f6 0%, transparent 70%)` }}
+        animate={{ scale: [1, 1.2, 1], opacity: [0.1, 0.3, 0.1] }}
+        transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+      />
+      <motion.div
+        className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full opacity-15 blur-3xl"
+        style={{ background: `radial-gradient(circle, #8b5cf6 0%, transparent 70%)` }}
+        animate={{ scale: [1.2, 1, 1.2], opacity: [0.15, 0.25, 0.15] }}
+        transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
+      />
+
+      {/* Draft Campaign Manager - Now at the top */}
+      {draftCampaign && (
+        <DraftCampaignManager 
+          campaign={draftCampaign} 
+          onRefresh={fetchCampaigns} 
+        />
+      )}
+
+      {/* Active Campaign Status Section */}
+      {activeCampaign && (
+        <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-8 
+                      shadow-[0_12px_40px_rgba(0,0,0,0.4)]
+                      hover:shadow-[0_16px_48px_rgba(0,0,0,0.5)]
+                      transition-all duration-300">
+          <div className="flex items-center justify-between mb-8">
+            <CampaignTitle 
+              name={activeCampaign.name} 
+              state={activeCampaign.status as 'paused' | 'active' | 'completed' | 'draft'} 
+            />
+            
+            <div className="flex items-center gap-4">
+              <motion.button
+                onClick={() => setShowAnalyticsModal(true)} 
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ duration: 0.12 }}
+                className="flex items-center gap-2 px-5 py-3 text-gray-700 bg-white/80 
+                         hover:bg-white border-2 border-gray-200 hover:border-gray-300 
+                         rounded-xl transition-all duration-120 shadow-sm hover:shadow-md
+                         hover:shadow-blue-500/20 hover:bg-blue-50/20
+                         backdrop-blur-sm"
+              >
+                <BarChart3 className="w-5 h-5" />
+                Analytics
+              </motion.button>
+              <motion.button
+                onClick={() => setShowLeadsModal(true)}
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ duration: 0.12 }}
+                className="flex items-center gap-2 px-5 py-3 text-gray-700 bg-white/80 
+                         hover:bg-white border-2 border-gray-200 hover:border-gray-300 
+                         rounded-xl transition-all duration-120 shadow-sm hover:shadow-md
+                         hover:shadow-emerald-500/20 hover:bg-emerald-50/20
+                         backdrop-blur-sm"
+              >
+                <Users className="w-5 h-5" />
+                Leads
+              </motion.button>
+              <motion.button
+                onClick={() => setShowSettingsModal(true)}
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ duration: 0.12 }}
+                className="flex items-center gap-2 px-5 py-3 text-gray-700 bg-white/80 
+                         hover:bg-white border-2 border-gray-200 hover:border-gray-300 
+                         rounded-xl transition-all duration-120 shadow-sm hover:shadow-md
+                         hover:shadow-purple-500/20 hover:bg-purple-50/20
+                         backdrop-blur-sm"
+              >
+                <Settings className="w-5 h-5" />
+                Settings
+              </motion.button>
+              
+              {activeCampaign.status === 'active' ? (
+                <motion.button
+                  onClick={() => handleCampaignAction('pause', activeCampaign.id)}
+                  disabled={actionLoading === 'pause'}
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{ duration: 0.12 }}
+                  className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-amber-500 to-orange-500 
+                           text-white rounded-xl hover:from-amber-600 hover:to-orange-600 
+                           transition-all duration-120 disabled:opacity-50 shadow-lg hover:shadow-xl
+                           hover:shadow-amber-500/30"
+                >
+                  {actionLoading === 'pause' ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <Pause className="w-5 h-5" />
+                  )}
+                  Pause
+                </motion.button>
+              ) : activeCampaign.status === 'paused' ? (
+                <motion.button
+                  onClick={() => handleCampaignAction('resume', activeCampaign.id)}
+                  disabled={actionLoading === 'resume'}
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{ duration: 0.12 }}
+                  className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 
+                           text-white rounded-xl hover:from-emerald-600 hover:to-teal-600 
+                           transition-all duration-120 disabled:opacity-50 shadow-lg hover:shadow-xl
+                           hover:shadow-emerald-500/30"
+                >
+                  {actionLoading === 'resume' ? (
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                  ) : (
+                    <Play className="w-5 h-5" />
+                  )}
+                  Resume
+                </motion.button>
+              ) : null}
+              
+              <motion.button
+                onClick={() => handleStopCampaign(activeCampaign.id)}
+                disabled={actionLoading === 'complete'}
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ duration: 0.12 }}
+                className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-red-500 to-red-600 
+                         text-white rounded-xl hover:from-red-600 hover:to-red-700 
+                         transition-all duration-120 disabled:opacity-50 shadow-lg hover:shadow-xl
+                         hover:shadow-red-500/30"
+              >
+                {actionLoading === 'complete' ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <Square className="w-5 h-5" />
+                )}
+                Stop
+              </motion.button>
+            </div>
+          </div>
+
+          {/* Enhanced Real-time Stats */}
+          {(campaignProgress || campaignStats) && (
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8">
+              <KpiCard
+                label="Total Calls"
+                value={campaignProgress ? campaignProgress.totalCalls : (campaignStats?.calls_today || 0)}
+                gradient="from-blue-400 to-indigo-400"
+                icon={Phone}
+              />
+              <KpiCard
+                label="Leads Attempted"
+                value={campaignProgress ? campaignProgress.leadsAttempted : (campaignStats?.leads_contacted || 0)}
+                gradient="from-emerald-400 to-teal-400"
+                icon={Users}
+              />
+              <KpiCard
+                label="Completion"
+                value={campaignProgress 
+                  ? campaignProgress.completionPercentage
+                  : ((campaignStats?.success_rate || 0) * 100)
+                }
+                suffix="%"
+                decimals={1}
+                gradient="from-purple-400 to-indigo-400"
+                icon={Target}
+              />
+              <KpiCard
+                label="Avg Duration"
+                value={campaignProgress 
+                  ? campaignProgress.averageCallDuration / 60
+                  : (campaignStats?.active_calls || 0)
+                }
+                suffix="s"
+                decimals={2}
+                gradient="from-orange-400 to-red-400"
+                icon={Clock}
+              />
+            </div>
+          )}
+
+          {/* Enhanced Progress Bar */}
+          {(campaignProgress || campaignStats) && (
+            <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 text-white relative overflow-hidden">
+              <div className="flex items-center justify-between mb-4 relative">
+                <span className="text-lg font-semibold text-gray-800">
+                  Campaign Progress
+                </span>
+                {progressLoading && (
+                  <Loader2 className="w-4 h-4 text-blue-500/50 animate-spin absolute right-0 top-1/2 -translate-y-1/2" />
+                )}
+                <span className="text-sm font-medium text-gray-600">
+                  {campaignProgress 
+                    ? `${campaignProgress.leadsAttempted} / ${campaignProgress.totalLeads} leads`
+                    : `${campaignStats?.leads_called || 0} / ${campaignStats?.total_leads || 0} leads`
+                  }
+                </span>
+              </div>
+              <div className="relative w-full bg-gray-200 rounded-full h-4 overflow-hidden shadow-inner progress-bar">
+                <motion.div
+                  className={`absolute top-0 left-0 h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 
+                           rounded-full transition-all duration-500 ease-out shadow-sm ${
+                    activeCampaign.status === 'active' ? 'moving-highlight' : ''
+                  }`}
+                  style={{ 
+                    width: `${campaignProgress 
+                      ? campaignProgress.completionPercentage 
+                      : (campaignStats?.completion_percentage || 0)
+                    }%` 
+                  }}
+                  initial={{ width: 0 }}
+                  animate={{ 
+                    width: `${campaignProgress 
+                      ? campaignProgress.completionPercentage 
+                      : (campaignStats?.completion_percentage || 0)
+                    }%` 
+                  }}
+                  transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent rounded-full"></div>
+              </div>
+              <div className="flex justify-between items-center mt-3">
+                <div className="text-sm font-medium text-gray-700">
+                  {campaignProgress 
+                    ? `${campaignProgress.completionPercentage.toFixed(1)}% complete`
+                    : `${(campaignStats?.completion_percentage || 0).toFixed(1)}% complete`
+                  }
+                </div>
+                {campaignProgress && ( 
+                  <div className="text-sm text-gray-500">
+                    {campaignProgress.leadsRemaining} leads remaining
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* No Campaigns - Create New */}
+      {campaigns.length === 0 && !draftCampaign && (
+        <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 
+                      shadow-[0_12px_40px_rgba(0,0,0,0.4)]
+                      hover:shadow-[0_16px_48px_rgba(0,0,0,0.5)]
+                      transition-all duration-300">
+        <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50
+                      rounded-3xl p-12 text-center
+                      shadow-[0_12px_40px_rgba(0,0,0,0.4)]
+                      hover:shadow-[0_16px_48px_rgba(59,130,246,0.3)]
+                      transition-all duration-300">
+          <img 
+            src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/e956800e-d99b-4177-83a5-a415542b927a.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvZTk1NjgwMGUtZDk5Yi00MTc3LTgzYTUtYTQxNTU0MmI5MjdhLnBuZyIsImlhdCI6MTc1Mjk3Njk3OSwiZXhwIjoxOTEwNjU2OTc5fQ.MkLN1rFBXPJnHYWiO1rEqsktXasqckTeemz1wRtN1Fo"
+            alt="Campaign Icon"
+            className="w-28 h-28 mx-auto mb-4 animate-float-campaign cursor-pointer"
+          />
+          <h3 className="text-3xl font-bold text-white mb-4">Create Your First Campaign</h3>
+          <p className="text-slate-300 mb-8 max-w-md mx-auto text-lg leading-relaxed">
+            Launch AI-powered outbound campaigns to reach your leads efficiently and track performance in real-time.
+          </p>
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className="inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 
+                     text-white rounded-xl hover:from-blue-700 hover:to-indigo-700 
+                     transition-all duration-200 shadow-lg hover:shadow-xl
+                     transform hover:-translate-y-0.5 text-lg font-semibold"
+          >
+            <Plus className="w-6 h-6" />
+            Create Campaign
+          </button>
+        </div>
+        </div>
+      )}
+
+      {/* No Active Campaign but has campaigns */}
+      {campaigns.length > 0 && !activeCampaign && !draftCampaign && ( 
+        <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 
+                      shadow-[0_12px_40px_rgba(0,0,0,0.4)]
+                      hover:shadow-[0_16px_48px_rgba(0,0,0,0.5)]
+                      transition-all duration-300">
+        <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 
+                      rounded-3xl p-12 text-center
+                      shadow-[0_12px_40px_rgba(0,0,0,0.4)]
+                      hover:shadow-[0_16px_48px_rgba(59,130,246,0.3)]
+                      transition-all duration-300">
+          <img 
+            src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/e956800e-d99b-4177-83a5-a415542b927a.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvZTk1NjgwMGUtZDk5Yi00MTc3LTgzYTUtYTQxNTU0MmI5MjdhLnBuZyIsImlhdCI6MTc1Mjk3Njk3OSwiZXhwIjoxOTEwNjU2OTc5fQ.MkLN1rFBXPJnHYWiO1rEqsktXasqckTeemz1wRtN1Fo"
+            alt="Campaign Icon"
+            className="w-28 h-28 mx-auto mb-4 animate-float-campaign cursor-pointer"
+          />
+          <h3 className="text-3xl font-bold text-white mb-4">No Active Campaign</h3>
+          <p className="text-slate-300 mb-8 max-w-md mx-auto text-lg leading-relaxed">
+            You have {campaigns.length} campaign{campaigns.length === 1 ? '' : 's'} but none are currently active. 
+            Create a new campaign to get started.
+          </p>
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className="inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 
+                     text-white rounded-xl hover:from-blue-700 hover:to-indigo-700 
+                     transition-all duration-200 shadow-lg hover:shadow-xl
+                     transform hover:-translate-y-0.5 text-lg font-semibold"
+          >
+            <Plus className="w-6 h-6" />
+            Create New Campaign
+          </button>
+        </div>
+        </div>
+      )}
+
+      {/* Enhanced All Campaigns Table */}
+      {campaigns.length > 0 && ( 
+        <div className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700/50 overflow-hidden
+                      shadow-[0_12px_40px_rgba(0,0,0,0.4)]
+                      hover:shadow-[0_16px_48px_rgba(0,0,0,0.5)]
+                      transition-all duration-300">
+          <div className="p-8 border-b border-slate-600/50 bg-slate-800/30 backdrop-blur-sm">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-purple-500/20 to-indigo-500/20 
+                             rounded-2xl flex items-center justify-center
+                             shadow-[0_4px_16px_rgba(147,51,234,0.3)]">
+                  <BarChart3 className="w-6 h-6 text-purple-600" />
+                </div>
+                <div>
+                  <h3 className="text-2xl font-bold text-white tracking-tight">All Campaigns</h3>
+                  <p className="text-sm text-slate-400 mt-0.5 leading-relaxed">
+                    Manage and monitor your campaign portfolio
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-4">
+                <button
+                  onClick={fetchCampaigns}
+                  className="p-3 text-slate-400 hover:text-white rounded-xl hover:bg-slate-700/50
+                           transition-all duration-200 shadow-sm hover:shadow-md"
+                >
+                  <RefreshCcw className="w-6 h-6" />
+                </button>
+                <button
+                  onClick={() => setShowCreateModal(true)}
+                  className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 
+                           text-white rounded-xl hover:from-blue-700 hover:to-indigo-700
+                           transition-all duration-200 shadow-lg hover:shadow-xl
+                           transform hover:-translate-y-0.5 font-semibold"
+                >
+                  <Plus className="w-5 h-5 text-white" />
+                  New Campaign
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Enhanced KPI Stats Section */}
+          <div className="p-8 border-b border-slate-600/50 bg-slate-800/20 backdrop-blur-sm">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6"> 
+              <div className="bg-slate-700/30 backdrop-blur-sm rounded-2xl border border-slate-600/50 p-6 
+                            shadow-[0_8px_24px_rgba(0,0,0,0.2)]
+                            hover:shadow-[0_12px_32px_rgba(59,130,246,0.3)]
+                            hover:border-slate-500/50 transition-all duration-300">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 
+                               rounded-xl flex items-center justify-center
+                               shadow-[0_4px_16px_rgba(59,130,246,0.4)]">
+                    <Phone className="w-6 h-6 text-white" />
+                  </div> 
+                  <div> 
+                    <p className="text-sm font-medium text-slate-400 mb-1">Total Campaigns</p>
+                    <p className="text-2xl font-bold text-white">{campaigns.length}</p>
+                  </div>
+                </div>
+              </div>
+ 
+              <div className="bg-slate-700/30 backdrop-blur-sm rounded-2xl border border-slate-600/50 p-6 
+                            shadow-[0_8px_24px_rgba(0,0,0,0.2)]
+                            hover:shadow-[0_12px_32px_rgba(16,185,129,0.3)]
+                            hover:border-slate-500/50 transition-all duration-300">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-emerald-600 
+                               rounded-xl flex items-center justify-center
+                               shadow-[0_4px_16px_rgba(16,185,129,0.4)]">
+                    <TrendingUp className="w-6 h-6 text-white" />
+                  </div> 
+                  <div> 
+                    <p className="text-sm font-medium text-slate-400 mb-1">Active Campaigns</p>
+                    <p className="text-2xl font-bold text-white">
+                      {campaigns.filter(c => c.status === 'active').length}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-slate-700/30 backdrop-blur-sm rounded-2xl border border-slate-600/50 p-6 
+                            shadow-[0_8px_24px_rgba(0,0,0,0.2)]
+                            hover:shadow-[0_12px_32px_rgba(147,51,234,0.3)]
+                            hover:border-slate-500/50 transition-all duration-300">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-600 
+                               rounded-xl flex items-center justify-center
+                               shadow-[0_4px_16px_rgba(147,51,234,0.4)]">
+                    <Users className="w-6 h-6 text-white" />
+                  </div> 
+                  <div> 
+                    <p className="text-sm font-medium text-slate-400 mb-1">Avg. Success Rate</p>
+                    <p className="text-2xl font-bold text-white">
+                      {(() => {
+                        const successRateValue = campaignProgress 
+                          ? `${campaignProgress.completionPercentage.toFixed(1)}%`
+                          : campaignStats 
+                            ? `${((campaignStats.success_rate || 0) * 100).toFixed(1)}%` 
+                            : '0%';
+                        return successRateValue;
+                      })()}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="bg-slate-700/30 border-b border-slate-600/50">
+                  <th className="px-8 py-6 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
+                    Campaign
+                  </th>
+                  <th className="px-8 py-6 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
+                    Status
+                  </th>
+                  <th className="px-8 py-6 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
+                    Created
+                  </th>
+                  <th className="px-8 py-6 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-600/30">
+                {campaigns.filter(campaign => campaign.status !== 'draft').map((campaign) => ( 
+                  <tr key={campaign.id} className="hover:bg-slate-700/30 
+                                                 transition-all duration-200">
+                    <td className="px-8 py-6">
+                      <div>
+                        <div className="text-lg font-semibold text-white">{campaign.name}</div>
+                        <div className="text-sm text-slate-400 mt-1">{campaign.description}</div>
+                      </div>
+                    </td>
+                    <td className="px-8 py-6 whitespace-nowrap">
+                      <span className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-semibold border ${getStatusColor(campaign.status)}`}>
+                        {campaign.status.charAt(0).toUpperCase() + campaign.status.slice(1)}
+                      </span>
+                    </td>
+                    <td className="px-8 py-6 whitespace-nowrap text-sm font-medium text-slate-400">
+                      {new Date(campaign.created_at).toLocaleDateString()} 
+                    </td>
+                    <td className="px-8 py-6 whitespace-nowrap text-sm font-medium">
+                      <div className="flex items-center gap-3">
+                        {campaign.status === 'draft' && (
+                          <button
+                            onClick={() => handleCampaignAction('launch', campaign.id)}
+                            disabled={actionLoading === 'launch'}
+                            className="p-2 text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 
+                                     rounded-lg transition-all duration-200"
+                          >
+                            {actionLoading === 'launch' ? (
+                              <Loader2 className="w-5 h-5 animate-spin" />
+                            ) : (
+                              <Play className="w-5 h-5" />
+                            )}
+                          </button>
+                        )}
+                        <button className="p-2 text-blue-400 hover:text-blue-300 hover:bg-blue-500/20 
+                                         rounded-lg transition-all duration-200">
+                          <Settings className="w-5 h-5" />
+                        </button>
+                        {campaign.status === 'completed' && (
+                          <button
+                            onClick={() => handleDeleteCampaign(campaign.id)}
+                            disabled={actionLoading === 'delete'}
+                            className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/20 
+                                     rounded-lg transition-all duration-200"
+                            title="Delete campaign"
+                          >
+                            {actionLoading === 'delete' ? (
+                              <Loader2 className="w-5 h-5 animate-spin" />
+                            ) : (
+                              <Square className="w-5 h-5" />
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Enhanced Error Message */}
+      {error && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex items-center gap-3 p-6 bg-gradient-to-r from-red-500/20 to-red-600/30 
+                   text-red-200 rounded-3xl border border-red-400/50 shadow-xl backdrop-blur-xl"
+        >
+          <div className="w-6 h-6 bg-red-500/30 rounded-full flex items-center justify-center">
+            <AlertCircle className="w-4 h-4 text-red-400" />
+          </div>
+          <p className="font-medium flex-1">{error}</p> 
+          <button
+            onClick={() => setError(null)}
+            className="text-red-300 hover:text-white p-2 rounded-lg hover:bg-red-500/30
+                     transition-all duration-200"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </motion.div>
+      )}
+
+      {/* Modals */}
+      <CreateCampaignModal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        onSuccess={fetchCampaigns}
+      />
+
+      {activeCampaign && (
+        <>
+          <CampaignSettingsModal
+            isOpen={showSettingsModal}
+            onClose={() => setShowSettingsModal(false)}
+            campaign={activeCampaign}
+            onSuccess={fetchCampaigns}
+          />
+
+          {campaignStats && (
+            <CampaignAnalyticsModal
+              isOpen={showAnalyticsModal}
+              onClose={() => setShowAnalyticsModal(false)}
+              campaign={activeCampaign}
+              stats={campaignStats}
+            />
+          )}
+        </>
+      )}
+
+      {/* Leads Modal */}
+      {(activeCampaign || draftCampaign) && (
+        <CampaignLeadsModal
+          isOpen={showLeadsModal}
+          onClose={() => setShowLeadsModal(false)}
+          campaign={activeCampaign || draftCampaign}
+          onSuccess={fetchCampaigns}
+        />
+      )}
+
+      {/* Enhanced Stop Campaign Confirmation Modal */}
+      {showStopConfirmation && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 overflow-y-auto">
+          <div className="fixed inset-0 flex items-start justify-center p-4 pt-24">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md border-2 border-gray-100/60">
+              <div className="p-8">
+                <div className="flex items-center justify-center mb-6">
+                  <div className="w-16 h-16 bg-gradient-to-br from-red-100 to-red-200 rounded-2xl 
+                               flex items-center justify-center shadow-lg">
+                    <Square className="w-8 h-8 text-red-600" />
+                  </div>
+                </div>
+                <h3 className="text-2xl font-bold text-gray-900 text-center mb-3">
+                  Stop Campaign
+                </h3>
+                <p className="text-gray-600 text-center mb-6 leading-relaxed">
+                  Are you sure you want to stop this campaign? This will end all active calls and mark the campaign as completed.
+                </p>
+                <div className="flex justify-end gap-4">
+                  <button
+                    onClick={() => setShowStopConfirmation(false)}
+                    className="px-6 py-3 text-gray-700 bg-gray-100 hover:bg-gray-200 
+                             rounded-xl transition-all duration-200 font-medium"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={confirmStopCampaign}
+                    disabled={actionLoading === 'complete'}
+                    className="px-8 py-3 bg-gradient-to-r from-red-600 to-red-700 text-white 
+                             rounded-xl hover:from-red-700 hover:to-red-800 
+                             transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
+                             flex items-center gap-2 shadow-lg hover:shadow-xl
+                             transform hover:-translate-y-0.5 font-semibold"
+                  >
+                    {actionLoading === 'complete' ? (
+                      <>
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        Stopping...
+                      </>
+                    ) : (
+                      <>
+                        <Square className="w-5 h-5" />
+                        Stop Campaign
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

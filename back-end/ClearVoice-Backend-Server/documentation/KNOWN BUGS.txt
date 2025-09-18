@@ -1,0 +1,318 @@
+KNOWN BUGS - Transfer System
+============================
+
+This document lists known issues related to call transfers in the autodialer system.
+
+---
+
+1. **Agent Disconnect During Transfer Causes "Glitched" State** — **FIXED**
+
+- This issue has been resolved by implementing an explicit disconnect handler.
+- When an agent disconnects unexpectedly, their status and transfer flags are immediately reset, heartbeat intervals cleared, Supabase updated, and the transfer queue is reprocessed.
+- This prevents agents from remaining stuck in "busy" or "in-transfer" states after abrupt disconnects.
+---
+
+2. **Transfer Queue Stuck if Agent Disconnects Unexpectedly** — **FIXED**
+
+- This issue has been resolved by enhancing the disconnect handler.
+- When an agent disconnects unexpectedly, any calls assigned to them with transfer status "waiting", "queued", or "in-progress" are immediately reset and re-queued.
+- The transfer queue is then reprocessed to promptly reassign these calls to other available agents.
+- This prevents calls from remaining indefinitely stuck in the queue after an agent disconnects.
+---
+
+3. **Improper Cleanup of Transfer Monitor Intervals** — **FIXED**
+
+- This issue has been resolved by adding a cleanup method for call monitor intervals.
+- When a call ends unexpectedly or an agent disconnects, any transfer or queue monitor intervals associated with that call are now cleared immediately.
+- This prevents memory leaks and stale monitoring processes from persisting after calls end.
+---
+
+4. **Race Conditions in Agent Status Updates** — **FIXED**
+
+- This issue has been resolved by adding mutex locking to agent disconnect handling.
+- Status updates during disconnects are now atomic, preventing overlapping async updates.
+- This ensures consistent agent states and reliable transfer queue processing.
+
+---
+
+5. **Transfer Queue Not Always Auto-Processed** — **FIXED**
+
+- This issue has been resolved by ensuring the transfer queue is always reprocessed whenever an agent becomes available.
+- The system now triggers queue processing after agent disconnects, device status updates, and agent registrations.
+- This guarantees queued calls are promptly retried and prevents callers from remaining on hold indefinitely.
+---
+
+6. **No Immediate Handling of Browser Tab Close Events**
+
+- The backend relies on heartbeat timeouts (~30 seconds) to detect disconnects.
+- If a user closes their tab during a transfer, there is a delay before the system recognizes the disconnect, during which the transfer remains in limbo.
+
+---
+
+7. **Potential for Transfer Deadlocks** — **FIXED**
+
+- This issue has been resolved by enhancing the mutex implementation.
+- A watchdog timer now detects if a lock is held for over 30 seconds.
+- If so, the lock is forcibly released and the queue is cleared, preventing deadlocks caused by missed releases or unexpected exceptions.
+- This ensures the transfer queue and agent mutexes remain responsive.
+---
+
+Mitigation Suggestions
+---------------------
+
+- Implement explicit disconnect handling (e.g., WebSocket close events) to immediately reset agent status.
+- Improve cleanup logic to forcibly clear transfer states if an agent disconnects mid-transfer.
+- Add more robust error handling and state reconciliation in transfer queue processing.
+- Consider shorter heartbeat intervals or alternative presence detection.
+- Log and monitor transfer queue health to detect stuck transfers early.
+
+---
+
+Autodialer Module
+=================
+
+1. **Hardcoded Supabase Credentials Fallback**
+
+- The Supabase URL and API key have insecure hardcoded fallback values.
+- **Mitigation:** Enforce environment variable presence.
+
+2. **No Retry or Backoff on Lead Fetching Failures**
+
+- `_fetchAndQueueLeads()` logs errors but does not retry or back off on failure.
+- **Mitigation:** Implement retry with exponential backoff.
+
+3. **No Deduplication of Leads in Queue** — **FIXED**
+
+- This issue has been resolved by implementing deduplication logic in `_fetchAndQueueLeads()`.
+- Fetched leads are now normalized and filtered to avoid duplicates before queuing.
+- This prevents redundant call attempts and improves efficiency.
+
+4. **Potential Race Conditions in Queue Processing** — **FIXED**
+
+- This issue has been resolved by implementing a mutex lock around queue processing.
+- The mutex ensures only one `_processCallQueue()` runs at a time, preventing overlapping execution.
+- This eliminates race conditions and ensures consistent queue handling.
+
+5. **No Handling of Twilio API Rate Limits**
+
+- Does not explicitly handle Twilio 429 errors.
+- **Mitigation:** Catch and back off on rate limit errors.
+
+6. **No Authentication or Rate Limiting on Call Initiation**
+
+- The autodialer can potentially flood calls if misconfigured.
+- **Mitigation:** Add safeguards or admin controls.
+
+7. **Uncaught Errors in Interval Callbacks**
+
+- Errors in `_processCallQueue` or `_cleanupCompletedCalls` are logged but do not stop faulty loops.
+- **Mitigation:** Add error handling to stop or restart intervals on persistent failure.
+
+8. **No Timeout or Cancellation for Hanging Calls** — **FIXED**
+
+- This issue has been resolved by implementing timeout and cleanup logic.
+- Calls exceeding a maximum duration (5 minutes) are now detected and forcibly ended.
+- This prevents hanging calls from blocking resources indefinitely.
+
+---
+
+Transfers Module
+================
+
+1. **Hardcoded Supabase Credentials Fallback**
+
+- The Supabase URL and API key have insecure hardcoded fallback values.
+- **Mitigation:** Enforce environment variable presence.
+
+2. **No Authentication or Rate Limiting on Transfer Endpoints**
+
+- The Express router exposes sensitive endpoints without authentication.
+- **Mitigation:** Add authentication and rate limiting.
+
+3. **Potential Race Conditions Despite Mutex** — **FIXED**
+
+- This issue has been resolved by enforcing nested mutex locking during transfer initiation and agent status updates.
+- Critical sections now acquire both agent and queue mutexes to ensure atomic operations.
+- This prevents overlapping async flows and eliminates race conditions.
+
+4. **Uncaught Errors in Interval Callbacks**
+
+- Many intervals log errors but do not stop faulty loops.
+- **Mitigation:** Add error handling to stop or restart intervals on persistent failure.
+
+5. **No Deduplication of Transfer Queue Entries** — **FIXED**
+
+- This issue has been resolved by enforcing deduplication inside the transfer queue.
+- Duplicate transfer requests with the same call ID or call SID are now ignored.
+- This prevents redundant transfer attempts and ensures queue integrity.
+
+6. **No Timeout for Transfer Attempts**
+
+- Calls can remain queued indefinitely if no agents become available.
+- **Mitigation:** Enforce max wait time and timeout logic.
+
+7. **Potential Memory Growth** — **FIXED**
+
+- This issue has been resolved by implementing cleanup routines.
+- Stale calls, inactive agents, and old or over-retried transfer requests are now periodically removed.
+- This prevents unbounded memory growth and ensures efficient resource usage.
+
+8. **No Validation of Incoming Data**
+
+- Incoming API requests lack input validation.
+- **Mitigation:** Add validation middleware.
+
+---
+
+General System Bugs & Risks
+===========================
+
+Autodialer Routes Module
+========================
+
+1. **No Authentication on Control Endpoints**
+
+- Endpoints to start/stop autodialer, change rate, etc., lack authentication.
+- **Mitigation:** Add authentication and authorization.
+
+2. **No Rate Limiting**
+
+- Could be abused to flood start/stop or config changes.
+- **Mitigation:** Add rate limiting middleware.
+
+3. **No Input Validation Beyond Type Check**
+
+- Only checks if `rate` and `max` are numbers, but not bounds.
+- **Mitigation:** Enforce min/max limits.
+
+4. **No CSRF Protection**
+
+- POST endpoints may be vulnerable to CSRF.
+- **Mitigation:** Add CSRF protection.
+
+5. **Potential CORS Misconfiguration**
+
+- Allows two specific origins, but if these change, may cause issues.
+- **Mitigation:** Review CORS policy regularly.
+
+---
+
+DIDs Module
+===========
+
+1. **Hardcoded Supabase Credentials Fallback**
+
+- The Supabase URL and API key have insecure hardcoded fallback values.
+- **Mitigation:** Enforce environment variable presence.
+
+2. **No Retry or Backoff on Twilio or Supabase Failures**
+
+- API calls log errors but do not retry.
+- **Mitigation:** Implement retry with exponential backoff.
+
+3. **No Input Validation on Phone Numbers**
+
+- Functions accept any string.
+- **Mitigation:** Validate phone number format before processing.
+
+4. **No Transactional Consistency**
+
+- Adding a DID to Twilio and Supabase is not transactional.
+- **Mitigation:** Add compensation logic or transactional support.
+
+5. **No Rate Limiting or Throttling**
+
+- Could hit Twilio API rate limits during bulk operations.
+- **Mitigation:** Add throttling.
+
+6. **Potential Race Conditions in Auto-Provisioning** — **FIXED**
+
+- This issue has been resolved by adding a mutex lock around the DID provisioning process.
+- Concurrent provisioning attempts are now serialized, preventing duplicate purchases.
+- This ensures safe, coordinated DID acquisition.
+
+7. **No Cleanup of Inactive or Failed DIDs**
+
+- Soft deletes DIDs but no cleanup or re-provisioning logic.
+- **Mitigation:** Add cleanup routines.
+
+---
+
+Leads Module
+============
+
+1. **Hardcoded Supabase Credentials Fallback**
+
+- The Supabase URL and API key have insecure hardcoded fallback values.
+- **Mitigation:** Enforce environment variable presence.
+
+2. **No Authentication or Rate Limiting on API Endpoints**
+
+- `/ai5/upload-leads`, `/ai5/store-call`, `/ai5/lead-by-phone` lack authentication.
+- **Mitigation:** Add authentication and rate limiting.
+
+3. **No Pagination on Lead Queries**
+
+- May become large over time.
+- **Mitigation:** Add pagination.
+
+4. **No Input Validation Beyond Basic Checks**
+
+- Does not validate phone number format, email format, or data types deeply.
+- **Mitigation:** Add schema validation.
+
+5. **Potential Race Condition in Lead Deletion**
+
+- Clears all leads before inserting new ones, risking data loss.
+- **Mitigation:** Add locking or transactional logic.
+
+6. **No Deduplication of Leads**
+
+- Uploading the same lead multiple times may create duplicates.
+- **Mitigation:** Enforce unique constraints or deduplication.
+
+7. **No Retry or Backoff on Supabase Failures**
+
+- Logs errors but does not retry.
+- **Mitigation:** Implement retry with exponential backoff.
+
+8. **No Data Sanitization**
+
+- User input is inserted directly.
+- **Mitigation:** Sanitize inputs to prevent injection or corruption.
+
+---
+
+
+1. **Hardcoded Supabase Credentials Fallback**
+
+- If environment variables are missing, the app defaults to hardcoded Supabase URL and API key.
+- This is insecure and may lead to unintended data exposure or environment confusion.
+- **Mitigation:** Enforce environment variable presence and avoid hardcoded secrets.
+
+2. **No Authentication or Rate Limiting on Sensitive Endpoints**
+
+- Endpoints like `/ai5/make-call`, `/ai5/initiate-transfer`, `/ai5/terminate-call` lack explicit authentication or rate limiting.
+- This could allow abuse or denial-of-service attacks.
+- **Mitigation:** Implement authentication and request throttling.
+
+3. **Potential Race Conditions in Voicemail Detection and Call Termination** — **FIXED**
+
+- This issue has been resolved by implementing per-call mutex locking.
+- Voicemail detection and termination requests are now serialized per call.
+- This prevents overlapping execution and ensures consistent call state updates.
+
+4. **Supabase Schema Assumptions**
+
+- The code dynamically checks for columns like `answeredBy`, but unexpected schema changes may cause runtime errors.
+- **Mitigation:** Use migrations and strict schema validation.
+
+5. **Uncaught Async Errors in Intervals and Callbacks**
+
+- Some async errors inside intervals (e.g., transfer queue monitor) are logged but do not stop faulty loops.
+- **Mitigation:** Add error handling to stop or restart intervals on failure.
+
+6. **Overly Permissive CORS Policy**
+
+- The CORS middleware allows all origins (`origin: true`), which is insecure for production.
+- **Mitigation:** Restrict allowed origins.

@@ -1,0 +1,695 @@
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { X, Settings, Save, Loader2, AlertCircle, CheckCircle2, Phone, User, Mic, Clock, Shield, MessageSquare, Route, Zap, Star, Bot, Trash2, ToggleLeft as Toggle } from 'lucide-react';
+import { useOrganization } from '../lib/context';
+
+interface Voice {
+  id: string;
+  voice_id: string;
+  name: string;
+  gender: 'male' | 'female';
+  age: number;
+  description: string;
+  language: string;
+  personality_traits: {
+    traits: string[];
+  };
+  is_active: boolean;
+}
+
+interface ReceptionistConfig {
+  id: string;
+  name: string;
+  organization_id: string;
+  voice_id: string;
+  prompt: string;
+  greeting_variations: string[];
+  transfer_settings: object;
+  status: 'active' | 'inactive';
+  created_at: string;
+  updated_at: string;
+  calls_today: number;
+  avg_duration: number;
+  total_calls: number;
+  business_hours?: object;
+  voice?: Voice;
+}
+
+interface ReceptionistConfigurationModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  receptionist: ReceptionistConfig;
+  onSuccess: (updatedReceptionist: ReceptionistConfig) => void;
+}
+
+export function ReceptionistConfigurationModal({ 
+  isOpen, 
+  onClose, 
+  receptionist, 
+  onSuccess 
+}: ReceptionistConfigurationModalProps) {
+  const { organization } = useOrganization();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
+  
+  // Form state
+  const [name, setName] = useState(receptionist.name);
+  const [status, setStatus] = useState(receptionist.status);
+  const [voicemailEnabled, setVoicemailEnabled] = useState(true);
+  const [contextMemoryEnabled, setContextMemoryEnabled] = useState(true);
+  const [transferTimeout, setTransferTimeout] = useState(30);
+  const [smartRoutingEnabled, setSmartRoutingEnabled] = useState(true);
+  const [callRecordingEnabled, setCallRecordingEnabled] = useState(true);
+  const [activeTab, setActiveTab] = useState<'general' | 'features' | 'routing'>('general');
+
+  useEffect(() => {
+    if (isOpen && receptionist) {
+      setName(receptionist.name);
+      setStatus(receptionist.status);
+      setSuccess(false);
+      setError(null);
+    }
+  }, [isOpen, receptionist]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token || !organization?.id) {
+        throw new Error('Authentication required');
+      }
+
+      const response = await fetch(`https://clearaivoice.com/api/v1/ai-agents/${receptionist.id}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization.id,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          agent_name: name,
+          // Add other updatable fields as needed
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to update receptionist');
+      }
+
+      setSuccess(true);
+      
+      // Show success message briefly before closing
+      setTimeout(() => {
+        const updatedReceptionist = { ...receptionist, name, status };
+        onSuccess(updatedReceptionist);
+        onClose();
+      }, 1500);
+      
+    } catch (error) {
+      console.error('Error updating receptionist:', error);
+      setError(error instanceof Error ? error.message : 'Failed to update receptionist');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!confirm(`Are you sure you want to delete the receptionist "${receptionist.name}"? This action cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const token = localStorage.getItem('jwt_token');
+      
+      const response = await fetch(`https://clearaivoice.com/api/v1/ai-agents/${receptionist.id}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization?.id || '',
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to delete receptionist');
+      }
+
+      const result = await response.json();
+      
+      if (result.status !== 'success') {
+        throw new Error(result.message || 'Failed to delete receptionist');
+      }
+
+      onSuccess(receptionist); // Trigger refresh of parent list
+      onClose();
+    } catch (error) {
+      console.error('Error deleting receptionist:', error);
+      setError(error instanceof Error ? error.message : 'Failed to delete receptionist');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const tabs = [
+    { id: 'general', label: 'General', icon: User },
+    { id: 'features', label: 'Features', icon: Star },
+    { id: 'routing', label: 'Routing', icon: Route }
+  ];
+
+  if (!isOpen) return null;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ scale: 0.95, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.95, opacity: 0 }}
+        className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
+                 w-full max-w-4xl max-h-[90vh] overflow-hidden
+                 shadow-[0_32px_80px_rgba(0,0,0,0.4)]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="p-8 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm relative overflow-hidden">
+          <div className="absolute inset-0 overflow-hidden">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, scale: 0.5 }}
+                animate={{ 
+                  opacity: [0.1, 0.2, 0.1], 
+                  scale: [1, 1.2, 1],
+                  x: [0, Math.random() * 20 - 10, 0],
+                  y: [0, Math.random() * 20 - 10, 0]
+                }}
+                transition={{
+                  repeat: Infinity,
+                  duration: 4 + Math.random() * 2,
+                  delay: Math.random() * 2
+                }}
+                className="absolute rounded-full bg-blue-400/10"
+                style={{
+                  width: `${Math.random() * 100 + 50}px`,
+                  height: `${Math.random() * 100 + 50}px`,
+                  left: `${Math.random() * 100}%`,
+                  top: `${Math.random() * 100}%`,
+                  transform: 'translate(-50%, -50%)'
+                }}
+              />
+            ))}
+          </div>
+          
+          <div className="flex items-center justify-between relative z-10">
+            <div className="flex items-center gap-6">
+              <motion.div 
+                initial={{ scale: 0, rotate: -180 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ delay: 0.2, duration: 0.5, type: "spring", stiffness: 200, damping: 15 }}
+                className="relative"
+              >
+                <div className="w-20 h-20 bg-gradient-to-br from-indigo-500 via-purple-600 to-blue-600 
+                             rounded-3xl flex items-center justify-center
+                             shadow-[0_16px_40px_rgba(79,70,229,0.3)]
+                             hover:shadow-[0_20px_48px_rgba(79,70,229,0.4)]
+                             transition-all duration-300 border-2 border-white/20">
+                  <Settings className="w-10 h-10 text-white" />
+                </div>
+                <motion.div
+                  animate={{
+                    scale: [1, 1.2, 1],
+                    rotate: [0, 10, -10, 0]
+                  }}
+                  transition={{
+                    duration: 2,
+                    repeat: Infinity,
+                    repeatDelay: 3
+                  }}
+                  className="absolute -top-2 -right-2 w-8 h-8 bg-gradient-to-r from-cyan-400 to-blue-500 
+                           rounded-full flex items-center justify-center shadow-lg"
+                >
+                  <Bot className="w-4 h-4 text-white" />
+                </motion.div>
+              </motion.div>
+              <div>
+                <motion.h2 
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.2, duration: 0.4 }}
+                  className="text-4xl font-bold mb-2 leading-tight"
+                  style={{
+                    background: `linear-gradient(135deg, 
+                      #ffffff 0%, 
+                      #e0e7ff 25%, 
+                      #c7d2fe 50%, 
+                      #a5b4fc 75%, 
+                      #8b5cf6 100%
+                    )`,
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                    backgroundClip: 'text'
+                  }}
+                >
+                  Configure {receptionist.name}
+                </motion.h2>
+                <motion.p 
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.3, duration: 0.4 }}
+                  className="text-lg text-blue-100/80 font-light leading-relaxed"
+                >
+                  Manage settings and behavior for your AI receptionist
+                </motion.p>
+              </div>
+            </div>
+            <motion.button
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.5, duration: 0.3 }}
+              whileHover={{ scale: 1.05, rotate: 90 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={onClose}
+              className="p-4 text-slate-300 hover:text-white rounded-xl hover:bg-slate-700/50
+                       transition-all duration-200 shadow-lg hover:shadow-xl"
+            >
+              <X className="w-7 h-7" />
+            </motion.button>
+          </div>
+        </div>
+
+        {/* Tab Navigation */}
+        <div className="border-b border-slate-700/50 bg-slate-800/20 backdrop-blur-sm">
+          <nav className="flex px-8">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              
+              return (
+                <motion.button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id as any)}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className={`flex items-center gap-3 px-8 py-6 border-b-2 font-semibold text-base transition-all duration-300 ${
+                    isActive
+                      ? 'border-cyan-400 text-cyan-400 bg-cyan-500/10'
+                      : 'border-transparent text-slate-400 hover:text-white hover:bg-slate-700/30'
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                  <span>{tab.label}</span>
+                </motion.button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Tab Content */}
+        <div className="flex-1 overflow-y-auto p-8 bg-slate-800/20">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              transition={{ duration: 0.3 }}
+            >
+              {activeTab === 'general' && (
+                <div className="space-y-8">
+                  {/* Basic Information */}
+                  <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50">
+                    <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
+                      <div className="w-8 h-8 bg-gradient-to-r from-cyan-400 to-blue-500 rounded-lg 
+                                   flex items-center justify-center shadow-lg">
+                        <User className="w-5 h-5 text-white" />
+                      </div>
+                      Basic Information
+                    </h3>
+                    
+                    <div className="space-y-6">
+                      <div>
+                        <label className="block text-sm font-semibold text-slate-300 mb-3">
+                          Receptionist Name
+                        </label>
+                        <input
+                          type="text"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          className="w-full px-6 py-4 rounded-xl border border-slate-600/50 
+                                   focus:ring-2 focus:ring-cyan-400/20 focus:border-cyan-400
+                                   bg-slate-700/50 backdrop-blur-sm text-white text-base font-medium
+                                   shadow-sm hover:border-slate-500/60 transition-all duration-200"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-semibold text-slate-300 mb-3">
+                          Status
+                        </label>
+                        <div className="flex items-center gap-4">
+                          <motion.button
+                            onClick={() => setStatus('active')}
+                            whileHover={{ scale: 1.02 }}
+                            whileTap={{ scale: 0.98 }}
+                            className={`flex items-center gap-3 px-6 py-3 rounded-xl border-2 transition-all duration-200 ${
+                              status === 'active'
+                                ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300'
+                                : 'border-slate-600/50 bg-slate-700/30 text-slate-300 hover:border-slate-500/60'
+                            }`}
+                          >
+                            <div className={`w-3 h-3 rounded-full ${
+                              status === 'active' ? 'bg-emerald-400' : 'bg-slate-500'
+                            }`} />
+                            <span className="font-medium">Active</span>
+                          </motion.button>
+                          
+                          <motion.button
+                            onClick={() => setStatus('inactive')}
+                            whileHover={{ scale: 1.02 }}
+                            whileTap={{ scale: 0.98 }}
+                            className={`flex items-center gap-3 px-6 py-3 rounded-xl border-2 transition-all duration-200 ${
+                              status === 'inactive'
+                                ? 'border-red-400 bg-red-500/20 text-red-300'
+                                : 'border-slate-600/50 bg-slate-700/30 text-slate-300 hover:border-slate-500/60'
+                            }`}
+                          >
+                            <div className={`w-3 h-3 rounded-full ${
+                              status === 'inactive' ? 'bg-red-400' : 'bg-slate-500'
+                            }`} />
+                            <span className="font-medium">Inactive</span>
+                          </motion.button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Voice Information */}
+                  <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50">
+                    <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
+                      <div className="w-8 h-8 bg-gradient-to-r from-purple-400 to-indigo-500 rounded-lg 
+                                   flex items-center justify-center shadow-lg">
+                        <Mic className="w-5 h-5 text-white" />
+                      </div>
+                      Voice Configuration
+                    </h3>
+                    
+                    {receptionist.voice && (
+                      <div className="flex items-center gap-4 p-6 bg-slate-700/30 rounded-xl border border-slate-600/50">
+                        <div className={`w-16 h-16 rounded-xl flex items-center justify-center ${
+                          receptionist.voice.gender === 'male' 
+                            ? 'bg-gradient-to-br from-blue-500/20 to-blue-600/20 border border-blue-400/30' 
+                            : 'bg-gradient-to-br from-pink-500/20 to-pink-600/20 border border-pink-400/30'
+                        }`}>
+                          <User className={`w-8 h-8 ${
+                            receptionist.voice.gender === 'male' ? 'text-blue-400' : 'text-pink-400'
+                          }`} />
+                        </div>
+                        <div className="flex-1">
+                          <div className="font-bold text-white text-lg">{receptionist.voice.name}</div>
+                          <div className="text-sm text-slate-400 mb-2">{receptionist.voice.description}</div>
+                          <div className="flex flex-wrap gap-2">
+                            {receptionist.voice.personality_traits.traits.map((trait) => (
+                              <span
+                                key={trait}
+                                className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium 
+                                         bg-slate-600/50 text-slate-300 border border-slate-500/50"
+                              >
+                                {trait}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                        <button className="px-4 py-2 text-blue-400 hover:text-blue-300 bg-blue-500/20 
+                                         hover:bg-blue-500/30 rounded-lg transition-all duration-200
+                                         text-sm font-medium">
+                          Change Voice
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'features' && (
+                <div className="space-y-8">
+                  {/* AI Features */}
+                  <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50">
+                    <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
+                      <div className="w-8 h-8 bg-gradient-to-r from-purple-400 to-violet-500 rounded-lg 
+                                   flex items-center justify-center shadow-lg">
+                        <Bot className="w-5 h-5 text-white" />
+                      </div>
+                      AI Features
+                    </h3>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
+                          <div>
+                            <label className="text-sm font-medium text-slate-300">Context Memory</label>
+                            <p className="text-xs text-slate-400 mt-1">Remember conversation context throughout calls</p>
+                          </div>
+                          <input
+                            type="checkbox"
+                            checked={contextMemoryEnabled}
+                            onChange={(e) => setContextMemoryEnabled(e.target.checked)}
+                            className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
+                          <div>
+                            <label className="text-sm font-medium text-slate-300">Smart Routing</label>
+                            <p className="text-xs text-slate-400 mt-1">AI-powered call routing based on intent</p>
+                          </div>
+                          <input
+                            type="checkbox"
+                            checked={smartRoutingEnabled}
+                            onChange={(e) => setSmartRoutingEnabled(e.target.checked)}
+                            className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
+                          <div>
+                            <label className="text-sm font-medium text-slate-300">Call Recording</label>
+                            <p className="text-xs text-slate-400 mt-1">Record calls for quality and training</p>
+                          </div>
+                          <input
+                            type="checkbox"
+                            checked={callRecordingEnabled}
+                            onChange={(e) => setCallRecordingEnabled(e.target.checked)}
+                            className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
+                          <div>
+                            <label className="text-sm font-medium text-slate-300">Voicemail</label>
+                            <p className="text-xs text-slate-400 mt-1">Take messages when transfers fail</p>
+                          </div>
+                          <input
+                            type="checkbox"
+                            checked={voicemailEnabled}
+                            onChange={(e) => setVoicemailEnabled(e.target.checked)}
+                            className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Performance Metrics */}
+                  <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50">
+                    <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
+                      <div className="w-8 h-8 bg-gradient-to-r from-emerald-400 to-teal-500 rounded-lg 
+                                   flex items-center justify-center shadow-lg">
+                        <Star className="w-5 h-5 text-white" />
+                      </div>
+                      Performance Overview
+                    </h3>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                      <div className="text-center p-6 bg-slate-700/30 rounded-xl border border-slate-600/50">
+                        <div className="text-3xl font-bold text-emerald-400 mb-2">{receptionist.calls_today}</div>
+                        <div className="text-slate-400 font-medium">Calls Today</div>
+                      </div>
+                      <div className="text-center p-6 bg-slate-700/30 rounded-xl border border-slate-600/50">
+                        <div className="text-3xl font-bold text-purple-400 mb-2">
+                          {Math.round(receptionist.avg_duration / 60)}m
+                        </div>
+                        <div className="text-slate-400 font-medium">Avg Duration</div>
+                      </div>
+                      <div className="text-center p-6 bg-slate-700/30 rounded-xl border border-slate-600/50">
+                        <div className="text-3xl font-bold text-blue-400 mb-2">
+                          {receptionist.total_calls.toLocaleString()}
+                        </div>
+                        <div className="text-slate-400 font-medium">Total Calls</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'routing' && (
+                <div className="space-y-8">
+                  {/* Transfer Settings */}
+                  <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50">
+                    <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
+                      <div className="w-8 h-8 bg-gradient-to-r from-orange-400 to-red-500 rounded-lg 
+                                   flex items-center justify-center shadow-lg">
+                        <Route className="w-5 h-5 text-white" />
+                      </div>
+                      Call Transfer Settings
+                    </h3>
+                    
+                    <div className="space-y-6">
+                      <div>
+                        <label className="block text-sm font-semibold text-slate-300 mb-3">
+                          Transfer Timeout (seconds)
+                        </label>
+                        <input
+                          type="number"
+                          value={transferTimeout}
+                          onChange={(e) => setTransferTimeout(parseInt(e.target.value))}
+                          min="10"
+                          max="300"
+                          className="w-full px-6 py-4 rounded-xl border border-slate-600/50 
+                                   focus:ring-2 focus:ring-cyan-400/20 focus:border-cyan-400
+                                   bg-slate-700/50 backdrop-blur-sm text-white text-base font-medium
+                                   shadow-sm hover:border-slate-500/60 transition-all duration-200"
+                        />
+                        <p className="text-sm text-slate-400 mt-2">
+                          How long to wait before considering a transfer failed
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Escalation Rules */}
+                  <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50">
+                    <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
+                      <div className="w-8 h-8 bg-gradient-to-r from-red-400 to-pink-500 rounded-lg 
+                                   flex items-center justify-center shadow-lg">
+                        <Zap className="w-5 h-5 text-white" />
+                      </div>
+                      Escalation Rules
+                    </h3>
+                    
+                    <div className="bg-slate-700/30 rounded-xl p-6 border border-slate-600/50">
+                      <div className="flex items-center gap-3 mb-4">
+                        <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                        <span className="text-white font-medium">AI-Generated Rules Active</span>
+                      </div>
+                      <p className="text-slate-400 text-sm mb-4">
+                        Smart escalation rules are currently active and monitoring for trigger phrases
+                      </p>
+                      <button className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg 
+                                       transition-colors text-sm font-medium">
+                        View Escalation Rules
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        {/* Footer */}
+        <div className="p-8 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
+          <div className="flex justify-between items-center">
+            <motion.button
+              onClick={handleDelete}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              className="flex items-center gap-2 px-6 py-3 text-red-300 bg-red-500/20 
+                       hover:bg-red-500/30 border border-red-400/50 hover:border-red-400/70 
+                       rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl font-medium"
+            >
+              <Trash2 className="w-5 h-5" />
+              Delete Receptionist
+            </motion.button>
+            
+            <div className="flex gap-4">
+              <motion.button
+                type="button"
+                onClick={onClose}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="px-6 py-3 text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-600/50 
+                         border border-slate-600/50 hover:border-slate-500/50 
+                         rounded-xl transition-all duration-200 font-medium
+                         shadow-lg hover:shadow-xl backdrop-blur-sm"
+              >
+                Cancel
+              </motion.button>
+              
+              <motion.button
+                onClick={handleSubmit}
+                disabled={loading}
+                whileHover={{ scale: loading ? 1 : 1.02 }}
+                whileTap={{ scale: loading ? 1 : 0.98 }}
+                className="px-8 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 
+                         text-white rounded-xl hover:from-cyan-600 hover:to-blue-700 
+                         transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
+                         flex items-center gap-3 shadow-lg hover:shadow-xl font-semibold"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    Saving...
+                  </>
+                ) : success ? (
+                  <>
+                    <CheckCircle2 className="w-5 h-5" />
+                    Saved!
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-5 h-5" />
+                    Save Changes
+                  </>
+                )}
+              </motion.button>
+            </div>
+          </div>
+        </div>
+
+        {/* Success/Error Messages */}
+        {error && (
+          <div className="absolute bottom-4 left-4 right-4">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex items-center gap-3 p-4 bg-red-500/20 text-red-300 rounded-xl border border-red-400/50 backdrop-blur-sm"
+            >
+              <AlertCircle className="w-5 h-5 flex-shrink-0" />
+              <p className="text-sm font-medium">{error}</p>
+              <button
+                onClick={() => setError(null)}
+                className="ml-auto text-red-300 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </motion.div>
+          </div>
+        )}
+      </motion.div>
+    </motion.div>
+  );
+}

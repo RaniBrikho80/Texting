@@ -1,0 +1,81 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { SubscriptionGate } from './components/subscription/SubscriptionGate.tsx';
+import { UserDashboard } from './pages/UserDashboard.tsx';
+import { PotentialDeals } from './pages/PotentialDeals.tsx';
+import { Scheduler } from './pages/Scheduler.tsx';
+import { DocumentCollection } from './pages/DocumentCollection.tsx';
+import { DutchieConnectPage } from './pages/DutchieConnectPage.tsx';
+import { LoyaltyEnrollmentsPage } from './pages/LoyaltyEnrollmentsPage.tsx';
+import { ReviewBoosterPage } from './pages/ReviewBoosterPage.tsx';
+import { OrderReadyCurbsidePage } from './pages/OrderReadyCurbsidePage.tsx';
+import { OutboundCallingPage } from './pages/OutboundCallingPage.tsx';
+import { InboundCallingPage } from './pages/InboundCallingPage.tsx';
+import { UserManagementPage } from './pages/UserManagementPage.tsx';
+import { AdminPanel } from './pages/AdminPanel.tsx';
+import { Login } from './pages/Login.tsx';
+import { AuthProvider } from './components/AuthProvider.tsx';
+import { MasterAdmin } from './pages/MasterAdmin.tsx';
+import { ProtectedRoute } from './components/ProtectedRoute.tsx';
+import { OrganizationProvider } from './components/OrganizationProvider.tsx';
+import { AnimatePresence } from 'framer-motion';
+import { OrganizationSelect } from './pages/OrganizationSelect.tsx';
+import { useAuth } from './lib/auth';
+import { useOrganization } from './lib/context';
+import { PortalLayout } from './components/portal/PortalLayout';
+import { Pipeline } from './components/portal/Pipeline';
+import { MyDay } from './components/portal/MyDay';
+import { Analytics } from './components/portal/Analytics';
+import { Settings } from './components/portal/Settings';
+import './index.css';
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <Router>
+      <AuthProvider>
+        <OrganizationProvider>
+          <AnimatePresence mode="wait" initial={false}>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              
+              {/* All protected routes wrapped with SubscriptionGate */}
+              <Route
+                path="/*"
+                element={
+                  <ProtectedRoute>
+                    <SubscriptionGate onSubscriptionComplete={() => window.location.reload()}>
+                      <Routes>
+                        <Route path="/select-org" element={<OrganizationSelect />} />
+                        <Route path="/" element={<Navigate to="/transfers" replace />} />
+                        <Route path="/transfers" element={<UserDashboard />} />
+                        <Route path="/potential-deals" element={<PotentialDeals />} />
+                        <Route path="/scheduler" element={<Scheduler />} />
+                        <Route path="/document-collection" element={<DocumentCollection />} />
+                        <Route path="/dutchie-connect" element={<DutchieConnectPage />} />
+                        <Route path="/loyalty-enrollments" element={<LoyaltyEnrollmentsPage />} />
+                        <Route path="/review-booster" element={<ReviewBoosterPage />} />
+                        <Route path="/ai-receptionists" element={<InboundCallingPage />} />
+                        <Route path="/agentic-calling/outbound" element={<OutboundCallingPage />} />
+                        <Route path="/agentic-calling/inbound" element={<InboundCallingPage />} />
+                        <Route path="/order-ready-curbside" element={<OrderReadyCurbsidePage />} />
+                        <Route path="/users" element={<UserManagementPage />} />
+                        <Route path="/master-admin" element={<MasterAdmin />} />
+                        <Route path="/admin" element={<AdminPanel />} />
+                        <Route path="/portal" element={<PortalLayout />}>
+                          <Route index element={<Pipeline />} />
+                          <Route path="my-day" element={<MyDay />} />
+                          <Route path="analytics" element={<Analytics />} />
+                        </Route>
+                      </Routes>
+                    </SubscriptionGate>
+                  </ProtectedRoute>
+                }
+              />
+            </Routes>
+          </AnimatePresence>
+        </OrganizationProvider>
+      </AuthProvider>
+    </Router>
+  </StrictMode>
+);

@@ -1,0 +1,497 @@
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Settings, Clock, MessageSquare, Sparkles, Shield, Phone, Users, Route, Zap, Star, Edit2 } from 'lucide-react';
+import { EscalationSection } from './escalation/EscalationSection';
+import { EscalationSummary } from '../types/escalation-chat.types';
+import { PhoneBookModal } from './PhoneBookModal';
+
+interface CreateReceptionistData {
+  name: string;
+  voiceId: string;
+  prompt: string;
+  greetingVariations: string[];
+  transferSettings: {
+    transferTimeout: number;
+    voicemailEnabled: boolean;
+  };
+  businessHours: {
+    [key: string]: {
+      open?: string;
+      close?: string;
+      closed: boolean;
+    };
+  };
+  useIndustryDefaults: boolean;
+  escalationRules?: EscalationSummary | null;
+  phoneBookSummary?: { totalEntries: number; categories: number } | null;
+}
+
+interface ConfigurationStepProps {
+  formData: CreateReceptionistData;
+  onChange: (updates: Partial<CreateReceptionistData>) => void;
+  userId: string;
+  organizationId: string;
+}
+
+export function ConfigurationStep({ 
+  formData, 
+  onChange, 
+  userId, 
+  organizationId 
+}: ConfigurationStepProps) {
+  const [contextMemoryEnabled, setContextMemoryEnabled] = useState(true);
+  const [vipTransfersEnabled, setVipTransfersEnabled] = useState(true);
+  const [voicemailEnabled, setVoicemailEnabled] = useState(formData.transferSettings.voicemailEnabled);
+  const [priorityKeywords, setPriorityKeywords] = useState(['urgent', 'emergency', 'asap']);
+  const [showPhoneBookModal, setShowPhoneBookModal] = useState(false);
+  const [phoneBookData, setPhoneBookData] = useState(formData.phoneBookData || null);
+
+  const handleEscalationComplete = (summary: EscalationSummary) => {
+    onChange({ escalationRules: summary });
+  };
+
+  const handlePhoneBookSave = (data: { totalEntries: number; categories: number; entries: any[] }) => {
+    setPhoneBookData(data);
+    onChange({ 
+      phoneBookSummary: { totalEntries: data.totalEntries, categories: data.categories },
+      phoneBookData: data 
+    });
+    setShowPhoneBookModal(false);
+  };
+
+  const businessHours = formData.businessHours || {
+    monday: { open: '09:00', close: '17:00', closed: false },
+    tuesday: { open: '09:00', close: '17:00', closed: false },
+    wednesday: { open: '09:00', close: '17:00', closed: false },
+    thursday: { open: '09:00', close: '17:00', closed: false },
+    friday: { open: '09:00', close: '17:00', closed: false },
+    saturday: { closed: true },
+    sunday: { closed: true }
+  };
+
+  const updateBusinessHours = (day: string, updates: Partial<{ open: string; close: string; closed: boolean }>) => {
+    const newBusinessHours = {
+      ...businessHours,
+      [day]: { ...businessHours[day], ...updates }
+    };
+    onChange({ businessHours: newBusinessHours });
+  };
+
+  const handleVoicemailToggle = (enabled: boolean) => {
+    setVoicemailEnabled(enabled);
+    onChange({
+      transferSettings: {
+        ...formData.transferSettings,
+        voicemailEnabled: enabled
+      }
+    });
+  };
+
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: {
+        duration: 0.5,
+        ease: [0.22, 1, 0.36, 1]
+      }
+    }
+  };
+
+  return (
+    <motion.div
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+      className="space-y-8"
+    >
+      {/* Header */}
+      <motion.div variants={itemVariants} className="text-center space-y-4">
+        <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 
+                     rounded-2xl flex items-center justify-center mx-auto shadow-lg">
+          <Settings className="w-8 h-8 text-white" />
+        </div>
+        <div>
+          <h2 className="text-2xl font-bold text-white mb-2">
+            Configure Settings
+          </h2>
+          <p className="text-blue-100/80 max-w-2xl mx-auto leading-relaxed font-light">
+            Fine-tune your receptionist's behavior and operational settings.
+          </p>
+        </div>
+      </motion.div>
+
+      {/* VIP Transfers Section */}
+      <motion.div 
+        variants={itemVariants}
+        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
+                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+      >
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-10 h-10 bg-gradient-to-br from-yellow-500/20 to-amber-500/20 
+                       rounded-xl flex items-center justify-center border border-yellow-400/30">
+            <Star className="w-5 h-5 text-yellow-400" />
+          </div>
+          <h3 className="text-lg font-bold text-white">VIP Transfer Settings</h3>
+        </div>
+
+        <div className="space-y-6">
+          <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
+            <div className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                id="vipTransfers"
+                checked={false}
+                disabled={true}
+                className="w-4 h-4 text-yellow-600 bg-slate-600 border-slate-500 rounded focus:ring-yellow-500"
+              />
+              <div>
+                <div className="flex items-center gap-2">
+                  <label htmlFor="vipTransfers" className="text-sm font-medium text-slate-300">
+                    Enable VIP Transfer Detection
+                  </label>
+                  <span className="inline-flex items-center px-2 py-1 bg-amber-500/20 text-amber-400 border border-amber-400/50 rounded-full text-xs font-medium">
+                    Coming Soon
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 mt-1">
+                  VIP detection and routing features in development
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {vipTransfersEnabled && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              className="mt-4"
+            >
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-yellow-600 to-amber-600 
+                         text-white rounded-lg hover:from-yellow-700 hover:to-amber-700 
+                         transition-all duration-200 shadow-lg hover:shadow-xl font-medium"
+              >
+                <Route className="w-4 h-4" />
+                Manage VIP Routes
+              </motion.button>
+            </motion.div>
+          )}
+        </div>
+      </motion.div>
+
+      {/* Call Routing Section */}
+      <motion.div 
+        variants={itemVariants}
+        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
+                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+      >
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-10 h-10 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 
+                       rounded-xl flex items-center justify-center border border-blue-400/30">
+            <Phone className="w-5 h-5 text-blue-400" />
+          </div>
+          <h3 className="text-lg font-bold text-white">Call Routing & Management</h3>
+        </div>
+
+        <div className="space-y-6">
+          {/* Voicemail Settings */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
+              <div className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  id="voicemail"
+                  checked={voicemailEnabled}
+                  onChange={(e) => handleVoicemailToggle(e.target.checked)}
+                  className="w-4 h-4 text-blue-600 bg-slate-600 border-slate-500 rounded focus:ring-blue-500"
+                />
+                <div>
+                  <label htmlFor="voicemail" className="text-sm font-medium text-slate-300">
+                    Enable Voicemail Recording
+                  </label>
+                  <p className="text-xs text-slate-400 mt-1">
+                    Record messages when calls cannot be transferred
+                  </p>
+                </div>
+              </div>
+              <MessageSquare className="w-5 h-5 text-blue-400" />
+            </div>
+
+            {voicemailEnabled && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                className="bg-slate-700/30 rounded-xl p-4 border border-slate-600/50"
+              >
+                <div className="grid grid-cols-1 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-300 mb-2">
+                      Email Notifications
+                    </label>
+                    <select className="w-full px-3 py-2 bg-slate-600/50 border border-slate-500/50 rounded-lg text-slate-300">
+                      <option value="immediate">Immediate</option>
+                      <option value="hourly">Hourly Digest</option>
+                      <option value="daily">Daily Summary</option>
+                    </select>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </div>
+
+          {/* Route Management */}
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h4 className="text-sm font-semibold text-slate-300">Call Route Management</h4>
+                <p className="text-xs text-slate-400 mt-1">Configure advanced routing rules and destinations</p>
+              </div>
+              <motion.button
+                onClick={() => setShowPhoneBookModal(true)}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 
+                         text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 
+                         transition-all duration-200 shadow-lg hover:shadow-xl font-medium"
+              >
+                <Route className="w-4 h-4" />
+                Manage Routes
+              </motion.button>
+            </div>
+
+            {/* Phone Book Summary */}
+            {formData.phoneBookSummary && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                className="bg-slate-700/30 border border-slate-600/50 rounded-xl p-4"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-emerald-500/20 rounded-lg flex items-center justify-center border border-emerald-400/30">
+                    <Phone className="w-4 h-4 text-emerald-400" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-medium text-white">
+                      Phone Book Configured
+                    </div>
+                    <div className="text-xs text-slate-400">
+                      {formData.phoneBookSummary.totalEntries} contacts in {formData.phoneBookSummary.categories} categories
+                    </div>
+                  </div>
+                  <motion.button
+                    onClick={() => setShowPhoneBookModal(true)}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="ml-auto p-2 text-blue-400 hover:text-blue-300 rounded-lg hover:bg-blue-500/20"
+                  >
+                    <Edit2 className="w-4 h-4" />
+                  </motion.button>
+                </div>
+              </motion.div>
+            )}
+          </div>
+        </div>
+      </motion.div>
+
+      {/* AI Behavior Settings */}
+      <motion.div 
+        variants={itemVariants}
+        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
+                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+      >
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-purple-500/20 to-indigo-500/20 
+                         rounded-xl flex items-center justify-center border border-purple-400/30">
+              <MessageSquare className="w-5 h-5 text-purple-400" />
+            </div>
+            <h3 className="text-lg font-bold text-white">AI Behavior Settings</h3>
+          </div>
+        </div>
+
+        {/* Context Memory */}
+        <div className="mb-8 p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
+          <div className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              id="contextMemory"
+              checked={contextMemoryEnabled}
+              onChange={(e) => setContextMemoryEnabled(e.target.checked)}
+              className="w-4 h-4 text-blue-600 bg-slate-600 border-slate-500 rounded focus:ring-blue-500"
+            />
+            <div className="flex items-center gap-2">
+              <Shield className="w-4 h-4 text-slate-400" />
+              <label htmlFor="contextMemory" className="text-sm font-medium text-slate-300">
+                Context Memory
+              </label>
+            </div>
+          </div>
+          <p className="text-xs text-slate-400 mt-2 ml-7">
+            Remember conversation context throughout the call for more natural interactions
+          </p>
+        </div>
+
+        {/* AI-Powered Escalation Section - This replaces only the manual escalation phrases */}
+        <EscalationSection
+          userId={userId}
+          organizationId={organizationId}
+          onEscalationComplete={handleEscalationComplete}
+          escalationData={formData.escalationRules}
+        />
+      </motion.div>
+
+      {/* Business Hours Section */}
+      <motion.div 
+        variants={itemVariants}
+        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
+                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+      >
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-10 h-10 bg-gradient-to-br from-emerald-500/20 to-teal-500/20 
+                       rounded-xl flex items-center justify-center border border-emerald-400/30">
+            <Clock className="w-5 h-5 text-emerald-400" />
+          </div>
+          <h3 className="text-lg font-bold text-white">Business Hours</h3>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {Object.entries(businessHours).map(([day, dayHours]) => (
+            <motion.div
+              key={day}
+              variants={itemVariants}
+              className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/30"
+            >
+              <div className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={!dayHours.closed}
+                  onChange={(e) => updateBusinessHours(day, { closed: !e.target.checked })}
+                  className="w-4 h-4 text-blue-600 bg-slate-600 border-slate-500 rounded focus:ring-blue-500"
+                />
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium text-slate-300 capitalize">
+                    {day}
+                  </span>
+                  <span className={`text-xs font-bold uppercase tracking-wide ${
+                    !dayHours.closed ? 'text-emerald-400' : 'text-red-400'
+                  }`}>
+                    {!dayHours.closed ? 'OPEN' : 'CLOSED'}
+                  </span>
+                </div>
+              </div>
+              {!dayHours.closed && (
+                <div className="flex items-center gap-2">
+                  <input
+                    type="time"
+                    value={dayHours.open || '09:00'}
+                    onChange={(e) => updateBusinessHours(day, { open: e.target.value })}
+                    className="text-xs bg-slate-600/50 border border-slate-500/50 rounded-lg px-2 py-1 text-slate-300"
+                  />
+                  <span className="text-slate-400 text-xs">to</span>
+                  <input
+                    type="time"
+                    value={dayHours.close || '17:00'}
+                    onChange={(e) => updateBusinessHours(day, { close: e.target.value })}
+                    className="text-xs bg-slate-600/50 border border-slate-500/50 rounded-lg px-2 py-1 text-slate-300"
+                  />
+                </div>
+              )}
+            </motion.div>
+          ))}
+        </div>
+      </motion.div>
+
+      {/* Advanced Features */}
+      <motion.div 
+        variants={itemVariants}
+        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
+                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+      >
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-10 h-10 bg-gradient-to-br from-cyan-500/20 to-blue-500/20 
+                       rounded-xl flex items-center justify-center border border-cyan-400/30">
+            <Zap className="w-5 h-5 text-cyan-400" />
+          </div>
+          <h3 className="text-lg font-bold text-white">Advanced Features</h3>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
+              <div>
+                <label className="text-sm font-medium text-slate-300">Smart Routing</label>
+                <p className="text-xs text-slate-400 mt-1">AI-powered call routing based on intent</p>
+              </div>
+              <input
+                type="checkbox"
+                defaultChecked
+                className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
+              />
+            </div>
+
+            <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
+              <div>
+                <label className="text-sm font-medium text-slate-300">Call Recording</label>
+                <p className="text-xs text-slate-400 mt-1">Record calls for quality and training purposes</p>
+              </div>
+              <input
+                type="checkbox"
+                defaultChecked
+                className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
+              <div>
+                <div className="flex items-center gap-2">
+                  <label className="text-sm font-medium text-slate-300">Appointment Booking</label>
+                  <span className="inline-flex items-center px-2 py-1 bg-amber-500/20 text-amber-400 border border-amber-400/50 rounded-full text-xs font-medium">
+                    Coming Soon
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 mt-1">Advanced scheduling capabilities in development</p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
+              <div>
+                <div className="flex items-center gap-2">
+                  <label className="text-sm font-medium text-slate-300">Transcript Summary</label>
+                  <span className="inline-flex items-center px-2 py-1 bg-amber-500/20 text-amber-400 border border-amber-400/50 rounded-full text-xs font-medium">
+                    Coming Soon
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 mt-1">Email transcript summaries in development</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Phone Book Modal */}
+      <PhoneBookModal
+        isOpen={showPhoneBookModal}
+        onClose={() => setShowPhoneBookModal(false)}
+        initialData={phoneBookData} // This should contain the full data structure
+        organizationId={organizationId}
+        onSave={handlePhoneBookSave}
+      />
+    </motion.div>
+  );
+}
