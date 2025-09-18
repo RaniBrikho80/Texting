@@ -1,0 +1,329 @@
+import { createClient } from '@supabase/supabase-js';
+
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tlknuakuqrqktrjrfogv.supabase.co';
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRsa251YWt1cXJxa3RyanJmb2d2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzQzMDkwODgsImV4cCI6MjA0OTg4NTA4OH0.ivLbkkOK2Ov_KBl0moW3QD7jLH0av9sLqE1KpMXGnik';
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+class MasterOrganizationService {
+  constructor() {
+    // Using module-level supabase client
+  }
+
+  async getAllOrganizations({ page = 1, limit = 50, status, search }) {
+    try {
+      let query = supabase
+        .from('organizations')
+        .select(`
+          *,
+          users!owner_id(email, full_name),
+          subscription_plans(name, price)
+        `, { count: 'exact' });
+
+      if (status) {
+        query = query.eq('status', status);
+      }
+
+      if (search) {
+        query = query.or(`name.ilike.%${search}%,industry.ilike.%${search}%`);
+      }
+
+      const from = (page - 1) * limit;
+      const to = from + limit - 1;
+      
+      const { data, error, count } = await query
+        .range(from, to)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      // Get additional metrics for each organization
+      const orgsWithMetrics = await Promise.all(data.map(async (org) => {
+        const metrics = await this.getOrganizationMetrics(org.id);
+        return { ...org, ...metrics };
+      }));
+
+      return {
+        organizations: orgsWithMetrics,
+        pagination: {
+          page,
+          limit,
+          total: count,
+          totalPages: Math.ceil(count / limit)
+        }
+      };
+    } catch (error) {
+      console.error('Error fetching organizations:', error);
+      throw error;
+    }
+  }
+
+  async getOrganizationById(id) {
+    try {
+      const { data: org, error } = await supabase
+        .from('organizations')
+        .select(`
+          *,
+          users!owner_id(email, full_name),
+          subscription_plans(*)
+        `)
+        .eq('id', id)
+        .single();
+
+      if (error) throw error;
+
+      // Get additional details
+      const metrics = await this.getOrganizationMetrics(id);
+      const users = await this.getOrganizationUsers(id);
+      const billing = await this.getOrganizationBilling(id);
+
+      return {
+        ...org,
+        ...metrics,
+        users,
+        billing
+      };
+    } catch (error) {
+      console.error('Error fetching organization:', error);
+      throw error;
+    }
+  }
+
+  async getOrganizationMetrics(organizationId) {
+    // Mock metrics for development
+    return {
+      totalCalls: Math.floor(Math.random() * 10000),
+      totalMinutes: Math.floor(Math.random() * 50000),
+      activeUsers: Math.floor(Math.random() * 20),
+      aiAgents: Math.floor(Math.random() * 5),
+      monthlySpend: Math.floor(Math.random() * 2000) + 299
+    };
+  }
+
+  async getOrganizationUsers(organizationId) {
+    try {
+      const { data, error } = await supabase
+        .from('user_organization_roles')
+        .select(`
+          users(id, email, full_name, last_login),
+          role,
+          created_at
+        `)
+        .eq('organization_id', organizationId);
+
+      if (error) throw error;
+      return data || [];
+    } catch (error) {
+      console.error('Error fetching organization users:', error);
+      return [];
+    }
+  }
+
+  async getOrganizationBilling(organizationId) {
+    // Mock billing data for development
+    return {
+      currentPlan: 'Professional',
+      planPrice: 799,
+      billingCycle: 'monthly',
+      nextBillingDate: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString(),
+      paymentMethod: 'Visa ****4242',
+      balance: 0,
+      usageCharges: 156
+    };
+  }
+
+  async createOrganization(orgData, adminId) {
+    try {
+      const { data, error } = await supabase
+        .from('organizations')
+        .insert({
+          ...orgData,
+          status: 'active',
+          created_by: adminId,
+          created_at: new Date().toISOString()
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      // Log the action
+      await this.logAdminAction(adminId, 'create_organization', 'organization', data.id, orgData);
+
+      return data;
+    } catch (error) {
+      console.error('Error creating organization:', error);
+      throw error;
+    }
+  }
+
+  async updateOrganization(id, updates, adminId) {
+    try {
+      const { data, error } = await supabase
+        .from('organizations')
+        .update({
+          ...updates,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      // Log the action
+      await this.logAdminAction(adminId, 'update_organization', 'organization', id, updates);
+
+      return data;
+    } catch (error) {
+      console.error('Error updating organization:', error);
+      throw error;
+    }
+  }
+
+  async deleteOrganization(id, adminId) {
+    try {
+      // Soft delete by setting status
+      const { error } = await supabase
+        .from('organizations')
+        .update({
+          status: 'deleted',
+          deleted_at: new Date().toISOString(),
+          deleted_by: adminId
+        })
+        .eq('id', id);
+
+      if (error) throw error;
+
+      // Log the action
+      await this.logAdminAction(adminId, 'delete_organization', 'organization', id, { status: 'deleted' });
+
+      return { success: true };
+    } catch (error) {
+      console.error('Error deleting organization:', error);
+      throw error;
+    }
+  }
+
+  async approveOrganization(id, adminId) {
+    try {
+      const { data, error } = await supabase
+        .from('organizations')
+        .update({
+          status: 'active',
+          approved_at: new Date().toISOString(),
+          approved_by: adminId
+        })
+        .eq('id', id)
+        .eq('status', 'pending_approval')
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      // Log the action
+      await this.logAdminAction(adminId, 'approve_organization', 'organization', id, { status: 'active' });
+
+      return data;
+    } catch (error) {
+      console.error('Error approving organization:', error);
+      throw error;
+    }
+  }
+
+  async suspendOrganization(id, reason, adminId) {
+    try {
+      const { data, error } = await supabase
+        .from('organizations')
+        .update({
+          status: 'suspended',
+          suspension_reason: reason,
+          suspended_at: new Date().toISOString(),
+          suspended_by: adminId
+        })
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      // Log the action
+      await this.logAdminAction(adminId, 'suspend_organization', 'organization', id, { status: 'suspended', reason });
+
+      return data;
+    } catch (error) {
+      console.error('Error suspending organization:', error);
+      throw error;
+    }
+  }
+
+  async reactivateOrganization(id, adminId) {
+    try {
+      const { data, error } = await supabase
+        .from('organizations')
+        .update({
+          status: 'active',
+          suspension_reason: null,
+          suspended_at: null,
+          suspended_by: null,
+          reactivated_at: new Date().toISOString(),
+          reactivated_by: adminId
+        })
+        .eq('id', id)
+        .eq('status', 'suspended')
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      // Log the action
+      await this.logAdminAction(adminId, 'reactivate_organization', 'organization', id, { status: 'active' });
+
+      return data;
+    } catch (error) {
+      console.error('Error reactivating organization:', error);
+      throw error;
+    }
+  }
+
+  async updateOrganizationBilling(id, billingData, adminId) {
+    try {
+      // Mock billing update for development
+      const result = {
+        success: true,
+        organizationId: id,
+        billing: billingData,
+        updatedAt: new Date().toISOString()
+      };
+
+      // Log the action
+      await this.logAdminAction(adminId, 'update_billing', 'organization', id, billingData);
+
+      return result;
+    } catch (error) {
+      console.error('Error updating organization billing:', error);
+      throw error;
+    }
+  }
+
+  async logAdminAction(adminId, actionType, targetType, targetId, changes) {
+    try {
+      const { error } = await supabase
+        .from('admin_audit_log')
+        .insert({
+          admin_user_id: adminId,
+          action_type: actionType,
+          target_type: targetType,
+          target_id: targetId,
+          changes: changes,
+          timestamp: new Date().toISOString()
+        });
+
+      if (error) console.error('Failed to log admin action:', error);
+    } catch (error) {
+      console.error('Error logging admin action:', error);
+    }
+  }
+}
+
+export default MasterOrganizationService;
