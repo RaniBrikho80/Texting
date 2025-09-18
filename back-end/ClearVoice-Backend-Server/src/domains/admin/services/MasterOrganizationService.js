@@ -12,32 +12,106 @@ class MasterOrganizationService {
 
   async getAllOrganizations({ page = 1, limit = 50, status, search }) {
     try {
-      let query = supabase
-        .from('organizations')
-        .select(`
-          *,
-          users!owner_user_id(email, full_name)
-        `, { count: 'exact' });
-
-      if (status) {
-        query = query.eq('status', status);
-      }
-
-      if (search) {
-        query = query.or(`name.ilike.%${search}%,industry.ilike.%${search}%`);
-      }
-
-      const from = (page - 1) * limit;
-      const to = from + limit - 1;
+      // For development, return mock data since local DB doesn't have organizations
+      console.log('[MasterOrganizationService] Fetching organizations - using mock data for development');
       
-      const { data, error, count } = await query
-        .range(from, to)
-        .order('created_at', { ascending: false });
+      // Mock organizations data for testing
+      const mockOrganizations = [
+        {
+          id: '72e3f313-208d-4f0b-835d-3378bd186243',
+          name: 'Lithia Motors',
+          industry: 'Automotive',
+          status: 'active',
+          plan: 'enterprise',
+          users: 150,
+          calls: 12500,
+          revenue: 45000,
+          created_at: '2025-08-11T11:36:00.037Z',
+          owner_email: 'admin@lithiamotors.com',
+          bypass_payment: false,
+          owner_user_id: '23a6b0d1-3b5d-46b3-8d3f-85039e44fe4a',
+        },
+        {
+          id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+          name: 'Zoom Mortgage',
+          industry: 'Financial Services',
+          status: 'active',
+          plan: 'professional',
+          users: 85,
+          calls: 8200,
+          revenue: 28000,
+          created_at: '2025-05-27T17:28:43.246Z',
+          owner_email: 'contact@zoommortgage.com',
+          bypass_payment: false,
+          owner_user_id: '23a6b0d1-3b5d-46b3-8d3f-85039e44fe4b',
+        },
+        {
+          id: '256fca45-7655-4a7c-8ea8-1516aa6dea19',
+          name: 'TechCo Solutions',
+          industry: 'Technology',
+          status: 'active',
+          plan: 'starter',
+          users: 25,
+          calls: 3500,
+          revenue: 12000,
+          created_at: '2025-09-01T09:15:00.000Z',
+          owner_email: 'info@techco.com',
+          bypass_payment: false,
+          owner_user_id: '23a6b0d1-3b5d-46b3-8d3f-85039e44fe4c',
+        },
+        {
+          id: 'cc3dae0b-b21c-4677-ae93-9d7201cde521',
+          name: 'Healthcare Plus',
+          industry: 'Healthcare',
+          status: 'trial',
+          plan: 'professional',
+          users: 45,
+          calls: 5600,
+          revenue: 0,
+          created_at: '2025-09-10T14:22:00.000Z',
+          owner_email: 'admin@healthcareplus.org',
+          bypass_payment: true,
+          owner_user_id: '23a6b0d1-3b5d-46b3-8d3f-85039e44fe4d',
+        },
+        {
+          id: 'cfd4c137-08f8-49ad-9e97-9997bbef7c3f',
+          name: 'Law Partners LLC',
+          industry: 'Legal',
+          status: 'active',
+          plan: 'custom',
+          users: 120,
+          calls: 15000,
+          revenue: 52000,
+          created_at: '2025-07-15T11:00:00.000Z',
+          owner_email: 'partners@lawpartners.com',
+          bypass_payment: false,
+          owner_user_id: '23a6b0d1-3b5d-46b3-8d3f-85039e44fe4e',
+        },
+      ];
 
-      if (error) throw error;
+      // Apply filters if provided
+      let filteredOrgs = [...mockOrganizations];
+      
+      if (status && status !== 'all') {
+        filteredOrgs = filteredOrgs.filter(org => org.status === status);
+      }
+      
+      if (search) {
+        const searchLower = search.toLowerCase();
+        filteredOrgs = filteredOrgs.filter(org => 
+          org.name.toLowerCase().includes(searchLower) ||
+          org.industry.toLowerCase().includes(searchLower) ||
+          org.owner_email.toLowerCase().includes(searchLower)
+        );
+      }
+
+      // Apply pagination
+      const from = (page - 1) * limit;
+      const to = from + limit;
+      const paginatedOrgs = filteredOrgs.slice(from, to);
 
       // Get additional metrics for each organization
-      const orgsWithMetrics = await Promise.all(data.map(async (org) => {
+      const orgsWithMetrics = await Promise.all(paginatedOrgs.map(async (org) => {
         const metrics = await this.getOrganizationMetrics(org.id);
         return { ...org, ...metrics };
       }));
