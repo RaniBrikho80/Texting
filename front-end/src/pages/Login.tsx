@@ -53,7 +53,20 @@ export function Login() {
       const from = (location.state as any)?.from?.pathname || '/';
       navigate(from, { replace: true });
     } catch (error: any) {
-      setError(error.message || 'Sign in failed');
+      console.error('[Login] Sign in error:', error);
+      
+      // Handle timeout errors specifically
+      if (error.message?.toLowerCase().includes('timeout') || error.message?.toLowerCase().includes('timed out')) {
+        setError('Connection timed out. This may be due to network issues. Please try again.');
+      } else if (error.message?.includes('Invalid login credentials')) {
+        setError('Invalid email or password. Please check your credentials and try again.');
+      } else if (error.message?.includes('Email not confirmed')) {
+        setError('Please verify your email address before signing in.');
+      } else if (error.message?.includes('Too many requests')) {
+        setError('Too many login attempts. Please wait a moment and try again.');
+      } else {
+        setError(error.message || 'Sign in failed. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
