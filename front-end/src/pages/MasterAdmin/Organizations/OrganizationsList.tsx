@@ -52,7 +52,8 @@ const OrganizationsList: React.FC = () => {
       if (response.ok) {
         const data = await response.json();
         console.log('[MasterAdmin] Organizations data:', data);
-        setOrganizations(data);
+        // Extract organizations array from the response
+        setOrganizations(data.organizations || []);
       } else {
         const errorText = await response.text();
         console.error('[MasterAdmin] Failed to fetch organizations:', response.status, errorText);
