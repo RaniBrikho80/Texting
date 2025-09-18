@@ -234,7 +234,7 @@ export function useCallHistory(): UseCallHistoryReturn {
   useEffect(() => {
     if (organization?.id) {
       console.log('[useCallHistory] Organization changed, fetching call history for:', organization?.id);
-      setIsInitialized(false); // This will trigger the fetch in the previous useEffect
+      setIsInitialFetchDone(false); // This will trigger the fetch in the previous useEffect
     }
   }, [organization?.id]);
 
