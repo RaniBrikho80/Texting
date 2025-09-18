@@ -7,20 +7,7 @@ import {
   Users,
   Building2,
   Phone,
-  DollarSign,
-  Calendar,
-  Clock,
-  AlertCircle,
-  CheckCircle,
-  XCircle,
-  PhoneIncoming,
-  PhoneOutgoing,
-  MessageSquare,
-  Globe,
-  Cpu,
-  Database,
-  Shield,
-  BarChart3
+  DollarSign
 } from 'lucide-react';
 import {
   LineChart,
@@ -37,12 +24,7 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
-  ResponsiveContainer,
-  RadarChart,
-  RadarGrid,
-  PolarAngleAxis,
-  PolarRadiusAxis,
-  Radar
+  ResponsiveContainer
 } from 'recharts';
 
 const ServerAnalytics: React.FC = () => {
@@ -174,7 +156,7 @@ const ServerAnalytics: React.FC = () => {
     </motion.div>
   );
 
-  const SystemMetricGauge = ({ label, value, max = 100, color }: any) => {
+  const SystemMetricGauge = ({ label, value, max = 100 }: any) => {
     const percentage = (value / max) * 100;
     const getColor = () => {
       if (percentage < 50) return 'text-green-500';

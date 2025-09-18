@@ -2,15 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Shield, Activity, Building2, Users, DollarSign, Settings, 
-  Database, Server, TrendingUp, AlertCircle, Menu, X, Home,
-  Plus, FileText, Bell, Search, ChevronDown, LogOut, Key,
-  BarChart3, Globe, Zap, Lock
+  Shield, Activity, Building2, DollarSign, Settings, 
+  Database, Server, Menu, X, Home,
+  Plus, Bell, Search, ChevronDown, BarChart3
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import SystemOverview from './MasterAdmin/Dashboard/SystemOverview';
 import OrganizationsList from './MasterAdmin/Organizations/OrganizationsList';
 import CreateOrganizationWizard from './MasterAdmin/Organizations/CreateOrganizationWizard';
+import ServerAnalytics from './MasterAdmin/Analytics/ServerAnalytics';
 
 interface SidebarItem {
   id: string;
@@ -94,7 +94,7 @@ const sidebarItems: SidebarItem[] = [
 
 const MasterAdminPanel: React.FC = () => {
   const navigate = useNavigate();
-  const { user, isMasterAdmin, loading: authLoading } = useAuth();
+  const { isMasterAdmin, loading: authLoading } = useAuth();
   const [activeSection, setActiveSection] = useState('overview');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -410,12 +410,6 @@ const SidebarButton: React.FC<{
 };
 
 // Placeholder Components - These will be replaced with real implementations
-const ServerAnalytics = () => (
-  <div className="text-white">
-    <h2 className="text-3xl font-bold mb-4">Server Analytics</h2>
-    <p className="text-slate-400">Server analytics implementation coming soon...</p>
-  </div>
-);
 
 const BillingOverview = () => (
   <div className="text-white">
