@@ -114,6 +114,14 @@ const OrganizationsList: React.FC = () => {
   };
 
   const getPlanBadge = (plan: string) => {
+    if (!plan) {
+      return (
+        <span className="px-2 py-1 text-xs font-semibold bg-gradient-to-r from-gray-500 to-gray-600 text-white rounded-full">
+          No Plan
+        </span>
+      );
+    }
+    
     const colors: { [key: string]: string } = {
       starter: 'from-blue-500 to-cyan-500',
       professional: 'from-purple-500 to-pink-500',
@@ -194,7 +202,7 @@ const OrganizationsList: React.FC = () => {
             <div>
               <p className="text-slate-400 text-sm">Total Revenue</p>
               <p className="text-3xl font-bold text-white mt-1">
-                ${organizations.reduce((sum, org) => sum + org.revenue, 0).toLocaleString()}
+                ${organizations.reduce((sum, org) => sum + (org.revenue || 0), 0).toLocaleString()}
               </p>
             </div>
             <DollarSign className="w-8 h-8 text-yellow-400" />
@@ -308,12 +316,12 @@ const OrganizationsList: React.FC = () => {
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-1">
                         <Phone className="w-4 h-4 text-slate-400" />
-                        <span className="text-white">{org.calls.toLocaleString()}</span>
+                        <span className="text-white">{(org.calls || 0).toLocaleString()}</span>
                       </div>
                     </td>
                     <td className="px-6 py-4">
                       <span className="text-white font-medium">
-                        ${org.revenue.toLocaleString()}
+                        ${(org.revenue || 0).toLocaleString()}
                       </span>
                     </td>
                     <td className="px-6 py-4">
