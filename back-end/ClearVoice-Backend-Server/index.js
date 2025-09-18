@@ -228,7 +228,6 @@ const organizationIdMiddleware = async (req, res, next) => {
     // For these routes, organization_id will be derived server-side (e.g., from CallSid for Twilio webhooks)
     // or is not applicable (e.g. truly public, non-org-specific endpoints if any).
     const noHeaderRequiredRoutes = [
-        '/api',                      // Base API route for health checks and general API calls
         '/api/v1/call-status',          // Twilio webhook, org ID derived from CallSid/To
         '/api/v1/stream-status',        // Twilio webhook, org ID derived from CallSid/To
         '/api/v1/connect-action',       // Twilio webhook, org ID derived from CallSid/To
