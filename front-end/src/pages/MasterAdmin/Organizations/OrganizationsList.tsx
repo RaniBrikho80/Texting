@@ -30,6 +30,92 @@ const OrganizationsList: React.FC = () => {
   const [showDropdown, setShowDropdown] = useState<string | null>(null);
   const [selectedOrg, setSelectedOrg] = useState<Organization | null>(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    industry: '',
+    status: 'active' as 'active' | 'suspended' | 'inactive' | 'trial',
+    bypass_payment: false
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Initialize form data when opening edit modal
+  useEffect(() => {
+    if (showEditModal && selectedOrg) {
+      setFormData({
+        name: selectedOrg.name || '',
+        industry: selectedOrg.industry || '',
+        status: selectedOrg.status || 'active',
+        bypass_payment: selectedOrg.bypass_payment || false
+      });
+      setErrors({});
+    }
+  }, [showEditModal, selectedOrg]);
+
+  const handleFormChange = (field: string, value: any) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    // Clear field error when user starts typing
+    if (errors[field]) {
+      setErrors(prev => ({ ...prev, [field]: '' }));
+    }
+  };
+
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {};
+    
+    if (!formData.name.trim()) {
+      newErrors.name = 'Organization name is required';
+    } else if (formData.name.length < 2 || formData.name.length > 100) {
+      newErrors.name = 'Organization name must be between 2 and 100 characters';
+    }
+    
+    if (formData.industry && formData.industry.length > 50) {
+      newErrors.industry = 'Industry must be 50 characters or less';
+    }
+    
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleEditSubmit = async () => {
+    if (!validateForm() || !selectedOrg) return;
+    
+    setIsSubmitting(true);
+    
+    try {
+      const token = localStorage.getItem('jwt_token');
+      
+      const response = await fetch(`/api/v1/admin/master-organizations/${selectedOrg.id}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData),
+      });
+      
+      if (response.ok) {
+        // Success - refresh the list and close modal
+        await fetchOrganizations();
+        setShowEditModal(false);
+        // Show success message (you could add a toast here)
+        console.log('Organization updated successfully');
+      } else {
+        const errorData = await response.json();
+        // Handle field-specific errors or show general error
+        if (errorData.errors) {
+          setErrors(errorData.errors);
+        } else {
+          console.error('Failed to update organization:', errorData.message);
+        }
+      }
+    } catch (error) {
+      console.error('Error updating organization:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     console.log('[MasterAdmin] OrganizationsList mounted, starting fetch...');
@@ -350,7 +436,8 @@ const OrganizationsList: React.FC = () => {
                             </button>
                             <button
                               onClick={() => {
-                                alert('Organization editing coming soon in Master Admin Panel');
+                                setSelectedOrg(org);
+                                setShowEditModal(true);
                                 setShowDropdown(null);
                               }}
                               className="w-full px-4 py-2 text-left text-sm text-white hover:bg-slate-700 flex items-center gap-2"
@@ -394,6 +481,127 @@ const OrganizationsList: React.FC = () => {
           </table>
         </div>
       </motion.div>
+      
+      {/* Edit Organization Modal */}
+      <AnimatePresence>
+        {showEditModal && selectedOrg && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setShowEditModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="bg-slate-900 rounded-2xl max-w-md w-full border border-slate-700"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between p-6 border-b border-slate-700">
+                <h2 className="text-xl font-semibold text-white">Edit Organization</h2>
+                <button
+                  onClick={() => setShowEditModal(false)}
+                  className="p-2 rounded-lg hover:bg-slate-800 transition-colors"
+                >
+                  <X className="w-5 h-5 text-slate-400" />
+                </button>
+              </div>
+              
+              <div className="p-6 space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Organization Name *
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.name}
+                    onChange={(e) => handleFormChange('name', e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Enter organization name"
+                  />
+                  {errors.name && <p className="mt-1 text-sm text-red-400">{errors.name}</p>}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Industry
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.industry}
+                    onChange={(e) => handleFormChange('industry', e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    placeholder="Enter industry (optional)"
+                  />
+                  {errors.industry && <p className="mt-1 text-sm text-red-400">{errors.industry}</p>}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Status
+                  </label>
+                  <select
+                    value={formData.status}
+                    onChange={(e) => handleFormChange('status', e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  >
+                    <option value="active">Active</option>
+                    <option value="suspended">Suspended</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="trial">Trial</option>
+                  </select>
+                </div>
+
+                <div className="flex items-center">
+                  <input
+                    type="checkbox"
+                    id="bypass_payment"
+                    checked={formData.bypass_payment}
+                    onChange={(e) => handleFormChange('bypass_payment', e.target.checked)}
+                    className="w-4 h-4 text-blue-600 bg-slate-700 border-slate-600 rounded focus:ring-blue-500 focus:ring-2"
+                  />
+                  <label htmlFor="bypass_payment" className="ml-2 text-sm text-slate-300">
+                    Bypass Payment Requirements
+                  </label>
+                </div>
+
+                <div className="text-sm text-slate-400 bg-slate-800/50 rounded-md p-3 border border-slate-700">
+                  <div><strong>ID:</strong> {selectedOrg.id}</div>
+                  <div><strong>Owner:</strong> {selectedOrg.owner_email}</div>
+                  <div><strong>Created:</strong> {new Date(selectedOrg.created_at).toLocaleDateString()}</div>
+                  <div><strong>Plan:</strong> {selectedOrg.plan || 'Not set'}</div>
+                </div>
+              </div>
+
+              <div className="flex gap-3 p-6 border-t border-slate-700">
+                <button
+                  onClick={() => setShowEditModal(false)}
+                  className="flex-1 px-4 py-2 bg-slate-600 hover:bg-slate-500 text-white rounded-md transition-colors"
+                  disabled={isSubmitting}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleEditSubmit}
+                  disabled={isSubmitting}
+                  className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-800 text-white rounded-md transition-colors flex items-center justify-center gap-2"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    'Save Changes'
+                  )}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       
       {/* Organization Details Modal */}
       <AnimatePresence>
