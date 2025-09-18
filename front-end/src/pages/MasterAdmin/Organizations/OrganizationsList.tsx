@@ -35,18 +35,28 @@ const OrganizationsList: React.FC = () => {
 
   const fetchOrganizations = async () => {
     try {
+      const token = localStorage.getItem('access_token');
+      console.log('[MasterAdmin] Fetching organizations with token:', token ? 'present' : 'missing');
+      
       const response = await fetch('/api/v1/admin/master-organizations', {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
         },
       });
       
+      console.log('[MasterAdmin] Organizations fetch response:', response.status);
+      
       if (response.ok) {
         const data = await response.json();
+        console.log('[MasterAdmin] Organizations data:', data);
         setOrganizations(data);
+      } else {
+        const errorText = await response.text();
+        console.error('[MasterAdmin] Failed to fetch organizations:', response.status, errorText);
       }
     } catch (error) {
-      console.error('Failed to fetch organizations:', error);
+      console.error('[MasterAdmin] Error fetching organizations:', error);
     } finally {
       setLoading(false);
     }
