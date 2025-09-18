@@ -242,6 +242,11 @@ const organizationIdMiddleware = async (req, res, next) => {
         '/api/v1/organizations',     // Organization CRUD, POST doesn't need existing org ID
         '/api/v1/organizations/me',  // Get organizations for the current user
         '/api/v1/admin/organizations/approvals', // Admin organization approval routes - work across all organizations
+        '/api/v1/admin/master-organizations', // Master admin organization management - works across all organizations
+        '/api/v1/admin/system',      // Master admin system management
+        '/api/v1/admin/billing',     // Master admin billing management
+        '/api/v1/admin/analytics',   // Master admin analytics
+        '/api/v1/admin/audit',       // Master admin audit logs
         '/api/v1/master/prompts',    // Master admin prompt management
         '/api/v1/master/reporting/system-summary', // Master admin system-wide reporting
         '/api/v1/chat/sessions',        // Chat session management - uses own auth system for lead generation
