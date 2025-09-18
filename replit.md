@@ -1,0 +1,57 @@
+# ClearVoice AI Backend System
+
+## Overview
+
+ClearVoice is a comprehensive AI-powered voice communication platform designed for businesses requiring automated receptionist services, outbound campaigns, and intelligent call management. The system serves as a multi-tenant backend supporting organizations with AI voice agents, subscription-based billing, and comprehensive analytics.
+
+The platform enables businesses to deploy AI receptionists that handle inbound calls with natural conversation capabilities, manage call routing and transfers, process leads automatically, and provide detailed analytics on communication performance. It supports various industries including law firms, mortgage companies, real estate, healthcare, and general business operations.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Core Design Patterns
+The backend follows a domain-driven monolithic architecture with clear separation of concerns across six primary business domains. Each domain contains its own services, routes, and controllers while sharing common infrastructure for authentication, database access, and external integrations.
+
+### Authentication & Authorization
+The system implements a sophisticated multi-layered authentication system using Supabase Auth with JWT tokens. Role-Based Access Control (RBAC) operates at both system and organization levels, supporting roles from master admin to organization-specific permissions. Organization scoping ensures complete tenant isolation across all operations.
+
+### Frontend Architecture
+The frontend is built using React with TypeScript, utilizing Vite for development tooling. The component architecture emphasizes reusability and maintainability with Tailwind CSS for styling, Framer Motion for animations, and Zustand for state management. The UI follows modern SaaS design patterns with responsive layouts and accessibility considerations.
+
+### AI Integration Architecture
+AI voice agents are powered by multiple providers including Ultravox for voice processing, Twilio for telephony infrastructure, and OpenAI for natural language understanding. The system supports voice selection, industry-specific prompt generation, and real-time conversation handling with transcript analysis for billing and quality assurance.
+
+### Data Management Strategy
+The system uses Supabase (PostgreSQL) as the primary database with comprehensive row-level security policies. Data architecture supports complex relationships across organizations, users, AI agents, calls, and billing records. Migration system handles schema evolution while maintaining data integrity across all tenant organizations.
+
+### Business Domain Structure
+Six primary domains handle distinct business functionality: Organizations (multi-tenant management), Telephony (call handling and routing), AI Agents (voice assistant management), Billing (subscription and usage tracking), Analytics (reporting and insights), and Campaigns (outbound communications). Each domain maintains clear boundaries while enabling necessary cross-domain integration.
+
+## External Dependencies
+
+### Core Infrastructure
+- **Supabase**: Primary database (PostgreSQL) with authentication, real-time subscriptions, and storage buckets for call recordings
+- **Twilio**: Telephony infrastructure providing phone numbers, call routing, TwiML generation, and webhook handling
+- **Ultravox**: AI voice processing service for natural conversation capabilities and real-time voice synthesis
+
+### Payment & Billing
+- **Stripe**: Subscription billing platform handling recurring payments, webhook processing, and customer management at the organization level
+- **Stripe Elements**: Frontend payment component integration for secure payment processing
+
+### AI & Language Processing
+- **OpenAI API**: Natural language processing for transcript analysis, prompt generation, and conversation intelligence
+- **Perplexity Sonar**: Business intelligence gathering for organization-specific information extraction
+
+### Communication Services
+- **Socket.io**: Real-time communication for live chat, notifications, and dashboard updates
+- **Twilio Voice SDK**: Client-side voice capabilities for softphone integration
+
+### Frontend Dependencies
+- **React Router**: Client-side routing with protected route management
+- **Axios**: HTTP client for API communication with interceptors for auth token handling
+- **React DnD**: Drag-and-drop interface components for workflow management
+- **Recharts**: Data visualization components for analytics dashboards
+- **Headless UI**: Unstyled, accessible UI components for complex interactions
