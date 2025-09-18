@@ -60,7 +60,7 @@ createRoot(document.getElementById('root')!).render(
                         <Route path="/agentic-calling/inbound" element={<InboundCallingPage />} />
                         <Route path="/order-ready-curbside" element={<OrderReadyCurbsidePage />} />
                         <Route path="/users" element={<UserManagementPage />} />
-                        <Route path="/master-admin" element={<MasterAdmin />} />
+                        <Route path="/master-admin" element={<MasterAdminPanel />} />
                         <Route path="/admin" element={<AdminPanel />} />
                         <Route path="/portal" element={<PortalLayout />}>
                           <Route index element={<Pipeline />} />
