@@ -73,11 +73,18 @@ class Autodialer {
         this.orgConfigs = new Map();
         // This master client should only be used for operations that genuinely require master account privileges,
         // not for per-organization call operations.
-        try {
-            this.masterTwilioClient = twilio(process.env.TWILIO_MASTER_ACCOUNT_SID, process.env.TWILIO_MASTER_AUTH_TOKEN);
-        } catch (e) {
-            logError('Autodialer', 'ERROR initializing Twilio master client:', e);
-            // Decide if this is fatal or if it can proceed without a master client
+        this.masterTwilioClient = null;
+        
+        if (process.env.TWILIO_MASTER_ACCOUNT_SID && process.env.TWILIO_MASTER_AUTH_TOKEN) {
+            try {
+                this.masterTwilioClient = twilio(process.env.TWILIO_MASTER_ACCOUNT_SID, process.env.TWILIO_MASTER_AUTH_TOKEN);
+                console.log('[Autodialer] Master Twilio client initialized successfully');
+            } catch (e) {
+                logError('Autodialer', 'ERROR initializing Twilio master client:', e);
+                console.warn('[Autodialer] Twilio master client initialization failed. Campaign functionality will be limited in development mode.');
+            }
+        } else {
+            console.warn('[Autodialer] Master Twilio credentials not configured. Campaign functionality will be limited in development mode.');
         }
         this.masterDialLoopInterval = null;
         this.cleanupInterval = null;
