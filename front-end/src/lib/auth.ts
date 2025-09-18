@@ -20,7 +20,7 @@ export function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<
 async function refreshSession() {
   const { data: { session }, error } = await withTimeout(
     supabase.auth.getSession(),
-    10000 // 10 second timeout
+    20000 // 20 second timeout
   );
   if (error) throw error;
   return session;
@@ -51,6 +51,7 @@ export function useAuth() {
 export async function signIn(email: string, password: string) {
   try {
     console.log('[Auth] Starting sign in process for:', email);
+    console.log('[Auth] Using Supabase URL:', import.meta.env.VITE_SUPABASE_URL?.substring(0, 30) + '...');
     
     // Step 1: Authenticate with Supabase
     const { data: authData, error: authError } = await withTimeout(
@@ -58,11 +59,15 @@ export async function signIn(email: string, password: string) {
         email,
         password,
       }),
-      15000 // 15 second timeout for auth
+      30000 // 30 second timeout for auth
     );
     
     if (authError) {
-      console.error('[Auth] Authentication failed:', authError);
+      console.error('[Auth] Authentication failed:', {
+        message: authError.message,
+        status: authError.status,
+        code: authError.code || 'UNKNOWN'
+      });
       throw authError;
     }
     
