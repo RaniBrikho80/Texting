@@ -16,7 +16,7 @@ class MasterOrganizationService {
         .from('organizations')
         .select(`
           *,
-          users!owner_id(email, full_name),
+          users!owner_user_id(email, full_name),
           subscription_plans(name, price)
         `, { count: 'exact' });
 
@@ -64,7 +64,7 @@ class MasterOrganizationService {
         .from('organizations')
         .select(`
           *,
-          users!owner_id(email, full_name),
+          users!owner_user_id(email, full_name),
           subscription_plans(*)
         `)
         .eq('id', id)
