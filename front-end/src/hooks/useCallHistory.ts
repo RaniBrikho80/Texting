@@ -90,10 +90,8 @@ export function useCallHistory(): UseCallHistoryReturn {
         console.log('[useCallHistory] Stats loaded:', statsResponse.data);
       }
       
-      // Only update filters state if not skipping filter update
-      if (!skipFilterUpdate) {
-        setFilters(mergedFilters);
-      }
+      // Update filters state
+      setFilters(mergedFilters);
       
     } catch (err: any) {
       const errorMessage = handleApiError(err, 'Failed to load call history');
@@ -136,7 +134,7 @@ export function useCallHistory(): UseCallHistoryReturn {
         }
       } else {
         // Return to normal filtering when search is cleared
-        await fetchCallHistory({ searchQuery: undefined }, true); // Skip filter update to prevent loop
+        await fetchCallHistory({ searchQuery: undefined });
       }
     } catch (err: any) {
       const errorMessage = handleApiError(err, 'Search failed');
@@ -170,7 +168,7 @@ export function useCallHistory(): UseCallHistoryReturn {
 
   const refreshData = useCallback(() => {
     console.log('[useCallHistory] Refreshing data');
-    fetchCallHistory({}, true); // Skip filter update to prevent loop
+    fetchCallHistory({});
   }, [fetchCallHistory]);
 
   // Get detailed call information
