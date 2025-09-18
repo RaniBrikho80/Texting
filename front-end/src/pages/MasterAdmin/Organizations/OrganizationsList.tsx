@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Building2, Users, Phone, DollarSign, Search, Filter, 
   MoreVertical, Edit, Trash2, Power, Eye, Settings,
-  TrendingUp, AlertCircle, CheckCircle, Clock, ChevronDown
+  TrendingUp, AlertCircle, CheckCircle, Clock, ChevronDown, X
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -28,6 +28,8 @@ const OrganizationsList: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
   const [showDropdown, setShowDropdown] = useState<string | null>(null);
+  const [selectedOrg, setSelectedOrg] = useState<Organization | null>(null);
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
 
   useEffect(() => {
     console.log('[MasterAdmin] OrganizationsList mounted, starting fetch...');
@@ -336,7 +338,11 @@ const OrganizationsList: React.FC = () => {
                         {showDropdown === org.id && (
                           <div className="absolute right-0 top-full mt-2 w-48 rounded-xl bg-slate-800 border border-slate-700 shadow-xl z-10">
                             <button
-                              onClick={() => navigate(`/admin/organizations/${org.id}`)}
+                              onClick={() => {
+                                setSelectedOrg(org);
+                                setShowDetailsModal(true);
+                                setShowDropdown(null);
+                              }}
                               className="w-full px-4 py-2 text-left text-sm text-white hover:bg-slate-700 flex items-center gap-2"
                             >
                               <Eye className="w-4 h-4" />
@@ -382,6 +388,115 @@ const OrganizationsList: React.FC = () => {
           </table>
         </div>
       </motion.div>
+      
+      {/* Organization Details Modal */}
+      <AnimatePresence>
+        {showDetailsModal && selectedOrg && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setShowDetailsModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="bg-slate-900 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-slate-700"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Modal Header */}
+              <div className="sticky top-0 bg-slate-900 border-b border-slate-700 p-6 flex items-center justify-between">
+                <h2 className="text-2xl font-bold text-white">Organization Details</h2>
+                <button
+                  onClick={() => setShowDetailsModal(false)}
+                  className="p-2 rounded-lg hover:bg-slate-800 transition-colors"
+                >
+                  <X className="w-5 h-5 text-slate-400" />
+                </button>
+              </div>
+              
+              {/* Modal Body */}
+              <div className="p-6 space-y-6">
+                {/* Basic Info */}
+                <div className="bg-slate-800/50 rounded-xl p-6">
+                  <h3 className="text-lg font-semibold text-white mb-4">Basic Information</h3>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="text-sm text-slate-400">Organization Name</p>
+                      <p className="text-white font-medium">{selectedOrg.name}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-400">Industry</p>
+                      <p className="text-white font-medium">{selectedOrg.industry || 'Not specified'}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-400">Status</p>
+                      <span className={`inline-flex px-3 py-1 text-sm font-medium rounded-full border ${getStatusColor(selectedOrg.status)}`}>
+                        {selectedOrg.status.charAt(0).toUpperCase() + selectedOrg.status.slice(1)}
+                      </span>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-400">Plan</p>
+                      {getPlanBadge(selectedOrg.plan)}
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Metrics */}
+                <div className="bg-slate-800/50 rounded-xl p-6">
+                  <h3 className="text-lg font-semibold text-white mb-4">Metrics</h3>
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <p className="text-sm text-slate-400">Total Users</p>
+                      <p className="text-2xl font-bold text-white">{selectedOrg.users || 0}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-400">Total Calls</p>
+                      <p className="text-2xl font-bold text-white">{(selectedOrg.calls || 0).toLocaleString()}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-400">Total Revenue</p>
+                      <p className="text-2xl font-bold text-white">${(selectedOrg.revenue || 0).toLocaleString()}</p>
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Contact Info */}
+                <div className="bg-slate-800/50 rounded-xl p-6">
+                  <h3 className="text-lg font-semibold text-white mb-4">Contact Information</h3>
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-sm text-slate-400">Owner Email</p>
+                      <p className="text-white font-medium">{selectedOrg.owner_email}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm text-slate-400">Created At</p>
+                      <p className="text-white font-medium">
+                        {new Date(selectedOrg.created_at).toLocaleDateString('en-US', {
+                          year: 'numeric',
+                          month: 'long',
+                          day: 'numeric'
+                        })}
+                      </p>
+                    </div>
+                    {selectedOrg.bypass_payment && (
+                      <div>
+                        <p className="text-sm text-slate-400">Payment Status</p>
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs bg-amber-500/20 text-amber-400 rounded-full">
+                          <AlertCircle className="w-3 h-3" />
+                          Payment Bypassed
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
