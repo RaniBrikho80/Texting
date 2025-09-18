@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Home, ChevronLeft, Menu, X, PhoneCall, PhoneIncoming, History, Users2, PieChart, Settings, UserCog, Phone, CreditCard, Loader2, RefreshCcw } from 'lucide-react';
+import { Home, ChevronLeft, Menu, X, PhoneCall, PhoneIncoming, History, Users2, PieChart, Settings, UserCog, Phone, CreditCard, Loader2, RefreshCcw, Building2, Shield, Activity, DollarSign } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
 import { CallHistory } from '../components/CallHistory';
 import { DemoModeOverlay } from '../components/DemoModeOverlay';
@@ -12,6 +12,9 @@ import { UserManagement } from '../components/UserManagement';
 import { AccessDenied } from '../components/AccessDenied';
 import { useAuth } from '../lib/auth';
 import { useOrganization } from '../lib/context';
+import SystemOverview from './MasterAdmin/Dashboard/SystemOverview';
+import CreateOrganizationWizard from './MasterAdmin/Organizations/CreateOrganizationWizard';
+import OrganizationsList from './MasterAdmin/Organizations/OrganizationsList';
 
 // Define sidebar items for the admin panel
 const sidebarItems = [
@@ -87,7 +90,7 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState('Call History');
   
-  const { isAdmin, adminLoading } = useAuth();
+  const { isAdmin, adminLoading, isMasterAdmin } = useAuth();
   const { organization } = useOrganization();
   const isVisible = useRef(true);
 
@@ -228,6 +231,104 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
           
           {/* Navigation Items */}
           <div className="flex-1 p-4 space-y-2 overflow-y-auto">
+            {/* Master Admin Section */}
+            {isMasterAdmin && (
+              <>
+                <div className="px-3 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  Master Admin
+                </div>
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className={`nav-item w-full ${
+                    activeSection === 'System Overview'
+                      ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                  }`}
+                  onClick={() => {
+                    setActiveSection('System Overview');
+                    onSectionChange?.('System Overview');
+                  }}
+                >
+                  <div className="flex items-center space-x-3">
+                    <Activity className={`w-5 h-5 ${
+                      activeSection === 'System Overview' ? 'text-white' : 'text-slate-500'
+                    }`} />
+                    <div className="flex flex-col items-start">
+                      <span className="font-medium">System Overview</span>
+                      <span className={`text-xs ${
+                        activeSection === 'System Overview' ? 'text-white/80' : 'text-slate-500'
+                      }`}>
+                        Master control center
+                      </span>
+                    </div>
+                  </div>
+                </motion.button>
+                
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className={`nav-item w-full ${
+                    activeSection === 'Organizations'
+                      ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                  }`}
+                  onClick={() => {
+                    setActiveSection('Organizations');
+                    onSectionChange?.('Organizations');
+                  }}
+                >
+                  <div className="flex items-center space-x-3">
+                    <Building2 className={`w-5 h-5 ${
+                      activeSection === 'Organizations' ? 'text-white' : 'text-slate-500'
+                    }`} />
+                    <div className="flex flex-col items-start">
+                      <span className="font-medium">Organizations</span>
+                      <span className={`text-xs ${
+                        activeSection === 'Organizations' ? 'text-white/80' : 'text-slate-500'
+                      }`}>
+                        Manage all orgs
+                      </span>
+                    </div>
+                  </div>
+                </motion.button>
+                
+                <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className={`nav-item w-full ${
+                    activeSection === 'Create Organization'
+                      ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg'
+                      : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                  }`}
+                  onClick={() => {
+                    setActiveSection('Create Organization');
+                    onSectionChange?.('Create Organization');
+                  }}
+                >
+                  <div className="flex items-center space-x-3">
+                    <Shield className={`w-5 h-5 ${
+                      activeSection === 'Create Organization' ? 'text-white' : 'text-slate-500'
+                    }`} />
+                    <div className="flex flex-col items-start">
+                      <span className="font-medium">Create Org</span>
+                      <span className={`text-xs ${
+                        activeSection === 'Create Organization' ? 'text-white/80' : 'text-slate-500'
+                      }`}>
+                        Add new organization
+                      </span>
+                    </div>
+                  </div>
+                </motion.button>
+                
+                <div className="my-2 border-t border-slate-700/50" />
+                <div className="px-3 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                  Organization Admin
+                </div>
+              </>
+            )}
+            
+            {/* Regular Admin Items */}
             {sidebarItems.map((item) => (
               <motion.button
                 key={item.label}
