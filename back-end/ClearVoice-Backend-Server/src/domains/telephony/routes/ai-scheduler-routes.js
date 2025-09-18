@@ -22,14 +22,20 @@ const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 
 // Prefer OpenRouter if key is present, else fallback to OpenAI
-const openai = OPENROUTER_API_KEY
-  ? new OpenAI({
-      apiKey: OPENROUTER_API_KEY,
-      baseURL: 'https://openrouter.ai/api/v1',
-      // Optionally, set default headers for OpenRouter
-      defaultHeaders: { 'HTTP-Referer': 'https://yourdomain.com', 'X-Title': 'Zoom Mortgage Backend' }
-    })
-  : new OpenAI({ apiKey: OPENAI_API_KEY });
+let openai = null;
+
+if (OPENROUTER_API_KEY) {
+  openai = new OpenAI({
+    apiKey: OPENROUTER_API_KEY,
+    baseURL: 'https://openrouter.ai/api/v1',
+    // Optionally, set default headers for OpenRouter
+    defaultHeaders: { 'HTTP-Referer': 'https://yourdomain.com', 'X-Title': 'Zoom Mortgage Backend' }
+  });
+} else if (OPENAI_API_KEY) {
+  openai = new OpenAI({ apiKey: OPENAI_API_KEY });
+} else {
+  console.warn('[AI Scheduler Routes] Neither OPENROUTER_API_KEY nor OPENAI_API_KEY is configured. AI scheduling features will be disabled in development mode.');
+}
 
 // --- Helper: AI Success Prediction ---
 async function getAISuccessPrediction(lead, scheduled_utc, purpose) {

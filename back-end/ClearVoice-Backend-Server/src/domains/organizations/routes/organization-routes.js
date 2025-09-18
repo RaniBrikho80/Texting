@@ -46,11 +46,18 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const TWILIO_MASTER_ACCOUNT_SID = process.env.TWILIO_MASTER_ACCOUNT_SID;
 const TWILIO_MASTER_AUTH_TOKEN = process.env.TWILIO_MASTER_AUTH_TOKEN;
 
+let masterTwilioClient = null;
+
 if (!TWILIO_MASTER_ACCOUNT_SID || !TWILIO_MASTER_AUTH_TOKEN) {
-  console.error("FATAL: Twilio Master Account SID or Auth Token is not configured in environment variables.");
-  // Consider exiting or disabling Twilio-dependent routes if these are missing
+  console.warn("Twilio Master Account SID or Auth Token is not configured in environment variables. Twilio-dependent features will be disabled in development mode.");
+} else {
+  try {
+    masterTwilioClient = twilio(TWILIO_MASTER_ACCOUNT_SID, TWILIO_MASTER_AUTH_TOKEN);
+    console.log('[Organization Routes] Master Twilio client initialized successfully');
+  } catch (error) {
+    console.warn('[Organization Routes] Failed to initialize Twilio client:', error.message);
+  }
 }
-const masterTwilioClient = twilio(TWILIO_MASTER_ACCOUNT_SID, TWILIO_MASTER_AUTH_TOKEN);
 
 // --- Helper: Encryption ---
 const ENCRYPTION_KEY_HEX = process.env.TWILIO_CREDENTIALS_ENCRYPTION_KEY; // Must be a 64-character hex string (32 bytes)

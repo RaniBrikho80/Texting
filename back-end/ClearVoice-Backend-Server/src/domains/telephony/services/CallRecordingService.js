@@ -9,8 +9,12 @@ class CallRecordingService {
     this.supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
     this.ultravoxApiKey = process.env.ULTRAVOX_API_KEY;
     
-    if (!this.supabaseUrl || !this.supabaseServiceKey || !this.ultravoxApiKey) {
-      throw new Error('SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, and ULTRAVOX_API_KEY must be set');
+    if (!this.supabaseUrl || !this.supabaseServiceKey) {
+      throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set');
+    }
+    
+    if (!this.ultravoxApiKey) {
+      console.warn('[CallRecordingService] ULTRAVOX_API_KEY not configured. Call recording features will be limited in development mode.');
     }
     
     this.supabaseClient = createClient(this.supabaseUrl, this.supabaseServiceKey);

@@ -39,7 +39,7 @@ class BusinessIntelligenceService {
         this.perplexityApiKey = process.env.PERPLEXITY_API_KEY;
         
         if (!this.perplexityApiKey) {
-            throw new Error('PERPLEXITY_API_KEY environment variable is required');
+            console.warn('[BusinessIntelligenceService] PERPLEXITY_API_KEY not configured. Business intelligence features will be limited in development mode.');
         }
     }
 

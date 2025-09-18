@@ -92,7 +92,19 @@ export async function getTwilioClientForOrganization(organization_id) {
 
 // The global twilioClient might be for master account operations or could be removed if all ops are subaccount based.
 // For now, let's assume it might still be used for non-org-specific Twilio tasks.
-const masterTwilioClient = twilio(MASTER_TWILIO_ACCOUNT_SID, MASTER_TWILIO_AUTH_TOKEN);
+let masterTwilioClient = null;
+
+// Only initialize Twilio client if credentials are available (for production)
+if (MASTER_TWILIO_ACCOUNT_SID && MASTER_TWILIO_AUTH_TOKEN) {
+    try {
+        masterTwilioClient = twilio(MASTER_TWILIO_ACCOUNT_SID, MASTER_TWILIO_AUTH_TOKEN);
+        console.log('[Twilio] Master client initialized successfully');
+    } catch (error) {
+        console.warn('[Twilio] Failed to initialize master client:', error.message);
+    }
+} else {
+    console.warn('[Twilio] Master credentials not configured. Twilio functionality will be limited in development mode.');
+}
 
 // Initialize service instances
 const didService = new DIDService(supabase);
