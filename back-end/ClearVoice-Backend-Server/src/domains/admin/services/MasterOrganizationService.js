@@ -60,7 +60,11 @@ class MasterOrganizationService {
       // Get additional metrics for each organization
       const orgsWithMetrics = await Promise.all((data || []).map(async (org) => {
         const metrics = await this.getOrganizationMetrics(org.id);
-        return { ...org, ...metrics };
+        // Extract owner email from the users object
+        const owner_email = org.users ? org.users.email : 'No owner';
+        const owner_name = org.users ? org.users.full_name : 'Unknown';
+        const { users, ...orgData } = org;
+        return { ...orgData, owner_email, owner_name, ...metrics };
       }));
 
       return {
@@ -93,13 +97,20 @@ class MasterOrganizationService {
 
       // Get additional details
       const metrics = await this.getOrganizationMetrics(id);
-      const users = await this.getOrganizationUsers(id);
+      const orgUsers = await this.getOrganizationUsers(id);
       const billing = await this.getOrganizationBilling(id);
 
+      // Extract owner email from the users object
+      const owner_email = org.users ? org.users.email : 'No owner';
+      const owner_name = org.users ? org.users.full_name : 'Unknown';
+      const { users, ...orgData } = org;
+
       return {
-        ...org,
+        ...orgData,
+        owner_email,
+        owner_name,
         ...metrics,
-        users,
+        users: orgUsers,
         billing
       };
     } catch (error) {
