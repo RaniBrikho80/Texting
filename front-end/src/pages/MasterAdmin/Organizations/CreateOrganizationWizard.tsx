@@ -127,7 +127,7 @@ const CreateOrganizationWizard: React.FC = () => {
 
   const handleSubmit = async () => {
     try {
-      const response = await fetch('/api/v1/admin/organizations/create-with-override', {
+      const response = await fetch('/api/v1/admin/master-organizations', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

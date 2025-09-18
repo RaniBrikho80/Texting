@@ -35,7 +35,7 @@ const OrganizationsList: React.FC = () => {
 
   const fetchOrganizations = async () => {
     try {
-      const response = await fetch('/api/v1/admin/organizations', {
+      const response = await fetch('/api/v1/admin/master-organizations', {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
         },
@@ -54,7 +54,7 @@ const OrganizationsList: React.FC = () => {
 
   const handleStatusToggle = async (orgId: string, newStatus: string) => {
     try {
-      await fetch(`/api/v1/admin/organizations/${orgId}/status`, {
+      await fetch(`/api/v1/admin/master-organizations/${orgId}/status`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -72,14 +72,18 @@ const OrganizationsList: React.FC = () => {
   const handleDelete = async (orgId: string) => {
     if (confirm('Are you sure you want to delete this organization? This action cannot be undone.')) {
       try {
-        await fetch(`/api/v1/admin/organizations/${orgId}`, {
+        const response = await fetch(`/api/v1/admin/master-organizations/${orgId}`, {
           method: 'DELETE',
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
           },
         });
         
-        fetchOrganizations();
+        if (response.ok) {
+          fetchOrganizations();
+        } else {
+          console.error('Delete failed:', await response.text());
+        }
       } catch (error) {
         console.error('Failed to delete organization:', error);
       }
@@ -191,7 +195,7 @@ const OrganizationsList: React.FC = () => {
           className="p-6 rounded-xl bg-gradient-to-br from-purple-800/20 to-purple-900/20 backdrop-blur-xl border border-purple-700/50"
         >
           <button
-            onClick={() => navigate('/admin/organizations/new')}
+            onClick={() => navigate('/admin/master-organizations/new')}
             className="w-full h-full flex items-center justify-center gap-3 text-white hover:scale-105 transition-transform"
           >
             <Building2 className="w-6 h-6" />
