@@ -103,7 +103,7 @@ const MasterAdminPanel: React.FC = () => {
   useEffect(() => {
     // Redirect if not master admin
     if (!authLoading && !isMasterAdmin) {
-      navigate('/admin');
+      navigate('/select-org');
     }
   }, [isMasterAdmin, authLoading, navigate]);
 
@@ -310,7 +310,7 @@ const MasterAdminPanel: React.FC = () => {
 
               {/* Exit Button */}
               <button
-                onClick={() => navigate('/admin')}
+                onClick={() => navigate('/select-org')}
                 className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl transition-colors"
               >
                 <Home className="w-5 h-5" />
