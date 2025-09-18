@@ -149,13 +149,9 @@ const ServerAnalytics: React.FC = () => {
       console.error('Analytics fetch error:', error);
       setError(error instanceof Error ? error.message : 'Failed to fetch analytics data');
       
-      // Only fall back to mock data in development
-      if (process.env.NODE_ENV === 'development') {
-        console.warn('Falling back to mock data for development');
-        setAnalyticsData(mockAnalyticsData);
-      } else {
-        setAnalyticsData(null);
-      }
+      // Don't fall back to mock data - show the error instead
+      console.error('Failed to fetch real analytics data:', error);
+      setAnalyticsData(null);
     } finally {
       setLoading(false);
     }
