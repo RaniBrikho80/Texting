@@ -349,7 +349,10 @@ const OrganizationsList: React.FC = () => {
                               View Details
                             </button>
                             <button
-                              onClick={() => navigate(`/admin/organizations/${org.id}/edit`)}
+                              onClick={() => {
+                                alert('Organization editing coming soon in Master Admin Panel');
+                                setShowDropdown(null);
+                              }}
                               className="w-full px-4 py-2 text-left text-sm text-white hover:bg-slate-700 flex items-center gap-2"
                             >
                               <Edit className="w-4 h-4" />
@@ -363,7 +366,10 @@ const OrganizationsList: React.FC = () => {
                               {org.status === 'active' ? 'Suspend' : 'Activate'}
                             </button>
                             <button
-                              onClick={() => navigate(`/admin/organizations/${org.id}/settings`)}
+                              onClick={() => {
+                                alert('Organization settings coming soon in Master Admin Panel');
+                                setShowDropdown(null);
+                              }}
                               className="w-full px-4 py-2 text-left text-sm text-white hover:bg-slate-700 flex items-center gap-2"
                             >
                               <Settings className="w-4 h-4" />
