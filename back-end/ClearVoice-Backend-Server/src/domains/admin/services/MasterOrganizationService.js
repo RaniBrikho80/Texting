@@ -16,8 +16,7 @@ class MasterOrganizationService {
         .from('organizations')
         .select(`
           *,
-          users!owner_user_id(email, full_name),
-          subscription_plans(name, price)
+          users!owner_user_id(email, full_name)
         `, { count: 'exact' });
 
       if (status) {
@@ -64,8 +63,7 @@ class MasterOrganizationService {
         .from('organizations')
         .select(`
           *,
-          users!owner_user_id(email, full_name),
-          subscription_plans(*)
+          users!owner_user_id(email, full_name)
         `)
         .eq('id', id)
         .single();
