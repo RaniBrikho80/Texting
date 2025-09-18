@@ -30,12 +30,14 @@ const OrganizationsList: React.FC = () => {
   const [showDropdown, setShowDropdown] = useState<string | null>(null);
 
   useEffect(() => {
+    console.log('[MasterAdmin] OrganizationsList mounted, starting fetch...');
+    setLoading(true);
     fetchOrganizations();
   }, []);
 
   const fetchOrganizations = async () => {
     try {
-      const token = localStorage.getItem('access_token');
+      const token = localStorage.getItem('jwt_token');
       console.log('[MasterAdmin] Fetching organizations with token:', token ? 'present' : 'missing');
       
       const response = await fetch('/api/v1/admin/master-organizations', {
@@ -68,7 +70,7 @@ const OrganizationsList: React.FC = () => {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+          'Authorization': `Bearer ${localStorage.getItem('jwt_token')}`,
         },
         body: JSON.stringify({ status: newStatus }),
       });
@@ -85,7 +87,7 @@ const OrganizationsList: React.FC = () => {
         const response = await fetch(`/api/v1/admin/master-organizations/${orgId}`, {
           method: 'DELETE',
           headers: {
-            'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+            'Authorization': `Bearer ${localStorage.getItem('jwt_token')}`,
           },
         });
         
