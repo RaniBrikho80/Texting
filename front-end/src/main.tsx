@@ -16,7 +16,7 @@ import { UserManagementPage } from './pages/UserManagementPage.tsx';
 import { AdminPanel } from './pages/AdminPanel.tsx';
 import { Login } from './pages/Login.tsx';
 import { AuthProvider } from './components/AuthProvider.tsx';
-import { MasterAdmin } from './pages/MasterAdmin.tsx';
+import MasterAdminPanel from './pages/MasterAdminPanel.tsx';
 import { ProtectedRoute } from './components/ProtectedRoute.tsx';
 import { OrganizationProvider } from './components/OrganizationProvider.tsx';
 import { AnimatePresence } from 'framer-motion';
