@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { useAuth } from '../../../lib/auth';
+import { supabase } from '../../../lib/supabase';
 import {
   TrendingUp,
   TrendingDown,
@@ -28,10 +30,12 @@ import {
 } from 'recharts';
 
 const ServerAnalytics: React.FC = () => {
+  const { user, isMasterAdmin } = useAuth();
   const [dateRange, setDateRange] = useState('7d');
   const [refreshing, setRefreshing] = useState(false);
   const [analyticsData, setAnalyticsData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   // Mock data for demonstration
   const mockAnalyticsData = {
@@ -111,12 +115,47 @@ const ServerAnalytics: React.FC = () => {
 
   const fetchAnalytics = async () => {
     setLoading(true);
+    setError(null);
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      setAnalyticsData(mockAnalyticsData);
+      // Get the current Supabase session for authentication
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session?.access_token) {
+        throw new Error('No authentication session found. Please sign in to access analytics.');
+      }
+
+      console.log('Fetching analytics with authenticated request...');
+      const response = await fetch(`/api/v1/admin/analytics/server?range=${dateRange}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include'
+      });
+
+      console.log('Analytics API response:', { status: response.status, ok: response.ok });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Failed to fetch analytics: ${response.status} - ${errorText}`);
+      }
+
+      const data = await response.json();
+      console.log('Analytics data received:', data);
+      setAnalyticsData(data);
+      
     } catch (error) {
-      console.error('Failed to fetch analytics:', error);
+      console.error('Analytics fetch error:', error);
+      setError(error instanceof Error ? error.message : 'Failed to fetch analytics data');
+      
+      // Only fall back to mock data in development
+      if (process.env.NODE_ENV === 'development') {
+        console.warn('Falling back to mock data for development');
+        setAnalyticsData(mockAnalyticsData);
+      } else {
+        setAnalyticsData(null);
+      }
     } finally {
       setLoading(false);
     }
