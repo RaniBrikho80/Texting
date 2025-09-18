@@ -88,6 +88,15 @@ import onboardingRoutes from './src/domains/onboarding/routes/onboarding-routes.
 import portalAnalyticsRoutes from './src/domains/portal/routes/portal-analytics-routes.js';
 import { BillingService } from './src/domains/billing/services/BillingService.js';
 import TwilioSyncService from './src/domains/telephony/services/TwilioSyncService.js';
+
+// Import admin domain routers
+import { 
+  adminSystemRouter, 
+  adminOrganizationsRouter, 
+  adminBillingRouter, 
+  adminAnalyticsRouter, 
+  adminAuditRouter 
+} from './src/domains/admin/index.js';
 const { VoiceResponse } = twilio.twiml;
 
 // Debug mode configuration
@@ -831,9 +840,12 @@ app.use('/api/v1/organizations', authenticateToken, organizationAdminRoutes);
 // Organization Industry Admin Routes
 app.use('/api/v1/admin/organizations', authenticateToken, organizationIndustryAdminRoutes);
 
-// Master Admin routes - import and use
-import adminRoutes from './routes/admin.js';
-app.use('/api/v1/admin', authenticateToken, adminRoutes);
+// Master Admin Domain Routes
+app.use('/api/v1/admin/system', authenticateToken, adminSystemRouter);
+app.use('/api/v1/admin/master-organizations', authenticateToken, adminOrganizationsRouter);
+app.use('/api/v1/admin/billing', authenticateToken, adminBillingRouter);
+app.use('/api/v1/admin/analytics', authenticateToken, adminAnalyticsRouter);
+app.use('/api/v1/admin/audit', authenticateToken, adminAuditRouter);
 
 // Add reporting routes
 app.use('/api/v1/master/reporting', authenticateToken, reportingRouter); // Master Admin reporting
