@@ -10,7 +10,7 @@ export default defineConfig({
     port: 5000,
     strictPort: true,
     proxy: {
-      '/api': {
+      '/api/v1': {
         target: 'http://localhost:6000',
         changeOrigin: true,
         secure: false,
