@@ -41,11 +41,16 @@ export interface User {
   username: string;
   email: string;
   full_name: string;
-  system_role: 'agent' | 'org_admin' | 'master_admin';
+  system_role: 'agent' | 'org_admin' | 'master_admin' | 'user' | 'admin' | 'developer' | 'beta_tester';
   created_at: string;
   last_login: string | null;
   status: 'active' | 'inactive';
   adminError: string | null;
+  role?: {
+    id: string;
+    name: string;
+    display_name?: string;
+  } | null;
 }
 
 export interface Role {

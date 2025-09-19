@@ -58,7 +58,7 @@ export function UserManagementModal({
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch('https://clearaivoice.com/api/v1/organizations/me', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations/me`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json'
@@ -89,7 +89,7 @@ export function UserManagementModal({
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/roles?organizationId=${selectedOrganizationId}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/roles?organizationId=${selectedOrganizationId}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json',
@@ -158,27 +158,29 @@ export function UserManagementModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50">
       <div className="fixed inset-0 flex items-center justify-center p-4">
-        <div className="bg-white rounded-xl shadow-xl w-full max-w-lg">
-          <div className="p-6 border-b border-gray-200">
+        <div className="bg-gradient-to-br from-slate-800/95 via-slate-800/90 to-slate-900/95 
+                      rounded-2xl shadow-2xl w-full max-w-lg border border-slate-700/50 backdrop-blur-xl">
+          <div className="p-6 border-b border-slate-700/50">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
-                  <UserPlus className="w-5 h-5 text-blue-600" />
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-indigo-500/20 to-purple-600/20 
+                              rounded-2xl flex items-center justify-center border border-indigo-400/20">
+                  <UserPlus className="w-6 h-6 text-indigo-400" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-semibold text-gray-900">
-                    {mode === 'create' ? 'New User' : 'Edit User'}
+                  <h2 className="text-2xl font-bold text-white">
+                    {mode === 'create' ? 'Add New User' : 'Edit User'}
                   </h2>
-                  <p className="text-sm text-gray-500">
-                    {mode === 'create' ? 'Create a new user account' : 'Update user details'}
+                  <p className="text-sm text-slate-400 font-medium">
+                    {mode === 'create' ? 'Create a new user account for this organization' : 'Update user details and permissions'}
                   </p>
                 </div>
               </div>
               <button
                 onClick={onClose}
-                className="text-gray-400 hover:text-gray-500"
+                className="text-slate-400 hover:text-white p-2 rounded-xl hover:bg-slate-700/50 transition-all duration-200"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -186,25 +188,28 @@ export function UserManagementModal({
           </div>
 
           <form onSubmit={handleSubmit} className="p-6 space-y-6">
-            <div className="space-y-4">
+            <div className="space-y-6">
               <div>
-                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-                  Email Address {mode === 'create' && <span className="text-red-500">*</span>}
+                <label htmlFor="email" className="block text-sm font-semibold text-slate-300 mb-2">
+                  Email Address {mode === 'create' && <span className="text-red-400">*</span>}
                 </label>
                 <input
                   type="email"
                   id="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="block w-full px-4 py-2 rounded-lg border border-gray-200 
-                           focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  className="block w-full px-4 py-3 rounded-xl border border-slate-600/50 bg-slate-700/50 
+                           text-white placeholder-slate-400 backdrop-blur-sm transition-all duration-200
+                           focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400/60 focus:bg-slate-700/70
+                           disabled:opacity-50 disabled:cursor-not-allowed"
                   required={mode === 'create'}
                   disabled={mode === 'edit'}
+                  placeholder="user@organization.com"
                 />
               </div>
 
               <div>
-                <label htmlFor="fullName" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="fullName" className="block text-sm font-semibold text-slate-300 mb-2">
                   Full Name
                 </label>
                 <input
@@ -212,13 +217,15 @@ export function UserManagementModal({
                   id="fullName"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="block w-full px-4 py-2 rounded-lg border border-gray-200 
-                           focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  className="block w-full px-4 py-3 rounded-xl border border-slate-600/50 bg-slate-700/50 
+                           text-white placeholder-slate-400 backdrop-blur-sm transition-all duration-200
+                           focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400/60 focus:bg-slate-700/70"
+                  placeholder="Enter full name"
                 />
               </div>
 
               <div>
-                <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="username" className="block text-sm font-semibold text-slate-300 mb-2">
                   Username
                 </label>
                 <input
@@ -226,39 +233,45 @@ export function UserManagementModal({
                   id="username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="block w-full px-4 py-2 rounded-lg border border-gray-200 
-                           focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  className="block w-full px-4 py-3 rounded-xl border border-slate-600/50 bg-slate-700/50 
+                           text-white placeholder-slate-400 backdrop-blur-sm transition-all duration-200
+                           focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400/60 focus:bg-slate-700/70"
+                  placeholder="Choose a username"
                 />
               </div>
 
               {mode === 'create' && (
                 <>
                   <div>
-                    <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-                      Password <span className="text-red-500">*</span>
+                    <label htmlFor="password" className="block text-sm font-semibold text-slate-300 mb-2">
+                      Password <span className="text-red-400">*</span>
                     </label>
                     <input
                       type="password"
                       id="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="block w-full px-4 py-2 rounded-lg border border-gray-200 
-                               focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                      className="block w-full px-4 py-3 rounded-xl border border-slate-600/50 bg-slate-700/50 
+                               text-white placeholder-slate-400 backdrop-blur-sm transition-all duration-200
+                               focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400/60 focus:bg-slate-700/70"
+                      placeholder="Minimum 8 characters"
                       required
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-1">
-                      Confirm Password <span className="text-red-500">*</span>
+                    <label htmlFor="confirmPassword" className="block text-sm font-semibold text-slate-300 mb-2">
+                      Confirm Password <span className="text-red-400">*</span>
                     </label>
                     <input
                       type="password"
                       id="confirmPassword"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="block w-full px-4 py-2 rounded-lg border border-gray-200 
-                               focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                      className="block w-full px-4 py-3 rounded-xl border border-slate-600/50 bg-slate-700/50 
+                               text-white placeholder-slate-400 backdrop-blur-sm transition-all duration-200
+                               focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400/60 focus:bg-slate-700/70"
+                      placeholder="Confirm your password"
                       required
                     />
                   </div>
@@ -266,118 +279,144 @@ export function UserManagementModal({
               )}
 
               <div>
-                <label htmlFor="systemRole" className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="systemRole" className="block text-sm font-semibold text-slate-300 mb-2">
                   System Role
                 </label>
                 <select
                   id="systemRole"
                   value={systemRole}
                   onChange={(e) => setSystemRole(e.target.value)}
-                  className="block w-full px-4 py-2 rounded-lg border border-gray-200 
-                           focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                  className="block w-full px-4 py-3 rounded-xl border border-slate-600/50 bg-slate-700/50 
+                           text-white backdrop-blur-sm transition-all duration-200 appearance-none
+                           focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400/60 focus:bg-slate-700/70"
                 >
-                  <option value="master_admin">Master Admin</option>
-                  <option value="admin">Admin</option>
-                  <option value="developer">Developer</option>
-                  <option value="beta_tester">Beta Tester</option>
-                  <option value="user">User</option>
+                  <option value="user" className="bg-slate-700 text-white">User</option>
+                  <option value="admin" className="bg-slate-700 text-white">Admin</option>
+                  <option value="developer" className="bg-slate-700 text-white">Developer</option>
+                  <option value="beta_tester" className="bg-slate-700 text-white">Beta Tester</option>
+                  <option value="master_admin" className="bg-slate-700 text-white">Master Admin</option>
                 </select>
               </div>
 
               {mode === 'create' && (
                 <>
                   <div>
-                    <label htmlFor="organization" className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="organization" className="block text-sm font-semibold text-slate-300 mb-2">
                       Organization
                     </label>
                     <select
                       id="organization"
                       value={selectedOrganizationId}
                       onChange={(e) => setSelectedOrganizationId(e.target.value)}
-                      className="block w-full px-4 py-2 rounded-lg border border-gray-200 
-                               focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                      className="block w-full px-4 py-3 rounded-xl border border-slate-600/50 bg-slate-700/50 
+                               text-white backdrop-blur-sm transition-all duration-200 appearance-none
+                               focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400/60 focus:bg-slate-700/70
+                               disabled:opacity-50 disabled:cursor-not-allowed"
                       disabled={orgsLoading}
                     >
-                      <option value="">Select Organization</option>
+                      <option value="" className="bg-slate-700 text-slate-400">Select Organization</option>
                       {organizations.map((org) => (
-                        <option key={org.id} value={org.id}>
+                        <option key={org.id} value={org.id} className="bg-slate-700 text-white">
                           {org.name}
                         </option>
                       ))}
                     </select>
+                    {orgsLoading && (
+                      <div className="flex items-center gap-2 mt-2 text-sm text-slate-400">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Loading organizations...
+                      </div>
+                    )}
                   </div>
 
                   <div>
-                    <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-1">
-                      Role
+                    <label htmlFor="role" className="block text-sm font-semibold text-slate-300 mb-2">
+                      Organization Role
                     </label>
                     <select
                       id="role"
                       value={selectedRoleId}
                       onChange={(e) => setSelectedRoleId(e.target.value)}
-                      className="block w-full px-4 py-2 rounded-lg border border-gray-200 
-                               focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                      className="block w-full px-4 py-3 rounded-xl border border-slate-600/50 bg-slate-700/50 
+                               text-white backdrop-blur-sm transition-all duration-200 appearance-none
+                               focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400/60 focus:bg-slate-700/70
+                               disabled:opacity-50 disabled:cursor-not-allowed"
                       disabled={!selectedOrganizationId || rolesLoading}
                     >
-                      <option value="">No Role</option>
+                      <option value="" className="bg-slate-700 text-slate-400">Select Role (Optional)</option>
                       {roles.map((role) => (
-                        <option key={role.id} value={role.id}>
+                        <option key={role.id} value={role.id} className="bg-slate-700 text-white">
                           {role.display_name || role.name}
                         </option>
                       ))}
                     </select>
+                    {rolesLoading && (
+                      <div className="flex items-center gap-2 mt-2 text-sm text-slate-400">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Loading roles...
+                      </div>
+                    )}
                   </div>
                 </>
               )}
 
               {mode === 'edit' && (
                 <div>
-                  <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="status" className="block text-sm font-semibold text-slate-300 mb-2">
                     Status
                   </label>
                   <select
                     id="status"
                     value={status}
-                    onChange={(e) => setStatus(e.target.value)}
-                    className="block w-full px-4 py-2 rounded-lg border border-gray-200 
-                             focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    onChange={(e) => setStatus(e.target.value as 'active' | 'inactive')}
+                    className="block w-full px-4 py-3 rounded-xl border border-slate-600/50 bg-slate-700/50 
+                             text-white backdrop-blur-sm transition-all duration-200 appearance-none
+                             focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400/60 focus:bg-slate-700/70"
                   >
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
+                    <option value="active" className="bg-slate-700 text-white">Active</option>
+                    <option value="inactive" className="bg-slate-700 text-white">Inactive</option>
                   </select>
                 </div>
               )}
             </div>
 
             {error && (
-              <div className="flex items-center gap-2 p-4 bg-red-50 text-red-700 rounded-lg">
-                <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                <p className="text-sm">{error}</p>
+              <div className="flex items-center gap-3 p-4 bg-red-500/10 border border-red-400/30 text-red-300 rounded-xl backdrop-blur-sm">
+                <AlertCircle className="w-5 h-5 flex-shrink-0 text-red-400" />
+                <p className="text-sm font-medium">{error}</p>
               </div>
             )}
 
-            <div className="flex justify-end gap-3">
+            <div className="flex justify-end gap-4 pt-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg"
+                className="px-6 py-3 text-slate-300 bg-slate-700/50 hover:bg-slate-600/50 
+                         hover:text-white border border-slate-600/50 hover:border-slate-500/50 
+                         rounded-xl transition-all duration-200 font-semibold backdrop-blur-sm
+                         transform hover:-translate-y-0.5 hover:shadow-lg"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={loading}
-                className="px-6 py-2 text-white bg-blue-600 hover:bg-blue-700 
-                         rounded-lg transition-colors flex items-center gap-2
-                         disabled:opacity-50"
+                className="px-8 py-3 text-white bg-gradient-to-r from-indigo-600 to-purple-600 
+                         hover:from-indigo-700 hover:to-purple-700 rounded-xl transition-all duration-200 
+                         flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed
+                         font-semibold transform hover:-translate-y-0.5 hover:shadow-lg
+                         focus:ring-2 focus:ring-indigo-400/40 focus:outline-none"
               >
                 {loading ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    {mode === 'create' ? 'Creating...' : 'Saving...'}
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    {mode === 'create' ? 'Creating User...' : 'Saving Changes...'}
                   </>
                 ) : (
-                  mode === 'create' ? 'Create User' : 'Save Changes'
+                  <>
+                    <UserPlus className="w-5 h-5" />
+                    {mode === 'create' ? 'Create User' : 'Save Changes'}
+                  </>
                 )}
               </button>
             </div>
