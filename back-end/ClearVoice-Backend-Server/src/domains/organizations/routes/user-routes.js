@@ -214,7 +214,7 @@ router.get('/', requirePermission('users:read'), async (req, res) => {
                 id, username, email, full_name, system_role, 
                 created_at, last_login, status, updated_at,
                 onboarding_status, has_completed_onboarding, onboarding_completed_at,
-                user_roles!inner(
+                user_roles!user_roles_user_id_fkey!inner(
                     organization_id,
                     roles(id, name, slug)
                 )
