@@ -108,9 +108,15 @@ ADD COLUMN IF NOT EXISTS twilio_prod_config JSONB DEFAULT '{}'::jsonb;
 UPDATE organizations 
 SET twilio_dev_config = jsonb_build_object(
     'twiml_app_sid', '', -- Will be populated with actual DEV TwiML App SID
-    'voice_webhook_url', 'https://dev.lojiq.ai/twilio/voice',
-    'status_callback_url', 'https://dev.lojiq.ai/twilio/status',
-    'sms_webhook_url', 'https://dev.lojiq.ai/twilio/sms'
+    'voice_webhook_url', 'http://localhost:6000/api/v1/twilio/voice',
+    'status_callback_url', 'http://localhost:6000/api/v1/twilio/status',
+    'sms_webhook_url', 'http://localhost:6000/api/v1/twilio/sms'
+),
+twilio_prod_config = jsonb_build_object(
+    'twiml_app_sid', '', -- Will be populated with actual PROD TwiML App SID
+    'voice_webhook_url', 'https://lojiq.ai/api/v1/twilio/voice',
+    'status_callback_url', 'https://lojiq.ai/api/v1/twilio/status',
+    'sms_webhook_url', 'https://lojiq.ai/api/v1/twilio/sms'
 )
 WHERE name = 'lojiq Development Team';
 

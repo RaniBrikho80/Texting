@@ -130,9 +130,9 @@ class DevEnvironmentInit {
                         whitelisted_phones: this.getDefaultWhitelistedPhones(),
                         twilio_dev_config: {
                             twiml_app_sid: process.env.TWILIO_DEV_TWIML_APP_SID || '',
-                            voice_webhook_url: 'https://dev.lojiq.ai/twilio/voice',
-                            status_callback_url: 'https://dev.lojiq.ai/twilio/status',
-                            sms_webhook_url: 'https://dev.lojiq.ai/twilio/sms'
+                            voice_webhook_url: 'http://localhost:6000/api/v1/twilio/voice',
+                            status_callback_url: 'http://localhost:6000/api/v1/twilio/status',
+                            sms_webhook_url: 'http://localhost:6000/api/v1/twilio/sms'
                         },
                         created_at: new Date().toISOString(),
                         updated_at: new Date().toISOString()
