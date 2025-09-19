@@ -845,6 +845,75 @@ app.use('/api/v1/organizations', authenticateToken, organizationAdminRoutes);
 // Organization Industry Admin Routes
 app.use('/api/v1/admin/organizations', authenticateToken, organizationIndustryAdminRoutes);
 
+// Authentication Test Endpoint for Debugging
+app.get('/api/v1/test/auth', async (req, res) => {
+  try {
+    const authHeader = req.headers['authorization'];
+    console.log('[TEST-AUTH] Authorization Header:', authHeader);
+    
+    const token = authHeader && authHeader.split(' ')[1];
+    console.log('[TEST-AUTH] Extracted Token:', token ? `${token.substring(0, 20)}...` : 'None');
+    
+    if (!token) {
+      return res.json({ status: 'no_token', message: 'No token provided' });
+    }
+    
+    // Test Supabase token validation
+    const SUPABASE_URL = process.env.SUPABASE_URL;
+    const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
+      return res.json({ status: 'config_error', message: 'Supabase not configured' });
+    }
+    
+    const { createClient } = require('@supabase/supabase-js');
+    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+    
+    const { data, error } = await supabase.auth.getUser(token);
+    console.log('[TEST-AUTH] Supabase validation result:', { 
+      hasUser: !!data?.user, 
+      error: error?.message,
+      userId: data?.user?.id 
+    });
+    
+    if (error) {
+      return res.json({ 
+        status: 'validation_error', 
+        message: error.message,
+        code: error.code,
+        status_code: error.status 
+      });
+    }
+    
+    if (data?.user) {
+      // Try to get system role
+      const { data: userProfile, error: dbError } = await supabase
+        .from('users')
+        .select('system_role')
+        .eq('id', data.user.id)
+        .single();
+        
+      return res.json({
+        status: 'success',
+        user_id: data.user.id,
+        email: data.user.email,
+        system_role: userProfile?.system_role || 'unknown',
+        db_error: dbError?.message || null
+      });
+    }
+    
+    return res.json({ status: 'no_user', message: 'Token valid but no user data' });
+    
+  } catch (error) {
+    console.error('[TEST-AUTH] Exception:', error);
+    return res.json({ 
+      status: 'exception', 
+      message: error.message,
+      stack: error.stack 
+    });
+  }
+});
+
 // Master Admin Domain Routes
 app.use('/api/v1/admin/system', authenticateToken, adminSystemRouter);
 app.use('/api/v1/admin/master-organizations', authenticateToken, adminOrganizationsRouter);

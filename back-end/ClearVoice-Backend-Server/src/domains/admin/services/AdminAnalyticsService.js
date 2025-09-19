@@ -49,29 +49,42 @@ class AdminAnalyticsService {
       // Get total calls
       const { data: callsData, error: callsError } = await supabase
         .from('calls')
-        .select('id, duration_seconds, created_at');
+        .select('*');
       
       if (callsError) {
         console.error('Error fetching calls:', callsError);
       }
       
       const totalCalls = callsData?.length || 0;
-      const totalMinutes = Math.round((callsData?.reduce((sum, call) => 
-        sum + (call.duration_seconds || 0), 0) || 0) / 60);
+      const totalMinutes = Math.round((callsData?.reduce((sum, call) => {
+        // Handle different duration column names
+        const durationSeconds = call.duration_seconds || call.call_duration_seconds || 
+          (call.duration_ms ? Math.round(call.duration_ms / 1000) : (call.duration || 0));
+        return sum + durationSeconds;
+      }, 0) || 0) / 60);
       const avgCallDuration = totalCalls > 0 ? 
         Math.round(totalMinutes * 60 / totalCalls) : 0;
       
-      // Get subscription data for revenue calculation
+      // Get subscription data for revenue calculation (join with subscription_plans)
       const { data: subscriptionData, error: subError } = await supabase
         .from('organization_subscriptions')
-        .select('price_per_month, status');
+        .select(`
+          *,
+          user_subscriptions!inner(*,
+            subscription_plans!inner(*)
+          )
+        `);
       
       if (subError) {
         console.error('Error fetching subscriptions:', subError);
       }
       
-      const totalRevenue = subscriptionData?.filter(sub => sub.status === 'active')
-        .reduce((sum, sub) => sum + (sub.price_per_month || 0), 0) || 0;
+      const totalRevenue = subscriptionData?.filter(sub => 
+        sub.user_subscriptions?.status === 'active'
+      ).reduce((sum, sub) => {
+        const monthlyPriceCents = sub.user_subscriptions?.subscription_plans?.monthly_price_cents || 0;
+        return sum + (monthlyPriceCents / 100); // Convert cents to dollars
+      }, 0) || 0;
       
       // Calculate trends (comparing to previous period)
       const sevenDaysAgo = new Date();
@@ -165,15 +178,22 @@ class AdminAnalyticsService {
       // Calculate revenue by plan (using organization data)
       const { data: subscriptionData } = await supabase
         .from('organization_subscriptions')
-        .select('plan_name, price_per_month, status')
-        .eq('status', 'active');
+        .select(`
+          *,
+          user_subscriptions!inner(*,
+            subscription_plans!inner(*)
+          )
+        `);
       
       const revenueByPlan = [];
       const planRevenue = {};
       
-      subscriptionData?.forEach(sub => {
-        const planName = sub.plan_name || 'Standard';
-        planRevenue[planName] = (planRevenue[planName] || 0) + (sub.price_per_month || 0);
+      subscriptionData?.filter(sub => 
+        sub.user_subscriptions?.status === 'active'
+      ).forEach(sub => {
+        const planName = sub.user_subscriptions?.subscription_plans?.name || 'Standard';
+        const monthlyPriceCents = sub.user_subscriptions?.subscription_plans?.monthly_price_cents || 0;
+        planRevenue[planName] = (planRevenue[planName] || 0) + (monthlyPriceCents / 100);
       });
       
       const planColors = {
@@ -266,8 +286,12 @@ class AdminAnalyticsService {
       }
       
       const totalCalls = callsData?.length || 0;
-      const totalMinutes = Math.round((callsData?.reduce((sum, call) => 
-        sum + (call.duration_seconds || 0), 0) || 0) / 60);
+      const totalMinutes = Math.round((callsData?.reduce((sum, call) => {
+        // Handle different duration column names
+        const durationSeconds = call.duration_seconds || call.call_duration_seconds || 
+          (call.duration_ms ? Math.round(call.duration_ms / 1000) : (call.duration || 0));
+        return sum + durationSeconds;
+      }, 0) || 0) / 60);
       const avgDuration = totalCalls > 0 ? 
         Math.round((totalMinutes * 60) / totalCalls) : 0;
       
