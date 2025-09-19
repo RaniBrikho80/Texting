@@ -18,6 +18,7 @@ import { Login } from './pages/Login.tsx';
 import { AuthProvider } from './components/AuthProvider.tsx';
 import MasterAdminPanel from './pages/MasterAdminPanel.tsx';
 import { ProtectedRoute } from './components/ProtectedRoute.tsx';
+import { DeveloperPage } from './pages/DeveloperPage.tsx';
 import { OrganizationProvider } from './components/OrganizationProvider.tsx';
 import { AnimatePresence } from 'framer-motion';
 import { OrganizationSelect } from './pages/OrganizationSelect.tsx';
@@ -62,6 +63,7 @@ createRoot(document.getElementById('root')!).render(
                         <Route path="/agentic-calling/inbound" element={<InboundCallingPage />} />
                         <Route path="/order-ready-curbside" element={<OrderReadyCurbsidePage />} />
                         <Route path="/users" element={<UserManagementPage />} />
+                        <Route path="/developer" element={<DeveloperPage />} />
                         <Route path="/master-admin" element={<MasterAdminPanel />} />
                         <Route path="/admin" element={<AdminPanel />} />
                         <Route path="/admin/master-organizations" element={<OrganizationsList />} />

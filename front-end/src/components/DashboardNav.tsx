@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useLocation, Link, useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
-import { Home, Briefcase, Calendar, FileText, Menu, X, Cable as Cannabis, LayoutDashboard, Users, Star, Bot, Car, Phone, PhoneCall, PhoneIncoming, ChevronDown, ChevronRight } from 'lucide-react';
+import { Home, Briefcase, Calendar, FileText, Menu, X, Cable as Cannabis, LayoutDashboard, Users, Star, Bot, Car, Phone, PhoneCall, PhoneIncoming, ChevronDown, ChevronRight, Wrench } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -86,6 +86,14 @@ const allNavItems = [
     icon: Car,
     description: 'Manage curbside pickups',
     featureKey: 'order_ready_curbside_marijuana_dispensary'
+  },
+  {
+    path: '/developer',
+    label: 'Developer Tools',
+    icon: Wrench,
+    description: 'Feature flags & settings',
+    featureKey: null,
+    isDevelopmentOnly: true
   }
 ];
 
@@ -162,12 +170,20 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
     return location.pathname === childPath;
   };
   // Filter nav items based on enabled features
-  const navItems = allNavItems.filter(item =>
+  const navItems = allNavItems.filter(item => {
+    // Hide development-only items from non-development orgs
+    if (item.isDevelopmentOnly && !organization?.is_development_org) {
+      return false;
+    }
+    
     // Show item if it's a core feature (no featureKey) or if its feature is enabled
-    (!item.featureKey || (features && features.includes(item.featureKey))) &&
+    const hasFeature = !item.featureKey || (features && features.includes(item.featureKey));
+    
     // Hide admin-only items from non-admins
-    (!item.adminOnly || isAdmin)
-  );
+    const hasPermission = !item.adminOnly || isAdmin;
+    
+    return hasFeature && hasPermission;
+  });
 
   const containerVariants = {
     hidden: { opacity: 0 },
