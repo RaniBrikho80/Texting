@@ -128,6 +128,10 @@ export async function signIn(email: string, password: string) {
       }
       
       console.log('[Auth] Sign in process completed successfully via backend proxy');
+      
+      // Reload the page to trigger AuthProvider re-initialization with the new session
+      console.log('[Auth] Reloading page to complete authentication...');
+      window.location.reload();
       return; // Success - exit the retry loop
       
     } catch (error) {
