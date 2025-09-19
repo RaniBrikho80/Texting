@@ -1118,20 +1118,42 @@ class ReceptionistService {
                 throw new Error(`Phone number ${phoneNumber} not found in Twilio account`);
             }
 
-            // Configure with correct webhook URL
+            // Get webhook configuration from organization or use defaults
             const baseUrl = process.env.BASE_URL || 'https://clearaivoice.com';
-            const webhookUrl = `${baseUrl}/api/v1/ai-agents/incoming`;
+            const defaultVoiceUrl = `${baseUrl}/api/v1/ai-agents/incoming`;
+            const defaultStatusUrl = `${baseUrl}/api/v1/twilio/status`;
+            
+            // Fetch organization's webhook configuration
+            const { data: orgConfig, error: configError } = await this.supabase
+                .from('organizations')
+                .select('webhook_config')
+                .eq('id', organizationId)
+                .single();
+            
+            const webhookConfig = orgConfig?.webhook_config || {};
+            const useDefaults = webhookConfig.use_environment_defaults !== false;
+            
+            // Determine webhook URLs with fallback
+            const voiceUrl = (!useDefaults && webhookConfig.voice_url) || defaultVoiceUrl;
+            const voiceFallbackUrl = (!useDefaults && webhookConfig.voice_fallback_url) || defaultVoiceUrl;
+            const statusCallbackUrl = (!useDefaults && webhookConfig.status_callback_url) || defaultStatusUrl;
+            const voiceMethod = webhookConfig.voice_method || 'POST';
+            const voiceFallbackMethod = webhookConfig.voice_fallback_method || 'POST';
 
             await twilioClient.incomingPhoneNumbers(numbers[0].sid).update({
-                voiceUrl: webhookUrl,
-                voiceMethod: 'POST',
-                voiceFallbackUrl: `${baseUrl}/api/v1/ai-agents/incoming`,
-                voiceFallbackMethod: 'POST'
+                voiceUrl: voiceUrl,
+                voiceMethod: voiceMethod,
+                voiceFallbackUrl: voiceFallbackUrl,
+                voiceFallbackMethod: voiceFallbackMethod,
+                statusCallback: statusCallbackUrl,
+                statusCallbackMethod: webhookConfig.status_callback_method || 'POST'
             });
 
             logInfo('ReceptionistService', 'Successfully configured phone number webhook', {
                 phoneNumber,
-                webhookUrl,
+                voiceUrl,
+                voiceFallbackUrl,
+                statusCallbackUrl,
                 organizationId
             });
 
