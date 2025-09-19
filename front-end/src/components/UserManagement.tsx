@@ -583,8 +583,8 @@ export function UserManagement() {
             setEditingUser(null);
           }}
           onSubmit={editingUser ? 
-            (data) => handleUpdateUser(editingUser.id, data) : 
-            handleCreateUser
+            (userId, data) => handleUpdateUser(userId, data) : 
+            (userId, data) => handleCreateUser(data)
           }
           user={editingUser}
           mode={editingUser ? 'edit' : 'create'}
