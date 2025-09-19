@@ -1,12 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Wrench, Search, Toggle, RefreshCw, History, Save, 
   AlertCircle, CheckCircle2, XCircle, Clock, User,
-  ChevronDown, ChevronRight, Trash2, RotateCcw, Filter
+  ChevronDown, ChevronRight, Trash2, RotateCcw, Filter, Wifi
 } from 'lucide-react';
 import { useOrganization } from '../../lib/context';
 import { useAuth } from '../../lib/auth';
+import { supabase } from '../../lib/supabase';
 
 interface Feature {
   feature_key: string;
@@ -64,8 +65,10 @@ export default function DeveloperPanel() {
   const [showSuccess, setShowSuccess] = useState<string | null>(null);
   const [showError, setShowError] = useState<string | null>(null);
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['all']));
+  const [realtimeConnected, setRealtimeConnected] = useState(false);
 
   const token = localStorage.getItem('supabase.auth.token');
+  const subscriptionsRef = useRef<any[]>([]);
 
   // Fetch available features and their states
   const fetchFeatures = async () => {
@@ -297,17 +300,98 @@ export default function DeveloperPanel() {
     }
   };
 
-  // Load initial data
+  // Setup real-time subscriptions
+  const setupRealtimeSubscriptions = async () => {
+    if (!organization?.id) return;
+
+    // Clean up existing subscriptions
+    subscriptionsRef.current.forEach(sub => {
+      supabase.removeChannel(sub);
+    });
+    subscriptionsRef.current = [];
+
+    console.log('[DeveloperPanel] Setting up real-time subscriptions for org:', organization.id);
+
+    // Subscribe to organization_feature_overrides changes
+    const overridesChannel = supabase
+      .channel(`overrides:${organization.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'organization_feature_overrides',
+          filter: `organization_id=eq.${organization.id}`
+        },
+        async (payload) => {
+          console.log('[DeveloperPanel] Override change detected:', payload);
+          
+          // Show notification
+          if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
+            setShowSuccess('Feature override updated');
+            setTimeout(() => setShowSuccess(null), 3000);
+          } else if (payload.eventType === 'DELETE') {
+            setShowSuccess('Feature override removed');
+            setTimeout(() => setShowSuccess(null), 3000);
+          }
+
+          // Refresh data
+          await Promise.all([fetchFeatures(), fetchOverrides()]);
+        }
+      )
+      .subscribe((status) => {
+        console.log('[DeveloperPanel] Overrides subscription status:', status);
+        if (status === 'SUBSCRIBED') {
+          setRealtimeConnected(true);
+        }
+      });
+
+    // Subscribe to audit log changes
+    const auditChannel = supabase
+      .channel(`audit:${organization.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'feature_override_audit',
+          filter: `organization_id=eq.${organization.id}`
+        },
+        async (payload) => {
+          console.log('[DeveloperPanel] New audit log entry:', payload);
+          
+          // Refresh audit logs
+          await fetchAuditLogs();
+        }
+      )
+      .subscribe((status) => {
+        console.log('[DeveloperPanel] Audit subscription status:', status);
+      });
+
+    subscriptionsRef.current = [overridesChannel, auditChannel];
+  };
+
+  // Load initial data and setup subscriptions
   useEffect(() => {
     const loadData = async () => {
       setLoading(true);
       await Promise.all([fetchFeatures(), fetchOverrides(), fetchAuditLogs()]);
       setLoading(false);
+      
+      // Setup real-time after initial load
+      await setupRealtimeSubscriptions();
     };
 
     if (organization?.id) {
       loadData();
     }
+
+    // Cleanup on unmount
+    return () => {
+      subscriptionsRef.current.forEach(sub => {
+        supabase.removeChannel(sub);
+      });
+    };
   }, [organization?.id]);
 
   // Group features by category
@@ -392,6 +476,18 @@ export default function DeveloperPanel() {
             
             {/* Action Buttons */}
             <div className="flex items-center space-x-3">
+              {/* Real-time Connection Status */}
+              <div className={`px-3 py-1.5 rounded-lg flex items-center space-x-2 ${
+                realtimeConnected 
+                  ? 'bg-green-100 text-green-700' 
+                  : 'bg-gray-100 text-gray-600'
+              }`}>
+                <Wifi className="w-4 h-4" />
+                <span className="text-sm font-medium">
+                  {realtimeConnected ? 'Live Updates' : 'Connecting...'}
+                </span>
+              </div>
+              
               <button
                 onClick={() => Promise.all([fetchFeatures(), fetchOverrides(), fetchAuditLogs()])}
                 className="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 flex items-center space-x-2"
