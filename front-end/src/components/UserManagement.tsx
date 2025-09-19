@@ -370,23 +370,21 @@ export function UserManagement() {
               <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             </div>
             
-            {!isMasterAdmin && (
-              <div className="relative">
-                <select
-                  value={roleFilter}
-                  onChange={(e) => setRoleFilter(e.target.value)}
-                  className="pl-10 pr-4 py-2 border border-slate-600/50 rounded-lg
-                           text-sm font-medium text-white appearance-none backdrop-blur-sm
-                           bg-slate-700/50 focus:outline-none focus:ring-2 focus:ring-indigo-400/20"
-                >
-                  <option value="all">All Roles</option>
-                  {roles.map(role => (
-                    <option key={role.id} value={role.id}>{role.name}</option>
-                  ))}
-                </select>
-                <Shield className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              </div>
-            )}
+            <div className="relative">
+              <select
+                value={roleFilter}
+                onChange={(e) => setRoleFilter(e.target.value)}
+                className="pl-10 pr-4 py-2 border border-slate-600/50 rounded-lg
+                         text-sm font-medium text-white appearance-none backdrop-blur-sm
+                         bg-slate-700/50 focus:outline-none focus:ring-2 focus:ring-indigo-400/20"
+              >
+                <option value="all">All Roles</option>
+                {roles.map(role => (
+                  <option key={role.id} value={role.id}>{role.name}</option>
+                ))}
+              </select>
+              <Shield className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            </div>
           </div>
         </div>
       </div>

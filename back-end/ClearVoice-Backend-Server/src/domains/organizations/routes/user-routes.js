@@ -180,56 +180,18 @@ router.get('/', requirePermission('users:read'), async (req, res) => {
             }
         );
 
-        // Determine if user is master admin
+        // Check organization context - both master admins and org admins see organization-scoped users
+        const orgId = req.headers['x-organization-id'];
         const isMasterAdmin = req.user?.system_role === 'master_admin';
         
-        if (isMasterAdmin) {
-            // Master admins can see all users across all organizations
-            let query = serviceRoleSupabase
-                .from('users')
-                .select(`
-                    id, username, email, full_name, system_role, 
-                    created_at, last_login, status, updated_at,
-                    onboarding_status, has_completed_onboarding, onboarding_completed_at
-                `, { count: 'exact' })
-                .order('created_at', { ascending: false });
-
-            // Apply filters for master admin
-            if (status && status !== 'all') {
-                query = query.eq('status', status);
-            }
-            if (search) {
-                // Escape special characters and use safer search approach
-                const escapedSearch = search.replace(/[%_]/g, '\\$&');
-                query = query.or(`email.ilike.%${escapedSearch}%,full_name.ilike.%${escapedSearch}%`);
-            }
-
-            const { data: users, error, count } = await query
-                .range(offset, offset + limit - 1);
-
-            if (error) {
-                console.error('Error fetching users for master admin:', error);
-                return handleError(res, error, 'Error fetching users.');
-            }
-
-            return res.status(200).json({
-                data: users || [],
-                total: count,
-                limit: limit,
-                offset: offset,
-                page: page
+        if (!orgId) {
+            return res.status(400).json({ 
+                message: 'Organization ID is required for user management' 
             });
-        } else {
-            // Non-master admins can only see users from their organization
-            const orgId = req.headers['x-organization-id'];
-            
-            if (!orgId) {
-                return res.status(400).json({ 
-                    message: 'Organization ID is required for organization admin users' 
-                });
-            }
+        }
 
-            // Verify the user has access to this organization by checking their roles
+        // For non-master admins, verify they have access to this organization
+        if (!isMasterAdmin) {
             const { data: userOrgAccess, error: accessError } = await serviceRoleSupabase
                 .from('user_roles')
                 .select('organization_id')
@@ -243,72 +205,72 @@ router.get('/', requirePermission('users:read'), async (req, res) => {
                     message: 'Access denied: You do not have permission to view users for this organization' 
                 });
             }
-
-            // Build query for organization users with role information
-            let query = serviceRoleSupabase
-                .from('users')
-                .select(`
-                    id, username, email, full_name, system_role, 
-                    created_at, last_login, status, updated_at,
-                    onboarding_status, has_completed_onboarding, onboarding_completed_at,
-                    user_roles!inner(
-                        organization_id,
-                        roles(id, name, slug)
-                    )
-                `, { count: 'exact' })
-                .eq('user_roles.organization_id', orgId)
-                .order('created_at', { ascending: false });
-
-            // Apply filters for organization admin
-            if (status && status !== 'all') {
-                query = query.eq('status', status);
-            }
-            if (role_id && role_id !== 'all') {
-                query = query.eq('user_roles.role_id', role_id);
-            }
-            if (search) {
-                // Escape special characters and use safer search approach
-                const escapedSearch = search.replace(/[%_]/g, '\\$&');
-                query = query.or(`email.ilike.%${escapedSearch}%,full_name.ilike.%${escapedSearch}%`);
-            }
-
-            const { data: users, error, count } = await query
-                .range(offset, offset + limit - 1);
-
-            if (error) {
-                console.error('Error fetching organization users:', error);
-                return handleError(res, error, 'Error fetching organization users.');
-            }
-
-            // Transform data to include role information and clean up structure
-            const transformedUsers = users?.map(user => {
-                const roleData = user.user_roles?.[0]?.roles;
-                return {
-                    id: user.id,
-                    username: user.username,
-                    email: user.email,
-                    full_name: user.full_name,
-                    system_role: user.system_role,
-                    created_at: user.created_at,
-                    last_login: user.last_login,
-                    status: user.status,
-                    updated_at: user.updated_at,
-                    onboarding_status: user.onboarding_status,
-                    has_completed_onboarding: user.has_completed_onboarding,
-                    onboarding_completed_at: user.onboarding_completed_at,
-                    // Flatten role to match frontend expectations
-                    role: roleData ? roleData.name : null
-                };
-            }) || [];
-
-            return res.status(200).json({
-                data: transformedUsers,
-                total: count,
-                limit: limit,
-                offset: offset,
-                page: page
-            });
         }
+
+        // Build query for organization users with role information
+        let query = serviceRoleSupabase
+            .from('users')
+            .select(`
+                id, username, email, full_name, system_role, 
+                created_at, last_login, status, updated_at,
+                onboarding_status, has_completed_onboarding, onboarding_completed_at,
+                user_roles!inner(
+                    organization_id,
+                    roles(id, name, slug)
+                )
+            `, { count: 'exact' })
+            .eq('user_roles.organization_id', orgId)
+            .order('created_at', { ascending: false });
+
+        // Apply filters
+        if (status && status !== 'all') {
+            query = query.eq('status', status);
+        }
+        if (role_id && role_id !== 'all') {
+            query = query.eq('user_roles.role_id', role_id);
+        }
+        if (search) {
+            // Escape special characters and use safer search approach
+            const escapedSearch = search.replace(/[%_]/g, '\\$&');
+            query = query.or(`email.ilike.%${escapedSearch}%,full_name.ilike.%${escapedSearch}%`);
+        }
+
+        const { data: users, error, count } = await query
+            .range(offset, offset + limit - 1);
+
+        if (error) {
+            console.error('Error fetching organization users:', error);
+            return handleError(res, error, 'Error fetching organization users.');
+        }
+
+        // Transform data to include role information and clean up structure
+        const transformedUsers = users?.map(user => {
+            const roleData = user.user_roles?.[0]?.roles;
+            return {
+                id: user.id,
+                username: user.username,
+                email: user.email,
+                full_name: user.full_name,
+                system_role: user.system_role,
+                created_at: user.created_at,
+                last_login: user.last_login,
+                status: user.status,
+                updated_at: user.updated_at,
+                onboarding_status: user.onboarding_status,
+                has_completed_onboarding: user.has_completed_onboarding,
+                onboarding_completed_at: user.onboarding_completed_at,
+                // Flatten role to match frontend expectations
+                role: roleData ? roleData.name : null
+            };
+        }) || [];
+
+        return res.status(200).json({
+            data: transformedUsers,
+            total: count,
+            limit: limit,
+            offset: offset,
+            page: page
+        });
     } catch (error) {
         console.error('Unexpected error fetching users:', error);
         handleError(res, error, 'Unexpected error fetching users.');
