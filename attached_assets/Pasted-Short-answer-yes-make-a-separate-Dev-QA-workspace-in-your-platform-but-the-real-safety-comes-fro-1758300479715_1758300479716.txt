@@ -1,0 +1,95 @@
+Short answer: yes—make a separate “Dev/QA” workspace in your platform, but the real safety comes from credential isolation and hard runtime guards so your dev stack can’t touch the prod (master) Twilio account or any prod subaccounts.
+
+Here’s a tight, proven setup you can copy:
+
+1) Accounts & credentials
+
+Twilio
+
+Create a Dev subaccount (or even a separate Twilio master if you want extreme isolation).
+
+Issue API Keys in each account (Prod keys live only on prod; Dev keys only on dev).
+
+Never put the master account’s Auth Token on any dev/staging box.
+
+Your platform
+
+Create a “Developer” (or “Internal QA”) Organization/Workspace that maps to the Dev Twilio account.
+
+Store secrets separately (e.g., TWILIO_ACCOUNT_SID, TWILIO_API_KEY, TWILIO_API_SECRET) per environment in a secret manager.
+
+2) Routing isolation
+
+Separate phone numbers: buy dev numbers in the Dev account only.
+
+Separate TwiML Apps / webhooks:
+
+Dev numbers → https://dev.lojiq.ai/twilio/voice
+
+Prod numbers → https://api.lojiq.ai/twilio/voice
+
+Verify signatures with each env’s own Auth Token. If a dev webhook receives a request signed with the prod token, reject it (and vice-versa).
+
+3) Hard runtime guardrails (do these)
+
+Whitelist mapping: in code, define the only valid env→Twilio account pairs (e.g., ENV=dev => ACxxxxxxxxDEV, ENV=prod => ACxxxxxxxxPROD). On boot, assert the loaded TWILIO_ACCOUNT_SID matches the env.
+
+Number ownership check (defense-in-depth): before placing a call or assigning a webhook, optionally fetch the number (or cache metadata) and assert its account_sid matches the current env’s account. If not, abort.
+
+Outbound safety in dev:
+
+Allowlist destinations (only test DIDs, your team’s mobiles).
+
+Rate-limit and set a max concurrent calls cap.
+
+Add a whisper (“This is a development call”) or auto-append “(DEV)” to TTS to avoid confusion.
+
+Build-time locks:
+
+In NODE_ENV=production, refuse to start if any TWILIO_* vars are the dev ones, and vice versa.
+
+CI checks that no prod credentials appear in dev repos or Replit env.
+
+4) Data & tenancy separation
+
+DB/storage: use separate databases/buckets per env (or at least separate schemas/tenants with strict RLS).
+
+Queues/workers: keep dev and prod queues distinct to avoid cross-pollution (e.g., calls_dev vs calls_prod).
+
+5) Naming & tagging discipline (prevents oopsies)
+
+Prefix everything in Twilio Dev with DEV- (TwiML Apps, SIP Domains, Studio Flows, Recordings buckets).
+
+Use Tags/FriendlyNames encoding env and your platform org id (e.g., DEV|lojiq|voice_router_v2).
+
+6) Promotion path (safe push to prod)
+
+Ship new code to staging/dev first (hitting dev Twilio).
+
+Run synthetic calls (CI can place calls to the dev number).
+
+Promote the same build to prod behind api.lojiq.ai; no Twilio reconfig needed.
+
+Keep a router or LB for blue/green if you want toggleable cutovers.
+
+7) Optional extras
+
+Twilio test credentials for unit/integration (no billable traffic) + live dev numbers for E2E.
+
+Egress controls: if you have a firewall, you can still’t distinguish Twilio prod vs dev by URL (same API host), but your credential isolation already enforces the boundary.
+
+Studio/Functions: duplicate flows per env; never reference prod webhooks from dev flows.
+
+TL;DR
+
+Create a Developer org in your app and a Dev Twilio (sub)account for it.
+
+Never load prod credentials in dev.
+
+Add runtime assertions (env ↔ account SID mapping, number ownership check).
+
+Use separate numbers & webhooks per env, verify signatures with the right token.
+
+Gate dev outbound with allowlists + rate limits + whispers.
+
+If you want, I can give you a tiny checklist you can paste into your Replit README and a one-page “env guard” snippet you can drop into your Node startup to enforce these rules.
