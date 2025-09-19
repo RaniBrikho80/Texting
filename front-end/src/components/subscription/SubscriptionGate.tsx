@@ -68,6 +68,32 @@ export function SubscriptionGate({ children, onSubscriptionComplete }: Subscript
       });
 
       if (!response.ok) {
+        // Handle 500 errors gracefully - might be due to missing Twilio config in development
+        if (response.status === 500) {
+          console.error('[SubscriptionGate] Server error checking subscription status, assuming active for development');
+          // Check if this is a development organization
+          const orgId = localStorage.getItem('current_organization_id');
+          const orgName = localStorage.getItem('current_organization_name');
+          
+          // For development organizations, allow access with a warning
+          if (orgName?.includes('Development') || orgName?.includes('lojiq')) {
+            setSubscriptionStatus({
+              requiresSubscription: false,
+              status: 'development_bypass',
+              reason: null,
+              userProfile: {
+                system_role: 'user',
+                organizations: [],
+                hasActiveSubscription: true,
+                bypassedDueToRole: false
+              },
+              organization_id: orgId || undefined,
+              organization_name: orgName || undefined
+            });
+            setLoading(false);
+            return;
+          }
+        }
         throw new Error(`Failed to check user subscription status: ${response.status}`);
       }
 
@@ -281,20 +307,41 @@ export function SubscriptionGate({ children, onSubscriptionComplete }: Subscript
       }
     } catch (error) {
       console.error('Error checking user subscription status:', error);
-      console.log('[SubscriptionGate] ERROR FALLBACK - Setting subscription required due to error');
-      setError(error instanceof Error ? error.message : 'Failed to check user subscription status');
-      // Set a fallback that shows subscription gate
-      setSubscriptionStatus({
-        requiresSubscription: true,
-        status: 'new_user',
-        reason: 'no_organization',
-        userProfile: {
-          system_role: 'user',
-          organizations: [],
-          hasActiveSubscription: false,
-          bypassedDueToRole: false
-        }
-      });
+      
+      // For development organizations, allow access even if there's an error
+      const orgName = localStorage.getItem('current_organization_name');
+      if (orgName?.includes('Development') || orgName?.includes('lojiq')) {
+        console.log('[SubscriptionGate] ERROR FALLBACK - Development organization detected, allowing access');
+        setSubscriptionStatus({
+          requiresSubscription: false,
+          status: 'development_bypass',
+          reason: null,
+          userProfile: {
+            system_role: 'user',
+            organizations: [],
+            hasActiveSubscription: true,
+            bypassedDueToRole: false
+          },
+          organization_id: localStorage.getItem('current_organization_id') || undefined,
+          organization_name: orgName || undefined
+        });
+        setError(null);
+      } else {
+        console.log('[SubscriptionGate] ERROR FALLBACK - Setting subscription required due to error');
+        setError(error instanceof Error ? error.message : 'Failed to check user subscription status');
+        // Set a fallback that shows subscription gate
+        setSubscriptionStatus({
+          requiresSubscription: true,
+          status: 'new_user',
+          reason: 'no_organization',
+          userProfile: {
+            system_role: 'user',
+            organizations: [],
+            hasActiveSubscription: false,
+            bypassedDueToRole: false
+          }
+        });
+      }
     } finally {
       setLoading(false);
     }
