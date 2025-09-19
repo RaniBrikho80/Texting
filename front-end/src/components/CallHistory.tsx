@@ -606,14 +606,10 @@ export function CallHistory() {
                                  hover:bg-slate-700/30 transition-all duration-300 cursor-pointer
                                  group relative overflow-hidden"
                         onClick={() => setExpandedCall(expandedCall === call.id ? null : call.id)}
+                        style={{
+                          background: 'linear-gradient(90deg, rgba(59, 130, 246, 0.05) 0%, rgba(147, 51, 234, 0.05) 50%, transparent 100%)'
+                        }}
                       >
-                        {/* Row hover effect */}
-                        <td colSpan={6} className="absolute inset-0 pointer-events-none">
-                          <motion.div
-                            className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-transparent 
-                                     opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                          />
-                        </td>
                         
                         {/* Caller Information */}
                         <td className="px-8 py-6 relative z-10">
