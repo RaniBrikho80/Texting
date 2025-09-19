@@ -171,7 +171,7 @@ export function AgentStatusManager({
         onExtensionInitialized?.(extensionData.extension);
 
         // Register with manage-extension
-        const registerResponse = await fetchWithRetry('https://clearaivoice.com/api/v1/manage-extension', {
+        const registerResponse = await fetchWithRetry(`${import.meta.env.VITE_API_BASE_URL}/api/v1/manage-extension`, {
           method: 'POST',
           body: JSON.stringify({
             email: user.email,
@@ -192,7 +192,7 @@ export function AgentStatusManager({
         console.log('[Status] Agent registered successfully');
 
         // Update device status
-        const deviceStatusResponse = await fetchWithRetry('https://clearaivoice.com/api/v1/device-status', {
+        const deviceStatusResponse = await fetchWithRetry(`${import.meta.env.VITE_API_BASE_URL}/api/v1/device-status`, {
           method: 'POST',
           body: JSON.stringify({
             agentId: user.email,
@@ -228,7 +228,7 @@ export function AgentStatusManager({
         });
         
         const tokenResponse = await fetchWithRetry(
-          `https://clearaivoice.com/api/v1/twilio-token?${params.toString()}`,
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/twilio-token?${params.toString()}`,
           {
             method: 'GET',
             headers: {
@@ -341,7 +341,7 @@ export function AgentStatusManager({
       if (error) throw error;
       
       // Update backend device status
-      const response = await fetch('https://clearaivoice.com/api/v1/device-status', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/device-status`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -376,7 +376,7 @@ export function AgentStatusManager({
     const handleBeforeUnload = () => {
       if (user?.email && organization?.id) {
         const token = localStorage.getItem('jwt_token');
-        navigator.sendBeacon('https://clearaivoice.com/api/v1/device-status', 
+        navigator.sendBeacon(`${import.meta.env.VITE_API_BASE_URL}/api/v1/device-status`, 
           new Blob([JSON.stringify({ 
             agentId: user.email,
             deviceStatus: 'offline'

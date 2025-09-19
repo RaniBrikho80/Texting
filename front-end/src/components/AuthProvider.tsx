@@ -71,7 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       console.log('[AdminStatus] Making API request to /api/v1/users/me/admin-status');
-      const response = await fetch('https://clearaivoice.com/api/v1/users/me/admin-status', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users/me/admin-status`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json'

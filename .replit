@@ -27,36 +27,32 @@ args = "Frontend"
 name = "Backend"
 author = "agent"
 
+[workflows.workflow.metadata]
+outputType = "console"
+
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "cd back-end/ClearVoice-Backend-Server && npm start"
 waitForPort = 6000
 
-[workflows.workflow.metadata]
-outputType = "console"
-
 [[workflows.workflow]]
 name = "Frontend"
 author = "agent"
+
+[workflows.workflow.metadata]
+outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "cd front-end && npm run dev"
 waitForPort = 5000
 
-[workflows.workflow.metadata]
-outputType = "webview"
-
 [[ports]]
 localPort = 5000
 externalPort = 80
 
 [[ports]]
-localPort = 6000
-externalPort = 6000
-
-[[ports]]
-localPort = 35553
+localPort = 40407
 externalPort = 3001
 
 [[ports]]

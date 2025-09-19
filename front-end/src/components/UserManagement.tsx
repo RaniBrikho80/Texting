@@ -67,7 +67,7 @@ export function UserManagement() {
         params.append('role_id', roleFilter);
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/users/organization/${organization.id}?${params}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users/organization/${organization.id}?${params}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json',
@@ -117,7 +117,7 @@ export function UserManagement() {
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/roles/?organizationId=${organization.id}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/roles/?organizationId=${organization.id}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json',
@@ -147,7 +147,7 @@ export function UserManagement() {
         throw new Error('Authentication or organization context missing');
       }
 
-      const response = await fetch('https://clearaivoice.com/api/v1/users/create-with-organization', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users/create-with-organization`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -184,7 +184,7 @@ export function UserManagement() {
       }
 
       // Update user details
-      const userResponse = await fetch(`https://clearaivoice.com/api/v1/users/${userId}`, {
+      const userResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users/${userId}`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -220,7 +220,7 @@ export function UserManagement() {
         throw new Error('Authentication or organization context missing');
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/users/${userId}/organization/${organization.id}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users/${userId}/organization/${organization.id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`,
