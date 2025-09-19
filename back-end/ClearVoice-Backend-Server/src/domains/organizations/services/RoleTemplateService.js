@@ -60,7 +60,7 @@ class RoleTemplateService {
                 }
             }
 
-            // Build the query
+            // Build the query - EXCLUDE system roles like master_admin
             let query = this.supabase
                 .from('roles')
                 .select(`
@@ -73,7 +73,8 @@ class RoleTemplateService {
                     created_at
                 `)
                 .eq('is_system_template', true)
-                .eq('is_active', true);
+                .eq('is_active', true)
+                .not('slug', 'in', '(master_admin,super_admin,system_admin)');
                 
             // Filter templates based on organization type
             if (organizationType === 'lawyer' || organizationType === 'law') {
