@@ -224,11 +224,33 @@ class EnvironmentService {
      * @returns {string} Full webhook URL
      */
     getWebhookUrl(path = '') {
+        // In local development, use localhost
+        if (this.isDevelopment() && !process.env.DEV_WEBHOOK_BASE_URL) {
+            return `http://localhost:6000${path}`;
+        }
+        
+        // Use configured URLs for staging/production
         const baseUrl = this.isDevelopment() ? 
             (process.env.DEV_WEBHOOK_BASE_URL || 'https://dev.lojiq.ai') :
-            (process.env.PROD_WEBHOOK_BASE_URL || 'https://api.lojiq.ai');
+            (process.env.PROD_WEBHOOK_BASE_URL || 'https://lojiq.ai');
         
         return `${baseUrl}${path}`;
+    }
+    
+    /**
+     * Get app URL for current environment (frontend)
+     * @returns {string} Frontend app URL
+     */
+    getAppUrl() {
+        // In local development, use localhost
+        if (this.isDevelopment() && !process.env.DEV_APP_URL) {
+            return 'http://localhost:5000';
+        }
+        
+        // Use configured URLs for staging/production
+        return this.isDevelopment() ? 
+            (process.env.DEV_APP_URL || 'https://dev.lojiq.ai') :
+            (process.env.PROD_APP_URL || 'https://app.lojiq.ai');
     }
     
     /**
@@ -249,9 +271,9 @@ class EnvironmentService {
             twiml_app_sid: this.isDevelopment() ? 
                 process.env.TWILIO_DEV_TWIML_APP_SID : 
                 process.env.TWILIO_TWIML_APP_SID,
-            voice_webhook_url: this.getWebhookUrl('/twilio/voice'),
-            status_callback_url: this.getWebhookUrl('/twilio/status'),
-            sms_webhook_url: this.getWebhookUrl('/twilio/sms')
+            voice_webhook_url: this.getWebhookUrl('/api/v1/twilio/voice'),
+            status_callback_url: this.getWebhookUrl('/api/v1/twilio/status'),
+            sms_webhook_url: this.getWebhookUrl('/api/v1/twilio/sms')
         };
     }
 
