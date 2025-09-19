@@ -109,11 +109,14 @@ export async function signIn(email: string, password: string) {
         try {
           console.log('[Auth] Fetching user system role...');
           const { data: userData, error: userError } = await withTimeout(
-            supabase
-              .from('users')
-              .select('system_role')
-              .eq('id', authData.session.user.id)
-              .single(),
+            (async () => {
+              const result = await supabase
+                .from('users')
+                .select('system_role')
+                .eq('id', authData.session.user.id)
+                .single();
+              return result;
+            })(),
             10000 // 10 second timeout for user data
           );
           
@@ -131,10 +134,13 @@ export async function signIn(email: string, password: string) {
           // Step 4: Update last_login (also optional)
           try {
             await withTimeout(
-              supabase
-                .from('users')
-                .update({ last_login: new Date().toISOString() })
-                .eq('id', authData.session.user.id),
+              (async () => {
+                const result = await supabase
+                  .from('users')
+                  .update({ last_login: new Date().toISOString() })
+                  .eq('id', authData.session.user.id);
+                return result;
+              })(),
               5000 // 5 second timeout for last_login update
             );
             console.log('[Auth] Last login updated');
