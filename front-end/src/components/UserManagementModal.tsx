@@ -46,6 +46,9 @@ export function UserManagementModal({
                    organization?.name?.toLowerCase().includes('attorney') ||
                    organization?.name?.toLowerCase().includes('legal');
 
+  // SECURITY: System role management is handled by backend authorization
+  // Frontend always sets system_role to 'user' - only master admins can override via backend
+
   useEffect(() => {
     if (isOpen && currentOrganizationId) {
       fetchRolesForCurrentOrganization();
@@ -90,7 +93,8 @@ export function UserManagementModal({
           const templatesResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/role-templates`, {
             headers: {
               'Authorization': `Bearer ${token}`,
-              'Accept': 'application/json'
+              'Accept': 'application/json',
+              'X-Organization-ID': currentOrganizationId
             }
           });
 
@@ -170,7 +174,7 @@ export function UserManagementModal({
         email,
         full_name: fullName,
         username,
-        system_role: systemRole,
+        system_role: 'user', // SECURITY: Always force 'user' - only backend can set system roles
         status
       };
 
@@ -354,25 +358,7 @@ export function UserManagementModal({
                 </>
               )}
 
-              <div>
-                <label htmlFor="systemRole" className="block text-sm font-semibold text-slate-300 mb-2">
-                  System Role
-                </label>
-                <select
-                  id="systemRole"
-                  value={systemRole}
-                  onChange={(e) => setSystemRole(e.target.value)}
-                  className="block w-full px-4 py-3 rounded-xl border border-slate-600/50 bg-slate-700/50 
-                           text-white backdrop-blur-sm transition-all duration-200 appearance-none
-                           focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400/60 focus:bg-slate-700/70"
-                >
-                  <option value="user" className="bg-slate-700 text-white">User</option>
-                  <option value="admin" className="bg-slate-700 text-white">Admin</option>
-                  <option value="developer" className="bg-slate-700 text-white">Developer</option>
-                  <option value="beta_tester" className="bg-slate-700 text-white">Beta Tester</option>
-                  <option value="master_admin" className="bg-slate-700 text-white">Master Admin</option>
-                </select>
-              </div>
+              {/* SECURITY: System roles hidden from frontend - backend authorization required */}
 
               {mode === 'create' && (
                 <>

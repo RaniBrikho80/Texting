@@ -8,6 +8,14 @@ The platform enables businesses to deploy AI receptionists that handle inbound c
 
 ## Recent Changes
 
+### September 19, 2025 - Critical Security Vulnerability Fix (User Management)
+- **SECURITY FIX: Prevented privilege escalation vulnerability** in UserManagementModal.tsx where frontend could attempt to set system roles
+- **Forced system_role to 'user' in frontend submission** - Only backend with isMasterAdmin middleware can set system roles 
+- **Removed system role dropdown completely** from frontend UI to prevent any client-side manipulation attempts
+- **Confirmed backend protection working** - /api/v1/users/create-with-organization endpoint properly protected by isMasterAdmin middleware
+- **Fixed role templates API call** - Added missing X-Organization-ID header that was causing backend errors
+- **Enhanced law firm role detection** - Updated to include Mike Morse organization by name and industry keywords
+
 ### September 19, 2025 - Critical Data Integrity Fix
 - **Fixed organization scoping issue** where users from onboarding were incorrectly routed to Mike Morse organization
 - **Resolved phone number routing bug** by removing hardcoded fallbacks in ai-agents.js service that forced certain numbers to route to wrong organization
