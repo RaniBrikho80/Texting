@@ -23,7 +23,7 @@ CREATE INDEX IF NOT EXISTS idx_organizations_development
 ON organizations(is_development_org) 
 WHERE is_development_org = true;
 
--- Step 6: Create the ClearVoice Development Team organization
+-- Step 6: Create the lojiq Development Team organization
 -- First check if it exists to avoid conflicts
 DO $$
 DECLARE
@@ -32,7 +32,7 @@ BEGIN
     -- Try to find existing dev organization
     SELECT id INTO dev_org_id 
     FROM organizations 
-    WHERE name = 'ClearVoice Development Team'
+    WHERE name = 'lojiq Development Team'
     LIMIT 1;
     
     IF dev_org_id IS NULL THEN
@@ -49,8 +49,8 @@ BEGIN
             updated_at
         ) VALUES (
             gen_random_uuid(),
-            'ClearVoice Development Team',
-            'dev.clearvoice.ai',
+            'lojiq Development Team',
+            'dev.lojiq.ai',
             true,
             'development',
             jsonb_build_object(
@@ -97,7 +97,24 @@ BEGIN
     END IF;
 END $$;
 
--- Step 7: Create audit trail for this change
+-- Step 7: Add columns for environment-specific Twilio configurations
+ALTER TABLE organizations 
+ADD COLUMN IF NOT EXISTS twilio_dev_config JSONB DEFAULT '{}'::jsonb;
+
+ALTER TABLE organizations 
+ADD COLUMN IF NOT EXISTS twilio_prod_config JSONB DEFAULT '{}'::jsonb;
+
+-- Update the dev organization with dev TwiML app configuration
+UPDATE organizations 
+SET twilio_dev_config = jsonb_build_object(
+    'twiml_app_sid', '', -- Will be populated with actual DEV TwiML App SID
+    'voice_webhook_url', 'https://dev.lojiq.ai/twilio/voice',
+    'status_callback_url', 'https://dev.lojiq.ai/twilio/status',
+    'sms_webhook_url', 'https://dev.lojiq.ai/twilio/sms'
+)
+WHERE name = 'lojiq Development Team';
+
+-- Step 8: Create audit trail for this change
 INSERT INTO rbac_audit_logs (
     id,
     organization_id,
@@ -122,15 +139,17 @@ SELECT
     ),
     NOW()
 FROM organizations
-WHERE name = 'ClearVoice Development Team';
+WHERE name = 'lojiq Development Team';
 
--- Step 8: Add comments for documentation
+-- Step 9: Add comments for documentation
 COMMENT ON COLUMN organizations.is_development_org IS 'Flag to identify development/QA organizations that should have restricted capabilities';
 COMMENT ON COLUMN organizations.environment_type IS 'Environment classification: production, development, qa, staging';
 COMMENT ON COLUMN organizations.dev_restrictions IS 'JSON object containing development-specific restrictions like rate limits, call prefixes, etc';
 COMMENT ON COLUMN organizations.whitelisted_phones IS 'Array of phone numbers that development organizations are allowed to call';
+COMMENT ON COLUMN organizations.twilio_dev_config IS 'JSON object containing development Twilio configuration including TwiML app SID and webhook URLs';
+COMMENT ON COLUMN organizations.twilio_prod_config IS 'JSON object containing production Twilio configuration including TwiML app SID and webhook URLs';
 
--- Step 9: Verify the setup
+-- Step 10: Verify the setup
 SELECT 
     'Development Organization Setup Complete' as status,
     name,
