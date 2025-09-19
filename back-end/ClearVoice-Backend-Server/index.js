@@ -71,6 +71,7 @@ import roleTemplateRoutes from './src/domains/organizations/routes/role-template
 import industryTemplateRoutes from './src/domains/organizations/routes/industry-template-routes.js';
 import organizationAdminRoutes from './src/domains/organizations/routes/organization-admin-routes.js';
 import organizationIndustryAdminRoutes from './src/domains/organizations/routes/organization-industry-admin-routes.js';
+import developerRoutes from './src/domains/organizations/routes/developer-routes.js';
 import receptionistWebhookRoutes from './src/domains/telephony/routes/receptionist-webhooks.js';
 import receptionistRoutes from './src/domains/telephony/routes/receptionist-routes.js';
 import voicemailRoutes from './src/domains/telephony/routes/voicemail-routes.js';
@@ -848,6 +849,9 @@ app.use('/api/v1/organizations', authenticateToken, organizationAdminRoutes);
 
 // Organization Industry Admin Routes
 app.use('/api/v1/admin/organizations', authenticateToken, organizationIndustryAdminRoutes);
+
+// Developer Tools Routes (for development organizations only)
+app.use('/api/v1/dev', authenticateToken, developerRoutes);
 
 // Authentication Test Endpoint for Debugging
 app.get('/api/v1/test/auth', async (req, res) => {
