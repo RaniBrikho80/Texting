@@ -291,6 +291,76 @@ class EnvironmentService {
     }
     
     /**
+     * Get voice webhook URL and method for an organization
+     * @param {Object} organization - Organization object with webhook_config
+     * @returns {Object} Voice webhook configuration with url and method
+     */
+    getVoiceWebhook(organization = null) {
+        const config = this.getWebhookConfig(organization);
+        return {
+            url: config.voice_url,
+            method: config.voice_method || 'POST',
+            fallbackUrl: config.voice_fallback_url,
+            fallbackMethod: config.voice_fallback_method || 'POST'
+        };
+    }
+    
+    /**
+     * Get SMS webhook URL and method for an organization
+     * @param {Object} organization - Organization object with webhook_config
+     * @returns {Object} SMS webhook configuration with url and method
+     */
+    getSmsWebhook(organization = null) {
+        const config = this.getWebhookConfig(organization);
+        return {
+            url: config.sms_url,
+            method: config.sms_method || 'POST',
+            fallbackUrl: config.sms_fallback_url,
+            fallbackMethod: config.sms_fallback_method || 'POST'
+        };
+    }
+    
+    /**
+     * Get status callback webhook URL and method for an organization
+     * @param {Object} organization - Organization object with webhook_config
+     * @returns {Object} Status callback webhook configuration
+     */
+    getStatusCallbackWebhook(organization = null) {
+        const config = this.getWebhookConfig(organization);
+        return {
+            url: config.status_callback_url,
+            method: config.status_callback_method || 'POST'
+        };
+    }
+    
+    /**
+     * Validate webhook URL against allowed domains
+     * @param {string} url - Webhook URL to validate
+     * @returns {boolean} True if valid, false otherwise
+     */
+    validateWebhookUrl(url) {
+        if (!url) return true; // Allow null/empty URLs
+        
+        try {
+            const parsedUrl = new URL(url);
+            const allowedDomains = process.env.ALLOWED_WEBHOOK_DOMAINS ? 
+                process.env.ALLOWED_WEBHOOK_DOMAINS.split(',').map(d => d.trim()) : 
+                ['localhost', 'clearaivoice.com', 'lojiq.ai', 'dev.lojiq.ai'];
+            
+            // Check if host matches any allowed domain or subdomain
+            const host = parsedUrl.hostname;
+            return allowedDomains.some(domain => {
+                if (domain === 'localhost') {
+                    return host === 'localhost' || host.startsWith('localhost:');
+                }
+                return host === domain || host.endsWith(`.${domain}`);
+            });
+        } catch (error) {
+            return false; // Invalid URL
+        }
+    }
+    
+    /**
      * Get app URL for current environment (frontend)
      * @returns {string} Frontend app URL
      */
