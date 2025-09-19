@@ -36,14 +36,32 @@ class RoleTemplateService {
     // ============================================================================
 
     /**
-     * Get all available role templates
+     * Get role templates filtered by organization context
+     * @param {string} organizationId - Organization ID for context (optional)
      * @returns {Promise<Array>} List of role templates
      */
-    async getRoleTemplates() {
+    async getRoleTemplates(organizationId = null) {
         try {
-            console.log('[RoleTemplateService] Getting role templates');
+            console.log('[RoleTemplateService] Getting role templates for organization:', organizationId);
 
-            const { data: templates, error } = await this.supabase
+            // If organizationId provided, get organization type to filter templates
+            let organizationType = null;
+            if (organizationId) {
+                const { data: org, error: orgError } = await this.supabase
+                    .from('organizations')
+                    .select('organization_type, industry')
+                    .eq('id', organizationId)
+                    .single();
+                    
+                if (!orgError && org) {
+                    // Use industry if set, otherwise fall back to organization_type
+                    organizationType = org.industry || org.organization_type;
+                    console.log('[RoleTemplateService] Organization type:', organizationType);
+                }
+            }
+
+            // Build the query
+            let query = this.supabase
                 .from('roles')
                 .select(`
                     id,
@@ -55,8 +73,21 @@ class RoleTemplateService {
                     created_at
                 `)
                 .eq('is_system_template', true)
-                .eq('is_active', true)
-                .order('name');
+                .eq('is_active', true);
+                
+            // Filter templates based on organization type
+            if (organizationType === 'lawyer' || organizationType === 'law') {
+                // Return law firm templates
+                query = query.in('slug', ['law_admin', 'attorney', 'paralegal', 'receptionist', 'law_user']);
+            } else if (organizationType === 'mortgage') {
+                // Return mortgage templates
+                query = query.in('slug', ['admin', 'manager', 'agent', 'viewer', 'user']);
+            } else {
+                // Return general templates for other organization types
+                query = query.in('slug', ['admin', 'manager', 'agent', 'viewer', 'user']);
+            }
+                
+            const { data: templates, error } = await query.order('name');
 
             if (error) {
                 throw new Error(`Failed to fetch role templates: ${error.message}`);

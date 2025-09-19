@@ -26,25 +26,15 @@ export function UserManagementModal({
   const [username, setUsername] = useState(user?.username || '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [systemRole, setSystemRole] = useState(user?.system_role || 'user');
   const [status, setStatus] = useState(user?.status || 'active');
   const [selectedRoleId, setSelectedRoleId] = useState('');
   const [roles, setRoles] = useState<Role[]>([]);
-  const [roleTemplates, setRoleTemplates] = useState<Role[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rolesLoading, setRolesLoading] = useState(false);
   
   // Use current organization from context
   const currentOrganizationId = organizationId || organization?.id;
-  
-  // Detect if this is a law firm organization
-  const isLawFirm = organization?.industry?.toLowerCase().includes('law') ||
-                   organization?.industry?.toLowerCase().includes('legal') ||
-                   organization?.name?.toLowerCase().includes('law') ||
-                   organization?.name?.toLowerCase().includes('morse') || // Mike Morse Law Firm
-                   organization?.name?.toLowerCase().includes('attorney') ||
-                   organization?.name?.toLowerCase().includes('legal');
 
   // SECURITY: System role management is handled by backend authorization
   // Frontend always sets system_role to 'user' - only master admins can override via backend
@@ -74,7 +64,7 @@ export function UserManagementModal({
         headers: {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json',
-          'X-Organization-ID': currentOrganizationId
+          'X-Organization-ID': currentOrganizationId || ''
         }
       });
 
@@ -85,47 +75,39 @@ export function UserManagementModal({
       const rolesData = await rolesResponse.json();
       const existingRoles = rolesData.roles || [];
       
-      // Fetch role templates if this is a law firm
+      // Fetch role templates from API based on organization context
       let templates = [];
-      if (isLawFirm) {
-        
-        try {
-          const templatesResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/role-templates`, {
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'Accept': 'application/json',
-              'X-Organization-ID': currentOrganizationId
-            }
-          });
-
-          if (templatesResponse.ok) {
-            const templatesData = await templatesResponse.json();
-            
-            // Backend returns flat array of role templates with is_system_template = true
-            // Filter for law firm specific templates by slug
-            const lawFirmSlugs = ['law_admin', 'attorney', 'paralegal', 'receptionist', 'law_user'];
-            const allTemplates = templatesData.data || [];
-            
-            // Map the system templates to frontend format
-            templates = allTemplates
-              .filter((template: any) => lawFirmSlugs.includes(template.slug))
-              .map((template: any) => ({
-                id: `template_${template.slug}`,
-                name: template.name,
-                description: template.description || `Law firm role: ${template.name}`,
-                is_template: true,
-                permissions: template.permissions || [],
-                template_slug: template.slug,
-                organization_id: currentOrganizationId,
-                created_at: template.created_at || new Date().toISOString(),
-                updated_at: template.updated_at || new Date().toISOString()
-              }));
-            
-            setRoleTemplates(templates);
+      try {
+        const templatesResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/role-templates`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json',
+            'X-Organization-ID': currentOrganizationId
           }
-        } catch (templateError) {
-          console.log('Could not fetch role templates:', templateError);
+        });
+
+        if (templatesResponse.ok) {
+          const templatesData = await templatesResponse.json();
+          
+          // Backend returns templates appropriate for this organization type
+          const allTemplates = templatesData.data || [];
+          
+          // Map the system templates to frontend format
+          templates = allTemplates
+            .map((template: any) => ({
+              id: `template_${template.slug}`,
+              name: template.name,
+              description: template.description,
+              is_template: true,
+              permissions: template.permissions || [],
+              template_slug: template.slug,
+              organization_id: currentOrganizationId,
+              created_at: template.created_at || new Date().toISOString(),
+              updated_at: template.updated_at || new Date().toISOString()
+            }));
         }
+      } catch (templateError) {
+        console.log('Could not fetch role templates:', templateError);
       }
       
       // Combine existing roles and templates
@@ -191,7 +173,7 @@ export function UserManagementModal({
                 headers: {
                   'Authorization': `Bearer ${token}`,
                   'Content-Type': 'application/json',
-                  'X-Organization-ID': currentOrganizationId
+                  'X-Organization-ID': currentOrganizationId || ''
                 },
                 body: JSON.stringify({
                   organization_id: currentOrganizationId,
@@ -210,7 +192,7 @@ export function UserManagementModal({
               }
             } catch (roleError) {
               console.error('Error creating template role:', roleError);
-              throw new Error(`Could not create ${templateRole.name} role. ${roleError.message || ''}`);
+              throw new Error(`Could not create ${templateRole.name} role. ${roleError instanceof Error ? roleError.message : ''}`);
             }
           } else {
             throw new Error('Selected role template not found.');
@@ -408,7 +390,7 @@ export function UserManagementModal({
                     )}
                     
                     {/* Show info about template roles */}
-                    {isLawFirm && roles.filter(r => r.is_template).length > 0 && (
+                    {(organization?.organization_type === 'lawyer' || organization?.industry === 'lawyer') && roles.filter(r => r.is_template).length > 0 && (
                       <div className="mt-2 p-3 bg-indigo-500/10 border border-indigo-400/20 rounded-xl">
                         <div className="flex items-center gap-2 text-sm text-indigo-300">
                           <Shield className="w-4 h-4" />

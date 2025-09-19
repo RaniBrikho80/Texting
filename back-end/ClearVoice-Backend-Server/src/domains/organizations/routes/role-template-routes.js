@@ -18,9 +18,11 @@ const rbacService = new RBACService();
  */
 router.get('/', authenticateToken, async (req, res) => {
     try {
-        console.log('[RoleTemplateRoutes] Getting role templates');
+        // Get organization ID from header or query params
+        const organizationId = req.headers['x-organization-id'] || req.query.organizationId;
+        console.log('[RoleTemplateRoutes] Getting role templates for organization:', organizationId);
 
-        const templates = await roleTemplateService.getRoleTemplates();
+        const templates = await roleTemplateService.getRoleTemplates(organizationId);
 
         res.json({
             success: true,
