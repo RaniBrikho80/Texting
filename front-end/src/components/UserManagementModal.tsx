@@ -28,58 +28,26 @@ export function UserManagementModal({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [systemRole, setSystemRole] = useState(user?.system_role || 'user');
   const [status, setStatus] = useState(user?.status || 'active');
-  const [selectedOrganizationId, setSelectedOrganizationId] = useState(organizationId || organization?.id || '');
   const [selectedRoleId, setSelectedRoleId] = useState('');
   const [roles, setRoles] = useState<Role[]>([]);
-  const [organizations, setOrganizations] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rolesLoading, setRolesLoading] = useState(false);
-  const [orgsLoading, setOrgsLoading] = useState(false);
+  
+  // Use current organization from context
+  const currentOrganizationId = organizationId || organization?.id;
 
   useEffect(() => {
-    if (isOpen) {
-      if (mode === 'create') {
-        fetchOrganizations();
-      }
-      
-      if (selectedOrganizationId) {
-        fetchRolesForSelectedOrganization();
-      }
+    if (isOpen && currentOrganizationId) {
+      fetchRolesForCurrentOrganization();
     }
-  }, [isOpen, selectedOrganizationId]);
+    // Reset role selection when organization context changes
+    setSelectedRoleId('');
+  }, [isOpen, currentOrganizationId]);
 
-  const fetchOrganizations = async () => {
-    try {
-      setOrgsLoading(true);
-      const token = localStorage.getItem('jwt_token');
-      
-      if (!token) {
-        throw new Error('No authentication token found');
-      }
 
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations/me`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json'
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch organizations');
-      }
-
-      const data = await response.json();
-      setOrganizations(data);
-    } catch (error) {
-      console.error('Error fetching organizations:', error);
-    } finally {
-      setOrgsLoading(false);
-    }
-  };
-
-  const fetchRolesForSelectedOrganization = async () => {
-    if (!selectedOrganizationId) return;
+  const fetchRolesForCurrentOrganization = async () => {
+    if (!currentOrganizationId) return;
     
     try {
       setRolesLoading(true);
@@ -89,11 +57,11 @@ export function UserManagementModal({
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/roles?organizationId=${selectedOrganizationId}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/roles?organizationId=${currentOrganizationId}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json',
-          'X-Organization-ID': selectedOrganizationId
+          'X-Organization-ID': currentOrganizationId
         }
       });
 
@@ -105,6 +73,7 @@ export function UserManagementModal({
       setRoles(data.roles || []);
     } catch (error) {
       console.error('Error fetching roles:', error);
+      setError(error instanceof Error ? error.message : 'Failed to fetch roles');
     } finally {
       setRolesLoading(false);
     }
@@ -118,6 +87,10 @@ export function UserManagementModal({
     try {
       // Validate required fields
       if (mode === 'create') {
+        if (!currentOrganizationId) {
+          throw new Error('No organization context. Please select an organization in the dashboard.');
+        }
+        
         if (!email || !password || !confirmPassword) {
           throw new Error('Email and password are required');
         }
@@ -141,7 +114,7 @@ export function UserManagementModal({
 
       if (mode === 'create') {
         data.password = password;
-        data.organization_id = selectedOrganizationId;
+        data.organization_id = currentOrganizationId;
         data.role_id = selectedRoleId || undefined;
       }
 
@@ -300,34 +273,6 @@ export function UserManagementModal({
 
               {mode === 'create' && (
                 <>
-                  <div>
-                    <label htmlFor="organization" className="block text-sm font-semibold text-slate-300 mb-2">
-                      Organization
-                    </label>
-                    <select
-                      id="organization"
-                      value={selectedOrganizationId}
-                      onChange={(e) => setSelectedOrganizationId(e.target.value)}
-                      className="block w-full px-4 py-3 rounded-xl border border-slate-600/50 bg-slate-700/50 
-                               text-white backdrop-blur-sm transition-all duration-200 appearance-none
-                               focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400/60 focus:bg-slate-700/70
-                               disabled:opacity-50 disabled:cursor-not-allowed"
-                      disabled={orgsLoading}
-                    >
-                      <option value="" className="bg-slate-700 text-slate-400">Select Organization</option>
-                      {organizations.map((org) => (
-                        <option key={org.id} value={org.id} className="bg-slate-700 text-white">
-                          {org.name}
-                        </option>
-                      ))}
-                    </select>
-                    {orgsLoading && (
-                      <div className="flex items-center gap-2 mt-2 text-sm text-slate-400">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Loading organizations...
-                      </div>
-                    )}
-                  </div>
 
                   <div>
                     <label htmlFor="role" className="block text-sm font-semibold text-slate-300 mb-2">
@@ -341,7 +286,7 @@ export function UserManagementModal({
                                text-white backdrop-blur-sm transition-all duration-200 appearance-none
                                focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400/60 focus:bg-slate-700/70
                                disabled:opacity-50 disabled:cursor-not-allowed"
-                      disabled={!selectedOrganizationId || rolesLoading}
+                      disabled={!currentOrganizationId || rolesLoading}
                     >
                       <option value="" className="bg-slate-700 text-slate-400">Select Role (Optional)</option>
                       {roles.map((role) => (
@@ -400,7 +345,7 @@ export function UserManagementModal({
               </button>
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || (mode === 'create' && !currentOrganizationId)}
                 className="px-8 py-3 text-white bg-gradient-to-r from-indigo-600 to-purple-600 
                          hover:from-indigo-700 hover:to-purple-700 rounded-xl transition-all duration-200 
                          flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed
