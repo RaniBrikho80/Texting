@@ -116,11 +116,15 @@ export async function signIn(email: string, password: string) {
       // Step 3: Set the session in Supabase client for API calls
       if (authResult.session) {
         try {
-          await supabase.auth.setSession({
+          const { error } = await supabase.auth.setSession({
             access_token: authResult.session.access_token,
             refresh_token: authResult.session.refresh_token || '',
           });
-          console.log('[Auth] Supabase session set from backend response');
+          if (error) {
+            console.warn('[Auth] Error setting Supabase session:', error);
+          } else {
+            console.log('[Auth] Supabase session set successfully from backend response');
+          }
         } catch (sessionError) {
           console.warn('[Auth] Could not set Supabase session, but auth succeeded:', sessionError);
           // Don't fail the authentication process if this fails
@@ -129,9 +133,11 @@ export async function signIn(email: string, password: string) {
       
       console.log('[Auth] Sign in process completed successfully via backend proxy');
       
-      // Reload the page to trigger AuthProvider re-initialization with the new session
-      console.log('[Auth] Reloading page to complete authentication...');
-      window.location.reload();
+      // Navigate to the home page after successful authentication
+      setTimeout(() => {
+        window.location.href = '/';
+      }, 100); // Small delay to ensure session is set
+      
       return; // Success - exit the retry loop
       
     } catch (error) {
