@@ -37,6 +37,14 @@ export function UserManagementModal({
   
   // Use current organization from context
   const currentOrganizationId = organizationId || organization?.id;
+  
+  // Detect if this is a law firm organization
+  const isLawFirm = organization?.industry?.toLowerCase().includes('law') ||
+                   organization?.industry?.toLowerCase().includes('legal') ||
+                   organization?.name?.toLowerCase().includes('law') ||
+                   organization?.name?.toLowerCase().includes('morse') || // Mike Morse Law Firm
+                   organization?.name?.toLowerCase().includes('attorney') ||
+                   organization?.name?.toLowerCase().includes('legal');
 
   useEffect(() => {
     if (isOpen && currentOrganizationId) {
@@ -76,8 +84,7 @@ export function UserManagementModal({
       
       // Fetch role templates if this is a law firm
       let templates = [];
-      if (organization?.industry?.toLowerCase().includes('law') || 
-          organization?.industry?.toLowerCase().includes('legal')) {
+      if (isLawFirm) {
         
         try {
           const templatesResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/role-templates`, {
@@ -420,7 +427,7 @@ export function UserManagementModal({
                     )}
                     
                     {/* Show info about template roles */}
-                    {organization?.industry?.toLowerCase().includes('law') && roles.filter(r => r.is_template).length > 0 && (
+                    {isLawFirm && roles.filter(r => r.is_template).length > 0 && (
                       <div className="mt-2 p-3 bg-indigo-500/10 border border-indigo-400/20 rounded-xl">
                         <div className="flex items-center gap-2 text-sm text-indigo-300">
                           <Shield className="w-4 h-4" />
