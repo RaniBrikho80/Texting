@@ -100,30 +100,26 @@ export function UserManagementModal({
 
           if (templatesResponse.ok) {
             const templatesData = await templatesResponse.json();
-            // Filter for law firm templates
-            // Create template roles from law firm template data
-          const lawFirmTemplates = (templatesData.data || []).filter((template: any) => 
-            template.slug === 'law_firms' || template.category === 'legal_professional'
-          );
-          
-          templates = [];
-          for (const template of lawFirmTemplates) {
-            if (template.roles) {
-              for (const role of template.roles) {
-                templates.push({
-                  id: `template_${role.slug}`,
-                  name: role.name,
-                  description: `Law firm role: ${role.name}`,
-                  is_template: true,
-                  permissions: role.permissions || [],
-                  template_slug: role.slug,
-                  organization_id: currentOrganizationId,
-                  created_at: new Date().toISOString(),
-                  updated_at: new Date().toISOString()
-                });
-              }
-            }
-          }
+            
+            // Backend returns flat array of role templates with is_system_template = true
+            // Filter for law firm specific templates by slug
+            const lawFirmSlugs = ['law_admin', 'attorney', 'paralegal', 'receptionist', 'law_user'];
+            const allTemplates = templatesData.data || [];
+            
+            // Map the system templates to frontend format
+            templates = allTemplates
+              .filter((template: any) => lawFirmSlugs.includes(template.slug))
+              .map((template: any) => ({
+                id: `template_${template.slug}`,
+                name: template.name,
+                description: template.description || `Law firm role: ${template.name}`,
+                is_template: true,
+                permissions: template.permissions || [],
+                template_slug: template.slug,
+                organization_id: currentOrganizationId,
+                created_at: template.created_at || new Date().toISOString(),
+                updated_at: template.updated_at || new Date().toISOString()
+              }));
             
             setRoleTemplates(templates);
           }
