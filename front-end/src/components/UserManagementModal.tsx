@@ -30,6 +30,7 @@ export function UserManagementModal({
   const [status, setStatus] = useState(user?.status || 'active');
   const [selectedRoleId, setSelectedRoleId] = useState('');
   const [roles, setRoles] = useState<Role[]>([]);
+  const [roleTemplates, setRoleTemplates] = useState<Role[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rolesLoading, setRolesLoading] = useState(false);
@@ -57,7 +58,8 @@ export function UserManagementModal({
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/roles?organizationId=${currentOrganizationId}`, {
+      // Fetch existing organization roles
+      const rolesResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/roles?organizationId=${currentOrganizationId}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json',
@@ -65,12 +67,65 @@ export function UserManagementModal({
         }
       });
 
-      if (!response.ok) {
+      if (!rolesResponse.ok) {
         throw new Error('Failed to fetch roles');
       }
 
-      const data = await response.json();
-      setRoles(data.roles || []);
+      const rolesData = await rolesResponse.json();
+      const existingRoles = rolesData.roles || [];
+      
+      // Fetch role templates if this is a law firm
+      let templates = [];
+      if (organization?.industry?.toLowerCase().includes('law') || 
+          organization?.industry?.toLowerCase().includes('legal')) {
+        
+        try {
+          const templatesResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/role-templates`, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Accept': 'application/json'
+            }
+          });
+
+          if (templatesResponse.ok) {
+            const templatesData = await templatesResponse.json();
+            // Filter for law firm templates
+            // Create template roles from law firm template data
+          const lawFirmTemplates = (templatesData.data || []).filter((template: any) => 
+            template.slug === 'law_firms' || template.category === 'legal_professional'
+          );
+          
+          templates = [];
+          for (const template of lawFirmTemplates) {
+            if (template.roles) {
+              for (const role of template.roles) {
+                templates.push({
+                  id: `template_${role.slug}`,
+                  name: role.name,
+                  display_name: role.name,
+                  description: `Law firm role: ${role.name}`,
+                  is_template: true,
+                  permissions: role.permissions || [],
+                  template_slug: role.slug,
+                  organization_id: currentOrganizationId,
+                  created_at: new Date().toISOString(),
+                  updated_at: new Date().toISOString()
+                });
+              }
+            }
+          }
+            
+            setRoleTemplates(templates);
+          }
+        } catch (templateError) {
+          console.log('Could not fetch role templates:', templateError);
+        }
+      }
+      
+      // Combine existing roles and templates
+      const allRoles = [...existingRoles, ...templates];
+      setRoles(allRoles);
+      
     } catch (error) {
       console.error('Error fetching roles:', error);
       setError(error instanceof Error ? error.message : 'Failed to fetch roles');
@@ -115,7 +170,48 @@ export function UserManagementModal({
       if (mode === 'create') {
         data.password = password;
         data.organization_id = currentOrganizationId;
-        data.role_id = selectedRoleId || undefined;
+        
+        // Handle template roles - create custom role for law firm templates
+        if (selectedRoleId && selectedRoleId.startsWith('template_')) {
+          const templateSlug = selectedRoleId.replace('template_', '');
+          const templateRole = roles.find(r => r.template_slug === templateSlug && r.is_template);
+          
+          if (templateRole) {
+            try {
+              // Create custom role based on template for this organization
+              const token = localStorage.getItem('jwt_token');
+              const customRoleResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/role-templates/custom`, {
+                method: 'POST',
+                headers: {
+                  'Authorization': `Bearer ${token}`,
+                  'Content-Type': 'application/json',
+                  'X-Organization-ID': currentOrganizationId
+                },
+                body: JSON.stringify({
+                  organization_id: currentOrganizationId,
+                  name: templateRole.name,
+                  description: templateRole.description || `Law firm role: ${templateRole.name}`,
+                  permissions: templateRole.permissions || []
+                })
+              });
+              
+              if (customRoleResponse.ok) {
+                const roleResult = await customRoleResponse.json();
+                data.role_id = roleResult.data?.id;
+              } else {
+                const errorData = await customRoleResponse.json().catch(() => ({}));
+                throw new Error(`Failed to create role: ${errorData.message || 'Unknown error'}`);
+              }
+            } catch (roleError) {
+              console.error('Error creating template role:', roleError);
+              throw new Error(`Could not create ${templateRole.name} role. ${roleError.message || ''}`);
+            }
+          } else {
+            throw new Error('Selected role template not found.');
+          }
+        } else {
+          data.role_id = selectedRoleId || undefined;
+        }
       }
 
       await onSubmit(user?.id, data);
@@ -289,16 +385,50 @@ export function UserManagementModal({
                       disabled={!currentOrganizationId || rolesLoading}
                     >
                       <option value="" className="bg-slate-700 text-slate-400">Select Role (Optional)</option>
-                      {roles.map((role) => (
-                        <option key={role.id} value={role.id} className="bg-slate-700 text-white">
-                          {role.display_name || role.name}
-                        </option>
-                      ))}
+                      
+                      {/* Group existing roles */}
+                      {roles.filter(role => !role.is_template).length > 0 && (
+                        <>
+                          <optgroup label="Existing Organization Roles" className="bg-slate-600 text-slate-200">
+                            {roles.filter(role => !role.is_template).map((role) => (
+                              <option key={role.id} value={role.id} className="bg-slate-700 text-white">
+                                {role.display_name || role.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        </>
+                      )}
+                      
+                      {/* Group law firm template roles */}
+                      {roles.filter(role => role.is_template).length > 0 && (
+                        <>
+                          <optgroup label="Law Firm Role Templates" className="bg-slate-600 text-slate-200">
+                            {roles.filter(role => role.is_template).map((role) => (
+                              <option key={role.id} value={role.id} className="bg-slate-700 text-indigo-300">
+                                ⭐ {role.display_name || role.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        </>
+                      )}
                     </select>
                     {rolesLoading && (
                       <div className="flex items-center gap-2 mt-2 text-sm text-slate-400">
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        Loading roles...
+                        Loading roles and templates...
+                      </div>
+                    )}
+                    
+                    {/* Show info about template roles */}
+                    {organization?.industry?.toLowerCase().includes('law') && roles.filter(r => r.is_template).length > 0 && (
+                      <div className="mt-2 p-3 bg-indigo-500/10 border border-indigo-400/20 rounded-xl">
+                        <div className="flex items-center gap-2 text-sm text-indigo-300">
+                          <Shield className="w-4 h-4" />
+                          <span className="font-medium">Law Firm Role Templates</span>
+                        </div>
+                        <p className="text-xs text-indigo-400/80 mt-1">
+                          Template roles (⭐) will be created for your organization with industry-specific permissions.
+                        </p>
                       </div>
                     )}
                   </div>

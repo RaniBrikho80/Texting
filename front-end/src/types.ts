@@ -58,11 +58,12 @@ export interface Role {
   name: string;
   display_name?: string;
   description?: string;
-  is_template: boolean;
+  is_template?: boolean;
   organization_id?: string;
   permissions?: string[];
-  created_at: string;
-  updated_at: string;
+  template_slug?: string;
+  created_at?: string;
+  updated_at?: string;
   user_count?: number;
 }
 
