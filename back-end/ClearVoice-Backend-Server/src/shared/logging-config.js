@@ -50,7 +50,7 @@ export const DISABLE_HTTP_REQUEST_LOGS = true;
 
 // Set to true to disable authentication logs
 // Set to false to see authentication logs for debugging
-export const DISABLE_AUTH_LOGS = true;
+export const DISABLE_AUTH_LOGS = false;
 
 // Set to true to disable debug logs from autodialer master dial loop
 export const DISABLE_AUTODIALER_DEBUG_LOGS = false;
