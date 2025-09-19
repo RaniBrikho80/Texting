@@ -6,6 +6,14 @@ ClearVoice is a comprehensive AI-powered voice communication platform designed f
 
 The platform enables businesses to deploy AI receptionists that handle inbound calls with natural conversation capabilities, manage call routing and transfers, process leads automatically, and provide detailed analytics on communication performance. It supports various industries including law firms, mortgage companies, real estate, healthcare, and general business operations.
 
+## Recent Changes
+
+### September 19, 2025 - Critical Data Integrity Fix
+- **Fixed organization scoping issue** where users from onboarding were incorrectly routed to Mike Morse organization
+- **Resolved phone number routing bug** by removing hardcoded fallbacks in ai-agents.js service that forced certain numbers to route to wrong organization
+- **Preserved legitimate routing** for actual Mike Morse master account while ensuring all other numbers use proper database lookup
+- **Enhanced multi-tenant isolation** by ensuring phone calls route to correct organizations based on actual ownership
+
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
