@@ -172,8 +172,16 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
   // Filter nav items based on enabled features
   const navItems = allNavItems.filter(item => {
     // Hide development-only items from non-development orgs
-    if (item.isDevelopmentOnly && !organization?.is_development_org) {
-      return false;
+    if (item.isDevelopmentOnly) {
+      console.log('[DashboardNav] Checking Developer tab visibility:', {
+        isDevelopmentOnly: item.isDevelopmentOnly,
+        organizationName: organization?.name,
+        is_development_org: organization?.is_development_org,
+        shouldShow: !!organization?.is_development_org
+      });
+      if (!organization?.is_development_org) {
+        return false;
+      }
     }
     
     // Show item if it's a core feature (no featureKey) or if its feature is enabled
