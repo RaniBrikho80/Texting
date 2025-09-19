@@ -247,8 +247,9 @@ export function KPITiles({ dateRange }: KPITilesProps) {
       // Prepare API requests
       const startDate = getDateRangeStartDate(dateRange);
       
-      const reportingSummaryRequest = axios.get(`https://clearaivoice.com/api/v1/reporting/summary?range=${dateRange}`, { headers });
-      const potentialDealsRequest = axios.get(`https://clearaivoice.com/api/v1/potential_deals?start_date=${startDate}&limit=100`, { headers });
+      const apiBase = import.meta.env.VITE_API_BASE_URL || '';
+      const reportingSummaryRequest = axios.get(`${apiBase}/api/v1/reporting/summary?range=${dateRange}`, { headers });
+      const potentialDealsRequest = axios.get(`${apiBase}/api/v1/potential_deals?start_date=${startDate}&limit=100`, { headers });
 
       // Execute requests concurrently
       const [reportingResponse, dealsResponse] = await Promise.all([
