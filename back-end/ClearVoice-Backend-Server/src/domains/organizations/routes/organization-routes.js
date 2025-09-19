@@ -496,7 +496,7 @@ router.get('/me', authenticateToken, async (req, res) => {
             // Master admin sees all organizations
             const { data, error } = await supabase
                 .from('organizations')
-                .select('id, name, industry, description, status, organization_type, created_at, updated_at, video_logo_url, logo_url'); // Select all relevant organization fields including logo_url
+                .select('id, name, industry, description, status, organization_type, created_at, updated_at, video_logo_url, logo_url, is_development_org'); // Select all relevant organization fields including logo_url and is_development_org
 
             if (error) {
                 console.error(`Error fetching all organizations for master admin ${userId}:`, error.message);
@@ -544,7 +544,8 @@ router.get('/me', authenticateToken, async (req, res) => {
                         created_at,
                         updated_at,
                         video_logo_url,
-                        logo_url
+                        logo_url,
+                        is_development_org
                     )
                 `)
                 .eq('user_id', userId);
