@@ -74,7 +74,7 @@ export async function signIn(email: string, password: string) {
       // Step 1: Authenticate via backend proxy (bypasses browser Supabase connectivity issues)
       const backendUrl = getBackendUrl();
       const response = await withTimeout(
-        fetch(`${backendUrl}/api/auth/login`, {
+        fetch(`${backendUrl}/api/v1/auth/login`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
