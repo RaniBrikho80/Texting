@@ -26,6 +26,9 @@ The platform enables businesses to deploy AI receptionists that handle inbound c
 
 Preferred communication style: Simple, everyday language.
 
+### Database Schema Updates
+**Important**: All database schema changes must be provided as SQL scripts for the user to run directly in Supabase SQL Editor. Never attempt to update schemas through code or migration tools. Always provide complete SQL scripts with clear instructions.
+
 ## System Architecture
 
 ### Core Design Patterns
