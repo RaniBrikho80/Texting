@@ -357,7 +357,7 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
         <main className="flex-1 w-full">
           {/* Call History Section */}
           {activeSection === 'Call History' && (
-            <div>
+            <div className="max-w-[1400px] mx-auto px-6">
               <CallHistory />
             </div>
           )}
@@ -373,21 +373,21 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
 
           {/* Users Section */}
           {activeSection === 'Users' && (
-            <div className="space-y-6">
+            <div className="max-w-[1400px] mx-auto px-6 space-y-6">
               <UserManagement />
             </div>
           )}
 
           {/* Phone Numbers Section */}
           {activeSection === 'Phone Numbers' && (
-            <div className="space-y-6">
+            <div className="max-w-[1400px] mx-auto px-6 space-y-6">
               <DIDManagement />
             </div>
           )}
 
           {/* Reports Section */}
           {activeSection === 'Reports' && (
-            <div className="space-y-6">
+            <div className="max-w-[1400px] mx-auto px-6 space-y-6">
               <ReportingDashboard />
             </div>
           )}
