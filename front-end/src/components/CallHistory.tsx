@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useCallHistory } from '../hooks/useCallHistory';
 import { formatDuration, formatPhoneNumber } from '../utils/format';
+import { getEnhancedCallerDisplay } from '../utils/areaCodeLookup';
 import CallHistorySkeleton from './CallHistorySkeleton';
 import { useAuth } from '../lib/auth';
 import { useOrganization } from '../lib/context';
@@ -626,17 +627,36 @@ export function CallHistory() {
                               <CallTypeIcon className="w-6 h-6 text-blue-400" />
                             </motion.div>
                             <div>
-                              <div className="font-semibold text-white">
-                                {call.lead_name || formatPhoneNumber(call.to_number)}
-                              </div>
-                              <div className="text-sm text-slate-400 font-mono">
-                                {formatPhoneNumber(call.from_number || call.to_number)}
-                              </div>
-                              {call.agent_name && (
-                                <div className="text-xs text-purple-300">
-                                  Agent: {call.agent_name}
-                                </div>
-                              )}
+                              {(() => {
+                                const callerInfo = getEnhancedCallerDisplay(
+                                  call.lead_name,
+                                  call.from_number,
+                                  call.to_number,
+                                  call.call_type
+                                );
+                                
+                                return (
+                                  <>
+                                    <div className="font-semibold text-white">
+                                      {callerInfo.displayName}
+                                    </div>
+                                    <div className="text-sm text-slate-400 font-mono">
+                                      {formatPhoneNumber(call.from_number || call.to_number)}
+                                    </div>
+                                    {callerInfo.subtitle && (
+                                      <div className="text-xs text-emerald-300 flex items-center gap-1">
+                                        <div className="w-1 h-1 bg-emerald-400 rounded-full"></div>
+                                        {callerInfo.subtitle}
+                                      </div>
+                                    )}
+                                    {call.agent_name && (
+                                      <div className="text-xs text-purple-300">
+                                        Agent: {call.agent_name}
+                                      </div>
+                                    )}
+                                  </>
+                                );
+                              })()}
                             </div>
                           </div>
                         </td>

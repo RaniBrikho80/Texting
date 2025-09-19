@@ -351,16 +351,52 @@ export function getLocationFromPhone(phoneNumber: string): string | null {
 }
 
 /**
+ * Get the appropriate phone number to use for location lookup based on call type
+ */
+function getLocationPhoneNumber(fromNumber: string | null, toNumber: string, callType?: string): string {
+  // For outbound calls, we want the destination number (to_number)
+  // For inbound/transfer calls, we want the caller number (from_number)
+  if (callType === 'outbound') {
+    return toNumber;
+  }
+  
+  // For inbound and transfer calls, use from_number if available, otherwise fallback to to_number
+  return fromNumber || toNumber;
+}
+
+/**
+ * Get appropriate call type label for display
+ */
+function getCallTypeLabel(callType?: string): string {
+  switch (callType) {
+    case 'inbound':
+      return 'Incoming Call';
+    case 'outbound':
+      return 'Outbound Call';
+    case 'transfer':
+      return 'Transferred Call';
+    default:
+      return 'Unknown Caller';
+  }
+}
+
+/**
  * Generate enhanced caller display name when lead name is not available
  */
-export function getEnhancedCallerDisplay(leadName: string | null, phoneNumber: string, callType?: string): {
+export function getEnhancedCallerDisplay(
+  leadName: string | null, 
+  fromNumber: string | null,
+  toNumber: string,
+  callType?: string
+): {
   displayName: string;
   subtitle: string;
   hasLocation: boolean;
 } {
-  // If we have a lead name, use it
+  // If we have a lead name, use it with location in subtitle
   if (leadName && leadName.trim()) {
-    const location = getLocationFromPhone(phoneNumber);
+    const locationPhone = getLocationPhoneNumber(fromNumber, toNumber, callType);
+    const location = getLocationFromPhone(locationPhone);
     return {
       displayName: leadName,
       subtitle: location || '',
@@ -369,20 +405,14 @@ export function getEnhancedCallerDisplay(leadName: string | null, phoneNumber: s
   }
   
   // Enhanced fallback display
-  const location = getLocationFromPhone(phoneNumber);
-  const callTypeLabel = callType === 'outbound' ? 'Outbound Call' : 'Unknown Caller';
+  const locationPhone = getLocationPhoneNumber(fromNumber, toNumber, callType);
+  const location = getLocationFromPhone(locationPhone);
+  const callTypeLabel = getCallTypeLabel(callType);
   
-  if (location) {
-    return {
-      displayName: `${callTypeLabel} from ${location}`,
-      subtitle: '',
-      hasLocation: true
-    };
-  }
-  
+  // Always put location in subtitle for consistency
   return {
     displayName: callTypeLabel,
-    subtitle: '',
-    hasLocation: false
+    subtitle: location || '',
+    hasLocation: !!location
   };
 }
