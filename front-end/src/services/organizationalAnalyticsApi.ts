@@ -92,7 +92,7 @@ class OrganizationalAnalyticsAPI {
   private getAuthHeaders: () => Record<string, string>;
 
   constructor() {
-    this.baseURL = import.meta.env.VITE_API_BASE_URL || 'https://clearaivoice.com';
+    this.baseURL = import.meta.env.VITE_API_BASE_URL || '';
     this.getAuthHeaders = () => {
       const token = localStorage.getItem('jwt_token');
       const organizationId = localStorage.getItem('current_organization_id');
