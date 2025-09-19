@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import CarrierFactory from './carriers/CarrierFactory.js';
 import { decrypt } from '../../../shared/encryption.js';
 import crypto from 'crypto';
+import EnvironmentService from '../../organizations/services/EnvironmentService.js';
 
 /**
  * DID Service - Main business logic for DID provisioning and management
@@ -408,38 +409,33 @@ class DIDService {
                 .eq('id', organizationId)
                 .single();
             
-            // Merge organization webhook config with provided config
-            if (orgData?.webhook_config && !orgData.webhook_config.use_environment_defaults) {
-                // Use organization's webhook URLs if not using defaults
-                config = {
-                    ...config,
-                    voiceUrl: config.voiceUrl || orgData.webhook_config.voice_url,
-                    voiceMethod: config.voiceMethod || orgData.webhook_config.voice_method,
-                    voiceFallbackUrl: config.voiceFallbackUrl || orgData.webhook_config.voice_fallback_url,
-                    voiceFallbackMethod: config.voiceFallbackMethod || orgData.webhook_config.voice_fallback_method,
-                    statusCallback: config.statusCallback || orgData.webhook_config.status_callback_url,
-                    statusCallbackMethod: config.statusCallbackMethod || orgData.webhook_config.status_callback_method,
-                    smsUrl: config.smsUrl || orgData.webhook_config.sms_url,
-                    smsMethod: config.smsMethod || orgData.webhook_config.sms_method,
-                    smsFallbackUrl: config.smsFallbackUrl || orgData.webhook_config.sms_fallback_url,
-                    smsFallbackMethod: config.smsFallbackMethod || orgData.webhook_config.sms_fallback_method
-                };
-            } else {
-                // Use environment defaults
-                const baseUrl = process.env.BASE_URL || 'https://clearaivoice.com';
-                config = {
-                    ...config,
-                    voiceUrl: config.voiceUrl || `${baseUrl}/api/v1/ai-agents/incoming`,
-                    voiceMethod: config.voiceMethod || 'POST',
-                    voiceFallbackUrl: config.voiceFallbackUrl || `${baseUrl}/api/v1/ai-agents/incoming`,
-                    voiceFallbackMethod: config.voiceFallbackMethod || 'POST',
-                    statusCallback: config.statusCallback || `${baseUrl}/api/v1/twilio/status`,
-                    statusCallbackMethod: config.statusCallbackMethod || 'POST',
-                    smsUrl: config.smsUrl || `${baseUrl}/api/v1/twilio/sms`,
-                    smsMethod: config.smsMethod || 'POST',
-                    smsFallbackUrl: config.smsFallbackUrl || `${baseUrl}/api/v1/twilio/sms`,
-                    smsFallbackMethod: config.smsFallbackMethod || 'POST'
-                };
+            // Get webhook configuration from EnvironmentService
+            const environmentService = new EnvironmentService();
+            const voiceWebhook = environmentService.getVoiceWebhook(orgData);
+            const smsWebhook = environmentService.getSmsWebhook(orgData);
+            const statusWebhook = environmentService.getStatusCallbackWebhook(orgData);
+            
+            // Merge with provided config, using environment-aware defaults
+            config = {
+                ...config,
+                voiceUrl: config.voiceUrl || voiceWebhook.url,
+                voiceMethod: config.voiceMethod || voiceWebhook.method,
+                voiceFallbackUrl: config.voiceFallbackUrl || voiceWebhook.fallbackUrl,
+                voiceFallbackMethod: config.voiceFallbackMethod || voiceWebhook.fallbackMethod,
+                statusCallback: config.statusCallback || statusWebhook.url,
+                statusCallbackMethod: config.statusCallbackMethod || statusWebhook.method,
+                smsUrl: config.smsUrl || smsWebhook.url,
+                smsMethod: config.smsMethod || smsWebhook.method,
+                smsFallbackUrl: config.smsFallbackUrl || smsWebhook.fallbackUrl,
+                smsFallbackMethod: config.smsFallbackMethod || smsWebhook.fallbackMethod
+            };
+            
+            // Validate webhook URLs for security
+            const webhookUrls = [config.voiceUrl, config.voiceFallbackUrl, config.statusCallback, config.smsUrl, config.smsFallbackUrl];
+            for (const url of webhookUrls) {
+                if (url && !environmentService.validateWebhookUrl(url)) {
+                    throw new Error(`Invalid webhook URL domain: ${url}. Only allowed domains are permitted.`);
+                }
             }
 
             // Get carrier adapter
