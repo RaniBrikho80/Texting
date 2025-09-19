@@ -52,6 +52,14 @@ export async function signIn(email: string, password: string) {
   const MAX_RETRIES = 3;
   const RETRY_DELAYS = [2000, 4000, 6000]; // Progressive delays
   
+  // Get the backend API URL - in Replit, we need to use the public domain
+  const getBackendUrl = () => {
+    const currentUrl = window.location.origin;
+    // Replace frontend port 5000 with backend port 6000
+    const backendUrl = currentUrl.replace(':5000', ':6000');
+    return backendUrl;
+  };
+  
   for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
     try {
       console.log(`[Auth] Sign in attempt ${attempt + 1}/${MAX_RETRIES} for:`, email);
@@ -61,102 +69,65 @@ export async function signIn(email: string, password: string) {
         await new Promise(resolve => setTimeout(resolve, RETRY_DELAYS[attempt - 1]));
       }
       
-      console.log('[Auth] Attempting Supabase authentication...');
-      console.log('[Auth] Supabase URL:', import.meta.env.VITE_SUPABASE_URL);
+      console.log('[Auth] Attempting backend proxy authentication...');
       
-      // Step 1: Authenticate with Supabase with increased timeout
-      const { data: authData, error: authError } = await withTimeout(
-        supabase.auth.signInWithPassword({
-          email,
-          password,
+      // Step 1: Authenticate via backend proxy (bypasses browser Supabase connectivity issues)
+      const backendUrl = getBackendUrl();
+      const response = await withTimeout(
+        fetch(`${backendUrl}/api/auth/login`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email,
+            password,
+          }),
         }),
-        45000 // 45 second timeout for auth
+        30000 // 30 second timeout for backend auth
       );
       
-      if (authError) {
-        console.error(`[Auth] Authentication failed on attempt ${attempt + 1}:`, {
-          message: authError.message,
-          status: authError.status,
-          code: authError.code,
-          details: authError
-        });
-        
-        // If it's not a timeout and it's the last attempt, throw immediately
-        if (!authError.message?.includes('timeout') && attempt === MAX_RETRIES - 1) {
-          throw authError;
-        }
-        
-        // If it's not the last attempt, continue to retry
-        if (attempt < MAX_RETRIES - 1) {
-          console.log(`[Auth] Will retry authentication...`);
-          continue;
-        }
-        
-        // Last attempt failed
-        throw authError;
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Network error' }));
+        throw new Error(errorData.error || `Authentication failed: ${response.status}`);
       }
-    
-      console.log('[Auth] Authentication successful, session established');
       
-      // Step 2: Store JWT token immediately
-      if (authData.session?.access_token) {
-        localStorage.setItem('jwt_token', authData.session.access_token);
+      const authResult = await response.json();
+      
+      if (!authResult.success) {
+        throw new Error(authResult.error || 'Authentication failed');
+      }
+      
+      console.log('[Auth] Backend authentication successful, session established');
+      
+      // Step 2: Store JWT token and user data from backend response
+      if (authResult.session?.access_token) {
+        localStorage.setItem('jwt_token', authResult.session.access_token);
         console.log('[Auth] JWT token stored');
       }
       
-      // Step 3: Fetch user data with timeout (optional - don't fail the whole process if this times out)
-      if (authData.session?.user) {
+      if (authResult.user?.system_role) {
+        localStorage.setItem('system_role', authResult.user.system_role);
+        console.log('[Auth] System role stored:', authResult.user.system_role);
+      } else {
+        localStorage.setItem('system_role', 'user');
+      }
+      
+      // Step 3: Set the session in Supabase client for API calls
+      if (authResult.session) {
         try {
-          console.log('[Auth] Fetching user system role...');
-          const { data: userData, error: userError } = await withTimeout(
-            (async () => {
-              const result = await supabase
-                .from('users')
-                .select('system_role')
-                .eq('id', authData.session.user.id)
-                .single();
-              return result;
-            })(),
-            10000 // 10 second timeout for user data
-          );
-          
-          if (!userError && userData) {
-            console.log('[Auth] Setting system role:', {
-              role: userData.system_role,
-              userId: authData.session.user.id
-            });
-            localStorage.setItem('system_role', userData.system_role);
-          } else {
-            console.warn('[Auth] Could not fetch user role, using default');
-            localStorage.setItem('system_role', 'user');
-          }
-          
-          // Step 4: Update last_login (also optional)
-          try {
-            await withTimeout(
-              (async () => {
-                const result = await supabase
-                  .from('users')
-                  .update({ last_login: new Date().toISOString() })
-                  .eq('id', authData.session.user.id);
-                return result;
-              })(),
-              5000 // 5 second timeout for last_login update
-            );
-            console.log('[Auth] Last login updated');
-          } catch (loginUpdateError) {
-            console.warn('[Auth] Could not update last login:', loginUpdateError);
-            // Don't fail the whole sign-in process for this
-          }
-          
-        } catch (userDataError) {
-          console.warn('[Auth] User data fetch failed, but auth succeeded:', userDataError);
-          // Set default system role if user data fetch fails
-          localStorage.setItem('system_role', 'user');
+          await supabase.auth.setSession({
+            access_token: authResult.session.access_token,
+            refresh_token: authResult.session.refresh_token || '',
+          });
+          console.log('[Auth] Supabase session set from backend response');
+        } catch (sessionError) {
+          console.warn('[Auth] Could not set Supabase session, but auth succeeded:', sessionError);
+          // Don't fail the authentication process if this fails
         }
       }
       
-      console.log('[Auth] Sign in process completed successfully');
+      console.log('[Auth] Sign in process completed successfully via backend proxy');
       return; // Success - exit the retry loop
       
     } catch (error) {
@@ -173,57 +144,6 @@ export async function signIn(email: string, password: string) {
       // Continue to next retry
       console.log(`[Auth] Will retry in ${RETRY_DELAYS[attempt]}ms...`);
     }
-  }
-  
-  // Final fallback - try direct authentication without timeout wrapper
-  console.log('[Auth] All timeout attempts failed. Trying direct authentication without timeout wrapper...');
-  
-  try {
-    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-    
-    if (authError) {
-      console.error('[Auth] Direct authentication also failed:', authError);
-      throw authError;
-    }
-    
-    console.log('[Auth] Direct authentication successful!');
-    
-    // Store JWT token
-    if (authData.session?.access_token) {
-      localStorage.setItem('jwt_token', authData.session.access_token);
-      console.log('[Auth] JWT token stored');
-    }
-    
-    // Try to get user data but don't fail if it times out
-    if (authData.session?.user) {
-      try {
-        const { data: userData } = await supabase
-          .from('users')
-          .select('system_role')
-          .eq('id', authData.session.user.id)
-          .single();
-        
-        if (userData) {
-          localStorage.setItem('system_role', userData.system_role);
-        } else {
-          localStorage.setItem('system_role', 'user');
-        }
-      } catch {
-        localStorage.setItem('system_role', 'user');
-      }
-    }
-    
-    console.log('[Auth] Sign in completed via direct fallback');
-    return;
-    
-  } catch (finalError) {
-    console.error('[Auth] All authentication attempts failed:', finalError);
-    localStorage.removeItem('jwt_token');
-    localStorage.removeItem('system_role');
-    throw new Error('Unable to sign in. Please check your credentials and try again.');
   }
 }
 
