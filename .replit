@@ -39,21 +39,17 @@ waitForPort = 6000
 name = "Frontend"
 author = "agent"
 
-[workflows.workflow.metadata]
-outputType = "webview"
-
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "cd front-end && npm run dev"
 waitForPort = 5000
 
+[workflows.workflow.metadata]
+outputType = "webview"
+
 [[ports]]
 localPort = 5000
 externalPort = 80
-
-[[ports]]
-localPort = 6000
-externalPort = 6000
 
 [[ports]]
 localPort = 37559
@@ -66,6 +62,10 @@ externalPort = 3001
 [[ports]]
 localPort = 44383
 externalPort = 3000
+
+[[ports]]
+localPort = 45897
+externalPort = 3003
 
 [deployment]
 deploymentTarget = "autoscale"
