@@ -225,10 +225,34 @@ class EnvironmentService {
      */
     getWebhookUrl(path = '') {
         const baseUrl = this.isDevelopment() ? 
-            (process.env.DEV_WEBHOOK_BASE_URL || 'https://dev.clearvoice.ai') :
-            (process.env.PROD_WEBHOOK_BASE_URL || 'https://api.clearvoice.ai');
+            (process.env.DEV_WEBHOOK_BASE_URL || 'https://dev.lojiq.ai') :
+            (process.env.PROD_WEBHOOK_BASE_URL || 'https://api.lojiq.ai');
         
         return `${baseUrl}${path}`;
+    }
+    
+    /**
+     * Get TwiML app configuration for current environment
+     * @param {Object} organization - Organization object
+     * @returns {Object} TwiML app configuration
+     */
+    getTwiMLAppConfig(organization) {
+        // Check if organization has environment-specific configs
+        if (this.isDevelopment() && organization?.twilio_dev_config) {
+            return organization.twilio_dev_config;
+        } else if (this.isProduction() && organization?.twilio_prod_config) {
+            return organization.twilio_prod_config;
+        }
+        
+        // Fallback to environment variables
+        return {
+            twiml_app_sid: this.isDevelopment() ? 
+                process.env.TWILIO_DEV_TWIML_APP_SID : 
+                process.env.TWILIO_TWIML_APP_SID,
+            voice_webhook_url: this.getWebhookUrl('/twilio/voice'),
+            status_callback_url: this.getWebhookUrl('/twilio/status'),
+            sms_webhook_url: this.getWebhookUrl('/twilio/sms')
+        };
     }
 
     /**

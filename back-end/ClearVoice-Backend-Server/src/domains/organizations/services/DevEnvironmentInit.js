@@ -96,7 +96,7 @@ class DevEnvironmentInit {
             const { data: devOrg, error: fetchError } = await this.supabase
                 .from('organizations')
                 .select('*')
-                .eq('name', 'ClearVoice Development Team')
+                .eq('name', 'lojiq Development Team')
                 .single();
             
             if (fetchError && fetchError.code !== 'PGRST116') { // PGRST116 = no rows returned
@@ -112,8 +112,8 @@ class DevEnvironmentInit {
                     .from('organizations')
                     .insert({
                         id: crypto.randomUUID(),
-                        name: 'ClearVoice Development Team',
-                        domain: 'dev.clearvoice.ai',
+                        name: 'lojiq Development Team',
+                        domain: 'dev.lojiq.ai',
                         is_development_org: true,
                         environment_type: 'development',
                         is_active: true,
@@ -128,6 +128,12 @@ class DevEnvironmentInit {
                             }
                         },
                         whitelisted_phones: this.getDefaultWhitelistedPhones(),
+                        twilio_dev_config: {
+                            twiml_app_sid: process.env.TWILIO_DEV_TWIML_APP_SID || '',
+                            voice_webhook_url: 'https://dev.lojiq.ai/twilio/voice',
+                            status_callback_url: 'https://dev.lojiq.ai/twilio/status',
+                            sms_webhook_url: 'https://dev.lojiq.ai/twilio/sms'
+                        },
                         created_at: new Date().toISOString(),
                         updated_at: new Date().toISOString()
                     })
