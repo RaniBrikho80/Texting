@@ -1,6 +1,6 @@
 import express from 'express';
 import { createClient } from '@supabase/supabase-js';
-import { authenticateToken } from '../../../shared/middleware/authMiddleware.js';
+import { authenticateToken } from '../../../shared/middleware/auth.js';
 import { logInfo, logWarn, logError } from '../../../shared/logger.js';
 
 const router = express.Router();

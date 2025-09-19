@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Wrench, Search, Toggle, RefreshCw, History, Save, 
+  Wrench, Search, ToggleLeft, RefreshCw, History, Save, 
   AlertCircle, CheckCircle2, XCircle, Clock, User,
   ChevronDown, ChevronRight, Trash2, RotateCcw, Filter, Wifi
 } from 'lucide-react';
@@ -519,7 +519,7 @@ export default function DeveloperPanel() {
               }`}
             >
               <div className="flex items-center space-x-2">
-                <Toggle className="w-4 h-4" />
+                <ToggleLeft className="w-4 h-4" />
                 <span>All Features</span>
                 <span className="px-2 py-0.5 bg-gray-100 rounded-full text-xs">
                   {availableFeatures.length}
