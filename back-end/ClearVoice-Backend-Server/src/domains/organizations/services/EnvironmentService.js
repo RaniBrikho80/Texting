@@ -221,9 +221,28 @@ class EnvironmentService {
     /**
      * Get webhook URL for current environment
      * @param {string} path - Webhook path (optional)
+     * @param {Object} organization - Optional organization object with webhook_config
      * @returns {string} Full webhook URL
      */
-    getWebhookUrl(path = '') {
+    getWebhookUrl(path = '', organization = null) {
+        // Check if organization has custom webhook configuration
+        if (organization?.webhook_config && !organization.webhook_config.use_environment_defaults) {
+            // Extract base URL from configured URLs if available
+            const configuredUrl = organization.webhook_config.voice_url || 
+                                organization.webhook_config.sms_url || 
+                                organization.webhook_config.status_callback_url;
+            
+            if (configuredUrl) {
+                try {
+                    const url = new URL(configuredUrl);
+                    const baseUrl = `${url.protocol}//${url.host}`;
+                    return `${baseUrl}${path}`;
+                } catch (e) {
+                    // Fall through to default behavior if URL parsing fails
+                }
+            }
+        }
+        
         // In local development, use localhost
         if (this.isDevelopment() && !process.env.DEV_WEBHOOK_BASE_URL) {
             return `http://localhost:6000${path}`;
@@ -235,6 +254,40 @@ class EnvironmentService {
             (process.env.PROD_WEBHOOK_BASE_URL || 'https://lojiq.ai');
         
         return `${baseUrl}${path}`;
+    }
+    
+    /**
+     * Get complete webhook configuration for an organization
+     * @param {Object} organization - Organization object with webhook_config
+     * @returns {Object} Complete webhook configuration with fallbacks
+     */
+    getWebhookConfig(organization = null) {
+        const baseUrl = this.getWebhookUrl('', organization);
+        const defaults = {
+            voice_url: `${baseUrl}/api/v1/ai-agents/incoming`,
+            voice_method: 'POST',
+            voice_fallback_url: `${baseUrl}/api/v1/ai-agents/incoming`,
+            voice_fallback_method: 'POST',
+            status_callback_url: `${baseUrl}/api/v1/twilio/status`,
+            status_callback_method: 'POST',
+            sms_url: `${baseUrl}/api/v1/twilio/sms`,
+            sms_method: 'POST',
+            sms_fallback_url: `${baseUrl}/api/v1/twilio/sms`,
+            sms_fallback_method: 'POST'
+        };
+        
+        // If organization has custom config and doesn't use defaults, merge with it
+        if (organization?.webhook_config && !organization.webhook_config.use_environment_defaults) {
+            return {
+                ...defaults,
+                ...Object.fromEntries(
+                    Object.entries(organization.webhook_config)
+                        .filter(([key, value]) => value !== null && key !== 'use_environment_defaults')
+                )
+            };
+        }
+        
+        return defaults;
     }
     
     /**
