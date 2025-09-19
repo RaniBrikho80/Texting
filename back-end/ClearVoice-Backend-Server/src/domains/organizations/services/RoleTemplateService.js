@@ -115,7 +115,7 @@ class RoleTemplateService {
                 .from('role_permissions')
                 .select(`
                     permission_id,
-                    permissions(id, name, display_name, description, category, action, scope)
+                    permissions(id, name, description, category, action, scope)
                 `)
                 .eq('role_id', templateId);
 
@@ -173,12 +173,9 @@ class RoleTemplateService {
                     organization_id: organizationId,
                     name: roleName,
                     slug: roleSlug,
-                    display_name: roleName,
                     description: customDescription || template.description,
                     is_system_template: false,
-                    permissions_locked: false,
-                    created_by: createdBy,
-                    cloned_from_template: templateId
+                    permissions_locked: false
                 })
                 .select()
                 .single();
@@ -284,12 +281,9 @@ class RoleTemplateService {
                     organization_id: roleData.organization_id,
                     name: roleData.name,
                     slug: roleSlug,
-                    display_name: roleData.display_name || roleData.name,
                     description: roleData.description,
                     is_system_template: false,
-                    permissions_locked: false,
-                    is_default: roleData.is_default || false,
-                    created_by: createdBy
+                    permissions_locked: false
                 })
                 .select()
                 .single();
@@ -481,8 +475,7 @@ class RoleTemplateService {
             const { data: roles, error } = await this.supabase
                 .from('roles')
                 .select(`
-                    *,
-                    template:cloned_from_template(name, slug, display_name)
+                    *
                 `)
                 .eq('organization_id', organizationId)
                 .eq('is_active', true)
