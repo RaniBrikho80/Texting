@@ -400,6 +400,47 @@ class DIDService {
             if (error || !numberData) {
                 throw new Error('Phone number not found');
             }
+            
+            // Get organization's webhook configuration
+            const { data: orgData } = await this.supabase
+                .from('organizations')
+                .select('webhook_config')
+                .eq('id', organizationId)
+                .single();
+            
+            // Merge organization webhook config with provided config
+            if (orgData?.webhook_config && !orgData.webhook_config.use_environment_defaults) {
+                // Use organization's webhook URLs if not using defaults
+                config = {
+                    ...config,
+                    voiceUrl: config.voiceUrl || orgData.webhook_config.voice_url,
+                    voiceMethod: config.voiceMethod || orgData.webhook_config.voice_method,
+                    voiceFallbackUrl: config.voiceFallbackUrl || orgData.webhook_config.voice_fallback_url,
+                    voiceFallbackMethod: config.voiceFallbackMethod || orgData.webhook_config.voice_fallback_method,
+                    statusCallback: config.statusCallback || orgData.webhook_config.status_callback_url,
+                    statusCallbackMethod: config.statusCallbackMethod || orgData.webhook_config.status_callback_method,
+                    smsUrl: config.smsUrl || orgData.webhook_config.sms_url,
+                    smsMethod: config.smsMethod || orgData.webhook_config.sms_method,
+                    smsFallbackUrl: config.smsFallbackUrl || orgData.webhook_config.sms_fallback_url,
+                    smsFallbackMethod: config.smsFallbackMethod || orgData.webhook_config.sms_fallback_method
+                };
+            } else {
+                // Use environment defaults
+                const baseUrl = process.env.BASE_URL || 'https://clearaivoice.com';
+                config = {
+                    ...config,
+                    voiceUrl: config.voiceUrl || `${baseUrl}/api/v1/ai-agents/incoming`,
+                    voiceMethod: config.voiceMethod || 'POST',
+                    voiceFallbackUrl: config.voiceFallbackUrl || `${baseUrl}/api/v1/ai-agents/incoming`,
+                    voiceFallbackMethod: config.voiceFallbackMethod || 'POST',
+                    statusCallback: config.statusCallback || `${baseUrl}/api/v1/twilio/status`,
+                    statusCallbackMethod: config.statusCallbackMethod || 'POST',
+                    smsUrl: config.smsUrl || `${baseUrl}/api/v1/twilio/sms`,
+                    smsMethod: config.smsMethod || 'POST',
+                    smsFallbackUrl: config.smsFallbackUrl || `${baseUrl}/api/v1/twilio/sms`,
+                    smsFallbackMethod: config.smsFallbackMethod || 'POST'
+                };
+            }
 
             // Get carrier adapter
             const adapter = await this.getCarrierAdapter(organizationId);
@@ -416,7 +457,7 @@ class DIDService {
                 .from('phone_numbers')
                 .update({
                     configuration: config,
-                    webhook_url: config.webhookUrl || config.smsUrl || config.voiceUrl
+                    webhook_url: config.webhookUrl || config.voiceUrl || config.smsUrl
                 })
                 .eq('id', phoneNumberId)
                 .eq('organization_id', organizationId);
