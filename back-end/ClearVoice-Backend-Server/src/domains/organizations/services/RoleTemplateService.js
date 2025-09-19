@@ -49,7 +49,6 @@ class RoleTemplateService {
                     id,
                     name,
                     slug,
-                    display_name,
                     description,
                     is_system_template,
                     permissions_locked,
