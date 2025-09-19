@@ -101,7 +101,7 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
         );
 
         if (!response.ok) {
-          console.error('Error fetching features:', featuresResponse.status);
+          console.error('Error fetching features:', response.status);
           console.log('[OrganizationProvider] User does not have access to organization, clearing stale data');
           localStorage.removeItem('current_organization_id');
           if (isMounted) {
