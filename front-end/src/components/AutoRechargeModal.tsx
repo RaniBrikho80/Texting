@@ -51,7 +51,7 @@ export function AutoRechargeModal({ isOpen, onClose, onSuccess, organizationId, 
       setSuccess(null);
       const token = localStorage.getItem('jwt_token');
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/billing/auto-recharge/${organizationId}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/billing/auto-recharge/${organizationId}`, {
         method: currentSettings ? 'PUT' : 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,

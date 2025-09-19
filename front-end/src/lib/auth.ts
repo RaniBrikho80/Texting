@@ -37,6 +37,8 @@ interface AuthContextType {
   adminType: string | null;
   adminLoading: boolean;
   adminError: string | null;
+  signIn: (email: string, password: string) => Promise<void>;
+  signOut: () => Promise<void>;
 }
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 

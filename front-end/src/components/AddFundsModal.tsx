@@ -64,7 +64,7 @@ function AddFundsForm({ onClose, onSuccess, organizationId }: Omit<AddFundsModal
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch('https://clearaivoice.com/api/v1/payments/payment-methods', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/payments/payment-methods`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json',
@@ -130,7 +130,7 @@ function AddFundsForm({ onClose, onSuccess, organizationId }: Omit<AddFundsModal
 
       // Save payment method to backend
       const token = localStorage.getItem('jwt_token');
-      const response = await fetch('https://clearaivoice.com/api/v1/payments/payment-methods', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/payments/payment-methods`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -216,7 +216,7 @@ function AddFundsForm({ onClose, onSuccess, organizationId }: Omit<AddFundsModal
       setProcessingStep('Creating payment intent...');
       const amountCents = Math.round(parseFloat(amount) * 100);
       
-      const paymentIntentResponse = await fetch('https://clearaivoice.com/api/v1/payments/create-payment-intent', {
+      const paymentIntentResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/payments/create-payment-intent`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
