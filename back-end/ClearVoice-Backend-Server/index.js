@@ -16,6 +16,10 @@ try {
     process.exit(1); // Exit if dotenv fails, as it's critical
 }
 
+// Initialize environment safety checks before anything else
+import { initializeEnvironmentSafety } from './src/startup/env-safety.js';
+await initializeEnvironmentSafety();
+
 import express from 'express';
 import CampaignLogger from './utils/CampaignLogger.js';
 import bodyParser from 'body-parser';

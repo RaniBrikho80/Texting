@@ -1,0 +1,287 @@
+/**
+ * Environment Service
+ * Manages environment-specific configurations and credentials
+ * Ensures proper isolation between development and production environments
+ */
+
+class EnvironmentService {
+    constructor() {
+        this.environment = process.env.NODE_ENV || 'development';
+        this.appEnvironment = process.env.APP_ENVIRONMENT || 'development';
+        
+        // Define valid environment-to-Twilio account mappings
+        this.validAccountMappings = {
+            'development': process.env.TWILIO_DEV_ACCOUNT_SID,
+            'qa': process.env.TWILIO_QA_ACCOUNT_SID,
+            'staging': process.env.TWILIO_STAGING_ACCOUNT_SID,
+            'production': process.env.TWILIO_PROD_ACCOUNT_SID || process.env.TWILIO_ACCOUNT_SID
+        };
+        
+        // Development environment phone number whitelist
+        this.devPhoneWhitelist = process.env.DEV_PHONE_WHITELIST ? 
+            process.env.DEV_PHONE_WHITELIST.split(',').map(p => p.trim()) : [];
+        
+        // Add team member phones from environment
+        if (process.env.TEAM_PHONE_NUMBERS) {
+            const teamPhones = process.env.TEAM_PHONE_NUMBERS.split(',').map(p => p.trim());
+            this.devPhoneWhitelist.push(...teamPhones);
+        }
+        
+        console.log(`[EnvironmentService] Initialized for environment: ${this.environment}`);
+        console.log(`[EnvironmentService] App environment: ${this.appEnvironment}`);
+        console.log(`[EnvironmentService] Dev phone whitelist: ${this.devPhoneWhitelist.length} numbers`);
+    }
+
+    /**
+     * Get current environment
+     * @returns {string} Current environment (development, qa, staging, production)
+     */
+    getCurrentEnvironment() {
+        return this.appEnvironment;
+    }
+
+    /**
+     * Check if current environment is development
+     * @returns {boolean}
+     */
+    isDevelopment() {
+        return this.appEnvironment === 'development' || this.environment === 'development';
+    }
+
+    /**
+     * Check if current environment is production
+     * @returns {boolean}
+     */
+    isProduction() {
+        return this.appEnvironment === 'production' || this.environment === 'production';
+    }
+
+    /**
+     * Get Twilio credentials for current environment
+     * @returns {Object} Twilio credentials
+     */
+    getTwilioCredentials() {
+        const env = this.getCurrentEnvironment();
+        
+        // Determine which credentials to use based on environment
+        let accountSid, apiKey, apiSecret, authToken;
+        
+        if (this.isDevelopment()) {
+            accountSid = process.env.TWILIO_DEV_ACCOUNT_SID || process.env.TWILIO_ACCOUNT_SID;
+            apiKey = process.env.TWILIO_DEV_API_KEY || process.env.TWILIO_API_KEY_SID;
+            apiSecret = process.env.TWILIO_DEV_API_SECRET || process.env.TWILIO_API_KEY_SECRET;
+            authToken = process.env.TWILIO_DEV_AUTH_TOKEN || process.env.TWILIO_AUTH_TOKEN;
+        } else if (this.isProduction()) {
+            accountSid = process.env.TWILIO_PROD_ACCOUNT_SID || process.env.TWILIO_ACCOUNT_SID;
+            apiKey = process.env.TWILIO_PROD_API_KEY || process.env.TWILIO_API_KEY_SID;
+            apiSecret = process.env.TWILIO_PROD_API_SECRET || process.env.TWILIO_API_KEY_SECRET;
+            authToken = process.env.TWILIO_PROD_AUTH_TOKEN || process.env.TWILIO_AUTH_TOKEN;
+        } else {
+            // Default to main credentials for other environments
+            accountSid = process.env.TWILIO_ACCOUNT_SID;
+            apiKey = process.env.TWILIO_API_KEY_SID;
+            apiSecret = process.env.TWILIO_API_KEY_SECRET;
+            authToken = process.env.TWILIO_AUTH_TOKEN;
+        }
+        
+        return {
+            accountSid,
+            apiKey,
+            apiSecret,
+            authToken,
+            environment: env
+        };
+    }
+
+    /**
+     * Validate that current Twilio credentials match the environment
+     * @throws {Error} If credentials don't match environment
+     */
+    validateCredentialsForEnvironment() {
+        const credentials = this.getTwilioCredentials();
+        const expectedAccountSid = this.validAccountMappings[this.getCurrentEnvironment()];
+        
+        if (!credentials.accountSid) {
+            throw new Error(`No Twilio account SID configured for ${this.getCurrentEnvironment()} environment`);
+        }
+        
+        // Only validate if we have an expected mapping
+        if (expectedAccountSid && credentials.accountSid !== expectedAccountSid) {
+            console.error('[EnvironmentService] SECURITY WARNING: Twilio account mismatch!');
+            console.error(`[EnvironmentService] Expected: ${expectedAccountSid}`);
+            console.error(`[EnvironmentService] Got: ${credentials.accountSid}`);
+            
+            // In production, this should be a hard failure
+            if (this.isProduction()) {
+                throw new Error('SECURITY: Production environment detected with non-production Twilio credentials');
+            }
+            
+            // In development, warn but allow with restrictions
+            console.warn('[EnvironmentService] Continuing with mismatched credentials in development mode');
+        }
+        
+        console.log(`[EnvironmentService] Credentials validated for ${this.getCurrentEnvironment()}`);
+        return true;
+    }
+
+    /**
+     * Check if a phone number is whitelisted for development
+     * @param {string} phoneNumber - Phone number to check
+     * @returns {boolean} True if whitelisted or not in development
+     */
+    isPhoneWhitelisted(phoneNumber) {
+        // In production, all numbers are allowed
+        if (!this.isDevelopment()) {
+            return true;
+        }
+        
+        // In development, check whitelist
+        const normalized = phoneNumber.replace(/[^0-9+]/g, '');
+        const isWhitelisted = this.devPhoneWhitelist.some(white => {
+            const normalizedWhite = white.replace(/[^0-9+]/g, '');
+            return normalized === normalizedWhite || normalized.endsWith(normalizedWhite);
+        });
+        
+        if (!isWhitelisted) {
+            console.warn(`[EnvironmentService] Phone number ${phoneNumber} not in development whitelist`);
+        }
+        
+        return isWhitelisted;
+    }
+
+    /**
+     * Get development call restrictions
+     * @returns {Object} Restrictions object
+     */
+    getDevRestrictions() {
+        if (!this.isDevelopment()) {
+            return null;
+        }
+        
+        return {
+            maxConcurrentCalls: parseInt(process.env.DEV_MAX_CONCURRENT_CALLS || '10'),
+            callPrefix: process.env.DEV_CALL_PREFIX || '[DEV]',
+            rateLimitPerMinute: parseInt(process.env.DEV_RATE_LIMIT_PER_MINUTE || '20'),
+            recordingAutoExpireDays: parseInt(process.env.DEV_RECORDING_EXPIRE_DAYS || '7'),
+            allowedHours: {
+                start: process.env.DEV_ALLOWED_HOURS_START || '08:00',
+                end: process.env.DEV_ALLOWED_HOURS_END || '20:00'
+            }
+        };
+    }
+
+    /**
+     * Check if organization is a development organization
+     * @param {Object} organization - Organization object
+     * @returns {boolean}
+     */
+    isDevOrganization(organization) {
+        return organization?.is_development_org === true || 
+               organization?.environment_type === 'development';
+    }
+
+    /**
+     * Apply development restrictions to a call
+     * @param {Object} callData - Call data object
+     * @param {Object} organization - Organization making the call
+     * @returns {Object} Modified call data with restrictions applied
+     */
+    applyDevCallRestrictions(callData, organization) {
+        if (!this.isDevelopment() && !this.isDevOrganization(organization)) {
+            return callData;
+        }
+        
+        const restrictions = organization?.dev_restrictions || this.getDevRestrictions();
+        const modifiedCall = { ...callData };
+        
+        // Add dev prefix to TTS messages
+        if (restrictions?.callPrefix && modifiedCall.ttsMessage) {
+            modifiedCall.ttsMessage = `${restrictions.callPrefix} ${modifiedCall.ttsMessage}`;
+        }
+        
+        // Add whisper announcement
+        if (restrictions?.callPrefix) {
+            modifiedCall.whisper = `This is a development call from ${organization?.name || 'Development Team'}`;
+        }
+        
+        // Apply rate limiting metadata
+        modifiedCall.metadata = {
+            ...modifiedCall.metadata,
+            isDevelopment: true,
+            environment: this.getCurrentEnvironment(),
+            restrictions: {
+                maxConcurrent: restrictions?.maxConcurrentCalls,
+                rateLimit: restrictions?.rateLimitPerMinute
+            }
+        };
+        
+        return modifiedCall;
+    }
+
+    /**
+     * Get webhook URL for current environment
+     * @param {string} path - Webhook path (optional)
+     * @returns {string} Full webhook URL
+     */
+    getWebhookUrl(path = '') {
+        const baseUrl = this.isDevelopment() ? 
+            (process.env.DEV_WEBHOOK_BASE_URL || 'https://dev.clearvoice.ai') :
+            (process.env.PROD_WEBHOOK_BASE_URL || 'https://api.clearvoice.ai');
+        
+        return `${baseUrl}${path}`;
+    }
+
+    /**
+     * Verify webhook signature for current environment
+     * @param {string} signature - Webhook signature
+     * @param {string} url - Webhook URL
+     * @param {Object} params - Request parameters
+     * @returns {boolean} True if signature is valid
+     */
+    verifyWebhookSignature(signature, url, params) {
+        const credentials = this.getTwilioCredentials();
+        const authToken = credentials.authToken;
+        
+        if (!authToken) {
+            console.error('[EnvironmentService] No auth token available for signature verification');
+            return false;
+        }
+        
+        // Import Twilio's webhook validation
+        const twilio = require('twilio');
+        const isValid = twilio.validateRequest(
+            authToken,
+            signature,
+            url,
+            params
+        );
+        
+        if (!isValid) {
+            console.warn('[EnvironmentService] Invalid webhook signature for environment:', this.getCurrentEnvironment());
+        }
+        
+        return isValid;
+    }
+
+    /**
+     * Log environment configuration (sanitized)
+     */
+    logConfiguration() {
+        console.log('[EnvironmentService] Configuration Summary:');
+        console.log(`  - Environment: ${this.getCurrentEnvironment()}`);
+        console.log(`  - Is Development: ${this.isDevelopment()}`);
+        console.log(`  - Is Production: ${this.isProduction()}`);
+        
+        const credentials = this.getTwilioCredentials();
+        console.log(`  - Twilio Account: ${credentials.accountSid ? credentials.accountSid.substring(0, 10) + '...' : 'Not configured'}`);
+        console.log(`  - Whitelist Size: ${this.devPhoneWhitelist.length} numbers`);
+        
+        const restrictions = this.getDevRestrictions();
+        if (restrictions) {
+            console.log(`  - Dev Restrictions:`, restrictions);
+        }
+    }
+}
+
+// Export singleton instance
+export default new EnvironmentService();
