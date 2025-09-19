@@ -22,3 +22,4 @@ export { default as roleTemplateRoutes } from './routes/role-template-routes.js'
 export { default as industryTemplateRoutes } from './routes/industry-template-routes.js';
 export { default as organizationAdminRoutes } from './routes/organization-admin-routes.js';
 export { default as organizationIndustryAdminRoutes } from './routes/organization-industry-admin-routes.js';
+export { default as developerRoutes } from './routes/developer-routes.js';

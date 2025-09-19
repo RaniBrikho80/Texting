@@ -1126,10 +1126,51 @@ router.get('/:orgId/features', requireApprovedOrganization, requireAnyPermission
       return res.status(500).json({ error: 'Failed to fetch features for the organization.', details: featuresError.message });
     }
 
-    // The result from Supabase with a join will be an array of objects,
-    // where each object has a 'features' property that is the actual feature object.
-    // We need to map this to the desired flat array structure.
-    const enabledFeatures = features ? features.map(item => item.features).filter(f => f) : []; // Filter out nulls if any feature link is broken
+    // 3. Check for organization-specific overrides
+    const { data: overrides, error: overridesError } = await supabase
+      .from('organization_feature_overrides')
+      .select(`
+        feature_key,
+        enabled,
+        features (
+          feature_key,
+          feature_name
+        )
+      `)
+      .eq('organization_id', orgId)
+      .or('expires_at.is.null,expires_at.gt.now()'); // Include non-expired overrides only
+
+    if (overridesError && overridesError.code !== 'PGRST116') {
+      console.error(`Error fetching feature overrides for org ${orgId}:`, overridesError.message);
+      // Don't fail the request if overrides fail, just use base features
+    }
+
+    // 4. Build the final feature list with overrides applied
+    const baseFeatures = features ? features.map(item => item.features).filter(f => f) : [];
+    const featureMap = new Map();
+    
+    // Add base features from organization type
+    baseFeatures.forEach(feature => {
+      if (feature) {
+        featureMap.set(feature.feature_key, feature);
+      }
+    });
+
+    // Apply overrides (add or remove features)
+    if (overrides && overrides.length > 0) {
+      overrides.forEach(override => {
+        if (override.enabled && override.features) {
+          // Add/ensure feature is enabled
+          featureMap.set(override.feature_key, override.features);
+        } else if (!override.enabled) {
+          // Remove/disable feature
+          featureMap.delete(override.feature_key);
+        }
+      });
+    }
+
+    // Convert map back to array
+    const enabledFeatures = Array.from(featureMap.values());
 
     res.json(enabledFeatures);
 
