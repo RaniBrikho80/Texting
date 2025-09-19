@@ -34,6 +34,7 @@ export interface Organization {
   approved_at?: string;
   approved_by?: string;
   rejection_reason?: string;
+  is_development_org?: boolean;
 }
 
 export interface User {
