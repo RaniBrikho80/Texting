@@ -565,8 +565,9 @@ export function CallHistory() {
                     return (
                       <th 
                         key={header.key}
-                        className={`px-8 py-6 text-left text-sm font-bold text-slate-300 uppercase tracking-wider
-                                 ${header.sortable ? 'cursor-pointer hover:bg-slate-700/30' : ''} transition-colors`}
+                        className={`px-6 py-6 text-left text-sm font-bold text-slate-300 uppercase tracking-wider
+                                 ${header.sortable ? 'cursor-pointer hover:bg-slate-700/30' : ''} transition-colors
+                                 ${header.key === 'caller' ? 'w-80' : ''}`}
                         onClick={() => header.sortable && handleSort(header.key)}
                       >
                         <div className="flex items-center gap-3">
@@ -612,7 +613,7 @@ export function CallHistory() {
                       >
                         
                         {/* Caller Information */}
-                        <td className="px-8 py-6 relative z-10">
+                        <td className="px-6 py-6 relative z-10 w-80">
                           <div className="flex items-center gap-4">
                             <motion.div 
                               className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500/20 to-indigo-500/20 
@@ -658,7 +659,7 @@ export function CallHistory() {
                         </td>
                         
                         {/* Duration */}
-                        <td className="px-8 py-6 relative z-10">
+                        <td className="px-6 py-6 relative z-10">
                           <div className="flex items-center gap-2">
                             <Clock className="w-4 h-4 text-slate-400" />
                             <span className="font-mono text-white font-semibold">
@@ -668,7 +669,7 @@ export function CallHistory() {
                         </td>
                         
                         {/* Date & Time */}
-                        <td className="px-8 py-6 relative z-10">
+                        <td className="px-6 py-6 relative z-10">
                           <div className="space-y-1">
                             <div className="font-semibold text-white">{dateTime.date}</div>
                             <div className="text-sm text-slate-400">{dateTime.time}</div>
@@ -676,7 +677,7 @@ export function CallHistory() {
                         </td>
                         
                         {/* Status */}
-                        <td className="px-8 py-6 relative z-10">
+                        <td className="px-6 py-6 relative z-10">
                           <motion.div
                             whileHover={{ scale: 1.05 }}
                             className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-semibold border ${statusColor}`}
@@ -692,7 +693,7 @@ export function CallHistory() {
                         </td>
                         
                         {/* Campaign/Source */}
-                        <td className="px-8 py-6 relative z-10">
+                        <td className="px-6 py-6 relative z-10">
                           <div className="space-y-1">
                             {call.campaign_name && (
                               <div className="font-medium text-white">{call.campaign_name}</div>
@@ -704,7 +705,7 @@ export function CallHistory() {
                         </td>
                         
                         {/* Actions */}
-                        <td className="px-8 py-6 relative z-10">
+                        <td className="px-6 py-6 relative z-10">
                           <div className="flex items-center gap-2 opacity-60 group-hover:opacity-100 transition-opacity">
                             {call.recording_url && (
                               <motion.button
