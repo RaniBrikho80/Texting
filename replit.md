@@ -26,6 +26,9 @@ The platform enables businesses to deploy AI receptionists that handle inbound c
 
 Preferred communication style: Simple, everyday language.
 
+### Database Development Practices
+**Critical**: Always verify schema and information directly from the actual Supabase database, never from assumptions or other sources. When writing code that interacts with the database, first query Supabase to confirm table structures, column names, data types, and relationships. Use direct Supabase queries (via Node.js Supabase client) to quickly read and verify database schema before implementing any database-related functionality.
+
 ### Database Schema Updates
 **Important**: All database schema changes must be provided as SQL scripts for the user to run directly in Supabase SQL Editor. Never attempt to update schemas through code or migration tools. Always provide complete SQL scripts with clear instructions.
 
