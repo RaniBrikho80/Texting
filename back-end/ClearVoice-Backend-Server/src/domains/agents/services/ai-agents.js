@@ -724,26 +724,6 @@ router.post('/incoming', express.urlencoded({ extended: false }), async (req, re
     if (normalizedTo === '+15865007167') {
         organization_id = '4042b82a-6abe-4f72-bffc-5ad658ada6ce'; // Mike Morse organization
         console.log(`Master account number ${normalizedTo} routed to Mike Morse organization: ${organization_id}`);
-    }
-    // Special handling for 586-327-6598 (with Kyle voice)
-    else if (normalizedTo === '+15863276598') {
-        organization_id = '4042b82a-6abe-4f72-bffc-5ad658ada6ce'; // Using Mike Morse org for now
-        console.log(`Special number ${normalizedTo} routed with Kyle voice`);
-    }
-    // Special handling for 586-331-6958 (with Sophia voice)
-    else if (normalizedTo === '+15863316958') {
-        organization_id = '4042b82a-6abe-4f72-bffc-5ad658ada6ce'; // Using Mike Morse org for now
-        console.log(`Special number ${normalizedTo} routed with Sophia voice`);
-    }
-    // Special handling for 586-496-4118 (with Sophia voice)
-    else if (normalizedTo === '+15864964118') {
-        organization_id = '4042b82a-6abe-4f72-bffc-5ad658ada6ce'; // Using Mike Morse org for now
-        console.log(`Special number ${normalizedTo} routed with Sophia voice`);
-    }
-    // Special handling for 586-636-0576 (with placeholder voice)
-    else if (normalizedTo === '+15866360576') {
-        organization_id = '4042b82a-6abe-4f72-bffc-5ad658ada6ce'; // Using Mike Morse org for now
-        console.log(`Special number ${normalizedTo} routed with placeholder voice`);
     } else {
         // Normal lookup for sub-account numbers
         const { data: didData, error: didError } = await supabase
@@ -911,11 +891,11 @@ router.post('/incoming', express.urlencoded({ extended: false }), async (req, re
       phone_number: agent.phone_number
     });
 
-    // --- Override voice and prompt for special numbers ---
+    // No special voice overrides needed - use normal voice/prompt for actual organization
     let explicitPromptContent = null;
-    const originalVoice = agent.voice; // Store original voice for logging
     
-    if (normalizedTo === '+15863276598') {
+    // Remove hardcoded voice overrides - let phone numbers route to their actual organizations
+    if (false) {
         // Kyle voice for 586-327-6598 - Professional tech support
         agent.voice = 'Conversationalist-English';
         explicitPromptContent = `########################  SYSTEM  ########################
