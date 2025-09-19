@@ -67,7 +67,7 @@ export default function DeveloperPanel() {
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['all']));
   const [realtimeConnected, setRealtimeConnected] = useState(false);
 
-  const token = localStorage.getItem('supabase.auth.token');
+  const token = localStorage.getItem('jwt_token');
   const subscriptionsRef = useRef<any[]>([]);
 
   // Fetch available features and their states
@@ -76,11 +76,12 @@ export default function DeveloperPanel() {
     
     try {
       const response = await fetch(
-        `https://clearaivoice.com/api/v1/dev/features/${organization.id}/available`,
+        `/api/v1/dev/features/${organization.id}/available`,
         {
           headers: {
             'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'X-Organization-ID': organization.id
           }
         }
       );
@@ -103,11 +104,12 @@ export default function DeveloperPanel() {
     
     try {
       const response = await fetch(
-        `https://clearaivoice.com/api/v1/dev/features/${organization.id}/overrides`,
+        `/api/v1/dev/features/${organization.id}/overrides`,
         {
           headers: {
             'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'X-Organization-ID': organization.id
           }
         }
       );
@@ -120,6 +122,7 @@ export default function DeveloperPanel() {
       setOverrides(data.overrides || []);
     } catch (error) {
       console.error('[DeveloperPanel] Error fetching overrides:', error);
+      setShowError('Failed to load feature overrides');
     }
   };
 
@@ -129,11 +132,12 @@ export default function DeveloperPanel() {
     
     try {
       const response = await fetch(
-        `https://clearaivoice.com/api/v1/dev/features/${organization.id}/audit?limit=50`,
+        `/api/v1/dev/features/${organization.id}/audit?limit=50`,
         {
           headers: {
             'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'X-Organization-ID': organization.id
           }
         }
       );
@@ -146,6 +150,7 @@ export default function DeveloperPanel() {
       setAuditLogs(data.audit_logs || []);
     } catch (error) {
       console.error('[DeveloperPanel] Error fetching audit logs:', error);
+      setShowError('Failed to load audit history');
     }
   };
 
@@ -158,12 +163,13 @@ export default function DeveloperPanel() {
     
     try {
       const response = await fetch(
-        `https://clearaivoice.com/api/v1/dev/features/${organization.id}/${featureKey}`,
+        `/api/v1/dev/features/${organization.id}/${featureKey}`,
         {
           method: 'PATCH',
           headers: {
             'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'X-Organization-ID': organization.id
           },
           body: JSON.stringify({
             enabled: newState,
@@ -221,12 +227,13 @@ export default function DeveloperPanel() {
     
     try {
       const response = await fetch(
-        `https://clearaivoice.com/api/v1/dev/features/${organization.id}/${featureKey}`,
+        `/api/v1/dev/features/${organization.id}/${featureKey}`,
         {
           method: 'DELETE',
           headers: {
             'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'X-Organization-ID': organization.id
           }
         }
       );
@@ -271,12 +278,13 @@ export default function DeveloperPanel() {
     
     try {
       const response = await fetch(
-        `https://clearaivoice.com/api/v1/dev/features/${organization.id}/overrides/all`,
+        `/api/v1/dev/features/${organization.id}/overrides/all`,
         {
           method: 'DELETE',
           headers: {
             'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'X-Organization-ID': organization.id
           }
         }
       );
@@ -452,25 +460,25 @@ export default function DeveloperPanel() {
         <div className="text-center">
           <AlertCircle className="w-16 h-16 text-yellow-500 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Access Restricted</h2>
-          <p className="text-gray-600">Developer tools are only available for development organizations.</p>
+          <p className="text-gray-400">Developer tools are only available for development organizations.</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-slate-900">
       {/* Header */}
-      <div className="bg-white shadow-sm border-b">
+      <div className="bg-slate-800 shadow-sm border-b border-slate-700">
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
-              <div className="p-2 bg-purple-100 rounded-lg">
-                <Wrench className="w-6 h-6 text-purple-600" />
+              <div className="p-2 bg-purple-900/20 rounded-lg">
+                <Wrench className="w-6 h-6 text-purple-400" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">Developer Tools</h1>
-                <p className="text-sm text-gray-600">Feature flag management for {organization?.name}</p>
+                <h1 className="text-2xl font-bold text-white">Developer Tools</h1>
+                <p className="text-sm text-gray-400">Feature flag management for {organization?.name}</p>
               </div>
             </div>
             
@@ -479,8 +487,8 @@ export default function DeveloperPanel() {
               {/* Real-time Connection Status */}
               <div className={`px-3 py-1.5 rounded-lg flex items-center space-x-2 ${
                 realtimeConnected 
-                  ? 'bg-green-100 text-green-700' 
-                  : 'bg-gray-100 text-gray-600'
+                  ? 'bg-green-900/20 text-green-400' 
+                  : 'bg-slate-700 text-gray-400'
               }`}>
                 <Wifi className="w-4 h-4" />
                 <span className="text-sm font-medium">
@@ -490,7 +498,7 @@ export default function DeveloperPanel() {
               
               <button
                 onClick={() => Promise.all([fetchFeatures(), fetchOverrides(), fetchAuditLogs()])}
-                className="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 flex items-center space-x-2"
+                className="px-4 py-2 bg-slate-700 border border-slate-600 text-white rounded-lg hover:bg-slate-600 flex items-center space-x-2"
               >
                 <RefreshCw className="w-4 h-4" />
                 <span>Refresh</span>
@@ -515,13 +523,13 @@ export default function DeveloperPanel() {
               className={`pb-3 px-1 border-b-2 transition-colors ${
                 activeTab === 'features'
                   ? 'border-purple-600 text-purple-600'
-                  : 'border-transparent text-gray-600 hover:text-gray-900'
+                  : 'border-transparent text-gray-400 hover:text-gray-200'
               }`}
             >
               <div className="flex items-center space-x-2">
                 <ToggleLeft className="w-4 h-4" />
                 <span>All Features</span>
-                <span className="px-2 py-0.5 bg-gray-100 rounded-full text-xs">
+                <span className="px-2 py-0.5 bg-slate-700 text-white rounded-full text-xs">
                   {availableFeatures.length}
                 </span>
               </div>
@@ -532,7 +540,7 @@ export default function DeveloperPanel() {
               className={`pb-3 px-1 border-b-2 transition-colors ${
                 activeTab === 'overrides'
                   ? 'border-purple-600 text-purple-600'
-                  : 'border-transparent text-gray-600 hover:text-gray-900'
+                  : 'border-transparent text-gray-400 hover:text-gray-200'
               }`}
             >
               <div className="flex items-center space-x-2">
@@ -551,7 +559,7 @@ export default function DeveloperPanel() {
               className={`pb-3 px-1 border-b-2 transition-colors ${
                 activeTab === 'audit'
                   ? 'border-purple-600 text-purple-600'
-                  : 'border-transparent text-gray-600 hover:text-gray-900'
+                  : 'border-transparent text-gray-400 hover:text-gray-200'
               }`}
             >
               <div className="flex items-center space-x-2">
@@ -606,7 +614,7 @@ export default function DeveloperPanel() {
             {activeTab === 'features' && (
               <div className="space-y-6">
                 {/* Search and Filters */}
-                <div className="bg-white rounded-lg shadow-sm p-4">
+                <div className="bg-slate-800 rounded-lg shadow-sm p-4 border border-slate-700">
                   <div className="flex items-center space-x-4">
                     <div className="flex-1 relative">
                       <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -615,7 +623,7 @@ export default function DeveloperPanel() {
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         placeholder="Search features by name, key, or description..."
-                        className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-600 focus:border-transparent"
+                        className="w-full pl-10 pr-4 py-2 bg-slate-700 border border-slate-600 text-white rounded-lg focus:ring-2 focus:ring-purple-600 focus:border-transparent"
                       />
                     </div>
                     
@@ -623,8 +631,8 @@ export default function DeveloperPanel() {
                       onClick={() => setFilterOverridden(!filterOverridden)}
                       className={`px-4 py-2 rounded-lg flex items-center space-x-2 ${
                         filterOverridden
-                          ? 'bg-purple-100 text-purple-700 border border-purple-300'
-                          : 'bg-white text-gray-700 border border-gray-300'
+                          ? 'bg-purple-900/20 text-purple-400 border border-purple-700'
+                          : 'bg-slate-700 text-gray-300 border border-slate-600'
                       }`}
                     >
                       <Filter className="w-4 h-4" />
@@ -635,15 +643,15 @@ export default function DeveloperPanel() {
 
                 {/* Feature Categories */}
                 {Object.keys(categorizedFeatures).length === 0 ? (
-                  <div className="bg-white rounded-lg shadow-sm p-8 text-center">
-                    <p className="text-gray-500">No features found matching your criteria.</p>
+                  <div className="bg-slate-800 rounded-lg shadow-sm p-8 text-center border border-slate-700">
+                    <p className="text-gray-400">No features found matching your criteria.</p>
                   </div>
                 ) : (
                   Object.entries(categorizedFeatures).map(([category, categoryFeatures]) => (
-                    <div key={category} className="bg-white rounded-lg shadow-sm">
+                    <div key={category} className="bg-slate-800 rounded-lg shadow-sm border border-slate-700">
                       <button
                         onClick={() => toggleCategory(category)}
-                        className="w-full px-6 py-4 flex items-center justify-between hover:bg-gray-50"
+                        className="w-full px-6 py-4 flex items-center justify-between hover:bg-slate-700"
                       >
                         <div className="flex items-center space-x-3">
                           <div className={`transform transition-transform ${
@@ -651,8 +659,8 @@ export default function DeveloperPanel() {
                           }`}>
                             <ChevronRight className="w-5 h-5 text-gray-400" />
                           </div>
-                          <h3 className="text-lg font-semibold capitalize">{category}</h3>
-                          <span className="px-2 py-1 bg-gray-100 rounded-full text-sm text-gray-600">
+                          <h3 className="text-lg font-semibold capitalize text-white">{category}</h3>
+                          <span className="px-2 py-1 bg-slate-700 rounded-full text-sm text-gray-300">
                             {categoryFeatures.length}
                           </span>
                         </div>
@@ -665,23 +673,23 @@ export default function DeveloperPanel() {
                               key={feature.feature_key}
                               className={`p-4 rounded-lg border ${
                                 feature.is_overridden
-                                  ? 'border-purple-300 bg-purple-50'
-                                  : 'border-gray-200 bg-white'
+                                  ? 'border-purple-700 bg-purple-900/20'
+                                  : 'border-slate-600 bg-slate-800'
                               }`}
                             >
                               <div className="flex items-center justify-between">
                                 <div className="flex-1">
                                   <div className="flex items-center space-x-2">
-                                    <h4 className="font-medium text-gray-900">{feature.feature_name}</h4>
+                                    <h4 className="font-medium text-white">{feature.feature_name}</h4>
                                     {feature.is_overridden && (
-                                      <span className="px-2 py-0.5 bg-purple-200 text-purple-700 rounded-full text-xs">
+                                      <span className="px-2 py-0.5 bg-purple-900/30 text-purple-400 rounded-full text-xs">
                                         Overridden
                                       </span>
                                     )}
                                   </div>
-                                  <p className="text-sm text-gray-600 mt-1">{feature.feature_key}</p>
+                                  <p className="text-sm text-gray-400 mt-1">{feature.feature_key}</p>
                                   {feature.description && (
-                                    <p className="text-sm text-gray-500 mt-2">{feature.description}</p>
+                                    <p className="text-sm text-gray-400 mt-2">{feature.description}</p>
                                   )}
                                 </div>
                                 
@@ -690,7 +698,7 @@ export default function DeveloperPanel() {
                                     <button
                                       onClick={() => removeOverride(feature.feature_key)}
                                       disabled={saving === feature.feature_key}
-                                      className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg"
+                                      className="p-2 text-gray-400 hover:bg-slate-700 rounded-lg"
                                       title="Remove override"
                                     >
                                       <RotateCcw className="w-4 h-4" />
@@ -726,19 +734,19 @@ export default function DeveloperPanel() {
             {activeTab === 'overrides' && (
               <div className="space-y-4">
                 {overrides.length === 0 ? (
-                  <div className="bg-white rounded-lg shadow-sm p-8 text-center">
-                    <p className="text-gray-500">No feature overrides are currently active.</p>
+                  <div className="bg-slate-800 rounded-lg shadow-sm p-8 text-center border border-slate-700">
+                    <p className="text-gray-400">No feature overrides are currently active.</p>
                   </div>
                 ) : (
                   overrides.map((override) => (
-                    <div key={override.feature_key} className="bg-white rounded-lg shadow-sm p-4">
+                    <div key={override.feature_key} className="bg-slate-800 rounded-lg shadow-sm p-4 border border-slate-700">
                       <div className="flex items-center justify-between">
                         <div>
-                          <h4 className="font-medium text-gray-900">
+                          <h4 className="font-medium text-white">
                             {override.features?.feature_name || override.feature_key}
                           </h4>
-                          <p className="text-sm text-gray-600">{override.feature_key}</p>
-                          <div className="flex items-center space-x-4 mt-2 text-sm text-gray-500">
+                          <p className="text-sm text-gray-400">{override.feature_key}</p>
+                          <div className="flex items-center space-x-4 mt-2 text-sm text-gray-400">
                             <div className="flex items-center space-x-1">
                               <User className="w-4 h-4" />
                               <span>{override.users?.email || 'Unknown'}</span>
@@ -781,7 +789,7 @@ export default function DeveloperPanel() {
 
             {/* Audit Tab */}
             {activeTab === 'audit' && (
-              <div className="bg-white rounded-lg shadow-sm">
+              <div className="bg-slate-800 rounded-lg shadow-sm border border-slate-700">
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead className="border-b">
@@ -825,7 +833,7 @@ export default function DeveloperPanel() {
                               <div className="flex items-center space-x-2 text-sm">
                                 <span className={`px-2 py-0.5 rounded ${
                                   log.previous_state === null
-                                    ? 'bg-gray-100 text-gray-600'
+                                    ? 'bg-slate-700 text-gray-400'
                                     : log.previous_state
                                     ? 'bg-green-100 text-green-700'
                                     : 'bg-red-100 text-red-700'
@@ -835,7 +843,7 @@ export default function DeveloperPanel() {
                                 <span className="text-gray-400">→</span>
                                 <span className={`px-2 py-0.5 rounded ${
                                   log.new_state === null
-                                    ? 'bg-gray-100 text-gray-600'
+                                    ? 'bg-slate-700 text-gray-400'
                                     : log.new_state
                                     ? 'bg-green-100 text-green-700'
                                     : 'bg-red-100 text-red-700'
@@ -844,13 +852,13 @@ export default function DeveloperPanel() {
                                 </span>
                               </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-400">
                               {log.users?.email || 'Unknown'}
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-400">
                               {formatDate(log.changed_at)}
                             </td>
-                            <td className="px-6 py-4 text-sm text-gray-600">
+                            <td className="px-6 py-4 text-sm text-gray-400">
                               {log.reason}
                             </td>
                           </tr>
