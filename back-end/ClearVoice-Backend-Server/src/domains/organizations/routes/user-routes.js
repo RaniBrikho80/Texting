@@ -539,7 +539,7 @@ router.get('/:userId/organizations', requirePermission('users:read'), async (req
             .select(`
                 id,
                 organization_id,
-                roles!inner(slug, display_name),
+                roles!inner(slug, name),
                 organizations (
                     id,
                     name,
@@ -561,7 +561,7 @@ router.get('/:userId/organizations', requirePermission('users:read'), async (req
             user_role_id: userRole.id,
             organization_id: userRole.organization_id,
             role: userRole.roles?.slug || 'unknown',
-            role_display_name: userRole.roles?.display_name || 'Unknown Role',
+            role_display_name: userRole.roles?.name || 'Unknown Role',
             ...userRole.organizations // Spread organization details
         }));
 
