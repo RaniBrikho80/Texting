@@ -207,10 +207,6 @@ router.get('/', requirePermission('users:read'), async (req, res) => {
             }
         }
 
-        // Debug logging for organization query
-        console.log(`[USER-ROUTES DEBUG] Fetching users for organization: ${orgId}`);
-        console.log(`[USER-ROUTES DEBUG] Requested by: ${req.user?.email} (${req.user?.system_role})`);
-        
         // Build query for organization users with role information
         let query = serviceRoleSupabase
             .from('users')
@@ -247,27 +243,6 @@ router.get('/', requirePermission('users:read'), async (req, res) => {
             return handleError(res, error, 'Error fetching organization users.');
         }
 
-        // Debug: Log the actual query results
-        console.log(`[USER-ROUTES DEBUG] Query returned ${users?.length || 0} users for org ${orgId}`);
-        
-        // Debug: Check if any users have mismatched organization IDs
-        if (users && users.length > 0) {
-            users.forEach(user => {
-                const userOrgId = user.user_roles?.[0]?.organization_id;
-                if (userOrgId !== orgId) {
-                    console.warn(`[USER-ROUTES WARNING] User ${user.email} has organization_id ${userOrgId} but query was for ${orgId}`);
-                }
-            });
-            
-            // Log first few users for debugging
-            console.log(`[USER-ROUTES DEBUG] First 3 users returned:`, 
-                users.slice(0, 3).map(u => ({
-                    email: u.email,
-                    user_org_id: u.user_roles?.[0]?.organization_id,
-                    role: u.user_roles?.[0]?.roles?.name
-                }))
-            );
-        }
 
         // Transform data to include role information and clean up structure
         const transformedUsers = users?.map(user => {
