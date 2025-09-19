@@ -34,7 +34,14 @@ export function UserManagement() {
         fetchRoles();
       }
     }
-  }, [activeTab, organization?.id, currentPage, statusFilter, roleFilter]);
+  }, [activeTab, organization?.id, currentPage, statusFilter, roleFilter, searchQuery]);
+
+  // Fetch roles on mount for the role filter
+  useEffect(() => {
+    if (organization?.id) {
+      fetchRoles();
+    }
+  }, [organization?.id]);
 
   // Fetch users with pagination and filters
   const fetchUsers = async () => {
@@ -67,7 +74,7 @@ export function UserManagement() {
         params.append('role_id', roleFilter);
       }
 
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users/organization/${organization.id}?${params}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users?${params}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json',
@@ -82,7 +89,7 @@ export function UserManagement() {
       const data = await response.json();
       
       // Transform data to match our User interface
-      const transformedUsers = data.users.map((user: any) => ({
+      const transformedUsers = (data.data || []).map((user: any) => ({
         id: user.id,
         username: user.username || user.email.split('@')[0],
         email: user.email,
@@ -91,7 +98,7 @@ export function UserManagement() {
         created_at: user.created_at,
         last_login: user.last_login,
         status: user.status,
-        role: user.role
+        role: user.role // Role is now flattened by backend
       }));
 
       setUsers(transformedUsers);
@@ -243,15 +250,8 @@ export function UserManagement() {
     }
   };
 
-  // Filter users based on search query
-  const filteredUsers = users.filter(user => {
-    const matchesSearch = 
-      (user.full_name?.toLowerCase().includes(searchQuery.toLowerCase()) || false) ||
-      user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (user.username?.toLowerCase().includes(searchQuery.toLowerCase()) || false);
-    
-    return matchesSearch;
-  });
+  // Use server-side filtered users directly (no client-side filtering)
+  const filteredUsers = users;
 
   // Filter roles based on search query
   const filteredRoles = roles.filter(role => {
@@ -307,18 +307,20 @@ export function UserManagement() {
           </div>
           
           <div className="flex items-center gap-4">
-            <motion.button
-              onClick={() => setShowUserModal(true)}
-              whileHover={{ scale: 1.02, y: -2 }}
-              whileTap={{ scale: 0.98 }}
-              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 
-                       text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 
-                       transition-all duration-200 shadow-lg hover:shadow-xl
-                       transform hover:-translate-y-0.5 font-semibold"
-            >
-              <UserPlus className="w-5 h-5" />
-              Add User
-            </motion.button>
+            {isMasterAdmin && (
+              <motion.button
+                onClick={() => setShowUserModal(true)}
+                whileHover={{ scale: 1.02, y: -2 }}
+                whileTap={{ scale: 0.98 }}
+                className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 
+                         text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 
+                         transition-all duration-200 shadow-lg hover:shadow-xl
+                         transform hover:-translate-y-0.5 font-semibold"
+              >
+                <UserPlus className="w-5 h-5" />
+                Add User
+              </motion.button>
+            )}
             <motion.button
               onClick={fetchUsers}
               disabled={loading}
@@ -368,21 +370,23 @@ export function UserManagement() {
               <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             </div>
             
-            <div className="relative">
-              <select
-                value={roleFilter}
-                onChange={(e) => setRoleFilter(e.target.value)}
-                className="pl-10 pr-4 py-2 border border-slate-600/50 rounded-lg
-                         text-sm font-medium text-white appearance-none backdrop-blur-sm
-                         bg-slate-700/50 focus:outline-none focus:ring-2 focus:ring-indigo-400/20"
-              >
-                <option value="all">All Roles</option>
-                {roles.map(role => (
-                  <option key={role.id} value={role.id}>{role.name}</option>
-                ))}
-              </select>
-              <Shield className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            </div>
+            {!isMasterAdmin && (
+              <div className="relative">
+                <select
+                  value={roleFilter}
+                  onChange={(e) => setRoleFilter(e.target.value)}
+                  className="pl-10 pr-4 py-2 border border-slate-600/50 rounded-lg
+                           text-sm font-medium text-white appearance-none backdrop-blur-sm
+                           bg-slate-700/50 focus:outline-none focus:ring-2 focus:ring-indigo-400/20"
+                >
+                  <option value="all">All Roles</option>
+                  {roles.map(role => (
+                    <option key={role.id} value={role.id}>{role.name}</option>
+                  ))}
+                </select>
+                <Shield className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              </div>
+            )}
           </div>
         </div>
       </div>
