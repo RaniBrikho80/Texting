@@ -52,8 +52,15 @@ export function UserManagement() {
       setError(null);
       const token = localStorage.getItem('jwt_token');
 
+      console.log('[UserManagement] fetchUsers called with:', {
+        organizationId: organization.id,
+        hasToken: !!token,
+        tokenLength: token?.length || 0
+      });
+
       if (!token) {
-        throw new Error('No authentication token found');
+        console.error('[UserManagement] No JWT token found in localStorage');
+        throw new Error('Authentication required. Please refresh the page or log in again.');
       }
 
       // Build query parameters
@@ -74,6 +81,8 @@ export function UserManagement() {
         params.append('role_id', roleFilter);
       }
 
+      console.log('[UserManagement] Making API call to:', `${import.meta.env.VITE_API_BASE_URL}/api/v1/users?${params}`);
+      
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users?${params}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -82,11 +91,37 @@ export function UserManagement() {
         }
       });
 
+      console.log('[UserManagement] API response:', {
+        status: response.status,
+        ok: response.ok,
+        statusText: response.statusText
+      });
+
       if (!response.ok) {
-        throw new Error(`Failed to fetch users: ${response.status}`);
+        let errorMessage = `Failed to fetch users: ${response.status}`;
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorData.message || errorMessage;
+          console.error('[UserManagement] API error details:', errorData);
+        } catch (e) {
+          console.error('[UserManagement] Could not parse error response');
+        }
+        
+        if (response.status === 401 || response.status === 403) {
+          console.error('[UserManagement] Authentication failed - token may be invalid');
+          errorMessage = 'Authentication failed. Please refresh the page or log in again.';
+        }
+        
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
+      
+      console.log('[UserManagement] Received data:', {
+        hasData: !!data,
+        usersCount: data.data?.length || 0,
+        total: data.total
+      });
       
       // Transform data to match our User interface
       const transformedUsers = (data.data || []).map((user: any) => ({
@@ -103,8 +138,13 @@ export function UserManagement() {
 
       setUsers(transformedUsers);
       setTotalUsers(data.total || transformedUsers.length);
+      
+      console.log('[UserManagement] Users state updated:', {
+        usersCount: transformedUsers.length,
+        totalUsers: data.total || transformedUsers.length
+      });
     } catch (error) {
-      console.error('Error fetching users:', error);
+      console.error('[UserManagement] Error fetching users:', error);
       setError(error instanceof Error ? error.message : 'Failed to load users');
     } finally {
       setLoading(false);
