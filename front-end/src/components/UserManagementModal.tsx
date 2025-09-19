@@ -113,7 +113,6 @@ export function UserManagementModal({
                 templates.push({
                   id: `template_${role.slug}`,
                   name: role.name,
-                  display_name: role.name,
                   description: `Law firm role: ${role.name}`,
                   is_template: true,
                   permissions: role.permissions || [],
@@ -385,7 +384,7 @@ export function UserManagementModal({
                           <optgroup label="Existing Organization Roles" className="bg-slate-600 text-slate-200">
                             {roles.filter(role => !role.is_template).map((role) => (
                               <option key={role.id} value={role.id} className="bg-slate-700 text-white">
-                                {role.display_name || role.name}
+                                {role.name}
                               </option>
                             ))}
                           </optgroup>
@@ -398,7 +397,7 @@ export function UserManagementModal({
                           <optgroup label="Law Firm Role Templates" className="bg-slate-600 text-slate-200">
                             {roles.filter(role => role.is_template).map((role) => (
                               <option key={role.id} value={role.id} className="bg-slate-700 text-indigo-300">
-                                ⭐ {role.display_name || role.name}
+                                ⭐ {role.name}
                               </option>
                             ))}
                           </optgroup>
