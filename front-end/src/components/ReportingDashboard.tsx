@@ -197,56 +197,60 @@ export function ReportingDashboard() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 sm:space-y-6 lg:space-y-8">
       {/* Enhanced Header */}
       <div className="bg-gradient-to-br from-slate-800/50 via-blue-900/20 to-indigo-900/30 
-                    rounded-2xl border-2 border-slate-700/50 p-8 
-                    shadow-[0_12px_40px_rgba(0,0,0,0.4)]
-                    hover:shadow-[0_16px_48px_rgba(59,130,246,0.3)]
+                    rounded-lg sm:rounded-xl lg:rounded-2xl border border-slate-700/50 sm:border-2 p-4 sm:p-6 lg:p-8 
+                    shadow-[0_8px_24px_rgba(0,0,0,0.3)] sm:shadow-[0_12px_40px_rgba(0,0,0,0.4)]
+                    hover:shadow-[0_12px_32px_rgba(59,130,246,0.2)] sm:hover:shadow-[0_16px_48px_rgba(59,130,246,0.3)]
                     transition-all duration-300">
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-6">
-            <div className="relative">
-              <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 
-                           rounded-2xl flex items-center justify-center 
-                           shadow-[0_8px_24px_rgba(59,130,246,0.25)]">
-                <BarChart3 className="w-8 h-8 text-white" />
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 lg:mb-8 gap-3 sm:gap-4">
+          <div className="flex items-center gap-3 sm:gap-4 lg:gap-6">
+            <div className="relative flex-shrink-0">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 bg-gradient-to-br from-blue-500 to-indigo-600 
+                           rounded-lg sm:rounded-xl lg:rounded-2xl flex items-center justify-center 
+                           shadow-[0_6px_16px_rgba(59,130,246,0.2)] sm:shadow-[0_8px_24px_rgba(59,130,246,0.25)]">
+                <BarChart3 className="w-6 h-6 sm:w-7 sm:h-7 lg:w-8 lg:h-8 text-white" />
               </div>
-              <div className="absolute -top-1 -right-1 w-6 h-6 bg-blue-500 rounded-full 
+              <div className="absolute -top-1 -right-1 w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6 bg-blue-500 rounded-full 
                            flex items-center justify-center animate-pulse">
-                <div className="w-2 h-2 bg-white rounded-full"></div>
+                <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-white rounded-full"></div>
               </div>
             </div>
-            <div>
-              <h3 className="text-2xl font-bold text-white mb-1">System Analytics</h3>
-              <p className="text-slate-300 font-medium">
-                {organization?.name || 'Organization'} • Performance Metrics
+            <div className="min-w-0">
+              <h3 className="text-lg sm:text-xl lg:text-2xl font-bold text-white mb-0.5 sm:mb-1">System Analytics</h3>
+              <p className="text-xs sm:text-sm lg:text-base text-slate-300 font-medium truncate">
+                <span className="hidden sm:inline">{organization?.name || 'Organization'} • </span>
+                <span className="sm:hidden">{organization?.name || 'Org'}</span>
+                <span className="hidden lg:inline">Performance Metrics</span>
+                <span className="lg:hidden">Metrics</span>
               </p>
             </div>
           </div>
           
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 lg:gap-4 w-full sm:w-auto">
             {lastFetchTime && (
-              <div className="flex items-center gap-2 px-4 py-2 bg-blue-500/20 border border-blue-400/50 
-                            rounded-full text-blue-400 text-sm font-medium">
-                <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse" />
-                Live Data
+              <div className="hidden sm:flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 lg:px-4 py-1 sm:py-1.5 lg:py-2 bg-blue-500/20 border border-blue-400/50 
+                            rounded-full text-blue-400 text-xs sm:text-sm font-medium">
+                <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 bg-blue-400 rounded-full animate-pulse" />
+                <span className="hidden sm:inline">Live Data</span>
+                <span className="sm:hidden">Live</span>
               </div>
             )}
-            <div className="relative">
-              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <div className="relative flex-1 sm:flex-initial">
+              <Filter className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
               <select
                 value={dateRange}
                 onChange={(e) => setDateRange(e.target.value)}
-                className="pl-10 pr-4 py-2 border border-slate-600/50 rounded-xl 
+                className="w-full sm:w-auto pl-8 sm:pl-10 pr-2 sm:pr-4 py-1.5 sm:py-2 border border-slate-600/50 rounded-lg sm:rounded-xl 
                          focus:ring-2 focus:ring-blue-400/20 focus:border-blue-400
-                         bg-slate-700/50 backdrop-blur-sm font-medium text-white
+                         bg-slate-700/50 backdrop-blur-sm font-medium text-xs sm:text-sm lg:text-base text-white
                          shadow-sm hover:border-slate-500/60 transition-all duration-200"
               >
-                <option value="7days">Last 7 Days</option>
-                <option value="30days">Last 30 Days</option>
-                <option value="3months">Last 3 Months</option>
-                <option value="ytd">Year to Date</option>
+                <option value="7days">7 Days</option>
+                <option value="30days">30 Days</option>
+                <option value="3months">3 Months</option>
+                <option value="ytd">YTD</option>
               </select>
             </div>
             <motion.button
@@ -254,34 +258,34 @@ export function ReportingDashboard() {
               disabled={refreshing}
               whileHover={{ scale: 1.05, y: -2 }}
               whileTap={{ scale: 0.95 }}
-              className="flex items-center gap-2 px-5 py-2 text-slate-300 bg-slate-700/50 
+              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 lg:px-5 py-1.5 sm:py-2 text-slate-300 bg-slate-700/50 
                        hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
-                       rounded-xl transition-all duration-200 shadow-sm hover:shadow-md
-                       transform hover:-translate-y-0.5 backdrop-blur-sm"
+                       rounded-lg sm:rounded-xl transition-all duration-200 shadow-sm hover:shadow-md
+                       transform hover:-translate-y-0.5 backdrop-blur-sm text-xs sm:text-sm lg:text-base font-medium"
             >
-              <RefreshCcw className={`w-5 h-5 ${refreshing ? 'animate-spin' : ''}`} />
-              Refresh
+              <RefreshCcw className={`w-4 h-4 sm:w-5 sm:h-5 ${refreshing ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Refresh</span>
             </motion.button>
           </div>
         </div>
 
         {/* KPI Stats Cards - Updated with Analytics Data */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
           {analyticsData && Object.entries(analyticsData.metricCards).map(([key, metric]) => {
             const IconComponent = getIconComponent(metric.icon);
             
             return (
-              <div key={key} className="p-6 bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 shadow-sm">
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 bg-gradient-to-br ${metric.color.replace('from-', 'from-').replace('to-', 'to-').replace('-500', '-100').replace('-600', '-200')}
-                               rounded-xl flex items-center justify-center shadow-sm`}>
-                    <IconComponent className={`w-6 h-6 ${metric.color.includes('blue') ? 'text-blue-600' : 
+              <div key={key} className="p-3 sm:p-4 lg:p-6 bg-slate-800/50 backdrop-blur-xl rounded-lg sm:rounded-xl lg:rounded-2xl border border-slate-700/50 shadow-sm">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 lg:gap-4">
+                  <div className={`w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 bg-gradient-to-br ${metric.color.replace('from-', 'from-').replace('to-', 'to-').replace('-500', '-100').replace('-600', '-200')}
+                               rounded-md sm:rounded-lg lg:rounded-xl flex items-center justify-center shadow-sm flex-shrink-0`}>
+                    <IconComponent className={`w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6 ${metric.color.includes('blue') ? 'text-blue-600' : 
                       metric.color.includes('emerald') ? 'text-emerald-600' :
                       metric.color.includes('purple') ? 'text-purple-600' : 'text-amber-600'}`} />
                   </div>
-                  <div>
-                    <p className="text-sm font-medium text-slate-400 mb-1">{metric.label}</p>
-                    <p className="text-3xl font-bold text-cyan-400">
+                  <div className="min-w-0">
+                    <p className="text-xs sm:text-xs lg:text-sm font-medium text-slate-400 mb-0.5 sm:mb-1 truncate">{metric.label}</p>
+                    <p className="text-lg sm:text-xl lg:text-3xl font-bold text-cyan-400">
                       {metric.value}
                     </p>
                   </div>
@@ -293,19 +297,19 @@ export function ReportingDashboard() {
       </div>
 
       {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 lg:gap-6">
         {/* Call Completion Rate Donut Chart */}
-        <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-6 
-                      shadow-[0_8px_24px_rgba(0,0,0,0.3)]
-                      hover:shadow-[0_12px_32px_rgba(59,130,246,0.2)] transition-all duration-300">
-          <div className="flex items-center gap-4 mb-6">
-            <div className="w-12 h-12 bg-gradient-to-br from-blue-100 to-blue-200 
-                         rounded-xl flex items-center justify-center shadow-sm">
-              <TrendingUp className="w-6 h-6 text-blue-600" />
+        <div className="bg-slate-800/50 backdrop-blur-xl rounded-lg sm:rounded-xl lg:rounded-2xl border border-slate-700/50 p-3 sm:p-4 lg:p-6 
+                      shadow-[0_6px_16px_rgba(0,0,0,0.2)] sm:shadow-[0_8px_24px_rgba(0,0,0,0.3)]
+                      hover:shadow-[0_8px_20px_rgba(59,130,246,0.15)] sm:hover:shadow-[0_12px_32px_rgba(59,130,246,0.2)] transition-all duration-300">
+          <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 mb-3 sm:mb-4 lg:mb-6">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 bg-gradient-to-br from-blue-100 to-blue-200 
+                         rounded-md sm:rounded-lg lg:rounded-xl flex items-center justify-center shadow-sm">
+              <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6 text-blue-600" />
             </div>
-            <h3 className="text-lg font-semibold text-white">Call Completion Rate</h3>
+            <h3 className="text-sm sm:text-base lg:text-lg font-semibold text-white">Call Completion Rate</h3>
           </div>
-          <div className="h-80">
+          <div className="h-48 sm:h-64 lg:h-80">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -337,17 +341,17 @@ export function ReportingDashboard() {
         </div>
 
         {/* Daily Activity Line Chart */}
-        <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-6
-                      shadow-[0_8px_24px_rgba(0,0,0,0.3)]
-                      hover:shadow-[0_12px_32px_rgba(59,130,246,0.2)] transition-all duration-300">
-          <div className="flex items-center gap-4 mb-6">
-            <div className="w-12 h-12 bg-gradient-to-br from-emerald-100 to-emerald-200 
-                         rounded-xl flex items-center justify-center shadow-sm">
-              <Activity className="w-6 h-6 text-emerald-600" />
+        <div className="bg-slate-800/50 backdrop-blur-xl rounded-lg sm:rounded-xl lg:rounded-2xl border border-slate-700/50 p-3 sm:p-4 lg:p-6
+                      shadow-[0_6px_16px_rgba(0,0,0,0.2)] sm:shadow-[0_8px_24px_rgba(0,0,0,0.3)]
+                      hover:shadow-[0_8px_20px_rgba(59,130,246,0.15)] sm:hover:shadow-[0_12px_32px_rgba(59,130,246,0.2)] transition-all duration-300">
+          <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 mb-3 sm:mb-4 lg:mb-6">
+            <div className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 bg-gradient-to-br from-emerald-100 to-emerald-200 
+                         rounded-md sm:rounded-lg lg:rounded-xl flex items-center justify-center shadow-sm">
+              <Activity className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6 text-emerald-600" />
             </div>
-            <h3 className="text-lg font-semibold text-white">Daily Activity</h3>
+            <h3 className="text-sm sm:text-base lg:text-lg font-semibold text-white">Daily Activity</h3>
           </div>
-          <div className="h-80">
+          <div className="h-48 sm:h-64 lg:h-80">
             {analyticsData?.dailyActivity?.length ? (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={analyticsData.dailyActivity}>
@@ -392,7 +396,7 @@ export function ReportingDashboard() {
       </div>
 
       {/* System Health Status Card */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
         <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-6
                       shadow-[0_8px_24px_rgba(0,0,0,0.3)]
                       hover:shadow-[0_12px_32px_rgba(59,130,246,0.2)] transition-all duration-300">
