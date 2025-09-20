@@ -267,41 +267,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     initializeAuth();
 
-    // Listen for storage changes (when JWT token is updated from login in another tab)
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'jwt_token' && mounted) {
-        console.log('[Auth] JWT token changed in storage');
-        if (e.newValue) {
-          // Token was added - user logged in
-          initializeAuth();
-        } else {
-          // Token was removed - user logged out
-          setUser(null);
-          setSystemRole(null);
-          localStorage.removeItem('system_role');
-        }
-      }
-    };
-    
-    // Listen for sign-in success event from the sign-in function
-    const handleSignInSuccess = (e: CustomEvent) => {
-      if (mounted) {
-        console.log('[Auth] Sign-in success event received, re-initializing auth...');
-        // Re-initialize auth to pick up the new JWT token
-        initializeAuth();
-      }
-    };
-    
-    window.addEventListener('storage', handleStorageChange);
-    window.addEventListener('auth:signin-success', handleSignInSuccess as EventListener);
-
     return () => {
       mounted = false;
       if (timeoutId) {
         clearTimeout(timeoutId);
       }
-      window.removeEventListener('storage', handleStorageChange);
-      window.removeEventListener('auth:signin-success', handleSignInSuccess as EventListener);
     };
   }, []);
 
