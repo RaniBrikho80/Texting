@@ -273,7 +273,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       initializeAuth();
     };
 
+    // Listen for successful sign-out events
+    const handleSignOutSuccess = () => {
+      console.log('[AuthProvider] Sign-out success event received, clearing auth state...');
+      setUser(null);
+      setSystemRole(null);
+      setIsAdmin(false);
+      setIsOrgAdmin(false);
+      setIsMasterAdmin(false);
+      setAdminOrganizations([]);
+    };
+
     window.addEventListener('auth:signin-success', handleSignInSuccess);
+    window.addEventListener('auth:signout-success', handleSignOutSuccess);
 
     return () => {
       mounted = false;
@@ -281,6 +293,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         clearTimeout(timeoutId);
       }
       window.removeEventListener('auth:signin-success', handleSignInSuccess);
+      window.removeEventListener('auth:signout-success', handleSignOutSuccess);
     };
   }, []);
 

@@ -159,11 +159,20 @@ export async function signIn(email: string, password: string) {
 
 export async function signOut() {
   try {
+    // Clear all auth-related data from localStorage
     localStorage.removeItem('jwt_token');
     localStorage.removeItem('system_role');
     localStorage.removeItem('current_organization_id');
+    
+    // Sign out from Supabase (if there's a session)
     const { error } = await supabase.auth.signOut();
-    if (error) throw error;
+    if (error) {
+      console.warn('Supabase signOut error:', error);
+      // Don't throw - we've already cleared local data
+    }
+    
+    // Dispatch a custom event to notify AuthProvider
+    window.dispatchEvent(new CustomEvent('auth:signout-success'));
   } catch (error) {
     console.error('Sign out error:', error);
     throw error;
