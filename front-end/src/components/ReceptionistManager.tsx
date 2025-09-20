@@ -374,31 +374,31 @@ export function ReceptionistManager() {
         transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
       />
 
-      <div className="relative z-10 space-y-8 p-8">
+      <div className="relative z-10 space-y-4 sm:space-y-8 p-3 sm:p-8">
         {/* Premium Header */}
         <motion.div 
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-          className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700/50 p-8 
+          className="bg-slate-800/50 backdrop-blur-xl rounded-2xl sm:rounded-3xl border border-slate-700/50 p-4 sm:p-8 
                    shadow-[0_12px_40px_rgba(0,0,0,0.4)]
                    hover:shadow-[0_16px_48px_rgba(79,70,229,0.3)]
                    transition-all duration-300"
         >
-          <div className="flex items-center justify-between mb-8">
-            <div className="flex items-center gap-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 sm:mb-8 gap-4 sm:gap-0">
+            <div className="flex items-center gap-3 sm:gap-6">
               <motion.div 
                 initial={{ scale: 0, rotate: -180 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ delay: 0.2, duration: 0.5, type: "spring", stiffness: 200, damping: 15 }}
                 className="relative"
               >
-                <div className="w-20 h-20 bg-gradient-to-br from-indigo-500 to-purple-600 
-                             rounded-3xl flex items-center justify-center 
+                <div className="w-14 h-14 sm:w-20 sm:h-20 bg-gradient-to-br from-indigo-500 to-purple-600 
+                             rounded-2xl sm:rounded-3xl flex items-center justify-center 
                              shadow-[0_12px_32px_rgba(79,70,229,0.25)]
                              hover:shadow-[0_16px_40px_rgba(79,70,229,0.35)]
                              transition-all duration-300">
-                  <Headphones className="w-10 h-10 text-white" />
+                  <Headphones className="w-7 h-7 sm:w-10 sm:h-10 text-white" />
                 </div>
                 <motion.div
                   animate={{
@@ -410,10 +410,10 @@ export function ReceptionistManager() {
                     repeat: Infinity,
                     repeatDelay: 3
                   }}
-                  className="absolute -top-2 -right-2 w-8 h-8 bg-gradient-to-r from-cyan-400 to-blue-500 
+                  className="absolute -top-1 -right-1 sm:-top-2 sm:-right-2 w-6 h-6 sm:w-8 sm:h-8 bg-gradient-to-r from-cyan-400 to-blue-500 
                            rounded-full flex items-center justify-center shadow-lg"
                 >
-                  <Sparkles className="w-4 h-4 text-white" />
+                  <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 text-white" />
                 </motion.div>
               </motion.div>
               <div>
@@ -421,7 +421,7 @@ export function ReceptionistManager() {
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.3, duration: 0.4 }}
-                  className="text-4xl font-bold mb-2 leading-tight"
+                  className="text-2xl sm:text-4xl font-bold mb-1 sm:mb-2 leading-tight"
                   style={{
                     background: `linear-gradient(135deg, 
                       #ffffff 0%, 
@@ -441,14 +441,14 @@ export function ReceptionistManager() {
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.4, duration: 0.4 }}
-                  className="text-lg text-blue-100/80 font-light leading-relaxed"
+                  className="text-sm sm:text-lg text-blue-100/80 font-light leading-relaxed"
                 >
                   Intelligent virtual assistants that handle calls with human-like precision
                 </motion.p>
               </div>
             </div>
             
-            <div className="flex items-center gap-6">
+            <div className="flex flex-row items-center gap-2 sm:gap-6 w-full sm:w-auto">
               {/* Enhanced Create Receptionist Button - Primary CTA */}
               <motion.button
                 onClick={handleCreateReceptionist}
@@ -457,11 +457,11 @@ export function ReceptionistManager() {
                 transition={{ delay: 0.5, duration: 0.3 }}
                 whileHover={{ scale: 1.02, y: -3 }}
                 whileTap={{ scale: 0.98 }}
-                className="group relative flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 
-                         text-white rounded-2xl hover:from-indigo-700 hover:via-purple-700 hover:to-indigo-800 
+                className="group relative flex items-center justify-center gap-2 sm:gap-3 px-4 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 
+                         text-white rounded-xl sm:rounded-2xl hover:from-indigo-700 hover:via-purple-700 hover:to-indigo-800 
                          transition-all duration-300 shadow-xl hover:shadow-2xl
-                         transform hover:-translate-y-1 font-bold text-lg border border-white/20
-                         overflow-hidden"
+                         transform hover:-translate-y-1 font-semibold sm:font-bold text-sm sm:text-lg border border-white/20
+                         overflow-hidden flex-1 sm:flex-initial"
               >
                 {/* Button shine effect */}
                 <motion.div
@@ -483,9 +483,10 @@ export function ReceptionistManager() {
                     whileHover={{ rotate: 15, scale: 1.1 }}
                     transition={{ type: "spring", stiffness: 300 }}
                   >
-                    <Plus className="w-6 h-6" />
+                    <Plus className="w-5 h-5 sm:w-6 sm:h-6" />
                   </motion.div>
-                  <span>Create AI Receptionist</span>
+                  <span className="hidden sm:inline">Create AI Receptionist</span>
+                  <span className="sm:hidden">Create</span>
                 </div>
                 
                 {/* Glow effect */}
@@ -501,19 +502,19 @@ export function ReceptionistManager() {
                 transition={{ delay: 0.6, duration: 0.3 }}
                 whileHover={{ scale: 1.02, y: -2 }}
                 whileTap={{ scale: 0.98 }}
-                className="flex items-center gap-2 px-6 py-3 text-slate-300 bg-slate-700/50 
+                className="flex items-center justify-center gap-1 sm:gap-2 px-3 sm:px-6 py-3 text-slate-300 bg-slate-700/50 
                          hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
                          rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
-                         backdrop-blur-sm font-semibold"
+                         backdrop-blur-sm font-semibold text-sm sm:text-base"
               >
-                <RefreshCcw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
-                Refresh
+                <RefreshCcw className={`w-4 h-4 sm:w-5 sm:h-5 ${loading ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">Refresh</span>
               </motion.button>
             </div>
           </div>
 
           {/* Enhanced Stats Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
             {[
               {
                 icon: Headphones,
@@ -588,14 +589,14 @@ export function ReceptionistManager() {
                 transition={{ delay: index * 0.1 + 0.7, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
                 whileHover={{ scale: 1.02, y: -3 }}
                 title={stat.tooltip}
-                className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50
+                className="bg-slate-800/50 backdrop-blur-xl rounded-xl sm:rounded-2xl p-4 sm:p-6 border border-slate-700/50
                          shadow-sm hover:shadow-lg hover:border-slate-600/50 transition-all duration-300 group"
               >
-                <div className="flex items-center justify-between mb-4">
-                  <div className={`w-12 h-12 rounded-xl bg-gradient-to-r ${stat.gradient} 
+                <div className="flex items-center justify-between mb-3 sm:mb-4">
+                  <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-gradient-to-r ${stat.gradient} 
                                 flex items-center justify-center ${stat.glow}
                                 group-hover:scale-105 transition-transform duration-300`}>
-                    <stat.icon className="w-6 h-6 text-white" />
+                    <stat.icon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                   </div>
                   {/* Info icon with enhanced tooltip */}
                   <motion.div 
@@ -625,7 +626,7 @@ export function ReceptionistManager() {
                   {stat.placeholder ? (
                     <div className="space-y-1">
                       <motion.div 
-                        className={`text-2xl font-bold ${stat.placeholderColor} flex items-center gap-2`}
+                        className={`text-lg sm:text-2xl font-bold ${stat.placeholderColor} flex items-center gap-1 sm:gap-2`}
                         animate={{ opacity: [0.7, 1, 0.7] }}
                         transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
                       >
@@ -642,7 +643,7 @@ export function ReceptionistManager() {
                     </div>
                   ) : (
                     <motion.div 
-                      className="text-3xl font-bold text-white"
+                      className="text-xl sm:text-3xl font-bold text-white"
                       key={stat.value}
                       initial={{ scale: 1.1, opacity: 0.8 }}
                       animate={{ scale: 1, opacity: 1 }}
@@ -652,7 +653,7 @@ export function ReceptionistManager() {
                     </motion.div>
                   )}
                 </div>
-                <div className="text-slate-400 font-medium">{stat.label}</div>
+                <div className="text-xs sm:text-sm text-slate-400 font-medium">{stat.label}</div>
                 
                 {/* Shimmer effect on card */}
                 <motion.div
