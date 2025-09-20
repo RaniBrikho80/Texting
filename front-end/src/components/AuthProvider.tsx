@@ -301,6 +301,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Listen for successful sign-in events
     const handleSignInSuccess = () => {
       console.log('[AuthProvider] Sign-in success event received, re-initializing auth...');
+      setLoading(true); // Set loading to true before re-initializing
       initializeAuth();
     };
 
