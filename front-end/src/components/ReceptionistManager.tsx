@@ -807,16 +807,16 @@ export function ReceptionistManager() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.1, duration: 0.6 }}
                 whileHover={{ scale: 1.02, y: -5 }}
-                className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700/50 overflow-hidden
+                className="bg-slate-800/50 backdrop-blur-xl rounded-2xl sm:rounded-3xl border border-slate-700/50 overflow-hidden
                          shadow-[0_8px_32px_rgba(0,0,0,0.3)]
                          hover:shadow-[0_12px_40px_rgba(79,70,229,0.3)] transition-all duration-300"
               >
-                <div className="p-8">
-                  <div className="flex items-center justify-between mb-6">
-                    <div className="flex items-center gap-6">
+                <div className="p-4 sm:p-8">
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 gap-4">
+                    <div className="flex items-start sm:items-center gap-3 sm:gap-6 w-full sm:w-auto">
                       <motion.div 
                         whileHover={{ scale: 1.1, rotate: 5 }}
-                        className="w-32 h-32 rounded-xl overflow-hidden"
+                        className="w-24 h-24 sm:w-32 sm:h-32 rounded-xl overflow-hidden flex-shrink-0"
                       >
                         <video
                           src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/videos/receptionisticon.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aWRlb3MvcmVjZXB0aW9uaXN0aWNvbi5tcDQiLCJpYXQiOjE3NTc0MzY3MDMsImV4cCI6MzM2NTc3MjcwM30.pi_b9LyZsymV7IumTu1W7xfsJYRxBR1Ewo-Wm09Op1A"
@@ -824,12 +824,12 @@ export function ReceptionistManager() {
                           loop
                           muted
                           playsInline
-                          className="w-32 h-32 object-cover bg-transparent rounded-xl"
+                          className="w-24 h-24 sm:w-32 sm:h-32 object-cover bg-transparent rounded-xl"
                         />
                       </motion.div>
-                      <div>
-                        <div className="flex items-center gap-4 mb-2">
-                          <h3 className="text-2xl font-bold text-white">{receptionist.name}</h3>
+                      <div className="flex-1">
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 mb-2">
+                          <h3 className="text-xl sm:text-2xl font-bold text-white">{receptionist.name}</h3>
                           
                           {/* Enhanced Status Badge */}
                           <motion.div
@@ -841,8 +841,8 @@ export function ReceptionistManager() {
                           >
                             {receptionist.status === 'active' ? (
                               <motion.span 
-                                className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-500 to-emerald-600 
-                                         text-white rounded-xl text-sm font-bold border border-emerald-400/30 shadow-lg"
+                                className="inline-flex items-center gap-1 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-emerald-500 to-emerald-600 
+                                         text-white rounded-lg sm:rounded-xl text-xs sm:text-sm font-bold border border-emerald-400/30 shadow-lg"
                                 animate={{
                                   boxShadow: [
                                     '0 0 0 rgba(16, 185, 129, 0)',
@@ -882,11 +882,11 @@ export function ReceptionistManager() {
                         
                         {/* Contact & Voice Info */}
                         <div className="space-y-1">
-                          <p className="text-lg text-slate-300 font-medium flex items-center gap-2">
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 text-sm sm:text-lg text-slate-300 font-medium">
                             <span>Voice: {receptionist.voice?.name || 'Sarah'}</span>
-                            <span className="text-slate-500">•</span>
-                            <span className="font-mono">{formatPhoneNumber(receptionist.phone_number || '+1 (800) 555-0123')}</span>
-                          </p>
+                            <span className="hidden sm:inline text-slate-500">•</span>
+                            <span className="font-mono text-xs sm:text-base">{formatPhoneNumber(receptionist.phone_number || '+1 (800) 555-0123')}</span>
+                          </div>
                           
                           {/* Performance indicator */}
                           {receptionist.status === 'active' && (
@@ -904,14 +904,14 @@ export function ReceptionistManager() {
                     </div>
                     
                     {/* Enhanced Action Buttons */}
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2 sm:gap-4">
                       <motion.button
                         onClick={() => handleConfigureReceptionist(receptionist)}
                         whileHover={{ scale: 1.02, y: -1 }}
                         whileTap={{ scale: 0.98 }}
-                        className="group flex items-center gap-2 px-5 py-2.5 text-indigo-400 bg-indigo-500/20 
-                                 hover:bg-indigo-500/30 border border-indigo-400/50 rounded-xl transition-all duration-200
-                                 shadow-lg hover:shadow-xl font-medium"
+                        className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-indigo-400 bg-indigo-500/20 
+                                 hover:bg-indigo-500/30 border border-indigo-400/50 rounded-lg sm:rounded-xl transition-all duration-200
+                                 shadow-lg hover:shadow-xl text-xs sm:text-sm font-medium"
                       >
                         <motion.div
                           whileHover={{ rotate: 15 }}
@@ -919,7 +919,8 @@ export function ReceptionistManager() {
                         >
                           <Edit2 className="w-4 h-4" />
                         </motion.div>
-                        Configure
+                        <span className="hidden sm:inline">Configure</span>
+                        <span className="sm:hidden">Edit</span>
                       </motion.button>
                       
                       <motion.button
@@ -929,7 +930,7 @@ export function ReceptionistManager() {
                         }}
                         whileHover={{ scale: 1.02, y: -2 }}
                         whileTap={{ scale: 0.98 }}
-                        className="flex items-center gap-2 px-5 py-2.5 text-slate-400 bg-slate-700/50 
+                        className="hidden sm:flex items-center gap-2 px-5 py-2.5 text-slate-400 bg-slate-700/50 
                                  hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
                                  rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
                                  transform hover:-translate-y-0.5 font-medium"
@@ -942,9 +943,9 @@ export function ReceptionistManager() {
                         onClick={() => handleDeleteReceptionist(receptionist.id)}
                         whileHover={{ scale: 1.02, y: -1 }}
                         whileTap={{ scale: 0.98 }}
-                        className="group flex items-center gap-2 px-5 py-2.5 text-red-400 bg-red-500/20 
-                                 hover:bg-red-500/30 border border-red-400/50 rounded-xl transition-all duration-200
-                                 shadow-lg hover:shadow-xl font-medium"
+                        className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-red-400 bg-red-500/20 
+                                 hover:bg-red-500/30 border border-red-400/50 rounded-lg sm:rounded-xl transition-all duration-200
+                                 shadow-lg hover:shadow-xl text-xs sm:text-sm font-medium"
                       >
                         <motion.div
                           whileHover={{ rotate: 90 }}
@@ -952,16 +953,16 @@ export function ReceptionistManager() {
                         >
                           <X className="w-4 h-4" />
                         </motion.div>
-                        Delete
+                        <span className="hidden sm:inline">Delete</span>
                       </motion.button>
                     </div>
                   </div>
 
                   {/* Enhanced Quick Stats with contextual placeholders */}
-                  <div className="grid grid-cols-3 gap-6 mt-8">
+                  <div className="grid grid-cols-3 gap-2 sm:gap-6 mt-4 sm:mt-8">
                     {/* Calls Today */}
-                    <div className="text-center p-4 bg-slate-700/30 rounded-xl border border-slate-600/30">
-                      <div className="text-2xl font-bold mb-1">
+                    <div className="text-center p-2 sm:p-4 bg-slate-700/30 rounded-lg sm:rounded-xl border border-slate-600/30">
+                      <div className="text-lg sm:text-2xl font-bold mb-1">
                         {receptionist.calls_today !== null ? (
                           <motion.span 
                             className="text-emerald-400"
@@ -979,7 +980,7 @@ export function ReceptionistManager() {
                             transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
                             title="Call tracking starts when receptionist begins handling calls"
                           >
-                            <span className="text-lg">Starting up</span>
+                            <span className="text-xs sm:text-lg">Starting up</span>
                             <motion.div 
                               animate={{ scale: [1, 1.2, 1] }}
                               transition={{ duration: 1, repeat: Infinity, ease: "easeInOut" }}
@@ -988,12 +989,12 @@ export function ReceptionistManager() {
                           </motion.div>
                         )}
                       </div>
-                      <div className="text-sm font-medium text-slate-300">Calls Today</div>
+                      <div className="text-xs sm:text-sm font-medium text-slate-300">Calls Today</div>
                     </div>
                     
                     {/* Avg Duration */}
-                    <div className="text-center p-4 bg-slate-700/30 rounded-xl border border-slate-600/30">
-                      <div className="text-2xl font-bold mb-1">
+                    <div className="text-center p-2 sm:p-4 bg-slate-700/30 rounded-lg sm:rounded-xl border border-slate-600/30">
+                      <div className="text-lg sm:text-2xl font-bold mb-1">
                         {receptionist.avg_duration ? (
                           <motion.span 
                             className="text-purple-400"
@@ -1011,7 +1012,7 @@ export function ReceptionistManager() {
                             transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
                             title="AI is analyzing call patterns to provide duration insights"
                           >
-                            <span className="text-lg">Learning</span>
+                            <span className="text-xs sm:text-lg">Learning</span>
                             <motion.div 
                               animate={{ rotate: 360 }}
                               transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
@@ -1022,12 +1023,12 @@ export function ReceptionistManager() {
                           </motion.div>
                         )}
                       </div>
-                      <div className="text-sm font-medium text-slate-300">Avg Duration</div>
+                      <div className="text-xs sm:text-sm font-medium text-slate-300">Avg Duration</div>
                     </div>
                     
                     {/* Total Calls */}
-                    <div className="text-center p-4 bg-slate-700/30 rounded-xl border border-slate-600/30">
-                      <div className="text-2xl font-bold mb-1">
+                    <div className="text-center p-2 sm:p-4 bg-slate-700/30 rounded-lg sm:rounded-xl border border-slate-600/30">
+                      <div className="text-lg sm:text-2xl font-bold mb-1">
                         {receptionist.total_calls ? (
                           <motion.span 
                             className="text-blue-400"
@@ -1045,7 +1046,7 @@ export function ReceptionistManager() {
                             transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
                             title="Call counting begins when receptionist is deployed and handling calls"
                           >
-                            <span className="text-lg">Awaiting</span>
+                            <span className="text-xs sm:text-lg">Awaiting</span>
                             <motion.div 
                               animate={{ 
                                 scale: [1, 1.3, 1],
@@ -1057,7 +1058,7 @@ export function ReceptionistManager() {
                           </motion.div>
                         )}
                       </div>
-                      <div className="text-sm font-medium text-slate-300">Total Calls</div>
+                      <div className="text-xs sm:text-sm font-medium text-slate-300">Total Calls</div>
                     </div>
                   </div>
                 </div>
