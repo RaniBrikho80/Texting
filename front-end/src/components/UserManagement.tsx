@@ -671,7 +671,7 @@ export function UserManagement() {
                 </div>
               </div>
             </div>
-          )
+          )}
         </>
       )}
 
@@ -684,7 +684,7 @@ export function UserManagement() {
             setEditingUser(null);
           }}
           onSubmit={editingUser ? 
-            (userId, data) => handleUpdateUser(userId, data) : 
+            (userId, data) => handleUpdateUser(userId!, data) : 
             (userId, data) => handleCreateUser(data)
           }
           user={editingUser}
