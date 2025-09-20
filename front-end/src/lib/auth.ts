@@ -135,13 +135,9 @@ export async function signIn(email: string, password: string) {
       
       console.log('[Auth] Sign in process completed successfully via backend proxy');
       
-      // Trigger a custom event to notify AuthProvider of successful login
-      window.dispatchEvent(new CustomEvent('auth:signin-success', { 
-        detail: { 
-          user: authResult.user,
-          session: authResult.session 
-        } 
-      }));
+      // Force a page reload to reinitialize auth state
+      // This is a temporary workaround to ensure the auth state is properly updated
+      window.location.href = '/';
       
       return; // Success - exit the retry loop
       
