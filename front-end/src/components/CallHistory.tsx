@@ -82,7 +82,7 @@ export function CallHistory() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCall, setSelectedCall] = useState<Call | null>(null);
-  const [expandedCall, setExpandedCall] = useState<string | null>(null);
+  const [expandedCall, setExpandedCall] = useState<Call | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchTimeoutId, setSearchTimeoutId] = useState<NodeJS.Timeout | null>(null);
@@ -203,7 +203,7 @@ export function CallHistory() {
       <motion.div 
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-8
+        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-4 sm:p-6 lg:p-8
                  shadow-[0_12px_40px_rgba(0,0,0,0.4)]
                  hover:shadow-[0_16px_48px_rgba(59,130,246,0.3)]
                  transition-all duration-300 relative overflow-hidden"
@@ -232,20 +232,20 @@ export function CallHistory() {
           ))}
         </div>
 
-        <div className="flex items-center justify-between mb-8 relative z-10">
-          <div className="flex items-center gap-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 sm:mb-8 relative z-10">
+          <div className="flex items-center gap-3 sm:gap-6">
             <motion.div 
               initial={{ scale: 0, rotate: -180 }}
               animate={{ scale: 1, rotate: 0 }}
               transition={{ delay: 0.2, duration: 0.5, type: "spring", stiffness: 200, damping: 15 }}
               className="relative"
             >
-              <div className="w-20 h-20 bg-gradient-to-br from-indigo-500 to-purple-600 
+              <div className="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 bg-gradient-to-br from-indigo-500 to-purple-600 
                            rounded-3xl flex items-center justify-center 
                            shadow-[0_12px_32px_rgba(79,70,229,0.25)]
                            hover:shadow-[0_16px_40px_rgba(79,70,229,0.35)]
                            transition-all duration-300">
-                <Phone className="w-10 h-10 text-white" />
+                <Phone className="w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 text-white" />
               </div>
               <motion.div
                 animate={{
@@ -268,7 +268,7 @@ export function CallHistory() {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.3, duration: 0.4 }}
-                className="text-4xl font-bold mb-2 leading-tight"
+                className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-1 sm:mb-2 leading-tight"
                 style={{
                   background: `linear-gradient(135deg, 
                     #ffffff 0%, 
@@ -288,7 +288,7 @@ export function CallHistory() {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.4, duration: 0.4 }}
-                className="text-lg text-blue-100/80 font-light leading-relaxed"
+                className="text-sm sm:text-base lg:text-lg text-blue-100/80 font-light leading-relaxed"
               >
                 {organization?.name || 'Organization'} • Complete call analytics and records
               </motion.p>
@@ -300,7 +300,7 @@ export function CallHistory() {
             disabled={isRefreshing}
             whileHover={{ scale: 1.05, y: -2 }}
             whileTap={{ scale: 0.95 }}
-            className="flex items-center gap-2 px-6 py-3 bg-slate-700/50 
+            className="flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 bg-slate-700/50 w-full sm:w-auto justify-center 
                      hover:bg-slate-600/50 text-slate-300 hover:text-white 
                      border border-slate-600/50 hover:border-slate-500/50 
                      rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
@@ -318,7 +318,7 @@ export function CallHistory() {
 
         {/* Enhanced Stats Grid */}
         {stats && (
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 relative z-10">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6 relative z-10">
             {[
               {
                 icon: Phone,
@@ -360,7 +360,7 @@ export function CallHistory() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.1 + 0.3, duration: 0.5 }}
                   whileHover={{ scale: 1.02, y: -2 }}
-                  className="bg-slate-700/30 backdrop-blur-sm rounded-2xl p-6 border border-slate-600/50
+                  className="bg-slate-700/30 backdrop-blur-sm rounded-2xl p-4 sm:p-5 lg:p-6 border border-slate-600/50
                            hover:border-slate-500/50 transition-all duration-300 group relative overflow-hidden"
                 >
                   {/* Card shine effect */}
@@ -390,8 +390,8 @@ export function CallHistory() {
                         {stat.change}
                       </div>
                     </div>
-                    <div className="text-2xl font-bold text-white mb-2">{stat.value}</div>
-                    <div className="text-slate-400 font-medium">{stat.label}</div>
+                    <div className="text-lg sm:text-xl lg:text-2xl font-bold text-white mb-1 sm:mb-2">{stat.value}</div>
+                    <div className="text-xs sm:text-sm text-slate-400 font-medium">{stat.label}</div>
                   </div>
                 </motion.div>
               );
@@ -571,7 +571,7 @@ export function CallHistory() {
                   exit={{ opacity: 0, y: -20 }}
                   transition={{ delay: index * 0.05, duration: 0.4 }}
                   className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-xl p-4 shadow-sm"
-                  onClick={() => setExpandedCall(expandedCall === call.id ? null : call.id)}
+                  onClick={() => setExpandedCall(expandedCall?.id === call.id ? null : call)}
                 >
                   {/* Header Row */}
                   <div className="flex items-start justify-between mb-3">
@@ -621,7 +621,7 @@ export function CallHistory() {
                   </div>
                   
                   {/* Expanded Details */}
-                  {expandedCall === call.id && (
+                  {expandedCall?.id === call.id && (
                     <motion.div
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: 'auto', opacity: 1 }}
@@ -726,7 +726,7 @@ export function CallHistory() {
                         className="bg-slate-800/30 backdrop-blur-xl border-b border-slate-700/30 
                                  hover:bg-slate-700/30 transition-all duration-300 cursor-pointer
                                  group relative overflow-hidden"
-                        onClick={() => setExpandedCall(expandedCall === call.id ? null : call.id)}
+                        onClick={() => setExpandedCall(expandedCall?.id === call.id ? null : call)}
                         style={{
                           background: 'linear-gradient(90deg, rgba(59, 130, 246, 0.05) 0%, rgba(147, 51, 234, 0.05) 50%, transparent 100%)'
                         }}
