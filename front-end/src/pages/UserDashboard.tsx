@@ -113,14 +113,14 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
       </div>
 
       <DashboardLayout>
-        <div className="px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="px-3 sm:px-6 lg:px-8 relative z-10">
           {/* Welcome Header */}
           <div
-            className="pt-8 mb-8 relative"
+            className="pt-4 sm:pt-6 lg:pt-8 mb-4 sm:mb-6 lg:mb-8 relative"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-0">
               <h1
-                className="text-4xl md:text-5xl font-bold tracking-tight leading-tight"
+                className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight leading-tight"
                 style={{
                   background: `linear-gradient(135deg, 
                     #ffffff 0%, 
@@ -140,7 +140,7 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
               </h1>
               
               {/* Date Range Selector */}
-              <div>
+              <div className="w-full sm:w-auto">
                 <DateRangeSelector 
                   value={dateRange} 
                   onChange={setDateRange}
@@ -150,9 +150,9 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
           </div>
 
           {/* Dashboard Grid */}
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             {/* Row 1: KPI Strip + Active Calls */}
-            <div className="grid grid-cols-12 gap-4">
+            <div className="grid grid-cols-12 gap-3 sm:gap-4">
               {/* KPI Strip - 6 columns */}
               <div className="col-span-12">
                 <KPITiles dateRange={dateRange} />
@@ -160,7 +160,7 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
             </div>
 
             {/* Row 2: Queue Status + Today Schedule + Recent Leads */}
-            <div className="grid grid-cols-12 gap-4">
+            <div className="grid grid-cols-12 gap-3 sm:gap-4">
               {/* Queue Status - 4 columns */}
               <div className="col-span-12 lg:col-span-4">
                 <QueueStatusCard />
