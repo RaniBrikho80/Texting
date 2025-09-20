@@ -267,11 +267,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     initializeAuth();
 
+    // Listen for successful sign-in events
+    const handleSignInSuccess = () => {
+      console.log('[AuthProvider] Sign-in success event received, re-initializing auth...');
+      initializeAuth();
+    };
+
+    window.addEventListener('auth:signin-success', handleSignInSuccess);
+
     return () => {
       mounted = false;
       if (timeoutId) {
         clearTimeout(timeoutId);
       }
+      window.removeEventListener('auth:signin-success', handleSignInSuccess);
     };
   }, []);
 
