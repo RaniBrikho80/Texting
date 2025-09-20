@@ -528,24 +528,145 @@ export function CallHistory() {
         </AnimatePresence>
       </motion.div>
 
-      {/* Premium Call History Table */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl overflow-hidden
-                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]
-                 hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-all duration-300"
-      >
-        {callHistory?.calls?.length === 0 ? (
-          <div className="text-center py-16">
+      {/* No Calls State */}
+      {callHistory?.calls?.length === 0 && (
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+          className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl
+                   shadow-[0_8px_24px_rgba(0,0,0,0.3)] p-8"
+        >
+          <div className="text-center py-8">
             <div className="w-20 h-20 bg-slate-700/50 rounded-3xl flex items-center justify-center mx-auto mb-6">
               <Phone className="w-10 h-10 text-slate-400" />
             </div>
             <h3 className="text-2xl font-bold text-white mb-3">No Call History</h3>
             <p className="text-slate-400 text-lg">Recent call activity will appear here</p>
           </div>
-        ) : (
+        </motion.div>
+      )}
+
+      {/* Mobile Card View */}
+      {callHistory?.calls?.length > 0 && (
+        <div className="block sm:hidden space-y-3">
+          <AnimatePresence>
+            {callHistory?.calls?.map((call, index) => {
+              const CallTypeIcon = getCallTypeIcon(call.call_type);
+              const StatusIcon = getStatusIcon(call.status);
+              const statusColor = statusColors[call.status as keyof typeof statusColors] || statusColors.default;
+              const dateTime = formatDateTime(call.created_at);
+              const callerInfo = getEnhancedCallerDisplay(
+                call.lead_name,
+                call.from_number,
+                call.to_number,
+                call.call_type
+              );
+              
+              return (
+                <motion.div
+                  key={call.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -20 }}
+                  transition={{ delay: index * 0.05, duration: 0.4 }}
+                  className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-xl p-4 shadow-sm"
+                  onClick={() => setExpandedCall(expandedCall === call.id ? null : call.id)}
+                >
+                  {/* Header Row */}
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500/20 to-indigo-500/20 
+                                   flex items-center justify-center border border-blue-400/30">
+                        <CallTypeIcon className="w-5 h-5 text-blue-400" />
+                      </div>
+                      <div className="flex-1">
+                        <div className="font-semibold text-white text-sm">
+                          {callerInfo.displayName}
+                        </div>
+                        <div className="text-xs text-slate-400 font-mono">
+                          {formatPhoneNumber(call.from_number || call.to_number)}
+                        </div>
+                        {callerInfo.subtitle && (
+                          <div className="text-xs text-emerald-300 flex items-center gap-1 mt-1">
+                            <div className="w-1 h-1 bg-emerald-400 rounded-full"></div>
+                            {callerInfo.subtitle}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="flex items-center gap-1 text-white font-mono text-sm">
+                        <Clock className="w-3 h-3 text-slate-400" />
+                        {formatDuration(call.duration)}
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {/* Info Row */}
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2">
+                      <span className={`px-2 py-0.5 rounded-full font-semibold border ${statusColor}`}>
+                        {call.status}
+                      </span>
+                      {call.campaign_name && (
+                        <span className="text-slate-400">
+                          {call.campaign_name}
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-slate-400">
+                      {dateTime.date} • {dateTime.time}
+                    </div>
+                  </div>
+                  
+                  {/* Expanded Details */}
+                  {expandedCall === call.id && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      className="mt-3 pt-3 border-t border-slate-700/50"
+                    >
+                      <div className="flex gap-2">
+                        {call.recording_url && (
+                          <button className="flex-1 px-3 py-2 bg-blue-500/20 text-blue-300 rounded-lg text-xs font-medium
+                                           hover:bg-blue-500/30 transition-colors">
+                            <Play className="w-3 h-3 inline mr-1" />
+                            Recording
+                          </button>
+                        )}
+                        {call.transcript_available && (
+                          <button className="flex-1 px-3 py-2 bg-purple-500/20 text-purple-300 rounded-lg text-xs font-medium
+                                           hover:bg-purple-500/30 transition-colors">
+                            <FileText className="w-3 h-3 inline mr-1" />
+                            Transcript
+                          </button>
+                        )}
+                        <button className="px-3 py-2 bg-slate-700/50 text-slate-300 rounded-lg text-xs font-medium
+                                         hover:bg-slate-600/50 transition-colors">
+                          <Eye className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
+        </div>
+      )}
+
+      {/* Desktop Table View */}
+      {callHistory?.calls?.length > 0 && (
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
+          className="hidden sm:block bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl overflow-hidden
+                   shadow-[0_8px_24px_rgba(0,0,0,0.3)]
+                   hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-all duration-300"
+        >
           <div className="overflow-x-auto">
             <table className="w-full">
               {/* Enhanced Table Header */}
@@ -755,23 +876,23 @@ export function CallHistory() {
               </tbody>
             </table>
           </div>
-        )}
 
-        {/* Load More Button */}
-        {callHistory?.pagination?.has_more && callHistory.calls.length > 0 && (
-          <div className="p-6 border-t border-slate-700/50 text-center">
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="px-6 py-3 bg-slate-700/50 text-slate-300 hover:text-white
-                       border border-slate-600/50 hover:border-slate-500/50 
-                       rounded-xl transition-all duration-200 font-medium"
-            >
-              Load More Calls ({((callHistory.pagination?.total ?? 0) - callHistory.calls.length)} remaining)
-            </motion.button>
-          </div>
-        )}
-      </motion.div>
+          {/* Load More Button */}
+          {callHistory?.pagination?.has_more && callHistory.calls.length > 0 && (
+            <div className="p-6 border-t border-slate-700/50 text-center">
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="px-6 py-3 bg-slate-700/50 text-slate-300 hover:text-white
+                         border border-slate-600/50 hover:border-slate-500/50 
+                         rounded-xl transition-all duration-200 font-medium"
+              >
+                Load More Calls ({((callHistory.pagination?.total ?? 0) - callHistory.calls.length)} remaining)
+              </motion.button>
+            </div>
+          )}
+        </motion.div>
+      )}
 
       {/* Call Details Modal/Drawer */}
       <AnimatePresence>
