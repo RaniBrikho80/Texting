@@ -200,9 +200,55 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               setSystemRole(userData.system_role || storedSystemRole || 'user');
               localStorage.setItem('system_role', userData.system_role || storedSystemRole || 'user');
             }
-          } else if (response.status === 401) {
-            // Token is invalid or expired
-            console.error('[Auth] JWT token is invalid or expired');
+          } else if (response.status === 401 || response.status === 403) {
+            // Token is invalid or expired - attempt to refresh
+            console.log('[Auth] Token appears invalid/expired, attempting refresh...');
+            
+            // Try to get a fresh session from Supabase
+            const { data: { session }, error: refreshError } = await supabase.auth.getSession();
+            
+            if (session?.access_token && !refreshError) {
+              console.log('[Auth] Got fresh session from Supabase, retrying...');
+              localStorage.setItem('jwt_token', session.access_token);
+              
+              // Retry the /me request with the new token
+              const retryResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users/me`, {
+                headers: {
+                  'Authorization': `Bearer ${session.access_token}`,
+                  'Accept': 'application/json'
+                }
+              });
+              
+              if (retryResponse.ok) {
+                const userData = await retryResponse.json();
+                console.log('[Auth] Successfully authenticated with refreshed token');
+                
+                const authenticatedUser = {
+                  id: userData.id,
+                  email: userData.email,
+                  full_name: userData.full_name || userData.email.split('@')[0],
+                  username: userData.username || userData.email.split('@')[0],
+                  user_metadata: userData.user_metadata || {},
+                  app_metadata: userData.app_metadata || {},
+                  aud: 'authenticated',
+                  role: 'authenticated',
+                  created_at: userData.created_at,
+                  system_role: userData.system_role || storedSystemRole || 'user',
+                  status: userData.status || 'active',
+                  last_login: userData.last_login
+                } as any;
+                
+                if (mounted) {
+                  setUser(authenticatedUser);
+                  setSystemRole(userData.system_role || storedSystemRole || 'user');
+                  localStorage.setItem('system_role', userData.system_role || storedSystemRole || 'user');
+                }
+                return; // Success after refresh
+              }
+            }
+            
+            // If refresh failed or didn't help, clear authentication
+            console.error('[Auth] Token refresh failed, clearing authentication');
             localStorage.removeItem('jwt_token');
             localStorage.removeItem('system_role');
             if (mounted) {
@@ -211,7 +257,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
           } else {
             console.error('[Auth] Failed to fetch user data, status:', response.status);
-            // If we can't fetch user data, clear authentication
+            // For other errors, clear authentication
             localStorage.removeItem('jwt_token');
             localStorage.removeItem('system_role');
             if (mounted) {
@@ -221,19 +267,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         } catch (error) {
           console.error('[Auth] Error validating JWT token:', error);
-          // Network error or other issue - keep user logged in if we have a token
-          if (mounted && jwtToken && storedSystemRole) {
-            const minimalUser = {
-              id: 'unknown',
-              email: 'user@clearvoice.ai',
-              user_metadata: {},
-              app_metadata: {},
-              aud: 'authenticated',
-              role: 'authenticated',
-              created_at: new Date().toISOString()
-            } as any;
-            setUser(minimalUser);
-            setSystemRole(storedSystemRole);
+          // Network error - clear authentication to force re-login
+          localStorage.removeItem('jwt_token');
+          localStorage.removeItem('system_role');
+          if (mounted) {
+            setUser(null);
+            setSystemRole(null);
           }
         }
       } catch (error) {
@@ -276,8 +315,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAdminOrganizations([]);
     };
 
+    // Listen for session expired events
+    const handleSessionExpired = () => {
+      console.log('[AuthProvider] Session expired event received, clearing auth state...');
+      setUser(null);
+      setSystemRole(null);
+      setIsAdmin(false);
+      setIsOrgAdmin(false);
+      setIsMasterAdmin(false);
+      setAdminOrganizations([]);
+      setLoading(false);
+    };
+
     window.addEventListener('auth:signin-success', handleSignInSuccess);
     window.addEventListener('auth:signout-success', handleSignOutSuccess);
+    window.addEventListener('auth:session-expired', handleSessionExpired);
 
     return () => {
       mounted = false;
@@ -286,6 +338,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       window.removeEventListener('auth:signin-success', handleSignInSuccess);
       window.removeEventListener('auth:signout-success', handleSignOutSuccess);
+      window.removeEventListener('auth:session-expired', handleSessionExpired);
     };
   }, []);
 
