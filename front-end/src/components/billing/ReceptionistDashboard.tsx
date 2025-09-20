@@ -55,12 +55,12 @@ export function ReceptionistDashboard({ organizationId, planOverview }: Receptio
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 sm:space-y-6 lg:space-y-8">
       {/* Section Navigation within Receptionist */}
       <motion.div 
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-2"
+        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-lg sm:rounded-xl lg:rounded-2xl p-1.5 sm:p-2"
       >
         <nav className="flex">
           {[
@@ -77,14 +77,15 @@ export function ReceptionistDashboard({ organizationId, planOverview }: Receptio
                 onClick={() => setActiveSection(section.id as any)}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className={`flex items-center gap-3 px-6 py-3 rounded-xl font-semibold text-base transition-all duration-300 ${
+                className={`flex-1 flex items-center justify-center gap-1.5 sm:gap-2 lg:gap-3 px-2 sm:px-4 lg:px-6 py-2 sm:py-2.5 lg:py-3 rounded-md sm:rounded-lg lg:rounded-xl font-semibold text-xs sm:text-sm lg:text-base transition-all duration-300 ${
                   isActive
                     ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg'
                     : 'text-slate-400 hover:text-white hover:bg-slate-700/30'
                 }`}
               >
-                <Icon className="w-5 h-5" />
-                <span>{section.label}</span>
+                <Icon className="w-4 h-4 sm:w-4.5 sm:h-4.5 lg:w-5 lg:h-5" />
+                <span className="hidden sm:inline">{section.label}</span>
+                <span className="sm:hidden">{section.label.substring(0, 4)}</span>
               </motion.button>
             );
           })}
@@ -101,7 +102,7 @@ export function ReceptionistDashboard({ organizationId, planOverview }: Receptio
           exit="exit"
         >
           {activeSection === 'overview' && (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
               {/* Usage Meter */}
               <div className="lg:col-span-1">
                 <UsageMeter
@@ -154,7 +155,7 @@ export function ReceptionistDashboard({ organizationId, planOverview }: Receptio
           )}
 
           {activeSection === 'analytics' && (
-            <div className="space-y-8">
+            <div className="space-y-4 sm:space-y-6 lg:space-y-8">
               <AnalyticsDashboard
                 analyticsData={analytics}
                 timeframe="month"
@@ -165,7 +166,7 @@ export function ReceptionistDashboard({ organizationId, planOverview }: Receptio
               
               {/* Validation Statistics */}
               {validationStats && (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
                   {[
                     {
                       label: 'Total Analyzed',
@@ -199,19 +200,19 @@ export function ReceptionistDashboard({ organizationId, planOverview }: Receptio
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: index * 0.1, duration: 0.4 }}
-                        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50
-                                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+                        className="bg-slate-800/50 backdrop-blur-xl rounded-lg sm:rounded-xl lg:rounded-2xl p-3 sm:p-4 lg:p-6 border border-slate-700/50
+                                 shadow-[0_6px_16px_rgba(0,0,0,0.2)] sm:shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
                       >
-                        <div className="flex items-center gap-3 mb-4">
-                          <div className={`w-10 h-10 rounded-lg bg-gradient-to-r ${stat.color} 
-                                        flex items-center justify-center shadow-lg`}>
-                            <Icon className="w-5 h-5 text-white" />
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mb-2 sm:mb-4">
+                          <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-md sm:rounded-lg bg-gradient-to-r ${stat.color} 
+                                        flex items-center justify-center shadow-md sm:shadow-lg`}>
+                            <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                           </div>
                         </div>
-                        <div className="text-2xl font-bold text-white mb-1">
+                        <div className="text-lg sm:text-xl lg:text-2xl font-bold text-white mb-0.5 sm:mb-1">
                           {stat.value}
                         </div>
-                        <div className="text-slate-400 font-medium">{stat.label}</div>
+                        <div className="text-xs sm:text-sm lg:text-base text-slate-400 font-medium">{stat.label}</div>
                       </motion.div>
                     );
                   })}
