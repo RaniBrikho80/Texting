@@ -215,22 +215,24 @@ export function UserManagementModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50">
-      <div className="fixed inset-0 flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 overflow-y-auto">
+      <div className="min-h-screen flex items-center justify-center p-4 sm:p-6">
         <div className="bg-gradient-to-br from-slate-800/95 via-slate-800/90 to-slate-900/95 
-                      rounded-2xl shadow-2xl w-full max-w-lg border border-slate-700/50 backdrop-blur-xl">
-          <div className="p-6 border-b border-slate-700/50">
+                      rounded-2xl shadow-2xl w-full max-w-lg border border-slate-700/50 backdrop-blur-xl
+                      max-h-[90vh] flex flex-col my-4">
+          {/* Fixed Header */}
+          <div className="p-4 sm:p-6 border-b border-slate-700/50 flex-shrink-0">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-indigo-500/20 to-purple-600/20 
+              <div className="flex items-center gap-3 sm:gap-4">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-indigo-500/20 to-purple-600/20 
                               rounded-2xl flex items-center justify-center border border-indigo-400/20">
-                  <UserPlus className="w-6 h-6 text-indigo-400" />
+                  <UserPlus className="w-5 h-5 sm:w-6 sm:h-6 text-indigo-400" />
                 </div>
                 <div>
-                  <h2 className="text-2xl font-bold text-white">
+                  <h2 className="text-xl sm:text-2xl font-bold text-white">
                     {mode === 'create' ? 'Add New User' : 'Edit User'}
                   </h2>
-                  <p className="text-sm text-slate-400 font-medium">
+                  <p className="text-xs sm:text-sm text-slate-400 font-medium hidden sm:block">
                     {mode === 'create' ? 'Create a new user account for this organization' : 'Update user details and permissions'}
                   </p>
                 </div>
@@ -244,7 +246,8 @@ export function UserManagementModal({
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="p-6 space-y-6">
+          {/* Scrollable Form Content */}
+          <form id="user-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 sm:space-y-6">
             <div className="space-y-6">
               <div>
                 <label htmlFor="email" className="block text-sm font-semibold text-slate-300 mb-2">
@@ -426,46 +429,60 @@ export function UserManagementModal({
             </div>
 
             {error && (
-              <div className="flex items-center gap-3 p-4 bg-red-500/10 border border-red-400/30 text-red-300 rounded-xl backdrop-blur-sm">
+              <div className="flex items-center gap-3 p-3 sm:p-4 bg-red-500/10 border border-red-400/30 text-red-300 rounded-xl backdrop-blur-sm">
                 <AlertCircle className="w-5 h-5 flex-shrink-0 text-red-400" />
-                <p className="text-sm font-medium">{error}</p>
+                <p className="text-xs sm:text-sm font-medium">{error}</p>
               </div>
             )}
+            
+            {/* Add padding at bottom for mobile to ensure content isn't hidden behind buttons */}
+            <div className="pb-20 sm:pb-0"></div>
+          </form>
 
-            <div className="flex justify-end gap-4 pt-2">
+          {/* Fixed Action Buttons */}
+          <div className="p-4 sm:p-6 border-t border-slate-700/50 bg-slate-800/95 backdrop-blur-xl flex-shrink-0">
+            <div className="flex flex-col sm:flex-row justify-end gap-3 sm:gap-4">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-6 py-3 text-slate-300 bg-slate-700/50 hover:bg-slate-600/50 
+                className="px-4 sm:px-6 py-2.5 sm:py-3 text-slate-300 bg-slate-700/50 hover:bg-slate-600/50 
                          hover:text-white border border-slate-600/50 hover:border-slate-500/50 
                          rounded-xl transition-all duration-200 font-semibold backdrop-blur-sm
-                         transform hover:-translate-y-0.5 hover:shadow-lg"
+                         transform sm:hover:-translate-y-0.5 sm:hover:shadow-lg
+                         w-full sm:w-auto"
               >
                 Cancel
               </button>
               <button
                 type="submit"
+                form="user-form"
+                onClick={handleSubmit}
                 disabled={loading || (mode === 'create' && !currentOrganizationId)}
-                className="px-8 py-3 text-white bg-gradient-to-r from-indigo-600 to-purple-600 
+                className="px-6 sm:px-8 py-2.5 sm:py-3 text-white bg-gradient-to-r from-indigo-600 to-purple-600 
                          hover:from-indigo-700 hover:to-purple-700 rounded-xl transition-all duration-200 
-                         flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed
-                         font-semibold transform hover:-translate-y-0.5 hover:shadow-lg
-                         focus:ring-2 focus:ring-indigo-400/40 focus:outline-none"
+                         flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed
+                         font-semibold transform sm:hover:-translate-y-0.5 sm:hover:shadow-lg
+                         focus:ring-2 focus:ring-indigo-400/40 focus:outline-none
+                         w-full sm:w-auto"
               >
                 {loading ? (
                   <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    {mode === 'create' ? 'Creating User...' : 'Saving Changes...'}
+                    <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
+                    <span className="text-sm sm:text-base">
+                      {mode === 'create' ? 'Creating...' : 'Saving...'}
+                    </span>
                   </>
                 ) : (
                   <>
-                    <UserPlus className="w-5 h-5" />
-                    {mode === 'create' ? 'Create User' : 'Save Changes'}
+                    <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <span className="text-sm sm:text-base">
+                      {mode === 'create' ? 'Create User' : 'Save Changes'}
+                    </span>
                   </>
                 )}
               </button>
             </div>
-          </form>
+          </div>
         </div>
       </div>
     </div>
