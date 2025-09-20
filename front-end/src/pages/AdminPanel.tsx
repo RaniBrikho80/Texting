@@ -241,36 +241,36 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
 
       {/* Top Bar */}
       <div className="fixed top-0 left-0 right-0 bg-slate-900/80 backdrop-blur-xl border-b border-slate-700/50 shadow-xl z-40 md:pl-72">
-        <div className="px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-4">
+        <div className="px-3 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-14 sm:h-16">
+            <div className="flex items-center gap-3">
               {/* Mobile Menu Button */}
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="md:hidden p-2 text-slate-400 hover:text-white focus:outline-none"
+                className="md:hidden p-1.5 text-slate-400 hover:text-white focus:outline-none"
               >
                 {isMobileMenuOpen ? (
-                  <X className="w-6 h-6" />
+                  <X className="w-5 h-5" />
                 ) : (
-                  <Menu className="w-6 h-6" />
+                  <Menu className="w-5 h-5" />
                 )}
               </button>
               
               {/* Mobile Title - Only show on mobile */}
-              <span className="md:hidden text-lg font-bold text-white">Admin Panel</span>
+              <span className="md:hidden text-base font-bold text-white">Admin Panel</span>
             </div>
           
             {/* Return to Dashboard Button - Mobile Optimized */}
             <button
               onClick={handleReturn}
-              className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 sm:py-2.5 text-slate-300 bg-slate-700/50 
+              className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 text-slate-300 bg-slate-700/50 
                        hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
-                       rounded-lg sm:rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
-                       backdrop-blur-sm font-medium text-sm sm:text-base"
+                       rounded-lg transition-all duration-200 shadow-lg hover:shadow-xl
+                       backdrop-blur-sm font-medium text-xs sm:text-sm"
             >
-              <Home className="w-4 h-4 sm:w-5 sm:h-5" />
-              <span className="hidden sm:inline">Return to</span>
-              <span>Dashboard</span>
+              <Home className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span className="hidden min-[400px]:inline">Dashboard</span>
+              <span className="min-[400px]:hidden">Back</span>
             </button>
           </div>
         </div>
@@ -278,16 +278,16 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
       
       {/* Mobile Menu - Fixed positioning */}
       {isMobileMenuOpen && (
-        <div className="md:hidden fixed top-16 left-0 right-0 bg-slate-800/95 backdrop-blur-xl
+        <div className="md:hidden fixed top-14 sm:top-16 left-0 right-0 bg-slate-800/95 backdrop-blur-xl
                       border-b border-slate-700/50 shadow-xl z-30
-                      max-h-[calc(100vh-4rem)] overflow-y-auto">
-          <div className="p-3 space-y-2">
+                      max-h-[calc(100vh-3.5rem)] sm:max-h-[calc(100vh-4rem)] overflow-y-auto">
+          <div className="p-2 space-y-1.5">
             {mobileNavItems.map((item) => (
               <motion.button
                 key={item.label}
                 whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.99 }}
-                className={`w-full flex items-center gap-3 p-3 rounded-lg text-left
+                className={`w-full flex items-center gap-2.5 p-2.5 rounded-lg text-left
                           transition-all duration-200 bg-gradient-to-r ${item.gradient}
                           text-white shadow-sm hover:shadow-md
                           ${activeSection === item.label ? 'ring-2 ring-white/30' : ''}`}
@@ -297,12 +297,12 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
                   onSectionChange?.(item.label);
                 }}
               >
-                <div className="flex-shrink-0 w-10 h-10 flex items-center justify-center bg-white/10 rounded-lg">
-                  <item.icon className="w-5 h-5" />
+                <div className="flex-shrink-0 w-8 h-8 flex items-center justify-center bg-white/10 rounded-md">
+                  <item.icon className="w-4 h-4" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="font-medium text-sm">{item.label}</div>
-                  <div className="text-xs opacity-80 truncate">{item.description}</div>
+                  <div className="text-xs opacity-70 truncate">{item.description}</div>
                 </div>
               </motion.button>
             ))}
@@ -311,7 +311,7 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
       )}
 
       {/* Main Content Area */}
-      <div className="pt-20 px-4 sm:px-6 md:px-0 md:pt-16 md:ml-72 pb-[calc(4rem+env(safe-area-inset-bottom))]">
+      <div className="pt-16 sm:pt-20 px-3 sm:px-4 md:px-0 md:pt-16 md:ml-72 pb-[calc(3rem+env(safe-area-inset-bottom))] sm:pb-[calc(4rem+env(safe-area-inset-bottom))]">
         <main className="flex-1 w-full">
           {/* Call History Section */}
           {activeSection === 'Call History' && (
@@ -322,7 +322,7 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
 
           {/* Billing Section */}
           {activeSection === 'Billing' && (
-            <div className="space-y-6">
+            <div className="space-y-4 sm:space-y-6">
               <BillingManagement 
                 organization={organization} 
               />
@@ -331,21 +331,21 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
 
           {/* Users Section */}
           {activeSection === 'Users' && (
-            <div className="max-w-[1400px] mx-auto md:px-6 space-y-6">
+            <div className="max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6">
               <UserManagement />
             </div>
           )}
 
           {/* Phone Numbers Section */}
           {activeSection === 'Phone Numbers' && (
-            <div className="max-w-[1400px] mx-auto md:px-6 space-y-6">
+            <div className="max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6">
               <DIDManagement />
             </div>
           )}
 
           {/* Reports Section */}
           {activeSection === 'Reports' && (
-            <div className="max-w-[1400px] mx-auto md:px-6 space-y-6">
+            <div className="max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6">
               <ReportingDashboard />
             </div>
           )}
