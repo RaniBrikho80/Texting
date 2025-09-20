@@ -86,6 +86,14 @@ export function CallHistory() {
   const [showFilters, setShowFilters] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchTimeoutId, setSearchTimeoutId] = useState<NodeJS.Timeout | null>(null);
+  
+  // Local filter state
+  const [localFilters, setLocalFilters] = useState({
+    callType: '',
+    status: '',
+    dateRange: '30days',
+    disposition: ''
+  });
 
   // Handle search with proper debouncing to prevent excessive API calls
   useEffect(() => {
@@ -474,6 +482,8 @@ export function CallHistory() {
                   <div>
                     <label className="block text-sm font-semibold text-slate-300 mb-2">Call Type</label>
                     <select 
+                      value={localFilters.callType}
+                      onChange={(e) => setLocalFilters({ ...localFilters, callType: e.target.value })}
                       className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg
                                text-white focus:border-purple-400 focus:outline-none transition-all duration-200"
                     >
@@ -487,6 +497,8 @@ export function CallHistory() {
                   <div>
                     <label className="block text-sm font-semibold text-slate-300 mb-2">Status</label>
                     <select 
+                      value={localFilters.status}
+                      onChange={(e) => setLocalFilters({ ...localFilters, status: e.target.value })}
                       className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg
                                text-white focus:border-purple-400 focus:outline-none transition-all duration-200"
                     >
@@ -501,6 +513,8 @@ export function CallHistory() {
                   <div>
                     <label className="block text-sm font-semibold text-slate-300 mb-2">Date Range</label>
                     <select 
+                      value={localFilters.dateRange}
+                      onChange={(e) => setLocalFilters({ ...localFilters, dateRange: e.target.value })}
                       className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg
                                text-white focus:border-purple-400 focus:outline-none transition-all duration-200"
                     >
@@ -513,6 +527,20 @@ export function CallHistory() {
                   
                   <div className="flex items-end">
                     <motion.button
+                      onClick={() => {
+                        setLocalFilters({
+                          callType: '',
+                          status: '',
+                          dateRange: '30days',
+                          disposition: ''
+                        });
+                        updateFilters({ 
+                          status: undefined, 
+                          dateRange: '30days',
+                          disposition: undefined,
+                          callType: undefined
+                        });
+                      }}
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                       className="w-full px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-300 hover:text-red-200
@@ -521,6 +549,36 @@ export function CallHistory() {
                       Clear Filters
                     </motion.button>
                   </div>
+                </div>
+                
+                {/* Apply Filters Button Row */}
+                <div className="mt-4 flex justify-end">
+                  <motion.button
+                    onClick={() => {
+                      const filterParams: any = {
+                        dateRange: localFilters.dateRange
+                      };
+                      
+                      if (localFilters.status) {
+                        filterParams.status = localFilters.status;
+                      }
+                      if (localFilters.callType) {
+                        filterParams.callType = localFilters.callType;
+                      }
+                      if (localFilters.disposition) {
+                        filterParams.disposition = localFilters.disposition;
+                      }
+                      
+                      updateFilters(filterParams);
+                    }}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    className="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white 
+                             rounded-lg font-medium shadow-lg hover:shadow-xl transition-all duration-200
+                             hover:from-indigo-700 hover:to-purple-700"
+                  >
+                    Apply Filters
+                  </motion.button>
                 </div>
               </div>
             </motion.div>
