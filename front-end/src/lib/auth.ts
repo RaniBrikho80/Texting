@@ -135,8 +135,13 @@ export async function signIn(email: string, password: string) {
       
       console.log('[Auth] Sign in process completed successfully via backend proxy');
       
-      // Don't reload the page - let React Router handle navigation
-      // The AuthProvider will detect the session change and update the state
+      // Trigger a custom event to notify AuthProvider of successful login
+      window.dispatchEvent(new CustomEvent('auth:signin-success', { 
+        detail: { 
+          user: authResult.user,
+          session: authResult.session 
+        } 
+      }));
       
       return; // Success - exit the retry loop
       
