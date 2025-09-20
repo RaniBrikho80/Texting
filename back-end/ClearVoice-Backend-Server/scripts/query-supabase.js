@@ -57,27 +57,94 @@ async function executeQuery(sql) {
         
         // If the RPC doesn't exist, try direct query using from() for simple SELECT
         if (error && error.message.includes('exec_sql')) {
-            // Try to parse table name from simple SELECT queries
-            const selectMatch = sql.match(/SELECT\s+.*\s+FROM\s+(\w+)/i);
+            // Try to parse table name and conditions from simple SELECT queries
+            const selectMatch = sql.match(/SELECT\s+(.*?)\s+FROM\s+(\w+)(.*)$/is);
             if (selectMatch) {
-                const tableName = selectMatch[1];
-                const limitMatch = sql.match(/LIMIT\s+(\d+)/i);
-                const limit = limitMatch ? parseInt(limitMatch[1]) : 100;
+                const columns = selectMatch[1].trim();
+                const tableName = selectMatch[2];
+                const remainder = selectMatch[3] || '';
                 
                 console.log(`Falling back to direct table query: ${tableName}`);
-                const { data: tableData, error: tableError } = await supabase
-                    .from(tableName)
-                    .select('*')
-                    .limit(limit);
+                
+                // Start with base query
+                let query = supabase.from(tableName);
+                
+                // Handle column selection
+                if (columns === '*') {
+                    query = query.select('*');
+                } else {
+                    // For specific columns, we still need to select all and filter client-side
+                    query = query.select('*');
+                }
+                
+                // Parse WHERE conditions
+                const whereMatch = remainder.match(/WHERE\s+(.*?)(?:ORDER|LIMIT|$)/is);
+                if (whereMatch) {
+                    const whereClause = whereMatch[1].trim();
+                    
+                    // Handle simple equality conditions
+                    // Support: column = 'value' or column = value
+                    const conditions = whereClause.split(/\s+AND\s+/i);
+                    for (const condition of conditions) {
+                        // Handle different operators
+                        const eqMatch = condition.match(/(\w+)\s*=\s*['"]?([^'"]+)['"]?/);
+                        const ilikeMatch = condition.match(/(\w+)\s+ILIKE\s+['"]([^'"]+)['"]/i);
+                        
+                        if (eqMatch) {
+                            const [, column, value] = eqMatch;
+                            // Remove quotes if present
+                            const cleanValue = value.replace(/^['"]|['"]$/g, '');
+                            query = query.eq(column, cleanValue);
+                        } else if (ilikeMatch) {
+                            const [, column, pattern] = ilikeMatch;
+                            // Convert SQL LIKE pattern to Supabase ilike
+                            query = query.ilike(column, pattern);
+                        }
+                    }
+                }
+                
+                // Parse LIMIT
+                const limitMatch = remainder.match(/LIMIT\s+(\d+)/i);
+                if (limitMatch) {
+                    const limit = parseInt(limitMatch[1]);
+                    query = query.limit(limit);
+                } else {
+                    // Default limit to prevent loading too much data
+                    query = query.limit(100);
+                }
+                
+                // Parse ORDER BY
+                const orderMatch = remainder.match(/ORDER\s+BY\s+(\w+)(?:\s+(ASC|DESC))?/i);
+                if (orderMatch) {
+                    const [, column, direction] = orderMatch;
+                    query = query.order(column, { ascending: direction !== 'DESC' });
+                }
+                
+                const { data: tableData, error: tableError } = await query;
                 
                 if (tableError) {
                     console.error('Error:', tableError.message);
                     return;
                 }
                 
+                // If specific columns were requested, filter them client-side
+                let filteredData = tableData;
+                if (columns !== '*' && tableData) {
+                    const columnList = columns.split(',').map(c => c.trim());
+                    filteredData = tableData.map(row => {
+                        const filtered = {};
+                        columnList.forEach(col => {
+                            if (col in row) {
+                                filtered[col] = row[col];
+                            }
+                        });
+                        return filtered;
+                    });
+                }
+                
                 console.log('Results:');
-                console.log(JSON.stringify(tableData, null, 2));
-                console.log(`\nRows returned: ${tableData.length}`);
+                console.log(JSON.stringify(filteredData, null, 2));
+                console.log(`\nRows returned: ${filteredData ? filteredData.length : 0}`);
                 return;
             }
             
@@ -87,6 +154,9 @@ async function executeQuery(sql) {
                 console.log('Please use the Supabase dashboard to check table schemas');
                 return;
             }
+            
+            console.error('Error: Could not parse SQL query for fallback. Only simple SELECT queries are supported.');
+            console.error('Original error:', error.message);
         }
         
         if (error) {
