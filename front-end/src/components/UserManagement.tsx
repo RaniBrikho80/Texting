@@ -316,49 +316,52 @@ export function UserManagement() {
   }
 
   return (
-    <div className="space-y-8">
-      {/* Enhanced Header */}
+    <div className="space-y-4 sm:space-y-8">
+      {/* Enhanced Header - Mobile Optimized */}
       <div className="bg-gradient-to-br from-slate-800/50 via-indigo-900/20 to-purple-900/30 
-                    rounded-3xl border-2 border-slate-700/50 p-8 
+                    rounded-2xl sm:rounded-3xl border sm:border-2 border-slate-700/50 p-4 sm:p-8 
                     shadow-[0_12px_40px_rgba(0,0,0,0.4)]
-                    hover:shadow-[0_16px_48px_rgba(79,70,229,0.3)]
+                    sm:hover:shadow-[0_16px_48px_rgba(79,70,229,0.3)]
                     transition-all duration-300">
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-6">
-            <div className="relative">
-              <div className="w-20 h-20 bg-gradient-to-br from-indigo-500 to-purple-600 
-                           rounded-3xl flex items-center justify-center 
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-8">
+          <div className="flex items-center gap-3 sm:gap-6">
+            <div className="relative flex-shrink-0">
+              <div className="w-14 h-14 sm:w-20 sm:h-20 bg-gradient-to-br from-indigo-500 to-purple-600 
+                           rounded-2xl sm:rounded-3xl flex items-center justify-center 
                            shadow-[0_12px_32px_rgba(79,70,229,0.25)]
-                           hover:shadow-[0_16px_40px_rgba(79,70,229,0.35)]
+                           sm:hover:shadow-[0_16px_40px_rgba(79,70,229,0.35)]
                            transition-all duration-300">
-                <Users className="w-10 h-10 text-white" />
+                <Users className="w-7 h-7 sm:w-10 sm:h-10 text-white" />
               </div>
-              <div className="absolute -top-2 -right-2 w-8 h-8 bg-indigo-500 rounded-full 
+              <div className="absolute -top-1 -right-1 sm:-top-2 sm:-right-2 w-5 h-5 sm:w-8 sm:h-8 bg-indigo-500 rounded-full 
                            flex items-center justify-center animate-pulse">
-                <div className="w-3 h-3 bg-white rounded-full"></div>
+                <div className="w-2 h-2 sm:w-3 sm:h-3 bg-white rounded-full"></div>
               </div>
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-white mb-2">User Management</h1>
-              <p className="text-lg text-slate-300 font-medium">
-                {organization?.name || 'Organization'} • Users & Roles
+              <h1 className="text-xl sm:text-3xl font-bold text-white mb-1 sm:mb-2">User Management</h1>
+              <p className="text-sm sm:text-lg text-slate-300 font-medium">
+                <span className="block sm:inline">{organization?.name || 'Organization'}</span>
+                <span className="hidden sm:inline"> • </span>
+                <span className="text-xs sm:text-lg">Users & Roles</span>
               </p>
             </div>
           </div>
           
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4 w-full sm:w-auto">
             {isMasterAdmin && (
               <motion.button
                 onClick={() => setShowUserModal(true)}
                 whileHover={{ scale: 1.02, y: -2 }}
                 whileTap={{ scale: 0.98 }}
-                className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 
-                         text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 
+                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-3 sm:px-6 py-2 sm:py-3 
+                         bg-gradient-to-r from-indigo-600 to-purple-600 
+                         text-white rounded-lg sm:rounded-xl hover:from-indigo-700 hover:to-purple-700 
                          transition-all duration-200 shadow-lg hover:shadow-xl
-                         transform hover:-translate-y-0.5 font-semibold"
+                         sm:transform sm:hover:-translate-y-0.5 font-semibold text-sm sm:text-base"
               >
-                <UserPlus className="w-5 h-5" />
-                Add User
+                <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" />
+                <span>Add User</span>
               </motion.button>
             )}
             <motion.button
@@ -366,56 +369,58 @@ export function UserManagement() {
               disabled={loading}
               whileHover={{ scale: 1.02, y: -2 }}
               whileTap={{ scale: 0.98 }}
-              className="flex items-center gap-2 px-6 py-3 text-slate-300 bg-slate-700/50 
+              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-3 sm:px-6 py-2 sm:py-3 
+                       text-slate-300 bg-slate-700/50 
                        hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
-                       rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
-                       transform hover:-translate-y-0.5 font-semibold backdrop-blur-sm"
+                       rounded-lg sm:rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
+                       sm:transform sm:hover:-translate-y-0.5 font-semibold backdrop-blur-sm text-sm sm:text-base"
             >
-              <RefreshCcw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
-              Refresh
+              <RefreshCcw className={`w-4 h-4 sm:w-5 sm:h-5 ${loading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
             </motion.button>
           </div>
         </div>
       </div>
 
-      {/* Search and Filters */}
-      <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 p-6 shadow-sm">
-        <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-          <div className="w-full md:w-96 relative">
+      {/* Search and Filters - Mobile Optimized */}
+      <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 p-4 sm:p-6 shadow-sm">
+        <div className="space-y-3">
+          <div className="w-full relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
             <input
               type="text"
               placeholder="Search users..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-600/50 
+              className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-600/50 
                        focus:ring-2 focus:ring-indigo-400/20 focus:border-indigo-400
-                       bg-slate-700/50 text-white placeholder-slate-400 backdrop-blur-sm"
+                       bg-slate-700/50 text-white placeholder-slate-400 backdrop-blur-sm
+                       text-sm sm:text-base"
             />
           </div>
           
-          <div className="flex gap-4">
-            <div className="relative">
+          <div className="flex gap-2 sm:gap-4">
+            <div className="relative flex-1">
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
-                className="pl-10 pr-4 py-2 border border-slate-600/50 rounded-lg
-                         text-sm font-medium text-white appearance-none backdrop-blur-sm
+                className="w-full pl-9 sm:pl-10 pr-2 sm:pr-4 py-2 sm:py-2.5 border border-slate-600/50 rounded-lg
+                         text-xs sm:text-sm font-medium text-white appearance-none backdrop-blur-sm
                          bg-slate-700/50 focus:outline-none focus:ring-2 focus:ring-indigo-400/20"
               >
                 <option value="all">All Status</option>
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
               </select>
-              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <Filter className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             </div>
             
-            <div className="relative">
+            <div className="relative flex-1">
               <select
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
-                className="pl-10 pr-4 py-2 border border-slate-600/50 rounded-lg
-                         text-sm font-medium text-white appearance-none backdrop-blur-sm
+                className="w-full pl-9 sm:pl-10 pr-2 sm:pr-4 py-2 sm:py-2.5 border border-slate-600/50 rounded-lg
+                         text-xs sm:text-sm font-medium text-white appearance-none backdrop-blur-sm
                          bg-slate-700/50 focus:outline-none focus:ring-2 focus:ring-indigo-400/20"
               >
                 <option value="all">All Roles</option>
@@ -423,7 +428,7 @@ export function UserManagement() {
                   <option key={role.id} value={role.id}>{role.name}</option>
                 ))}
               </select>
-              <Shield className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <Shield className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             </div>
           </div>
         </div>
@@ -458,8 +463,75 @@ export function UserManagement() {
         </div>
       ) : (
         <>
-          {/* Users Tab Content */}
-          <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 overflow-hidden shadow-sm">
+          {/* Mobile Card View */}
+          <div className="block sm:hidden space-y-3">
+            {filteredUsers.length === 0 ? (
+              <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 p-8 text-center">
+                <div className="text-slate-400">
+                  {searchQuery ? 'No users match your search criteria' : 'No users found'}
+                </div>
+              </div>
+            ) : (
+              filteredUsers.map((user) => (
+                <div key={user.id} className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 p-4 shadow-sm">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      <div className="flex-shrink-0 h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
+                        <span className="text-indigo-600 font-medium text-sm">
+                          {user.full_name?.split(' ').map(n => n[0]).join('') || user.email[0].toUpperCase()}
+                        </span>
+                      </div>
+                      <div>
+                        <div className="text-sm font-medium text-white">{user.full_name || 'No name'}</div>
+                        <div className="text-xs text-slate-400">{user.email}</div>
+                      </div>
+                    </div>
+                    <div className="flex gap-1">
+                      <button
+                        onClick={() => setEditingUser(user)}
+                        className="text-indigo-400 hover:text-indigo-300 p-1.5 rounded hover:bg-indigo-500/20"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => setShowDeleteModal(user.id)}
+                        className="text-red-400 hover:text-red-300 p-1.5 rounded hover:bg-red-500/20"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                  
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div>
+                      <span className="text-slate-500">Role:</span>
+                      <span className="ml-2 px-2 py-0.5 inline-flex leading-5 font-semibold rounded-full bg-indigo-100 text-indigo-800">
+                        {user.role?.name || 'No Role'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500">Status:</span>
+                      <span className={`ml-2 px-2 py-0.5 inline-flex leading-5 font-semibold rounded-full ${
+                        user.status === 'active' 
+                          ? 'bg-green-100 text-green-800' 
+                          : 'bg-red-100 text-red-800'
+                      }`}>
+                        {user.status}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <div className="mt-2 text-xs text-slate-400">
+                    <span>Last login: </span>
+                    <span>{user.last_login ? new Date(user.last_login).toLocaleString() : 'Never'}</span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden sm:block bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
@@ -544,7 +616,7 @@ export function UserManagement() {
               </table>
             </div>
 
-            {/* Pagination */}
+            {/* Pagination - Desktop */}
             {totalUsers > pageSize && (
               <div className="px-6 py-4 bg-slate-700/30 border-t border-slate-600/50 flex items-center justify-between">
                 <div className="text-sm text-slate-300">
@@ -571,6 +643,35 @@ export function UserManagement() {
               </div>
             )}
           </div>
+
+          {/* Pagination - Mobile */}
+          {totalUsers > pageSize && (
+            <div className="sm:hidden bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 p-4">
+              <div className="flex flex-col gap-3">
+                <div className="text-xs text-slate-300 text-center">
+                  Showing {((currentPage - 1) * pageSize) + 1}-{Math.min(currentPage * pageSize, totalUsers)} of {totalUsers}
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                    className="flex-1 px-3 py-2 border border-slate-600/50 rounded-lg text-sm font-medium text-slate-300 
+                             bg-slate-700/50 hover:bg-slate-600/50 hover:text-white disabled:opacity-50"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    onClick={() => setCurrentPage(p => p + 1)}
+                    disabled={currentPage * pageSize >= totalUsers}
+                    className="flex-1 px-3 py-2 border border-slate-600/50 rounded-lg text-sm font-medium text-slate-300 
+                             bg-slate-700/50 hover:bg-slate-600/50 hover:text-white disabled:opacity-50"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            </div>
+          )
         </>
       )}
 
