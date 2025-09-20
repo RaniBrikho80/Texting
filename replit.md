@@ -26,8 +26,34 @@ The platform enables businesses to deploy AI receptionists that handle inbound c
 
 Preferred communication style: Simple, everyday language.
 
+### 🚨 CRITICAL DATABASE ACCESS RULES - READ THIS FIRST 🚨
+
+#### THIS PROJECT USES SUPABASE (POSTGRESQL) - NOT ANY LOCAL DATABASE
+
+**⚠️ NEVER USE `execute_sql_tool`** - This tool connects to a LOCAL Neon database that contains NO DATA and WRONG SCHEMA. It will always fail or show empty/non-existent tables.
+
+**✅ ALWAYS USE THE SUPABASE QUERY SCRIPT** located at:
+```
+back-end/ClearVoice-Backend-Server/scripts/query-supabase.js
+```
+
+#### How to Query the Database (THE ONLY CORRECT WAY):
+```bash
+# Check if a table exists:
+node back-end/ClearVoice-Backend-Server/scripts/query-supabase.js "SELECT * FROM calls LIMIT 5"
+
+# Get table schema:
+node back-end/ClearVoice-Backend-Server/scripts/query-supabase.js "SELECT COUNT(*) FROM organizations"
+```
+
+#### Database Facts:
+- **Database Type**: Supabase (PostgreSQL in the cloud)
+- **Location**: External Supabase service (NOT local)
+- **Access Method**: ONLY through the query-supabase.js script or backend API endpoints
+- **execute_sql_tool**: NEVER use this - it's the WRONG database
+
 ### Database Development Practices
-**Critical**: Always verify schema and information directly from the actual Supabase database, never from assumptions or other sources. When writing code that interacts with the database, first query Supabase to confirm table structures, column names, data types, and relationships. Use direct Supabase queries (via Node.js Supabase client) to quickly read and verify database schema before implementing any database-related functionality.
+**Critical**: Always verify schema and information directly from the actual Supabase database using the query-supabase.js script. When writing code that interacts with the database, first run the query script to confirm table structures, column names, data types, and relationships. The real data is in Supabase, accessed via the backend's Supabase client configuration.
 
 ### Database Schema Updates
 **Important**: All database schema changes must be provided as SQL scripts for the user to run directly in Supabase SQL Editor. Never attempt to update schemas through code or migration tools. Always provide complete SQL scripts with clear instructions.
