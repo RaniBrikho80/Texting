@@ -719,6 +719,51 @@ router.post('/cleanup-orphaned', isMasterAdmin, async (req, res) => {
     }
 });
 
+// --- Get current user's information ---
+router.get('/me', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const userEmail = req.user.email;
+        
+        console.log(`[UserRoutes] GET /me called for user: ${userEmail} (ID: ${userId})`);
+        
+        // Fetch user data from the users table
+        const { data: userData, error: userError } = await supabase
+            .from('users')
+            .select('*')
+            .eq('id', userId)
+            .single();
+
+        if (userError || !userData) {
+            console.error(`[UserRoutes] Error fetching user data for ${userEmail}:`, userError);
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        console.log(`[UserRoutes] User data retrieved for ${userEmail}`);
+        
+        // Return user information
+        res.json({
+            id: userData.id,
+            email: userData.email,
+            full_name: userData.full_name,
+            username: userData.username,
+            system_role: userData.system_role,
+            status: userData.status,
+            created_at: userData.created_at,
+            last_login: userData.last_login,
+            user_metadata: userData.user_metadata || {},
+            app_metadata: userData.app_metadata || {}
+        });
+
+    } catch (error) {
+        console.error('[UserRoutes] Error in GET /me:', error);
+        return res.status(500).json({ 
+            error: 'Failed to fetch user information',
+            message: process.env.NODE_ENV === 'development' ? error.message : undefined 
+        });
+    }
+});
+
 // --- Get current user's admin status for frontend visibility ---
 router.get('/me/admin-status', authenticateToken, async (req, res) => {
     try {
