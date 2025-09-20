@@ -146,23 +146,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setSystemRole(null);
             setLoading(false);
           }
-        }, 15000); // Increased timeout to 15 seconds
+        }, 10000); // 10 second timeout
 
-        // Check active sessions
-        console.log('[Auth] Checking Supabase session...');
-        const { data: { session }, error } = await withTimeout(
-          supabase.auth.getSession(),
-          6000 // 6 second timeout for session check
-        );
-        
-        // Check for JWT token as fallback if Supabase session check fails
+        // Check for JWT token - this is our primary authentication method
         const jwtToken = localStorage.getItem('jwt_token');
         const storedSystemRole = localStorage.getItem('system_role');
         
-        if (error && !jwtToken) {
-          console.error('Session error and no JWT token:', error);
-          localStorage.removeItem('jwt_token');
-          localStorage.removeItem('system_role');
+        console.log('[Auth] Checking for JWT token authentication...');
+        
+        if (!jwtToken) {
+          console.log('[Auth] No JWT token found, user not authenticated');
           if (mounted) {
             setUser(null);
             setSystemRole(null);
@@ -170,94 +163,85 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
         
-        if (mounted) {
-          // If we have a JWT token but no Supabase session, try to restore session from JWT
-          if (!session?.user && jwtToken) {
-            console.log('[Auth] No Supabase session but found JWT token, attempting to restore session...');
-            try {
-              // Try to get user info using the JWT token
-              const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users/me`, {
-                headers: {
-                  'Authorization': `Bearer ${jwtToken}`,
-                  'Accept': 'application/json'
-                }
-              });
-              
-              if (response.ok) {
-                const userData = await response.json();
-                console.log('[Auth] Successfully fetched user data with JWT token:', userData.email);
-                
-                // Create a minimal user object from the API response
-                const minimalUser = {
-                  id: userData.id,
-                  email: userData.email,
-                  user_metadata: userData.user_metadata || {},
-                  app_metadata: userData.app_metadata || {},
-                  aud: 'authenticated',
-                  created_at: userData.created_at
-                } as User;
-                
-                setUser(minimalUser);
-                setSystemRole(userData.system_role || storedSystemRole || 'user');
-                localStorage.setItem('system_role', userData.system_role || storedSystemRole || 'user');
-                return; // Exit early since we've successfully authenticated with JWT
-              } else {
-                console.error('[Auth] Failed to fetch user data with JWT token');
-                localStorage.removeItem('jwt_token');
-                localStorage.removeItem('system_role');
-                setUser(null);
-                setSystemRole(null);
-                return;
-              }
-            } catch (jwtError) {
-              console.error('[Auth] Error restoring session from JWT:', jwtError);
-              localStorage.removeItem('jwt_token');
-              localStorage.removeItem('system_role');
-              setUser(null);
-              setSystemRole(null);
-              return;
+        // We have a JWT token, validate it and fetch user data
+        console.log('[Auth] Found JWT token, fetching user data...');
+        
+        try {
+          // Validate token and get user info from backend
+          const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users/me`, {
+            headers: {
+              'Authorization': `Bearer ${jwtToken}`,
+              'Accept': 'application/json'
             }
-          }
+          });
           
-          if (session?.user) {
-            console.log('[Auth] Found session user:', session.user.email);
-            // Get user's system role
-            if (session.access_token) {
-              localStorage.setItem('jwt_token', session.access_token);
+          if (response.ok) {
+            const userData = await response.json();
+            console.log('[Auth] Successfully authenticated user:', userData.email);
+            
+            // Create a user object that matches the User type
+            const authenticatedUser = {
+              id: userData.id,
+              email: userData.email,
+              full_name: userData.full_name || userData.email.split('@')[0],
+              username: userData.username || userData.email.split('@')[0],
+              user_metadata: userData.user_metadata || {},
+              app_metadata: userData.app_metadata || {},
+              aud: 'authenticated',
+              role: 'authenticated',
+              created_at: userData.created_at,
+              system_role: userData.system_role || storedSystemRole || 'user',
+              status: userData.status || 'active',
+              last_login: userData.last_login
+            } as any;
+            
+            if (mounted) {
+              setUser(authenticatedUser);
+              setSystemRole(userData.system_role || storedSystemRole || 'user');
+              localStorage.setItem('system_role', userData.system_role || storedSystemRole || 'user');
             }
-            
-            console.log('[Auth] Fetching user data from database...');
-            const { data: userData, error: userError } = await withTimeout(
-              supabase
-              .from('users')
-              .select('system_role, full_name, username, status, last_login, created_at')
-              .eq('id', session.user.id)
-              .single(),
-              4000 // 4 second timeout for user data fetch
-            );
-            
-            if (!userError && userData) {
-              console.log('[Auth] Fetched user data:', {
-                system_role: userData.system_role,
-                full_name: userData.full_name,
-                username: userData.username,
-                userId: session.user.id
-              });
-              
-              // Create enhanced user object with custom fields
-              const enhancedUser = createEnhancedUser(session.user, userData);
-              setUser(enhancedUser);
-              setSystemRole(userData.system_role ?? null);
-              localStorage.setItem('system_role', userData.system_role || '');
-            } else {
-              console.warn('[Auth] Failed to fetch user data, using session user:', userError);
-              setUser(session.user);
+          } else if (response.status === 401) {
+            // Token is invalid or expired
+            console.error('[Auth] JWT token is invalid or expired');
+            localStorage.removeItem('jwt_token');
+            localStorage.removeItem('system_role');
+            if (mounted) {
+              setUser(null);
               setSystemRole(null);
             }
           } else {
-            console.log('[Auth] No active session found');
-            setUser(null);
-            setSystemRole(null);
+            console.error('[Auth] Failed to fetch user data, status:', response.status);
+            // Keep the token but couldn't fetch user data - still treat as authenticated
+            // with minimal user info
+            if (mounted && storedSystemRole) {
+              const minimalUser = {
+                id: 'unknown',
+                email: 'user@clearvoice.ai',
+                user_metadata: {},
+                app_metadata: {},
+                aud: 'authenticated',
+                role: 'authenticated',
+                created_at: new Date().toISOString()
+              } as any;
+              setUser(minimalUser);
+              setSystemRole(storedSystemRole);
+            }
+          }
+        } catch (error) {
+          console.error('[Auth] Error validating JWT token:', error);
+          // Network error or other issue - keep user logged in if we have a token
+          if (mounted && jwtToken && storedSystemRole) {
+            const minimalUser = {
+              id: 'unknown',
+              email: 'user@clearvoice.ai',
+              user_metadata: {},
+              app_metadata: {},
+              aud: 'authenticated',
+              role: 'authenticated',
+              created_at: new Date().toISOString()
+            } as any;
+            setUser(minimalUser);
+            setSystemRole(storedSystemRole);
           }
         }
       } catch (error) {
@@ -283,61 +267,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     initializeAuth();
 
-    // Listen for auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        if (mounted) {
-          
-          // Handle auth events
-          if (event === 'SIGNED_OUT' || event === 'USER_DELETED' || !session) {
-            localStorage.removeItem('jwt_token');
-            localStorage.removeItem('system_role');
-            setUser(null);
-            setSystemRole(null);
-          } else if (session?.access_token) {
-            // Update JWT token on any auth state change that includes a valid session
-            localStorage.setItem('jwt_token', session.access_token);
-            
-            // Fetch enhanced user data from custom users table
-            const { data: userData, error: userError } = await withTimeout(
-              supabase
-                .from('users')
-                .select('system_role, full_name, username, status, last_login, created_at')
-                .eq('id', session.user.id)
-                .single(),
-              4000 // 4 second timeout for user data fetch
-            );
-            
-            if (!userError && userData) {
-              console.log('[Auth] Auth state change - fetched user data:', {
-                system_role: userData.system_role,
-                full_name: userData.full_name,
-                username: userData.username,
-                event
-              });
-              
-              // Create enhanced user object with custom fields
-              const enhancedUser = createEnhancedUser(session.user, userData);
-              setUser(enhancedUser);
-              setSystemRole(userData.system_role ?? null);
-              localStorage.setItem('system_role', userData.system_role || '');
-            } else {
-              console.warn('[Auth] Auth state change - failed to fetch user data:', userError);
-              setUser(session.user);
-              setSystemRole(null);
-            }
-          }
+    // Listen for storage changes (when JWT token is updated from login in another tab)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'jwt_token' && mounted) {
+        console.log('[Auth] JWT token changed in storage');
+        if (e.newValue) {
+          // Token was added - user logged in
+          initializeAuth();
+        } else {
+          // Token was removed - user logged out
+          setUser(null);
+          setSystemRole(null);
+          localStorage.removeItem('system_role');
         }
       }
-    );
+    };
     
+    // Listen for sign-in success event from the sign-in function
+    const handleSignInSuccess = (e: CustomEvent) => {
+      if (mounted) {
+        console.log('[Auth] Sign-in success event received, re-initializing auth...');
+        // Re-initialize auth to pick up the new JWT token
+        initializeAuth();
+      }
+    };
+    
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('auth:signin-success', handleSignInSuccess as EventListener);
 
     return () => {
       mounted = false;
       if (timeoutId) {
         clearTimeout(timeoutId);
       }
-      subscription.unsubscribe();
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('auth:signin-success', handleSignInSuccess as EventListener);
     };
   }, []);
 
