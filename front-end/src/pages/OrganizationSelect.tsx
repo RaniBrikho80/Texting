@@ -479,17 +479,8 @@ export function OrganizationSelect() {
                 ease: "easeInOut"
               }}
             >
-              Select Your Universe
-            </motion.h1>
-            
-            <motion.p 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3, duration: 0.8 }}
-              className="text-lg text-blue-100/80 font-light leading-relaxed max-w-3xl mx-auto"
-            >
               Select Your Organization
-            </motion.p>
+            </motion.h1>
 
             {/* Floating action indicators */}
             <motion.div 
