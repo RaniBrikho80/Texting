@@ -166,9 +166,15 @@ export async function authenticateToken(req, res, next) {
     }
 
     if (data && data.user) {
-      req.user = data.user; // Attach user to request object
+      // Normalize the user object to ensure it has all required properties
+      req.user = {
+        ...data.user,
+        id: data.user.id,
+        email: data.user.email || data.user.user_metadata?.email || 'unknown'
+      };
+      
       if (!DISABLE_AUTH_LOGS) {
-        console.log(`[AuthMiddleware] authenticateToken: User data attached to req.user: ${JSON.stringify(req.user.id)}`);
+        console.log(`[AuthMiddleware] authenticateToken: User data attached to req.user: ID=${req.user.id}, Email=${req.user.email}`);
       }
 
       // Fetch system_role from the 'users' table and attach it to req.user
