@@ -386,7 +386,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
       initial="hidden"
       animate="visible"
       exit="exit"
-      className="fixed top-0 left-80 right-0 bottom-0 bg-slate-900/95 backdrop-blur-xl border-l border-slate-700/50 flex flex-col z-[999] m-0 p-0"
+      className="fixed inset-0 lg:left-80 bg-slate-900/95 backdrop-blur-xl lg:border-l border-slate-700/50 flex flex-col z-[999] m-0 p-0"
       style={{ margin: 0, padding: 0 }}
     >
       <motion.div
@@ -398,7 +398,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
         style={{ margin: 0, padding: 0 }}
       >
         {/* Premium Header */}
-        <div className="border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm relative overflow-hidden flex-shrink-0 px-6 m-0"
+        <div className="border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm relative overflow-hidden flex-shrink-0 px-4 sm:px-6 m-0"
              style={{ margin: 0, paddingTop: '1.5rem', paddingBottom: '1.5rem' }}>
             <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 via-indigo-600/10 to-purple-600/10 
                            backdrop-blur-sm"></div>
@@ -408,17 +408,17 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                   initial={{ scale: 0, rotate: -180 }}
                   animate={{ scale: 1, rotate: 0 }}
                   transition={{ delay: 0.2, duration: 0.5, type: "spring", stiffness: 200, damping: 15 }}
-                  className="w-16 h-16 bg-gradient-to-br from-blue-500 via-indigo-600 to-purple-600 
-                           rounded-3xl flex items-center justify-center
+                  className="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-br from-blue-500 via-indigo-600 to-purple-600 
+                           rounded-2xl sm:rounded-3xl flex items-center justify-center
                            shadow-2xl shadow-blue-500/25 border border-blue-400/20"
                 >
-                  <div className="w-10 h-10 bg-gradient-to-br from-blue-500 via-indigo-600 to-purple-600 
-                               rounded-xl flex items-center justify-center">
-                    <Bot className="w-8 h-8 text-white" />
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-blue-500 via-indigo-600 to-purple-600 
+                               rounded-lg sm:rounded-xl flex items-center justify-center">
+                    <Bot className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
                   </div>
                 </motion.div>
                 <div>
-                  <h2 className="text-3xl font-bold mb-2 leading-tight"
+                  <h2 className="text-xl sm:text-3xl font-bold mb-1 sm:mb-2 leading-tight"
                     style={{
                       background: `linear-gradient(135deg, 
                         #ffffff 0%, 
@@ -434,28 +434,28 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                   >
                     {editingReceptionist ? 'Edit' : 'Create'} AI Receptionist
                   </h2>
-                  <p className="text-base text-blue-100/80 font-light leading-relaxed">
+                  <p className="text-sm sm:text-base text-blue-100/80 font-light leading-relaxed hidden sm:block">
                     {WIZARD_STEPS[currentStep].subtitle}
                   </p>
                 </div>
               </div>
               <button
                 onClick={onClose}
-                className="p-4 text-slate-300 hover:text-white rounded-xl hover:bg-slate-700/50
+                className="p-3 sm:p-4 text-slate-300 hover:text-white rounded-lg sm:rounded-xl hover:bg-slate-700/50
                          transition-all duration-200 shadow-lg hover:shadow-xl"
               >
-                <X className="w-7 h-7" />
+                <X className="w-6 h-6 sm:w-7 sm:h-7" />
               </button>
             </div>
 
             {/* Step Progress Indicator */}
-            <div className="pt-4">
+            <div className="pt-2 sm:pt-4">
               <div className="flex items-center justify-between">
                 {WIZARD_STEPS.map((step, index) => (
                   <React.Fragment key={step.id}>
                     <motion.div
-                      className={`relative z-10 w-6 h-6 rounded-full flex items-center justify-center
-                                font-semibold text-sm transition-all duration-300 ${
+                      className={`relative z-10 w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center
+                                font-semibold text-xs sm:text-sm transition-all duration-300 ${
                         currentStep >= index
                           ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg'
                           : 'bg-gray-200 text-gray-500'
@@ -468,15 +468,15 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                           animate={{ scale: 1 }}
                           transition={{ type: "spring", stiffness: 300 }}
                         >
-                          <CheckCircle2 className="w-3 h-3" />
+                          <CheckCircle2 className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                         </motion.div>
                       ) : (
-                        <step.icon className="w-3 h-3" />
+                        <step.icon className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                       )}
                     </motion.div>
                     
                     {index < WIZARD_STEPS.length - 1 && (
-                      <div className="flex-1 h-0.5 mx-2 bg-gray-200 rounded-full overflow-hidden">
+                      <div className="flex-1 h-0.5 mx-1 sm:mx-2 bg-gray-200 rounded-full overflow-hidden">
                         <motion.div
                           className="h-full bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full"
                           initial={{ width: '0%' }}
@@ -492,7 +492,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
               </div>
               
               <div className="text-center" style={{ marginTop: '8px' }}>
-                <h3 className="text-sm font-semibold text-white">
+                <h3 className="text-xs sm:text-sm font-semibold text-white">
                   {WIZARD_STEPS[currentStep].title}
                 </h3>
               </div>
@@ -500,7 +500,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
         </div>
 
         {/* Step Content */}
-        <div className="flex-1 overflow-y-auto bg-slate-800/20" style={{ padding: '16px 32px' }}>
+        <div className="flex-1 overflow-y-auto bg-slate-800/20 px-4 py-4 sm:px-8 sm:py-6">
           <AnimatePresence mode="wait">
             {!isTransitioning && (
               <motion.div
@@ -509,48 +509,48 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                 initial="initial"
                 animate="animate"
                 exit="exit"
-                className="max-h-[calc(100vh-280px)] overflow-y-auto"
+                className="h-full overflow-y-auto"
               >
                 {currentStep === 0 && (
-                  <div className="space-y-6 max-w-4xl mx-auto">
+                  <div className="space-y-4 sm:space-y-6 max-w-4xl mx-auto">
                     {/* Compact Header */}
                     <div className="text-center space-y-3">
-                      <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 
-                                   rounded-xl flex items-center justify-center mx-auto shadow-lg">
-                        <Mic className="w-6 h-6 text-white" />
+                      <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-blue-500 to-indigo-600 
+                                   rounded-lg sm:rounded-xl flex items-center justify-center mx-auto shadow-lg">
+                        <Mic className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                       </div>
                       <div>
-                        <h2 className="text-xl font-bold text-white mb-1">Choose Your AI Voice</h2>
-                        <p className="text-blue-100/80 text-sm leading-relaxed">
+                        <h2 className="text-lg sm:text-xl font-bold text-white mb-1">Choose Your AI Voice</h2>
+                        <p className="text-blue-100/80 text-xs sm:text-sm leading-relaxed">
                           Select the perfect voice that represents your brand
                         </p>
                       </div>
                     </div>
 
                     {/* Compact Search and Filters */}
-                    <div className="flex items-center justify-between gap-4 bg-slate-800/50 backdrop-blur-xl rounded-xl p-3 border border-slate-700/50">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 bg-slate-800/50 backdrop-blur-xl rounded-lg sm:rounded-xl p-3 border border-slate-700/50">
                       <div className="flex-1 relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                        <Search className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                         <input
                           type="text"
                           placeholder="Search voices..."
-                          className="w-full pl-9 pr-4 py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg
+                          className="w-full pl-8 sm:pl-9 pr-3 sm:pr-4 py-1.5 sm:py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg
                                    text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none
-                                   transition-all duration-300 text-sm"
+                                   transition-all duration-300 text-xs sm:text-sm"
                         />
                       </div>
                       
-                      <div className="flex items-center gap-2">
-                        <button className="px-3 py-2 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 hover:text-white
-                                         border border-slate-600/50 rounded-lg transition-all duration-200 text-sm font-medium">
+                      <div className="flex items-center gap-1 sm:gap-2">
+                        <button className="flex-1 sm:flex-none px-2 sm:px-3 py-1.5 sm:py-2 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 hover:text-white
+                                         border border-slate-600/50 rounded-lg transition-all duration-200 text-[11px] sm:text-sm font-medium">
                           All Voices
                         </button>
-                        <button className="px-3 py-2 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 hover:text-white
-                                         border border-slate-600/50 rounded-lg transition-all duration-200 text-sm font-medium">
+                        <button className="flex-1 sm:flex-none px-2 sm:px-3 py-1.5 sm:py-2 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 hover:text-white
+                                         border border-slate-600/50 rounded-lg transition-all duration-200 text-[11px] sm:text-sm font-medium">
                           Male
                         </button>
-                        <button className="px-3 py-2 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 hover:text-white
-                                         border border-slate-600/50 rounded-lg transition-all duration-200 text-sm font-medium">
+                        <button className="flex-1 sm:flex-none px-2 sm:px-3 py-1.5 sm:py-2 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 hover:text-white
+                                         border border-slate-600/50 rounded-lg transition-all duration-200 text-[11px] sm:text-sm font-medium">
                           Female
                         </button>
                       </div>
@@ -567,7 +567,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                             onClick={() => updateFormData({ voiceId: voice.id })}
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
-                            className={`relative p-4 rounded-xl border-2 text-left transition-all duration-200 ${
+                            className={`relative p-3 sm:p-4 rounded-lg sm:rounded-xl border sm:border-2 text-left transition-all duration-200 ${
                               isSelected
                                 ? 'border-indigo-400 bg-indigo-500/20 text-indigo-300'
                                 : 'border-slate-600/50 hover:border-slate-500/50 bg-slate-700/30 text-slate-300'
@@ -575,51 +575,51 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                           >
                             {/* Recommended Badge */}
                             {isRecommended && (
-                              <div className="absolute -top-2 -right-2 bg-emerald-500 text-white px-2 py-1 
-                                           rounded-full text-xs font-medium">
+                              <div className="absolute -top-2 -right-2 bg-emerald-500 text-white px-1.5 sm:px-2 py-0.5 sm:py-1 
+                                           rounded-full text-[10px] sm:text-xs font-medium">
                                 Recommended
                               </div>
                             )}
                             
                             {/* Selection Indicator */}
                             {isSelected && (
-                              <div className="absolute top-3 right-3 w-5 h-5 bg-indigo-500 rounded-full 
+                              <div className="absolute top-2 right-2 sm:top-3 sm:right-3 w-4 h-4 sm:w-5 sm:h-5 bg-indigo-500 rounded-full 
                                            flex items-center justify-center">
-                                <CheckCircle2 className="w-3 h-3 text-white" />
+                                <CheckCircle2 className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-white" />
                               </div>
                             )}
 
-                            <div className="flex items-start gap-4">
-                              <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+                            <div className="flex items-start gap-3 sm:gap-4">
+                              <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl flex items-center justify-center ${
                                 voice.gender === 'male' 
                                   ? 'bg-gradient-to-br from-blue-500/20 to-blue-600/20 border border-blue-400/30' 
                                   : 'bg-gradient-to-br from-pink-500/20 to-pink-600/20 border border-pink-400/30'
                               }`}>
-                                <User className={`w-6 h-6 ${
+                                <User className={`w-5 h-5 sm:w-6 sm:h-6 ${
                                   voice.gender === 'male' ? 'text-blue-400' : 'text-pink-400'
                                 }`} />
                               </div>
                               
                               <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 mb-1">
-                                  <span className="font-bold text-white">{voice.name}</span>
-                                  <span className="text-xs text-slate-400">Age {voice.age}</span>
+                                <div className="flex items-center gap-1.5 sm:gap-2 mb-0.5 sm:mb-1">
+                                  <span className="font-bold text-sm sm:text-base text-white">{voice.name}</span>
+                                  <span className="text-[10px] sm:text-xs text-slate-400">Age {voice.age}</span>
                                 </div>
-                                <p className="text-sm text-slate-400 mb-2">{voice.description}</p>
+                                <p className="text-xs sm:text-sm text-slate-400 mb-1.5 sm:mb-2 line-clamp-2">{voice.description}</p>
                                 
                                 {/* Compact Personality Traits */}
                                 <div className="flex flex-wrap gap-1">
                                   {voice.personality_traits.traits.slice(0, 3).map((trait) => (
                                     <span
                                       key={trait}
-                                      className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium 
+                                      className="inline-flex items-center px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-medium 
                                                bg-slate-600/50 text-slate-300 border border-slate-500/50"
                                     >
                                       {trait}
                                     </span>
                                   ))}
                                   {voice.personality_traits.traits.length > 3 && (
-                                    <span className="text-xs text-slate-500">
+                                    <span className="text-[10px] sm:text-xs text-slate-500">
                                       +{voice.personality_traits.traits.length - 3}
                                     </span>
                                   )}
@@ -636,15 +636,15 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                       <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="bg-slate-800/50 backdrop-blur-xl rounded-xl p-4 border border-slate-700/50"
+                        className="bg-slate-800/50 backdrop-blur-xl rounded-lg sm:rounded-xl p-3 sm:p-4 border border-slate-700/50"
                       >
-                        <div className="flex items-center gap-3">
-                          <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                          <div>
-                            <h4 className="font-medium text-white">
+                        <div className="flex items-center gap-2 sm:gap-3">
+                          <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400 flex-shrink-0" />
+                          <div className="min-w-0">
+                            <h4 className="font-medium text-sm sm:text-base text-white truncate">
                               {voices.find(v => v.id === formData.voiceId)?.name} Selected
                             </h4>
-                            <p className="text-sm text-slate-400">
+                            <p className="text-xs sm:text-sm text-slate-400 line-clamp-1">
                               {voices.find(v => v.id === formData.voiceId)?.description}
                             </p>
                           </div>
@@ -686,26 +686,26 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
         </div>
 
         {/* Footer Actions */}
-        <div className="p-6 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm flex-shrink-0">
+        <div className="p-4 sm:p-6 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm flex-shrink-0">
           <div className="flex justify-between">
             <button
               onClick={handlePrevious}
               disabled={currentStep === 0}
-              className="flex items-center gap-2 px-6 py-3 text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-600/50 
+              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-600/50 
                        border border-slate-600/50 hover:border-slate-500/50 
-                       rounded-xl transition-all duration-200 disabled:opacity-50
+                       rounded-lg sm:rounded-xl transition-all duration-200 disabled:opacity-50
                        shadow-lg hover:shadow-xl backdrop-blur-sm font-medium"
             >
-              <ArrowLeft className="w-5 h-5" />
-              Previous
+              <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+              <span className="hidden sm:inline">Previous</span>
             </button>
             
-            <div className="flex gap-3">
+            <div className="flex gap-2 sm:gap-3">
               <button
                 onClick={onClose}
-                className="px-6 py-3 text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-600/50 
+                className="px-3 sm:px-6 py-2 sm:py-3 text-xs sm:text-sm text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-600/50 
                          border border-slate-600/50 hover:border-slate-500/50 
-                         rounded-xl transition-all duration-200 font-medium
+                         rounded-lg sm:rounded-xl transition-all duration-200 font-medium
                          shadow-lg hover:shadow-xl backdrop-blur-sm"
               >
                 Cancel
@@ -715,20 +715,20 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                 <button
                   onClick={handleNext}
                   disabled={!isFormValid()}
-                  className="flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 
-                           text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 
+                  className="flex items-center gap-1.5 sm:gap-2 px-4 sm:px-8 py-2 sm:py-3 bg-gradient-to-r from-cyan-500 to-blue-600 
+                           text-white text-xs sm:text-sm rounded-lg sm:rounded-xl hover:from-indigo-700 hover:to-purple-700 
                            transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
                            shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 font-semibold"
                 >
                   Next
-                  <ArrowRight className="w-5 h-5" />
+                  <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
               ) : (
                 <button
                   onClick={handleCreate}
                   disabled={isLoading || !isFormValid()}
-                  className="flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 
-                           text-white rounded-xl hover:from-cyan-600 hover:to-blue-700 
+                  className="flex items-center gap-1.5 sm:gap-2 px-4 sm:px-8 py-2 sm:py-3 bg-gradient-to-r from-cyan-500 to-blue-600 
+                           text-white text-xs sm:text-sm rounded-lg sm:rounded-xl hover:from-cyan-600 hover:to-blue-700 
                            transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
                            shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 font-semibold"
                 >
@@ -738,13 +738,13 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                         animate={{ rotate: 360 }}
                         transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
                       >
-                        <Settings className="w-5 h-5" />
+                        <Settings className="w-4 h-4 sm:w-5 sm:h-5" />
                       </motion.div>
                       {editingReceptionist ? 'Updating...' : 'Creating...'}
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 className="w-5 h-5" />
+                      <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5" />
                       {editingReceptionist ? 'Update Receptionist' : 'Create Receptionist'}
                     </>
                   )}
@@ -756,19 +756,19 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
 
         {/* Error Display */}
         {error && (
-          <div className="absolute bottom-4 left-4 right-4">
+          <div className="absolute bottom-3 sm:bottom-4 left-3 sm:left-4 right-3 sm:right-4">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className="flex items-center gap-3 p-4 bg-red-500/20 text-red-300 rounded-xl border border-red-400/50 backdrop-blur-sm"
+              className="flex items-center gap-2 sm:gap-3 p-3 sm:p-4 bg-red-500/20 text-red-300 rounded-lg sm:rounded-xl border border-red-400/50 backdrop-blur-sm"
             >
-              <AlertCircle className="w-5 h-5 flex-shrink-0" />
-              <p className="text-sm font-medium">{error}</p>
+              <AlertCircle className="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
+              <p className="text-xs sm:text-sm font-medium">{error}</p>
               <button
                 onClick={() => setError(null)}
                 className="ml-auto text-red-300 hover:text-white"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </motion.div>
           </div>
