@@ -51,33 +51,8 @@ interface AdminPanelProps {
   onSectionChange?: (section: string) => void;
 }
 
-const mobileNavItems = [
-  { 
-    icon: History, 
-    label: 'Call History',
-    description: 'View and analyze past calls',
-    gradient: 'from-purple-500 to-pink-500'
-  },
-  { 
-    icon: Users2, 
-    label: 'Leads',
-    description: 'Upload and manage leads',
-    gradient: 'from-emerald-500 to-teal-500'
-  },
-  { 
-    icon: PieChart, 
-    label: 'Reports',
-    description: 'Analytics and insights',
-    gradient: 'from-rose-500 to-red-500'
-  }
-  ,
-  {
-    icon: UserCog, 
-    label: 'Users',
-    description: 'Manage users and roles',
-    gradient: 'from-purple-500 to-indigo-500'
-  }
-];
+// Use same items for mobile as desktop
+const mobileNavItems = sidebarItems;
 
 export function AdminPanel({ onSectionChange }: AdminPanelProps) {
   const navigate = useNavigate();
@@ -396,17 +371,6 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
           {activeSection === 'Reports' && (
             <div className="max-w-[1400px] mx-auto md:px-6 space-y-6">
               <ReportingDashboard />
-            </div>
-          )}
-
-          {/* Leads Section - Mobile Only */}
-          {activeSection === 'Leads' && (
-            <div className="max-w-[1400px] mx-auto md:px-6 space-y-6">
-              <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 p-6 text-center">
-                <Users2 className="w-12 h-12 text-emerald-500 mx-auto mb-3" />
-                <h3 className="text-lg font-semibold text-white mb-2">Leads Management</h3>
-                <p className="text-slate-400">Lead management features coming soon.</p>
-              </div>
             </div>
           )}
         </main>
