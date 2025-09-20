@@ -334,7 +334,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   <Building2 className="w-3 h-3 sm:w-4 sm:h-4 text-blue-400" />
                 </div>
               )}
-              <span className="text-sm sm:text-base text-white font-semibold truncate">
+              <span className="hidden sm:block text-sm sm:text-base text-white font-semibold truncate">
                 {organization?.name || 'Demo Organization'}
               </span>
             </motion.div>

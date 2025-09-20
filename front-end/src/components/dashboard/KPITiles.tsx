@@ -80,8 +80,8 @@ function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip
         y: -4,
         transition: { duration: 0.2, ease: "easeOut" }
       }}
-      className="group relative bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 
-               p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),_0_4px_16px_rgba(0,0,0,0.3)]
+      className="group relative bg-slate-800/50 backdrop-blur-xl rounded-lg sm:rounded-xl border border-slate-700/50 
+               p-3 sm:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),_0_4px_16px_rgba(0,0,0,0.3)]
                hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.15),_0_8px_24px_rgba(0,0,0,0.4)]
                hover:border-slate-600/50 transition-all duration-300 overflow-hidden cursor-pointer"
     >
@@ -92,17 +92,17 @@ function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip
       {/* Content */}
       <div className="relative z-10 flex items-center justify-between">
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-3 mb-2">
+          <div className="flex items-center gap-2 sm:gap-3 mb-1 sm:mb-2">
             <motion.div 
-              className={`w-8 h-8 rounded-lg bg-gradient-to-br ${color} 
+              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-md sm:rounded-lg bg-gradient-to-br ${color} 
                         flex items-center justify-center shadow-lg`}
               whileHover={{ scale: 1.1, rotate: 5 }}
               transition={{ type: "spring", stiffness: 300 }}
             >
-              <Icon className="w-4 h-4 text-white" />
+              <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white" />
             </motion.div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-slate-400 tracking-wide uppercase">
+            <div className="flex items-center gap-1 sm:gap-2">
+              <span className="text-[10px] sm:text-xs font-medium text-slate-400 tracking-wide uppercase">
                 {title}
               </span>
               {showInfo && (
@@ -126,25 +126,25 @@ function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
                         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                        className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-[9999]"
+                        className="absolute bottom-full left-0 sm:left-1/2 sm:-translate-x-1/2 mb-2 z-[9999]"
                       >
                         <div className="bg-slate-900/98 backdrop-blur-xl border border-slate-600/80 
-                                     rounded-xl p-4 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.8)] max-w-xs w-80">
+                                     rounded-lg sm:rounded-xl p-3 sm:p-4 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.8)] max-w-[250px] sm:max-w-xs w-64 sm:w-80">
                           <div className="flex items-start gap-3">
                             <div className="w-8 h-8 bg-gradient-to-br from-cyan-500 to-blue-600 
                                          rounded-lg flex items-center justify-center shadow-lg flex-shrink-0">
                               <Target className="w-4 h-4 text-white" />
                             </div>
                             <div>
-                              <h4 className="font-semibold text-white mb-2">Potential Deals</h4>
-                              <p className="text-slate-300 text-sm leading-relaxed">
+                              <h4 className="font-semibold text-white mb-1 sm:mb-2 text-sm sm:text-base">Potential Deals</h4>
+                              <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
                                 {infoTooltip}
                               </p>
                             </div>
                           </div>
                           
                           {/* Tooltip arrow */}
-                          <div className="absolute top-full left-1/2 -translate-x-1/2">
+                          <div className="absolute top-full left-8 sm:left-1/2 sm:-translate-x-1/2">
                             <div className="w-3 h-3 bg-slate-900/98 border-r border-b border-slate-600/80 
                                          transform rotate-45 -mt-1.5"></div>
                           </div>
@@ -157,9 +157,9 @@ function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip
             </div>
           </div>
           
-          <div className="flex items-baseline gap-2">
+          <div className="flex items-baseline gap-1 sm:gap-2">
             <motion.span 
-              className="text-2xl font-bold text-white tabular-nums"
+              className="text-xl sm:text-2xl font-bold text-white tabular-nums"
               key={value} // Trigger animation on value change
               initial={{ scale: 1.2, opacity: 0.7 }}
               animate={{ scale: 1, opacity: 1 }}
@@ -356,15 +356,15 @@ export function KPITiles({ dateRange }: KPITilesProps) {
 
   if (loading) {
     return (
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <motion.div
             key={i}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.1, duration: 0.5 }}
-            className="bg-slate-800/30 backdrop-blur-xl rounded-xl border border-slate-700/50 
-                     p-4 h-24"
+            className="bg-slate-800/30 backdrop-blur-xl rounded-lg sm:rounded-xl border border-slate-700/50 
+                     p-3 sm:p-4 h-20 sm:h-24"
           >
             <motion.div
               className="space-y-3"
@@ -382,10 +382,10 @@ export function KPITiles({ dateRange }: KPITilesProps) {
 
   if (error) {
     return (
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="bg-slate-800/30 backdrop-blur-xl rounded-xl border border-red-500/50 
-                                p-4 h-24 flex flex-col items-center justify-center">
+          <div key={i} className="bg-slate-800/30 backdrop-blur-xl rounded-lg sm:rounded-xl border border-red-500/50 
+                                p-3 sm:p-4 h-20 sm:h-24 flex flex-col items-center justify-center">
             <span className="text-red-300 text-xs mb-1">API Error</span>
             <button 
               onClick={fetchData}
@@ -400,7 +400,7 @@ export function KPITiles({ dateRange }: KPITilesProps) {
   }
 
   return (
-    <div className="grid grid-cols-4 gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       {kpiTiles.map((tile, index) => (
         <KPITile
           key={tile.title}
