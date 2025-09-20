@@ -54,9 +54,9 @@ export function ServiceTabNavigation({
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-2 mb-8"
+      className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-lg sm:rounded-2xl p-1.5 sm:p-2 mb-4 sm:mb-8"
     >
-      <nav className="flex">
+      <nav className="flex flex-col sm:flex-row gap-1.5 sm:gap-0">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -69,7 +69,7 @@ export function ServiceTabNavigation({
               disabled={isComingSoon}
               whileHover={!isComingSoon ? { scale: 1.02 } : {}}
               whileTap={!isComingSoon ? { scale: 0.98 } : {}}
-              className={`flex-1 flex items-center gap-3 px-6 py-4 rounded-xl font-semibold text-base transition-all duration-300 relative overflow-hidden
+              className={`flex-1 flex items-center gap-2 sm:gap-3 px-3 sm:px-4 lg:px-6 py-2.5 sm:py-3 lg:py-4 rounded-md sm:rounded-xl font-semibold text-sm sm:text-base transition-all duration-300 relative overflow-hidden
                        ${isActive 
                          ? `bg-gradient-to-r ${tab.gradient} text-white shadow-lg` 
                          : isComingSoon
@@ -87,24 +87,25 @@ export function ServiceTabNavigation({
                 />
               )}
               
-              <div className="relative z-10 flex items-center gap-3">
+              <div className="relative z-10 flex items-center gap-2 sm:gap-3 w-full">
                 <motion.div
                   animate={isActive ? { scale: [1, 1.1, 1] } : {}}
                   transition={{ duration: 2, repeat: Infinity }}
+                  className="flex-shrink-0"
                 >
-                  <Icon className="w-5 h-5" />
+                  <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                 </motion.div>
                 
-                <div className="flex-1 text-left">
-                  <div className="flex items-center gap-2">
-                    <span>{tab.label}</span>
+                <div className="flex-1 text-left min-w-0">
+                  <div className="flex items-center gap-1.5 sm:gap-2">
+                    <span className="text-xs sm:text-sm lg:text-base truncate">{tab.label}</span>
                     {isComingSoon && (
-                      <span className="inline-flex items-center px-2 py-1 bg-amber-500/20 text-amber-400 border border-amber-400/50 rounded-full text-xs font-medium">
-                        Coming Soon
+                      <span className="hidden sm:inline-flex items-center px-1.5 sm:px-2 py-0.5 sm:py-1 bg-amber-500/20 text-amber-400 border border-amber-400/50 rounded-full text-[10px] sm:text-xs font-medium whitespace-nowrap">
+                        Soon
                       </span>
                     )}
                   </div>
-                  <div className={`text-xs ${isActive ? 'text-white/80' : 'text-slate-500'}`}>
+                  <div className={`text-[10px] sm:text-xs ${isActive ? 'text-white/70 sm:text-white/80' : 'text-slate-500'} hidden sm:block`}>
                     {tab.description}
                   </div>
                 </div>
