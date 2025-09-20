@@ -295,51 +295,58 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
             transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="md:hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 
-                      w-[90%] max-w-sm bg-slate-800/95 backdrop-blur-xl
-                      border border-slate-600/50 rounded-2xl shadow-2xl z-50
-                      max-h-[70vh] overflow-hidden"
+            className="md:hidden fixed z-50"
+            style={{
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              width: '90%',
+              maxWidth: '24rem'
+            }}
           >
-            {/* Modal Header */}
-            <div className="flex items-center justify-between p-4 border-b border-slate-700/50">
-              <h2 className="text-lg font-bold text-white">Admin Panel</h2>
-              <button
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            
-            {/* Modal Content */}
-            <div className="p-3 space-y-2 overflow-y-auto max-h-[calc(70vh-4rem)]">
-              {mobileNavItems.map((item) => (
-                <motion.button
-                  key={item.label}
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className={`w-full flex items-center gap-3 p-3 rounded-xl text-left
-                            transition-all duration-200 bg-gradient-to-r ${item.gradient}
-                            text-white shadow-sm hover:shadow-lg
-                            ${activeSection === item.label ? 'ring-2 ring-white/30 shadow-lg' : ''}`}
-                  onClick={() => {
-                    setActiveSection(item.label);
-                    setIsMobileMenuOpen(false);
-                    onSectionChange?.(item.label);
-                  }}
+            <div className="bg-slate-800/95 backdrop-blur-xl border border-slate-600/50 
+                          rounded-2xl shadow-2xl max-h-[70vh] overflow-hidden">
+              {/* Modal Header */}
+              <div className="flex items-center justify-between p-4 border-b border-slate-700/50">
+                <h2 className="text-lg font-bold text-white">Admin Panel</h2>
+                <button
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50 transition-colors"
                 >
-                  <div className="flex-shrink-0 w-10 h-10 flex items-center justify-center bg-white/20 rounded-lg">
-                    <item.icon className="w-5 h-5" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-base">{item.label}</div>
-                    <div className="text-xs opacity-80">{item.description}</div>
-                  </div>
-                  {activeSection === item.label && (
-                    <div className="flex-shrink-0 w-2 h-2 bg-white rounded-full animate-pulse" />
-                  )}
-                </motion.button>
-              ))}
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              
+              {/* Modal Content */}
+              <div className="p-3 space-y-2 overflow-y-auto max-h-[calc(70vh-4rem)]">
+                {mobileNavItems.map((item) => (
+                  <motion.button
+                    key={item.label}
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    className={`w-full flex items-center gap-3 p-3 rounded-xl text-left
+                              transition-all duration-200 bg-gradient-to-r ${item.gradient}
+                              text-white shadow-sm hover:shadow-lg
+                              ${activeSection === item.label ? 'ring-2 ring-white/30 shadow-lg' : ''}`}
+                    onClick={() => {
+                      setActiveSection(item.label);
+                      setIsMobileMenuOpen(false);
+                      onSectionChange?.(item.label);
+                    }}
+                  >
+                    <div className="flex-shrink-0 w-10 h-10 flex items-center justify-center bg-white/20 rounded-lg">
+                      <item.icon className="w-5 h-5" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold text-base">{item.label}</div>
+                      <div className="text-xs opacity-80">{item.description}</div>
+                    </div>
+                    {activeSection === item.label && (
+                      <div className="flex-shrink-0 w-2 h-2 bg-white rounded-full animate-pulse" />
+                    )}
+                  </motion.button>
+                ))}
+              </div>
             </div>
           </motion.div>
         </>
