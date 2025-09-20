@@ -211,20 +211,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
           } else {
             console.error('[Auth] Failed to fetch user data, status:', response.status);
-            // Keep the token but couldn't fetch user data - still treat as authenticated
-            // with minimal user info
-            if (mounted && storedSystemRole) {
-              const minimalUser = {
-                id: 'unknown',
-                email: 'user@clearvoice.ai',
-                user_metadata: {},
-                app_metadata: {},
-                aud: 'authenticated',
-                role: 'authenticated',
-                created_at: new Date().toISOString()
-              } as any;
-              setUser(minimalUser);
-              setSystemRole(storedSystemRole);
+            // If we can't fetch user data, clear authentication
+            localStorage.removeItem('jwt_token');
+            localStorage.removeItem('system_role');
+            if (mounted) {
+              setUser(null);
+              setSystemRole(null);
             }
           }
         } catch (error) {
