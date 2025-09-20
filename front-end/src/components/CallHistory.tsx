@@ -1,12 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Phone, Search, Filter, RefreshCcw, Download, Calendar, Clock, 
   User, Activity, MoreVertical, Play, Eye, FileText, ExternalLink,
-  ChevronDown, ChevronUp, Loader2, AlertCircle, PhoneCall, PhoneOff, 
-  MessageSquare, CheckCircle2, XCircle, Target, Zap, ArrowUpDown,
-  TrendingUp, TrendingDown, BarChart3, Users, DollarSign, Shield,
-  Sparkles
+  ChevronDown, AlertCircle, PhoneCall, PhoneOff, 
+  CheckCircle2, XCircle, Target, ArrowUpDown,
+  TrendingUp, TrendingDown, Sparkles
 } from 'lucide-react';
 import { useCallHistory } from '../hooks/useCallHistory';
 import { formatDuration, formatPhoneNumber } from '../utils/format';
@@ -14,30 +13,7 @@ import { getEnhancedCallerDisplay } from '../utils/areaCodeLookup';
 import CallHistorySkeleton from './CallHistorySkeleton';
 import { useAuth } from '../lib/auth';
 import { useOrganization } from '../lib/context';
-
-interface Call {
-  id: string;
-  call_sid: string;
-  ultravox_call_id?: string;
-  to_number: string;
-  from_number?: string;
-  duration: number;
-  created_at: string;
-  ended_at?: string;
-  status: string;
-  answered_by?: string;
-  disposition?: string;
-  campaign_name?: string;
-  lead_name?: string;
-  agent_name?: string;
-  transfer_info?: {
-    transferred_to?: string;
-    transfer_reason?: string;
-  };
-  call_type?: 'inbound' | 'outbound' | 'transfer';
-  recording_url?: string;
-  transcript_available?: boolean;
-}
+import { CallRecord } from '../services/callHistoryApi';
 
 const callTypeIcons = {
   'inbound': PhoneCall,
@@ -64,7 +40,7 @@ const dispositionColors = {
 };
 
 export function CallHistory() {
-  const { user } = useAuth();
+  const { } = useAuth();
   const { organization } = useOrganization();
   const {
     callHistory,
@@ -74,22 +50,17 @@ export function CallHistory() {
     filters,
     updateFilters,
     searchCalls,
-    refreshData,
-    getCallDetails,
-    getRecordingUrl,
-    getTranscript
+    refreshData
   } = useCallHistory();
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCall, setSelectedCall] = useState<Call | null>(null);
-  const [expandedCall, setExpandedCall] = useState<Call | null>(null);
+  const [expandedCall, setExpandedCall] = useState<CallRecord | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchTimeoutId, setSearchTimeoutId] = useState<NodeJS.Timeout | null>(null);
   
   // Local filter state
   const [localFilters, setLocalFilters] = useState({
-    callType: '',
     status: '',
     dateRange: '30days',
     disposition: ''
@@ -128,7 +99,7 @@ export function CallHistory() {
     setTimeout(() => setIsRefreshing(false), 500);
   };
 
-  const handleSort = (field: string) => {
+  const handleSort = (field: 'created_at' | 'duration' | 'status' | 'answered_by' | 'to_number') => {
     const newOrder = filters.sortBy === field && filters.sortOrder === 'desc' ? 'asc' : 'desc';
     updateFilters({ sortBy: field, sortOrder: newOrder });
   };
@@ -478,22 +449,7 @@ export function CallHistory() {
               className="overflow-hidden"
             >
               <div className="pt-6 mt-6 border-t border-slate-600/50">
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <div>
-                    <label className="block text-sm font-semibold text-slate-300 mb-2">Call Type</label>
-                    <select 
-                      value={localFilters.callType}
-                      onChange={(e) => setLocalFilters({ ...localFilters, callType: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg
-                               text-white focus:border-purple-400 focus:outline-none transition-all duration-200"
-                    >
-                      <option value="">All Types</option>
-                      <option value="inbound">Inbound</option>
-                      <option value="outbound">Outbound</option>
-                      <option value="transfer">Transfer</option>
-                    </select>
-                  </div>
-                  
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm font-semibold text-slate-300 mb-2">Status</label>
                     <select 
@@ -507,6 +463,8 @@ export function CallHistory() {
                       <option value="failed">Failed</option>
                       <option value="busy">Busy</option>
                       <option value="no-answer">No Answer</option>
+                      <option value="in-progress">In Progress</option>
+                      <option value="transferred_to_voicemail">Voicemail</option>
                     </select>
                   </div>
                   
@@ -521,38 +479,35 @@ export function CallHistory() {
                       <option value="today">Today</option>
                       <option value="7days">Last 7 Days</option>
                       <option value="30days">Last 30 Days</option>
-                      <option value="ytd">Year to Date</option>
+                      <option value="3months">Last 3 Months</option>
+                      <option value="1year">Last Year</option>
                     </select>
                   </div>
                   
-                  <div className="flex items-end">
-                    <motion.button
-                      onClick={() => {
-                        setLocalFilters({
-                          callType: '',
-                          status: '',
-                          dateRange: '30days',
-                          disposition: ''
-                        });
-                        updateFilters({ 
-                          status: undefined, 
-                          dateRange: '30days',
-                          disposition: undefined,
-                          callType: undefined
-                        });
-                      }}
+                </div>
+                
+                {/* Button Row */}
+                <div className="flex flex-col sm:flex-row gap-3 mt-4">
+                  <motion.button
+                    onClick={() => {
+                      setLocalFilters({
+                        status: '',
+                        dateRange: '30days',
+                        disposition: ''
+                      });
+                      updateFilters({ 
+                        status: undefined, 
+                        dateRange: '30days'
+                      });
+                    }}
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
-                      className="w-full px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-300 hover:text-red-200
+                      className="flex-1 px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-300 hover:text-red-200
                                border border-red-400/50 hover:border-red-400/70 rounded-lg transition-all duration-200 font-medium"
                     >
                       Clear Filters
                     </motion.button>
-                  </div>
-                </div>
-                
-                {/* Apply Filters Button Row */}
-                <div className="mt-4 flex justify-end">
+                  
                   <motion.button
                     onClick={() => {
                       const filterParams: any = {
@@ -562,9 +517,6 @@ export function CallHistory() {
                       if (localFilters.status) {
                         filterParams.status = localFilters.status;
                       }
-                      if (localFilters.callType) {
-                        filterParams.callType = localFilters.callType;
-                      }
                       if (localFilters.disposition) {
                         filterParams.disposition = localFilters.disposition;
                       }
@@ -573,7 +525,7 @@ export function CallHistory() {
                     }}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    className="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white 
+                    className="flex-1 px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white 
                              rounded-lg font-medium shadow-lg hover:shadow-xl transition-all duration-200
                              hover:from-indigo-700 hover:to-purple-700"
                   >
@@ -610,8 +562,7 @@ export function CallHistory() {
         <div className="block sm:hidden space-y-3">
           <AnimatePresence>
             {callHistory?.calls?.map((call, index) => {
-              const CallTypeIcon = getCallTypeIcon(call.call_type);
-              const StatusIcon = getStatusIcon(call.status);
+              const CallTypeIcon = getCallTypeIcon(undefined);
               const statusColor = statusColors[call.status as keyof typeof statusColors] || statusColors.default;
               const dateTime = formatDateTime(call.created_at);
               const callerInfo = getEnhancedCallerDisplay(

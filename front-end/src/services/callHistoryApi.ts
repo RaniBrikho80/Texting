@@ -305,7 +305,7 @@ class CallHistoryAPI {
       
       if (params.startDate) queryParams.append('startDate', params.startDate);
       if (params.endDate) queryParams.append('endDate', params.endDate);
-      if (params.dateRange) queryParams.append('range', convertDateRangeToApi(params.dateRange));
+      if (params.dateRange) queryParams.append('range', params.dateRange);
       
       console.log('[CallHistoryAPI] Fetching call stats with params:', queryParams.toString());
       
@@ -358,7 +358,6 @@ class CallHistoryAPI {
         q: query,
         page: (options.page || 1).toString(),
         pageSize: (options.pageSize || 25).toString(),
-        exactMatch: (options.exactMatch || false).toString(),
         ...this.cleanFilters(options)
       });
       
