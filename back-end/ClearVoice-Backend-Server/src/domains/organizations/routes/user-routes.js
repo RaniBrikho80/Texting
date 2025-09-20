@@ -278,6 +278,186 @@ router.get('/', requirePermission('users:read'), async (req, res) => {
     }
 });
 
+// --- Get current user's information ---
+router.get('/me', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const userEmail = req.user.email;
+        
+        console.log(`[UserRoutes] GET /me called for user: ${userEmail} (ID: ${userId})`);
+        
+        // Fetch user data from the users table
+        const { data: userData, error: userError } = await supabase
+            .from('users')
+            .select('*')
+            .eq('id', userId)
+            .single();
+
+        if (userError || !userData) {
+            console.error(`[UserRoutes] Error fetching user data for ${userEmail}:`, userError);
+            return res.status(404).json({ error: 'User not found' });
+        }
+
+        console.log(`[UserRoutes] User data retrieved for ${userEmail}`);
+        
+        // Return user information
+        res.json({
+            id: userData.id,
+            email: userData.email,
+            full_name: userData.full_name,
+            username: userData.username,
+            system_role: userData.system_role,
+            status: userData.status,
+            created_at: userData.created_at,
+            last_login: userData.last_login,
+            user_metadata: userData.user_metadata || {},
+            app_metadata: userData.app_metadata || {}
+        });
+
+    } catch (error) {
+        console.error('[UserRoutes] Error in GET /me:', error);
+        return res.status(500).json({ 
+            error: 'Failed to fetch user information',
+            message: process.env.NODE_ENV === 'development' ? error.message : undefined 
+        });
+    }
+});
+
+// --- Get current user's admin status for frontend visibility ---
+router.get('/me/admin-status', authenticateToken, async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const userEmail = req.user.email;
+        
+        console.log(`[AdminStatus] Checking admin status for user: ${userEmail} (ID: ${userId})`);
+        
+        // Check if user is master admin
+        const { data: userData, error: userError } = await supabase
+            .from('users')
+            .select('system_role, email')
+            .eq('id', userId)
+            .single();
+
+        if (userError) {
+            console.error(`[AdminStatus] Error checking user system role for ${userEmail}:`, userError);
+            return res.status(500).json({ error: 'Failed to check admin status' });
+        }
+
+        console.log(`[AdminStatus] User data for ${userEmail}:`, {
+            systemRole: userData?.system_role,
+            email: userData?.email
+        });
+
+        if (userData?.system_role === 'master_admin') {
+            console.log(`[AdminStatus] User ${userEmail} is master admin`);
+            return res.json({
+                isAdmin: true,
+                type: 'master_admin',
+                permissions: ['all'],
+                organizationId: null
+            });
+        }
+
+        // Check all user roles first for debugging
+        const { data: allUserRoles, error: allRolesError } = await supabase
+            .from('user_roles')
+            .select(`
+                organization_id,
+                is_active,
+                roles!inner(
+                    slug,
+                    organization_id
+                ),
+                organizations!inner(
+                    name,
+                    status
+                )
+            `)
+            .eq('user_id', userId);
+
+        if (allRolesError) {
+            console.error(`[AdminStatus] Error checking all user roles for ${userEmail}:`, allRolesError);
+        } else {
+            console.log(`[AdminStatus] All roles for user ${userEmail}:`, allUserRoles?.map(role => ({
+                organizationId: role.organization_id,
+                organizationName: role.organizations?.name,
+                roleSlug: role.roles?.slug,
+                isActive: role.is_active,
+                orgStatus: role.organizations?.status
+            })));
+        }
+
+        // Check if user has organization admin role using RBAC system
+        // Accept both 'org_admin' and 'organization_admin' slugs for compatibility
+        const { data: userRoles, error: rolesError } = await supabase
+            .from('user_roles')
+            .select(`
+                organization_id,
+                roles!inner(
+                    slug,
+                    organization_id
+                ),
+                organizations!inner(
+                    name,
+                    status
+                )
+            `)
+            .eq('user_id', userId)
+            .in('roles.slug', ['organization_admin', 'org_admin'])
+            .eq('is_active', true);
+
+        if (rolesError) {
+            console.error(`[AdminStatus] Error checking organization admin roles for ${userEmail}:`, rolesError);
+            return res.status(500).json({ error: 'Failed to check admin status' });
+        }
+
+        console.log(`[AdminStatus] Organization admin roles for user ${userEmail}:`, userRoles?.map(role => ({
+            organizationId: role.organization_id,
+            organizationName: role.organizations?.name,
+            roleSlug: role.roles?.slug,
+            orgStatus: role.organizations?.status
+        })));
+
+        // Returns user organization roles from RBAC system
+        // All role checking uses the RBAC user_roles table with proper role slug validation
+
+        if (userRoles && userRoles.length > 0) {
+            // Return the first active organization admin role
+            const activeRole = userRoles.find(role => role.organizations.status === 'active') || userRoles[0];
+            
+            console.log(`[AdminStatus] User ${userEmail} is organization admin for:`, {
+                organizationId: activeRole.organization_id,
+                organizationName: activeRole.organizations.name,
+                totalAdminOrgs: userRoles.length
+            });
+            
+            return res.json({
+                isAdmin: true,
+                type: 'organization_admin',
+                organizationId: activeRole.organization_id,
+                organizationName: activeRole.organizations.name,
+                organizations: userRoles.map(role => ({
+                    id: role.organization_id,
+                    name: role.organizations.name,
+                    status: role.organizations.status
+                }))
+            });
+        }
+
+        // User is not an admin
+        console.log(`[AdminStatus] User ${userEmail} is NOT an admin - no organization_admin roles found`);
+        res.json({
+            isAdmin: false,
+            type: null,
+            organizationId: null
+        });
+
+    } catch (error) {
+        console.error('Error checking admin status:', error);
+        res.status(500).json({ error: 'Failed to check admin status' });
+    }
+});
+
 // --- Get details for a specific user with roles and organizations ---
 router.get('/:userId', requirePermission('users:read'), async (req, res) => {
     const { userId } = req.params;
@@ -716,186 +896,6 @@ router.post('/cleanup-orphaned', isMasterAdmin, async (req, res) => {
 
     } catch (error) {
         return handleError(res, error, 'Error during orphaned user cleanup');
-    }
-});
-
-// --- Get current user's information ---
-router.get('/me', authenticateToken, async (req, res) => {
-    try {
-        const userId = req.user.id;
-        const userEmail = req.user.email;
-        
-        console.log(`[UserRoutes] GET /me called for user: ${userEmail} (ID: ${userId})`);
-        
-        // Fetch user data from the users table
-        const { data: userData, error: userError } = await supabase
-            .from('users')
-            .select('*')
-            .eq('id', userId)
-            .single();
-
-        if (userError || !userData) {
-            console.error(`[UserRoutes] Error fetching user data for ${userEmail}:`, userError);
-            return res.status(404).json({ error: 'User not found' });
-        }
-
-        console.log(`[UserRoutes] User data retrieved for ${userEmail}`);
-        
-        // Return user information
-        res.json({
-            id: userData.id,
-            email: userData.email,
-            full_name: userData.full_name,
-            username: userData.username,
-            system_role: userData.system_role,
-            status: userData.status,
-            created_at: userData.created_at,
-            last_login: userData.last_login,
-            user_metadata: userData.user_metadata || {},
-            app_metadata: userData.app_metadata || {}
-        });
-
-    } catch (error) {
-        console.error('[UserRoutes] Error in GET /me:', error);
-        return res.status(500).json({ 
-            error: 'Failed to fetch user information',
-            message: process.env.NODE_ENV === 'development' ? error.message : undefined 
-        });
-    }
-});
-
-// --- Get current user's admin status for frontend visibility ---
-router.get('/me/admin-status', authenticateToken, async (req, res) => {
-    try {
-        const userId = req.user.id;
-        const userEmail = req.user.email;
-        
-        console.log(`[AdminStatus] Checking admin status for user: ${userEmail} (ID: ${userId})`);
-        
-        // Check if user is master admin
-        const { data: userData, error: userError } = await supabase
-            .from('users')
-            .select('system_role, email')
-            .eq('id', userId)
-            .single();
-
-        if (userError) {
-            console.error(`[AdminStatus] Error checking user system role for ${userEmail}:`, userError);
-            return res.status(500).json({ error: 'Failed to check admin status' });
-        }
-
-        console.log(`[AdminStatus] User data for ${userEmail}:`, {
-            systemRole: userData?.system_role,
-            email: userData?.email
-        });
-
-        if (userData?.system_role === 'master_admin') {
-            console.log(`[AdminStatus] User ${userEmail} is master admin`);
-            return res.json({
-                isAdmin: true,
-                type: 'master_admin',
-                permissions: ['all'],
-                organizationId: null
-            });
-        }
-
-        // Check all user roles first for debugging
-        const { data: allUserRoles, error: allRolesError } = await supabase
-            .from('user_roles')
-            .select(`
-                organization_id,
-                is_active,
-                roles!inner(
-                    slug,
-                    organization_id
-                ),
-                organizations!inner(
-                    name,
-                    status
-                )
-            `)
-            .eq('user_id', userId);
-
-        if (allRolesError) {
-            console.error(`[AdminStatus] Error checking all user roles for ${userEmail}:`, allRolesError);
-        } else {
-            console.log(`[AdminStatus] All roles for user ${userEmail}:`, allUserRoles?.map(role => ({
-                organizationId: role.organization_id,
-                organizationName: role.organizations?.name,
-                roleSlug: role.roles?.slug,
-                isActive: role.is_active,
-                orgStatus: role.organizations?.status
-            })));
-        }
-
-        // Check if user has organization admin role using RBAC system
-        // Accept both 'org_admin' and 'organization_admin' slugs for compatibility
-        const { data: userRoles, error: rolesError } = await supabase
-            .from('user_roles')
-            .select(`
-                organization_id,
-                roles!inner(
-                    slug,
-                    organization_id
-                ),
-                organizations!inner(
-                    name,
-                    status
-                )
-            `)
-            .eq('user_id', userId)
-            .in('roles.slug', ['organization_admin', 'org_admin'])
-            .eq('is_active', true);
-
-        if (rolesError) {
-            console.error(`[AdminStatus] Error checking organization admin roles for ${userEmail}:`, rolesError);
-            return res.status(500).json({ error: 'Failed to check admin status' });
-        }
-
-        console.log(`[AdminStatus] Organization admin roles for user ${userEmail}:`, userRoles?.map(role => ({
-            organizationId: role.organization_id,
-            organizationName: role.organizations?.name,
-            roleSlug: role.roles?.slug,
-            orgStatus: role.organizations?.status
-        })));
-
-        // Returns user organization roles from RBAC system
-        // All role checking uses the RBAC user_roles table with proper role slug validation
-
-        if (userRoles && userRoles.length > 0) {
-            // Return the first active organization admin role
-            const activeRole = userRoles.find(role => role.organizations.status === 'active') || userRoles[0];
-            
-            console.log(`[AdminStatus] User ${userEmail} is organization admin for:`, {
-                organizationId: activeRole.organization_id,
-                organizationName: activeRole.organizations.name,
-                totalAdminOrgs: userRoles.length
-            });
-            
-            return res.json({
-                isAdmin: true,
-                type: 'organization_admin',
-                organizationId: activeRole.organization_id,
-                organizationName: activeRole.organizations.name,
-                organizations: userRoles.map(role => ({
-                    id: role.organization_id,
-                    name: role.organizations.name,
-                    status: role.organizations.status
-                }))
-            });
-        }
-
-        // User is not an admin
-        console.log(`[AdminStatus] User ${userEmail} is NOT an admin - no organization_admin roles found`);
-        res.json({
-            isAdmin: false,
-            type: null,
-            organizationId: null
-        });
-
-    } catch (error) {
-        console.error('Error checking admin status:', error);
-        res.status(500).json({ error: 'Failed to check admin status' });
     }
 });
 
