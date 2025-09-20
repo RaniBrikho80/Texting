@@ -378,19 +378,19 @@ export function OrganizationSelect() {
         transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
         className="fixed top-0 left-0 right-0 bg-black/20 backdrop-blur-xl border-b border-white/10 z-50"
       >
-        <div className="px-8 py-6">
+        <div className="px-4 sm:px-8 py-4 sm:py-6">
           <div className="flex items-center justify-between">
             {/* Premium Logo */}
             <motion.div 
               initial={{ opacity: 0, x: -30 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.3, duration: 0.6 }}
-              className="flex items-center gap-4"
+              className="flex items-center gap-2 sm:gap-4"
             >
               <img 
                 src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/lojiq_logo_web.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbG9qaXFfbG9nb193ZWIucG5nIiwiaWF0IjoxNzU0ODA0NDUyLCJleHAiOjIyMjc4NDQ0NTJ9.OL-WjWNPqNHN4KZBIhq_zp-Rz0d9KWzC0z8J3jB7dZM" 
                 alt="Lojiq AI" 
-               className="h-16 w-auto object-contain"
+               className="h-10 sm:h-16 w-auto object-contain"
               />
             </motion.div>
             
@@ -399,19 +399,20 @@ export function OrganizationSelect() {
               initial={{ opacity: 0, x: 30 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.4, duration: 0.6 }}
-              className="flex items-center gap-4"
+              className="flex items-center flex-wrap gap-2 sm:gap-4"
             >
               {isMasterAdmin && (
                 <motion.button
                   onClick={() => navigate('/master-admin')}
                   whileHover={{ scale: 1.05, y: -2 }}
                   whileTap={{ scale: 0.95 }}
-                  className="flex items-center gap-2 px-6 py-3 bg-purple-500/20 hover:bg-purple-500/30 
+                  className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 bg-purple-500/20 hover:bg-purple-500/30 
                            text-purple-200 hover:text-white border border-purple-400/30 hover:border-purple-400/50
-                           rounded-xl backdrop-blur-sm transition-all duration-300
-                           shadow-lg hover:shadow-purple-500/25"
+                           rounded-lg sm:rounded-xl backdrop-blur-sm transition-all duration-300
+                           shadow-lg hover:shadow-purple-500/25 text-xs sm:text-base"
                 >
-                  <span className="font-medium">Master Admin</span>
+                  <span className="font-medium hidden sm:block">Master Admin</span>
+                  <span className="font-medium sm:hidden">Admin</span>
                 </motion.button>
               )}
               
@@ -420,12 +421,13 @@ export function OrganizationSelect() {
                   onClick={() => navigate('/portal')}
                   whileHover={{ scale: 1.05, y: -2 }}
                   whileTap={{ scale: 0.95 }}
-                  className="flex items-center gap-2 px-6 py-3 bg-indigo-500/20 hover:bg-indigo-500/30 
+                  className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 bg-indigo-500/20 hover:bg-indigo-500/30 
                            text-indigo-200 hover:text-white border border-indigo-400/30 hover:border-indigo-400/50
-                           rounded-xl backdrop-blur-sm transition-all duration-300
-                           shadow-lg hover:shadow-indigo-500/25"
+                           rounded-lg sm:rounded-xl backdrop-blur-sm transition-all duration-300
+                           shadow-lg hover:shadow-indigo-500/25 text-xs sm:text-base"
                 >
-                  <span className="font-medium">Client Portal</span>
+                  <span className="font-medium hidden sm:block">Client Portal</span>
+                  <span className="font-medium sm:hidden">Portal</span>
                 </motion.button>
               )}
               
@@ -433,13 +435,13 @@ export function OrganizationSelect() {
                 onClick={handleSignOut}
                 whileHover={{ scale: 1.05, y: -2 }}
                 whileTap={{ scale: 0.95 }}
-                className="flex items-center gap-2 px-6 py-3 bg-red-500/20 hover:bg-red-500/30 
+                className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 bg-red-500/20 hover:bg-red-500/30 
                          text-red-200 hover:text-white border border-red-400/30 hover:border-red-400/50
-                         rounded-xl backdrop-blur-sm transition-all duration-300
-                         shadow-lg hover:shadow-red-500/25"
+                         rounded-lg sm:rounded-xl backdrop-blur-sm transition-all duration-300
+                         shadow-lg hover:shadow-red-500/25 text-xs sm:text-base"
               >
-                <LogOut className="w-5 h-5" />
-                <span className="font-medium">Sign Out</span>
+                <LogOut className="w-4 h-4 sm:w-5 sm:h-5" />
+                <span className="font-medium hidden sm:block">Sign Out</span>
               </motion.button>
             </motion.div>
           </div>
@@ -447,8 +449,8 @@ export function OrganizationSelect() {
       </motion.header>
 
       {/* Hero Section */}
-      <div className="relative z-10 pt-32 pb-8">
-        <div className="max-w-7xl mx-auto px-8">
+      <div className="relative z-10 pt-28 sm:pt-32 pb-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8">
           {/* Hero Title */}
           <motion.div 
             initial={{ opacity: 0, y: 30 }}
@@ -457,7 +459,7 @@ export function OrganizationSelect() {
             className="text-center mb-8"
           >
             <motion.h1 
-              className="text-3xl md:text-4xl font-bold mb-4 leading-tight"
+              className="text-2xl sm:text-3xl md:text-4xl font-bold mb-4 leading-tight"
               style={{
                 background: `linear-gradient(135deg, 
                   #ffffff 0%, 
@@ -520,20 +522,20 @@ export function OrganizationSelect() {
               
               <div className="relative bg-white/10 backdrop-blur-xl border border-white/20 
                            rounded-full p-2 shadow-2xl">
-                <div className="flex items-center gap-4 px-6 py-4">
+                <div className="flex items-center gap-2 sm:gap-4 px-3 sm:px-6 py-3 sm:py-4">
                   <motion.div
                     animate={{ rotate: searchQuery ? 360 : 0 }}
                     transition={{ duration: 0.6, ease: "easeInOut" }}
                   >
-                    <Search className="w-6 h-6 text-white/60" />
+                    <Search className="w-5 h-5 sm:w-6 sm:h-6 text-white/60" />
                   </motion.div>
                   
                   <input
                     type="text"
-                    placeholder="Search organizations across your enterprise..."
+                    placeholder="Search organizations..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="flex-1 bg-transparent text-white placeholder-white/50 text-lg font-medium
+                    className="flex-1 bg-transparent text-white placeholder-white/50 text-sm sm:text-lg font-medium
                              outline-none border-none"
                   />
                   
@@ -541,7 +543,7 @@ export function OrganizationSelect() {
                     <motion.div
                       initial={{ opacity: 0, scale: 0 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      className="px-3 py-1 bg-white/20 text-white/80 rounded-full text-sm font-medium"
+                      className="px-2 sm:px-3 py-1 bg-white/20 text-white/80 rounded-full text-xs sm:text-sm font-medium"
                     >
                       {filteredOrganizations.length} found
                     </motion.div>
@@ -567,7 +569,7 @@ export function OrganizationSelect() {
             <AnimatePresence mode="popLayout">
               <motion.div 
                 layout
-                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
+                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8"
               >
                 {filteredOrganizations.map((org, index) => {
                   const isSelectedOrg = selectedOrg?.id === org.id;
