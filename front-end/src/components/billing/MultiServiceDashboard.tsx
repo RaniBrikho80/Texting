@@ -109,7 +109,7 @@ export function MultiServiceDashboard() {
         variants={pageVariants}
         initial="initial"
         animate="animate"
-        className="min-h-screen relative overflow-hidden p-6"
+        className="min-h-screen relative overflow-hidden p-3 sm:p-4 lg:p-6"
         style={{
           background: `
             radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
@@ -194,22 +194,22 @@ export function MultiServiceDashboard() {
         {/* Header */}
         <motion.div 
           variants={cardVariants}
-          className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-8 mb-8
-                   shadow-[0_12px_40px_rgba(0,0,0,0.4)]"
+          className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-xl sm:rounded-2xl lg:rounded-3xl p-4 sm:p-6 lg:p-8 mb-4 sm:mb-6 lg:mb-8
+                   shadow-[0_8px_24px_rgba(0,0,0,0.3)] sm:shadow-[0_12px_40px_rgba(0,0,0,0.4)]"
         >
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
+            <div className="flex items-center gap-3 sm:gap-4 lg:gap-6">
               <motion.div 
                 initial={{ scale: 0, rotate: -180 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ delay: 0.2, duration: 0.5, type: "spring", stiffness: 200, damping: 15 }}
-                className="relative"
+                className="relative flex-shrink-0"
               >
-                <div className="w-20 h-20 bg-gradient-to-br from-purple-500 via-indigo-600 to-blue-600 
-                             rounded-3xl flex items-center justify-center
-                             shadow-[0_16px_40px_rgba(79,70,229,0.3)]
-                             border-2 border-white/20">
-                  <CreditCard className="w-10 h-10 text-white" />
+                <div className="w-12 h-12 sm:w-16 sm:h-16 lg:w-20 lg:h-20 bg-gradient-to-br from-purple-500 via-indigo-600 to-blue-600 
+                             rounded-xl sm:rounded-2xl lg:rounded-3xl flex items-center justify-center
+                             shadow-[0_8px_20px_rgba(79,70,229,0.3)] sm:shadow-[0_16px_40px_rgba(79,70,229,0.3)]
+                             border border-white/20 sm:border-2">
+                  <CreditCard className="w-6 h-6 sm:w-8 sm:h-8 lg:w-10 lg:h-10 text-white" />
                 </div>
                 <motion.div
                   animate={{
@@ -221,18 +221,18 @@ export function MultiServiceDashboard() {
                     repeat: Infinity,
                     repeatDelay: 3
                   }}
-                  className="absolute -top-2 -right-2 w-8 h-8 bg-gradient-to-r from-cyan-400 to-blue-500 
-                           rounded-full flex items-center justify-center shadow-lg"
+                  className="absolute -top-1 -right-1 sm:-top-2 sm:-right-2 w-5 h-5 sm:w-6 sm:h-6 lg:w-8 lg:h-8 bg-gradient-to-r from-cyan-400 to-blue-500 
+                           rounded-full flex items-center justify-center shadow-md sm:shadow-lg"
                 >
-                  <Sparkles className="w-4 h-4 text-white" />
+                  <Sparkles className="w-3 h-3 sm:w-3.5 sm:h-3.5 lg:w-4 lg:h-4 text-white" />
                 </motion.div>
               </motion.div>
-              <div>
+              <div className="min-w-0">
                 <motion.h1 
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.3, duration: 0.4 }}
-                  className="text-4xl font-bold mb-2 leading-tight"
+                  className="text-xl sm:text-2xl lg:text-4xl font-bold mb-1 sm:mb-2 leading-tight"
                   style={{
                     background: `linear-gradient(135deg, 
                       #ffffff 0%, 
@@ -252,9 +252,11 @@ export function MultiServiceDashboard() {
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.4, duration: 0.4 }}
-                  className="text-lg text-blue-100/80 font-light leading-relaxed"
+                  className="text-sm sm:text-base lg:text-lg text-blue-100/80 font-light leading-relaxed truncate"
                 >
-                  {organization.name} • Comprehensive service management
+                  <span className="hidden sm:inline">{organization.name} • </span>
+                  <span className="sm:hidden">{organization.name}</span>
+                  <span className="hidden lg:inline"> • Comprehensive service management</span>
                 </motion.p>
               </div>
             </div>
@@ -264,17 +266,17 @@ export function MultiServiceDashboard() {
               disabled={loading}
               whileHover={{ scale: 1.05, y: -2 }}
               whileTap={{ scale: 0.95 }}
-              className="flex items-center gap-2 px-6 py-3 bg-slate-700/50 
+              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 lg:px-6 py-1.5 sm:py-2 lg:py-3 bg-slate-700/50 
                        hover:bg-slate-600/50 text-slate-300 hover:text-white 
                        border border-slate-600/50 hover:border-slate-500/50 
-                       rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
-                       disabled:opacity-50 font-medium"
+                       rounded-lg sm:rounded-xl transition-all duration-200 shadow-md sm:shadow-lg hover:shadow-xl
+                       disabled:opacity-50 font-medium text-sm sm:text-base self-start sm:self-auto"
             >
               <motion.div
                 animate={{ rotate: loading ? 360 : 0 }}
                 transition={{ duration: 1, repeat: loading ? Infinity : 0, ease: "linear" }}
               >
-                <Loader2 className="w-5 h-5" />
+                <Loader2 className="w-4 h-4 sm:w-5 sm:h-5" />
               </motion.div>
               Refresh
             </motion.button>
