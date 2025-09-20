@@ -155,8 +155,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           6000 // 6 second timeout for session check
         );
         
-        if (error) {
-          console.error('Session error:', error);
+        // Check for JWT token as fallback if Supabase session check fails
+        const jwtToken = localStorage.getItem('jwt_token');
+        const storedSystemRole = localStorage.getItem('system_role');
+        
+        if (error && !jwtToken) {
+          console.error('Session error and no JWT token:', error);
           localStorage.removeItem('jwt_token');
           localStorage.removeItem('system_role');
           if (mounted) {
@@ -167,6 +171,54 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         
         if (mounted) {
+          // If we have a JWT token but no Supabase session, try to restore session from JWT
+          if (!session?.user && jwtToken) {
+            console.log('[Auth] No Supabase session but found JWT token, attempting to restore session...');
+            try {
+              // Try to get user info using the JWT token
+              const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users/me`, {
+                headers: {
+                  'Authorization': `Bearer ${jwtToken}`,
+                  'Accept': 'application/json'
+                }
+              });
+              
+              if (response.ok) {
+                const userData = await response.json();
+                console.log('[Auth] Successfully fetched user data with JWT token:', userData.email);
+                
+                // Create a minimal user object from the API response
+                const minimalUser = {
+                  id: userData.id,
+                  email: userData.email,
+                  user_metadata: userData.user_metadata || {},
+                  app_metadata: userData.app_metadata || {},
+                  aud: 'authenticated',
+                  created_at: userData.created_at
+                } as User;
+                
+                setUser(minimalUser);
+                setSystemRole(userData.system_role || storedSystemRole || 'user');
+                localStorage.setItem('system_role', userData.system_role || storedSystemRole || 'user');
+                return; // Exit early since we've successfully authenticated with JWT
+              } else {
+                console.error('[Auth] Failed to fetch user data with JWT token');
+                localStorage.removeItem('jwt_token');
+                localStorage.removeItem('system_role');
+                setUser(null);
+                setSystemRole(null);
+                return;
+              }
+            } catch (jwtError) {
+              console.error('[Auth] Error restoring session from JWT:', jwtError);
+              localStorage.removeItem('jwt_token');
+              localStorage.removeItem('system_role');
+              setUser(null);
+              setSystemRole(null);
+              return;
+            }
+          }
+          
           if (session?.user) {
             console.log('[Auth] Found session user:', session.user.email);
             // Get user's system role

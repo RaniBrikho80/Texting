@@ -135,10 +135,8 @@ export async function signIn(email: string, password: string) {
       
       console.log('[Auth] Sign in process completed successfully via backend proxy');
       
-      // Navigate to the home page after successful authentication
-      setTimeout(() => {
-        window.location.href = '/';
-      }, 100); // Small delay to ensure session is set
+      // Don't reload the page - let React Router handle navigation
+      // The AuthProvider will detect the session change and update the state
       
       return; // Success - exit the retry loop
       
