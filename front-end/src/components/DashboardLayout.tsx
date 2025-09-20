@@ -304,20 +304,20 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       <div className="lg:hidden fixed top-0 left-0 right-0 z-40 
                     bg-slate-800/50 backdrop-blur-xl border-b border-slate-700/50
                     shadow-[0_8px_32px_rgba(0,0,0,0.3)]">
-        <div className="px-6 py-4">
+        <div className="px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex items-center justify-between">
             <motion.button
               onClick={() => setIsSidebarOpen(true)}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="p-3 text-slate-300 hover:text-white rounded-xl hover:bg-slate-700/50
+              className="p-2 sm:p-3 text-slate-300 hover:text-white rounded-lg sm:rounded-xl hover:bg-slate-700/50
                        transition-all duration-200"
             >
-              <Menu className="w-6 h-6" />
+              <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
             </motion.button>
             
             <motion.div 
-              className="flex items-center gap-3"
+              className="flex items-center gap-2 sm:gap-3 min-w-0"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.2 }}
@@ -326,20 +326,20 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 <img 
                   src={organization.logo_url}
                   alt={organization.name}
-                  className="h-8 w-auto object-contain"
+                  className="h-6 sm:h-8 w-auto object-contain flex-shrink-0"
                 />
               ) : (
-                <div className="w-8 h-8 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 
-                             rounded-lg flex items-center justify-center border border-blue-400/30">
-                  <Building2 className="w-4 h-4 text-blue-400" />
+                <div className="w-6 h-6 sm:w-8 sm:h-8 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 
+                             rounded-md sm:rounded-lg flex items-center justify-center border border-blue-400/30 flex-shrink-0">
+                  <Building2 className="w-3 h-3 sm:w-4 sm:h-4 text-blue-400" />
                 </div>
               )}
-              <span className="text-white font-semibold">
+              <span className="text-sm sm:text-base text-white font-semibold truncate">
                 {organization?.name || 'Demo Organization'}
               </span>
             </motion.div>
             
-            <div className="w-12" /> {/* Spacer for balance */}
+            <div className="w-8 sm:w-12 flex-shrink-0" /> {/* Spacer for balance */}
           </div>
         </div>
       </div>
