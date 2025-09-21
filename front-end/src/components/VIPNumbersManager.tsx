@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Phone, User, Edit2, Save, X } from 'lucide-react';
+import { Plus, Trash2, Phone, User, Edit2, Save, X, Shield, Star, Zap, CheckCircle2, AlertCircle } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import axios from '../lib/axiosConfig';
 
 interface VIPNumber {
@@ -45,7 +46,12 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
   const fetchVipNumbers = async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`/api/v1/vip-numbers/${organizationId}/${receptionistConfigId}`);
+      const response = await axios.get(`/api/v1/telephony/vip-numbers`, {
+        params: {
+          organization_id: organizationId,
+          receptionist_config_id: receptionistConfigId
+        }
+      });
       setVipNumbers(response.data || []);
     } catch (error) {
       console.error('Error fetching VIP numbers:', error);
@@ -56,10 +62,8 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
   };
 
   const formatPhoneNumber = (phone: string) => {
-    // Remove all non-digits
     const cleaned = phone.replace(/\D/g, '');
     
-    // Format as (XXX) XXX-XXXX
     if (cleaned.length === 10) {
       return `(${cleaned.slice(0, 3)}) ${cleaned.slice(3, 6)}-${cleaned.slice(6)}`;
     } else if (cleaned.length === 11 && cleaned.startsWith('1')) {
@@ -79,7 +83,7 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
         receptionist_config_id: receptionistConfigId
       };
 
-      const response = await axios.post('/api/v1/vip-numbers', formattedNumber);
+      const response = await axios.post('/api/v1/telephony/vip-numbers', formattedNumber);
       
       if (response.data) {
         setVipNumbers([...vipNumbers, response.data]);
@@ -97,13 +101,12 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
       }
     } catch (error) {
       console.error('Error adding VIP number:', error);
-      alert('Failed to add VIP number. Please check if this number already exists.');
     }
   };
 
   const handleUpdate = async (vipNumber: VIPNumber) => {
     try {
-      const response = await axios.put(`/api/v1/vip-numbers/${vipNumber.id}`, {
+      const response = await axios.put(`/api/v1/telephony/vip-numbers/${vipNumber.id}`, {
         ...vipNumber,
         phone_number: formatPhoneNumber(vipNumber.phone_number),
         transfer_to: vipNumber.transfer_to ? formatPhoneNumber(vipNumber.transfer_to) : undefined
@@ -115,18 +118,16 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
       }
     } catch (error) {
       console.error('Error updating VIP number:', error);
-      alert('Failed to update VIP number');
     }
   };
 
   const handleDelete = async (id: string) => {
     if (confirm('Are you sure you want to remove this VIP number?')) {
       try {
-        await axios.delete(`/api/v1/vip-numbers/${id}`);
+        await axios.delete(`/api/v1/telephony/vip-numbers/${id}`);
         setVipNumbers(vipNumbers.filter(vn => vn.id !== id));
       } catch (error) {
         console.error('Error deleting VIP number:', error);
-        alert('Failed to delete VIP number');
       }
     }
   };
@@ -135,370 +136,437 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
     await handleUpdate({ ...vipNumber, is_active: !vipNumber.is_active });
   };
 
+  const LoadingSkeleton = () => (
+    <div className="space-y-4">
+      {[1, 2, 3].map((i) => (
+        <motion.div
+          key={i}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: i * 0.1 }}
+          className="bg-slate-800/50 rounded-xl p-6 border border-slate-700/50"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-slate-700/50 rounded-full animate-pulse"></div>
+              <div className="space-y-2">
+                <div className="h-4 w-32 bg-slate-700/50 rounded animate-pulse"></div>
+                <div className="h-3 w-24 bg-slate-700/50 rounded animate-pulse"></div>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <div className="w-20 h-8 bg-slate-700/50 rounded animate-pulse"></div>
+              <div className="w-8 h-8 bg-slate-700/50 rounded animate-pulse"></div>
+            </div>
+          </div>
+        </motion.div>
+      ))}
+    </div>
+  );
+
   return (
-    <div className="bg-white rounded-lg shadow">
-      <div className="p-6 border-b">
+    <div className="space-y-6">
+      <motion.div 
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-gradient-to-r from-yellow-500/10 via-amber-500/10 to-orange-500/10 
+                   backdrop-blur-xl rounded-2xl p-6 border border-yellow-500/20"
+      >
         <div className="flex justify-between items-center">
-          <div>
-            <h3 className="text-lg font-medium text-gray-900">VIP Phone Numbers</h3>
-            <p className="mt-1 text-sm text-gray-500">
-              Calls from these numbers will bypass the AI and transfer immediately to the specified destination.
-            </p>
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 bg-gradient-to-br from-yellow-500/20 to-amber-500/20 
+                         rounded-xl flex items-center justify-center border border-yellow-400/30">
+              <Star className="w-6 h-6 text-yellow-400" />
+            </div>
+            <div>
+              <h3 className="text-xl font-bold text-white">VIP Phone Numbers</h3>
+              <p className="text-sm text-slate-300 mt-1">
+                Priority callers bypass AI and transfer immediately
+              </p>
+            </div>
           </div>
           {!showAddForm && (
-            <button
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
               onClick={() => setShowAddForm(true)}
-              className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+              className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-yellow-500 to-amber-600 
+                       text-white rounded-xl hover:from-yellow-600 hover:to-amber-700 
+                       transition-all duration-200 shadow-lg hover:shadow-xl font-medium"
             >
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="w-5 h-5" />
               Add VIP Number
-            </button>
+            </motion.button>
           )}
         </div>
-      </div>
+      </motion.div>
 
-      {showAddForm && (
-        <div className="p-6 bg-gray-50 border-b">
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700">
-                  VIP Phone Number *
-                </label>
-                <input
-                  type="tel"
-                  value={newVipNumber.phone_number}
-                  onChange={(e) => setNewVipNumber({ ...newVipNumber, phone_number: e.target.value })}
-                  placeholder="(555) 123-4567"
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">
-                  VIP Name
-                </label>
-                <input
-                  type="text"
-                  value={newVipNumber.name}
-                  onChange={(e) => setNewVipNumber({ ...newVipNumber, name: e.target.value })}
-                  placeholder="John Smith"
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                />
-              </div>
-            </div>
+      <AnimatePresence mode="wait">
+        {showAddForm && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
+                         shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <motion.div
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.1 }}
+                  >
+                    <label className="block text-sm font-medium text-slate-300 mb-2">
+                      VIP Phone Number *
+                    </label>
+                    <div className="relative">
+                      <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+                      <input
+                        type="tel"
+                        value={newVipNumber.phone_number}
+                        onChange={(e) => setNewVipNumber({ ...newVipNumber, phone_number: e.target.value })}
+                        placeholder="(555) 123-4567"
+                        className="w-full pl-10 pr-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                                 text-white placeholder-slate-400 focus:border-yellow-500/50 focus:ring-2 
+                                 focus:ring-yellow-500/20 transition-all duration-200"
+                      />
+                    </div>
+                  </motion.div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700">
-                  Transfer To Number
-                </label>
-                <input
-                  type="tel"
-                  value={newVipNumber.transfer_to}
-                  onChange={(e) => setNewVipNumber({ ...newVipNumber, transfer_to: e.target.value })}
-                  placeholder="(555) 987-6543"
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700">
-                  Transfer To Name
-                </label>
-                <input
-                  type="text"
-                  value={newVipNumber.transfer_to_name}
-                  onChange={(e) => setNewVipNumber({ ...newVipNumber, transfer_to_name: e.target.value })}
-                  placeholder="Sales Manager"
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                />
-              </div>
-            </div>
+                  <motion.div
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.15 }}
+                  >
+                    <label className="block text-sm font-medium text-slate-300 mb-2">
+                      VIP Name
+                    </label>
+                    <div className="relative">
+                      <User className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+                      <input
+                        type="text"
+                        value={newVipNumber.name}
+                        onChange={(e) => setNewVipNumber({ ...newVipNumber, name: e.target.value })}
+                        placeholder="John Smith"
+                        className="w-full pl-10 pr-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                                 text-white placeholder-slate-400 focus:border-yellow-500/50 focus:ring-2 
+                                 focus:ring-yellow-500/20 transition-all duration-200"
+                      />
+                    </div>
+                  </motion.div>
+                </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700">
-                  Priority (1-100)
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="100"
-                  value={newVipNumber.priority}
-                  onChange={(e) => setNewVipNumber({ ...newVipNumber, priority: parseInt(e.target.value) })}
-                  className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                />
-              </div>
-              <div className="flex items-center mt-6">
-                <input
-                  type="checkbox"
-                  id="bypass-ai"
-                  checked={newVipNumber.bypass_ai}
-                  onChange={(e) => setNewVipNumber({ ...newVipNumber, bypass_ai: e.target.checked })}
-                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                />
-                <label htmlFor="bypass-ai" className="ml-2 block text-sm text-gray-900">
-                  Bypass AI Completely
-                </label>
-              </div>
-              <div className="flex items-center mt-6">
-                <input
-                  type="checkbox"
-                  id="is-active"
-                  checked={newVipNumber.is_active}
-                  onChange={(e) => setNewVipNumber({ ...newVipNumber, is_active: e.target.checked })}
-                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                />
-                <label htmlFor="is-active" className="ml-2 block text-sm text-gray-900">
-                  Active
-                </label>
-              </div>
-            </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <motion.div
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.2 }}
+                  >
+                    <label className="block text-sm font-medium text-slate-300 mb-2">
+                      Transfer To Number
+                    </label>
+                    <div className="relative">
+                      <Zap className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+                      <input
+                        type="tel"
+                        value={newVipNumber.transfer_to}
+                        onChange={(e) => setNewVipNumber({ ...newVipNumber, transfer_to: e.target.value })}
+                        placeholder="(555) 987-6543"
+                        className="w-full pl-10 pr-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                                 text-white placeholder-slate-400 focus:border-yellow-500/50 focus:ring-2 
+                                 focus:ring-yellow-500/20 transition-all duration-200"
+                      />
+                    </div>
+                  </motion.div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700">
-                Notes
-              </label>
-              <textarea
-                value={newVipNumber.notes}
-                onChange={(e) => setNewVipNumber({ ...newVipNumber, notes: e.target.value })}
-                rows={2}
-                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500"
-                placeholder="Additional notes about this VIP..."
-              />
-            </div>
+                  <motion.div
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.25 }}
+                  >
+                    <label className="block text-sm font-medium text-slate-300 mb-2">
+                      Transfer To Name
+                    </label>
+                    <input
+                      type="text"
+                      value={newVipNumber.transfer_to_name}
+                      onChange={(e) => setNewVipNumber({ ...newVipNumber, transfer_to_name: e.target.value })}
+                      placeholder="Sales Manager"
+                      className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                               text-white placeholder-slate-400 focus:border-yellow-500/50 focus:ring-2 
+                               focus:ring-yellow-500/20 transition-all duration-200"
+                    />
+                  </motion.div>
+                </div>
 
-            <div className="flex justify-end space-x-2">
-              <button
-                onClick={() => {
-                  setShowAddForm(false);
-                  setNewVipNumber({
-                    phone_number: '',
-                    name: '',
-                    transfer_to: '',
-                    transfer_to_name: '',
-                    notes: '',
-                    priority: 10,
-                    bypass_ai: true,
-                    is_active: true
-                  });
-                }}
-                className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleAdd}
-                disabled={!newVipNumber.phone_number}
-                className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50"
-              >
-                Add VIP Number
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="p-6">
-        {loading ? (
-          <div className="text-center py-4 text-gray-500">Loading VIP numbers...</div>
-        ) : vipNumbers.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
-            <Phone className="h-12 w-12 mx-auto mb-3 text-gray-400" />
-            <p>No VIP numbers configured</p>
-            <p className="text-sm mt-1">Add VIP numbers to bypass AI for important callers</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    VIP Contact
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Transfer To
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Priority
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {vipNumbers.map((vipNumber) => (
-                  <tr key={vipNumber.id}>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {editingId === vipNumber.id ? (
-                        <div className="space-y-2">
-                          <input
-                            type="tel"
-                            value={vipNumber.phone_number}
-                            onChange={(e) => setVipNumbers(vipNumbers.map(vn => 
-                              vn.id === vipNumber.id 
-                                ? { ...vn, phone_number: e.target.value }
-                                : vn
-                            ))}
-                            className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm"
-                          />
-                          <input
-                            type="text"
-                            value={vipNumber.name || ''}
-                            onChange={(e) => setVipNumbers(vipNumbers.map(vn => 
-                              vn.id === vipNumber.id 
-                                ? { ...vn, name: e.target.value }
-                                : vn
-                            ))}
-                            placeholder="Name"
-                            className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm"
-                          />
-                        </div>
-                      ) : (
-                        <div>
-                          <div className="flex items-center">
-                            <Phone className="h-4 w-4 text-gray-400 mr-2" />
-                            <span className="text-sm font-medium text-gray-900">
-                              {vipNumber.phone_number}
-                            </span>
-                          </div>
-                          {vipNumber.name && (
-                            <div className="flex items-center mt-1">
-                              <User className="h-4 w-4 text-gray-400 mr-2" />
-                              <span className="text-sm text-gray-500">{vipNumber.name}</span>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {editingId === vipNumber.id ? (
-                        <div className="space-y-2">
-                          <input
-                            type="tel"
-                            value={vipNumber.transfer_to || ''}
-                            onChange={(e) => setVipNumbers(vipNumbers.map(vn => 
-                              vn.id === vipNumber.id 
-                                ? { ...vn, transfer_to: e.target.value }
-                                : vn
-                            ))}
-                            placeholder="Transfer number"
-                            className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm"
-                          />
-                          <input
-                            type="text"
-                            value={vipNumber.transfer_to_name || ''}
-                            onChange={(e) => setVipNumbers(vipNumbers.map(vn => 
-                              vn.id === vipNumber.id 
-                                ? { ...vn, transfer_to_name: e.target.value }
-                                : vn
-                            ))}
-                            placeholder="Transfer name"
-                            className="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm"
-                          />
-                        </div>
-                      ) : (
-                        <div className="text-sm">
-                          {vipNumber.transfer_to ? (
-                            <>
-                              <div className="text-gray-900">{vipNumber.transfer_to}</div>
-                              {vipNumber.transfer_to_name && (
-                                <div className="text-gray-500">{vipNumber.transfer_to_name}</div>
-                              )}
-                            </>
-                          ) : (
-                            <span className="text-gray-400">Not specified</span>
-                          )}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      {editingId === vipNumber.id ? (
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.3 }}
+                  className="space-y-4"
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-300 mb-2">
+                        Priority Level
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        max="100"
+                        value={newVipNumber.priority}
+                        onChange={(e) => setNewVipNumber({ ...newVipNumber, priority: parseInt(e.target.value) })}
+                        className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                                 text-white placeholder-slate-400 focus:border-yellow-500/50 focus:ring-2 
+                                 focus:ring-yellow-500/20 transition-all duration-200"
+                      />
+                    </div>
+                    
+                    <div className="flex items-center">
+                      <label className="relative inline-flex items-center cursor-pointer">
                         <input
-                          type="number"
-                          min="1"
-                          max="100"
-                          value={vipNumber.priority}
+                          type="checkbox"
+                          checked={newVipNumber.bypass_ai}
+                          onChange={(e) => setNewVipNumber({ ...newVipNumber, bypass_ai: e.target.checked })}
+                          className="sr-only peer"
+                        />
+                        <div className="w-11 h-6 bg-slate-700 peer-focus:outline-none peer-focus:ring-4 
+                                     peer-focus:ring-yellow-500/20 rounded-full peer 
+                                     peer-checked:after:translate-x-full peer-checked:after:border-white 
+                                     after:content-[''] after:absolute after:top-[2px] after:left-[2px] 
+                                     after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all
+                                     peer-checked:bg-gradient-to-r peer-checked:from-yellow-500 peer-checked:to-amber-600"></div>
+                        <span className="ml-3 text-sm font-medium text-slate-300">Bypass AI</span>
+                      </label>
+                    </div>
+
+                    <div className="flex items-center">
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={newVipNumber.is_active}
+                          onChange={(e) => setNewVipNumber({ ...newVipNumber, is_active: e.target.checked })}
+                          className="sr-only peer"
+                        />
+                        <div className="w-11 h-6 bg-slate-700 peer-focus:outline-none peer-focus:ring-4 
+                                     peer-focus:ring-green-500/20 rounded-full peer 
+                                     peer-checked:after:translate-x-full peer-checked:after:border-white 
+                                     after:content-[''] after:absolute after:top-[2px] after:left-[2px] 
+                                     after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all
+                                     peer-checked:bg-gradient-to-r peer-checked:from-green-500 peer-checked:to-emerald-600"></div>
+                        <span className="ml-3 text-sm font-medium text-slate-300">Active</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-slate-300 mb-2">
+                      Notes
+                    </label>
+                    <textarea
+                      value={newVipNumber.notes}
+                      onChange={(e) => setNewVipNumber({ ...newVipNumber, notes: e.target.value })}
+                      rows={2}
+                      className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                               text-white placeholder-slate-400 focus:border-yellow-500/50 focus:ring-2 
+                               focus:ring-yellow-500/20 transition-all duration-200"
+                      placeholder="Additional notes about this VIP..."
+                    />
+                  </div>
+                </motion.div>
+
+                <motion.div 
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.35 }}
+                  className="flex justify-end gap-3 pt-4 border-t border-slate-700/50"
+                >
+                  <button
+                    onClick={() => {
+                      setShowAddForm(false);
+                      setNewVipNumber({
+                        phone_number: '',
+                        name: '',
+                        transfer_to: '',
+                        transfer_to_name: '',
+                        notes: '',
+                        priority: 10,
+                        bypass_ai: true,
+                        is_active: true
+                      });
+                    }}
+                    className="px-4 py-2.5 text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-600/50 
+                             border border-slate-600/50 hover:border-slate-500/50 rounded-xl 
+                             transition-all duration-200 font-medium"
+                  >
+                    Cancel
+                  </button>
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={handleAdd}
+                    disabled={!newVipNumber.phone_number}
+                    className="px-4 py-2.5 bg-gradient-to-r from-yellow-500 to-amber-600 text-white 
+                             rounded-xl hover:from-yellow-600 hover:to-amber-700 disabled:opacity-50 
+                             disabled:cursor-not-allowed transition-all duration-200 
+                             shadow-lg hover:shadow-xl font-medium"
+                  >
+                    Add VIP Number
+                  </motion.button>
+                </motion.div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="space-y-4">
+        {loading ? (
+          <LoadingSkeleton />
+        ) : vipNumbers.length === 0 ? (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-slate-800/30 backdrop-blur-xl rounded-2xl p-12 text-center border border-slate-700/50"
+          >
+            <motion.div
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: "spring", stiffness: 200, damping: 15 }}
+              className="w-20 h-20 bg-gradient-to-br from-yellow-500/20 to-amber-500/20 
+                       rounded-full flex items-center justify-center mx-auto mb-4 border border-yellow-400/30"
+            >
+              <Shield className="w-10 h-10 text-yellow-400" />
+            </motion.div>
+            <h3 className="text-xl font-semibold text-white mb-2">No VIP Numbers Configured</h3>
+            <p className="text-slate-400 text-sm">
+              Add VIP numbers to provide priority service for important callers
+            </p>
+          </motion.div>
+        ) : (
+          <AnimatePresence>
+            {vipNumbers.map((vipNumber, index) => (
+              <motion.div
+                key={vipNumber.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, x: -100 }}
+                transition={{ delay: index * 0.05 }}
+                className="bg-slate-800/50 backdrop-blur-xl rounded-xl p-5 border border-slate-700/50 
+                         hover:border-slate-600/50 transition-all duration-200 shadow-[0_4px_16px_rgba(0,0,0,0.2)]"
+              >
+                {editingId === vipNumber.id ? (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-400 mb-1">Phone Number</label>
+                        <input
+                          type="tel"
+                          value={vipNumber.phone_number}
                           onChange={(e) => setVipNumbers(vipNumbers.map(vn => 
                             vn.id === vipNumber.id 
-                              ? { ...vn, priority: parseInt(e.target.value) }
+                              ? { ...vn, phone_number: e.target.value }
                               : vn
                           ))}
-                          className="block w-20 rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 text-sm"
+                          className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg
+                                   text-white text-sm focus:border-yellow-500/50 focus:ring-2 
+                                   focus:ring-yellow-500/20 transition-all duration-200"
                         />
-                      ) : (
-                        <span className="text-sm text-gray-900">{vipNumber.priority}</span>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center space-x-2">
-                        <button
-                          onClick={() => handleToggleActive(vipNumber)}
-                          className={`px-2 py-1 text-xs rounded-full ${
-                            vipNumber.is_active 
-                              ? 'bg-green-100 text-green-800' 
-                              : 'bg-gray-100 text-gray-800'
-                          }`}
-                        >
-                          {vipNumber.is_active ? 'Active' : 'Inactive'}
-                        </button>
-                        {vipNumber.bypass_ai && (
-                          <span className="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800">
-                            Bypass AI
-                          </span>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-400 mb-1">Name</label>
+                        <input
+                          type="text"
+                          value={vipNumber.name || ''}
+                          onChange={(e) => setVipNumbers(vipNumbers.map(vn => 
+                            vn.id === vipNumber.id 
+                              ? { ...vn, name: e.target.value }
+                              : vn
+                          ))}
+                          className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg
+                                   text-white text-sm focus:border-yellow-500/50 focus:ring-2 
+                                   focus:ring-yellow-500/20 transition-all duration-200"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <button
+                        onClick={() => setEditingId(null)}
+                        className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/50 rounded-lg transition-all"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleUpdate(vipNumber)}
+                        className="p-2 text-green-400 hover:text-green-300 hover:bg-green-500/10 rounded-lg transition-all"
+                      >
+                        <Save className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <div className={`w-12 h-12 rounded-full flex items-center justify-center
+                                    ${vipNumber.is_active 
+                                      ? 'bg-gradient-to-br from-yellow-500/20 to-amber-500/20 border border-yellow-400/30' 
+                                      : 'bg-slate-700/50 border border-slate-600/50'}`}>
+                        <Phone className={`w-5 h-5 ${vipNumber.is_active ? 'text-yellow-400' : 'text-slate-400'}`} />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <p className="text-white font-medium">{vipNumber.phone_number}</p>
+                          {vipNumber.priority > 50 && (
+                            <span className="inline-flex items-center px-2 py-0.5 bg-yellow-500/20 
+                                         text-yellow-400 rounded-full text-xs font-medium">
+                              High Priority
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-slate-400 text-sm">{vipNumber.name || 'No name'}</p>
+                        {vipNumber.transfer_to && (
+                          <p className="text-slate-500 text-xs mt-1">
+                            Transfers to: {vipNumber.transfer_to}
+                          </p>
                         )}
                       </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <div className="flex space-x-2">
-                        {editingId === vipNumber.id ? (
-                          <>
-                            <button
-                              onClick={() => handleUpdate(vipNumber)}
-                              className="text-green-600 hover:text-green-900"
-                              title="Save"
-                            >
-                              <Save className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => {
-                                setEditingId(null);
-                                fetchVipNumbers(); // Reset to original data
-                              }}
-                              className="text-gray-600 hover:text-gray-900"
-                              title="Cancel"
-                            >
-                              <X className="h-4 w-4" />
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <button
-                              onClick={() => setEditingId(vipNumber.id || null)}
-                              className="text-blue-600 hover:text-blue-900"
-                              title="Edit"
-                            >
-                              <Edit2 className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => handleDelete(vipNumber.id!)}
-                              className="text-red-600 hover:text-red-900"
-                              title="Delete"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={vipNumber.is_active}
+                          onChange={() => handleToggleActive(vipNumber)}
+                          className="sr-only peer"
+                        />
+                        <div className="w-9 h-5 bg-slate-700 peer-focus:outline-none rounded-full peer 
+                                     peer-checked:after:translate-x-full peer-checked:after:border-white 
+                                     after:content-[''] after:absolute after:top-[2px] after:left-[2px] 
+                                     after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all
+                                     peer-checked:bg-gradient-to-r peer-checked:from-green-500 peer-checked:to-emerald-600"></div>
+                      </label>
+                      <button
+                        onClick={() => setEditingId(vipNumber.id || null)}
+                        className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/50 rounded-lg transition-all"
+                      >
+                        <Edit2 className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => vipNumber.id && handleDelete(vipNumber.id)}
+                        className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-all"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            ))}
+          </AnimatePresence>
         )}
       </div>
     </div>
