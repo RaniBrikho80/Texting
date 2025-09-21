@@ -182,12 +182,12 @@ export function ReceptionistConfigurationModal({
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
         className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
-                 w-full max-w-7xl max-h-[90vh] overflow-hidden flex flex-col
+                 w-full max-w-7xl h-[90vh] flex flex-col
                  shadow-[0_32px_80px_rgba(0,0,0,0.4)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-8 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm relative overflow-hidden">
+        <div className="flex-shrink-0 p-8 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm relative overflow-hidden">
           <div className="absolute inset-0 overflow-hidden">
             {Array.from({ length: 6 }).map((_, i) => (
               <motion.div
@@ -294,7 +294,7 @@ export function ReceptionistConfigurationModal({
         </div>
 
         {/* Tab Navigation */}
-        <div className="border-b border-slate-700/50 bg-slate-800/20 backdrop-blur-sm">
+        <div className="flex-shrink-0 border-b border-slate-700/50 bg-slate-800/20 backdrop-blur-sm">
           <nav className="flex px-8">
             {tabs.map((tab) => {
               const Icon = tab.icon;
@@ -321,7 +321,7 @@ export function ReceptionistConfigurationModal({
         </div>
 
         {/* Tab Content */}
-        <div className="flex-1 overflow-y-auto p-8 bg-slate-800/20 min-h-0">
+        <div className="flex-1 overflow-y-auto p-8 bg-slate-800/20" style={{ minHeight: 0 }}>
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -633,7 +633,7 @@ export function ReceptionistConfigurationModal({
         </div>
 
         {/* Footer */}
-        <div className="p-8 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
+        <div className="flex-shrink-0 p-8 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
           <div className="flex justify-between items-center">
             <motion.button
               onClick={handleDelete}
