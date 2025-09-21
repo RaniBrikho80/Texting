@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Settings, Clock, MessageSquare, Sparkles, Shield, Phone, Users, Route, Zap, Star, Edit2 } from 'lucide-react';
+import { Settings, Clock, MessageSquare, Shield, Phone, Route, Zap, Star, Edit2, X } from 'lucide-react';
 import { EscalationSection } from './escalation/EscalationSection';
 import { EscalationSummary } from '../types/escalation-chat.types';
 import { PhoneBookModal } from './PhoneBookModal';
+import VIPNumbersManager from './VIPNumbersManager';
 
 interface CreateReceptionistData {
   name: string;
@@ -24,6 +25,7 @@ interface CreateReceptionistData {
   useIndustryDefaults: boolean;
   escalationRules?: EscalationSummary | null;
   phoneBookSummary?: { totalEntries: number; categories: number } | null;
+  phoneBookData?: any;
 }
 
 interface ConfigurationStepProps {
@@ -40,11 +42,11 @@ export function ConfigurationStep({
   organizationId 
 }: ConfigurationStepProps) {
   const [contextMemoryEnabled, setContextMemoryEnabled] = useState(true);
-  const [vipTransfersEnabled, setVipTransfersEnabled] = useState(true);
+  const [vipTransfersEnabled, setVipTransfersEnabled] = useState(false);
   const [voicemailEnabled, setVoicemailEnabled] = useState(formData.transferSettings.voicemailEnabled);
-  const [priorityKeywords, setPriorityKeywords] = useState(['urgent', 'emergency', 'asap']);
   const [showPhoneBookModal, setShowPhoneBookModal] = useState(false);
   const [phoneBookData, setPhoneBookData] = useState(formData.phoneBookData || null);
+  const [showVIPModal, setShowVIPModal] = useState(false);
 
   const handleEscalationComplete = (summary: EscalationSummary) => {
     onChange({ escalationRules: summary });
@@ -152,21 +154,16 @@ export function ConfigurationStep({
               <input
                 type="checkbox"
                 id="vipTransfers"
-                checked={false}
-                disabled={true}
-                className="w-4 h-4 text-yellow-600 bg-slate-600 border-slate-500 rounded focus:ring-yellow-500"
+                checked={vipTransfersEnabled}
+                onChange={(e) => setVipTransfersEnabled(e.target.checked)}
+                className="w-4 h-4 text-yellow-600 bg-slate-600 border-slate-500 rounded focus:ring-yellow-500 cursor-pointer"
               />
               <div>
-                <div className="flex items-center gap-2">
-                  <label htmlFor="vipTransfers" className="text-sm font-medium text-slate-300">
-                    Enable VIP Transfer Detection
-                  </label>
-                  <span className="inline-flex items-center px-2 py-1 bg-amber-500/20 text-amber-400 border border-amber-400/50 rounded-full text-xs font-medium">
-                    Coming Soon
-                  </span>
-                </div>
+                <label htmlFor="vipTransfers" className="text-sm font-medium text-slate-300 cursor-pointer">
+                  Enable VIP Transfer Detection
+                </label>
                 <p className="text-xs text-slate-400 mt-1">
-                  VIP detection and routing features in development
+                  Automatically transfer VIP callers to designated numbers
                 </p>
               </div>
             </div>
@@ -181,6 +178,7 @@ export function ConfigurationStep({
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
+                onClick={() => setShowVIPModal(true)}
                 className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-yellow-600 to-amber-600 
                          text-white rounded-lg hover:from-yellow-700 hover:to-amber-700 
                          transition-all duration-200 shadow-lg hover:shadow-xl font-medium"
@@ -492,6 +490,34 @@ export function ConfigurationStep({
         organizationId={organizationId}
         onSave={handlePhoneBookSave}
       />
+
+      {/* VIP Numbers Modal */}
+      {showVIPModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[9999] p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-slate-800 rounded-2xl p-6 max-w-4xl w-full max-h-[80vh] overflow-hidden shadow-2xl border border-slate-700/50"
+          >
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-2xl font-bold text-white">Manage VIP Numbers</h2>
+              <button
+                onClick={() => setShowVIPModal(false)}
+                className="p-2 hover:bg-slate-700/50 rounded-lg transition-colors"
+              >
+                <X className="w-6 h-6 text-slate-400 hover:text-white" />
+              </button>
+            </div>
+            
+            <div className="overflow-y-auto max-h-[calc(80vh-120px)]">
+              <VIPNumbersManager 
+                organizationId={organizationId}
+                receptionistConfigId="temp-config"
+              />
+            </div>
+          </motion.div>
+        </div>
+      )}
     </motion.div>
   );
 }
