@@ -953,12 +953,12 @@ export function ReceptionistManager() {
                         }}
                         whileHover={{ scale: 1.02, y: -2 }}
                         whileTap={{ scale: 0.98 }}
-                        className="hidden sm:flex items-center gap-2 px-5 py-2.5 text-slate-400 bg-slate-700/50 
+                        className="flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-slate-400 bg-slate-700/50 
                                  hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
-                                 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
-                                 transform hover:-translate-y-0.5 font-medium"
+                                 rounded-lg sm:rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
+                                 transform hover:-translate-y-0.5 text-xs sm:text-sm font-medium"
                       >
-                        <BarChart3 className="w-5 h-5" />
+                        <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5" />
                         Analytics
                       </motion.button>
                       
