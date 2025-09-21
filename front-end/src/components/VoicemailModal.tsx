@@ -18,11 +18,13 @@ interface VoicemailModalProps {
 interface VoicemailRecord {
   id: string;
   caller_phone: string;
+  destination_phone?: string;
   duration_seconds: number;
   recording_url: string;
   transcription?: string;
   created_at: string;
-  is_played: boolean;
+  status: 'new' | 'listened' | 'archived';
+  priority?: 'low' | 'normal' | 'high' | 'urgent';
 }
 
 export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModalProps) {
@@ -48,7 +50,7 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
       setError(null);
       const token = localStorage.getItem('jwt_token');
 
-      const response = await fetch(`/api/v1/receptionists/${receptionist.id}/voicemails`, {
+      const response = await fetch(`/api/v1/voicemails?limit=50&sortOrder=desc`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization.id
@@ -61,10 +63,22 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
 
       const data = await response.json();
       
-      if (data.status === 'success') {
-        setVoicemails(data.voicemails || []);
+      if (data.success) {
+        // Filter voicemails by receptionist phone number if available
+        let voicemails = data.data || [];
+        
+        // If the receptionist has a phone number, filter voicemails for this number
+        if (receptionist.phone_number) {
+          const cleanPhoneNumber = receptionist.phone_number.replace(/\D/g, '');
+          voicemails = voicemails.filter(vm => {
+            const vmPhone = vm.destination_phone?.replace(/\D/g, '') || '';
+            return vmPhone === cleanPhoneNumber || vmPhone.endsWith(cleanPhoneNumber) || cleanPhoneNumber.endsWith(vmPhone);
+          });
+        }
+        
+        setVoicemails(voicemails);
       } else {
-        throw new Error(data.message || 'Failed to fetch voicemails');
+        throw new Error(data.error || 'Failed to fetch voicemails');
       }
     } catch (error) {
       console.error('Error fetching voicemails:', error);
@@ -113,8 +127,8 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
   const markAsPlayed = async (voicemailId: string) => {
     try {
       const token = localStorage.getItem('jwt_token');
-      await fetch(`/api/v1/voicemails/${voicemailId}/mark-played`, {
-        method: 'POST',
+      await fetch(`/api/v1/voicemails/${voicemailId}/listened`, {
+        method: 'PATCH',
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization?.id || ''
@@ -122,7 +136,7 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
       });
 
       setVoicemails(prev => prev.map(vm => 
-        vm.id === voicemailId ? { ...vm, is_played: true } : vm
+        vm.id === voicemailId ? { ...vm, status: 'listened' } : vm
       ));
     } catch (error) {
       console.error('Failed to mark voicemail as played:', error);
@@ -342,7 +356,7 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.05 }}
                   className={`bg-slate-800/50 rounded-xl border ${
-                    !voicemail.is_played ? 'border-purple-400/50 shadow-lg shadow-purple-500/10' : 'border-slate-700/50'
+                    voicemail.status === 'new' ? 'border-purple-400/50 shadow-lg shadow-purple-500/10' : 'border-slate-700/50'
                   } p-4 hover:bg-slate-800/70 transition-all duration-200`}
                 >
                   <div className="flex items-start gap-4">
@@ -372,7 +386,7 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
                             <span className="text-white font-medium">
                               {formatPhoneNumber(voicemail.caller_phone)}
                             </span>
-                            {!voicemail.is_played && (
+                            {voicemail.status === 'new' && (
                               <span className="px-2 py-0.5 bg-purple-500/30 text-purple-300 text-xs rounded-full font-medium">
                                 NEW
                               </span>
@@ -457,7 +471,7 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
             </div>
             <div className="text-slate-400">
               Unplayed: <span className="text-purple-400 font-medium">
-                {voicemails.filter(vm => !vm.is_played).length}
+                {voicemails.filter(vm => vm.status === 'new').length}
               </span>
             </div>
           </div>
