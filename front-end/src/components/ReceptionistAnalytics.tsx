@@ -1127,7 +1127,7 @@ export const ReceptionistAnalytics: React.FC<ReceptionistAnalyticsProps> = ({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 pl-64"
+      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 overflow-y-auto p-4 pl-64 min-h-screen flex items-start justify-center pt-16"
       onClick={onClose}
     >
       <motion.div
@@ -1135,8 +1135,8 @@ export const ReceptionistAnalytics: React.FC<ReceptionistAnalyticsProps> = ({
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
         className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
-                 w-full max-w-7xl max-h-[95vh] overflow-hidden
-                 shadow-[0_32px_80px_rgba(0,0,0,0.4)] flex flex-col"
+                 w-full max-w-7xl max-h-[calc(100vh-4rem)] overflow-hidden
+                 shadow-[0_32px_80px_rgba(0,0,0,0.4)] flex flex-col my-8"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Enhanced Header */}
