@@ -187,7 +187,7 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
       }`}>
         <div className="flex flex-col h-full">
           {/* Logo */}
-          <div className="p-6 border-b border-slate-600/50">
+          <div className="p-3 border-b border-slate-600/50">
             <div className="w-full aspect-video rounded-lg overflow-hidden bg-slate-800/50 border border-slate-700/50 relative">
               <video
                 src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/videos/adminpanelvideo.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aWRlb3MvYWRtaW5wYW5lbHZpZGVvLm1wNCIsImlhdCI6MTc1Mjk3OTcwNCwiZXhwIjoxOTEwNjU5NzA0fQ._sDF64Qt90fka3p7zLo_hcWMueFUBQNE937LyuuYYk8"
@@ -196,7 +196,7 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
                 muted
                 playsInline
                 preload="auto"
-                className="absolute top-0 left-0 w-full h-full object-contain [image-rendering:auto]"
+                className="absolute top-0 left-0 w-full h-full object-cover [image-rendering:auto]"
               />
             </div>
           </div>
