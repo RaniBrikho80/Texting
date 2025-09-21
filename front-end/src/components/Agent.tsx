@@ -1,263 +1,248 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Bot, Sparkles, Brain, Zap, ArrowRight, Settings, Activity, MessageSquare, Code, Globe } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { MessageSquare, Image, FileSpreadsheet, Layout, BarChart2, MoreHorizontal, Mic, Plus, Clock, ChevronRight, Lock, Sparkles, Edit3, FileText, Code, Globe, Presentation } from 'lucide-react';
 import { DashboardLayout } from './DashboardLayout';
+import { useAuth } from '../lib/auth';
 
 export function Agent() {
-  const [activeTab, setActiveTab] = useState('overview');
+  const [inputValue, setInputValue] = useState('');
+  const { user } = useAuth();
+  const firstName = user?.user_metadata?.full_name?.split(' ')[0] || user?.email?.split('@')[0] || 'there';
+
+  // Sample conversation history (for sidebar)
+  const conversations = [
+    { id: 1, title: 'How to Quickly Create a W...', time: '10/1', preview: 'Your website is ready to go!' },
+    { id: 2, title: 'Next AI-Based SaaS Product I...', time: '9/30', preview: 'I have completed the competitive...' },
+    { id: 3, title: 'How to Replicate Localcent...', time: '9/29', preview: 'I built your medical chatbot prototype...' },
+    { id: 4, title: 'Printable PDF Template for...', time: '9/11', preview: 'Here is the formatted PDF document...' },
+    { id: 5, title: 'Design Futuristic NFT Icons f...', time: '9/9', preview: 'Created five futuristic icon concepts...' },
+    { id: 6, title: 'Invoice Request for Gatsby C...', time: '9/9', preview: 'Done! I\'ve updated the invoice with...' },
+    { id: 7, title: 'Futuristic 3D Holographic Mo...', time: '9/9', preview: 'Perfect, I\'ve created an extended versi...' },
+    { id: 8, title: 'How to Get the Lojiq Logo Fr...', time: '9/5', preview: 'I\'ve created 2 professional Lojiq logo...' },
+    { id: 9, title: 'Junior Developer Guide: Mar...', time: '9/5', preview: 'Perfect! I\'ve compiled the junior leve...' },
+    { id: 10, title: 'Create PDF with QR Code for...', time: '9/2', preview: 'Done! I\'ve created the A4 PDF with...' },
+  ];
 
   return (
     <DashboardLayout>
-      <div className="min-h-screen">
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="px-4 sm:px-6 lg:px-8 py-8 max-w-7xl mx-auto"
-      >
-        {/* Header */}
-        <div className="mb-8">
+      <div className="relative min-h-screen bg-gray-50">
+        {/* Main Interface (Manus-style) */}
+        <div className="flex h-screen">
+          {/* Sidebar with Conversation History */}
+          <div className="w-72 bg-white border-r border-gray-200 overflow-y-auto">
+            <div className="p-4">
+              <button className="w-full flex items-center justify-between px-4 py-3 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors">
+                <span className="flex items-center gap-2">
+                  <Plus className="w-4 h-4" />
+                  New task
+                </span>
+                <span className="text-xs text-gray-400">Ctrl E</span>
+              </button>
+            </div>
+
+            <div className="px-4 pb-2">
+              <div className="flex items-center gap-2 text-sm text-gray-500">
+                <Clock className="w-3 h-3" />
+                <span className="font-medium">Recent</span>
+              </div>
+            </div>
+
+            <div className="space-y-0.5">
+              {conversations.map((conv) => (
+                <button
+                  key={conv.id}
+                  className="w-full text-left px-4 py-2.5 hover:bg-gray-50 transition-colors group"
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1 min-w-0 pr-2">
+                      <div className="text-sm font-medium text-gray-900 truncate">
+                        {conv.title}
+                      </div>
+                      <div className="text-xs text-gray-500 truncate mt-0.5">
+                        {conv.preview}
+                      </div>
+                    </div>
+                    <span className="text-xs text-gray-400 flex-shrink-0">{conv.time}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            {/* Bottom section */}
+            <div className="border-t border-gray-200 mt-4 p-4">
+              <button className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg transition-colors">
+                <Plus className="w-4 h-4" />
+                <span>Share Lojiq with a friend</span>
+              </button>
+              <div className="text-xs text-gray-500 mt-3">
+                Get 500 credits each
+              </div>
+            </div>
+          </div>
+
+          {/* Main Chat Area */}
+          <div className="flex-1 flex flex-col items-center justify-center px-8">
+            <div className="w-full max-w-3xl">
+              {/* Greeting */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="text-center mb-8"
+              >
+                <h1 className="text-3xl font-normal text-gray-800 mb-2">
+                  Hello {firstName}
+                </h1>
+                <p className="text-xl text-gray-600">What can I do for you?</p>
+              </motion.div>
+
+              {/* Input Area */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 }}
+                className="relative"
+              >
+                <textarea
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  placeholder="Assign a task or ask anything"
+                  className="w-full px-6 py-4 pr-14 text-gray-700 bg-white border border-gray-300 rounded-xl resize-none focus:outline-none focus:border-gray-400 transition-colors"
+                  rows={3}
+                  style={{ minHeight: '100px' }}
+                />
+                <button className="absolute right-4 bottom-4 p-2 text-gray-400 hover:text-gray-600 transition-colors">
+                  <Mic className="w-5 h-5" />
+                </button>
+              </motion.div>
+
+              {/* Action Buttons */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2 }}
+                className="flex items-center justify-center gap-3 mt-6"
+              >
+                {[
+                  { icon: Image, label: 'Image' },
+                  { icon: Presentation, label: 'Slides' },
+                  { icon: Globe, label: 'Webpage' },
+                  { icon: FileSpreadsheet, label: 'Spreadsheet' },
+                  { icon: BarChart2, label: 'Visualization' },
+                ].map((action) => (
+                  <button
+                    key={action.label}
+                    className="flex items-center gap-2 px-4 py-2 text-sm text-gray-600 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                  >
+                    <action.icon className="w-4 h-4" />
+                    <span>{action.label}</span>
+                  </button>
+                ))}
+                <button className="flex items-center gap-2 px-4 py-2 text-sm text-gray-600 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                  <MoreHorizontal className="w-4 h-4" />
+                  <span>More</span>
+                </button>
+              </motion.div>
+
+              {/* Explore Link */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.3 }}
+                className="text-center mt-8"
+              >
+                <button className="inline-flex items-center gap-2 text-sm text-purple-600 hover:text-purple-700 transition-colors">
+                  <span>Explore what's in Lojiq Plus</span>
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </motion.div>
+            </div>
+
+            {/* Bottom Actions */}
+            <div className="absolute bottom-6 right-6 flex items-center gap-3">
+              <button className="text-gray-400 hover:text-gray-600 transition-colors">
+                <Edit3 className="w-5 h-5" />
+              </button>
+              <select className="text-sm text-gray-600 bg-transparent border border-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:border-gray-400">
+                <option>Quality</option>
+                <option>Fast</option>
+                <option>Balanced</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Coming Soon Overlay */}
+        <AnimatePresence>
           <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="flex items-center gap-4 mb-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
           >
             <motion.div
-              whileHover={{ rotate: 360 }}
-              transition={{ duration: 0.5 }}
-              className="w-16 h-16 bg-gradient-to-br from-purple-600 to-pink-600 rounded-2xl flex items-center justify-center shadow-lg"
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              transition={{ type: "spring", duration: 0.5 }}
+              className="bg-white rounded-2xl p-12 max-w-md w-full mx-4 shadow-2xl"
             >
-              <Bot className="w-8 h-8 text-white" />
-            </motion.div>
-            <div>
-              <h1 className="text-3xl font-bold text-white">AI Agent</h1>
-              <p className="text-slate-400">Intelligent automation and task management</p>
-            </div>
-          </motion.div>
-        </div>
-
-        {/* Tabs */}
-        <div className="flex gap-2 mb-8 overflow-x-auto">
-          {[
-            { id: 'overview', label: 'Overview', icon: Activity },
-            { id: 'tasks', label: 'Tasks', icon: Zap },
-            { id: 'chat', label: 'Chat', icon: MessageSquare },
-            { id: 'workflows', label: 'Workflows', icon: Code },
-            { id: 'settings', label: 'Settings', icon: Settings }
-          ].map((tab) => (
-            <motion.button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all whitespace-nowrap ${
-                activeTab === tab.id
-                  ? 'bg-purple-600 text-white shadow-lg'
-                  : 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white'
-              }`}
-            >
-              <tab.icon className="w-4 h-4" />
-              {tab.label}
-            </motion.button>
-          ))}
-        </div>
-
-        {/* Main Content Area */}
-        <motion.div
-          key={activeTab}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="bg-slate-800/50 rounded-2xl border border-slate-700/50 p-8"
-        >
-          {activeTab === 'overview' && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {/* Status Card */}
+              <div className="text-center">
+                {/* Animated Icon */}
                 <motion.div
-                  whileHover={{ scale: 1.02 }}
-                  className="bg-gradient-to-br from-green-600/20 to-emerald-600/20 rounded-xl p-6 border border-green-500/30"
+                  className="inline-flex items-center justify-center w-24 h-24 bg-gradient-to-br from-purple-500 to-pink-500 rounded-2xl mb-6"
+                  animate={{ 
+                    rotate: [0, 10, -10, 10, 0],
+                    scale: [1, 1.05, 1, 1.05, 1]
+                  }}
+                  transition={{ 
+                    duration: 4,
+                    repeat: Infinity,
+                    repeatType: "loop"
+                  }}
                 >
-                  <div className="flex items-center justify-between mb-4">
-                    <Activity className="w-8 h-8 text-green-400" />
-                    <span className="text-xs text-green-400 font-medium px-2 py-1 bg-green-500/20 rounded-full">
-                      Active
-                    </span>
-                  </div>
-                  <h3 className="text-white font-semibold text-lg mb-1">Agent Status</h3>
-                  <p className="text-green-400 text-sm">Online and ready</p>
+                  <Sparkles className="w-12 h-12 text-white" />
                 </motion.div>
 
-                {/* Tasks Completed */}
-                <motion.div
-                  whileHover={{ scale: 1.02 }}
-                  className="bg-gradient-to-br from-blue-600/20 to-indigo-600/20 rounded-xl p-6 border border-blue-500/30"
-                >
-                  <div className="flex items-center justify-between mb-4">
-                    <Zap className="w-8 h-8 text-blue-400" />
-                    <span className="text-2xl font-bold text-white">0</span>
-                  </div>
-                  <h3 className="text-white font-semibold text-lg mb-1">Tasks Completed</h3>
-                  <p className="text-blue-400 text-sm">Today's automation count</p>
-                </motion.div>
-
-                {/* Intelligence Level */}
-                <motion.div
-                  whileHover={{ scale: 1.02 }}
-                  className="bg-gradient-to-br from-purple-600/20 to-pink-600/20 rounded-xl p-6 border border-purple-500/30"
-                >
-                  <div className="flex items-center justify-between mb-4">
-                    <Brain className="w-8 h-8 text-purple-400" />
-                    <span className="text-xs text-purple-400 font-medium px-2 py-1 bg-purple-500/20 rounded-full">
-                      Advanced
-                    </span>
-                  </div>
-                  <h3 className="text-white font-semibold text-lg mb-1">Intelligence</h3>
-                  <p className="text-purple-400 text-sm">Multi-modal capabilities</p>
-                </motion.div>
-              </div>
-
-              {/* Capabilities Section */}
-              <div className="mt-8">
-                <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-                  <Sparkles className="w-5 h-5 text-yellow-400" />
-                  Agent Capabilities
+                <h2 className="text-3xl font-bold text-gray-900 mb-3">
+                  AI Agent Coming Soon
                 </h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {[
-                    { title: 'Web Browsing', desc: 'Search and extract information from the internet', icon: Globe },
-                    { title: 'Code Generation', desc: 'Write and debug code in multiple languages', icon: Code },
-                    { title: 'Task Automation', desc: 'Execute complex workflows automatically', icon: Zap },
-                    { title: 'Natural Language', desc: 'Understand and respond in conversational style', icon: MessageSquare }
-                  ].map((capability, index) => (
-                    <motion.div
-                      key={capability.title}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: index * 0.1 }}
-                      className="flex items-start gap-4 p-4 bg-slate-700/30 rounded-lg border border-slate-600/50 hover:bg-slate-700/50 transition-colors"
-                    >
-                      <capability.icon className="w-5 h-5 text-purple-400 mt-1" />
-                      <div>
-                        <h3 className="text-white font-medium">{capability.title}</h3>
-                        <p className="text-slate-400 text-sm mt-1">{capability.desc}</p>
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-              </div>
+                
+                <p className="text-gray-600 mb-8 leading-relaxed">
+                  We're building something amazing! Our AI Agent powered by advanced language models will be available soon.
+                </p>
 
-              {/* Quick Actions */}
-              <div className="mt-8">
-                <h2 className="text-xl font-semibold text-white mb-4">Quick Actions</h2>
-                <div className="flex flex-wrap gap-3">
-                  <motion.button
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="flex items-center gap-2 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
-                  >
-                    <MessageSquare className="w-4 h-4" />
-                    Start New Chat
-                  </motion.button>
-                  <motion.button
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="flex items-center gap-2 px-4 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-600 transition-colors"
-                  >
-                    <Zap className="w-4 h-4" />
-                    Create Task
-                  </motion.button>
-                  <motion.button
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="flex items-center gap-2 px-4 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-600 transition-colors"
-                  >
-                    <Code className="w-4 h-4" />
-                    View Workflows
-                  </motion.button>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'tasks' && (
-            <div className="text-center py-12">
-              <Zap className="w-16 h-16 text-slate-600 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-white mb-2">No Active Tasks</h3>
-              <p className="text-slate-400 mb-6">Create your first automated task to get started</p>
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors inline-flex items-center gap-2"
-              >
-                <Zap className="w-4 h-4" />
-                Create New Task
-              </motion.button>
-            </div>
-          )}
-
-          {activeTab === 'chat' && (
-            <div className="text-center py-12">
-              <MessageSquare className="w-16 h-16 text-slate-600 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-white mb-2">Agent Chat Interface</h3>
-              <p className="text-slate-400 mb-6">Chat interface will be integrated here</p>
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors inline-flex items-center gap-2"
-              >
-                <MessageSquare className="w-4 h-4" />
-                Start Conversation
-              </motion.button>
-            </div>
-          )}
-
-          {activeTab === 'workflows' && (
-            <div className="text-center py-12">
-              <Code className="w-16 h-16 text-slate-600 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-white mb-2">Workflow Automation</h3>
-              <p className="text-slate-400 mb-6">Design and manage automated workflows</p>
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors inline-flex items-center gap-2"
-              >
-                <Code className="w-4 h-4" />
-                Create Workflow
-              </motion.button>
-            </div>
-          )}
-
-          {activeTab === 'settings' && (
-            <div className="space-y-6">
-              <h3 className="text-xl font-semibold text-white mb-4">Agent Configuration</h3>
-              <div className="space-y-4">
-                <div className="p-4 bg-slate-700/30 rounded-lg border border-slate-600/50">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-white font-medium">Model Selection</span>
-                    <span className="text-slate-400 text-sm">GPT-4 Turbo</span>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-center gap-3 text-left bg-gray-50 rounded-lg p-3">
+                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <span className="text-sm text-gray-700">Natural language task execution</span>
                   </div>
-                  <p className="text-slate-500 text-sm">Choose the AI model for agent operations</p>
-                </div>
-                <div className="p-4 bg-slate-700/30 rounded-lg border border-slate-600/50">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-white font-medium">Response Style</span>
-                    <span className="text-slate-400 text-sm">Professional</span>
+                  <div className="flex items-center justify-center gap-3 text-left bg-gray-50 rounded-lg p-3">
+                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <span className="text-sm text-gray-700">Web browsing & research capabilities</span>
                   </div>
-                  <p className="text-slate-500 text-sm">Adjust how the agent communicates</p>
-                </div>
-                <div className="p-4 bg-slate-700/30 rounded-lg border border-slate-600/50">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-white font-medium">Auto-execution</span>
-                    <span className="text-slate-400 text-sm">Enabled</span>
+                  <div className="flex items-center justify-center gap-3 text-left bg-gray-50 rounded-lg p-3">
+                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <span className="text-sm text-gray-700">Code generation & automation</span>
                   </div>
-                  <p className="text-slate-500 text-sm">Allow agent to execute tasks automatically</p>
                 </div>
+
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="mt-8 px-8 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-medium rounded-xl hover:shadow-lg transition-all duration-300"
+                  onClick={() => window.history.back()}
+                >
+                  Go Back
+                </motion.button>
+
+                <p className="text-xs text-gray-500 mt-6">
+                  Expected launch: Q1 2025
+                </p>
               </div>
-            </div>
-          )}
-        </motion.div>
-      </motion.div>
-    </div>
+            </motion.div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
     </DashboardLayout>
   );
 }
