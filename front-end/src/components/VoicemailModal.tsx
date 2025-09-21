@@ -223,33 +223,33 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 pl-64"
+      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 sm:pl-64"
       onClick={onClose}
     >
       <motion.div
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
-        className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
-                 w-full max-w-5xl h-[85vh] flex flex-col
+        className="bg-slate-900/95 backdrop-blur-xl rounded-xl sm:rounded-3xl border border-slate-700/50
+                 w-full max-w-full sm:max-w-5xl h-[90vh] sm:h-[85vh] flex flex-col
                  shadow-[0_32px_80px_rgba(0,0,0,0.4)]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex-shrink-0 p-6 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
+        <div className="flex-shrink-0 p-4 sm:p-6 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
+          <div className="flex items-center justify-between flex-wrap sm:flex-nowrap gap-3">
+            <div className="flex items-center gap-2 sm:gap-4">
               <motion.div 
                 initial={{ scale: 0, rotate: -180 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ duration: 0.5, type: "spring" }}
-                className="w-14 h-14 bg-gradient-to-br from-purple-500 via-purple-600 to-pink-600 
-                           rounded-2xl flex items-center justify-center shadow-lg"
+                className="w-10 h-10 sm:w-14 sm:h-14 bg-gradient-to-br from-purple-500 via-purple-600 to-pink-600 
+                           rounded-xl sm:rounded-2xl flex items-center justify-center shadow-lg"
               >
-                <Voicemail className="w-7 h-7 text-white" />
+                <Voicemail className="w-5 h-5 sm:w-7 sm:h-7 text-white" />
               </motion.div>
               <div>
-                <h2 className="text-2xl font-bold text-white">
+                <h2 className="text-lg sm:text-2xl font-bold text-white">
                   Voicemails for {receptionist.name}
                 </h2>
                 <p className="text-sm text-slate-400 mt-1">
@@ -314,7 +314,7 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6" style={{ minHeight: 0 }}>
+        <div className="flex-1 overflow-y-auto p-3 sm:p-6" style={{ minHeight: 0 }}>
           {loading ? (
             <div className="flex flex-col items-center justify-center h-full">
               <Loader2 className="w-8 h-8 text-purple-400 animate-spin mb-4" />
@@ -348,7 +348,7 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
               <p className="text-slate-500 text-sm mt-2">New voicemails will appear here</p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2 sm:space-y-3">
               {voicemails.map((voicemail, index) => (
                 <motion.div
                   key={voicemail.id}
@@ -357,9 +357,9 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
                   transition={{ delay: index * 0.05 }}
                   className={`bg-slate-800/50 rounded-xl border ${
                     voicemail.status === 'new' ? 'border-purple-400/50 shadow-lg shadow-purple-500/10' : 'border-slate-700/50'
-                  } p-4 hover:bg-slate-800/70 transition-all duration-200`}
+                  } p-3 sm:p-4 hover:bg-slate-800/70 transition-all duration-200`}
                 >
-                  <div className="flex items-start gap-4">
+                  <div className="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
                     {/* Checkbox */}
                     <input
                       type="checkbox"
@@ -379,8 +379,8 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
 
                     {/* Main Content */}
                     <div className="flex-1">
-                      <div className="flex items-start justify-between mb-3">
-                        <div>
+                      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-0 mb-3">
+                        <div className="flex-1">
                           <div className="flex items-center gap-2">
                             <Phone className="w-4 h-4 text-purple-400" />
                             <span className="text-white font-medium">
@@ -392,7 +392,7 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
                               </span>
                             )}
                           </div>
-                          <div className="flex items-center gap-4 mt-1 text-sm text-slate-400">
+                          <div className="flex flex-wrap items-center gap-2 sm:gap-4 mt-1 text-xs sm:text-sm text-slate-400">
                             <div className="flex items-center gap-1">
                               <Calendar className="w-3 h-3" />
                               {formatDate(voicemail.created_at)}
@@ -405,12 +405,12 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
                         </div>
 
                         {/* Actions */}
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1 sm:gap-2">
                           <motion.button
                             onClick={() => handlePlayPause(voicemail.id, voicemail.recording_url)}
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.95 }}
-                            className={`p-2 rounded-lg transition-all duration-200 ${
+                            className={`p-1.5 sm:p-2 rounded-lg transition-all duration-200 ${
                               playingId === voicemail.id
                                 ? 'bg-purple-500/30 text-purple-300'
                                 : 'bg-slate-700/50 text-slate-300 hover:text-white'
@@ -428,7 +428,7 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
                             download
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.95 }}
-                            className="p-2 bg-slate-700/50 text-slate-300 rounded-lg hover:text-white
+                            className="p-1.5 sm:p-2 bg-slate-700/50 text-slate-300 rounded-lg hover:text-white
                                      transition-all duration-200"
                           >
                             <Download className="w-4 h-4" />
@@ -438,7 +438,7 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
                             onClick={() => handleDelete(voicemail.id)}
                             whileHover={{ scale: 1.05 }}
                             whileTap={{ scale: 0.95 }}
-                            className="p-2 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30
+                            className="p-1.5 sm:p-2 bg-red-500/20 text-red-400 rounded-lg hover:bg-red-500/30
                                      transition-all duration-200"
                           >
                             <Trash2 className="w-4 h-4" />
