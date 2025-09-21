@@ -55,7 +55,7 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-0 w-full h-full object-cover"
+            className="absolute inset-0 w-full h-full object-contain sm:object-cover"
             src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/videos/lojiq_loading_screen.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aWRlb3MvbG9qaXFfbG9hZGluZ19zY3JlZW4ubXA0IiwiaWF0IjoxNzU3OTYwOTQ3LCJleHAiOjMzNjYyOTY5NDd9.oWUYYzLcX46ehCMyBbujC1b6dCB-7sSkOeCJYAZMSYg"
             autoPlay
             loop
