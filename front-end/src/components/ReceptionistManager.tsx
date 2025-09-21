@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Headphones, Phone, Settings, BarChart3, RefreshCcw, Loader2, AlertCircle, Eye, TestTube, Edit2, X, CheckCircle2, TrendingUp, Users, Clock, Sparkles, Bot, Target } from 'lucide-react';
+import { Plus, Headphones, Phone, Settings, BarChart3, RefreshCcw, Loader2, AlertCircle, Eye, TestTube, Edit2, X, CheckCircle2, TrendingUp, Users, Clock, Sparkles, Bot, Target, Voicemail } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import { ReceptionistCreationWizard } from './ReceptionistCreationWizard';
 import { ReceptionistConfigurationModal } from './ReceptionistConfigurationModal';
 import { ReceptionistAnalytics } from './ReceptionistAnalytics';
+import { VoicemailModal } from './VoicemailModal';
 
 interface Voice {
   id: string;
@@ -50,6 +51,8 @@ export function ReceptionistManager() {
   const [editingReceptionist, setEditingReceptionist] = useState<ReceptionistConfig | null>(null);
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [analyticsReceptionist, setAnalyticsReceptionist] = useState<ReceptionistConfig | null>(null);
+  const [voicemailReceptionist, setVoicemailReceptionist] = useState<ReceptionistConfig | null>(null);
+  const [showVoicemail, setShowVoicemail] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
   const formatPhoneNumber = (phone: string) => {
@@ -925,6 +928,26 @@ export function ReceptionistManager() {
                       
                       <motion.button
                         onClick={() => {
+                          setVoicemailReceptionist(receptionist);
+                          setShowVoicemail(true);
+                        }}
+                        whileHover={{ scale: 1.02, y: -1 }}
+                        whileTap={{ scale: 0.98 }}
+                        className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-purple-400 bg-purple-500/20 
+                                 hover:bg-purple-500/30 border border-purple-400/50 rounded-lg sm:rounded-xl transition-all duration-200
+                                 shadow-lg hover:shadow-xl text-xs sm:text-sm font-medium"
+                      >
+                        <motion.div
+                          whileHover={{ rotate: 15 }}
+                          transition={{ type: "spring", stiffness: 300 }}
+                        >
+                          <Voicemail className="w-4 h-4" />
+                        </motion.div>
+                        <span>Voicemail</span>
+                      </motion.button>
+                      
+                      <motion.button
+                        onClick={() => {
                           setAnalyticsReceptionist(receptionist);
                           setShowAnalytics(true);
                         }}
@@ -1101,6 +1124,20 @@ export function ReceptionistManager() {
           receptionistId={analyticsReceptionist?.id}
           receptionistName={analyticsReceptionist?.name}
         />
+        
+        {/* Voicemail Modal */}
+        <AnimatePresence>
+          {showVoicemail && voicemailReceptionist && (
+            <VoicemailModal
+              isOpen={showVoicemail}
+              onClose={() => {
+                setShowVoicemail(false);
+                setVoicemailReceptionist(null);
+              }}
+              receptionist={voicemailReceptionist}
+            />
+          )}
+        </AnimatePresence>
 
         {/* Enhanced Error Message */}
         {error && (
