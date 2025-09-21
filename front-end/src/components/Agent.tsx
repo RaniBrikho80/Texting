@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Bot, Sparkles, Brain, Zap, ArrowRight, Settings, Activity, MessageSquare, Code, Globe } from 'lucide-react';
+import { DashboardLayout } from './DashboardLayout';
 
 export function Agent() {
   const [activeTab, setActiveTab] = useState('overview');
 
   return (
-    <div className="min-h-screen">
+    <DashboardLayout>
+      <div className="min-h-screen">
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -256,5 +258,6 @@ export function Agent() {
         </motion.div>
       </motion.div>
     </div>
+    </DashboardLayout>
   );
 }
