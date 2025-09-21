@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Settings, Save, Loader2, AlertCircle, CheckCircle2, Phone, User, Mic, Clock, Shield, MessageSquare, Route, Zap, Star, Bot, Trash2, ToggleLeft as Toggle, Users } from 'lucide-react';
+import { X, Settings, Save, Loader2, AlertCircle, CheckCircle2, Phone, User, Mic, Clock, Shield, MessageSquare, Route, Zap, Star, Bot, Trash2, ToggleLeft as Toggle, Users, Voicemail } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import VIPNumbersManager from './VIPNumbersManager';
+import VoicemailTab from './VoicemailTab';
 
 interface Voice {
   id: string;
@@ -62,7 +63,7 @@ export function ReceptionistConfigurationModal({
   const [transferTimeout, setTransferTimeout] = useState(30);
   const [smartRoutingEnabled, setSmartRoutingEnabled] = useState(true);
   const [callRecordingEnabled, setCallRecordingEnabled] = useState(true);
-  const [activeTab, setActiveTab] = useState<'general' | 'features' | 'routing' | 'vip'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'features' | 'routing' | 'vip' | 'voicemail'>('general');
 
   useEffect(() => {
     if (isOpen && receptionist) {
@@ -162,7 +163,8 @@ export function ReceptionistConfigurationModal({
     { id: 'general', label: 'General', icon: User },
     { id: 'features', label: 'Features', icon: Star },
     { id: 'routing', label: 'Routing', icon: Route },
-    { id: 'vip', label: 'VIP Numbers', icon: Users }
+    { id: 'vip', label: 'VIP Numbers', icon: Users },
+    { id: 'voicemail', label: 'Voicemail', icon: Voicemail }
   ];
 
   if (!isOpen) return null;
@@ -612,6 +614,15 @@ export function ReceptionistConfigurationModal({
               {activeTab === 'vip' && (
                 <div>
                   <VIPNumbersManager 
+                    organizationId={organization?.id || ''}
+                    receptionistConfigId={receptionist.id}
+                  />
+                </div>
+              )}
+
+              {activeTab === 'voicemail' && (
+                <div>
+                  <VoicemailTab 
                     organizationId={organization?.id || ''}
                     receptionistConfigId={receptionist.id}
                   />
