@@ -89,12 +89,12 @@ localPort = 39393
 externalPort = 3003
 
 [[ports]]
-localPort = 44383
-externalPort = 3000
+localPort = 43675
+externalPort = 8008
 
 [[ports]]
-localPort = 46293
-externalPort = 8008
+localPort = 44383
+externalPort = 3000
 
 [deployment]
 deploymentTarget = "autoscale"

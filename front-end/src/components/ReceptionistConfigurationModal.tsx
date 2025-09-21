@@ -182,7 +182,7 @@ export function ReceptionistConfigurationModal({
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
         className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
-                 w-full max-w-4xl max-h-[90vh] overflow-hidden
+                 w-full max-w-7xl max-h-[90vh] overflow-hidden
                  shadow-[0_32px_80px_rgba(0,0,0,0.4)]"
         onClick={(e) => e.stopPropagation()}
       >
@@ -529,18 +529,18 @@ export function ReceptionistConfigurationModal({
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                       <div className="text-center p-6 bg-slate-700/30 rounded-xl border border-slate-600/50">
-                        <div className="text-3xl font-bold text-emerald-400 mb-2">{receptionist.calls_today}</div>
+                        <div className="text-3xl font-bold text-emerald-400 mb-2">{receptionist.calls_today || 0}</div>
                         <div className="text-slate-400 font-medium">Calls Today</div>
                       </div>
                       <div className="text-center p-6 bg-slate-700/30 rounded-xl border border-slate-600/50">
                         <div className="text-3xl font-bold text-purple-400 mb-2">
-                          {Math.round(receptionist.avg_duration / 60)}m
+                          {Math.round((receptionist.avg_duration || 0) / 60)}m
                         </div>
                         <div className="text-slate-400 font-medium">Avg Duration</div>
                       </div>
                       <div className="text-center p-6 bg-slate-700/30 rounded-xl border border-slate-600/50">
                         <div className="text-3xl font-bold text-blue-400 mb-2">
-                          {receptionist.total_calls.toLocaleString()}
+                          {(receptionist.total_calls || 0).toLocaleString()}
                         </div>
                         <div className="text-slate-400 font-medium">Total Calls</div>
                       </div>
