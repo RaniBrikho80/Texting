@@ -14,6 +14,7 @@ import { OutboundCallingPage } from './pages/OutboundCallingPage.tsx';
 import { InboundCallingPage } from './pages/InboundCallingPage.tsx';
 import { UserManagementPage } from './pages/UserManagementPage.tsx';
 import { AdminPanel } from './pages/AdminPanel.tsx';
+import { Agent } from './components/Agent.tsx';
 import { Login } from './pages/Login.tsx';
 import { AuthProvider } from './components/AuthProvider.tsx';
 import MasterAdminPanel from './pages/MasterAdminPanel.tsx';
@@ -52,6 +53,7 @@ createRoot(document.getElementById('root')!).render(
                         <Route path="/select-org" element={<OrganizationSelect />} />
                         <Route path="/" element={<Navigate to="/transfers" replace />} />
                         <Route path="/transfers" element={<UserDashboard />} />
+                        <Route path="/agent" element={<Agent />} />
                         <Route path="/potential-deals" element={<PotentialDeals />} />
                         <Route path="/scheduler" element={<Scheduler />} />
                         <Route path="/document-collection" element={<DocumentCollection />} />

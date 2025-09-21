@@ -15,6 +15,13 @@ const allNavItems = [
     featureKey: null
   },
   {
+    path: '/agent',
+    label: 'Agent',
+    icon: Bot,
+    description: 'AI agent management',
+    featureKey: null
+  },
+  {
     path: '/potential-deals',
     label: 'Potential Deals',
     icon: Briefcase,
@@ -37,7 +44,7 @@ const allNavItems = [
   },
   {
     path: null,
-    label: 'Agentic Calling',
+    label: 'AI Calling',
     icon: Phone,
     description: 'AI-powered calling solutions',
     featureKey: null,
@@ -284,7 +291,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                       whileHover={{ rotate: parentActive ? 0 : 8, scale: 1.05 }}
                       transition={{ type: "spring", stiffness: 300 }}
                     >
-                      {item.label === 'Agentic Calling' ? (
+                      {item.label === 'AI Calling' ? (
                         <motion.div
                           animate={{
                             boxShadow: [
