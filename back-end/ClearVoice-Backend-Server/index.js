@@ -1006,7 +1006,7 @@ app.use('/api/v1/telephony/call-history', authenticateToken, callHistoryRoutes);
 app.use('/api/v1/telephony', authenticateToken, phoneBookRoutes);
 
 // Add VIP numbers management routes (requires authentication)
-app.use('/api/v1/vip-numbers', authenticateToken, vipNumbersRoutes);
+app.use('/api/v1/telephony/vip-numbers', authenticateToken, vipNumbersRoutes);
 
 // Add Zoom integration management routes (requires authentication)
 app.use('/api/v1/organizations', authenticateToken, zoomRoutes);

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Phone, User, Edit2, Save, X, Shield, Star, Zap, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Plus, Trash2, Phone, User, Edit2, Save, X, Shield, Star, Zap, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from '../lib/axiosConfig';
 
@@ -7,11 +7,9 @@ interface VIPNumber {
   id?: string;
   phone_number: string;
   name?: string;
-  transfer_to?: string;
+  transfer_to: string; // Now required
   transfer_to_name?: string;
   notes?: string;
-  priority: number;
-  bypass_ai: boolean;
   is_active: boolean;
 }
 
@@ -33,11 +31,10 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
     transfer_to: '',
     transfer_to_name: '',
     notes: '',
-    priority: 10,
-    bypass_ai: true,
     is_active: true
   });
   const [showAddForm, setShowAddForm] = useState(false);
+  const [formError, setFormError] = useState('');
 
   useEffect(() => {
     fetchVipNumbers();
@@ -46,12 +43,8 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
   const fetchVipNumbers = async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`/api/v1/telephony/vip-numbers`, {
-        params: {
-          organization_id: organizationId,
-          receptionist_config_id: receptionistConfigId
-        }
-      });
+      // Use path parameters instead of query parameters to match backend route
+      const response = await axios.get(`/api/v1/telephony/vip-numbers/${organizationId}/${receptionistConfigId}`);
       setVipNumbers(response.data || []);
     } catch (error) {
       console.error('Error fetching VIP numbers:', error);
@@ -74,13 +67,29 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
   };
 
   const handleAdd = async () => {
+    setFormError('');
+    
+    // Validate required fields
+    if (!newVipNumber.phone_number) {
+      setFormError('VIP phone number is required');
+      return;
+    }
+    
+    if (!newVipNumber.transfer_to) {
+      setFormError('Transfer to number is required');
+      return;
+    }
+    
     try {
       const formattedNumber = {
         ...newVipNumber,
         phone_number: formatPhoneNumber(newVipNumber.phone_number),
-        transfer_to: newVipNumber.transfer_to ? formatPhoneNumber(newVipNumber.transfer_to) : undefined,
+        transfer_to: formatPhoneNumber(newVipNumber.transfer_to),
         organization_id: organizationId,
-        receptionist_config_id: receptionistConfigId
+        receptionist_config_id: receptionistConfigId,
+        // Always bypass AI for VIP numbers
+        bypass_ai: true,
+        priority: 100 // Set default priority since we're not exposing it
       };
 
       const response = await axios.post('/api/v1/telephony/vip-numbers', formattedNumber);
@@ -93,23 +102,31 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
           transfer_to: '',
           transfer_to_name: '',
           notes: '',
-          priority: 10,
-          bypass_ai: true,
           is_active: true
         });
         setShowAddForm(false);
+        setFormError('');
       }
     } catch (error) {
       console.error('Error adding VIP number:', error);
+      setFormError('Failed to add VIP number. Please check if this number already exists.');
     }
   };
 
   const handleUpdate = async (vipNumber: VIPNumber) => {
+    if (!vipNumber.transfer_to) {
+      alert('Transfer to number is required');
+      return;
+    }
+    
     try {
       const response = await axios.put(`/api/v1/telephony/vip-numbers/${vipNumber.id}`, {
         ...vipNumber,
         phone_number: formatPhoneNumber(vipNumber.phone_number),
-        transfer_to: vipNumber.transfer_to ? formatPhoneNumber(vipNumber.transfer_to) : undefined
+        transfer_to: formatPhoneNumber(vipNumber.transfer_to),
+        // Always bypass AI for VIP numbers
+        bypass_ai: true,
+        priority: 100
       });
       
       if (response.data) {
@@ -118,6 +135,7 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
       }
     } catch (error) {
       console.error('Error updating VIP number:', error);
+      alert('Failed to update VIP number');
     }
   };
 
@@ -128,6 +146,7 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
         setVipNumbers(vipNumbers.filter(vn => vn.id !== id));
       } catch (error) {
         console.error('Error deleting VIP number:', error);
+        alert('Failed to delete VIP number');
       }
     }
   };
@@ -181,7 +200,7 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
             <div>
               <h3 className="text-xl font-bold text-white">VIP Phone Numbers</h3>
               <p className="text-sm text-slate-300 mt-1">
-                Priority callers bypass AI and transfer immediately
+                VIP callers bypass AI and transfer immediately to designated numbers
               </p>
             </div>
           </div>
@@ -212,6 +231,17 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
           >
             <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 
                          shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+              {formError && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-lg flex items-center gap-2"
+                >
+                  <AlertCircle className="w-4 h-4 text-red-400" />
+                  <p className="text-sm text-red-400">{formError}</p>
+                </motion.div>
+              )}
+              
               <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <motion.div
@@ -232,6 +262,7 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
                         className="w-full pl-10 pr-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
                                  text-white placeholder-slate-400 focus:border-yellow-500/50 focus:ring-2 
                                  focus:ring-yellow-500/20 transition-all duration-200"
+                        required
                       />
                     </div>
                   </motion.div>
@@ -266,7 +297,7 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
                     transition={{ delay: 0.2 }}
                   >
                     <label className="block text-sm font-medium text-slate-300 mb-2">
-                      Transfer To Number
+                      Transfer To Number *
                     </label>
                     <div className="relative">
                       <Zap className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -278,6 +309,7 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
                         className="w-full pl-10 pr-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
                                  text-white placeholder-slate-400 focus:border-yellow-500/50 focus:ring-2 
                                  focus:ring-yellow-500/20 transition-all duration-200"
+                        required
                       />
                     </div>
                   </motion.div>
@@ -308,58 +340,24 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
                   transition={{ delay: 0.3 }}
                   className="space-y-4"
                 >
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-slate-300 mb-2">
-                        Priority Level
-                      </label>
+                  <div className="flex items-center gap-4">
+                    <label className="relative inline-flex items-center cursor-pointer">
                       <input
-                        type="number"
-                        min="1"
-                        max="100"
-                        value={newVipNumber.priority}
-                        onChange={(e) => setNewVipNumber({ ...newVipNumber, priority: parseInt(e.target.value) })}
-                        className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
-                                 text-white placeholder-slate-400 focus:border-yellow-500/50 focus:ring-2 
-                                 focus:ring-yellow-500/20 transition-all duration-200"
+                        type="checkbox"
+                        checked={newVipNumber.is_active}
+                        onChange={(e) => setNewVipNumber({ ...newVipNumber, is_active: e.target.checked })}
+                        className="sr-only peer"
                       />
-                    </div>
-                    
-                    <div className="flex items-center">
-                      <label className="relative inline-flex items-center cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={newVipNumber.bypass_ai}
-                          onChange={(e) => setNewVipNumber({ ...newVipNumber, bypass_ai: e.target.checked })}
-                          className="sr-only peer"
-                        />
-                        <div className="w-11 h-6 bg-slate-700 peer-focus:outline-none peer-focus:ring-4 
-                                     peer-focus:ring-yellow-500/20 rounded-full peer 
-                                     peer-checked:after:translate-x-full peer-checked:after:border-white 
-                                     after:content-[''] after:absolute after:top-[2px] after:left-[2px] 
-                                     after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all
-                                     peer-checked:bg-gradient-to-r peer-checked:from-yellow-500 peer-checked:to-amber-600"></div>
-                        <span className="ml-3 text-sm font-medium text-slate-300">Bypass AI</span>
-                      </label>
-                    </div>
-
-                    <div className="flex items-center">
-                      <label className="relative inline-flex items-center cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={newVipNumber.is_active}
-                          onChange={(e) => setNewVipNumber({ ...newVipNumber, is_active: e.target.checked })}
-                          className="sr-only peer"
-                        />
-                        <div className="w-11 h-6 bg-slate-700 peer-focus:outline-none peer-focus:ring-4 
-                                     peer-focus:ring-green-500/20 rounded-full peer 
-                                     peer-checked:after:translate-x-full peer-checked:after:border-white 
-                                     after:content-[''] after:absolute after:top-[2px] after:left-[2px] 
-                                     after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all
-                                     peer-checked:bg-gradient-to-r peer-checked:from-green-500 peer-checked:to-emerald-600"></div>
-                        <span className="ml-3 text-sm font-medium text-slate-300">Active</span>
-                      </label>
-                    </div>
+                      <div className="w-11 h-6 bg-slate-700 peer-focus:outline-none peer-focus:ring-4 
+                                   peer-focus:ring-green-500/20 rounded-full peer 
+                                   peer-checked:after:translate-x-full peer-checked:after:border-white 
+                                   after:content-[''] after:absolute after:top-[2px] after:left-[2px] 
+                                   after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all
+                                   peer-checked:bg-gradient-to-r peer-checked:from-green-500 peer-checked:to-emerald-600"></div>
+                      <span className="ml-3 text-sm font-medium text-slate-300">
+                        Active (VIP will bypass AI when enabled)
+                      </span>
+                    </label>
                   </div>
 
                   <div>
@@ -387,14 +385,13 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
                   <button
                     onClick={() => {
                       setShowAddForm(false);
+                      setFormError('');
                       setNewVipNumber({
                         phone_number: '',
                         name: '',
                         transfer_to: '',
                         transfer_to_name: '',
                         notes: '',
-                        priority: 10,
-                        bypass_ai: true,
                         is_active: true
                       });
                     }}
@@ -408,7 +405,7 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={handleAdd}
-                    disabled={!newVipNumber.phone_number}
+                    disabled={!newVipNumber.phone_number || !newVipNumber.transfer_to}
                     className="px-4 py-2.5 bg-gradient-to-r from-yellow-500 to-amber-600 text-white 
                              rounded-xl hover:from-yellow-600 hover:to-amber-700 disabled:opacity-50 
                              disabled:cursor-not-allowed transition-all duration-200 
@@ -477,18 +474,20 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-400 mb-1">Name</label>
+                        <label className="block text-xs font-medium text-slate-400 mb-1">Transfer To *</label>
                         <input
-                          type="text"
-                          value={vipNumber.name || ''}
+                          type="tel"
+                          value={vipNumber.transfer_to || ''}
                           onChange={(e) => setVipNumbers(vipNumbers.map(vn => 
                             vn.id === vipNumber.id 
-                              ? { ...vn, name: e.target.value }
+                              ? { ...vn, transfer_to: e.target.value }
                               : vn
                           ))}
+                          placeholder="Required"
                           className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg
                                    text-white text-sm focus:border-yellow-500/50 focus:ring-2 
                                    focus:ring-yellow-500/20 transition-all duration-200"
+                          required
                         />
                       </div>
                     </div>
@@ -519,17 +518,19 @@ const VIPNumbersManager: React.FC<VIPNumbersManagerProps> = ({
                       <div>
                         <div className="flex items-center gap-2">
                           <p className="text-white font-medium">{vipNumber.phone_number}</p>
-                          {vipNumber.priority > 50 && (
-                            <span className="inline-flex items-center px-2 py-0.5 bg-yellow-500/20 
-                                         text-yellow-400 rounded-full text-xs font-medium">
-                              High Priority
+                          {vipNumber.is_active && (
+                            <span className="inline-flex items-center px-2 py-0.5 bg-green-500/20 
+                                         text-green-400 rounded-full text-xs font-medium">
+                              Active
                             </span>
                           )}
                         </div>
                         <p className="text-slate-400 text-sm">{vipNumber.name || 'No name'}</p>
                         {vipNumber.transfer_to && (
-                          <p className="text-slate-500 text-xs mt-1">
-                            Transfers to: {vipNumber.transfer_to}
+                          <p className="text-slate-500 text-xs mt-1 flex items-center gap-1">
+                            <Zap className="w-3 h-3" />
+                            Transfers to: {vipNumber.transfer_to} 
+                            {vipNumber.transfer_to_name && ` (${vipNumber.transfer_to_name})`}
                           </p>
                         )}
                       </div>
