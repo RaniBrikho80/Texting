@@ -182,7 +182,7 @@ export function ReceptionistConfigurationModal({
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
         className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
-                 w-full max-w-7xl max-h-[90vh] overflow-hidden
+                 w-full max-w-7xl max-h-[90vh] overflow-hidden flex flex-col
                  shadow-[0_32px_80px_rgba(0,0,0,0.4)]"
         onClick={(e) => e.stopPropagation()}
       >
@@ -321,7 +321,7 @@ export function ReceptionistConfigurationModal({
         </div>
 
         {/* Tab Content */}
-        <div className="flex-1 overflow-y-auto p-8 bg-slate-800/20">
+        <div className="flex-1 overflow-y-auto p-8 bg-slate-800/20 min-h-0">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
