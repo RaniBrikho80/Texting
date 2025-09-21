@@ -80,6 +80,7 @@ import timeBasedRoutingRoutes from './src/domains/telephony/routes/time-based-ro
 import callRecordingRoutes from './src/domains/telephony/routes/call-recording-routes.js';
 import callHistoryRoutes from './src/domains/telephony/routes/call-history-routes.js';
 import phoneBookRoutes from './src/domains/telephony/routes/phone-book-routes.js';
+import vipNumbersRoutes from './src/domains/telephony/routes/vip-numbers.js';
 import zoomRoutes from './src/domains/telephony/routes/zoom-routes.js';
 import PhoneBookService from './src/domains/telephony/services/PhoneBookService.js';
 import CallRecordingService from './src/domains/telephony/services/CallRecordingService.js';
@@ -1003,6 +1004,9 @@ app.use('/api/v1/telephony/call-history', authenticateToken, callHistoryRoutes);
 
 // Add phone book management routes (requires authentication)
 app.use('/api/v1/telephony', authenticateToken, phoneBookRoutes);
+
+// Add VIP numbers management routes (requires authentication)
+app.use('/api/v1/vip-numbers', authenticateToken, vipNumbersRoutes);
 
 // Add Zoom integration management routes (requires authentication)
 app.use('/api/v1/organizations', authenticateToken, zoomRoutes);
