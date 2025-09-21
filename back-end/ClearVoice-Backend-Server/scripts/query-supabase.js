@@ -52,65 +52,96 @@ async function executeQuery(sql) {
         console.log('Query:', sql);
         console.log('---');
         
-        // Execute raw SQL query
-        const { data, error } = await supabase.rpc('exec_sql', { sql_query: sql }).single();
+        // First try to use the Supabase query builder for better compatibility
+        // Handle different SQL query types
+        const cleanedSql = sql.trim();
         
-        // If the RPC doesn't exist, try direct query using from() for simple SELECT
-        if (error && error.message.includes('exec_sql')) {
-            // Try to parse table name and conditions from simple SELECT queries
-            const selectMatch = sql.match(/SELECT\s+(.*?)\s+FROM\s+(\w+)(.*)$/is);
-            if (selectMatch) {
-                const columns = selectMatch[1].trim();
-                const tableName = selectMatch[2];
-                const remainder = selectMatch[3] || '';
-                
-                console.log(`Falling back to direct table query: ${tableName}`);
-                
+        // Try to parse as SELECT query
+        const selectMatch = cleanedSql.match(/^SELECT\s+(.*?)\s+FROM\s+([`"]?)(\w+)\2(.*)$/is);
+        
+        if (selectMatch) {
+            const columns = selectMatch[1].trim();
+            const tableName = selectMatch[3];
+            const remainder = selectMatch[4] || '';
+            
+            console.log(`Querying table: ${tableName}`);
+            
+            try {
                 // Start with base query
                 let query = supabase.from(tableName);
                 
                 // Handle column selection
-                if (columns === '*') {
-                    query = query.select('*');
+                if (columns === '*' || columns.toLowerCase() === 'count(*)') {
+                    query = query.select('*', { count: columns.toLowerCase() === 'count(*)' ? 'exact' : undefined });
                 } else {
-                    // For specific columns, we still need to select all and filter client-side
-                    query = query.select('*');
+                    // Parse specific columns (removing any AS aliases for simplicity)
+                    const columnList = columns.split(',').map(c => c.trim().split(/\s+AS\s+/i)[0]);
+                    query = query.select(columnList.join(','));
                 }
                 
-                // Parse WHERE conditions
-                const whereMatch = remainder.match(/WHERE\s+(.*?)(?:ORDER|LIMIT|$)/is);
+                // Parse WHERE conditions with better support
+                const whereMatch = remainder.match(/WHERE\s+(.*?)(?:GROUP\s+BY|ORDER\s+BY|LIMIT|$)/is);
                 if (whereMatch) {
                     const whereClause = whereMatch[1].trim();
                     
-                    // Handle simple equality conditions
-                    // Support: column = 'value' or column = value
+                    // Split by AND/OR (simplified - only handles AND for now)
                     const conditions = whereClause.split(/\s+AND\s+/i);
                     for (const condition of conditions) {
                         // Handle different operators
                         const eqMatch = condition.match(/(\w+)\s*=\s*['"]?([^'"]+)['"]?/);
+                        const neqMatch = condition.match(/(\w+)\s*(?:<>|!=)\s*['"]?([^'"]+)['"]?/);
+                        const gtMatch = condition.match(/(\w+)\s*>\s*['"]?([^'"]+)['"]?/);
+                        const ltMatch = condition.match(/(\w+)\s*<\s*['"]?([^'"]+)['"]?/);
+                        const gteMatch = condition.match(/(\w+)\s*>=\s*['"]?([^'"]+)['"]?/);
+                        const lteMatch = condition.match(/(\w+)\s*<=\s*['"]?([^'"]+)['"]?/);
                         const ilikeMatch = condition.match(/(\w+)\s+ILIKE\s+['"]([^'"]+)['"]/i);
+                        const likeMatch = condition.match(/(\w+)\s+LIKE\s+['"]([^'"]+)['"]/i);
+                        const isNullMatch = condition.match(/(\w+)\s+IS\s+NULL/i);
+                        const isNotNullMatch = condition.match(/(\w+)\s+IS\s+NOT\s+NULL/i);
+                        const inMatch = condition.match(/(\w+)\s+IN\s*\(([^)]+)\)/i);
                         
                         if (eqMatch) {
                             const [, column, value] = eqMatch;
-                            // Remove quotes if present
                             const cleanValue = value.replace(/^['"]|['"]$/g, '');
-                            query = query.eq(column, cleanValue);
+                            query = query.eq(column, cleanValue === 'true' ? true : cleanValue === 'false' ? false : cleanValue);
+                        } else if (neqMatch) {
+                            const [, column, value] = neqMatch;
+                            const cleanValue = value.replace(/^['"]|['"]$/g, '');
+                            query = query.neq(column, cleanValue);
+                        } else if (gtMatch) {
+                            const [, column, value] = gtMatch;
+                            const cleanValue = value.replace(/^['"]|['"]$/g, '');
+                            query = query.gt(column, cleanValue);
+                        } else if (ltMatch) {
+                            const [, column, value] = ltMatch;
+                            const cleanValue = value.replace(/^['"]|['"]$/g, '');
+                            query = query.lt(column, cleanValue);
+                        } else if (gteMatch) {
+                            const [, column, value] = gteMatch;
+                            const cleanValue = value.replace(/^['"]|['"]$/g, '');
+                            query = query.gte(column, cleanValue);
+                        } else if (lteMatch) {
+                            const [, column, value] = lteMatch;
+                            const cleanValue = value.replace(/^['"]|['"]$/g, '');
+                            query = query.lte(column, cleanValue);
                         } else if (ilikeMatch) {
                             const [, column, pattern] = ilikeMatch;
-                            // Convert SQL LIKE pattern to Supabase ilike
                             query = query.ilike(column, pattern);
+                        } else if (likeMatch) {
+                            const [, column, pattern] = likeMatch;
+                            query = query.like(column, pattern);
+                        } else if (isNullMatch) {
+                            const [, column] = isNullMatch;
+                            query = query.is(column, null);
+                        } else if (isNotNullMatch) {
+                            const [, column] = isNotNullMatch;
+                            query = query.not(column, 'is', null);
+                        } else if (inMatch) {
+                            const [, column, values] = inMatch;
+                            const valueList = values.split(',').map(v => v.trim().replace(/^['"]|['"]$/g, ''));
+                            query = query.in(column, valueList);
                         }
                     }
-                }
-                
-                // Parse LIMIT
-                const limitMatch = remainder.match(/LIMIT\s+(\d+)/i);
-                if (limitMatch) {
-                    const limit = parseInt(limitMatch[1]);
-                    query = query.limit(limit);
-                } else {
-                    // Default limit to prevent loading too much data
-                    query = query.limit(100);
                 }
                 
                 // Parse ORDER BY
@@ -120,55 +151,81 @@ async function executeQuery(sql) {
                     query = query.order(column, { ascending: direction !== 'DESC' });
                 }
                 
-                const { data: tableData, error: tableError } = await query;
+                // Parse LIMIT
+                const limitMatch = remainder.match(/LIMIT\s+(\d+)/i);
+                if (limitMatch) {
+                    const limit = parseInt(limitMatch[1]);
+                    query = query.limit(limit);
+                } else if (!columns.toLowerCase().includes('count')) {
+                    // Default limit to prevent loading too much data (except for count queries)
+                    query = query.limit(100);
+                }
+                
+                // Parse OFFSET
+                const offsetMatch = remainder.match(/OFFSET\s+(\d+)/i);
+                if (offsetMatch) {
+                    const offset = parseInt(offsetMatch[1]);
+                    query = query.range(offset, offset + 99); // Range includes offset
+                }
+                
+                const { data: tableData, error: tableError, count } = await query;
                 
                 if (tableError) {
-                    console.error('Error:', tableError.message);
+                    console.error('Error executing query:', tableError.message);
+                    console.error('Details:', tableError.details);
+                    console.error('Hint:', tableError.hint);
                     return;
                 }
                 
-                // If specific columns were requested, filter them client-side
-                let filteredData = tableData;
-                if (columns !== '*' && tableData) {
-                    const columnList = columns.split(',').map(c => c.trim());
-                    filteredData = tableData.map(row => {
-                        const filtered = {};
-                        columnList.forEach(col => {
-                            if (col in row) {
-                                filtered[col] = row[col];
-                            }
-                        });
-                        return filtered;
-                    });
+                // Handle COUNT(*) queries
+                if (columns.toLowerCase() === 'count(*)') {
+                    console.log('Results:');
+                    console.log(JSON.stringify([{ count: count !== null ? count : 0 }], null, 2));
+                    console.log(`\nCount: ${count !== null ? count : 0}`);
+                    return;
                 }
                 
                 console.log('Results:');
-                console.log(JSON.stringify(filteredData, null, 2));
-                console.log(`\nRows returned: ${filteredData ? filteredData.length : 0}`);
+                console.log(JSON.stringify(tableData, null, 2));
+                console.log(`\nRows returned: ${tableData ? tableData.length : 0}`);
+                return;
+                
+            } catch (queryError) {
+                console.error('Error building query:', queryError.message);
+                console.log('Attempting raw RPC fallback...');
+            }
+        }
+        
+        // For INSERT, UPDATE, DELETE, or complex queries, try RPC (if available)
+        // Note: This requires a custom RPC function to be set up in Supabase
+        try {
+            const { data, error } = await supabase.rpc('exec_sql', { sql_query: sql });
+            
+            if (error) {
+                if (error.message.includes('exec_sql') || error.message.includes('function') || error.message.includes('does not exist')) {
+                    console.error('Error: The exec_sql RPC function is not available.');
+                    console.error('For INSERT/UPDATE/DELETE operations, please use the Supabase dashboard or create appropriate API endpoints.');
+                    console.error('This script is primarily for SELECT queries.');
+                } else {
+                    console.error('Error executing query:', error.message);
+                    console.error('Details:', error.details);
+                    console.error('Hint:', error.hint);
+                }
                 return;
             }
             
-            // For schema queries, we need to use a different approach
-            if (sql.toLowerCase().includes('information_schema')) {
-                console.log('Schema queries must be run directly in Supabase SQL Editor');
-                console.log('Please use the Supabase dashboard to check table schemas');
-                return;
-            }
+            console.log('Results:');
+            console.log(JSON.stringify(data, null, 2));
             
-            console.error('Error: Could not parse SQL query for fallback. Only simple SELECT queries are supported.');
-            console.error('Original error:', error.message);
+        } catch (rpcError) {
+            console.error('Error: Could not execute query.');
+            console.error('This script supports SELECT queries. For other operations, use the Supabase dashboard.');
+            console.error('Original error:', rpcError.message);
         }
-        
-        if (error) {
-            console.error('Error executing query:', error.message);
-            return;
-        }
-        
-        console.log('Results:');
-        console.log(JSON.stringify(data, null, 2));
         
     } catch (err) {
         console.error('Unexpected error:', err.message);
+        console.error('Stack trace:', err.stack);
     }
 }
 

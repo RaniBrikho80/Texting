@@ -1,0 +1,36 @@
+mbedding Suna as a micro‑frontend or via an iframe is a practical way to integrate its Next.js UI into your Vite/React dashboard without rewriting it. Here’s how you can proceed:
+
+Host Suna separately: Deploy Suna’s Next.js app on its own domain or subdomain (e.g. agents.yourfirm.com). This allows you to maintain separate deployments and upgrade Suna independently from your main dashboard
+blog.logrocket.com
+.
+
+Choose an embedding method:
+
+Quick method (iframe): In your Vite app, create a route for the “Agent” tab that renders an <iframe> pointing to the Suna domain. Pass authentication tokens through URL parameters or via postMessage. This isolates the two apps but makes cross-navigation and styling harder.
+
+Seamless method (module federation): Use Webpack module federation to expose Suna components as “remote modules” and consume them inside your Vite app. Module federation lets JavaScript apps dynamically load code from other apps and share dependencies
+solutelabs.com
+. You’d:
+
+Configure @module-federation/nextjs-mf in Suna’s next.config.js to expose specific components (e.g. a chat component).
+
+Add a module-federation plugin (e.g. vite-module-federation-plugin) to your Vite build and declare Suna’s remote.
+
+Import and render the remote components in your “Agent” tab.
+This approach gives you a unified user experience and shared global state but requires more setup.
+
+Role-based access: Implement a role check in your dashboard’s state management (e.g. user.role === 'admin'). If the user is not an admin, show a “Coming Soon” card; otherwise, render the iframe or remote module. This conditional rendering can be handled by a simple React component.
+
+Security and communication:
+
+When using iframes, restrict iframe’s sandbox and referrerPolicy attributes to maintain security. Use postMessage for events like conversation updates or to handle sign‑in status.
+
+When using module federation, ensure both apps share compatible React versions and handle cross‑origin requests securely (e.g. CORS headers).
+
+Start small and iterate: Begin with an iframe to get the “Agent” tab running quickly. As your product grows, migrate to module federation or another micro‑frontend strategy if you need tighter integration or shared state.
+
+With this approach you avoid major refactoring, maintain deployment independence
+blog.logrocket.com
+, and still provide a unified user experience
+solutelabs.com
+.
