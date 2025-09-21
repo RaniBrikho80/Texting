@@ -19,8 +19,11 @@ export const requireOrganization = async (req, res, next) => {
       });
     }
 
-    // Get organization from user context or params
-    const organizationId = req.user.organization_id || req.params.organizationId;
+    // Get organization from user context, params, or header
+    const organizationId = req.user.organization_id || 
+                         req.params.organizationId || 
+                         req.headers['x-organization-id'] ||
+                         req.get('X-Organization-ID');
     
     // CRITICAL: Master admin handling
     if (req.user.system_role === 'master_admin') {
@@ -201,8 +204,11 @@ export const allowPendingOrganization = async (req, res, next) => {
       });
     }
 
-    // Get organization from user context or params
-    const organizationId = req.user.organization_id || req.params.organizationId;
+    // Get organization from user context, params, or header
+    const organizationId = req.user.organization_id || 
+                         req.params.organizationId || 
+                         req.headers['x-organization-id'] ||
+                         req.get('X-Organization-ID');
     
     // CRITICAL: Master admin handling
     if (req.user.system_role === 'master_admin') {
