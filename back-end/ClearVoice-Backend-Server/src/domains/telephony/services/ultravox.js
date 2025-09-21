@@ -963,11 +963,50 @@ export async function getUltravoxRecordingUrl(callId, organization_id) { // orga
  * @returns {Object} - The Ultravox call response
  */
 export async function createReceptionistCall(receptionistCallDetails) {
-    const { organization_id, caller_id, ai_agent_id, phone_number, industry_type, agent_role, business_hours_data } = receptionistCallDetails;
+    const { organization_id, caller_id, ai_agent_id, phone_number, industry_type, agent_role, business_hours_data, receptionist_config_id } = receptionistCallDetails;
     
     logInfo('Creating receptionist call with enhanced context awareness');
     
     try {
+        // Check if the caller is a VIP number
+        if (receptionist_config_id && caller_id) {
+            logInfo('Checking VIP status for incoming call', {
+                receptionist_config_id,
+                caller_id: caller_id.substring(0, 6) + '...',
+                organization_id
+            });
+            
+            const { data: vipNumbers, error: vipError } = await supabase
+                .from('vip_numbers')
+                .select('*')
+                .eq('receptionist_config_id', receptionist_config_id)
+                .eq('phone_number', caller_id)
+                .eq('is_active', true)
+                .single();
+            
+            if (!vipError && vipNumbers) {
+                logInfo('VIP number detected - initiating immediate transfer', {
+                    vip_name: vipNumbers.contact_name,
+                    transfer_destination: vipNumbers.transfer_destination ? vipNumbers.transfer_destination.substring(0, 6) + '...' : 'default',
+                    priority_level: vipNumbers.priority_level
+                });
+                
+                // Return a special response indicating VIP transfer
+                return {
+                    isVipTransfer: true,
+                    vipDetails: {
+                        contact_name: vipNumbers.contact_name,
+                        transfer_destination: vipNumbers.transfer_destination,
+                        priority_level: vipNumbers.priority_level,
+                        bypass_reason: vipNumbers.bypass_reason || 'VIP caller detected'
+                    },
+                    message: `VIP caller ${vipNumbers.contact_name} detected. Immediate transfer initiated.`,
+                    organization_id,
+                    caller_id
+                };
+            }
+        }
+        
         // Generate contextual data for the receptionist call
         const contextEngine = new ContextAwarenessEngine();
         const contextualData = await contextEngine.generateContext(organization_id, {
