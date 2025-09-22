@@ -78,6 +78,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
     avgCallDuration: number;
     successRate: number;
   } | null>(null);
+  const [perMinuteRate, setPerMinuteRate] = useState<number>(22); // Default to 22 cents
 
   const fetchEnterpriseUsageData = async () => {
     try {
@@ -119,11 +120,16 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
         const totalBilledMinutes = usageData.summary.total_billed_minutes || 0;
         const totalCost = usageData.summary.total_charges_dollars || 0;
 
+        // Capture the per-minute rate from the response
+        const rateInCents = usageData.summary.per_minute_rate_cents || 22;
+        setPerMinuteRate(rateInCents);
+        
         console.log('[EnterpriseBilling] Fetched usage data:', { 
           totalCalls, 
           totalBilledMinutes, 
           totalCost,
-          totalSeconds
+          totalSeconds,
+          perMinuteRateCents: rateInCents
         });
 
         // Use the data returned from the enterprise billing endpoint
@@ -741,7 +747,7 @@ const OverviewTab: React.FC<{ usage: UsageDetails | null; balance: OrganizationB
             <h3 className="text-2xl font-bold text-white mb-2">No Usage Yet</h3>
             <p className="text-slate-400 max-w-md mx-auto">
               Your enterprise billing is active and ready. All services are available with 
-              per-minute billing at $0.22/minute. Usage will appear here as calls are made.
+              per-minute billing at ${(perMinuteRate / 100).toFixed(2)}/minute. Usage will appear here as calls are made.
             </p>
             <div className="mt-6 grid grid-cols-3 gap-4 max-w-lg mx-auto">
               <div className="p-3 bg-slate-900/50 rounded-lg">
@@ -800,7 +806,7 @@ const OverviewTab: React.FC<{ usage: UsageDetails | null; balance: OrganizationB
               <TrendingUp className="w-5 h-5 text-purple-400" />
               <span className="text-xs text-purple-400">Rate</span>
             </div>
-            <p className="text-2xl font-bold text-white">$0.22</p>
+            <p className="text-2xl font-bold text-white">${(perMinuteRate / 100).toFixed(2)}</p>
             <p className="text-sm text-slate-400">Per Minute</p>
           </div>
 
