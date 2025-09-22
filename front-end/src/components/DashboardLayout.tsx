@@ -246,7 +246,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   {organization?.name || 'Demo Organization'}
                 </h1>
                 <p className="text-xs text-slate-400 capitalize">
-                  {organization?.organization_type?.replace('_', ' ') || 'Enterprise'}
+                  {organization?.industry?.replace('_', ' ') || 'Enterprise'}
                 </p>
               </div>
             </div>
@@ -417,7 +417,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       {organization?.name || 'Demo Organization'}
                     </h1>
                     <p className="text-xs text-slate-400 capitalize leading-tight">
-                      {organization?.organization_type?.replace('_', ' ') || 'Enterprise'}
+                      {organization?.industry?.replace('_', ' ') || 'Enterprise'}
                     </p>
                   </div>
                 </div>
