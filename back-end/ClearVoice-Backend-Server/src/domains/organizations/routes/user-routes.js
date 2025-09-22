@@ -388,7 +388,7 @@ router.get('/me/admin-status', authenticateToken, async (req, res) => {
         }
 
         // Check if user has organization admin role using RBAC system
-        // Accept both 'org_admin' and 'organization_admin' slugs for compatibility
+        // Accept 'org_admin', 'organization_admin', and 'law_firm_admin' slugs for compatibility
         const { data: userRoles, error: rolesError } = await supabase
             .from('user_roles')
             .select(`
@@ -403,7 +403,7 @@ router.get('/me/admin-status', authenticateToken, async (req, res) => {
                 )
             `)
             .eq('user_id', userId)
-            .in('roles.slug', ['organization_admin', 'org_admin'])
+            .in('roles.slug', ['organization_admin', 'org_admin', 'law_firm_admin'])
             .eq('is_active', true);
 
         if (rolesError) {
@@ -562,7 +562,7 @@ router.put('/:userId/role', authenticateToken, async (req, res) => {
                 `)
                 .eq('user_id', req.user.id)
                 .eq('organization_id', organization_id)
-                .in('roles.slug', ['organization_admin', 'org_admin'])
+                .in('roles.slug', ['organization_admin', 'org_admin', 'law_firm_admin'])
                 .single();
 
             if (roleError || !userRole || !userRole.roles?.slug) {
@@ -636,7 +636,7 @@ router.delete('/:userId/organization/:organizationId', authenticateToken, async 
                 `)
                 .eq('user_id', req.user.id)
                 .eq('organization_id', organizationId)
-                .in('roles.slug', ['organization_admin', 'org_admin'])
+                .in('roles.slug', ['organization_admin', 'org_admin', 'law_firm_admin'])
                 .single();
 
             console.log(`[USER-ROUTES] User role query result:`, { userRole, roleError });
