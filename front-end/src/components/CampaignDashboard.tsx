@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Play, Pause, Square, Plus, BarChart3, Users, Phone, Clock, Settings, TrendingUp, AlertCircle, Loader2, RefreshCcw, Calendar, Zap, Target } from 'lucide-react';
+import { Play, Pause, Square, Plus, BarChart3, Users, Phone, Clock, Settings, TrendingUp, AlertCircle, Loader2, RefreshCcw, Calendar, Zap, Target, X } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import { motion } from 'framer-motion';
 import { CreateCampaignModal } from './CreateCampaignModal';
