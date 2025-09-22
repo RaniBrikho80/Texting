@@ -91,7 +91,7 @@ export function AgentComingSoonOverlay({
                         </motion.div>
                       </div>
                       <p className="text-xs text-slate-400 leading-relaxed">
-                        The World's Best AI Assistant is being perfected. Launch: {estimatedLaunch}
+                        The World's Best AI Assistant is being perfected.
                       </p>
                     </div>
                   </div>
