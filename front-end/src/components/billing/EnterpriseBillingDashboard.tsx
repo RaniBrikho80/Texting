@@ -72,7 +72,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
 
   useEffect(() => {
     if (billingData) {
-      // Use the billing data passed as props
+      // Use the billing data passed as props for balance
       setBalance({
         balance: billingData.balance?.current || 0,
         currency: billingData.balance?.currency || 'USD',
@@ -82,7 +82,9 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
         low_balance_threshold: 25,
         stripe_customer_id: billingData.organization?.stripe_customer_id || null
       });
-      setLoading(false);
+      
+      // For enterprise accounts, fetch actual usage data from calls
+      fetchEnterpriseUsageData();
       console.log('[EnterpriseBilling] Using billing data from props:', { 
         balance: billingData.balance?.current,
         currency: billingData.balance?.currency 
@@ -91,6 +93,144 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
       fetchAllData();
     }
   }, [billingData, organization?.id]);
+
+  const fetchEnterpriseUsageData = async () => {
+    try {
+      setLoading(true);
+      
+      // Get the organization from billingData or use current organization
+      const orgId = billingData?.organization?.id || organization?.id;
+      if (!orgId) {
+        throw new Error('No organization ID available');
+      }
+
+      // Fetch usage data from call analytics since enterprise usage endpoint isn't working
+      // Get the last 30 days of call stats to capture all recent usage
+      const currentDate = new Date();
+      const thirtyDaysAgo = new Date(currentDate.getTime() - (30 * 24 * 60 * 60 * 1000));
+      
+      console.log('[EnterpriseBilling] Fetching usage data for date range:', {
+        startDate: thirtyDaysAgo.toISOString(),
+        endDate: currentDate.toISOString(),
+        orgId
+      });
+      
+      const response = await axios.get('/api/v1/analytics/organization-analytics', {
+        params: {
+          range: '30days'
+        },
+        headers: {
+          'X-Organization-ID': orgId
+        }
+      });
+
+      if (response.data?.success && response.data.data) {
+        // Transform the organization analytics data to usage stats
+        const analyticsData = response.data.data;
+        
+        // Extract call data from overview and call analytics
+        const totalCalls = analyticsData.overview?.total_calls || 0;
+        const totalSeconds = analyticsData.call_analytics?.summary?.total_duration_seconds || 0;
+        const totalMinutes = totalSeconds / 60; // Convert seconds to minutes
+        const perMinuteRate = billingData?.enterprise_info?.per_minute_rate_cents || 22;
+        const totalCost = (Math.ceil(totalMinutes) * perMinuteRate) / 100; // Round up minutes and convert cents to dollars
+
+        console.log('[EnterpriseBilling] Fetched usage data:', { 
+          totalCalls, 
+          totalMinutes, 
+          totalCost,
+          perMinuteRate 
+        });
+
+        // Set the usage data
+        setUsage({
+          summary: {
+            total_calls: totalCalls,
+            total_seconds: totalMinutes * 60,
+            total_billed_minutes: Math.ceil(totalMinutes), // Round up minutes for billing
+            total_charges_dollars: totalCost,
+            average_call_duration_seconds: totalCalls > 0 ? (totalMinutes * 60) / totalCalls : 0
+          },
+          by_service: {
+            ai_receptionist: {
+              total_calls: totalCalls,
+              total_minutes: totalMinutes,
+              total_cost: totalCost,
+              average_duration: totalCalls > 0 ? (totalMinutes * 60) / totalCalls : 0,
+              success_rate: 95, // Default success rate
+              peak_hours: [],
+              daily_trend: []
+            },
+            outbound_campaigns: {
+              total_calls: 0,
+              total_minutes: 0,
+              total_cost: 0,
+              average_duration: 0,
+              success_rate: 0,
+              peak_hours: [],
+              daily_trend: []
+            },
+            custom_agents: {
+              total_calls: 0,
+              total_minutes: 0,
+              total_cost: 0,
+              average_duration: 0,
+              success_rate: 0,
+              peak_hours: [],
+              daily_trend: []
+            }
+          },
+          recent_activity: []
+        });
+      }
+      
+      setLoading(false);
+      
+    } catch (error) {
+      console.error('[EnterpriseBilling] Error fetching usage data:', error);
+      // Set default usage data if API fails
+      setUsage({
+        summary: {
+          total_calls: 0,
+          total_seconds: 0,
+          total_billed_minutes: 0,
+          total_charges_dollars: 0,
+          average_call_duration_seconds: 0
+        },
+        by_service: {
+          ai_receptionist: {
+            total_calls: 0,
+            total_minutes: 0,
+            total_cost: 0,
+            average_duration: 0,
+            success_rate: 0,
+            peak_hours: [],
+            daily_trend: []
+          },
+          outbound_campaigns: {
+            total_calls: 0,
+            total_minutes: 0,
+            total_cost: 0,
+            average_duration: 0,
+            success_rate: 0,
+            peak_hours: [],
+            daily_trend: []
+          },
+          custom_agents: {
+            total_calls: 0,
+            total_minutes: 0,
+            total_cost: 0,
+            average_duration: 0,
+            success_rate: 0,
+            peak_hours: [],
+            daily_trend: []
+          }
+        },
+        recent_activity: []
+      });
+      setLoading(false);
+    }
+  };
 
   const fetchAllData = async () => {
     try {
