@@ -32,7 +32,7 @@ export function BillingTab({ billingData, loading }: BillingTabProps) {
   
   // Render the appropriate dashboard based on billing model
   if (isEnterprise) {
-    return <EnterpriseBillingDashboard />;
+    return <EnterpriseBillingDashboard billingData={billingData} />;
   }
   
   return <MultiServiceDashboard />;

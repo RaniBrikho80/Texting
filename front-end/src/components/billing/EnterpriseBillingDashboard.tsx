@@ -54,7 +54,11 @@ interface UsageDetails {
 
 type ServiceTab = 'overview' | 'ai_receptionist' | 'outbound_campaigns' | 'custom_agents';
 
-const EnterpriseBillingDashboard: React.FC = () => {
+interface EnterpriseBillingDashboardProps {
+  billingData?: any;
+}
+
+const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({ billingData }) => {
   const { organization } = useOrganization();
   const [activeTab, setActiveTab] = useState<ServiceTab>('overview');
   const [balance, setBalance] = useState<OrganizationBalance | null>(null);
@@ -67,10 +71,26 @@ const EnterpriseBillingDashboard: React.FC = () => {
   const [processingPayment, setProcessingPayment] = useState(false);
 
   useEffect(() => {
-    if (organization?.id) {
+    if (billingData) {
+      // Use the billing data passed as props
+      setBalance({
+        balance: billingData.balance?.current || 0,
+        currency: billingData.balance?.currency || 'USD',
+        auto_recharge_enabled: false,
+        auto_recharge_amount: 100,
+        auto_recharge_threshold: 50,
+        low_balance_threshold: 25,
+        stripe_customer_id: billingData.organization?.stripe_customer_id || null
+      });
+      setLoading(false);
+      console.log('[EnterpriseBilling] Using billing data from props:', { 
+        balance: billingData.balance?.current,
+        currency: billingData.balance?.currency 
+      });
+    } else if (organization?.id) {
       fetchAllData();
     }
-  }, [organization?.id]);
+  }, [billingData, organization?.id]);
 
   const fetchAllData = async () => {
     try {
@@ -164,24 +184,24 @@ const EnterpriseBillingDashboard: React.FC = () => {
   };
 
   const getBalanceStatus = () => {
-    if (!balance) return { color: 'text-gray-500', bg: 'bg-gray-100', message: 'Loading...' };
+    if (!balance) return { color: 'text-slate-400', bg: 'bg-slate-800/50 border-slate-700/50', message: 'Loading...' };
     
     if (balance.balance < balance.low_balance_threshold) {
       return { 
-        color: 'text-red-600', 
-        bg: 'bg-red-50 border-red-200', 
+        color: 'text-red-400', 
+        bg: 'bg-red-500/10 border-red-500/30', 
         message: 'Low balance - Top up recommended' 
       };
     } else if (balance.balance < 100) {
       return { 
-        color: 'text-yellow-600', 
-        bg: 'bg-yellow-50 border-yellow-200', 
+        color: 'text-yellow-400', 
+        bg: 'bg-yellow-500/10 border-yellow-500/30', 
         message: 'Balance getting low' 
       };
     }
     return { 
-      color: 'text-green-600', 
-      bg: 'bg-green-50 border-green-200', 
+      color: 'text-emerald-400', 
+      bg: 'bg-emerald-500/10 border-emerald-500/30', 
       message: 'Healthy balance' 
     };
   };
@@ -267,7 +287,7 @@ const EnterpriseBillingDashboard: React.FC = () => {
             <p className={`text-3xl font-bold ${balanceStatus.color}`}>
               {balance ? formatCurrency(balance.balance) : '$0.00'}
             </p>
-            <p className="text-sm text-slate-600 mt-1">Current Balance</p>
+            <p className="text-sm text-slate-400 mt-1">Current Balance</p>
           </div>
 
           <div className="p-6 bg-slate-800/50 rounded-xl border border-slate-700/50">
