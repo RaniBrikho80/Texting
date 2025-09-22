@@ -911,62 +911,84 @@ export function CallHistory() {
       {/* Call Details Modal/Drawer */}
       {expandedCall && (
         <div
+          className="modal-overlay"
           style={{
             position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.8)',
-            zIndex: 99999,
+            top: '0px',
+            left: '0px',
+            right: '0px',
+            bottom: '0px',
+            backgroundColor: 'rgba(255, 0, 0, 0.9)',
+            zIndex: '999999',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             padding: '20px'
           }}
-          onClick={() => setExpandedCall(null)}
+          onClick={() => {
+            console.log('Modal overlay clicked');
+            setExpandedCall(null);
+          }}
         >
           <div
+            className="modal-content"
             style={{
-              backgroundColor: 'white',
-              color: 'black',
+              backgroundColor: '#ffffff',
+              color: '#000000',
               borderRadius: '16px',
-              border: '2px solid red',
-              width: '90%',
-              maxWidth: '800px',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
+              border: '5px solid #ff0000',
+              width: '600px',
+              height: '400px',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.8)',
               position: 'relative',
-              padding: '40px'
+              padding: '40px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center'
             }}
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              console.log('Modal content clicked');
+              e.stopPropagation();
+            }}
           >
-            <h1 style={{ fontSize: '24px', fontWeight: 'bold', marginBottom: '20px' }}>
-              CALL DETAILS TEST
+            <h1 style={{ 
+              fontSize: '32px', 
+              fontWeight: 'bold', 
+              marginBottom: '30px',
+              textAlign: 'center'
+            }}>
+              🔥 MODAL TEST SUCCESS! 🔥
             </h1>
-            <p style={{ fontSize: '16px', marginBottom: '10px' }}>
-              Call ID: {expandedCall.id}
-            </p>
-            <p style={{ fontSize: '16px', marginBottom: '10px' }}>
-              Phone: {expandedCall.to_number}
-            </p>
-            <p style={{ fontSize: '16px', marginBottom: '10px' }}>
-              Status: {expandedCall.status}
-            </p>
+            <div style={{ marginBottom: '20px', textAlign: 'center' }}>
+              <p style={{ fontSize: '18px', marginBottom: '10px' }}>
+                <strong>Call ID:</strong> {expandedCall.id}
+              </p>
+              <p style={{ fontSize: '18px', marginBottom: '10px' }}>
+                <strong>Phone:</strong> {expandedCall.to_number}
+              </p>
+              <p style={{ fontSize: '18px', marginBottom: '10px' }}>
+                <strong>Status:</strong> {expandedCall.status}
+              </p>
+            </div>
             <button
               style={{
-                backgroundColor: 'red',
-                color: 'white',
-                padding: '10px 20px',
+                backgroundColor: '#ff0000',
+                color: '#ffffff',
+                padding: '15px 30px',
                 border: 'none',
-                borderRadius: '5px',
-                fontSize: '16px',
-                cursor: 'pointer'
+                borderRadius: '8px',
+                fontSize: '18px',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                marginTop: '20px'
               }}
-              onClick={() => setExpandedCall(null)}
+              onClick={() => {
+                console.log('Close button clicked');
+                setExpandedCall(null);
+              }}
             >
-              CLOSE
+              CLOSE MODAL
             </button>
           </div>
         </div>
