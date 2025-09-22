@@ -335,13 +335,19 @@ export function CallHistory() {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.3, duration: 0.4 }}
-                className="text-4xl sm:text-5xl lg:text-6xl font-black mb-1 sm:mb-2 tracking-wide gradient-flow-text"
+                className="text-4xl sm:text-5xl lg:text-6xl font-black mb-1 sm:mb-2 tracking-wide"
                 style={{
                   fontFamily: 'Satoshi, Poppins, sans-serif',
                   letterSpacing: '0.03em',
                   lineHeight: '1.3',
                   paddingBottom: '0.2em',
-                  display: 'inline-block'
+                  display: 'inline-block',
+                  background: 'linear-gradient(90deg, #7C4DFF, #9A6BFF, #B07BFF, #9A6BFF, #7C4DFF)',
+                  backgroundSize: '300% 100%',
+                  WebkitBackgroundClip: 'text',
+                  WebkitTextFillColor: 'transparent',
+                  backgroundClip: 'text',
+                  animation: 'gradientFlow 5s linear infinite'
                 }}
               >
                 Call History
