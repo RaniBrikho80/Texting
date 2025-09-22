@@ -528,7 +528,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
           transition={{ duration: 0.3 }}
         >
           {activeTab === 'overview' && (
-            <OverviewTab usage={usage} balance={balance} />
+            <OverviewTab usage={usage} balance={balance} perMinuteRate={perMinuteRate} />
           )}
           {activeTab === 'ai_receptionist' && (
             <ServiceDetailTab 
@@ -731,7 +731,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
 };
 
 // Overview Tab Component
-const OverviewTab: React.FC<{ usage: UsageDetails | null; balance: OrganizationBalance | null }> = ({ usage, balance }) => {
+const OverviewTab: React.FC<{ usage: UsageDetails | null; balance: OrganizationBalance | null; perMinuteRate: number }> = ({ usage, balance, perMinuteRate }) => {
   // Check if there's any usage data
   const hasUsage = usage && usage.summary && usage.summary.total_calls > 0;
   
