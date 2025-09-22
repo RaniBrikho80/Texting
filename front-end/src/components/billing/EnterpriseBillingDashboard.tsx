@@ -1,23 +1,32 @@
 import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import axios from '../../lib/axiosConfig';
-import { Building2, TrendingUp, Clock, DollarSign, Calendar, Phone, Activity, ChevronRight } from 'lucide-react';
+import { 
+  Wallet, TrendingUp, Phone, Users, Zap, DollarSign, 
+  CreditCard, RefreshCw, AlertCircle, ChevronRight,
+  Clock, Activity, Loader2, Plus, Settings, Shield,
+  BarChart3, PhoneCall, PhoneOutgoing, Bot
+} from 'lucide-react';
+import { useOrganization } from '../../lib/context';
 
-interface EnterpriseBillingStatus {
-  organization_id: string;
-  organization_name: string;
-  is_enterprise: boolean;
-  billing_model: string;
-  per_minute_rate_cents: number;
-  per_minute_rate_display: string;
-  current_month: {
-    usage_minutes: number;
-    charges_dollars: number;
-    charges_display: string;
-  };
-  services_available: string[];
-  includes_all_services: boolean;
-  no_call_limits: boolean;
+interface OrganizationBalance {
+  balance: number;
+  currency: string;
+  auto_recharge_enabled: boolean;
+  auto_recharge_amount: number;
+  auto_recharge_threshold: number;
+  low_balance_threshold: number;
+  stripe_customer_id: string | null;
+}
+
+interface ServiceAnalytics {
+  total_calls: number;
+  total_minutes: number;
+  total_cost: number;
+  average_duration: number;
+  success_rate: number;
+  peak_hours: Array<{ hour: number; calls: number }>;
+  daily_trend: Array<{ date: string; calls: number; cost: number }>;
 }
 
 interface UsageDetails {
@@ -25,62 +34,65 @@ interface UsageDetails {
     total_calls: number;
     total_seconds: number;
     total_billed_minutes: number;
-    total_charges_dollars: string;
+    total_charges_dollars: number;
     average_call_duration_seconds: number;
   };
-  by_service: Array<{
-    service_type: string;
-    total_calls: number;
-    total_minutes: number;
-    total_charges_dollars: string;
-  }>;
-  recent_calls: Array<{
-    call_id: string;
-    service_type: string;
-    start_time: string;
-    duration_seconds: number;
-    billed_minutes: number;
-    charge_dollars: string;
+  by_service: {
+    ai_receptionist: ServiceAnalytics;
+    outbound_campaigns: ServiceAnalytics;
+    custom_agents: ServiceAnalytics;
+  };
+  recent_activity: Array<{
+    id: string;
+    service: string;
+    timestamp: string;
+    duration: number;
+    cost: number;
+    status: string;
   }>;
 }
 
+type ServiceTab = 'overview' | 'ai_receptionist' | 'outbound_campaigns' | 'custom_agents';
+
 const EnterpriseBillingDashboard: React.FC = () => {
-  const [status, setStatus] = useState<EnterpriseBillingStatus | null>(null);
+  const { organization } = useOrganization();
+  const [activeTab, setActiveTab] = useState<ServiceTab>('overview');
+  const [balance, setBalance] = useState<OrganizationBalance | null>(null);
   const [usage, setUsage] = useState<UsageDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  const organizationId = localStorage.getItem('current_organization_id');
+  const [topUpAmount, setTopUpAmount] = useState<string>('100');
+  const [showTopUpModal, setShowTopUpModal] = useState(false);
+  const [showAutoRechargeModal, setShowAutoRechargeModal] = useState(false);
+  const [processingPayment, setProcessingPayment] = useState(false);
 
   useEffect(() => {
-    if (organizationId) {
-      fetchBillingData();
+    if (organization?.id) {
+      fetchAllData();
     }
-  }, [organizationId]);
+  }, [organization?.id]);
 
-  const fetchBillingData = async () => {
+  const fetchAllData = async () => {
     try {
       setLoading(true);
       setError(null);
 
-      // Fetch enterprise status
-      const statusResponse = await axios.get('/api/v1/billing/enterprise/status', {
+      // Fetch balance from organization_balances
+      const balanceResponse = await axios.get(`/api/v1/billing/balance`, {
         headers: {
-          'X-Organization-ID': organizationId
+          'X-Organization-ID': organization?.id
         }
       });
+      setBalance(balanceResponse.data);
 
-      // Only fetch usage if enterprise
-      if (statusResponse.data.is_enterprise) {
-        const usageResponse = await axios.get('/api/v1/billing/enterprise/usage', {
-          headers: {
-            'X-Organization-ID': organizationId
-          }
-        });
-        setUsage(usageResponse.data);
-      }
+      // Fetch usage details
+      const usageResponse = await axios.get('/api/v1/billing/enterprise/usage', {
+        headers: {
+          'X-Organization-ID': organization?.id
+        }
+      });
+      setUsage(usageResponse.data);
 
-      setStatus(statusResponse.data);
     } catch (err: any) {
       console.error('[EnterpriseBilling] Error fetching data:', err);
       setError(err.response?.data?.error || 'Failed to load billing data');
@@ -89,239 +101,792 @@ const EnterpriseBillingDashboard: React.FC = () => {
     }
   };
 
-  const formatDuration = (seconds: number): string => {
-    const minutes = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${minutes}:${String(secs).padStart(2, '0')}`;
-  };
+  const handleTopUp = async () => {
+    try {
+      setProcessingPayment(true);
+      const amount = parseFloat(topUpAmount);
+      
+      await axios.post('/api/v1/billing/top-up', {
+        amount: amount,
+        organization_id: organization?.id
+      });
 
-  const formatDate = (dateString: string): string => {
-    return new Date(dateString).toLocaleString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
-
-  const getServiceIcon = (service: string) => {
-    switch (service.toLowerCase()) {
-      case 'receptionist':
-        return <Phone className="w-4 h-4" />;
-      case 'outbound':
-        return <TrendingUp className="w-4 h-4" />;
-      case 'inbound':
-        return <Phone className="w-4 h-4" />;
-      default:
-        return <Activity className="w-4 h-4" />;
+      await fetchAllData();
+      setShowTopUpModal(false);
+      setTopUpAmount('100');
+    } catch (err: any) {
+      console.error('Top-up failed:', err);
+      alert('Failed to process top-up. Please try again.');
+    } finally {
+      setProcessingPayment(false);
     }
   };
 
-  if (!status?.is_enterprise) {
-    return null;
-  }
+  const handleAutoRecharge = async (enable: boolean) => {
+    try {
+      setProcessingPayment(true);
+      
+      await axios.post('/api/v1/billing/auto-recharge', {
+        enabled: enable,
+        amount: 500,
+        threshold: 50,
+        organization_id: organization?.id
+      });
+
+      await fetchAllData();
+      setShowAutoRechargeModal(false);
+    } catch (err: any) {
+      console.error('Auto-recharge update failed:', err);
+      alert('Failed to update auto-recharge settings.');
+    } finally {
+      setProcessingPayment(false);
+    }
+  };
+
+  const formatCurrency = (amount: number): string => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD'
+    }).format(amount);
+  };
+
+  const getServiceIcon = (service: ServiceTab) => {
+    switch (service) {
+      case 'ai_receptionist':
+        return <Phone className="w-5 h-5" />;
+      case 'outbound_campaigns':
+        return <PhoneOutgoing className="w-5 h-5" />;
+      case 'custom_agents':
+        return <Bot className="w-5 h-5" />;
+      default:
+        return <BarChart3 className="w-5 h-5" />;
+    }
+  };
+
+  const getBalanceStatus = () => {
+    if (!balance) return { color: 'text-gray-500', bg: 'bg-gray-100', message: 'Loading...' };
+    
+    if (balance.balance < balance.low_balance_threshold) {
+      return { 
+        color: 'text-red-600', 
+        bg: 'bg-red-50 border-red-200', 
+        message: 'Low balance - Top up recommended' 
+      };
+    } else if (balance.balance < 100) {
+      return { 
+        color: 'text-yellow-600', 
+        bg: 'bg-yellow-50 border-yellow-200', 
+        message: 'Balance getting low' 
+      };
+    }
+    return { 
+      color: 'text-green-600', 
+      bg: 'bg-green-50 border-green-200', 
+      message: 'Healthy balance' 
+    };
+  };
+
+  const balanceStatus = getBalanceStatus();
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-        {error}
+      <div className="flex items-center justify-center min-h-[600px]">
+        <motion.div 
+          className="text-center"
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+        >
+          <div className="w-20 h-20 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 
+                        rounded-3xl flex items-center justify-center mx-auto mb-4
+                        shadow-[0_12px_32px_rgba(79,70,229,0.25)] border border-indigo-400/30">
+            <Loader2 className="w-10 h-10 text-indigo-400 animate-spin" />
+          </div>
+          <h3 className="text-xl font-bold text-white mb-2">Loading Enterprise Billing</h3>
+          <p className="text-slate-300">Fetching your account details...</p>
+        </motion.div>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      {/* Enterprise Header */}
+      {/* Account Balance Section */}
       <motion.div
-        initial={{ opacity: 0, y: -10 }}
+        initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-gradient-to-r from-indigo-600 to-blue-600 text-white p-6 rounded-xl shadow-lg"
+        className={`bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-xl 
+                   border border-slate-700/50 rounded-2xl p-8 shadow-2xl`}
       >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <Building2 className="w-8 h-8" />
+        <div className="flex items-start justify-between mb-6">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 bg-gradient-to-br from-emerald-500 to-teal-600 
+                          rounded-xl flex items-center justify-center shadow-lg">
+              <Wallet className="w-7 h-7 text-white" />
+            </div>
             <div>
-              <h2 className="text-2xl font-bold">Enterprise Billing</h2>
-              <p className="text-blue-100">Unlimited access to all Lojiq services</p>
+              <h2 className="text-2xl font-bold text-white">Account Balance</h2>
+              <p className="text-slate-400">{organization?.name} • Enterprise Account</p>
             </div>
           </div>
-          <div className="text-right">
-            <p className="text-sm text-blue-100">Per-minute rate</p>
-            <p className="text-3xl font-bold">{status.per_minute_rate_display}</p>
+          <div className="flex gap-3">
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => setShowTopUpModal(true)}
+              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 
+                       text-white rounded-lg font-medium shadow-lg hover:shadow-xl transition-all"
+            >
+              <Plus className="w-4 h-4" />
+              Top Up
+            </motion.button>
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => setShowAutoRechargeModal(true)}
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg font-medium shadow-lg 
+                        hover:shadow-xl transition-all ${
+                          balance?.auto_recharge_enabled
+                            ? 'bg-gradient-to-r from-purple-500 to-indigo-600 text-white'
+                            : 'bg-slate-700/50 text-slate-300 border border-slate-600'
+                        }`}
+            >
+              <RefreshCw className="w-4 h-4" />
+              {balance?.auto_recharge_enabled ? 'Auto-Recharge ON' : 'Enable Auto-Recharge'}
+            </motion.button>
           </div>
         </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className={`p-6 rounded-xl border ${balanceStatus.bg}`}>
+            <div className="flex items-center justify-between mb-2">
+              <DollarSign className={`w-6 h-6 ${balanceStatus.color}`} />
+              <span className={`text-xs font-medium ${balanceStatus.color}`}>
+                {balanceStatus.message}
+              </span>
+            </div>
+            <p className={`text-3xl font-bold ${balanceStatus.color}`}>
+              {balance ? formatCurrency(balance.balance) : '$0.00'}
+            </p>
+            <p className="text-sm text-slate-600 mt-1">Current Balance</p>
+          </div>
+
+          <div className="p-6 bg-slate-800/50 rounded-xl border border-slate-700/50">
+            <div className="flex items-center justify-between mb-2">
+              <Activity className="w-6 h-6 text-blue-400" />
+              <span className="text-xs text-blue-400">This Month</span>
+            </div>
+            <p className="text-3xl font-bold text-white">
+              {usage ? formatCurrency(usage.summary.total_charges_dollars) : '$0.00'}
+            </p>
+            <p className="text-sm text-slate-400 mt-1">Total Charges</p>
+          </div>
+
+          <div className="p-6 bg-slate-800/50 rounded-xl border border-slate-700/50">
+            <div className="flex items-center justify-between mb-2">
+              <Clock className="w-6 h-6 text-purple-400" />
+              <span className="text-xs text-purple-400">Usage</span>
+            </div>
+            <p className="text-3xl font-bold text-white">
+              {usage ? usage.summary.total_billed_minutes.toLocaleString() : '0'}
+            </p>
+            <p className="text-sm text-slate-400 mt-1">Minutes Used</p>
+          </div>
+        </div>
+
+        {/* Low Balance Warning */}
+        {balance && balance.balance < balance.low_balance_threshold && !balance.auto_recharge_enabled && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            className="mt-6 p-4 bg-yellow-500/10 border border-yellow-400/30 rounded-lg"
+          >
+            <div className="flex items-center gap-3">
+              <AlertCircle className="w-5 h-5 text-yellow-400" />
+              <div className="flex-1">
+                <p className="text-yellow-300 font-medium">Low Balance Warning</p>
+                <p className="text-yellow-200/80 text-sm">
+                  Enable auto-recharge to avoid service interruptions
+                </p>
+              </div>
+              <button
+                onClick={() => setShowAutoRechargeModal(true)}
+                className="px-4 py-2 bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-300 
+                         rounded-lg text-sm font-medium transition-colors"
+              >
+                Setup Now
+              </button>
+            </div>
+          </motion.div>
+        )}
       </motion.div>
 
-      {/* Current Month Summary */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.1 }}
-          className="bg-white p-6 rounded-lg shadow-md border border-gray-100"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <Clock className="w-5 h-5 text-gray-400" />
-            <span className="text-xs text-gray-500">This Month</span>
-          </div>
-          <p className="text-2xl font-bold text-gray-900">
-            {status.current_month.usage_minutes.toLocaleString()}
-          </p>
-          <p className="text-sm text-gray-600">Minutes Used</p>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.2 }}
-          className="bg-white p-6 rounded-lg shadow-md border border-gray-100"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <DollarSign className="w-5 h-5 text-gray-400" />
-            <span className="text-xs text-gray-500">Current Charges</span>
-          </div>
-          <p className="text-2xl font-bold text-gray-900">
-            {status.current_month.charges_display}
-          </p>
-          <p className="text-sm text-gray-600">Total This Month</p>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.3 }}
-          className="bg-white p-6 rounded-lg shadow-md border border-gray-100"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <Activity className="w-5 h-5 text-gray-400" />
-            <span className="text-xs text-gray-500">Status</span>
-          </div>
-          <p className="text-lg font-semibold text-green-600">Active</p>
-          <p className="text-sm text-gray-600">All Services Available</p>
-        </motion.div>
+      {/* Service Tabs Navigation */}
+      <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-xl p-2">
+        <div className="flex gap-2 overflow-x-auto">
+          {(['overview', 'ai_receptionist', 'outbound_campaigns', 'custom_agents'] as ServiceTab[]).map((tab) => (
+            <motion.button
+              key={tab}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => setActiveTab(tab)}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium transition-all
+                        whitespace-nowrap ${
+                          activeTab === tab
+                            ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg'
+                            : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                        }`}
+            >
+              {getServiceIcon(tab)}
+              <span className="capitalize">
+                {tab === 'ai_receptionist' ? 'AI Receptionists' : 
+                 tab === 'outbound_campaigns' ? 'Outbound Agents' :
+                 tab === 'custom_agents' ? 'Custom Agents' : 'Overview'}
+              </span>
+            </motion.button>
+          ))}
+        </div>
       </div>
 
-      {/* Usage by Service */}
-      {usage && usage.by_service.length > 0 && (
+      {/* Tab Content */}
+      <AnimatePresence mode="wait">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="bg-white p-6 rounded-lg shadow-md border border-gray-100"
+          key={activeTab}
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -20 }}
+          transition={{ duration: 0.3 }}
         >
-          <h3 className="text-lg font-semibold mb-4">Usage by Service</h3>
-          <div className="space-y-3">
-            {usage.by_service.map((service, index) => (
-              <div key={index} className="flex items-center justify-between py-3 border-b border-gray-100 last:border-0">
-                <div className="flex items-center space-x-3">
-                  {getServiceIcon(service.service_type)}
-                  <div>
-                    <p className="font-medium capitalize">{service.service_type}</p>
-                    <p className="text-sm text-gray-500">
-                      {service.total_calls} calls · {service.total_minutes} minutes
-                    </p>
+          {activeTab === 'overview' && (
+            <OverviewTab usage={usage} balance={balance} />
+          )}
+          {activeTab === 'ai_receptionist' && (
+            <ServiceDetailTab 
+              serviceName="AI Receptionists" 
+              serviceData={usage?.by_service?.ai_receptionist}
+              icon={<Phone className="w-6 h-6" />}
+              color="blue"
+            />
+          )}
+          {activeTab === 'outbound_campaigns' && (
+            <ServiceDetailTab 
+              serviceName="Outbound Agents" 
+              serviceData={usage?.by_service?.outbound_campaigns}
+              icon={<PhoneOutgoing className="w-6 h-6" />}
+              color="green"
+            />
+          )}
+          {activeTab === 'custom_agents' && (
+            <ServiceDetailTab 
+              serviceName="Custom Agents" 
+              serviceData={usage?.by_service?.custom_agents}
+              icon={<Bot className="w-6 h-6" />}
+              color="purple"
+            />
+          )}
+        </motion.div>
+      </AnimatePresence>
+
+      {/* Top Up Modal */}
+      <AnimatePresence>
+        {showTopUpModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setShowTopUpModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-md w-full shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 className="text-xl font-bold text-white mb-4">Top Up Account</h3>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Amount (USD)
+                  </label>
+                  <div className="relative">
+                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                    <input
+                      type="number"
+                      value={topUpAmount}
+                      onChange={(e) => setTopUpAmount(e.target.value)}
+                      className="w-full pl-10 pr-4 py-3 bg-slate-900 border border-slate-700 rounded-lg
+                               text-white focus:border-indigo-500 focus:outline-none"
+                      placeholder="100"
+                      min="10"
+                      step="10"
+                    />
                   </div>
                 </div>
-                <p className="font-semibold text-lg">${service.total_charges_dollars}</p>
-              </div>
-            ))}
-          </div>
-        </motion.div>
-      )}
 
-      {/* Recent Calls */}
-      {usage && usage.recent_calls.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
-          className="bg-white p-6 rounded-lg shadow-md border border-gray-100"
-        >
-          <h3 className="text-lg font-semibold mb-4">Recent Calls</h3>
+                <div className="grid grid-cols-4 gap-2">
+                  {['50', '100', '250', '500'].map((amount) => (
+                    <button
+                      key={amount}
+                      onClick={() => setTopUpAmount(amount)}
+                      className="py-2 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 
+                               rounded-lg text-sm font-medium transition-colors"
+                    >
+                      ${amount}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex gap-3 mt-6">
+                  <button
+                    onClick={() => setShowTopUpModal(false)}
+                    className="flex-1 py-3 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 
+                             rounded-lg font-medium transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleTopUp}
+                    disabled={processingPayment || !topUpAmount || parseFloat(topUpAmount) < 10}
+                    className="flex-1 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 
+                             hover:from-emerald-600 hover:to-teal-700 text-white rounded-lg 
+                             font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed
+                             flex items-center justify-center gap-2"
+                  >
+                    {processingPayment ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <CreditCard className="w-4 h-4" />
+                    )}
+                    Add Funds
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Auto-Recharge Modal */}
+      <AnimatePresence>
+        {showAutoRechargeModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setShowAutoRechargeModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-md w-full shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-indigo-600 
+                              rounded-xl flex items-center justify-center">
+                  <RefreshCw className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-white">Auto-Recharge</h3>
+                  <p className="text-sm text-slate-400">Never run out of balance</p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div className="p-4 bg-slate-900/50 rounded-lg border border-slate-700/50">
+                  <h4 className="font-medium text-white mb-2">How it works:</h4>
+                  <ul className="space-y-2 text-sm text-slate-300">
+                    <li className="flex items-start gap-2">
+                      <ChevronRight className="w-4 h-4 text-green-400 mt-0.5" />
+                      <span>Automatically adds $500 when balance drops below $50</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <ChevronRight className="w-4 h-4 text-green-400 mt-0.5" />
+                      <span>Uses your saved payment method</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <ChevronRight className="w-4 h-4 text-green-400 mt-0.5" />
+                      <span>Can be disabled anytime</span>
+                    </li>
+                  </ul>
+                </div>
+
+                {balance?.auto_recharge_enabled && (
+                  <div className="p-3 bg-green-500/10 border border-green-400/30 rounded-lg">
+                    <p className="text-green-300 text-sm">
+                      Auto-recharge is currently enabled
+                    </p>
+                  </div>
+                )}
+
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setShowAutoRechargeModal(false)}
+                    className="flex-1 py-3 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 
+                             rounded-lg font-medium transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => handleAutoRecharge(!balance?.auto_recharge_enabled)}
+                    disabled={processingPayment}
+                    className={`flex-1 py-3 rounded-lg font-medium transition-all 
+                             disabled:opacity-50 disabled:cursor-not-allowed
+                             flex items-center justify-center gap-2 ${
+                               balance?.auto_recharge_enabled
+                                 ? 'bg-red-500/20 hover:bg-red-500/30 text-red-300'
+                                 : 'bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white'
+                             }`}
+                  >
+                    {processingPayment ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Shield className="w-4 h-4" />
+                    )}
+                    {balance?.auto_recharge_enabled ? 'Disable' : 'Enable'} Auto-Recharge
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+// Overview Tab Component
+const OverviewTab: React.FC<{ usage: UsageDetails | null; balance: OrganizationBalance | null }> = ({ usage, balance }) => {
+  return (
+    <div className="space-y-6">
+      {/* Overall Analytics */}
+      <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6">
+        <h3 className="text-xl font-bold text-white mb-6">Overall Analytics</h3>
+        
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
+            <div className="flex items-center justify-between mb-2">
+              <PhoneCall className="w-5 h-5 text-blue-400" />
+              <span className="text-xs text-blue-400">Total</span>
+            </div>
+            <p className="text-2xl font-bold text-white">
+              {usage?.summary.total_calls.toLocaleString() || '0'}
+            </p>
+            <p className="text-sm text-slate-400">Total Calls</p>
+          </div>
+
+          <div className="p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
+            <div className="flex items-center justify-between mb-2">
+              <Clock className="w-5 h-5 text-green-400" />
+              <span className="text-xs text-green-400">Average</span>
+            </div>
+            <p className="text-2xl font-bold text-white">
+              {usage ? Math.round(usage.summary.average_call_duration_seconds / 60) : 0}m
+            </p>
+            <p className="text-sm text-slate-400">Avg Duration</p>
+          </div>
+
+          <div className="p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
+            <div className="flex items-center justify-between mb-2">
+              <TrendingUp className="w-5 h-5 text-purple-400" />
+              <span className="text-xs text-purple-400">Rate</span>
+            </div>
+            <p className="text-2xl font-bold text-white">$0.22</p>
+            <p className="text-sm text-slate-400">Per Minute</p>
+          </div>
+
+          <div className="p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
+            <div className="flex items-center justify-between mb-2">
+              <Zap className="w-5 h-5 text-yellow-400" />
+              <span className="text-xs text-yellow-400">Status</span>
+            </div>
+            <p className="text-2xl font-bold text-white">Active</p>
+            <p className="text-sm text-slate-400">All Services</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Service Summary */}
+      <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6">
+        <h3 className="text-xl font-bold text-white mb-6">Service Breakdown</h3>
+        
+        <div className="space-y-4">
+          <ServiceSummaryRow 
+            name="AI Receptionists"
+            icon={<Phone className="w-5 h-5" />}
+            data={usage?.by_service?.ai_receptionist}
+            color="blue"
+          />
+          <ServiceSummaryRow 
+            name="Outbound Agents"
+            icon={<PhoneOutgoing className="w-5 h-5" />}
+            data={usage?.by_service?.outbound_campaigns}
+            color="green"
+          />
+          <ServiceSummaryRow 
+            name="Custom Agents"
+            icon={<Bot className="w-5 h-5" />}
+            data={usage?.by_service?.custom_agents}
+            color="purple"
+          />
+        </div>
+      </div>
+
+      {/* Recent Activity */}
+      {usage?.recent_activity && usage.recent_activity.length > 0 && (
+        <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6">
+          <h3 className="text-xl font-bold text-white mb-6">Recent Activity</h3>
+          
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <tr className="text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
                   <th className="pb-3">Service</th>
                   <th className="pb-3">Time</th>
                   <th className="pb-3">Duration</th>
-                  <th className="pb-3">Billed</th>
+                  <th className="pb-3">Status</th>
                   <th className="pb-3 text-right">Cost</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
-                {usage.recent_calls.map((call, index) => (
-                  <tr key={index} className="hover:bg-gray-50">
+              <tbody className="divide-y divide-slate-700/50">
+                {usage.recent_activity.slice(0, 10).map((activity) => (
+                  <tr key={activity.id} className="hover:bg-slate-700/20 transition-colors">
                     <td className="py-3">
-                      <span className="capitalize text-sm">{call.service_type}</span>
+                      <span className="text-sm text-white capitalize">{activity.service}</span>
                     </td>
-                    <td className="py-3 text-sm text-gray-600">
-                      {formatDate(call.start_time)}
+                    <td className="py-3 text-sm text-slate-300">
+                      {new Date(activity.timestamp).toLocaleString()}
                     </td>
-                    <td className="py-3 text-sm">
-                      {formatDuration(call.duration_seconds)}
+                    <td className="py-3 text-sm text-slate-300">
+                      {Math.round(activity.duration / 60)}m
                     </td>
-                    <td className="py-3 text-sm">
-                      {call.billed_minutes} min
+                    <td className="py-3">
+                      <span className={`text-xs px-2 py-1 rounded-full font-medium ${
+                        activity.status === 'completed' 
+                          ? 'bg-green-500/20 text-green-300'
+                          : 'bg-yellow-500/20 text-yellow-300'
+                      }`}>
+                        {activity.status}
+                      </span>
                     </td>
-                    <td className="py-3 text-sm font-medium text-right">
-                      ${call.charge_dollars}
+                    <td className="py-3 text-sm font-medium text-white text-right">
+                      ${activity.cost.toFixed(2)}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </motion.div>
+        </div>
       )}
+    </div>
+  );
+};
 
-      {/* Enterprise Benefits */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.6 }}
-        className="bg-gradient-to-br from-gray-50 to-white p-6 rounded-lg border border-gray-200"
-      >
-        <h3 className="text-lg font-semibold mb-4">Enterprise Benefits</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex items-start space-x-3">
-            <ChevronRight className="w-5 h-5 text-green-500 mt-0.5" />
-            <div>
-              <p className="font-medium">No Call Limits</p>
-              <p className="text-sm text-gray-600">Unlimited calls across all services</p>
-            </div>
+// Service Summary Row Component
+const ServiceSummaryRow: React.FC<{
+  name: string;
+  icon: React.ReactNode;
+  data: ServiceAnalytics | undefined;
+  color: 'blue' | 'green' | 'purple';
+}> = ({ name, icon, data, color }) => {
+  const colorClasses = {
+    blue: 'text-blue-400 bg-blue-500/10 border-blue-400/30',
+    green: 'text-green-400 bg-green-500/10 border-green-400/30',
+    purple: 'text-purple-400 bg-purple-500/10 border-purple-400/30'
+  };
+
+  return (
+    <div className="flex items-center justify-between p-4 bg-slate-900/30 rounded-xl 
+                  border border-slate-700/30 hover:bg-slate-900/50 transition-colors">
+      <div className="flex items-center gap-3">
+        <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${colorClasses[color]}`}>
+          {icon}
+        </div>
+        <div>
+          <p className="font-medium text-white">{name}</p>
+          <p className="text-sm text-slate-400">
+            {data?.total_calls || 0} calls • {data?.total_minutes || 0} minutes
+          </p>
+        </div>
+      </div>
+      <div className="text-right">
+        <p className="text-lg font-bold text-white">
+          ${data?.total_cost?.toFixed(2) || '0.00'}
+        </p>
+        <p className="text-xs text-slate-400">
+          {data?.success_rate ? `${data.success_rate}% success` : 'No data'}
+        </p>
+      </div>
+    </div>
+  );
+};
+
+// Service Detail Tab Component
+const ServiceDetailTab: React.FC<{
+  serviceName: string;
+  serviceData: ServiceAnalytics | undefined;
+  icon: React.ReactNode;
+  color: 'blue' | 'green' | 'purple';
+}> = ({ serviceName, serviceData, icon, color }) => {
+  const colorClasses = {
+    blue: 'from-blue-500 to-cyan-600',
+    green: 'from-green-500 to-emerald-600',
+    purple: 'from-purple-500 to-pink-600'
+  };
+
+  if (!serviceData) {
+    return (
+      <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-12">
+        <div className="text-center">
+          <div className={`w-20 h-20 bg-gradient-to-br ${colorClasses[color]} 
+                        rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg`}>
+            {icon}
           </div>
-          <div className="flex items-start space-x-3">
-            <ChevronRight className="w-5 h-5 text-green-500 mt-0.5" />
-            <div>
-              <p className="font-medium">All Services Included</p>
-              <p className="text-sm text-gray-600">AI Receptionist, Outbound, Custom Agents</p>
+          <h3 className="text-2xl font-bold text-white mb-2">{serviceName}</h3>
+          <p className="text-slate-400">No activity recorded yet</p>
+          <p className="text-sm text-slate-500 mt-2">Service is active and ready to use</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Service Header */}
+      <div className={`bg-gradient-to-r ${colorClasses[color]} p-6 rounded-2xl shadow-xl`}>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+              {icon}
             </div>
-          </div>
-          <div className="flex items-start space-x-3">
-            <ChevronRight className="w-5 h-5 text-green-500 mt-0.5" />
             <div>
-              <p className="font-medium">Per-Minute Billing</p>
-              <p className="text-sm text-gray-600">Pay only for what you use at $0.22/min</p>
-            </div>
-          </div>
-          <div className="flex items-start space-x-3">
-            <ChevronRight className="w-5 h-5 text-green-500 mt-0.5" />
-            <div>
-              <p className="font-medium">Priority Support</p>
-              <p className="text-sm text-gray-600">24/7 dedicated enterprise support</p>
+              <h3 className="text-2xl font-bold text-white">{serviceName}</h3>
+              <p className="text-white/80">Detailed analytics and performance metrics</p>
             </div>
           </div>
         </div>
-      </motion.div>
+      </div>
+
+      {/* Metrics Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <MetricCard 
+          title="Total Calls"
+          value={serviceData.total_calls.toLocaleString()}
+          subtitle="All time"
+          icon={<PhoneCall className="w-5 h-5" />}
+          color={color}
+        />
+        <MetricCard 
+          title="Total Minutes"
+          value={serviceData.total_minutes.toLocaleString()}
+          subtitle="Billed time"
+          icon={<Clock className="w-5 h-5" />}
+          color={color}
+        />
+        <MetricCard 
+          title="Total Cost"
+          value={`$${serviceData.total_cost.toFixed(2)}`}
+          subtitle="All charges"
+          icon={<DollarSign className="w-5 h-5" />}
+          color={color}
+        />
+        <MetricCard 
+          title="Success Rate"
+          value={`${serviceData.success_rate}%`}
+          subtitle="Completion rate"
+          icon={<TrendingUp className="w-5 h-5" />}
+          color={color}
+        />
+      </div>
+
+      {/* Daily Trend Chart */}
+      {serviceData.daily_trend && serviceData.daily_trend.length > 0 && (
+        <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6">
+          <h4 className="text-lg font-bold text-white mb-4">Daily Trend</h4>
+          <div className="space-y-2">
+            {serviceData.daily_trend.slice(-7).map((day) => (
+              <div key={day.date} className="flex items-center justify-between p-3 
+                                           bg-slate-900/30 rounded-lg hover:bg-slate-900/50 transition-colors">
+                <span className="text-sm text-slate-300">
+                  {new Date(day.date).toLocaleDateString()}
+                </span>
+                <div className="flex items-center gap-4">
+                  <span className="text-sm text-slate-400">{day.calls} calls</span>
+                  <span className="text-sm font-medium text-white">${day.cost.toFixed(2)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Peak Hours */}
+      {serviceData.peak_hours && serviceData.peak_hours.length > 0 && (
+        <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6">
+          <h4 className="text-lg font-bold text-white mb-4">Peak Activity Hours</h4>
+          <div className="grid grid-cols-24 gap-1">
+            {Array.from({ length: 24 }, (_, hour) => {
+              const data = serviceData.peak_hours.find(h => h.hour === hour);
+              const intensity = data ? Math.min(data.calls / 10, 1) : 0;
+              
+              return (
+                <div
+                  key={hour}
+                  className="h-12 rounded bg-slate-900/50 flex items-end justify-center p-1"
+                  title={`${hour}:00 - ${data?.calls || 0} calls`}
+                >
+                  <div
+                    className={`w-full rounded transition-all bg-gradient-to-t ${
+                      color === 'blue' ? 'from-blue-500 to-cyan-500' :
+                      color === 'green' ? 'from-green-500 to-emerald-500' :
+                      'from-purple-500 to-pink-500'
+                    }`}
+                    style={{ height: `${intensity * 100}%`, opacity: intensity }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex justify-between mt-2">
+            <span className="text-xs text-slate-500">12 AM</span>
+            <span className="text-xs text-slate-500">6 AM</span>
+            <span className="text-xs text-slate-500">12 PM</span>
+            <span className="text-xs text-slate-500">6 PM</span>
+            <span className="text-xs text-slate-500">11 PM</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Metric Card Component
+const MetricCard: React.FC<{
+  title: string;
+  value: string;
+  subtitle: string;
+  icon: React.ReactNode;
+  color: 'blue' | 'green' | 'purple';
+}> = ({ title, value, subtitle, icon, color }) => {
+  const colorClasses = {
+    blue: 'text-blue-400',
+    green: 'text-green-400',
+    purple: 'text-purple-400'
+  };
+
+  return (
+    <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-xl p-4">
+      <div className="flex items-center justify-between mb-2">
+        <span className={colorClasses[color]}>{icon}</span>
+        <span className="text-xs text-slate-500">{subtitle}</span>
+      </div>
+      <p className="text-2xl font-bold text-white">{value}</p>
+      <p className="text-sm text-slate-400 mt-1">{title}</p>
     </div>
   );
 };

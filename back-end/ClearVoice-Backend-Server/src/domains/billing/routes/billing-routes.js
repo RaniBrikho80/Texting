@@ -4,6 +4,7 @@ import { BillingService } from '../services/BillingService.js';
 import { authenticateToken, requirePermission, requireAnyPermission } from '../../../shared/middleware/auth.js';
 import { requireApprovedOrganization } from '../../../shared/middleware/organization.js';
 import receptionistBillingRoutes from './receptionist-billing-routes.js';
+import enterpriseBillingRoutes from './enterprise-billing-routes.js';
 
 const router = express.Router();
 
@@ -671,5 +672,15 @@ router.get('/organizations/:org_id/overview', authenticateToken, requireApproved
 
 // Mount receptionist billing routes
 router.use('/receptionist', receptionistBillingRoutes);
+
+// ============================================================================
+// ENTERPRISE BILLING ROUTES
+// ============================================================================
+
+// Mount enterprise billing routes
+router.use('/enterprise', enterpriseBillingRoutes);
+
+// Also mount balance endpoints directly for easier access
+router.use('/', enterpriseBillingRoutes);
 
 export default router;
