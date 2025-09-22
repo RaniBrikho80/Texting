@@ -59,7 +59,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       // Use the database call ID (backend will lookup ultravox_call_id internally)
       console.log(`Fetching recording for call ID: ${callId}`);
       
-      const response = await fetch(`/api/telephony/recordings/${callId}`, {
+      const response = await fetch(`/api/v1/telephony/recordings/${callId}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organizationId,

@@ -213,6 +213,40 @@ class CallRecordingService {
   }
 
   /**
+   * Get recording URL for a call from database call ID (with organization access control)
+   * @param {string} databaseCallId - The database call ID (numeric ID from calls table)
+   * @param {string} organizationId - Organization ID for access control
+   * @returns {Object|null} Recording URL and expiry information
+   */
+  async getCallRecordingByDatabaseId(databaseCallId, organizationId) {
+    try {
+      // First, lookup the ultravox_call_id from the database call ID
+      const { data: callData, error: lookupError } = await this.supabaseClient
+        .from('calls')
+        .select('ultravox_call_id')
+        .eq('id', databaseCallId)
+        .eq('organization_id', organizationId)
+        .single();
+      
+      if (lookupError || !callData) {
+        logError('CallRecordingService', `Call not found: ${databaseCallId}`, lookupError);
+        return null;
+      }
+      
+      if (!callData.ultravox_call_id) {
+        logWarn('CallRecordingService', `No ultravox_call_id for call ${databaseCallId}`);
+        return null;
+      }
+      
+      // Now get the recording using the ultravox_call_id
+      return await this.getCallRecording(callData.ultravox_call_id, organizationId);
+    } catch (error) {
+      logError('CallRecordingService', `Error getting recording by database ID:`, error);
+      throw error;
+    }
+  }
+  
+  /**
    * Get recording URL for a call (with organization access control)
    */
   async getCallRecording(callId, organizationId) {
