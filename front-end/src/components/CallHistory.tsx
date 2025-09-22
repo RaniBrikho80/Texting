@@ -1009,32 +1009,168 @@ export function CallHistory() {
         </motion.div>
       )}
 
-      {/* Call Details Modal */}
-      {expandedCall && (
-        <div
-            className="fixed inset-0 bg-black/80 flex items-center justify-center p-4"
-            style={{ zIndex: 999999 }}
+      {/* Premium Call Details Modal */}
+      <AnimatePresence>
+        {expandedCall && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3, ease: "easeInOut" }}
+            className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 z-[999999]"
             onClick={() => setExpandedCall(null)}
-        >
-          <div
-            className="bg-slate-900 rounded-2xl border border-slate-700/50 w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-6 border-b border-slate-700/50">
-              <div className="flex items-center justify-between">
-                <h3 className="text-2xl font-bold text-white">Call Details</h3>
-                <button
-                  onClick={() => setExpandedCall(null)}
-                  className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50 transition-colors"
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              transition={{ 
+                duration: 0.4, 
+                ease: [0.22, 1, 0.36, 1],
+                type: "spring",
+                bounce: 0.1
+              }}
+              className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50 
+                       w-full max-w-5xl max-h-[95vh] overflow-hidden shadow-2xl
+                       shadow-black/50 relative overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Gradient border effect */}
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 via-transparent to-purple-500/10 rounded-3xl" />
+              
+              {/* Subtle shine effect */}
+              <motion.div
+                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/[0.02] to-transparent rounded-3xl"
+                animate={{
+                  x: ['-100%', '100%']
+                }}
+                transition={{
+                  duration: 3,
+                  repeat: Infinity,
+                  repeatType: "loop",
+                  ease: "easeInOut"
+                }}
+              />
+              {/* Header */}
+              <motion.div 
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                className="relative p-8 border-b border-slate-700/30"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <motion.div
+                      initial={{ scale: 0, rotate: -90 }}
+                      animate={{ scale: 1, rotate: 0 }}
+                      transition={{ delay: 0.2, duration: 0.5, type: "spring", bounce: 0.3 }}
+                      className="w-12 h-12 bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-2xl 
+                               flex items-center justify-center border border-blue-500/30"
+                    >
+                      <Phone className="w-6 h-6 text-blue-400" />
+                    </motion.div>
+                    <div>
+                      <motion.h3 
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 0.3, duration: 0.4 }}
+                        className="text-3xl font-bold bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent"
+                      >
+                        Call Details
+                      </motion.h3>
+                      <motion.p
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 0.4, duration: 0.4 }}
+                        className="text-slate-400 mt-1"
+                      >
+                        Comprehensive call analytics and recording
+                      </motion.p>
+                    </div>
+                  </div>
+                  <motion.button
+                    whileHover={{ scale: 1.1, rotate: 90 }}
+                    whileTap={{ scale: 0.9 }}
+                    onClick={() => setExpandedCall(null)}
+                    className="p-3 text-slate-400 hover:text-white rounded-xl hover:bg-slate-700/30 
+                             transition-all duration-200 border border-slate-700/50 hover:border-slate-600/50"
+                  >
+                    <X className="w-6 h-6" />
+                  </motion.button>
+                </div>
+              </motion.div>
+              
+              <div className="p-8 space-y-8">
+                {/* Loading state placeholder - would be shown while data is loading */}
+                {false && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className="space-y-6"
+                  >
+                    {[...Array(3)].map((_, i) => (
+                      <div key={i} className="bg-slate-800/30 rounded-2xl p-6 border border-slate-700/30 relative overflow-hidden">
+                        {/* Shimmer effect */}
+                        <motion.div
+                          className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent"
+                          animate={{
+                            x: ['-100%', '100%']
+                          }}
+                          transition={{
+                            duration: 2,
+                            repeat: Infinity,
+                            ease: "easeInOut",
+                            delay: i * 0.2
+                          }}
+                        />
+                        <div className="space-y-4">
+                          <motion.div 
+                            animate={{ 
+                              opacity: [0.4, 0.8, 0.4],
+                              scale: [1, 1.02, 1] 
+                            }}
+                            transition={{
+                              duration: 1.8,
+                              repeat: Infinity,
+                              ease: "easeInOut",
+                              delay: i * 0.1
+                            }}
+                            className="h-6 bg-slate-700/50 rounded-lg w-48"
+                          />
+                          <div className="grid grid-cols-2 gap-4">
+                            {[...Array(4)].map((_, j) => (
+                              <motion.div 
+                                key={j}
+                                animate={{ 
+                                  opacity: [0.3, 0.7, 0.3] 
+                                }}
+                                transition={{
+                                  duration: 2,
+                                  repeat: Infinity,
+                                  ease: "easeInOut",
+                                  delay: (i * 0.1) + (j * 0.05)
+                                }}
+                                className="h-4 bg-slate-700/30 rounded"
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </motion.div>
+                )}
+
+                {/* Call Overview - Enhanced */}
+                <motion.div 
+                  initial={{ opacity: 0, y: 30 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.2, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                  className="bg-gradient-to-br from-slate-800/60 to-slate-900/60 backdrop-blur-xl rounded-3xl p-8 
+                           border border-slate-700/50 hover:border-slate-600/50 transition-all duration-500
+                           shadow-lg hover:shadow-xl group relative overflow-hidden"
                 >
-                  <X className="w-6 h-6" />
-                </button>
-              </div>
-            </div>
-            
-            <div className="p-8 space-y-6">
-              {/* Call Overview */}
-              <div className="bg-slate-800/50 rounded-2xl p-6 border border-slate-700/50">
+                  {/* Subtle background pattern */}
+                  <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-purple-500/5 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                 <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
                   <Phone className="w-5 h-5 text-blue-400" />
                   Call Overview
