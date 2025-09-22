@@ -260,7 +260,8 @@ router.get('/status', authenticateToken, async (req, res) => {
                     status,
                     created_at,
                     approval_submitted_at,
-                    rejection_reason
+                    rejection_reason,
+                    enterprise_billing_config
                 )
             `)
             .eq('user_id', req.user.id)
@@ -316,6 +317,42 @@ router.get('/status', authenticateToken, async (req, res) => {
             }
         }
 
+        // STEP 2.5: Check for enterprise billing FIRST - enterprise organizations bypass subscription requirements
+        if (userRoles && userRoles.length > 0) {
+            for (const userRole of userRoles) {
+                const org = userRole.organizations;
+                
+                // Check if organization has enterprise billing enabled
+                if (org.enterprise_billing_config?.billing_model === 'per_minute') {
+                    logInfo('SubscriptionRoutes', 'Enterprise billing detected - granting access', {
+                        userId: req.user.id,
+                        organizationId: org.id,
+                        organizationName: org.name,
+                        billingModel: 'per_minute',
+                        perMinuteRate: org.enterprise_billing_config.per_minute_rate_cents
+                    });
+                    
+                    return res.json({
+                        success: true,
+                        data: {
+                            status: 'active_subscriber',
+                            message: 'Enterprise billing organization - full access granted',
+                            organization_id: org.id,
+                            organization_name: org.name,
+                            is_admin: userRole.roles?.slug === 'organization_admin' || userRole.roles?.slug === 'law_firm_admin',
+                            is_enterprise: true,
+                            billing_model: 'per_minute',
+                            bypass_subscription: true,
+                            active_subscriptions: [{
+                                service_type: 'all_services',
+                                plan_tier: 'enterprise'
+                            }]
+                        }
+                    });
+                }
+            }
+        }
+
         // STEP 3: Now check subscription status only after approval status is confirmed OK
         const userSubscriptions = await SubscriptionService.getUserSubscriptions(req.user.id, 'active');
         const hasActiveSubscriptions = userSubscriptions && userSubscriptions.length > 0;
@@ -351,7 +388,7 @@ router.get('/status', authenticateToken, async (req, res) => {
         // STEP 4: Check for organizations user owns (in case role assignment failed)
         const { data: ownedOrganizations } = await SubscriptionService.getSupabaseClient()
             .from('organizations')
-            .select('id, name, status, created_at, approval_submitted_at, rejection_reason')
+            .select('id, name, status, created_at, approval_submitted_at, rejection_reason, enterprise_billing_config')
             .eq('owner_user_id', req.user.id);
 
         // STEP 5: Handle subscription-related status checks (only for approved organizations)
@@ -386,6 +423,34 @@ router.get('/status', authenticateToken, async (req, res) => {
                             is_admin: true,
                             approval_status: 'rejected',
                             rejection_reason: org.rejection_reason
+                        }
+                    });
+                }
+                
+                // Check if owned organization has enterprise billing
+                if (org.enterprise_billing_config?.billing_model === 'per_minute') {
+                    logInfo('SubscriptionRoutes', 'Owned organization has enterprise billing - granting access', {
+                        userId: req.user.id,
+                        organizationId: org.id,
+                        organizationName: org.name,
+                        billingModel: 'per_minute'
+                    });
+                    
+                    return res.json({
+                        success: true,
+                        data: {
+                            status: 'active_subscriber',
+                            message: 'Enterprise billing organization owner - full access granted',
+                            organization_id: org.id,
+                            organization_name: org.name,
+                            is_admin: true,
+                            is_enterprise: true,
+                            billing_model: 'per_minute',
+                            bypass_subscription: true,
+                            active_subscriptions: [{
+                                service_type: 'all_services',
+                                plan_tier: 'enterprise'
+                            }]
                         }
                     });
                 }
