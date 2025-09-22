@@ -1171,72 +1171,144 @@ export function CallHistory() {
                 >
                   {/* Subtle background pattern */}
                   <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-purple-500/5 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                  <Phone className="w-5 h-5 text-blue-400" />
-                  Call Overview
-                </h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-400 text-sm">Caller</span>
-                      <span className="text-white font-medium">
-                        {expandedCall.answered_by || formatPhoneNumber(expandedCall.to_number) || 'Unknown Caller'}
-                      </span>
+                  <motion.div
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.3, duration: 0.4 }}
+                    className="flex items-center gap-3 mb-6 relative z-10"
+                  >
+                    <motion.div
+                      whileHover={{ rotate: 15, scale: 1.1 }}
+                      className="w-10 h-10 bg-gradient-to-br from-blue-500/20 to-blue-600/20 rounded-xl 
+                               flex items-center justify-center border border-blue-500/30"
+                    >
+                      <Phone className="w-5 h-5 text-blue-400" />
+                    </motion.div>
+                    <div>
+                      <h4 className="text-xl font-bold text-white">Call Overview</h4>
+                      <p className="text-slate-400 text-sm">Core call information and metrics</p>
                     </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-400 text-sm">Phone Number</span>
-                      <span className="text-white font-medium font-mono">
-                        {formatPhoneNumber(expandedCall.to_number)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-400 text-sm">Duration</span>
-                      <span className="text-white font-medium">
-                        {formatDuration(expandedCall.duration)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-400 text-sm">Call ID</span>
-                      <span className="text-slate-400 text-xs font-mono">
-                        #{expandedCall.id}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-400 text-sm">Date & Time</span>
-                      <div className="text-right">
-                        <div className="text-white font-medium">
-                          {formatDateTime(expandedCall.created_at).date}
+                  </motion.div>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 relative z-10">
+                    <motion.div 
+                      initial={{ opacity: 0, x: -30 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.4, duration: 0.5 }}
+                      className="space-y-5"
+                    >
+                      <motion.div 
+                        whileHover={{ scale: 1.02, x: 5 }}
+                        className="flex justify-between items-center p-3 rounded-xl hover:bg-slate-700/20 transition-all duration-200"
+                      >
+                        <span className="text-slate-400 text-sm font-medium flex items-center gap-2">
+                          <User className="w-4 h-4" />
+                          Caller
+                        </span>
+                        <span className="text-white font-semibold">
+                          {expandedCall.answered_by || formatPhoneNumber(expandedCall.to_number) || 'Unknown Caller'}
+                        </span>
+                      </motion.div>
+                      <motion.div 
+                        whileHover={{ scale: 1.02, x: 5 }}
+                        className="flex justify-between items-center p-3 rounded-xl hover:bg-slate-700/20 transition-all duration-200"
+                      >
+                        <span className="text-slate-400 text-sm font-medium flex items-center gap-2">
+                          <Phone className="w-4 h-4" />
+                          Phone Number
+                        </span>
+                        <span className="text-white font-semibold font-mono bg-slate-700/30 px-3 py-1 rounded-lg">
+                          {formatPhoneNumber(expandedCall.to_number)}
+                        </span>
+                      </motion.div>
+                      <motion.div 
+                        whileHover={{ scale: 1.02, x: 5 }}
+                        className="flex justify-between items-center p-3 rounded-xl hover:bg-slate-700/20 transition-all duration-200"
+                      >
+                        <span className="text-slate-400 text-sm font-medium flex items-center gap-2">
+                          <Clock className="w-4 h-4" />
+                          Duration
+                        </span>
+                        <span className="text-white font-semibold">
+                          {formatDuration(expandedCall.duration)}
+                        </span>
+                      </motion.div>
+                      <motion.div 
+                        whileHover={{ scale: 1.02, x: 5 }}
+                        className="flex justify-between items-center p-3 rounded-xl hover:bg-slate-700/20 transition-all duration-200"
+                      >
+                        <span className="text-slate-400 text-sm font-medium flex items-center gap-2">
+                          <FileText className="w-4 h-4" />
+                          Call ID
+                        </span>
+                        <span className="text-slate-400 text-xs font-mono bg-slate-700/20 px-2 py-1 rounded">
+                          #{expandedCall.id}
+                        </span>
+                      </motion.div>
+                    </motion.div>
+                    <motion.div 
+                      initial={{ opacity: 0, x: 30 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.5, duration: 0.5 }}
+                      className="space-y-5"
+                    >
+                      <motion.div 
+                        whileHover={{ scale: 1.02, x: 5 }}
+                        className="flex justify-between items-center p-3 rounded-xl hover:bg-slate-700/20 transition-all duration-200"
+                      >
+                        <span className="text-slate-400 text-sm font-medium flex items-center gap-2">
+                          <Calendar className="w-4 h-4" />
+                          Date & Time
+                        </span>
+                        <div className="text-right">
+                          <div className="text-white font-semibold">
+                            {formatDateTime(expandedCall.created_at).date}
+                          </div>
+                          <div className="text-slate-400 text-sm">
+                            {formatDateTime(expandedCall.created_at).time}
+                          </div>
                         </div>
-                        <div className="text-slate-400 text-sm">
-                          {formatDateTime(expandedCall.created_at).time}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-400 text-sm">Status</span>
-                      <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border
-                                     ${statusColors[expandedCall.status as keyof typeof statusColors] || statusColors.default}`}>
-                        {React.createElement(getStatusIcon(expandedCall.status || 'completed'), { className: "w-3 h-3" })}
-                        {expandedCall.status?.charAt(0).toUpperCase() + expandedCall.status?.slice(1)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-400 text-sm">Call Type</span>
-                      <span className="text-white font-medium">
-                        AI Receptionist
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-400 text-sm">Outcome</span>
-                      <span className="text-white font-medium capitalize">
-                        {expandedCall.call_outcome?.replace('_', ' ') || 'Completed'}
-                      </span>
-                    </div>
+                      </motion.div>
+                      <motion.div 
+                        whileHover={{ scale: 1.02, x: 5 }}
+                        className="flex justify-between items-center p-3 rounded-xl hover:bg-slate-700/20 transition-all duration-200"
+                      >
+                        <span className="text-slate-400 text-sm font-medium flex items-center gap-2">
+                          <Activity className="w-4 h-4" />
+                          Status
+                        </span>
+                        <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border
+                                       ${statusColors[expandedCall.status as keyof typeof statusColors] || statusColors.default}`}>
+                          {React.createElement(getStatusIcon(expandedCall.status || 'completed'), { className: "w-3 h-3" })}
+                          {expandedCall.status?.charAt(0).toUpperCase() + expandedCall.status?.slice(1)}
+                        </span>
+                      </motion.div>
+                      <motion.div 
+                        whileHover={{ scale: 1.02, x: 5 }}
+                        className="flex justify-between items-center p-3 rounded-xl hover:bg-slate-700/20 transition-all duration-200"
+                      >
+                        <span className="text-slate-400 text-sm font-medium flex items-center gap-2">
+                          <Users className="w-4 h-4" />
+                          Call Type
+                        </span>
+                        <span className="text-white font-semibold">
+                          AI Receptionist
+                        </span>
+                      </motion.div>
+                      <motion.div 
+                        whileHover={{ scale: 1.02, x: 5 }}
+                        className="flex justify-between items-center p-3 rounded-xl hover:bg-slate-700/20 transition-all duration-200"
+                      >
+                        <span className="text-slate-400 text-sm font-medium flex items-center gap-2">
+                          <Target className="w-4 h-4" />
+                          Outcome
+                        </span>
+                        <span className="text-white font-semibold capitalize">
+                          {expandedCall.call_outcome?.replace('_', ' ') || 'Completed'}
+                        </span>
+                      </motion.div>
+                    </motion.div>
                   </div>
-                </div>
-              </div>
+                </motion.div>
 
               {/* Transfer Information */}
               {expandedCall.transfer_info && expandedCall.transfer_info.status && expandedCall.transfer_info.status !== null && (
