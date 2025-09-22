@@ -56,10 +56,11 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
         throw new Error('Authentication required');
       }
 
-      // Use the numeric call ID (backend expects the database call ID, not ultravox ID)
-      console.log(`Fetching recording for call ID: ${callId}`);
+      // Use the ultravox call ID for fetching recordings
+      const recordingId = ultravoxCallId || callId;
+      console.log(`Fetching recording for call ID: ${recordingId}`);
       
-      const response = await fetch(`/api/telephony/recordings/${callId}`, {
+      const response = await fetch(`/api/telephony/recordings/${recordingId}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organizationId,
