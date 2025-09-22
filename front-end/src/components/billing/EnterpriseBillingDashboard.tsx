@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import axios from '../../utils/axios';
+import axios from '../../lib/axiosConfig';
 import { Building2, TrendingUp, Clock, DollarSign, Calendar, Phone, Activity, ChevronRight } from 'lucide-react';
 
 interface EnterpriseBillingStatus {
