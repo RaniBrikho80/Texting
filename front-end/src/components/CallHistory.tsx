@@ -335,7 +335,7 @@ export function CallHistory() {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.3, duration: 0.4 }}
-                className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-1 sm:mb-2 leading-tight"
+                className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-1 sm:mb-2 leading-tight"
                 style={{
                   background: `linear-gradient(135deg, 
                     #ffffff 0%, 
@@ -351,14 +351,6 @@ export function CallHistory() {
               >
                 Call History
               </motion.h1>
-              <motion.p 
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.4, duration: 0.4 }}
-                className="text-sm sm:text-base lg:text-lg text-blue-100/80 font-light leading-relaxed"
-              >
-                {organization?.name || 'Organization'} • Complete call analytics and records
-              </motion.p>
             </div>
           </div>
           
