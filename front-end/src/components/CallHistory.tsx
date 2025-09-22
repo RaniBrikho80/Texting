@@ -948,7 +948,7 @@ export function CallHistory() {
                       <div className="flex justify-between items-center">
                         <span className="text-slate-400 text-sm">Caller</span>
                         <span className="text-white font-medium">
-                          {getEnhancedCallerDisplay(expandedCall.to_number, expandedCall.answered_by).displayName}
+                          {expandedCall.answered_by || formatPhoneNumber(expandedCall.to_number) || 'Unknown Caller'}
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
