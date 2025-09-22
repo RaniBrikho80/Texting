@@ -614,9 +614,30 @@ router.get('/organizations/:org_id/overview', authenticateToken, requireApproved
             last_updated: balanceData?.updated_at || new Date().toISOString()
         };
 
-        // 5. Determine billing model
+        // 5. Check for enterprise billing configuration
+        const { data: enterpriseBilling } = await supabase
+            .from('enterprise_billing_config')
+            .select('*')
+            .eq('organization_id', organizationId)
+            .single();
+            
+        // 6. Determine billing model
         let billingModel = 'balance'; // Default
-        if (activeSubscriptions.length > 0) {
+        let isEnterprise = false;
+        let enterpriseInfo = null;
+        
+        // Check if organization has enterprise billing configured
+        if (enterpriseBilling && enterpriseBilling.billing_model === 'per_minute') {
+            billingModel = 'enterprise';
+            isEnterprise = true;
+            enterpriseInfo = {
+                per_minute_rate_cents: enterpriseBilling.per_minute_rate_cents || 22,
+                per_minute_rate_display: `$${((enterpriseBilling.per_minute_rate_cents || 22) / 100).toFixed(2)}`,
+                services_available: ['ai_receptionist', 'outbound_campaigns', 'custom_agents'],
+                includes_all_services: true,
+                no_call_limits: true
+            };
+        } else if (activeSubscriptions.length > 0) {
             if (enterpriseSubscriptions > 0 && standardSubscriptions > 0) {
                 billingModel = 'hybrid';
             } else if (standardSubscriptions > 0) {
@@ -626,7 +647,7 @@ router.get('/organizations/:org_id/overview', authenticateToken, requireApproved
             }
         }
 
-        // 6. Construct response
+        // 7. Construct response
         const response = {
             success: true,
             data: {
@@ -636,6 +657,8 @@ router.get('/organizations/:org_id/overview', authenticateToken, requireApproved
                     stripe_customer_id: organization.stripe_customer_id
                 },
                 billing_model: billingModel,
+                is_enterprise: isEnterprise,
+                enterprise_info: enterpriseInfo,
                 active_subscriptions: activeSubscriptions,
                 balance: balance,
                 monthly_recurring_total: Math.round(totalMonthlyRecurring * 100) / 100, // Round to 2 decimal places

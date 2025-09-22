@@ -8,14 +8,11 @@ import { CustomAgentsComingSoon } from './CustomAgentsComingSoon';
 import EnterpriseBillingDashboard from './EnterpriseBillingDashboard';
 import { usePlanDetection } from '../../hooks/usePlanDetection';
 import { useOrganization } from '../../lib/context';
-import axios from '../../lib/axiosConfig';
 
 export function MultiServiceDashboard() {
   const { organization } = useOrganization();
   const [activeTab, setActiveTab] = useState<'receptionist' | 'outbound' | 'custom-agents'>('receptionist');
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  const [isEnterprise, setIsEnterprise] = useState(false);
-  const [checkingEnterprise, setCheckingEnterprise] = useState(true);
 
   const {
     planOverview,
@@ -26,31 +23,9 @@ export function MultiServiceDashboard() {
     refetch
   } = usePlanDetection(organization?.id || '');
 
-  // Check enterprise status when organization changes
-  useEffect(() => {
-    const checkEnterpriseStatus = async () => {
-      if (organization?.id) {
-        try {
-          setCheckingEnterprise(true);
-          const response = await axios.get('/api/v1/billing/enterprise/status', {
-            headers: {
-              'X-Organization-ID': organization.id
-            }
-          });
-          setIsEnterprise(response.data.is_enterprise || false);
-        } catch (error) {
-          console.error('[MultiServiceDashboard] Error checking enterprise status:', error);
-          setIsEnterprise(false);
-        } finally {
-          setCheckingEnterprise(false);
-        }
-      } else {
-        setCheckingEnterprise(false);
-      }
-    };
-
-    checkEnterpriseStatus();
-  }, [organization?.id]);
+  // Extract enterprise status from planOverview
+  const isEnterprise = planOverview?.is_enterprise || false;
+  const checkingEnterprise = loading;
 
   // Mouse tracking for parallax effects
   useEffect(() => {
