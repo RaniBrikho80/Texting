@@ -1,24 +1,6 @@
 // Plan Detection API Service
 import { DateRange } from '../types';
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://clearaivoice.com';
-
-// Get auth headers for API requests
-const getAuthHeaders = () => {
-  const token = localStorage.getItem('jwt_token');
-  const organizationId = localStorage.getItem('current_organization_id');
-  
-  if (!token || !organizationId) {
-    throw new Error('Missing authentication token or organization ID');
-  }
-
-  return {
-    'Authorization': `Bearer ${token}`,
-    'X-Organization-ID': organizationId,
-    'Content-Type': 'application/json',
-    'Accept': 'application/json'
-  };
-};
+import axiosInstance from '../lib/axiosConfig';
 
 export interface PlanOverviewResponse {
   success: boolean;
@@ -59,22 +41,27 @@ export interface ServicePreviewResponse {
 class PlanDetectionAPI {
   async getPlanOverview(organizationId: string): Promise<PlanOverviewResponse> {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/v1/billing/organizations/${organizationId}/overview`, {
-        headers: getAuthHeaders()
+      const response = await axiosInstance.get(`/api/v1/billing/organizations/${organizationId}/overview`, {
+        headers: {
+          'X-Organization-ID': organizationId
+        }
       });
       
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      }
-      
-      const billingOverview = await response.json();
+      const billingOverview = response.data;
       
       // Transform the billing overview response to match expected PlanOverviewResponse structure
       if (billingOverview.success && billingOverview.data) {
         const data = billingOverview.data;
-        const isEnterprise = data.billing_model === 'enterprise' || 
-                           data.is_enterprise === true ||
-                           data.enterprise_info?.per_minute_rate_cents;
+        
+        // Handle both camelCase and snake_case field names
+        const billingModel = data.billing_model || data.billingModel;
+        const isEnterpriseFlag = data.is_enterprise ?? data.isEnterprise;
+        const enterpriseInfo = data.enterprise_info || data.enterpriseInfo;
+        
+        // Compute if this is enterprise account
+        const isEnterprise = (isEnterpriseFlag === true) || 
+                           (billingModel === 'enterprise') ||
+                           !!(enterpriseInfo?.per_minute_rate_cents);
                            
         return {
           success: true,
@@ -84,16 +71,16 @@ class PlanDetectionAPI {
               name: data.organization?.name || 'Organization',
               organization_type: isEnterprise ? 'enterprise' : 'standard'
             },
-            billing_model: isEnterprise ? 'balance' : data.billing_model || 'subscription',
-            active_services: data.active_subscriptions?.map((sub: any) => ({
-              service_type: sub.service_type || 'receptionist',
+            billing_model: isEnterprise ? 'balance' : (billingModel || 'subscription'),
+            active_services: (data.active_subscriptions || data.activeSubscriptions || []).map((sub: any) => ({
+              service_type: sub.service_type || sub.serviceType || 'receptionist',
               status: sub.status || 'active',
-              plan_tier: isEnterprise ? 'enterprise' : sub.plan_tier || 'professional',
+              plan_tier: isEnterprise ? 'enterprise' : (sub.plan_tier || sub.planTier || 'professional'),
               billing_type: isEnterprise ? 'pay_per_use' : 'subscription'
-            })) || [],
+            })),
             ui_configuration: {
-              show_balance_section: isEnterprise || data.billing_model === 'balance',
-              show_subscription_cards: !isEnterprise && data.billing_model !== 'enterprise',
+              show_balance_section: isEnterprise || billingModel === 'balance',
+              show_subscription_cards: !isEnterprise && billingModel !== 'enterprise',
               enterprise_features_enabled: isEnterprise,
               available_services: isEnterprise ? ['receptionist', 'outbound', 'custom-agents'] : ['receptionist']
             }

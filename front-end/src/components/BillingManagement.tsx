@@ -442,7 +442,7 @@ export function BillingManagement({ organization, onShowPlanChangeModal }: Billi
 
       {/* Main Content */}
       <div className="relative z-10">
-        <BillingTab />
+        <BillingTab billingData={billingData} loading={loading} />
       </div>
     </div>
   );
