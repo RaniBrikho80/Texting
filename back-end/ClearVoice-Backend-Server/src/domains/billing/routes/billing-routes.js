@@ -8,10 +8,10 @@ import enterpriseBillingRoutes from './enterprise-billing-routes.js';
 
 const router = express.Router();
 
-// Initialize Supabase client
+// Initialize Supabase client with service role key to bypass RLS
 const supabase = createClient(
-    process.env.SUPABASE_URL || 'https://tlknuakuqrqktrjrfogv.supabase.co',
-    process.env.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRsa251YWt1cXJxa3RyanJmb2d2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzkzMDU1MjEsImV4cCI6MjA1NDg4MTUyMX0.BupFX99LZwtFu_6ZYXeHj8pFcZStey6rd9zjT81QJGI'
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
 // Initialize billing service
@@ -606,7 +606,7 @@ router.get('/organizations/:org_id/overview', authenticateToken, requireApproved
             .from('organization_balances')
             .select('balance, currency, updated_at')
             .eq('organization_id', organizationId)
-            .single();
+            .maybeSingle();
 
         const balance = {
             current: balanceData?.balance || 0.00,
