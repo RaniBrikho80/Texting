@@ -115,72 +115,43 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
         orgId
       });
       
-      const response = await axios.get('/api/v1/analytics/organization-analytics', {
+      const response = await axios.get('/api/v1/billing/enterprise/usage', {
         params: {
-          range: '30days'
+          startDate: thirtyDaysAgo.toISOString(),
+          endDate: currentDate.toISOString()
         },
         headers: {
           'X-Organization-ID': orgId
         }
       });
 
-      if (response.data?.success && response.data.data) {
-        // Transform the organization analytics data to usage stats
-        const analyticsData = response.data.data;
+      // The new endpoint returns data directly (not wrapped in success/data)
+      if (response.data && response.data.summary) {
+        const usageData = response.data;
         
-        // Extract call data from overview and call analytics
-        const totalCalls = analyticsData.overview?.total_calls || 0;
-        const totalSeconds = analyticsData.call_analytics?.summary?.total_duration_seconds || 0;
-        const totalMinutes = totalSeconds / 60; // Convert seconds to minutes
-        const perMinuteRate = billingData?.enterprise_info?.per_minute_rate_cents || 22;
-        const totalCost = (Math.ceil(totalMinutes) * perMinuteRate) / 100; // Round up minutes and convert cents to dollars
+        // Extract usage stats from the direct response
+        const totalCalls = usageData.summary.total_calls || 0;
+        const totalSeconds = usageData.summary.total_seconds || 0;
+        const totalBilledMinutes = usageData.summary.total_billed_minutes || 0;
+        const totalCost = usageData.summary.total_charges_dollars || 0;
 
         console.log('[EnterpriseBilling] Fetched usage data:', { 
           totalCalls, 
-          totalMinutes, 
+          totalBilledMinutes, 
           totalCost,
-          perMinuteRate 
+          totalSeconds
         });
 
-        // Set the usage data
-        setUsage({
-          summary: {
-            total_calls: totalCalls,
-            total_seconds: totalMinutes * 60,
-            total_billed_minutes: Math.ceil(totalMinutes), // Round up minutes for billing
-            total_charges_dollars: totalCost,
-            average_call_duration_seconds: totalCalls > 0 ? (totalMinutes * 60) / totalCalls : 0
-          },
-          by_service: {
-            ai_receptionist: {
-              total_calls: totalCalls,
-              total_minutes: totalMinutes,
-              total_cost: totalCost,
-              average_duration: totalCalls > 0 ? (totalMinutes * 60) / totalCalls : 0,
-              success_rate: 95, // Default success rate
-              peak_hours: [],
-              daily_trend: []
-            },
-            outbound_campaigns: {
-              total_calls: 0,
-              total_minutes: 0,
-              total_cost: 0,
-              average_duration: 0,
-              success_rate: 0,
-              peak_hours: [],
-              daily_trend: []
-            },
-            custom_agents: {
-              total_calls: 0,
-              total_minutes: 0,
-              total_cost: 0,
-              average_duration: 0,
-              success_rate: 0,
-              peak_hours: [],
-              daily_trend: []
-            }
-          },
-          recent_activity: []
+        // Use the data returned from the new enterprise billing endpoint
+        setUsage(usageData);
+        
+        // Set the dashboard usage data
+        setUsageData({
+          totalCalls,
+          totalMinutes: totalBilledMinutes, // Use the billed minutes from backend
+          totalCost,
+          avgCallDuration: totalCalls > 0 ? totalSeconds / totalCalls : 0,
+          successRate: usageData.summary.success_rate || 95
         });
       }
       
