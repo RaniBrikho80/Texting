@@ -605,3 +605,28 @@
 .animate-pulse {
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
+
+/* Flowing gradient animation for premium heading */
+@keyframes gradient-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.flowing-gradient {
+  background: linear-gradient(90deg, 
+    #6C4FFB 0%, 
+    #8B5CF6 20%, 
+    #FF7A45 40%, 
+    #6C4FFB 60%, 
+    #8B5CF6 80%, 
+    #FF7A45 100%);
+  background-size: 200% 100%;
+  animation: gradient-flow 12s linear infinite;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
