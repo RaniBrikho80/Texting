@@ -953,17 +953,6 @@ export function CallHistory() {
                                 )}
                               </motion.button>
                             )}
-                            {call.transcript_available && (
-                              <motion.button
-                                whileHover={{ scale: 1.1 }}
-                                whileTap={{ scale: 0.9 }}
-                                className="p-2 text-emerald-400 hover:text-emerald-300 rounded-lg hover:bg-emerald-500/20
-                                         transition-all duration-200"
-                                title="View Transcript"
-                              >
-                                <FileText className="w-4 h-4" />
-                              </motion.button>
-                            )}
                             <motion.button
                               whileHover={{ scale: 1.1 }}
                               whileTap={{ scale: 0.9 }}
@@ -1154,32 +1143,6 @@ export function CallHistory() {
                 </div>
               )}
 
-              {/* Data Availability */}
-              <div className="bg-slate-800/50 rounded-2xl p-6 border border-slate-700/50">
-                <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                  <Database className="w-5 h-5 text-purple-400" />
-                  Available Data
-                </h4>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="text-center">
-                    <div className={`w-3 h-3 rounded-full mx-auto mb-2 ${expandedCall.data_availability?.has_recording ? 'bg-green-400' : 'bg-slate-600'}`}></div>
-                    <span className="text-slate-400 text-xs">Recording</span>
-                  </div>
-                  <div className="text-center">
-                    <div className={`w-3 h-3 rounded-full mx-auto mb-2 ${expandedCall.data_availability?.has_transcript ? 'bg-green-400' : 'bg-slate-600'}`}></div>
-                    <span className="text-slate-400 text-xs">Transcript</span>
-                  </div>
-                  <div className="text-center">
-                    <div className={`w-3 h-3 rounded-full mx-auto mb-2 ${expandedCall.data_availability?.has_transfer_data ? 'bg-green-400' : 'bg-slate-600'}`}></div>
-                    <span className="text-slate-400 text-xs">Transfer Data</span>
-                  </div>
-                  <div className="text-center">
-                    <div className={`w-3 h-3 rounded-full mx-auto mb-2 ${expandedCall.data_availability?.has_lead_data ? 'bg-green-400' : 'bg-slate-600'}`}></div>
-                    <span className="text-slate-400 text-xs">Lead Data</span>
-                  </div>
-                </div>
-              </div>
-
               {/* Audio Player */}
               {expandedCall.data_availability?.has_recording && (
                 <div className="mb-6">
@@ -1197,20 +1160,6 @@ export function CallHistory() {
 
               {/* Actions */}
               <div className="flex flex-col sm:flex-row gap-4 pt-4">
-                {expandedCall.data_availability?.has_transcript && (
-                  <button
-                    className="flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600
-                             text-white rounded-xl font-medium shadow-lg hover:shadow-xl transition-all duration-200
-                             hover:from-emerald-700 hover:to-teal-700 flex-1 sm:flex-none"
-                    onClick={() => {
-                      console.log('View transcript for call:', expandedCall.id);
-                      // TODO: Implement transcript viewing
-                    }}
-                  >
-                    <FileText className="w-4 h-4" />
-                    View Transcript
-                  </button>
-                )}
                 <button
                   className="flex items-center justify-center gap-2 px-6 py-3 bg-slate-700/50 hover:bg-slate-600/50 
                            text-slate-300 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
@@ -1414,44 +1363,6 @@ export function CallHistory() {
                 </div>
               </div>
 
-              {/* Available Data Section */}
-              {expandedCall.data_availability && (
-                <div style={{
-                  backgroundColor: '#0f172a',
-                  borderRadius: '12px',
-                  padding: '20px',
-                  marginBottom: '32px',
-                  border: '1px solid #334155'
-                }}>
-                  <h4 style={{
-                    color: 'white',
-                    fontSize: '16px',
-                    fontWeight: '600',
-                    marginBottom: '12px',
-                    margin: 0
-                  }}>Available Data</h4>
-                  <div style={{ display: 'flex', gap: '24px', marginTop: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ 
-                        fontSize: '16px',
-                        color: expandedCall.data_availability.has_recording ? '#10b981' : '#6b7280'
-                      }}>
-                        {expandedCall.data_availability.has_recording ? '✓' : '✗'}
-                      </span>
-                      <span style={{ color: '#e2e8f0', fontSize: '14px' }}>Recording</span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ 
-                        fontSize: '16px',
-                        color: expandedCall.data_availability.has_transcript ? '#10b981' : '#6b7280'
-                      }}>
-                        {expandedCall.data_availability.has_transcript ? '✓' : '✗'}
-                      </span>
-                      <span style={{ color: '#e2e8f0', fontSize: '14px' }}>Transcript</span>
-                    </div>
-                  </div>
-                </div>
-              )}
 
               {/* Action Buttons */}
               <div style={{ 
@@ -1469,27 +1380,6 @@ export function CallHistory() {
                       onError={(error) => console.error('Audio error:', error)}
                     />
                   </div>
-                )}
-                
-                {expandedCall.data_availability?.has_transcript && (
-                  <button style={{
-                    backgroundColor: '#10b981',
-                    border: 'none',
-                    borderRadius: '8px',
-                    padding: '12px 20px',
-                    color: 'white',
-                    cursor: 'pointer',
-                    fontSize: '14px',
-                    fontWeight: '500',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    transition: 'all 0.2s'
-                  }}
-                  onMouseOver={(e) => e.target.style.backgroundColor = '#059669'}
-                  onMouseOut={(e) => e.target.style.backgroundColor = '#10b981'}>
-                    📄 View Transcript
-                  </button>
                 )}
                 
                 <button
