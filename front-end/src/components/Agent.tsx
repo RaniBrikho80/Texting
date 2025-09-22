@@ -22,7 +22,7 @@ export function Agent() {
 
   return (
     <DashboardLayout>
-      <div className="relative min-h-screen bg-slate-900">
+      <div className="relative min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-purple-900/20">
         {/* Main Interface (Dark Theme Manus-inspired) */}
         <div className="flex h-screen">
           {/* Main Chat Area - Now Full Width */}
@@ -30,10 +30,10 @@ export function Agent() {
             {/* Animated Background Elements */}
             <div className="absolute inset-0 overflow-hidden pointer-events-none">
               <motion.div
-                className="absolute top-20 right-20 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl"
+                className="absolute top-20 right-20 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl"
                 animate={{
                   scale: [1, 1.2, 1],
-                  opacity: [0.3, 0.5, 0.3],
+                  opacity: [0.4, 0.6, 0.4],
                 }}
                 transition={{
                   duration: 8,
@@ -42,16 +42,29 @@ export function Agent() {
                 }}
               />
               <motion.div
-                className="absolute bottom-20 left-20 w-96 h-96 bg-pink-500/10 rounded-full blur-3xl"
+                className="absolute bottom-20 left-20 w-96 h-96 bg-pink-500/20 rounded-full blur-3xl"
                 animate={{
                   scale: [1.2, 1, 1.2],
-                  opacity: [0.3, 0.5, 0.3],
+                  opacity: [0.4, 0.6, 0.4],
                 }}
                 transition={{
                   duration: 8,
                   repeat: Infinity,
                   ease: "easeInOut",
                   delay: 1
+                }}
+              />
+              <motion.div
+                className="absolute top-40 left-40 w-64 h-64 bg-blue-500/15 rounded-full blur-2xl"
+                animate={{
+                  scale: [1, 1.3, 1],
+                  opacity: [0.3, 0.5, 0.3],
+                }}
+                transition={{
+                  duration: 10,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                  delay: 2
                 }}
               />
             </div>
@@ -165,77 +178,6 @@ export function Agent() {
           </div>
         </div>
 
-        {/* Coming Soon Overlay - Smaller and More Transparent */}
-        <AnimatePresence>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              transition={{ type: "spring", duration: 0.5 }}
-              className="bg-slate-900/95 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-8 max-w-sm w-full mx-4 shadow-2xl"
-            >
-              <div className="text-center">
-                {/* Animated Icon */}
-                <motion.div
-                  className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-purple-600 to-pink-600 rounded-xl mb-4 shadow-lg shadow-purple-500/25"
-                  animate={{ 
-                    rotate: [0, 10, -10, 10, 0],
-                    scale: [1, 1.05, 1, 1.05, 1]
-                  }}
-                  transition={{ 
-                    duration: 4,
-                    repeat: Infinity,
-                    repeatType: "loop"
-                  }}
-                >
-                  <Sparkles className="w-8 h-8 text-white" />
-                </motion.div>
-
-                <h2 className="text-2xl font-bold text-white mb-2">
-                  AI Agent Coming Soon
-                </h2>
-                
-                <p className="text-slate-400 text-sm mb-6 leading-relaxed">
-                  We're building something amazing! Our AI Agent powered by advanced language models will be available soon.
-                </p>
-
-                <div className="space-y-2 mb-6">
-                  <div className="flex items-center gap-2 text-left text-xs text-slate-400">
-                    <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></div>
-                    <span>Natural language task execution</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-left text-xs text-slate-400">
-                    <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></div>
-                    <span>Web browsing & research capabilities</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-left text-xs text-slate-400">
-                    <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></div>
-                    <span>Code generation & automation</span>
-                  </div>
-                </div>
-
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="px-6 py-2 bg-gradient-to-r from-purple-600 to-pink-600 text-white font-medium rounded-lg hover:shadow-lg hover:shadow-purple-500/25 transition-all duration-300"
-                  onClick={() => window.history.back()}
-                >
-                  Go Back
-                </motion.button>
-
-                <p className="text-xs text-slate-500 mt-4">
-                  Expected launch: Q1 2025
-                </p>
-              </div>
-            </motion.div>
-          </motion.div>
-        </AnimatePresence>
       </div>
     </DashboardLayout>
   );
