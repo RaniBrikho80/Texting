@@ -59,9 +59,9 @@ interface EnterpriseBillingDashboardProps {
 }
 
 const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({ billingData }) => {
-  console.log('[EnterpriseBilling] Component mounted with billingData:', billingData);
+  console.log('[EnterpriseBilling] Component mounted with enterprise billing');
   const { organization } = useOrganization();
-  console.log('[EnterpriseBilling] Organization context:', organization);
+  console.log('[EnterpriseBilling] Organization ID:', organization?.id);
   const [activeTab, setActiveTab] = useState<ServiceTab>('overview');
   const [balance, setBalance] = useState<OrganizationBalance | null>(null);
   const [usage, setUsage] = useState<UsageDetails | null>(null);
@@ -78,30 +78,6 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
     avgCallDuration: number;
     successRate: number;
   } | null>(null);
-
-  useEffect(() => {
-    if (billingData) {
-      // Use the billing data passed as props for balance
-      setBalance({
-        balance: billingData.balance?.current || 0,
-        currency: billingData.balance?.currency || 'USD',
-        auto_recharge_enabled: false,
-        auto_recharge_amount: 100,
-        auto_recharge_threshold: 50,
-        low_balance_threshold: 25,
-        stripe_customer_id: billingData.organization?.stripe_customer_id || null
-      });
-      
-      // For enterprise accounts, fetch actual usage data from calls
-      fetchEnterpriseUsageData();
-      console.log('[EnterpriseBilling] Using billing data from props:', { 
-        balance: billingData.balance?.current,
-        currency: billingData.balance?.currency 
-      });
-    } else if (organization?.id) {
-      fetchAllData();
-    }
-  }, [billingData, organization?.id]);
 
   const fetchEnterpriseUsageData = async () => {
     try {
@@ -212,6 +188,42 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    console.log('[EnterpriseBilling] useEffect triggered:', { 
+      hasBillingData: !!billingData, 
+      hasOrganizationId: !!organization?.id,
+      billingDataEnterprise: billingData?.is_enterprise 
+    });
+    
+    if (billingData) {
+      console.log('[EnterpriseBilling] Processing billing data...');
+      
+      // Use the billing data passed as props for balance
+      setBalance({
+        balance: billingData.balance?.current || 0,
+        currency: billingData.balance?.currency || 'USD',
+        auto_recharge_enabled: false,
+        auto_recharge_amount: 100,
+        auto_recharge_threshold: 50,
+        low_balance_threshold: 25,
+        stripe_customer_id: billingData.organization?.stripe_customer_id || null
+      });
+      
+      // For enterprise accounts, fetch actual usage data from calls
+      console.log('[EnterpriseBilling] About to call fetchEnterpriseUsageData...');
+      fetchEnterpriseUsageData();
+      console.log('[EnterpriseBilling] Using billing data from props:', { 
+        balance: billingData.balance?.current,
+        currency: billingData.balance?.currency 
+      });
+    } else if (organization?.id) {
+      console.log('[EnterpriseBilling] No billing data, calling fetchAllData...');
+      fetchAllData();
+    } else {
+      console.log('[EnterpriseBilling] No billing data and no organization ID');
+    }
+  }, [billingData, organization?.id]);
 
   const fetchAllData = async () => {
     try {
