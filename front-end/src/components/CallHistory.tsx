@@ -5,7 +5,7 @@ import {
   User, Activity, MoreVertical, Play, Eye, FileText, ExternalLink,
   ChevronDown, AlertCircle, PhoneCall, PhoneOff, 
   CheckCircle2, XCircle, Target, ArrowUpDown,
-  TrendingUp, TrendingDown, Sparkles
+  TrendingUp, TrendingDown, Sparkles, Database, X
 } from 'lucide-react';
 import { useCallHistory } from '../hooks/useCallHistory';
 import { formatDuration, formatPhoneNumber } from '../utils/format';
@@ -908,88 +908,219 @@ export function CallHistory() {
         </motion.div>
       )}
 
-      {/* Call Details Modal/Drawer */}
+      {/* Call Details Modal */}
       {expandedCall && (
         <div
-          className="modal-overlay"
-          style={{
-            position: 'fixed',
-            top: '0px',
-            left: '0px',
-            right: '0px',
-            bottom: '0px',
-            backgroundColor: 'rgba(255, 0, 0, 0.9)',
-            zIndex: '999999',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '20px'
-          }}
-          onClick={() => {
-            console.log('Modal overlay clicked');
-            setExpandedCall(null);
-          }}
+          className="fixed inset-0 bg-black/80 flex items-center justify-center p-4"
+          style={{ zIndex: 999999 }}
+          onClick={() => setExpandedCall(null)}
         >
           <div
-            className="modal-content"
-            style={{
-              backgroundColor: '#ffffff',
-              color: '#000000',
-              borderRadius: '16px',
-              border: '5px solid #ff0000',
-              width: '600px',
-              height: '400px',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.8)',
-              position: 'relative',
-              padding: '40px',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-            onClick={(e) => {
-              console.log('Modal content clicked');
-              e.stopPropagation();
-            }}
+            className="bg-slate-900 rounded-2xl border border-slate-700/50 w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
           >
-            <h1 style={{ 
-              fontSize: '32px', 
-              fontWeight: 'bold', 
-              marginBottom: '30px',
-              textAlign: 'center'
-            }}>
-              🔥 MODAL TEST SUCCESS! 🔥
-            </h1>
-            <div style={{ marginBottom: '20px', textAlign: 'center' }}>
-              <p style={{ fontSize: '18px', marginBottom: '10px' }}>
-                <strong>Call ID:</strong> {expandedCall.id}
-              </p>
-              <p style={{ fontSize: '18px', marginBottom: '10px' }}>
-                <strong>Phone:</strong> {expandedCall.to_number}
-              </p>
-              <p style={{ fontSize: '18px', marginBottom: '10px' }}>
-                <strong>Status:</strong> {expandedCall.status}
-              </p>
+            {/* Header */}
+            <div className="p-8 border-b border-slate-700/50">
+              <div className="flex items-center justify-between">
+                <h3 className="text-2xl font-bold text-white">Call Details</h3>
+                <button
+                  onClick={() => setExpandedCall(null)}
+                  className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50 transition-colors"
+                >
+                  <XCircle className="w-6 h-6" />
+                </button>
+              </div>
             </div>
-            <button
-              style={{
-                backgroundColor: '#ff0000',
-                color: '#ffffff',
-                padding: '15px 30px',
-                border: 'none',
-                borderRadius: '8px',
-                fontSize: '18px',
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                marginTop: '20px'
-              }}
-              onClick={() => {
-                console.log('Close button clicked');
-                setExpandedCall(null);
-              }}
-            >
-              CLOSE MODAL
-            </button>
+            
+            <div className="p-8 space-y-6">
+              {/* Call Overview */}
+              <div className="bg-slate-800/50 rounded-2xl p-6 border border-slate-700/50">
+                <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                  <Phone className="w-5 h-5 text-blue-400" />
+                  Call Overview
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Caller</span>
+                      <span className="text-white font-medium">
+                        {expandedCall.answered_by || formatPhoneNumber(expandedCall.to_number) || 'Unknown Caller'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Phone Number</span>
+                      <span className="text-white font-medium font-mono">
+                        {formatPhoneNumber(expandedCall.to_number)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Duration</span>
+                      <span className="text-white font-medium">
+                        {formatDuration(expandedCall.duration)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Call ID</span>
+                      <span className="text-slate-400 text-xs font-mono">
+                        #{expandedCall.id}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Date & Time</span>
+                      <div className="text-right">
+                        <div className="text-white font-medium">
+                          {formatDateTime(expandedCall.created_at).date}
+                        </div>
+                        <div className="text-slate-400 text-sm">
+                          {formatDateTime(expandedCall.created_at).time}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Status</span>
+                      <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border
+                                     ${statusColors[expandedCall.status as keyof typeof statusColors] || statusColors.default}`}>
+                        {React.createElement(getStatusIcon(expandedCall.status || 'completed'), { className: "w-3 h-3" })}
+                        {expandedCall.status?.charAt(0).toUpperCase() + expandedCall.status?.slice(1)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Call Type</span>
+                      <span className="text-white font-medium">
+                        AI Receptionist
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Outcome</span>
+                      <span className="text-white font-medium capitalize">
+                        {expandedCall.call_outcome?.replace('_', ' ') || 'Completed'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Transfer Information */}
+              {expandedCall.transfer_info && expandedCall.transfer_info.status && expandedCall.transfer_info.status !== null && (
+                <div className="bg-slate-800/50 rounded-2xl p-6 border border-slate-700/50">
+                  <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                    <ExternalLink className="w-5 h-5 text-green-400" />
+                    Transfer Details
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-4">
+                      <div className="flex justify-between items-center">
+                        <span className="text-slate-400 text-sm">Transfer Status</span>
+                        <span className="text-green-400 font-medium capitalize">
+                          {expandedCall.transfer_info.status}
+                        </span>
+                      </div>
+                      {expandedCall.transfer_info.transfer_number && (
+                        <div className="flex justify-between items-center">
+                          <span className="text-slate-400 text-sm">Transfer Number</span>
+                          <span className="text-white font-medium font-mono">
+                            {expandedCall.transfer_info.transfer_number}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="space-y-4">
+                      {expandedCall.transfer_info.transferred_at && (
+                        <div className="flex justify-between items-center">
+                          <span className="text-slate-400 text-sm">Transferred At</span>
+                          <span className="text-white font-medium">
+                            {formatDateTime(expandedCall.transfer_info.transferred_at).time}
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex justify-between items-center">
+                        <span className="text-slate-400 text-sm">Transfer Mode</span>
+                        <span className="text-white font-medium capitalize">
+                          {expandedCall.transfer_info.transfer_mode || 'Phone'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  {expandedCall.transfer_info.transfer_notes && (
+                    <div className="mt-4">
+                      <span className="text-slate-400 text-sm block mb-2">Transfer Notes</span>
+                      <div className="text-white bg-slate-700/30 rounded-lg p-4 text-sm leading-relaxed">
+                        {expandedCall.transfer_info.transfer_notes}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Data Availability */}
+              <div className="bg-slate-800/50 rounded-2xl p-6 border border-slate-700/50">
+                <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                  <Database className="w-5 h-5 text-purple-400" />
+                  Available Data
+                </h4>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="text-center">
+                    <div className={`w-3 h-3 rounded-full mx-auto mb-2 ${expandedCall.data_availability?.has_recording ? 'bg-green-400' : 'bg-slate-600'}`}></div>
+                    <span className="text-slate-400 text-xs">Recording</span>
+                  </div>
+                  <div className="text-center">
+                    <div className={`w-3 h-3 rounded-full mx-auto mb-2 ${expandedCall.data_availability?.has_transcript ? 'bg-green-400' : 'bg-slate-600'}`}></div>
+                    <span className="text-slate-400 text-xs">Transcript</span>
+                  </div>
+                  <div className="text-center">
+                    <div className={`w-3 h-3 rounded-full mx-auto mb-2 ${expandedCall.data_availability?.has_transfer_data ? 'bg-green-400' : 'bg-slate-600'}`}></div>
+                    <span className="text-slate-400 text-xs">Transfer Data</span>
+                  </div>
+                  <div className="text-center">
+                    <div className={`w-3 h-3 rounded-full mx-auto mb-2 ${expandedCall.data_availability?.has_lead_data ? 'bg-green-400' : 'bg-slate-600'}`}></div>
+                    <span className="text-slate-400 text-xs">Lead Data</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="flex flex-col sm:flex-row gap-4 pt-4">
+                {expandedCall.data_availability?.has_recording && (
+                  <button
+                    className="flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 
+                             text-white rounded-xl font-medium shadow-lg hover:shadow-xl transition-all duration-200
+                             hover:from-blue-700 hover:to-indigo-700 flex-1 sm:flex-none"
+                    onClick={() => {
+                      console.log('Play recording for call:', expandedCall.id);
+                      // TODO: Implement recording playback
+                    }}
+                  >
+                    <Play className="w-4 h-4" />
+                    Play Recording
+                  </button>
+                )}
+                {expandedCall.data_availability?.has_transcript && (
+                  <button
+                    className="flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600
+                             text-white rounded-xl font-medium shadow-lg hover:shadow-xl transition-all duration-200
+                             hover:from-emerald-700 hover:to-teal-700 flex-1 sm:flex-none"
+                    onClick={() => {
+                      console.log('View transcript for call:', expandedCall.id);
+                      // TODO: Implement transcript viewing
+                    }}
+                  >
+                    <FileText className="w-4 h-4" />
+                    View Transcript
+                  </button>
+                )}
+                <button
+                  className="flex items-center justify-center gap-2 px-6 py-3 bg-slate-700/50 hover:bg-slate-600/50 
+                           text-slate-300 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
+                           rounded-xl font-medium transition-all duration-200 flex-1 sm:flex-none"
+                  onClick={() => setExpandedCall(null)}
+                >
+                  <X className="w-4 h-4" />
+                  Close Details
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
