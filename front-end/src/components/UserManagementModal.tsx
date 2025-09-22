@@ -375,18 +375,6 @@ export function UserManagementModal({
                       </div>
                     )}
                     
-                    {/* Show info about template roles */}
-                    {(organization?.industry?.toLowerCase() === 'lawyer' || organization?.industry?.toLowerCase() === 'law firm') && roles.filter(r => r.is_template).length > 0 && (
-                      <div className="mt-2 p-3 bg-indigo-500/10 border border-indigo-400/20 rounded-xl">
-                        <div className="flex items-center gap-2 text-sm text-indigo-300">
-                          <Shield className="w-4 h-4" />
-                          <span className="font-medium">Law Firm Role Templates</span>
-                        </div>
-                        <p className="text-xs text-indigo-400/80 mt-1">
-                          Template roles (⭐) will be created for your organization with industry-specific permissions.
-                        </p>
-                      </div>
-                    )}
                   </div>
                 </>
               )}
