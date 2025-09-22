@@ -911,20 +911,26 @@ export function CallHistory() {
       {/* Call Details Modal/Drawer */}
       {expandedCall && (
         <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+          className="fixed inset-0 bg-black/80 flex items-center justify-center p-4"
           style={{
-            backgroundColor: 'rgba(0, 0, 0, 0.8)',
             position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            zIndex: 9999
+            top: '0',
+            left: '0',
+            right: '0',
+            bottom: '0',
+            zIndex: 99999,
+            background: 'rgba(0, 0, 0, 0.8)'
           }}
           onClick={() => setExpandedCall(null)}
         >
           <div
-            className="bg-slate-900 rounded-2xl border border-slate-700 w-full max-w-4xl max-h-[90vh] overflow-hidden shadow-2xl"
+            className="relative bg-slate-900 rounded-2xl border border-slate-700 shadow-2xl"
+            style={{
+              width: '90%',
+              maxWidth: '800px',
+              maxHeight: '90vh',
+              overflow: 'auto'
+            }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="p-8 border-b border-slate-700/50">
