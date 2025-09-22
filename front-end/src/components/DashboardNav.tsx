@@ -245,6 +245,11 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
               >
                 {/* Parent Item */}
                 <div className="relative">
+                  <motion.div
+                  whileHover={{ scale: 1.02, x: 4 }}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  >
                   <button
                     onClick={() => {
                       if (isMobile) {
@@ -310,7 +315,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                     </motion.div>
                     
                     {/* Navigation Text */}
-                    <div className="relative z-10 flex-1 ml-1">
+                    <div className="relative z-10 flex-1">
                       <div className={`font-semibold ${parentActive ? 'text-white' : 'text-slate-300 group-hover:text-white'} 
                                      transition-colors duration-300`}>
                         {item.label}
@@ -350,6 +355,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                       transition={{ duration: 0.6, ease: "easeInOut" }}
                     />
                   </button>
+                  </motion.div>
 
                   {/* Mobile inline expansion */}
                   <motion.div
