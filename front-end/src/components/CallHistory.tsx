@@ -948,119 +948,47 @@ export function CallHistory() {
                       <div className="flex justify-between items-center">
                         <span className="text-slate-400 text-sm">Caller</span>
                         <span className="text-white font-medium">
-                          {expandedCall.answered_by || formatPhoneNumber(expandedCall.to_number) || 'Unknown Caller'}
+                          {expandedCall?.answered_by || 'Unknown Caller'}
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
                         <span className="text-slate-400 text-sm">Phone Number</span>
                         <span className="text-white font-medium">
-                          {formatPhoneNumber(expandedCall.to_number)}
+                          {expandedCall?.to_number || 'N/A'}
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
                         <span className="text-slate-400 text-sm">Duration</span>
                         <span className="text-white font-medium">
-                          {formatDuration(expandedCall.duration)}
+                          {expandedCall?.duration || 0}s
                         </span>
                       </div>
                     </div>
                     <div className="space-y-3">
                       <div className="flex justify-between items-center">
-                        <span className="text-slate-400 text-sm">Date & Time</span>
-                        <div className="text-right">
-                          <div className="text-white font-medium">
-                            {formatDateTime(expandedCall.created_at).date}
-                          </div>
-                          <div className="text-slate-400 text-sm">
-                            {formatDateTime(expandedCall.created_at).time}
-                          </div>
-                        </div>
+                        <span className="text-slate-400 text-sm">Date</span>
+                        <span className="text-white font-medium">
+                          {expandedCall?.created_at ? new Date(expandedCall.created_at).toLocaleDateString() : 'N/A'}
+                        </span>
                       </div>
                       <div className="flex justify-between items-center">
                         <span className="text-slate-400 text-sm">Status</span>
-                        <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border
-                                       ${statusColors[expandedCall.status as keyof typeof statusColors] || statusColors.default}`}>
-                          {React.createElement(getStatusIcon(expandedCall.status || 'completed'), { className: "w-3 h-3" })}
-                          {expandedCall.status?.charAt(0).toUpperCase() + expandedCall.status?.slice(1)}
+                        <span className="text-white font-medium">
+                          {expandedCall?.status || 'Unknown'}
                         </span>
                       </div>
                       <div className="flex justify-between items-center">
                         <span className="text-slate-400 text-sm">Call Type</span>
                         <span className="text-white font-medium">
-                          {'Inbound'}
+                          Inbound
                         </span>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* Transfer Information */}
-                {expandedCall.transfer_info && (
-                  <div className="bg-slate-800/50 rounded-2xl p-6 border border-slate-700/50">
-                    <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                      <ExternalLink className="w-5 h-5" />
-                      Transfer Details
-                    </h4>
-                    <div className="space-y-3">
-                      <div className="flex justify-between items-center">
-                        <span className="text-slate-400 text-sm">Transfer Status</span>
-                        <span className="text-white font-medium">
-                          {expandedCall.transfer_info?.status || 'Completed'}
-                        </span>
-                      </div>
-                      {expandedCall.transfer_info?.transfer_notes && (
-                        <div>
-                          <span className="text-slate-400 text-sm block mb-2">Transfer Notes</span>
-                          <p className="text-white bg-slate-700/30 rounded-lg p-3 text-sm">
-                            {expandedCall.transfer_info.transfer_notes}
-                          </p>
-                        </div>
-                      )}
-                      {expandedCall.transfer_info?.transferred_at && (
-                        <div className="flex justify-between items-center">
-                          <span className="text-slate-400 text-sm">Transferred At</span>
-                          <span className="text-white font-medium">
-                            {formatDateTime(expandedCall.transfer_info.transferred_at).time}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Transcript */}
-                {expandedCall.summary && (
-                  <div className="bg-slate-800/50 rounded-2xl p-6 border border-slate-700/50">
-                    <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                      <FileText className="w-5 h-5" />
-                      Transcript
-                    </h4>
-                    <div className="bg-slate-700/30 rounded-lg p-4">
-                      <p className="text-slate-200 text-sm leading-relaxed whitespace-pre-wrap">
-                        {expandedCall.summary || 'Call transcript not available'}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
                 {/* Actions */}
                 <div className="flex flex-col sm:flex-row gap-3">
-                  {expandedCall.recording_file_path && (
-                    <motion.button
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      className="flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 
-                               text-white rounded-xl font-medium shadow-lg hover:shadow-xl transition-all duration-200
-                               hover:from-blue-700 hover:to-indigo-700"
-                      onClick={() => {
-                        // Handle recording playback
-                        console.log('Play recording:', expandedCall.recording_file_path);
-                      }}
-                    >
-                      <Play className="w-4 h-4" />
-                      Play Recording
-                    </motion.button>
-                  )}
                   <motion.button
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
@@ -1069,8 +997,8 @@ export function CallHistory() {
                              rounded-xl font-medium transition-all duration-200"
                     onClick={() => setExpandedCall(null)}
                   >
-                    <Eye className="w-4 h-4" />
-                    Close Details
+                    <XCircle className="w-4 h-4" />
+                    Close
                   </motion.button>
                 </div>
               </div>
