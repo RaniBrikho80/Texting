@@ -1145,7 +1145,7 @@ export function CallHistory() {
 
               {/* Audio Player */}
               {expandedCall.data_availability?.has_recording && (
-                <div className="mb-6">
+                <div className="w-full">
                   <AudioPlayer 
                     callId={expandedCall.id}
                     ultravoxCallId={expandedCall.ultravox_call_id}
@@ -1158,16 +1158,16 @@ export function CallHistory() {
                 </div>
               )}
 
-              {/* Actions */}
-              <div className="flex flex-col sm:flex-row gap-4 pt-4">
+              {/* Close Button */}
+              <div className="mt-6 w-full">
                 <button
-                  className="flex items-center justify-center gap-2 px-6 py-3 bg-slate-700/50 hover:bg-slate-600/50 
+                  className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-slate-700/50 hover:bg-slate-600/50 
                            text-slate-300 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
-                           rounded-xl font-medium transition-all duration-200 flex-1 sm:flex-none"
+                           rounded-xl font-medium transition-all duration-200"
                   onClick={() => setExpandedCall(null)}
                 >
                   <X className="w-4 h-4" />
-                  Close Details
+                  Close
                 </button>
               </div>
             </div>
@@ -1364,43 +1364,39 @@ export function CallHistory() {
               </div>
 
 
-              {/* Action Buttons */}
-              <div style={{ 
-                display: 'flex', 
-                gap: '12px',
-                justifyContent: 'flex-end',
-                flexWrap: 'wrap'
-              }}>
-                {expandedCall.data_availability?.has_recording && (
-                  <div style={{ marginBottom: '24px' }}>
-                    <AudioPlayer 
-                      callId={expandedCall.id}
-                      ultravoxCallId={expandedCall.ultravox_call_id}
-                      organizationId={organization?.id || ''}
-                      onError={(error) => console.error('Audio error:', error)}
-                    />
-                  </div>
-                )}
-                
-                <button
-                  onClick={() => setExpandedCall(null)}
-                  style={{
-                    backgroundColor: '#6b7280',
-                    border: 'none',
-                    borderRadius: '8px',
-                    padding: '12px 20px',
-                    color: 'white',
-                    cursor: 'pointer',
-                    fontSize: '14px',
-                    fontWeight: '500',
-                    transition: 'all 0.2s'
-                  }}
-                  onMouseOver={(e) => e.target.style.backgroundColor = '#4b5563'}
-                  onMouseOut={(e) => e.target.style.backgroundColor = '#6b7280'}
-                >
-                  Close
-                </button>
-              </div>
+              {/* Audio Player */}
+              {expandedCall.data_availability?.has_recording && (
+                <div style={{ width: '100%', marginBottom: '24px' }}>
+                  <AudioPlayer 
+                    callId={expandedCall.id}
+                    ultravoxCallId={expandedCall.ultravox_call_id}
+                    organizationId={organization?.id || ''}
+                    onError={(error) => console.error('Audio error:', error)}
+                  />
+                </div>
+              )}
+              
+              {/* Close Button */}
+              <button
+                onClick={() => setExpandedCall(null)}
+                style={{
+                  backgroundColor: '#6b7280',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '12px 24px',
+                  color: 'white',
+                  cursor: 'pointer',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                  transition: 'all 0.2s',
+                  width: '100%',
+                  marginTop: '16px'
+                }}
+                onMouseOver={(e) => e.target.style.backgroundColor = '#4b5563'}
+                onMouseOut={(e) => e.target.style.backgroundColor = '#6b7280'}
+              >
+                Close
+              </button>
             </div>
           </div>
         </Portal>
