@@ -137,24 +137,33 @@ async function getEnterpriseUsageOverview(req, res) {
         }
 
         // Query real call data from calls table
+        console.log('[DEBUG EnterpriseBilling] Query parameters:', {
+            organizationId,
+            rangeStart: rangeStart.toISOString(),
+            rangeEnd: rangeEnd.toISOString(),
+            statusFilter: ['completed', 'connected']
+        });
+
         const { data: calls, error: callsError } = await supabase
             .from('calls')
             .select(`
                 id, 
                 organization_id,
-                receptionist_id,
-                call_start_time,
-                duration_seconds,
-                status,
-                is_legitimate,
-                service_type
+                created_at,
+                duration,
+                status
             `)
             .eq('organization_id', organizationId)
-            .gte('call_start_time', rangeStart.toISOString())
-            .lte('call_start_time', rangeEnd.toISOString())
-            .eq('is_legitimate', true)
+            .gte('created_at', rangeStart.toISOString())
+            .lte('created_at', rangeEnd.toISOString())
             .in('status', ['completed', 'connected'])
-            .order('call_start_time', { ascending: false });
+            .order('created_at', { ascending: false });
+
+        console.log('[DEBUG EnterpriseBilling] Query result:', {
+            callsCount: calls?.length || 0,
+            error: callsError,
+            sampleCalls: calls?.slice(0, 3)
+        });
 
         if (callsError) {
             logError('EnterpriseBilling', `Failed to get calls: ${callsError.message}`);
@@ -164,7 +173,7 @@ async function getEnterpriseUsageOverview(req, res) {
         // Calculate usage metrics with per-call minute ceiling
         const totals = calls.reduce((acc, call) => {
             acc.total_calls++;
-            const seconds = call.duration_seconds || 0;
+            const seconds = call.duration || 0;
             acc.total_seconds += seconds;
             
             // Per-call minute ceiling (critical for enterprise billing)
@@ -174,9 +183,8 @@ async function getEnterpriseUsageOverview(req, res) {
             const callCostCents = billedMinutes * perMinuteRateCents;
             acc.total_charges_cents += callCostCents;
 
-            // Group by service type for breakdown
-            const serviceType = call.service_type || 'receptionist';
-            const serviceKey = serviceType === 'receptionist' ? 'ai_receptionist' : serviceType;
+            // Group by service type for breakdown (default to ai_receptionist for now)
+            const serviceKey = 'ai_receptionist';
             
             if (!acc.by_service[serviceKey]) {
                 acc.by_service[serviceKey] = {
