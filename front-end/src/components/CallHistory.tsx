@@ -1030,17 +1030,17 @@ export function CallHistory() {
                 type: "spring",
                 bounce: 0.1
               }}
-              className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50 
-                       w-full max-w-5xl max-h-[95vh] overflow-hidden shadow-2xl
-                       shadow-black/50 relative overflow-y-auto"
+              className="bg-gradient-to-br from-slate-900/98 via-slate-800/95 to-slate-900/98 backdrop-blur-xl 
+                       rounded-3xl border border-blue-500/20 shadow-2xl shadow-blue-500/10 
+                       w-full max-w-6xl max-h-[95vh] overflow-hidden relative overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Gradient border effect */}
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 via-transparent to-purple-500/10 rounded-3xl" />
+              {/* Premium gradient border effect */}
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-purple-500/5 to-cyan-500/5 rounded-3xl" />
               
-              {/* Subtle shine effect */}
+              {/* Animated shine effect */}
               <motion.div
-                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/[0.02] to-transparent rounded-3xl"
+                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/[0.03] to-transparent rounded-3xl"
                 animate={{
                   x: ['-100%', '100%']
                 }}
@@ -1051,7 +1051,7 @@ export function CallHistory() {
                   ease: "easeInOut"
                 }}
               />
-              {/* Header */}
+              {/* Premium Header */}
               <motion.div 
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -1430,8 +1430,8 @@ export function CallHistory() {
                 </button>
               </div>
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
 
       {/* Professional Call Details Modal - Now using Portal */}
