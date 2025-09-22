@@ -27,11 +27,11 @@
   /* Premium Gradient Animation */
   .gradient-flow-text {
     background: var(--premium-gradient-flow);
-    background-size: 200% 100%;
+    background-size: 300% 100%;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
-    animation: gradient-flow 30s linear infinite;
+    animation: gradient-flow 8s linear infinite;
   }
 
   .gradient-flow-bg {
@@ -44,11 +44,11 @@
     position: absolute;
     inset: 0;
     background: var(--premium-gradient-flow);
-    background-size: 200% 100%;
-    animation: gradient-flow-slow 35s linear infinite;
-    opacity: 0.15;
-    mask-image: linear-gradient(to right, transparent, black 20%, black 80%, transparent);
-    -webkit-mask-image: linear-gradient(to right, transparent, black 20%, black 80%, transparent);
+    background-size: 300% 100%;
+    animation: gradient-flow-slow 12s linear infinite;
+    opacity: 0.25;
+    mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
   }
 
   /* Accessibility - Respect reduced motion preference */
@@ -170,7 +170,7 @@
     --primary-gradient: linear-gradient(135deg, #0A0F2C 0%, #6C4FFB 50%, #FF7A45 100%);
     --text-gradient-safe: linear-gradient(135deg, #6C4FFB 0%, #8B5CF6 50%, #FF7A45 100%);
     --premium-gradient: linear-gradient(90deg, #7C4DFF 0%, #9A6BFF 33%, #B07BFF 66%, #9A6BFF 100%);
-    --premium-gradient-flow: linear-gradient(90deg, #7C4DFF 0%, #9A6BFF 25%, #B07BFF 50%, #9A6BFF 75%, #7C4DFF 100%);
+    --premium-gradient-flow: linear-gradient(90deg, #7C4DFF 0%, #9A6BFF 20%, #B07BFF 35%, #9A6BFF 50%, #7C4DFF 65%, #9A6BFF 80%, #B07BFF 100%);
     --success-gradient: linear-gradient(135deg, #00F5A0, #00D9A0);
     --text-primary: #FFFFFF;
     --text-secondary: rgba(255, 255, 255, 0.7);
