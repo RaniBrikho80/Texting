@@ -185,36 +185,19 @@ export function OrganizationSelect() {
       });
 
       // Fetch features for the selected organization from API
+      // Import axios at the top of the file
+      const { default: axios } = await import('../lib/axiosConfig');
+      
       const featuresResponse = await withTimeout(
-        fetch(`https://clearaivoice.com/api/v1/organizations/${org.id}/features`, {
+        axios.get(`/api/v1/organizations/${org.id}/features`, {
           headers: {
-            'Authorization': `Bearer ${token}`,
-            'X-Organization-ID': org.id,
-            'Accept': 'application/json',
-            'Content-Type': 'application/json'
+            'X-Organization-ID': org.id
           }
         }),
         12000 // 12 second timeout for features fetch
       );
 
-      // Get response text first for debugging
-      const responseText = await featuresResponse.text();
-      console.log('[Organization] Raw features response:', responseText);
-
-      // Try to parse response
-      let features;
-      try {
-        features = JSON.parse(responseText);
-      } catch (e) {
-        console.error('[Organization] Failed to parse features response:', e);
-        throw new Error('Invalid response format from server');
-      }
-
-      if (!featuresResponse.ok) {
-        throw new Error(features?.error || 'Failed to fetch organization features');
-      }
-
-      // Log the parsed features
+      const features = featuresResponse.data;
       console.log('[Organization] Features response:', {
         raw: features,
         processed: Array.isArray(features) ? features : []
