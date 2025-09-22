@@ -70,29 +70,30 @@ class PlanDetectionAPI {
       const billingOverview = await response.json();
       
       // Transform the billing overview response to match expected PlanOverviewResponse structure
-      if (billingOverview.success) {
-        const isEnterprise = billingOverview.billing_model === 'enterprise' || 
-                           billingOverview.is_enterprise === true ||
-                           billingOverview.overview?.enterprise_billing_config?.billing_model === 'per_minute';
+      if (billingOverview.success && billingOverview.data) {
+        const data = billingOverview.data;
+        const isEnterprise = data.billing_model === 'enterprise' || 
+                           data.is_enterprise === true ||
+                           data.enterprise_info?.per_minute_rate_cents;
                            
         return {
           success: true,
           data: {
             organization: {
               id: organizationId,
-              name: billingOverview.overview?.organization_name || 'Organization',
+              name: data.organization?.name || 'Organization',
               organization_type: isEnterprise ? 'enterprise' : 'standard'
             },
-            billing_model: isEnterprise ? 'balance' : billingOverview.billing_model || 'subscription',
-            active_services: billingOverview.active_subscriptions?.map((sub: any) => ({
+            billing_model: isEnterprise ? 'balance' : data.billing_model || 'subscription',
+            active_services: data.active_subscriptions?.map((sub: any) => ({
               service_type: sub.service_type || 'receptionist',
               status: sub.status || 'active',
               plan_tier: isEnterprise ? 'enterprise' : sub.plan_tier || 'professional',
               billing_type: isEnterprise ? 'pay_per_use' : 'subscription'
             })) || [],
             ui_configuration: {
-              show_balance_section: isEnterprise || billingOverview.billing_model === 'balance',
-              show_subscription_cards: !isEnterprise && billingOverview.billing_model !== 'enterprise',
+              show_balance_section: isEnterprise || data.billing_model === 'balance',
+              show_subscription_cards: !isEnterprise && data.billing_model !== 'enterprise',
               enterprise_features_enabled: isEnterprise,
               available_services: isEnterprise ? ['receptionist', 'outbound', 'custom-agents'] : ['receptionist']
             }
