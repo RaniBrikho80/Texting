@@ -59,7 +59,9 @@ interface EnterpriseBillingDashboardProps {
 }
 
 const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({ billingData }) => {
+  console.log('[EnterpriseBilling] Component mounted with billingData:', billingData);
   const { organization } = useOrganization();
+  console.log('[EnterpriseBilling] Organization context:', organization);
   const [activeTab, setActiveTab] = useState<ServiceTab>('overview');
   const [balance, setBalance] = useState<OrganizationBalance | null>(null);
   const [usage, setUsage] = useState<UsageDetails | null>(null);
