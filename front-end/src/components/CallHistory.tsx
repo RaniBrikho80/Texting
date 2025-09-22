@@ -60,6 +60,11 @@ export function CallHistory() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchTimeoutId, setSearchTimeoutId] = useState<NodeJS.Timeout | null>(null);
   
+  // Audio playback state
+  const [playingAudio, setPlayingAudio] = useState<number | null>(null);
+  const [audioProgress, setAudioProgress] = useState<number>(0);
+  const audioRef = React.useRef<HTMLAudioElement | null>(null);
+  
   // Local filter state
   const [localFilters, setLocalFilters] = useState({
     status: '',
@@ -143,6 +148,78 @@ export function CallHistory() {
       date: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
       time: date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
     };
+  };
+
+  // Handle audio playback
+  const handleAudioPlay = async (callId: number, ultravoxCallId: string | undefined) => {
+    if (playingAudio === callId) {
+      audioRef.current?.pause();
+      setPlayingAudio(null);
+      return;
+    }
+    
+    try {
+      // Fetch fresh recording URL from backend
+      const token = localStorage.getItem('jwt_token');
+      
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      if (!organization?.id) {
+        throw new Error('No organization ID found');
+      }
+
+      // Use ultravox call ID if available, fallback to call ID
+      const recordingId = ultravoxCallId || callId.toString();
+      
+      const response = await fetch(`https://clearaivoice.com/api/v1/telephony/recordings/${recordingId}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization.id,
+          'Accept': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch recording URL');
+      }
+      
+      const result = await response.json();
+      const recordingUrl = result.data?.recording_url || result.data?.url;
+      
+      if (!recordingUrl) {
+        throw new Error('No recording URL returned');
+      }
+
+      // Initialize audio if needed
+      if (!audioRef.current) {
+        audioRef.current = new Audio();
+      }
+
+      // Set up event listeners if not already set
+      if (!audioRef.current.onended) {
+        audioRef.current.addEventListener('ended', () => {
+          setPlayingAudio(null);
+          setAudioProgress(0);
+        });
+        audioRef.current.addEventListener('timeupdate', () => {
+          if (audioRef.current) {
+            setAudioProgress((audioRef.current.currentTime / audioRef.current.duration) * 100);
+          }
+        });
+      }
+
+      // Update source and play
+      audioRef.current.src = recordingUrl;
+      audioRef.current.currentTime = 0;
+      audioRef.current.play();
+      setPlayingAudio(callId);
+    } catch (error) {
+      console.error('Error playing recording:', error);
+      // You might want to show a toast notification here
+      alert('Failed to play recording. Please try again.');
+    }
   };
 
   if (loading) {
@@ -849,8 +926,21 @@ export function CallHistory() {
                                 className="p-2 text-blue-400 hover:text-blue-300 rounded-lg hover:bg-blue-500/20
                                          transition-all duration-200"
                                 title="Play Recording"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleAudioPlay(call.id, call.ultravox_call_id);
+                                }}
                               >
-                                <Play className="w-4 h-4" />
+                                {playingAudio === call.id ? (
+                                  <motion.div
+                                    animate={{ rotate: 360 }}
+                                    transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                                  >
+                                    <Activity className="w-4 h-4" />
+                                  </motion.div>
+                                ) : (
+                                  <Play className="w-4 h-4" />
+                                )}
                               </motion.button>
                             )}
                             {call.transcript_available && (
@@ -1088,12 +1178,20 @@ export function CallHistory() {
                              text-white rounded-xl font-medium shadow-lg hover:shadow-xl transition-all duration-200
                              hover:from-blue-700 hover:to-indigo-700 flex-1 sm:flex-none"
                     onClick={() => {
-                      console.log('Play recording for call:', expandedCall.id);
-                      // TODO: Implement recording playback
+                      handleAudioPlay(expandedCall.id, expandedCall.ultravox_call_id);
                     }}
                   >
-                    <Play className="w-4 h-4" />
-                    Play Recording
+                    {playingAudio === expandedCall.id ? (
+                      <motion.div
+                        animate={{ rotate: 360 }}
+                        transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                      >
+                        <Activity className="w-4 h-4" />
+                      </motion.div>
+                    ) : (
+                      <Play className="w-4 h-4" />
+                    )}
+                    {playingAudio === expandedCall.id ? 'Playing...' : 'Play Recording'}
                   </button>
                 )}
                 {expandedCall.data_availability?.has_transcript && (
@@ -1374,9 +1472,10 @@ export function CallHistory() {
                     gap: '8px',
                     transition: 'all 0.2s'
                   }}
+                  onClick={() => handleAudioPlay(expandedCall.id, expandedCall.ultravox_call_id)}
                   onMouseOver={(e) => e.target.style.backgroundColor = '#2563eb'}
                   onMouseOut={(e) => e.target.style.backgroundColor = '#3b82f6'}>
-                    ▶️ Play Recording
+                    {playingAudio === expandedCall.id ? '⏸️' : '▶️'} {playingAudio === expandedCall.id ? 'Playing...' : 'Play Recording'}
                   </button>
                 )}
                 
