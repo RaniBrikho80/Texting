@@ -248,7 +248,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
 
   return (
-    <div className="bg-gradient-to-br from-slate-900/95 via-slate-800/95 to-slate-900/95 backdrop-blur-xl rounded-2xl p-6 shadow-2xl border border-slate-700/50 min-w-full">
+    <div className="bg-gradient-to-br from-slate-900/95 via-slate-800/95 to-slate-900/95 backdrop-blur-xl rounded-2xl p-6 shadow-2xl border border-slate-700/50 w-full" style={{ minHeight: '200px' }}>
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
@@ -305,7 +305,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
       {/* Loading State */}
       {isLoading && (
-        <div className="flex items-center justify-center py-12">
+        <div className="flex items-center justify-center" style={{ minHeight: '120px' }}>
           <div className="flex flex-col items-center gap-4">
             <motion.div
               animate={{ rotate: 360 }}
