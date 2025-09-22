@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Headphones, Phone, Settings, BarChart3, RefreshCcw, Loader2, AlertCircle, Eye, TestTube, Edit2, X, CheckCircle2, TrendingUp, Users, Clock, Sparkles, Bot, Target, Voicemail } from 'lucide-react';
 import { useOrganization } from '../lib/context';
+import axios from '../lib/axiosConfig';
 import { ReceptionistCreationWizard } from './ReceptionistCreationWizard';
 import { ReceptionistConfigurationModal } from './ReceptionistConfigurationModal';
 import { ReceptionistAnalytics } from './ReceptionistAnalytics';
@@ -42,7 +43,6 @@ interface ReceptionistConfig {
 
 export function ReceptionistManager() {
   const { organization } = useOrganization();
-  const API_BASE_URL = 'https://clearaivoice.com/api/v1';
   const [receptionists, setReceptionists] = useState<ReceptionistConfig[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -87,13 +87,23 @@ export function ReceptionistManager() {
   }, []);
 
   useEffect(() => {
+    console.log('[ReceptionistManager] useEffect triggered:', { 
+      hasOrganization: !!organization, 
+      organizationId: organization?.id,
+      organizationName: organization?.name 
+    });
     if (organization?.id) {
       fetchReceptionists();
     }
   }, [organization?.id]);
 
   const fetchReceptionists = async () => {
-    if (!organization?.id) return;
+    if (!organization?.id) {
+      console.log('[ReceptionistManager] No organization ID, skipping fetch');
+      return;
+    }
+
+    console.log('[ReceptionistManager] Fetching receptionists for org:', organization.id);
 
     try {
       setLoading(true);
@@ -104,7 +114,12 @@ export function ReceptionistManager() {
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/ai-agents?agent_type=receptionist`, {
+      console.log('[ReceptionistManager] Making API request to /api/v1/ai-agents');
+
+      const response = await axios.get('/api/v1/ai-agents', {
+        params: {
+          agent_type: 'receptionist'
+        },
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization.id,
@@ -112,11 +127,9 @@ export function ReceptionistManager() {
         }
       });
 
-      if (!response.ok) {
-        throw new Error(`Failed to fetch receptionists: ${response.status}`);
-      }
+      console.log('[ReceptionistManager] API response received:', response.data);
 
-      const data = await response.json();
+      const data = response.data;
       
       // Check for success status and extract agents array
       if (data.status !== 'success') {
@@ -124,6 +137,7 @@ export function ReceptionistManager() {
       }
       
       const agents = data.agents || [];
+      console.log('[ReceptionistManager] Found agents:', agents.length);
       const transformedReceptionists: ReceptionistConfig[] = agents.map((agent: any) => ({
         id: agent.agent_id || agent.id,
         name: agent.agent_name || agent.name,
@@ -167,9 +181,15 @@ export function ReceptionistManager() {
       }));
       
       setReceptionists(transformedReceptionists);
-    } catch (error) {
-      console.error('Error fetching receptionists:', error);
-      setError('Failed to load AI receptionists');
+      console.log('[ReceptionistManager] Set receptionists state:', transformedReceptionists.length);
+    } catch (error: any) {
+      console.error('[ReceptionistManager] Error fetching receptionists:', error);
+      console.error('[ReceptionistManager] Error details:', {
+        message: error?.message,
+        response: error?.response?.data,
+        status: error?.response?.status
+      });
+      setError(error?.response?.data?.message || error?.message || 'Failed to load AI receptionists');
     } finally {
       setLoading(false);
     }
@@ -191,8 +211,7 @@ export function ReceptionistManager() {
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/ai-agents/${receptionistId}`, {
-        method: 'DELETE',
+      const response = await axios.delete(`/api/v1/ai-agents/${receptionistId}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization.id,
@@ -200,12 +219,7 @@ export function ReceptionistManager() {
         }
       });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to delete receptionist');
-      }
-
-      const result = await response.json();
+      const result = response.data;
       
       if (result.status !== 'success') {
         throw new Error(result.message || 'Failed to delete receptionist');
