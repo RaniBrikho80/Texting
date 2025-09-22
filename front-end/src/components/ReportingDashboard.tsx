@@ -395,11 +395,12 @@ export function ReportingDashboard() {
         </div>
       </div>
 
-      {/* System Health Status Card */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
+      {/* System Health Status Card - Centered */}
+      <div className="flex justify-center">
         <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-6
                       shadow-[0_8px_24px_rgba(0,0,0,0.3)]
-                      hover:shadow-[0_12px_32px_rgba(59,130,246,0.2)] transition-all duration-300">
+                      hover:shadow-[0_12px_32px_rgba(59,130,246,0.2)] transition-all duration-300
+                      w-full max-w-md">
           <div className="flex items-center gap-4 mb-4">
             <div className="w-12 h-12 bg-gradient-to-br from-purple-100 to-purple-200 
                          rounded-xl flex items-center justify-center shadow-sm">
@@ -417,59 +418,6 @@ export function ReportingDashboard() {
             <div className="flex items-center gap-2 text-sm text-slate-400">
               <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
               <span>All systems operational</span>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-6
-                      shadow-[0_8px_24px_rgba(0,0,0,0.3)]
-                      hover:shadow-[0_12px_32px_rgba(59,130,246,0.2)] transition-all duration-300">
-          <div className="flex items-center gap-4 mb-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-blue-100 to-blue-200 
-                         rounded-xl flex items-center justify-center shadow-sm">
-              <Target className="w-6 h-6 text-blue-600" />
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold text-white">Completion Rate</h3>
-              <p className="text-sm text-slate-400">Overall success metrics</p>
-            </div>
-          </div>
-          <div className="mt-4">
-            <div className="text-3xl font-bold text-white mb-2">
-              {analyticsData?.chartData?.percentage?.toFixed(1) || '0.0'}%
-            </div>
-            <div className="w-full bg-slate-700/50 rounded-full h-3 overflow-hidden shadow-inner border border-slate-600/30 mb-2">
-              <div 
-                className="h-full bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-full shadow-sm transition-all duration-500"
-                style={{ width: `${analyticsData?.chartData?.percentage || 0}%` }}
-              />
-            </div>
-            <div className="text-sm text-slate-400">
-              {analyticsData?.chartData?.successful || 0} successful / {(analyticsData?.chartData?.successful || 0) + (analyticsData?.chartData?.failed || 0)} total
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-6
-                      shadow-[0_8px_24px_rgba(0,0,0,0.3)]
-                      hover:shadow-[0_12px_32px_rgba(59,130,246,0.2)] transition-all duration-300">
-          <div className="flex items-center gap-4 mb-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-amber-100 to-amber-200 
-                         rounded-xl flex items-center justify-center shadow-sm">
-              <BarChart3 className="w-6 h-6 text-amber-600" />
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold text-white">Data Quality</h3>
-              <p className="text-sm text-slate-400">Analytics accuracy</p>
-            </div>
-          </div>
-          <div className="mt-4">
-            <div className="text-3xl font-bold text-white mb-2">
-              Real-time
-            </div>
-            <div className="flex items-center gap-2 text-sm text-slate-400">
-              <div className="w-3 h-3 rounded-full bg-cyan-400 animate-pulse"></div>
-              <span>Live organizational data</span>
             </div>
           </div>
         </div>
