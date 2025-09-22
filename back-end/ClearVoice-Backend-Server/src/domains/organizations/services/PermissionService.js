@@ -64,6 +64,32 @@ class PermissionService {
                 return cached.hasPermission;
             }
 
+            // Check if user has law_firm_admin role - they should have all permissions
+            const { data: userRoles, error: rolesError } = await this.supabase
+                .from('user_roles')
+                .select(`
+                    roles!inner(
+                        slug
+                    )
+                `)
+                .eq('user_id', userId)
+                .eq('organization_id', organizationId)
+                .eq('is_active', true)
+                .in('roles.slug', ['law_firm_admin', 'organization_admin', 'org_admin']);
+
+            if (!rolesError && userRoles && userRoles.length > 0) {
+                // User has law_firm_admin, organization_admin, or org_admin role - grant all permissions
+                console.log(`[PermissionService] User ${userId} has admin role (${userRoles[0].roles.slug}) in organization ${organizationId} - granting permission "${permissionName}"`);
+                
+                // Cache the result
+                this.permissionCache.set(cacheKey, {
+                    hasPermission: true,
+                    timestamp: Date.now()
+                });
+                
+                return true;
+            }
+
             // Use the database function for permission checking
             const { data: hasPermission, error } = await this.supabase
                 .rpc('check_user_permission', {
