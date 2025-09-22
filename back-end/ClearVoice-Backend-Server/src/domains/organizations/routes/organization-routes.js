@@ -1080,7 +1080,7 @@ export default router;
  * @description Get enabled features for a specific organization.
  * @access Master Administrator or Member of the organization
  */
-router.get('/:orgId/features', requireApprovedOrganization, requireAnyPermission(['organizations:read_features', 'organizations:read_features_own']), async (req, res) => {
+router.get('/:orgId/features', requireApprovedOrganization, async (req, res) => {
   const { orgId } = req.params;
 
   if (!uuidValidate(orgId) && !/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(orgId)) {
