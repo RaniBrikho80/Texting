@@ -69,6 +69,13 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
   const [showTopUpModal, setShowTopUpModal] = useState(false);
   const [showAutoRechargeModal, setShowAutoRechargeModal] = useState(false);
   const [processingPayment, setProcessingPayment] = useState(false);
+  const [usageData, setUsageData] = useState<{
+    totalCalls: number;
+    totalMinutes: number;
+    totalCost: number;
+    avgCallDuration: number;
+    successRate: number;
+  } | null>(null);
 
   useEffect(() => {
     if (billingData) {
