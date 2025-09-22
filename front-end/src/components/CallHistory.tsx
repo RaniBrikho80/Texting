@@ -735,7 +735,12 @@ export function CallHistory() {
                         className="bg-slate-800/30 backdrop-blur-xl border-b border-slate-700/30 
                                  hover:bg-slate-700/30 transition-all duration-300 cursor-pointer
                                  group relative overflow-hidden"
-                        onClick={() => setExpandedCall(expandedCall?.id === call.id ? null : call)}
+                        onClick={() => {
+                          console.log('Call row clicked:', call.id, call);
+                          const newExpandedCall = expandedCall?.id === call.id ? null : call;
+                          console.log('Setting expandedCall to:', newExpandedCall);
+                          setExpandedCall(newExpandedCall);
+                        }}
                         style={{
                           background: 'linear-gradient(90deg, rgba(59, 130, 246, 0.05) 0%, rgba(147, 51, 234, 0.05) 50%, transparent 100%)'
                         }}
@@ -904,108 +909,146 @@ export function CallHistory() {
       )}
 
       {/* Call Details Modal/Drawer */}
-      <AnimatePresence>
-        {expandedCall && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-            onClick={() => setExpandedCall(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
-                       w-full max-w-4xl max-h-[90vh] overflow-hidden
-                       shadow-[0_32px_80px_rgba(0,0,0,0.4)]"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="p-8 border-b border-slate-700/50">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-2xl font-bold text-white">Call Details</h3>
-                  <motion.button
-                    onClick={() => setExpandedCall(null)}
-                    whileHover={{ scale: 1.05, rotate: 90 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50"
-                  >
-                    <XCircle className="w-6 h-6" />
-                  </motion.button>
-                </div>
+      {expandedCall && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+             onClick={() => setExpandedCall(null)}>
+          <div className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
+                        w-full max-w-4xl max-h-[90vh] overflow-hidden
+                        shadow-[0_32px_80px_rgba(0,0,0,0.4)]"
+               onClick={(e) => e.stopPropagation()}>
+            <div className="p-8 border-b border-slate-700/50">
+              <div className="flex items-center justify-between">
+                <h3 className="text-2xl font-bold text-white">Call Details</h3>
+                <button
+                  onClick={() => setExpandedCall(null)}
+                  className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50"
+                >
+                  <XCircle className="w-6 h-6" />
+                </button>
               </div>
-              
-              <div className="p-8 space-y-6 max-h-[70vh] overflow-y-auto">
-                {/* Call Overview */}
-                <div className="bg-slate-800/50 rounded-2xl p-6 border border-slate-700/50">
-                  <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-                    <Phone className="w-5 h-5" />
-                    Call Overview
-                  </h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-3">
-                      <div className="flex justify-between items-center">
-                        <span className="text-slate-400 text-sm">Caller</span>
-                        <span className="text-white font-medium">
-                          {expandedCall?.answered_by || 'Unknown Caller'}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-slate-400 text-sm">Phone Number</span>
-                        <span className="text-white font-medium">
-                          {expandedCall?.to_number || 'N/A'}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-slate-400 text-sm">Duration</span>
-                        <span className="text-white font-medium">
-                          {expandedCall?.duration || 0}s
-                        </span>
+            </div>
+            
+            <div className="p-8 space-y-6 max-h-[70vh] overflow-y-auto">
+              {/* Call Overview */}
+              <div className="bg-slate-800/50 rounded-2xl p-6 border border-slate-700/50">
+                <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                  <Phone className="w-5 h-5" />
+                  Call Overview
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Caller</span>
+                      <span className="text-white font-medium">
+                        {expandedCall.answered_by || formatPhoneNumber(expandedCall.to_number) || 'Unknown Caller'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Phone Number</span>
+                      <span className="text-white font-medium">
+                        {formatPhoneNumber(expandedCall.to_number)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Duration</span>
+                      <span className="text-white font-medium">
+                        {formatDuration(expandedCall.duration)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Date & Time</span>
+                      <div className="text-right">
+                        <div className="text-white font-medium">
+                          {formatDateTime(expandedCall.created_at).date}
+                        </div>
+                        <div className="text-slate-400 text-sm">
+                          {formatDateTime(expandedCall.created_at).time}
+                        </div>
                       </div>
                     </div>
-                    <div className="space-y-3">
-                      <div className="flex justify-between items-center">
-                        <span className="text-slate-400 text-sm">Date</span>
-                        <span className="text-white font-medium">
-                          {expandedCall?.created_at ? new Date(expandedCall.created_at).toLocaleDateString() : 'N/A'}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-slate-400 text-sm">Status</span>
-                        <span className="text-white font-medium">
-                          {expandedCall?.status || 'Unknown'}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center">
-                        <span className="text-slate-400 text-sm">Call Type</span>
-                        <span className="text-white font-medium">
-                          Inbound
-                        </span>
-                      </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Status</span>
+                      <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border
+                                     ${statusColors[expandedCall.status as keyof typeof statusColors] || statusColors.default}`}>
+                        {React.createElement(getStatusIcon(expandedCall.status || 'completed'), { className: "w-3 h-3" })}
+                        {expandedCall.status?.charAt(0).toUpperCase() + expandedCall.status?.slice(1)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Call Type</span>
+                      <span className="text-white font-medium">
+                        Inbound
+                      </span>
                     </div>
                   </div>
                 </div>
-
-                {/* Actions */}
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="flex items-center justify-center gap-2 px-4 py-3 bg-slate-700/50 hover:bg-slate-600/50 
-                             text-slate-300 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
-                             rounded-xl font-medium transition-all duration-200"
-                    onClick={() => setExpandedCall(null)}
-                  >
-                    <XCircle className="w-4 h-4" />
-                    Close
-                  </motion.button>
-                </div>
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+
+              {/* Transfer Information */}
+              {expandedCall.transfer_info && expandedCall.transfer_info.status && (
+                <div className="bg-slate-800/50 rounded-2xl p-6 border border-slate-700/50">
+                  <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                    <ExternalLink className="w-5 h-5" />
+                    Transfer Details
+                  </h4>
+                  <div className="space-y-3">
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Transfer Status</span>
+                      <span className="text-white font-medium">
+                        {expandedCall.transfer_info.status}
+                      </span>
+                    </div>
+                    {expandedCall.transfer_info.transfer_notes && (
+                      <div>
+                        <span className="text-slate-400 text-sm block mb-2">Transfer Notes</span>
+                        <p className="text-white bg-slate-700/30 rounded-lg p-3 text-sm">
+                          {expandedCall.transfer_info.transfer_notes}
+                        </p>
+                      </div>
+                    )}
+                    {expandedCall.transfer_info.transferred_at && (
+                      <div className="flex justify-between items-center">
+                        <span className="text-slate-400 text-sm">Transferred At</span>
+                        <span className="text-white font-medium">
+                          {formatDateTime(expandedCall.transfer_info.transferred_at).time}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Actions */}
+              <div className="flex flex-col sm:flex-row gap-3">
+                {expandedCall.data_availability?.has_recording && (
+                  <button
+                    className="flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 
+                             text-white rounded-xl font-medium shadow-lg hover:shadow-xl transition-all duration-200
+                             hover:from-blue-700 hover:to-indigo-700"
+                    onClick={() => {
+                      console.log('Play recording for call:', expandedCall.id);
+                    }}
+                  >
+                    <Play className="w-4 h-4" />
+                    Play Recording
+                  </button>
+                )}
+                <button
+                  className="flex items-center justify-center gap-2 px-4 py-3 bg-slate-700/50 hover:bg-slate-600/50 
+                           text-slate-300 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
+                           rounded-xl font-medium transition-all duration-200"
+                  onClick={() => setExpandedCall(null)}
+                >
+                  <Eye className="w-4 h-4" />
+                  Close Details
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
