@@ -75,9 +75,33 @@ router.get('/:callId',
       const { callId } = req.params;
       const organizationId = req.user.organization_id;
       
-      // Check if user has access to recordings for this organization
-      // This could be enhanced to check specific receptionist permissions
-      const recording = await callRecordingService.getCallRecording(callId, organizationId);
+      // First, lookup the ultravox_call_id from the database call ID
+      const { supabaseClient } = callRecordingService;
+      const { data: callData, error: lookupError } = await supabaseClient
+        .from('calls')
+        .select('ultravox_call_id')
+        .eq('id', callId)
+        .eq('organization_id', organizationId)
+        .single();
+      
+      if (lookupError || !callData) {
+        logError('CallRecordingRoutes', `Call not found: ${callId}`, lookupError);
+        return res.status(404).json({
+          success: false,
+          error: 'Call not found'
+        });
+      }
+      
+      if (!callData.ultravox_call_id) {
+        logWarn('CallRecordingRoutes', `No ultravox_call_id for call ${callId}`);
+        return res.status(404).json({
+          success: false,
+          error: 'Recording not available for this call'
+        });
+      }
+      
+      // Now get the recording using the ultravox_call_id
+      const recording = await callRecordingService.getCallRecording(callData.ultravox_call_id, organizationId);
       
       if (!recording) {
         return res.status(404).json({
