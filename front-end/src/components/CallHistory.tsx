@@ -566,8 +566,8 @@ export function CallHistory() {
               const statusColor = statusColors[call.status as keyof typeof statusColors] || statusColors.default;
               const dateTime = formatDateTime(call.created_at);
               const callerInfo = getEnhancedCallerDisplay(
-                call.lead_name,
-                call.from_number,
+                call.answered_by,
+                call.to_number,
                 call.to_number,
                 call.call_type
               );
@@ -594,7 +594,7 @@ export function CallHistory() {
                           {callerInfo.displayName}
                         </div>
                         <div className="text-xs text-slate-400 font-mono">
-                          {formatPhoneNumber(call.from_number || call.to_number)}
+                          {formatPhoneNumber(call.to_number)}
                         </div>
                         {callerInfo.subtitle && (
                           <div className="text-xs text-emerald-300 flex items-center gap-1 mt-1">
@@ -618,9 +618,9 @@ export function CallHistory() {
                       <span className={`px-2 py-0.5 rounded-full font-semibold border ${statusColor}`}>
                         {call.status}
                       </span>
-                      {call.campaign_name && (
+                      {call.campaign_info && (
                         <span className="text-slate-400">
-                          {call.campaign_name}
+                          Campaign
                         </span>
                       )}
                     </div>
@@ -638,14 +638,14 @@ export function CallHistory() {
                       className="mt-3 pt-3 border-t border-slate-700/50"
                     >
                       <div className="flex gap-2">
-                        {call.recording_url && (
+                        {call.data_availability?.has_recording && (
                           <button className="flex-1 px-3 py-2 bg-blue-500/20 text-blue-300 rounded-lg text-xs font-medium
                                            hover:bg-blue-500/30 transition-colors">
                             <Play className="w-3 h-3 inline mr-1" />
                             Recording
                           </button>
                         )}
-                        {call.transcript_available && (
+                        {call.data_availability?.has_transcript && (
                           <button className="flex-1 px-3 py-2 bg-purple-500/20 text-purple-300 rounded-lg text-xs font-medium
                                            hover:bg-purple-500/30 transition-colors">
                             <FileText className="w-3 h-3 inline mr-1" />
