@@ -15,6 +15,30 @@ const allNavItems = [
     featureKey: null
   },
   {
+    path: null,
+    label: 'AI Calling',
+    icon: Phone,
+    description: 'AI-based calling solutions',
+    featureKey: null,
+    isParent: true,
+    children: [
+      {
+        path: '/agentic-calling/outbound',
+        label: 'Outbound',
+        icon: PhoneCall,
+        description: 'Campaign management & dialing',
+        featureKey: null
+      },
+      {
+        path: '/agentic-calling/inbound',
+        label: 'Inbound',
+        icon: PhoneIncoming,
+        description: 'AI receptionist management',
+        featureKey: null
+      }
+    ]
+  },
+  {
     path: '/agent',
     label: 'Agent',
     icon: Bot,
@@ -41,30 +65,6 @@ const allNavItems = [
     icon: FileText,
     description: 'Track required documents',
     featureKey: 'document_collector'
-  },
-  {
-    path: null,
-    label: 'AI Calling',
-    icon: Phone,
-    description: 'AI-powered calling solutions',
-    featureKey: null,
-    isParent: true,
-    children: [
-      {
-        path: '/agentic-calling/outbound',
-        label: 'Outbound',
-        icon: PhoneCall,
-        description: 'Campaign management & dialing',
-        featureKey: null
-      },
-      {
-        path: '/agentic-calling/inbound',
-        label: 'Inbound',
-        icon: PhoneIncoming,
-        description: 'AI receptionist management',
-        featureKey: null
-      }
-    ]
   },
   {
     path: '/dutchie-connect',
