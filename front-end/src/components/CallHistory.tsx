@@ -1132,7 +1132,7 @@ export function CallHistory() {
           left: 0,
           width: '100vw',
           height: '100vh',
-          backgroundColor: 'rgba(0, 0, 0, 0.8)',
+          backgroundColor: 'rgba(15, 23, 42, 0.75)',
           zIndex: 999999,
           display: 'flex',
           alignItems: 'center',
