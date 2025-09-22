@@ -88,133 +88,363 @@ router.get('/status', authenticateToken, async (req, res) => {
 });
 
 /**
- * GET /api/v1/billing/enterprise/usage
- * Get detailed usage for enterprise organization
+ * GET /api/v1/billing/enterprise/usage/overview 
+ * Get detailed usage overview for enterprise organization (queries real call data)
  */
-router.get('/usage', authenticateToken, async (req, res) => {
+async function getEnterpriseUsageOverview(req, res) {
     try {
         const organizationId = req.headers['x-organization-id'];
-        const { month, year } = req.query;
+        const { startDate, endDate, month, year } = req.query;
         
         if (!organizationId) {
             return res.status(400).json({ error: 'Organization ID required' });
         }
 
-        // Build date filter
-        let dateFilter = new Date();
-        if (month && year) {
-            dateFilter = new Date(year, month - 1, 1);
-        }
-        
-        const startOfMonth = new Date(dateFilter.getFullYear(), dateFilter.getMonth(), 1);
-        const endOfMonth = new Date(dateFilter.getFullYear(), dateFilter.getMonth() + 1, 0, 23, 59, 59);
+        // Get organization enterprise config
+        const { data: org, error: orgError } = await supabase
+            .from('organizations')
+            .select('enterprise_billing_config')
+            .eq('id', organizationId)
+            .single();
 
-        // Get usage details
-        const { data: usage, error } = await supabase
-            .from('enterprise_usage_tracking')
-            .select('*')
+        if (orgError) {
+            logError('EnterpriseBilling', `Failed to get organization: ${orgError.message}`);
+            return res.status(500).json({ error: 'Organization not found' });
+        }
+
+        // Validate enterprise billing
+        const isEnterprise = org?.enterprise_billing_config?.billing_model === 'per_minute';
+        if (!isEnterprise) {
+            return res.status(400).json({ error: 'Organization not configured for enterprise billing' });
+        }
+
+        const perMinuteRateCents = org.enterprise_billing_config.per_minute_rate_cents || 22;
+
+        // Build date range
+        let rangeStart, rangeEnd;
+        if (startDate && endDate) {
+            rangeStart = new Date(startDate);
+            rangeEnd = new Date(endDate);
+        } else if (month && year) {
+            // Backward compatibility
+            rangeStart = new Date(year, month - 1, 1);
+            rangeEnd = new Date(year, month, 0, 23, 59, 59);
+        } else {
+            // Default to last 30 days
+            rangeEnd = new Date();
+            rangeStart = new Date();
+            rangeStart.setDate(rangeStart.getDate() - 30);
+        }
+
+        // Query real call data from calls table
+        const { data: calls, error: callsError } = await supabase
+            .from('calls')
+            .select(`
+                id, 
+                organization_id,
+                receptionist_id,
+                call_start_time,
+                duration_seconds,
+                status,
+                is_legitimate,
+                service_type
+            `)
             .eq('organization_id', organizationId)
-            .gte('call_start_time', startOfMonth.toISOString())
-            .lte('call_start_time', endOfMonth.toISOString())
+            .gte('call_start_time', rangeStart.toISOString())
+            .lte('call_start_time', rangeEnd.toISOString())
             .eq('is_legitimate', true)
+            .in('status', ['completed', 'connected'])
             .order('call_start_time', { ascending: false });
 
-        if (error) {
-            logError('EnterpriseBilling', `Failed to get usage: ${error.message}`);
-            return res.status(500).json({ error: 'Failed to fetch usage data' });
+        if (callsError) {
+            logError('EnterpriseBilling', `Failed to get calls: ${callsError.message}`);
+            return res.status(500).json({ error: 'Failed to fetch call data' });
         }
 
-        // Calculate totals
-        const totals = usage.reduce((acc, call) => {
+        // Calculate usage metrics with per-call minute ceiling
+        const totals = calls.reduce((acc, call) => {
             acc.total_calls++;
-            acc.total_seconds += call.call_duration_seconds || 0;
-            acc.total_minutes += call.billed_minutes || 0;
-            acc.total_charges_cents += call.total_charge_cents || 0;
+            const seconds = call.duration_seconds || 0;
+            acc.total_seconds += seconds;
             
-            // Group by service type
+            // Per-call minute ceiling (critical for enterprise billing)
+            const billedMinutes = Math.ceil(seconds / 60);
+            acc.total_billed_minutes += billedMinutes;
+            
+            const callCostCents = billedMinutes * perMinuteRateCents;
+            acc.total_charges_cents += callCostCents;
+
+            // Group by service type for breakdown
             const serviceType = call.service_type || 'receptionist';
-            if (!acc.by_service[serviceType]) {
-                acc.by_service[serviceType] = {
-                    calls: 0,
-                    minutes: 0,
-                    charges_cents: 0
+            const serviceKey = serviceType === 'receptionist' ? 'ai_receptionist' : serviceType;
+            
+            if (!acc.by_service[serviceKey]) {
+                acc.by_service[serviceKey] = {
+                    total_calls: 0,
+                    total_seconds: 0,
+                    total_billed_minutes: 0,
+                    total_charges_cents: 0
                 };
             }
-            acc.by_service[serviceType].calls++;
-            acc.by_service[serviceType].minutes += call.billed_minutes || 0;
-            acc.by_service[serviceType].charges_cents += call.total_charge_cents || 0;
+            
+            acc.by_service[serviceKey].total_calls++;
+            acc.by_service[serviceKey].total_seconds += seconds;
+            acc.by_service[serviceKey].total_billed_minutes += billedMinutes;
+            acc.by_service[serviceKey].total_charges_cents += callCostCents;
             
             return acc;
         }, {
             total_calls: 0,
             total_seconds: 0,
-            total_minutes: 0,
+            total_billed_minutes: 0,
             total_charges_cents: 0,
             by_service: {}
         });
 
-        // Format by_service as an object with all services
+        // Calculate success rate
+        const totalAttempts = calls.length; // Only counting legitimate calls
+        const successRate = totalAttempts > 0 ? 100 : 0; // All legitimate calls are successful
+
+        // Format service breakdown
         const formattedByService = {
             ai_receptionist: null,
             outbound_campaigns: null,
             custom_agents: null
         };
 
-        // Process actual service data
-        Object.entries(totals.by_service).forEach(([service, data]) => {
-            const serviceKey = service === 'receptionist' ? 'ai_receptionist' : service;
+        Object.entries(totals.by_service).forEach(([serviceKey, data]) => {
             if (formattedByService.hasOwnProperty(serviceKey)) {
                 formattedByService[serviceKey] = {
-                    total_calls: data.calls,
-                    total_minutes: data.minutes,
-                    total_cost: data.charges_cents / 100,
-                    success_rate: 95, // Calculate from actual data if available
-                    daily_trend: [], // Could populate with daily data if needed
-                    peak_hours: [] // Could populate with hourly data if needed
+                    total_calls: data.total_calls,
+                    total_minutes: data.total_billed_minutes,
+                    total_cost: data.total_charges_cents / 100,
+                    success_rate: successRate,
+                    average_call_duration_seconds: data.total_calls > 0 
+                        ? Math.round(data.total_seconds / data.total_calls) 
+                        : 0
                 };
             }
+        });
+
+        // Recent activity (last 10 calls)
+        const recentActivity = calls.slice(0, 10).map(call => {
+            const seconds = call.duration_seconds || 0;
+            const billedMinutes = Math.ceil(seconds / 60);
+            const callCost = (billedMinutes * perMinuteRateCents) / 100;
+            
+            return {
+                id: call.id,
+                service: call.service_type === 'receptionist' ? 'ai_receptionist' : (call.service_type || 'ai_receptionist'),
+                timestamp: call.call_start_time,
+                duration: seconds,
+                status: 'completed',
+                cost: callCost
+            };
         });
 
         const response = {
             organization_id: organizationId,
             billing_period: {
-                month: startOfMonth.getMonth() + 1,
-                year: startOfMonth.getFullYear(),
-                start_date: startOfMonth.toISOString(),
-                end_date: endOfMonth.toISOString()
+                start_date: rangeStart.toISOString(),
+                end_date: rangeEnd.toISOString()
             },
             summary: {
                 total_calls: totals.total_calls,
                 total_seconds: totals.total_seconds,
-                total_billed_minutes: totals.total_minutes,
-                total_charges_dollars: (totals.total_charges_cents / 100),
+                total_billed_minutes: totals.total_billed_minutes,
+                total_charges_dollars: totals.total_charges_cents / 100,
                 average_call_duration_seconds: totals.total_calls > 0 
                     ? Math.round(totals.total_seconds / totals.total_calls)
-                    : 0
+                    : 0,
+                success_rate: successRate,
+                per_minute_rate_cents: perMinuteRateCents
             },
             by_service: formattedByService,
-            recent_activity: usage.slice(0, 10).map(call => ({
-                id: call.ultravox_call_id || call.call_id,
-                service: call.service_type === 'receptionist' ? 'ai_receptionist' : call.service_type,
-                timestamp: call.call_start_time,
-                duration: call.call_duration_seconds || 0,
-                status: 'completed',
-                cost: (call.total_charge_cents || 0) / 100
-            }))
+            recent_activity: recentActivity
         };
 
         logInfo('EnterpriseBilling', 
-            `Usage fetched for org ${organizationId}: ${totals.total_calls} calls, ` +
-            `$${response.summary.total_charges_dollars}`
+            `Usage overview fetched for org ${organizationId}: ${totals.total_calls} calls, ` +
+            `${totals.total_billed_minutes} billed minutes, $${(totals.total_charges_cents / 100).toFixed(2)}`
         );
         
         res.json(response);
 
     } catch (error) {
-        logError('EnterpriseBilling', `Error getting usage: ${error.message}`);
+        logError('EnterpriseBilling', `Error getting usage overview: ${error.message}`);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+}
+
+/**
+ * GET /api/v1/billing/enterprise/usage/receptionists
+ * Get per-receptionist usage breakdown for enterprise organization
+ */
+router.get('/usage/receptionists', authenticateToken, async (req, res) => {
+    try {
+        const organizationId = req.headers['x-organization-id'];
+        const { startDate, endDate, limit = 50, offset = 0, receptionist_id } = req.query;
+        
+        if (!organizationId) {
+            return res.status(400).json({ error: 'Organization ID required' });
+        }
+
+        // Get organization enterprise config
+        const { data: org, error: orgError } = await supabase
+            .from('organizations')
+            .select('enterprise_billing_config')
+            .eq('id', organizationId)
+            .single();
+
+        if (orgError) {
+            logError('EnterpriseBilling', `Failed to get organization: ${orgError.message}`);
+            return res.status(500).json({ error: 'Organization not found' });
+        }
+
+        const isEnterprise = org?.enterprise_billing_config?.billing_model === 'per_minute';
+        if (!isEnterprise) {
+            return res.status(400).json({ error: 'Organization not configured for enterprise billing' });
+        }
+
+        const perMinuteRateCents = org.enterprise_billing_config.per_minute_rate_cents || 22;
+
+        // Build date range (default last 30 days)
+        let rangeStart, rangeEnd;
+        if (startDate && endDate) {
+            rangeStart = new Date(startDate);
+            rangeEnd = new Date(endDate);
+        } else {
+            rangeEnd = new Date();
+            rangeStart = new Date();
+            rangeStart.setDate(rangeStart.getDate() - 30);
+        }
+
+        // Build query
+        let query = supabase
+            .from('calls')
+            .select(`
+                receptionist_id,
+                call_start_time,
+                duration_seconds,
+                status,
+                receptionists(name, phone_number)
+            `)
+            .eq('organization_id', organizationId)
+            .gte('call_start_time', rangeStart.toISOString())
+            .lte('call_start_time', rangeEnd.toISOString())
+            .eq('is_legitimate', true)
+            .in('status', ['completed', 'connected'])
+            .order('call_start_time', { ascending: false });
+
+        if (receptionist_id) {
+            query = query.eq('receptionist_id', receptionist_id);
+        }
+
+        const { data: calls, error: callsError } = await query;
+
+        if (callsError) {
+            logError('EnterpriseBilling', `Failed to get receptionist calls: ${callsError.message}`);
+            return res.status(500).json({ error: 'Failed to fetch call data' });
+        }
+
+        // Group by receptionist and calculate metrics
+        const receptionistMetrics = {};
+        
+        calls.forEach(call => {
+            const receptionistId = call.receptionist_id;
+            if (!receptionistId) return;
+
+            if (!receptionistMetrics[receptionistId]) {
+                receptionistMetrics[receptionistId] = {
+                    id: receptionistId,
+                    name: call.receptionists?.name || 'Unknown Receptionist',
+                    phone: call.receptionists?.phone_number || null,
+                    total_calls: 0,
+                    total_seconds: 0,
+                    total_billed_minutes: 0,
+                    total_cost_dollars: 0,
+                    last_call_at: null,
+                    call_dates: []
+                };
+            }
+
+            const metrics = receptionistMetrics[receptionistId];
+            const seconds = call.duration_seconds || 0;
+            const billedMinutes = Math.ceil(seconds / 60);
+            const callCost = (billedMinutes * perMinuteRateCents) / 100;
+
+            metrics.total_calls++;
+            metrics.total_seconds += seconds;
+            metrics.total_billed_minutes += billedMinutes;
+            metrics.total_cost_dollars += callCost;
+            metrics.call_dates.push(call.call_start_time);
+            
+            if (!metrics.last_call_at || call.call_start_time > metrics.last_call_at) {
+                metrics.last_call_at = call.call_start_time;
+            }
+        });
+
+        // Calculate additional metrics and format response
+        const receptionists = Object.values(receptionistMetrics).map(metrics => ({
+            id: metrics.id,
+            name: metrics.name,
+            phone: metrics.phone,
+            total_calls: metrics.total_calls,
+            total_seconds: metrics.total_seconds,
+            total_billed_minutes: metrics.total_billed_minutes,
+            total_cost_dollars: parseFloat(metrics.total_cost_dollars.toFixed(2)),
+            average_call_duration_seconds: metrics.total_calls > 0 
+                ? Math.round(metrics.total_seconds / metrics.total_calls)
+                : 0,
+            success_rate: 100, // All legitimate calls are successful
+            last_call_at: metrics.last_call_at
+        }));
+
+        // Sort by total cost descending
+        receptionists.sort((a, b) => b.total_cost_dollars - a.total_cost_dollars);
+
+        // Apply pagination
+        const paginatedReceptionists = receptionists.slice(parseInt(offset), parseInt(offset) + parseInt(limit));
+
+        const response = {
+            organization_id: organizationId,
+            period: {
+                start_date: rangeStart.toISOString(),
+                end_date: rangeEnd.toISOString()
+            },
+            receptionists: paginatedReceptionists,
+            pagination: {
+                total: receptionists.length,
+                limit: parseInt(limit),
+                offset: parseInt(offset),
+                has_more: parseInt(offset) + parseInt(limit) < receptionists.length
+            },
+            per_minute_rate_cents: perMinuteRateCents
+        };
+
+        logInfo('EnterpriseBilling', 
+            `Receptionist usage fetched for org ${organizationId}: ${receptionists.length} receptionists`
+        );
+        
+        res.json(response);
+
+    } catch (error) {
+        logError('EnterpriseBilling', `Error getting receptionist usage: ${error.message}`);
         res.status(500).json({ error: 'Internal server error' });
     }
 });
+
+/**
+ * GET /api/v1/billing/enterprise/usage/overview
+ * Alias for the overview endpoint
+ */
+router.get('/usage/overview', authenticateToken, getEnterpriseUsageOverview);
+
+/**
+ * GET /api/v1/billing/enterprise/usage
+ * Backward compatibility alias to overview endpoint
+ */
+router.get('/usage', authenticateToken, getEnterpriseUsageOverview);
 
 /**
  * GET /api/v1/billing/enterprise/invoice
