@@ -15,6 +15,7 @@ import { useAuth } from '../lib/auth';
 import { useOrganization } from '../lib/context';
 import { CallRecord } from '../services/callHistoryApi';
 import { Portal } from './Portal';
+import { AudioPlayer } from './AudioPlayer';
 
 const callTypeIcons = {
   'inbound': PhoneCall,
@@ -1179,30 +1180,23 @@ export function CallHistory() {
                 </div>
               </div>
 
+              {/* Audio Player */}
+              {expandedCall.data_availability?.has_recording && (
+                <div className="mb-6">
+                  <AudioPlayer 
+                    callId={expandedCall.id}
+                    ultravoxCallId={expandedCall.ultravox_call_id}
+                    organizationId={organization?.id || ''}
+                    onError={(error) => {
+                      setAudioError(error);
+                      setTimeout(() => setAudioError(null), 5000);
+                    }}
+                  />
+                </div>
+              )}
+
               {/* Actions */}
               <div className="flex flex-col sm:flex-row gap-4 pt-4">
-                {expandedCall.data_availability?.has_recording && (
-                  <button
-                    className="flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 
-                             text-white rounded-xl font-medium shadow-lg hover:shadow-xl transition-all duration-200
-                             hover:from-blue-700 hover:to-indigo-700 flex-1 sm:flex-none"
-                    onClick={() => {
-                      handleAudioPlay(expandedCall.id, expandedCall.ultravox_call_id);
-                    }}
-                  >
-                    {playingAudio === expandedCall.id ? (
-                      <motion.div
-                        animate={{ rotate: 360 }}
-                        transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-                      >
-                        <Activity className="w-4 h-4" />
-                      </motion.div>
-                    ) : (
-                      <Play className="w-4 h-4" />
-                    )}
-                    {playingAudio === expandedCall.id ? 'Playing...' : 'Play Recording'}
-                  </button>
-                )}
                 {expandedCall.data_availability?.has_transcript && (
                   <button
                     className="flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600
@@ -1467,25 +1461,14 @@ export function CallHistory() {
                 flexWrap: 'wrap'
               }}>
                 {expandedCall.data_availability?.has_recording && (
-                  <button style={{
-                    backgroundColor: '#3b82f6',
-                    border: 'none',
-                    borderRadius: '8px',
-                    padding: '12px 20px',
-                    color: 'white',
-                    cursor: 'pointer',
-                    fontSize: '14px',
-                    fontWeight: '500',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    transition: 'all 0.2s'
-                  }}
-                  onClick={() => handleAudioPlay(expandedCall.id, expandedCall.ultravox_call_id)}
-                  onMouseOver={(e) => e.target.style.backgroundColor = '#2563eb'}
-                  onMouseOut={(e) => e.target.style.backgroundColor = '#3b82f6'}>
-                    {playingAudio === expandedCall.id ? '⏸️' : '▶️'} {playingAudio === expandedCall.id ? 'Playing...' : 'Play Recording'}
-                  </button>
+                  <div style={{ marginBottom: '24px' }}>
+                    <AudioPlayer 
+                      callId={expandedCall.id}
+                      ultravoxCallId={expandedCall.ultravox_call_id}
+                      organizationId={organization?.id || ''}
+                      onError={(error) => console.error('Audio error:', error)}
+                    />
+                  </div>
                 )}
                 
                 {expandedCall.data_availability?.has_transcript && (
