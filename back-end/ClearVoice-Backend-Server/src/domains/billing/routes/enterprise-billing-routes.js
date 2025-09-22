@@ -136,14 +136,16 @@ async function getEnterpriseUsageOverview(req, res) {
             rangeStart.setDate(rangeStart.getDate() - 30);
         }
 
-        // Query real call data from calls table
+        // Query real call data from calls table - Include all statuses for accurate billing
         console.log('[DEBUG EnterpriseBilling] Query parameters:', {
             organizationId,
             rangeStart: rangeStart.toISOString(),
             rangeEnd: rangeEnd.toISOString(),
-            statusFilter: ['completed', 'connected']
+            statusFilter: 'All billable calls (completed, connected, no-answer, etc.)'
         });
 
+        // Get all calls for the organization in the date range
+        // For billing purposes, we include all call attempts as they consume resources
         const { data: calls, error: callsError } = await supabase
             .from('calls')
             .select(`
@@ -156,7 +158,6 @@ async function getEnterpriseUsageOverview(req, res) {
             .eq('organization_id', organizationId)
             .gte('created_at', rangeStart.toISOString())
             .lte('created_at', rangeEnd.toISOString())
-            .in('status', ['completed', 'connected'])
             .order('created_at', { ascending: false });
 
         console.log('[DEBUG EnterpriseBilling] Query result:', {
@@ -171,34 +172,42 @@ async function getEnterpriseUsageOverview(req, res) {
         }
 
         // Calculate usage metrics with per-call minute ceiling
+        // Only bill for completed calls that actually used resources
+        const billableStatuses = ['completed', 'connected'];
         const totals = calls.reduce((acc, call) => {
             acc.total_calls++;
             const seconds = call.duration || 0;
             acc.total_seconds += seconds;
             
-            // Per-call minute ceiling (critical for enterprise billing)
-            const billedMinutes = Math.ceil(seconds / 60);
-            acc.total_billed_minutes += billedMinutes;
-            
-            const callCostCents = billedMinutes * perMinuteRateCents;
-            acc.total_charges_cents += callCostCents;
+            // Only charge for calls that connected and used AI resources
+            if (billableStatuses.includes(call.status)) {
+                // Per-call minute ceiling (critical for enterprise billing)
+                const billedMinutes = Math.max(1, Math.ceil(seconds / 60)); // Minimum 1 minute billing
+                acc.total_billed_minutes += billedMinutes;
+                
+                const callCostCents = billedMinutes * perMinuteRateCents;
+                acc.total_charges_cents += callCostCents;
 
-            // Group by service type for breakdown (default to ai_receptionist for now)
-            const serviceKey = 'ai_receptionist';
-            
-            if (!acc.by_service[serviceKey]) {
-                acc.by_service[serviceKey] = {
-                    total_calls: 0,
-                    total_seconds: 0,
-                    total_billed_minutes: 0,
-                    total_charges_cents: 0
-                };
+                // Group by service type for breakdown (default to ai_receptionist for now)
+                const serviceKey = 'ai_receptionist';
+                
+                if (!acc.by_service[serviceKey]) {
+                    acc.by_service[serviceKey] = {
+                        total_calls: 0,
+                        total_seconds: 0,
+                        total_billed_minutes: 0,
+                        total_charges_cents: 0
+                    };
+                }
+                
+                acc.by_service[serviceKey].total_calls++;
+                acc.by_service[serviceKey].total_seconds += seconds;
+                acc.by_service[serviceKey].total_billed_minutes += billedMinutes;
+                acc.by_service[serviceKey].total_charges_cents += callCostCents;
+            } else {
+                // Track non-billable calls for statistics but don't charge
+                console.log(`[DEBUG] Non-billable call: ${call.status}, duration: ${seconds}s`);
             }
-            
-            acc.by_service[serviceKey].total_calls++;
-            acc.by_service[serviceKey].total_seconds += seconds;
-            acc.by_service[serviceKey].total_billed_minutes += billedMinutes;
-            acc.by_service[serviceKey].total_charges_cents += callCostCents;
             
             return acc;
         }, {
