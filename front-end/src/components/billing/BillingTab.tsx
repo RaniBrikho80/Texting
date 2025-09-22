@@ -1,11 +1,18 @@
-import React, { useState, useEffect } from 'react';
-import { useOrganization } from '../../lib/context';
+import React from 'react';
+import { usePlanDetection } from '../../hooks/usePlanDetection';
+import EnterpriseBillingDashboard from './EnterpriseBillingDashboard';
 import { MultiServiceDashboard } from './MultiServiceDashboard';
 
 export function BillingTab() {
-  const { organization } = useOrganization();
-  const [activeTab, setActiveTab] = useState<'overview' | 'analytics' | 'history'>('overview');
-  const [timeframe, setTimeframe] = useState<'week' | 'month' | 'quarter'>('month');
-  const [isTransitioning, setIsTransitioning] = useState(false);
+  const { planOverview } = usePlanDetection();
+  
+  // Check if this is an enterprise account
+  const isEnterprise = planOverview?.is_enterprise === true;
+  
+  // Render the appropriate dashboard based on billing model
+  if (isEnterprise) {
+    return <EnterpriseBillingDashboard />;
+  }
+  
   return <MultiServiceDashboard />;
 }
