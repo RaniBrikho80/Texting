@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Phone, Search, Filter, RefreshCcw, Download, Calendar, Clock, 
@@ -910,32 +909,24 @@ export function CallHistory() {
       )}
 
       {/* Call Details Modal/Drawer */}
-      {expandedCall && createPortal(
-        <div style={{
-          position: 'fixed',
-          top: '0',
-          left: '0',
-          right: '0',
-          bottom: '0',
-          backgroundColor: 'rgba(0, 0, 0, 0.8)',
-          zIndex: '9999',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '20px'
-        }}
-        onClick={() => setExpandedCall(null)}>
-          <div style={{
-            backgroundColor: '#1e293b',
-            borderRadius: '20px',
-            border: '1px solid #64748b',
-            maxWidth: '800px',
-            width: '100%',
-            maxHeight: '90vh',
-            overflow: 'hidden',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
+      {expandedCall && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+          style={{
+            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 9999
           }}
-          onClick={(e) => e.stopPropagation()}>
+          onClick={() => setExpandedCall(null)}
+        >
+          <div
+            className="bg-slate-900 rounded-2xl border border-slate-700 w-full max-w-4xl max-h-[90vh] overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="p-8 border-b border-slate-700/50">
               <div className="flex items-center justify-between">
                 <h3 className="text-2xl font-bold text-white">Call Details</h3>
@@ -1067,8 +1058,7 @@ export function CallHistory() {
               </div>
             </div>
           </div>
-        </div>,
-        document.body
+        </div>
       )}
     </div>
   );
