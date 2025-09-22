@@ -44,98 +44,99 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   const volumeBarRef = useRef<HTMLDivElement>(null);
   const animationRef = useRef<number>();
 
+  // Fetch recording function (extracted for reuse)
+  const fetchRecording = async () => {
+    try {
+      setIsLoading(true);
+      setHasError(false);
+      setErrorMessage('');
+      
+      const token = localStorage.getItem('jwt_token');
+      if (!token) {
+        throw new Error('Authentication required');
+      }
+
+      // Use the numeric call ID (backend expects the database call ID, not ultravox ID)
+      console.log(`Fetching recording for call ID: ${callId}`);
+      
+      const response = await fetch(`/api/telephony/recordings/${callId}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organizationId,
+          'Accept': 'application/json'
+        }
+      });
+
+      console.log('Recording API Response:', response.status, response.ok);
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch recording (${response.status})`);
+      }
+
+      const result = await response.json();
+      const url = result.data?.recording_url || result.data?.url;
+      
+      if (!url) {
+        throw new Error('No recording URL found');
+      }
+
+      setRecordingUrl(url);
+      
+      // Create or update audio element
+      if (!audioRef.current) {
+        audioRef.current = new Audio(url);
+      } else {
+        audioRef.current.src = url;
+      }
+      
+      // Set up audio event listeners
+      const audio = audioRef.current;
+      
+      audio.addEventListener('loadedmetadata', () => {
+        setDuration(audio.duration);
+        setIsLoading(false);
+      });
+      
+      audio.addEventListener('timeupdate', () => {
+        setCurrentTime(audio.currentTime);
+      });
+      
+      audio.addEventListener('progress', () => {
+        if (audio.buffered.length > 0) {
+          const bufferedEnd = audio.buffered.end(audio.buffered.length - 1);
+          setBuffered((bufferedEnd / audio.duration) * 100);
+        }
+      });
+      
+      audio.addEventListener('waiting', () => setIsBuffering(true));
+      audio.addEventListener('playing', () => setIsBuffering(false));
+      audio.addEventListener('canplay', () => setIsBuffering(false));
+      
+      audio.addEventListener('ended', () => {
+        setIsPlaying(false);
+        setCurrentTime(0);
+      });
+      
+      audio.addEventListener('error', (e) => {
+        console.error('Audio loading error:', e);
+        setHasError(true);
+        setErrorMessage('Failed to load audio');
+        setIsLoading(false);
+      });
+      
+    } catch (error) {
+      console.error('Audio error:', error);
+      setHasError(true);
+      setErrorMessage(error instanceof Error ? error.message : 'Failed to load recording');
+      setIsLoading(false);
+      if (onError) {
+        onError(error instanceof Error ? error.message : 'Failed to load recording');
+      }
+    }
+  };
+
   // Fetch the recording URL when component mounts
   useEffect(() => {
-    const fetchRecording = async () => {
-      try {
-        setIsLoading(true);
-        setHasError(false);
-        setErrorMessage('');
-        
-        const token = localStorage.getItem('jwt_token');
-        if (!token) {
-          throw new Error('Authentication required');
-        }
-
-        // Use the numeric call ID (backend expects the database call ID, not ultravox ID)
-        console.log(`Fetching recording for call ID: ${callId}`);
-        
-        const response = await fetch(`/api/telephony/recordings/${callId}`, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'X-Organization-ID': organizationId,
-            'Accept': 'application/json'
-          }
-        });
-
-        console.log('Recording API Response:', response.status, response.ok);
-        
-        if (!response.ok) {
-          throw new Error(`Failed to fetch recording (${response.status})`);
-        }
-
-        const result = await response.json();
-        const url = result.data?.recording_url || result.data?.url;
-        
-        if (!url) {
-          throw new Error('No recording URL found');
-        }
-
-        setRecordingUrl(url);
-        
-        // Create or update audio element
-        if (!audioRef.current) {
-          audioRef.current = new Audio(url);
-        } else {
-          audioRef.current.src = url;
-        }
-        
-        // Set up audio event listeners
-        const audio = audioRef.current;
-        
-        audio.addEventListener('loadedmetadata', () => {
-          setDuration(audio.duration);
-          setIsLoading(false);
-        });
-        
-        audio.addEventListener('timeupdate', () => {
-          setCurrentTime(audio.currentTime);
-        });
-        
-        audio.addEventListener('progress', () => {
-          if (audio.buffered.length > 0) {
-            const bufferedEnd = audio.buffered.end(audio.buffered.length - 1);
-            setBuffered((bufferedEnd / audio.duration) * 100);
-          }
-        });
-        
-        audio.addEventListener('waiting', () => setIsBuffering(true));
-        audio.addEventListener('playing', () => setIsBuffering(false));
-        audio.addEventListener('canplay', () => setIsBuffering(false));
-        
-        audio.addEventListener('ended', () => {
-          setIsPlaying(false);
-          setCurrentTime(0);
-        });
-        
-        audio.addEventListener('error', (e) => {
-          console.error('Audio loading error:', e);
-          setHasError(true);
-          setErrorMessage('Failed to load audio');
-          setIsLoading(false);
-        });
-        
-      } catch (error) {
-        console.error('Audio error:', error);
-        setHasError(true);
-        setErrorMessage(error instanceof Error ? error.message : 'Failed to load recording');
-        setIsLoading(false);
-        if (onError) {
-          onError(error instanceof Error ? error.message : 'Failed to load recording');
-        }
-      }
-    };
-
     fetchRecording();
     
     // Cleanup
@@ -237,13 +238,17 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
   // Retry loading
   const retry = () => {
-    window.location.reload();
+    // Reset states and refetch the recording
+    setHasError(false);
+    setErrorMessage('');
+    setIsLoading(true);
+    fetchRecording();
   };
 
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
 
   return (
-    <div className="bg-gradient-to-br from-slate-900/95 via-slate-800/95 to-slate-900/95 backdrop-blur-xl rounded-2xl p-6 shadow-2xl border border-slate-700/50">
+    <div className="bg-gradient-to-br from-slate-900/95 via-slate-800/95 to-slate-900/95 backdrop-blur-xl rounded-2xl p-6 shadow-2xl border border-slate-700/50 min-w-full">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
