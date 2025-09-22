@@ -1124,7 +1124,7 @@ export function CallHistory() {
         </div>
       )}
 
-      {/* Test Modal - Simple and guaranteed to work */}
+      {/* Professional Call Details Modal */}
       {expandedCall && (
         <div style={{
           position: 'fixed',
@@ -1132,40 +1132,292 @@ export function CallHistory() {
           left: 0,
           width: '100vw',
           height: '100vh',
-          backgroundColor: 'rgba(0, 0, 0, 0.9)',
+          backgroundColor: 'rgba(15, 23, 42, 0.75)',
           zIndex: 999999,
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'center'
+          justifyContent: 'center',
+          padding: '20px'
         }}>
           <div style={{
-            backgroundColor: 'white',
-            padding: '30px',
-            borderRadius: '12px',
-            minWidth: '400px',
-            border: '2px solid blue'
+            backgroundColor: '#1e293b',
+            borderRadius: '16px',
+            padding: '32px',
+            minWidth: '500px',
+            maxWidth: '700px',
+            border: '1px solid #374151',
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
           }}>
-            <h2 style={{ margin: 0, marginBottom: '20px', color: 'black' }}>
-              TEST MODAL WORKING!
-            </h2>
-            <p style={{ color: 'black', marginBottom: '20px' }}>
-              <strong>Phone:</strong> {expandedCall.to_number}<br/>
-              <strong>Status:</strong> {expandedCall.status}<br/>
-              <strong>Duration:</strong> {expandedCall.formatted_duration}
-            </p>
-            <button 
-              onClick={() => setExpandedCall(null)}
-              style={{
-                backgroundColor: 'red',
-                color: 'white',
-                border: 'none',
-                padding: '12px 20px',
-                borderRadius: '4px',
-                cursor: 'pointer'
-              }}
-            >
-              CLOSE TEST MODAL
-            </button>
+            {/* Header */}
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: '32px',
+              borderBottom: '1px solid #374151',
+              paddingBottom: '20px'
+            }}>
+              <h2 style={{ 
+                color: 'white', 
+                fontSize: '24px', 
+                fontWeight: 'bold',
+                margin: 0,
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px'
+              }}>
+                <span style={{ 
+                  backgroundColor: '#3b82f6',
+                  borderRadius: '50%',
+                  width: '32px',
+                  height: '32px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '16px'
+                }}>📞</span>
+                Call Details
+              </h2>
+              <button
+                onClick={() => setExpandedCall(null)}
+                style={{
+                  backgroundColor: 'transparent',
+                  border: 'none',
+                  color: '#9ca3af',
+                  fontSize: '24px',
+                  cursor: 'pointer',
+                  padding: '8px',
+                  borderRadius: '6px',
+                  transition: 'all 0.2s'
+                }}
+                onMouseOver={(e) => {
+                  e.target.style.backgroundColor = '#374151';
+                  e.target.style.color = 'white';
+                }}
+                onMouseOut={(e) => {
+                  e.target.style.backgroundColor = 'transparent';
+                  e.target.style.color = '#9ca3af';
+                }}
+              >
+                ✕
+              </button>
+            </div>
+            
+            {/* Call Information Grid */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '24px',
+              marginBottom: '32px'
+            }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div>
+                  <label style={{ 
+                    color: '#9ca3af', 
+                    fontSize: '14px',
+                    display: 'block',
+                    marginBottom: '4px'
+                  }}>Phone Number</label>
+                  <p style={{ 
+                    color: 'white', 
+                    fontSize: '16px',
+                    fontFamily: 'monospace',
+                    margin: 0,
+                    fontWeight: '500'
+                  }}>{expandedCall.to_number}</p>
+                </div>
+                
+                <div>
+                  <label style={{ 
+                    color: '#9ca3af', 
+                    fontSize: '14px',
+                    display: 'block',
+                    marginBottom: '4px'
+                  }}>Duration</label>
+                  <p style={{ 
+                    color: 'white', 
+                    fontSize: '16px',
+                    margin: 0,
+                    fontWeight: '500'
+                  }}>{expandedCall.formatted_duration}</p>
+                </div>
+
+                <div>
+                  <label style={{ 
+                    color: '#9ca3af', 
+                    fontSize: '14px',
+                    display: 'block',
+                    marginBottom: '4px'
+                  }}>Call Type</label>
+                  <p style={{ 
+                    color: 'white', 
+                    fontSize: '16px',
+                    margin: 0,
+                    fontWeight: '500',
+                    textTransform: 'capitalize'
+                  }}>{expandedCall.call_type.replace('_', ' ')}</p>
+                </div>
+              </div>
+              
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div>
+                  <label style={{ 
+                    color: '#9ca3af', 
+                    fontSize: '14px',
+                    display: 'block',
+                    marginBottom: '4px'
+                  }}>Status</label>
+                  <span style={{
+                    backgroundColor: expandedCall.status === 'completed' ? '#10b981' : '#ef4444',
+                    color: 'white',
+                    padding: '4px 12px',
+                    borderRadius: '20px',
+                    fontSize: '14px',
+                    textTransform: 'capitalize',
+                    fontWeight: '500'
+                  }}>{expandedCall.status}</span>
+                </div>
+
+                <div>
+                  <label style={{ 
+                    color: '#9ca3af', 
+                    fontSize: '14px',
+                    display: 'block',
+                    marginBottom: '4px'
+                  }}>Call ID</label>
+                  <p style={{ 
+                    color: 'white', 
+                    fontSize: '16px',
+                    fontFamily: 'monospace',
+                    margin: 0,
+                    fontWeight: '500'
+                  }}>{expandedCall.id}</p>
+                </div>
+
+                <div>
+                  <label style={{ 
+                    color: '#9ca3af', 
+                    fontSize: '14px',
+                    display: 'block',
+                    marginBottom: '4px'
+                  }}>Started At</label>
+                  <p style={{ 
+                    color: 'white', 
+                    fontSize: '16px',
+                    margin: 0,
+                    fontWeight: '500'
+                  }}>{new Date(expandedCall.created_at).toLocaleString()}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Available Data Section */}
+            {expandedCall.data_availability && (
+              <div style={{
+                backgroundColor: '#0f172a',
+                borderRadius: '12px',
+                padding: '20px',
+                marginBottom: '32px',
+                border: '1px solid #334155'
+              }}>
+                <h4 style={{
+                  color: 'white',
+                  fontSize: '16px',
+                  fontWeight: '600',
+                  marginBottom: '12px',
+                  margin: 0
+                }}>Available Data</h4>
+                <div style={{ display: 'flex', gap: '24px', marginTop: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ 
+                      fontSize: '16px',
+                      color: expandedCall.data_availability.has_recording ? '#10b981' : '#6b7280'
+                    }}>
+                      {expandedCall.data_availability.has_recording ? '✓' : '✗'}
+                    </span>
+                    <span style={{ color: '#e2e8f0', fontSize: '14px' }}>Recording</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ 
+                      fontSize: '16px',
+                      color: expandedCall.data_availability.has_transcript ? '#10b981' : '#6b7280'
+                    }}>
+                      {expandedCall.data_availability.has_transcript ? '✓' : '✗'}
+                    </span>
+                    <span style={{ color: '#e2e8f0', fontSize: '14px' }}>Transcript</span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div style={{ 
+              display: 'flex', 
+              gap: '12px',
+              justifyContent: 'flex-end',
+              flexWrap: 'wrap'
+            }}>
+              {expandedCall.data_availability?.has_recording && (
+                <button style={{
+                  backgroundColor: '#3b82f6',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '12px 20px',
+                  color: 'white',
+                  cursor: 'pointer',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  transition: 'all 0.2s'
+                }}
+                onMouseOver={(e) => e.target.style.backgroundColor = '#2563eb'}
+                onMouseOut={(e) => e.target.style.backgroundColor = '#3b82f6'}>
+                  ▶️ Play Recording
+                </button>
+              )}
+              
+              {expandedCall.data_availability?.has_transcript && (
+                <button style={{
+                  backgroundColor: '#10b981',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '12px 20px',
+                  color: 'white',
+                  cursor: 'pointer',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  transition: 'all 0.2s'
+                }}
+                onMouseOver={(e) => e.target.style.backgroundColor = '#059669'}
+                onMouseOut={(e) => e.target.style.backgroundColor = '#10b981'}>
+                  📄 View Transcript
+                </button>
+              )}
+              
+              <button
+                onClick={() => setExpandedCall(null)}
+                style={{
+                  backgroundColor: '#6b7280',
+                  border: 'none',
+                  borderRadius: '8px',
+                  padding: '12px 20px',
+                  color: 'white',
+                  cursor: 'pointer',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                  transition: 'all 0.2s'
+                }}
+                onMouseOver={(e) => e.target.style.backgroundColor = '#4b5563'}
+                onMouseOut={(e) => e.target.style.backgroundColor = '#6b7280'}
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}
