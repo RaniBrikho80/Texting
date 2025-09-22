@@ -8,7 +8,7 @@ import { CustomAgentsComingSoon } from './CustomAgentsComingSoon';
 import EnterpriseBillingDashboard from './EnterpriseBillingDashboard';
 import { usePlanDetection } from '../../hooks/usePlanDetection';
 import { useOrganization } from '../../lib/context';
-import axios from '../../utils/axios';
+import axios from '../../lib/axiosConfig';
 
 export function MultiServiceDashboard() {
   const { organization } = useOrganization();
