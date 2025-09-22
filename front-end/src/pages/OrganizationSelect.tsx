@@ -116,7 +116,12 @@ export function OrganizationSelect() {
         updated_at: item.updated_at
       }));
 
-      setOrganizations(orgs);
+      // Deduplicate organizations by ID (in case user has multiple roles in same org)
+      const uniqueOrgs = orgs.filter((org, index, self) => 
+        index === self.findIndex(o => o.id === org.id)
+      );
+
+      setOrganizations(uniqueOrgs);
 
     } catch (error) {
       console.error('Error fetching organizations:', error);
