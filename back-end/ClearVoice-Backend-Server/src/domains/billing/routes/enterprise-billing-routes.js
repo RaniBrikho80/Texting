@@ -21,17 +21,7 @@ router.get('/status', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'Organization ID required' });
         }
 
-        // Get enterprise billing status using the database function
-        const { data, error } = await supabase.rpc('get_enterprise_billing_status', {
-            p_organization_id: organizationId
-        });
-
-        if (error) {
-            logError('EnterpriseBilling', `Failed to get status: ${error.message}`);
-            return res.status(500).json({ error: 'Failed to fetch billing status' });
-        }
-
-        // Get organization details for additional context
+        // Get organization details with enterprise billing config
         const { data: org, error: orgError } = await supabase
             .from('organizations')
             .select('name, organization_type, enterprise_billing_config')
@@ -40,23 +30,52 @@ router.get('/status', authenticateToken, async (req, res) => {
 
         if (orgError) {
             logError('EnterpriseBilling', `Failed to get organization: ${orgError.message}`);
+            return res.status(500).json({ error: 'Failed to fetch organization' });
+        }
+
+        // Check if organization has enterprise billing enabled
+        const isEnterprise = org?.enterprise_billing_config?.billing_model === 'per_minute';
+        const perMinuteRate = org?.enterprise_billing_config?.per_minute_rate_cents || 22;
+
+        // Get current month usage if enterprise
+        let currentMonthUsage = null;
+        if (isEnterprise) {
+            const startOfMonth = new Date();
+            startOfMonth.setDate(1);
+            startOfMonth.setHours(0, 0, 0, 0);
+
+            const { data: usageData, error: usageError } = await supabase
+                .from('enterprise_usage')
+                .select('total_minutes, total_cost_cents')
+                .eq('organization_id', organizationId)
+                .gte('created_at', startOfMonth.toISOString())
+                .order('created_at', { ascending: false })
+                .limit(1);
+
+            if (!usageError && usageData?.length > 0) {
+                currentMonthUsage = {
+                    usage_minutes: usageData[0].total_minutes || 0,
+                    charges_dollars: (usageData[0].total_cost_cents || 0) / 100,
+                    charges_display: `$${((usageData[0].total_cost_cents || 0) / 100).toFixed(2)}`
+                };
+            }
         }
 
         const response = {
             organization_id: organizationId,
             organization_name: org?.name || 'Unknown',
-            is_enterprise: data?.[0]?.is_enterprise || false,
-            billing_model: data?.[0]?.is_enterprise ? 'per_minute' : 'subscription',
-            per_minute_rate_cents: data?.[0]?.per_minute_rate_cents || 22,
-            per_minute_rate_display: '$0.22',
-            current_month: {
-                usage_minutes: data?.[0]?.current_month_usage_minutes || 0,
-                charges_dollars: data?.[0]?.current_month_charges_dollars || 0,
-                charges_display: `$${(data?.[0]?.current_month_charges_dollars || 0).toFixed(2)}`
+            is_enterprise: isEnterprise,
+            billing_model: isEnterprise ? 'enterprise' : 'subscription',
+            per_minute_rate_cents: perMinuteRate,
+            per_minute_rate_display: `$${(perMinuteRate / 100).toFixed(2)}`,
+            current_month: currentMonthUsage || {
+                usage_minutes: 0,
+                charges_dollars: 0,
+                charges_display: '$0.00'
             },
-            services_available: data?.[0]?.services_available || [],
-            includes_all_services: data?.[0]?.is_enterprise || false,
-            no_call_limits: data?.[0]?.is_enterprise || false
+            services_available: org?.enterprise_billing_config?.services_included || [],
+            includes_all_services: isEnterprise,
+            no_call_limits: org?.enterprise_billing_config?.no_limits || false
         };
 
         logInfo('EnterpriseBilling', `Status fetched for org ${organizationId}: enterprise=${response.is_enterprise}`);
