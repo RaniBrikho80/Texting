@@ -5,7 +5,7 @@ import {
   User, Activity, MoreVertical, Play, Eye, FileText, ExternalLink,
   ChevronDown, AlertCircle, PhoneCall, PhoneOff, 
   CheckCircle2, XCircle, Target, ArrowUpDown,
-  TrendingUp, TrendingDown, Sparkles, Database, X
+  TrendingUp, TrendingDown, Sparkles, X
 } from 'lucide-react';
 import { useCallHistory } from '../hooks/useCallHistory';
 import { formatDuration, formatPhoneNumber } from '../utils/format';
@@ -63,8 +63,8 @@ export function CallHistory() {
   
   // Audio playback state
   const [playingAudio, setPlayingAudio] = useState<number | null>(null);
-  const [audioProgress, setAudioProgress] = useState<number>(0);
-  const [audioError, setAudioError] = useState<string | null>(null);
+  const [, setAudioProgress] = useState<number>(0);
+  const [, setAudioError] = useState<string | null>(null);
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
   const audioListenersSetup = React.useRef<boolean>(false);
   
@@ -335,18 +335,15 @@ export function CallHistory() {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.3, duration: 0.4 }}
-                className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-1 sm:mb-2 leading-tight"
+                className="text-4xl sm:text-5xl lg:text-6xl font-black mb-1 sm:mb-2 leading-tight tracking-wide"
                 style={{
-                  background: `linear-gradient(135deg, 
-                    #ffffff 0%, 
-                    #e0e7ff 25%, 
-                    #c7d2fe 50%, 
-                    #a5b4fc 75%, 
-                    #8b5cf6 100%
-                  )`,
+                  fontFamily: 'Satoshi, Poppins, sans-serif',
+                  background: 'var(--text-gradient-safe)',
                   WebkitBackgroundClip: 'text',
                   WebkitTextFillColor: 'transparent',
-                  backgroundClip: 'text'
+                  backgroundClip: 'text',
+                  letterSpacing: '0.03em',
+                  textShadow: '0 0 40px rgba(108, 79, 251, 0.3)'
                 }}
               >
                 Call History
@@ -359,11 +356,11 @@ export function CallHistory() {
             disabled={isRefreshing}
             whileHover={{ scale: 1.05, y: -2 }}
             whileTap={{ scale: 0.95 }}
-            className="flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 bg-slate-700/50 w-full sm:w-auto justify-center 
-                     hover:bg-slate-600/50 text-slate-300 hover:text-white 
-                     border border-slate-600/50 hover:border-slate-500/50 
-                     rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
-                     disabled:opacity-50 font-medium"
+            className="flex items-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 
+                     glass-card glass-card-hover premium-button
+                     text-slate-300 hover:text-white 
+                     rounded-xl shadow-lg hover:shadow-xl
+                     disabled:opacity-50 font-semibold"
           >
             <motion.div
               animate={{ rotate: isRefreshing ? 360 : 0 }}
@@ -377,7 +374,7 @@ export function CallHistory() {
 
         {/* Enhanced Stats Grid */}
         {stats && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6 relative z-10">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 relative z-10">
             {[
               {
                 icon: Phone,
@@ -419,8 +416,8 @@ export function CallHistory() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.1 + 0.3, duration: 0.5 }}
                   whileHover={{ scale: 1.02, y: -2 }}
-                  className="bg-slate-700/30 backdrop-blur-sm rounded-2xl p-4 sm:p-5 lg:p-6 border border-slate-600/50
-                           hover:border-slate-500/50 transition-all duration-300 group relative overflow-hidden"
+                  className="glass-card glass-card-hover glow-border rounded-2xl p-4 sm:p-5 lg:p-6 
+                           transition-all duration-300 group relative overflow-hidden"
                 >
                   {/* Card shine effect */}
                   <motion.div
@@ -449,8 +446,10 @@ export function CallHistory() {
                         {stat.change}
                       </div>
                     </div>
-                    <div className="text-lg sm:text-xl lg:text-2xl font-bold text-white mb-1 sm:mb-2">{stat.value}</div>
-                    <div className="text-xs sm:text-sm text-slate-400 font-medium">{stat.label}</div>
+                    <div className="text-lg sm:text-xl lg:text-2xl font-black text-white mb-1 sm:mb-2" 
+                         style={{ fontFamily: 'Satoshi, Poppins, sans-serif' }}>{stat.value}</div>
+                    <div className="text-xs sm:text-sm font-semibold tracking-wider uppercase" 
+                         style={{ color: 'var(--text-secondary)' }}>{stat.label}</div>
                   </div>
                 </motion.div>
               );
@@ -464,7 +463,7 @@ export function CallHistory() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
-        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6
+        className="glass-card rounded-2xl p-6
                  shadow-[0_8px_24px_rgba(0,0,0,0.3)]
                  hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-all duration-300"
       >
@@ -477,8 +476,9 @@ export function CallHistory() {
               placeholder="Search by caller, number, or disposition..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
+              className="w-full pl-12 pr-4 py-3 glass-card rounded-xl
                        text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none
+                       focus:shadow-[0_0_20px_rgba(108,79,251,0.3)] focus:bg-slate-700/70
                        transition-all duration-300 shadow-sm hover:bg-slate-700/70"
             />
           </div>
@@ -489,10 +489,10 @@ export function CallHistory() {
               onClick={() => setShowFilters(!showFilters)}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className={`flex items-center gap-2 px-4 py-3 rounded-xl transition-all duration-200 font-medium
+              className={`flex items-center gap-2 px-4 py-3 rounded-xl transition-all duration-200 font-semibold premium-button
                        ${showFilters 
                          ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-lg' 
-                         : 'bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 hover:text-white border border-slate-600/50'
+                         : 'glass-card glass-card-hover text-slate-300 hover:text-white'
                        }`}
             >
               <Filter className="w-4 h-4" />
@@ -508,9 +508,9 @@ export function CallHistory() {
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="flex items-center gap-2 px-4 py-3 bg-slate-700/50 hover:bg-slate-600/50 
-                       text-slate-300 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
-                       rounded-xl transition-all duration-200 font-medium"
+              className="flex items-center gap-2 px-4 py-3 glass-card glass-card-hover premium-button
+                       text-slate-300 hover:text-white 
+                       rounded-xl transition-all duration-200 font-semibold"
             >
               <Download className="w-4 h-4" />
               Export
@@ -535,8 +535,9 @@ export function CallHistory() {
                     <select 
                       value={localFilters.status}
                       onChange={(e) => setLocalFilters({ ...localFilters, status: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg
-                               text-white focus:border-purple-400 focus:outline-none transition-all duration-200"
+                      className="w-full px-3 py-2 glass-card rounded-lg
+                               text-white focus:border-purple-400 focus:outline-none 
+                               focus:shadow-[0_0_20px_rgba(108,79,251,0.3)] transition-all duration-200"
                     >
                       <option value="">All Status</option>
                       <option value="completed">Completed</option>
@@ -553,8 +554,9 @@ export function CallHistory() {
                     <select 
                       value={localFilters.dateRange}
                       onChange={(e) => setLocalFilters({ ...localFilters, dateRange: e.target.value })}
-                      className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg
-                               text-white focus:border-purple-400 focus:outline-none transition-all duration-200"
+                      className="w-full px-3 py-2 glass-card rounded-lg
+                               text-white focus:border-purple-400 focus:outline-none 
+                               focus:shadow-[0_0_20px_rgba(108,79,251,0.3)] transition-all duration-200"
                     >
                       <option value="today">Today</option>
                       <option value="7days">Last 7 Days</option>
@@ -605,9 +607,13 @@ export function CallHistory() {
                     }}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    className="flex-1 px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white 
-                             rounded-lg font-medium shadow-lg hover:shadow-xl transition-all duration-200
-                             hover:from-indigo-700 hover:to-purple-700"
+                    className="flex-1 px-6 py-2.5 premium-button text-white 
+                             rounded-lg font-semibold shadow-lg hover:shadow-xl transition-all duration-200"
+                    style={{ 
+                      background: 'linear-gradient(135deg, #6C4FFB 0%, #FF7A45 100%)',
+                      backgroundSize: '200% 200%',
+                      animation: 'gradient 3s ease infinite'
+                    }}
                   >
                     Apply Filters
                   </motion.button>
@@ -619,12 +625,12 @@ export function CallHistory() {
       </motion.div>
 
       {/* No Calls State */}
-      {callHistory?.calls?.length === 0 && (
+      {callHistory && callHistory.calls && callHistory.calls.length === 0 && (
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
-          className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl
+          className="glass-card rounded-3xl
                    shadow-[0_8px_24px_rgba(0,0,0,0.3)] p-8"
         >
           <div className="text-center py-8">
@@ -638,7 +644,7 @@ export function CallHistory() {
       )}
 
       {/* Mobile Card View */}
-      {callHistory?.calls?.length > 0 && (
+      {callHistory && callHistory.calls && callHistory.calls.length > 0 && (
         <div className="block sm:hidden space-y-3">
           <AnimatePresence>
             {callHistory?.calls?.map((call, index) => {
@@ -659,7 +665,7 @@ export function CallHistory() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -20 }}
                   transition={{ delay: index * 0.05, duration: 0.4 }}
-                  className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-xl p-4 shadow-sm"
+                  className="glass-card glass-card-hover rounded-xl p-4 shadow-sm cursor-pointer"
                   onClick={() => setExpandedCall(expandedCall?.id === call.id ? null : call)}
                 >
                   {/* Header Row */}
@@ -747,12 +753,12 @@ export function CallHistory() {
       )}
 
       {/* Desktop Table View */}
-      {callHistory?.calls?.length > 0 && (
+      {callHistory && callHistory.calls && callHistory.calls.length > 0 && (
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4 }}
-          className="hidden sm:block bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl overflow-hidden
+          className="hidden sm:block glass-card rounded-3xl overflow-hidden
                    shadow-[0_8px_24px_rgba(0,0,0,0.3)]
                    hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-all duration-300"
         >
@@ -775,9 +781,13 @@ export function CallHistory() {
                     return (
                       <th 
                         key={header.key}
-                        className={`px-8 py-6 text-left text-sm font-bold text-slate-300 uppercase tracking-wider
+                        className={`px-8 py-6 text-left text-xs font-black uppercase tracking-[0.05em]
                                  ${header.sortable ? 'cursor-pointer hover:bg-slate-700/30' : ''} transition-colors`}
-                        onClick={() => header.sortable && handleSort(header.key)}
+                        style={{ 
+                          color: 'var(--text-secondary)',
+                          fontFamily: 'Satoshi, Poppins, sans-serif'
+                        }}
+                        onClick={() => header.sortable && handleSort(header.key as "status" | "created_at" | "duration" | "answered_by" | "to_number")}
                       >
                         <div className="flex items-center gap-3">
                           <Icon className="w-4 h-4" />
@@ -811,10 +821,9 @@ export function CallHistory() {
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -20 }}
                         transition={{ delay: index * 0.05, duration: 0.4 }}
-                        whileHover={{ scale: 1.01, backgroundColor: 'rgba(71, 85, 105, 0.3)' }}
-                        className="bg-slate-800/30 backdrop-blur-xl border-b border-slate-700/30 
-                                 hover:bg-slate-700/30 transition-all duration-300 cursor-pointer
-                                 group relative overflow-hidden"
+                        whileHover={{ scale: 1.005 }}
+                        className="table-row-hover cursor-pointer
+                                 group relative overflow-hidden transition-all duration-200"
                         onClick={() => {
                           console.log('Call row clicked:', call.id, call);
                           const newExpandedCall = expandedCall?.id === call.id ? null : call;
@@ -822,7 +831,7 @@ export function CallHistory() {
                           setExpandedCall(newExpandedCall);
                         }}
                         style={{
-                          background: 'linear-gradient(90deg, rgba(59, 130, 246, 0.05) 0%, rgba(147, 51, 234, 0.05) 50%, transparent 100%)'
+                          background: index % 2 === 0 ? 'var(--glass-bg)' : 'transparent'
                         }}
                       >
                         
@@ -840,8 +849,8 @@ export function CallHistory() {
                             <div>
                               {(() => {
                                 const callerInfo = getEnhancedCallerDisplay(
-                                  call.lead_name,
-                                  call.from_number,
+                                  call.lead_info?.name || call.answered_by || null,
+                                  call.to_number,
                                   call.to_number,
                                   call.call_type
                                 );
@@ -852,7 +861,7 @@ export function CallHistory() {
                                       {callerInfo.displayName}
                                     </div>
                                     <div className="text-sm text-slate-400 font-mono">
-                                      {formatPhoneNumber(call.from_number || call.to_number)}
+                                      {formatPhoneNumber(call.to_number)}
                                     </div>
                                     {callerInfo.subtitle && (
                                       <div className="text-xs text-emerald-300 flex items-center gap-1">
@@ -860,9 +869,9 @@ export function CallHistory() {
                                         {callerInfo.subtitle}
                                       </div>
                                     )}
-                                    {call.agent_name && (
+                                    {call.answered_by && (
                                       <div className="text-xs text-purple-300">
-                                        Agent: {call.agent_name}
+                                        Agent: {call.answered_by}
                                       </div>
                                     )}
                                   </>
@@ -909,8 +918,8 @@ export function CallHistory() {
                         {/* Campaign/Source */}
                         <td className="px-8 py-6 relative z-10">
                           <div className="space-y-1">
-                            {call.campaign_name && (
-                              <div className="font-medium text-white">{call.campaign_name}</div>
+                            {call.campaign_info?.name && (
+                              <div className="font-medium text-white">{call.campaign_info.name}</div>
                             )}
                             <div className="text-sm text-slate-400">
                               {call.call_type?.charAt(0).toUpperCase() + call.call_type?.slice(1) || 'Standard'}
@@ -921,7 +930,7 @@ export function CallHistory() {
                         {/* Actions */}
                         <td className="px-8 py-6 relative z-10">
                           <div className="flex items-center gap-2 opacity-60 group-hover:opacity-100 transition-opacity">
-                            {call.recording_url && (
+                            {call.data_availability?.has_recording && (
                               <motion.button
                                 whileHover={{ scale: 1.1 }}
                                 whileTap={{ scale: 0.9 }}
@@ -930,10 +939,10 @@ export function CallHistory() {
                                 title="Play Recording"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  handleAudioPlay(call.id, call.ultravox_call_id);
+                                  handleAudioPlay(Number(call.id), call.ultravox_call_id || '');
                                 }}
                               >
-                                {playingAudio === call.id ? (
+                                {playingAudio === Number(call.id) ? (
                                   <motion.div
                                     animate={{ rotate: 360 }}
                                     transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
@@ -974,7 +983,7 @@ export function CallHistory() {
           </div>
 
           {/* Load More Button */}
-          {callHistory?.pagination?.has_more && callHistory.calls.length > 0 && (
+          {callHistory && callHistory.pagination && callHistory.pagination.totalPages > callHistory.pagination.page && callHistory.calls.length > 0 && (
             <div className="p-6 border-t border-slate-700/50 text-center">
               <motion.button
                 whileHover={{ scale: 1.02 }}
@@ -1139,7 +1148,7 @@ export function CallHistory() {
               {expandedCall.data_availability?.has_recording && (
                 <div className="w-full">
                   <AudioPlayer 
-                    callId={expandedCall.id}
+                    callId={Number(expandedCall.id)}
                     ultravoxCallId={expandedCall.ultravox_call_id}
                     organizationId={organization?.id || ''}
                     onError={(error) => {
@@ -1235,12 +1244,14 @@ export function CallHistory() {
                     transition: 'all 0.2s'
                   }}
                   onMouseOver={(e) => {
-                    e.target.style.backgroundColor = '#374151';
-                    e.target.style.color = 'white';
+                    const target = e.target as HTMLElement;
+                    target.style.backgroundColor = '#374151';
+                    target.style.color = 'white';
                   }}
                   onMouseOut={(e) => {
-                    e.target.style.backgroundColor = 'transparent';
-                    e.target.style.color = '#9ca3af';
+                    const target = e.target as HTMLElement;
+                    target.style.backgroundColor = 'transparent';
+                    target.style.color = '#9ca3af';
                   }}
                 >
                   ✕
@@ -1360,7 +1371,7 @@ export function CallHistory() {
               {expandedCall.data_availability?.has_recording && (
                 <div style={{ width: '100%', marginBottom: '24px' }}>
                   <AudioPlayer 
-                    callId={expandedCall.id}
+                    callId={Number(expandedCall.id)}
                     ultravoxCallId={expandedCall.ultravox_call_id}
                     organizationId={organization?.id || ''}
                     onError={(error) => console.error('Audio error:', error)}
@@ -1384,8 +1395,8 @@ export function CallHistory() {
                   width: '100%',
                   marginTop: '16px'
                 }}
-                onMouseOver={(e) => e.target.style.backgroundColor = '#4b5563'}
-                onMouseOut={(e) => e.target.style.backgroundColor = '#6b7280'}
+                onMouseOver={(e) => (e.target as HTMLElement).style.backgroundColor = '#4b5563'}
+                onMouseOut={(e) => (e.target as HTMLElement).style.backgroundColor = '#6b7280'}
               >
                 Close
               </button>
