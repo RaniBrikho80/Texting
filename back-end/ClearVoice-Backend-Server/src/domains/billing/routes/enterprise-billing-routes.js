@@ -545,7 +545,7 @@ router.get('/invoice', authenticateToken, async (req, res) => {
                     total_calls: summary?.total_calls || 0,
                     total_minutes: summary?.total_billed_minutes || 0,
                     total_charges: summary?.total_charges_dollars || 0,
-                    rate_per_minute: '$0.22',
+                    rate_per_minute: `$${((org?.enterprise_billing_config?.per_minute_rate_cents || 22) / 100).toFixed(2)}`,
                     legitimate_calls: summary?.legitimate_calls || 0,
                     spam_filtered: summary?.spam_calls_filtered || 0
                 },
@@ -793,12 +793,21 @@ router.post('/convert', authenticateToken, async (req, res) => {
             `Organization ${organization_id} converted to enterprise by ${requestingUserId}`
         );
 
+        // Get the configured rate for the organization
+        const { data: orgData } = await supabase
+            .from('organizations')
+            .select('enterprise_billing_config')
+            .eq('id', organization_id)
+            .single();
+        
+        const rateInCents = orgData?.enterprise_billing_config?.per_minute_rate_cents || 22;
+        
         res.json({
             success: true,
             message: 'Organization successfully converted to enterprise billing',
             organization_id,
             billing_model: 'per_minute',
-            rate_per_minute: '$0.22'
+            rate_per_minute: `$${(rateInCents / 100).toFixed(2)}`
         });
 
     } catch (error) {
