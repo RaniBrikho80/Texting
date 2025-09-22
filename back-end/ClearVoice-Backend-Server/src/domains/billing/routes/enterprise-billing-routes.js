@@ -304,6 +304,175 @@ router.get('/invoice', authenticateToken, async (req, res) => {
 });
 
 /**
+ * GET /api/v1/billing/balance
+ * Get organization balance from organization_balances table
+ */
+router.get('/balance', authenticateToken, async (req, res) => {
+    try {
+        const organizationId = req.headers['x-organization-id'];
+        
+        if (!organizationId) {
+            return res.status(400).json({ error: 'Organization ID required' });
+        }
+
+        // Get balance from organization_balances table
+        const { data: balanceData, error } = await supabase
+            .from('organization_balances')
+            .select('*')
+            .eq('organization_id', organizationId)
+            .single();
+
+        if (error || !balanceData) {
+            // Create default balance if not exists
+            const { data: newBalance, error: createError } = await supabase
+                .from('organization_balances')
+                .insert([
+                    {
+                        organization_id: organizationId,
+                        balance: 0,
+                        currency: 'USD',
+                        low_balance_threshold: 10,
+                        auto_recharge_enabled: false,
+                        auto_recharge_amount: 0,
+                        auto_recharge_threshold: 0
+                    }
+                ])
+                .select()
+                .single();
+
+            if (createError) {
+                logError('EnterpriseBilling', `Failed to create balance: ${createError.message}`);
+                return res.status(500).json({ error: 'Failed to create organization balance' });
+            }
+
+            return res.json(newBalance);
+        }
+
+        res.json(balanceData);
+
+    } catch (error) {
+        logError('EnterpriseBilling', `Error getting balance: ${error.message}`);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+/**
+ * POST /api/v1/billing/top-up
+ * Add funds to organization balance
+ */
+router.post('/top-up', authenticateToken, async (req, res) => {
+    try {
+        const { amount, organization_id } = req.body;
+        
+        if (!organization_id || !amount || amount <= 0) {
+            return res.status(400).json({ error: 'Valid organization ID and amount required' });
+        }
+
+        // Get current balance
+        const { data: currentBalance, error: fetchError } = await supabase
+            .from('organization_balances')
+            .select('balance')
+            .eq('organization_id', organization_id)
+            .single();
+
+        if (fetchError) {
+            return res.status(404).json({ error: 'Organization balance not found' });
+        }
+
+        // Update balance
+        const newBalance = (currentBalance?.balance || 0) + amount;
+        const { data: updatedBalance, error: updateError } = await supabase
+            .from('organization_balances')
+            .update({ 
+                balance: newBalance,
+                updated_at: new Date().toISOString()
+            })
+            .eq('organization_id', organization_id)
+            .select()
+            .single();
+
+        if (updateError) {
+            logError('EnterpriseBilling', `Failed to update balance: ${updateError.message}`);
+            return res.status(500).json({ error: 'Failed to update balance' });
+        }
+
+        // Log the transaction
+        await supabase
+            .from('billing_transactions')
+            .insert([
+                {
+                    organization_id,
+                    type: 'credit',
+                    amount,
+                    balance_after: newBalance,
+                    description: `Balance top-up: $${amount}`,
+                    created_by: req.user.id
+                }
+            ]);
+
+        logInfo('EnterpriseBilling', 
+            `Balance topped up for org ${organization_id}: +$${amount} (new balance: $${newBalance})`
+        );
+
+        res.json({
+            success: true,
+            balance: updatedBalance,
+            message: `Successfully added $${amount} to balance`
+        });
+
+    } catch (error) {
+        logError('EnterpriseBilling', `Error processing top-up: ${error.message}`);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+/**
+ * POST /api/v1/billing/auto-recharge
+ * Configure auto-recharge settings
+ */
+router.post('/auto-recharge', authenticateToken, async (req, res) => {
+    try {
+        const { enabled, amount, threshold, organization_id } = req.body;
+        
+        if (!organization_id) {
+            return res.status(400).json({ error: 'Organization ID required' });
+        }
+
+        // Update auto-recharge settings
+        const { data: updatedSettings, error } = await supabase
+            .from('organization_balances')
+            .update({
+                auto_recharge_enabled: enabled,
+                auto_recharge_amount: amount || 500,
+                auto_recharge_threshold: threshold || 50,
+                updated_at: new Date().toISOString()
+            })
+            .eq('organization_id', organization_id)
+            .select()
+            .single();
+
+        if (error) {
+            logError('EnterpriseBilling', `Failed to update auto-recharge: ${error.message}`);
+            return res.status(500).json({ error: 'Failed to update auto-recharge settings' });
+        }
+
+        logInfo('EnterpriseBilling', 
+            `Auto-recharge ${enabled ? 'enabled' : 'disabled'} for org ${organization_id}`
+        );
+
+        res.json({
+            success: true,
+            settings: updatedSettings,
+            message: `Auto-recharge ${enabled ? 'enabled' : 'disabled'}`
+        });
+
+    } catch (error) {
+        logError('EnterpriseBilling', `Error updating auto-recharge: ${error.message}`);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+/**
  * POST /api/v1/billing/enterprise/convert
  * Convert organization to enterprise billing (admin only)
  */
