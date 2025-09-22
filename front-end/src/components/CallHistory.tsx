@@ -919,15 +919,14 @@ export function CallHistory() {
             className="bg-slate-900 rounded-2xl border border-slate-700/50 w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Header */}
-            <div className="p-8 border-b border-slate-700/50">
+            <div className="p-6 border-b border-slate-700/50">
               <div className="flex items-center justify-between">
                 <h3 className="text-2xl font-bold text-white">Call Details</h3>
                 <button
                   onClick={() => setExpandedCall(null)}
                   className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50 transition-colors"
                 >
-                  <XCircle className="w-6 h-6" />
+                  <X className="w-6 h-6" />
                 </button>
               </div>
             </div>
