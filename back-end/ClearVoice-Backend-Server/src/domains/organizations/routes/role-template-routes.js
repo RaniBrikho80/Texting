@@ -148,15 +148,6 @@ router.post('/custom',
 
             console.log(`[RoleTemplateRoutes] Creating custom role "${name}" for organization ${organization_id}`);
 
-            // Validate organization access
-            const hasOrgAccess = await rbacService.checkOrganizationAccess(userId, organization_id);
-            if (!hasOrgAccess) {
-                return res.status(403).json({
-                    success: false,
-                    message: 'Access denied to organization'
-                });
-            }
-
             // Validate required fields
             if (!name || !organization_id) {
                 return res.status(400).json({
