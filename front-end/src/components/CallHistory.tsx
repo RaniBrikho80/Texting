@@ -1009,225 +1009,98 @@ export function CallHistory() {
         </motion.div>
       )}
 
-      {/* Premium Call Details Modal - TESTING STUB */}
-      <AnimatePresence>
-        {expandedCall && (
-          <motion.div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 z-[999999]">
-            <div>Modal Test</div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
-                {/* Loading state placeholder - would be shown while data is loading */}
-                {false && (
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="space-y-6"
-                  >
-                    {[...Array(3)].map((_, i) => (
-                      <div key={i} className="bg-slate-800/30 rounded-2xl p-6 border border-slate-700/30 relative overflow-hidden">
-                        {/* Shimmer effect */}
-                        <motion.div
-                          className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent"
-                          animate={{
-                            x: ['-100%', '100%']
-                          }}
-                          transition={{
-                            duration: 2,
-                            repeat: Infinity,
-                            ease: "easeInOut",
-                            delay: i * 0.2
-                          }}
-                        />
-                        <div className="space-y-4">
-                          <motion.div 
-                            animate={{ 
-                              opacity: [0.4, 0.8, 0.4],
-                              scale: [1, 1.02, 1] 
-                            }}
-                            transition={{
-                              duration: 1.8,
-                              repeat: Infinity,
-                              ease: "easeInOut",
-                              delay: i * 0.1
-                            }}
-                            className="h-6 bg-slate-700/50 rounded-lg w-48"
-                          />
-                          <div className="grid grid-cols-2 gap-4">
-                            {[...Array(4)].map((_, j) => (
-                              <motion.div 
-                                key={j}
-                                animate={{ 
-                                  opacity: [0.3, 0.7, 0.3] 
-                                }}
-                                transition={{
-                                  duration: 2,
-                                  repeat: Infinity,
-                                  ease: "easeInOut",
-                                  delay: (i * 0.1) + (j * 0.05)
-                                }}
-                                className="h-4 bg-slate-700/30 rounded"
-                              />
-                            ))}
-                          </div>
+      {/* Call Details Modal */}
+      {expandedCall && (
+        <div
+            className="fixed inset-0 bg-black/80 flex items-center justify-center p-4"
+            style={{ zIndex: 999999 }}
+            onClick={() => setExpandedCall(null)}
+        >
+          <div
+            className="bg-slate-900 rounded-2xl border border-slate-700/50 w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-6 border-b border-slate-700/50">
+              <div className="flex items-center justify-between">
+                <h3 className="text-2xl font-bold text-white">Call Details</h3>
+                <button
+                  onClick={() => setExpandedCall(null)}
+                  className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50 transition-colors"
+                >
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+            </div>
+            
+            <div className="p-8 space-y-6">
+              {/* Call Overview */}
+              <div className="bg-slate-800/50 rounded-2xl p-6 border border-slate-700/50">
+                <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                  <Phone className="w-5 h-5 text-blue-400" />
+                  Call Overview
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Caller</span>
+                      <span className="text-white font-medium">
+                        {expandedCall.answered_by || formatPhoneNumber(expandedCall.to_number) || 'Unknown Caller'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Phone Number</span>
+                      <span className="text-white font-medium font-mono">
+                        {formatPhoneNumber(expandedCall.to_number)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Duration</span>
+                      <span className="text-white font-medium">
+                        {formatDuration(expandedCall.duration)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Call ID</span>
+                      <span className="text-slate-400 text-xs font-mono">
+                        #{expandedCall.id}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Date & Time</span>
+                      <div className="text-right">
+                        <div className="text-white font-medium">
+                          {formatDateTime(expandedCall.created_at).date}
+                        </div>
+                        <div className="text-slate-400 text-sm">
+                          {formatDateTime(expandedCall.created_at).time}
                         </div>
                       </div>
-                    ))}
-                  </motion.div>
-                )}
-
-                {/* Call Overview - Enhanced */}
-                <motion.div 
-                  initial={{ opacity: 0, y: 30 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.2, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                  className="bg-gradient-to-br from-slate-800/60 to-slate-900/60 backdrop-blur-xl rounded-3xl p-8 
-                           border border-slate-700/50 hover:border-slate-600/50 transition-all duration-500
-                           shadow-lg hover:shadow-xl group relative overflow-hidden"
-                >
-                  {/* Subtle background pattern */}
-                  <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-purple-500/5 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                  <motion.div
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.3, duration: 0.4 }}
-                    className="flex items-center gap-3 mb-6 relative z-10"
-                  >
-                    <motion.div
-                      whileHover={{ rotate: 15, scale: 1.1 }}
-                      className="w-10 h-10 bg-gradient-to-br from-blue-500/20 to-blue-600/20 rounded-xl 
-                               flex items-center justify-center border border-blue-500/30"
-                    >
-                      <Phone className="w-5 h-5 text-blue-400" />
-                    </motion.div>
-                    <div>
-                      <h4 className="text-xl font-bold text-white">Call Overview</h4>
-                      <p className="text-slate-400 text-sm">Core call information and metrics</p>
                     </div>
-                  </motion.div>
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 relative z-10">
-                    <motion.div 
-                      initial={{ opacity: 0, x: -30 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.4, duration: 0.5 }}
-                      className="space-y-5"
-                    >
-                      <motion.div 
-                        whileHover={{ scale: 1.02, x: 5 }}
-                        className="flex justify-between items-center p-3 rounded-xl hover:bg-slate-700/20 transition-all duration-200"
-                      >
-                        <span className="text-slate-400 text-sm font-medium flex items-center gap-2">
-                          <User className="w-4 h-4" />
-                          Caller
-                        </span>
-                        <span className="text-white font-semibold">
-                          {expandedCall.answered_by || formatPhoneNumber(expandedCall.to_number) || 'Unknown Caller'}
-                        </span>
-                      </motion.div>
-                      <motion.div 
-                        whileHover={{ scale: 1.02, x: 5 }}
-                        className="flex justify-between items-center p-3 rounded-xl hover:bg-slate-700/20 transition-all duration-200"
-                      >
-                        <span className="text-slate-400 text-sm font-medium flex items-center gap-2">
-                          <Phone className="w-4 h-4" />
-                          Phone Number
-                        </span>
-                        <span className="text-white font-semibold font-mono bg-slate-700/30 px-3 py-1 rounded-lg">
-                          {formatPhoneNumber(expandedCall.to_number)}
-                        </span>
-                      </motion.div>
-                      <motion.div 
-                        whileHover={{ scale: 1.02, x: 5 }}
-                        className="flex justify-between items-center p-3 rounded-xl hover:bg-slate-700/20 transition-all duration-200"
-                      >
-                        <span className="text-slate-400 text-sm font-medium flex items-center gap-2">
-                          <Clock className="w-4 h-4" />
-                          Duration
-                        </span>
-                        <span className="text-white font-semibold">
-                          {formatDuration(expandedCall.duration)}
-                        </span>
-                      </motion.div>
-                      <motion.div 
-                        whileHover={{ scale: 1.02, x: 5 }}
-                        className="flex justify-between items-center p-3 rounded-xl hover:bg-slate-700/20 transition-all duration-200"
-                      >
-                        <span className="text-slate-400 text-sm font-medium flex items-center gap-2">
-                          <FileText className="w-4 h-4" />
-                          Call ID
-                        </span>
-                        <span className="text-slate-400 text-xs font-mono bg-slate-700/20 px-2 py-1 rounded">
-                          #{expandedCall.id}
-                        </span>
-                      </motion.div>
-                    </motion.div>
-                    <motion.div 
-                      initial={{ opacity: 0, x: 30 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.5, duration: 0.5 }}
-                      className="space-y-5"
-                    >
-                      <motion.div 
-                        whileHover={{ scale: 1.02, x: 5 }}
-                        className="flex justify-between items-center p-3 rounded-xl hover:bg-slate-700/20 transition-all duration-200"
-                      >
-                        <span className="text-slate-400 text-sm font-medium flex items-center gap-2">
-                          <Calendar className="w-4 h-4" />
-                          Date & Time
-                        </span>
-                        <div className="text-right">
-                          <div className="text-white font-semibold">
-                            {formatDateTime(expandedCall.created_at).date}
-                          </div>
-                          <div className="text-slate-400 text-sm">
-                            {formatDateTime(expandedCall.created_at).time}
-                          </div>
-                        </div>
-                      </motion.div>
-                      <motion.div 
-                        whileHover={{ scale: 1.02, x: 5 }}
-                        className="flex justify-between items-center p-3 rounded-xl hover:bg-slate-700/20 transition-all duration-200"
-                      >
-                        <span className="text-slate-400 text-sm font-medium flex items-center gap-2">
-                          <Activity className="w-4 h-4" />
-                          Status
-                        </span>
-                        <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border
-                                       ${statusColors[expandedCall.status as keyof typeof statusColors] || statusColors.default}`}>
-                          {React.createElement(getStatusIcon(expandedCall.status || 'completed'), { className: "w-3 h-3" })}
-                          {expandedCall.status?.charAt(0).toUpperCase() + expandedCall.status?.slice(1)}
-                        </span>
-                      </motion.div>
-                      <motion.div 
-                        whileHover={{ scale: 1.02, x: 5 }}
-                        className="flex justify-between items-center p-3 rounded-xl hover:bg-slate-700/20 transition-all duration-200"
-                      >
-                        <span className="text-slate-400 text-sm font-medium flex items-center gap-2">
-                          <Users className="w-4 h-4" />
-                          Call Type
-                        </span>
-                        <span className="text-white font-semibold">
-                          AI Receptionist
-                        </span>
-                      </motion.div>
-                      <motion.div 
-                        whileHover={{ scale: 1.02, x: 5 }}
-                        className="flex justify-between items-center p-3 rounded-xl hover:bg-slate-700/20 transition-all duration-200"
-                      >
-                        <span className="text-slate-400 text-sm font-medium flex items-center gap-2">
-                          <Target className="w-4 h-4" />
-                          Outcome
-                        </span>
-                        <span className="text-white font-semibold capitalize">
-                          {expandedCall.call_outcome?.replace('_', ' ') || 'Completed'}
-                        </span>
-                      </motion.div>
-                    </motion.div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Status</span>
+                      <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border
+                                     ${statusColors[expandedCall.status as keyof typeof statusColors] || statusColors.default}`}>
+                        {React.createElement(getStatusIcon(expandedCall.status || 'completed'), { className: "w-3 h-3" })}
+                        {expandedCall.status?.charAt(0).toUpperCase() + expandedCall.status?.slice(1)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Call Type</span>
+                      <span className="text-white font-medium">
+                        AI Receptionist
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-sm">Outcome</span>
+                      <span className="text-white font-medium capitalize">
+                        {expandedCall.call_outcome?.replace('_', ' ') || 'Completed'}
+                      </span>
+                    </div>
                   </div>
-                </motion.div>
+                </div>
+              </div>
 
               {/* Transfer Information */}
               {expandedCall.transfer_info && expandedCall.transfer_info.status && expandedCall.transfer_info.status !== null && (
@@ -1349,8 +1222,8 @@ export function CallHistory() {
                 </button>
               </div>
             </div>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
       )}
 
       {/* Professional Call Details Modal - Now using Portal */}
