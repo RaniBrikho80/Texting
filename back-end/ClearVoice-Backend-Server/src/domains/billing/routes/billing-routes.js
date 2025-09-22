@@ -491,7 +491,7 @@ router.get('/organizations/:org_id/overview', authenticateToken, requireApproved
         // 1. Get organization details
         const { data: organization, error: orgError } = await supabase
             .from('organizations')
-            .select('id, name, stripe_customer_id')
+            .select('id, name, stripe_customer_id, enterprise_billing_config')
             .eq('id', organizationId)
             .single();
 
@@ -615,11 +615,8 @@ router.get('/organizations/:org_id/overview', authenticateToken, requireApproved
         };
 
         // 5. Check for enterprise billing configuration
-        const { data: enterpriseBilling } = await supabase
-            .from('enterprise_billing_config')
-            .select('*')
-            .eq('organization_id', organizationId)
-            .single();
+        // Enterprise billing config is stored directly in the organizations table
+        const enterpriseBilling = organization.enterprise_billing_config;
             
         // 6. Determine billing model
         let billingModel = 'balance'; // Default
