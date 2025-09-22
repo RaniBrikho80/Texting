@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { MessageSquare, Image, FileSpreadsheet, Layout, BarChart2, MoreHorizontal, Mic, Plus, Clock, ChevronRight, Lock, Sparkles, Edit3, FileText, Code, Globe, Presentation, Send, Bot, Zap, Brain } from 'lucide-react';
 import { DashboardLayout } from './DashboardLayout';
 import { useAuth } from '../lib/auth';
+import { AgentComingSoonOverlay } from './AgentComingSoonOverlay';
 
 export function Agent() {
   const [inputValue, setInputValue] = useState('');
@@ -177,6 +178,18 @@ export function Agent() {
             </div>
           </div>
         </div>
+
+        {/* Coming Soon Overlay */}
+        <AgentComingSoonOverlay 
+          open={true}
+          estimatedLaunch="Q1 2025"
+          onNotify={async (email) => {
+            // Placeholder for notification functionality
+            console.log('Early access signup:', email);
+            // You can integrate with your backend API here
+            await new Promise(resolve => setTimeout(resolve, 1000));
+          }}
+        />
 
       </div>
     </DashboardLayout>
