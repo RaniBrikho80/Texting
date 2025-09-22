@@ -1,6 +1,6 @@
 import express from 'express';
 import { authenticateToken } from '../../../shared/middleware/auth.js';
-import { validateOrganizationAccess } from '../../../shared/middleware/organization.js';
+import { requireOrganization, validateOrganizationAccess } from '../../../shared/middleware/organization.js';
 import { body, param, query, validationResult } from 'express-validator';
 import CallRecordingService from '../services/CallRecordingService.js';
 import UniversalCallValidationService from '../../billing/services/UniversalCallValidationService.js';
@@ -65,6 +65,7 @@ router.post('/process',
  */
 router.get('/:callId',
   authenticateToken,
+  requireOrganization,
   validateOrganizationAccess(),
   [
     param('callId').notEmpty().withMessage('Call ID is required')
@@ -73,7 +74,7 @@ router.get('/:callId',
   async (req, res) => {
     try {
       const { callId } = req.params;
-      const organizationId = req.user.organization_id;
+      const organizationId = req.organization.id;  // Get from req.organization set by requireOrganization middleware
       
       // Use the new method that handles database ID to ultravox_call_id lookup internally
       const recording = await callRecordingService.getCallRecordingByDatabaseId(callId, organizationId);

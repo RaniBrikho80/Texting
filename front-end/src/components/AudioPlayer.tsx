@@ -56,13 +56,19 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
         throw new Error('Authentication required');
       }
 
+      // Get organization ID from localStorage if not provided or empty
+      const orgId = organizationId || localStorage.getItem('current_organization_id') || '';
+      if (!orgId) {
+        throw new Error('Organization ID not found');
+      }
+
       // Use the database call ID (backend will lookup ultravox_call_id internally)
-      console.log(`Fetching recording for call ID: ${callId}`);
+      console.log(`Fetching recording for call ID: ${callId}, Org ID: ${orgId}`);
       
       const response = await fetch(`/api/v1/telephony/recordings/${callId}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
-          'X-Organization-ID': organizationId,
+          'X-Organization-ID': orgId,
           'Accept': 'application/json'
         }
       });
@@ -74,7 +80,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       }
 
       const result = await response.json();
-      const url = result.data?.recording_url || result.data?.url;
+      const url = result.data?.recordingUrl || result.data?.recording_url || result.data?.url;
       
       if (!url) {
         throw new Error('No recording URL found');
