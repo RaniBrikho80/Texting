@@ -1124,123 +1124,59 @@ export function CallHistory() {
         </div>
       )}
 
-      {/* Simple Working Modal - Guaranteed to work */}
+      {/* Ultra Simple Modal - MUST work */}
       {expandedCall && (
         <div style={{
           position: 'fixed',
           top: 0,
           left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(0, 0, 0, 0.8)',
-          zIndex: 9999,
+          width: '100vw',
+          height: '100vh',
+          backgroundColor: 'rgba(0, 0, 0, 0.9)',
+          zIndex: 999999,
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'center',
-          padding: '20px'
+          justifyContent: 'center'
         }}>
           <div style={{
-            backgroundColor: '#1e293b',
-            borderRadius: '12px',
-            padding: '24px',
+            backgroundColor: 'white',
+            borderRadius: '8px',
+            padding: '30px',
+            minWidth: '400px',
             maxWidth: '600px',
-            width: '100%',
-            maxHeight: '80vh',
-            overflowY: 'auto'
+            border: '3px solid red' // Red border so we can definitely see it
           }}>
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '20px',
-              borderBottom: '1px solid #374151',
-              paddingBottom: '16px'
-            }}>
-              <h3 style={{ color: 'white', fontSize: '24px', margin: 0 }}>
-                Call Details
-              </h3>
-              <button
-                onClick={() => setExpandedCall(null)}
-                style={{
-                  background: '#374151',
-                  border: 'none',
-                  borderRadius: '6px',
-                  padding: '8px',
-                  color: '#9ca3af',
-                  cursor: 'pointer'
-                }}
-              >
-                ✕
-              </button>
-            </div>
+            <h2 style={{ color: 'black', marginBottom: '20px' }}>
+              Call Details - Test Modal
+            </h2>
             
-            <div style={{ color: 'white' }}>
-              <div style={{ marginBottom: '16px' }}>
-                <strong>Phone Number:</strong> {expandedCall.to_number}
-              </div>
-              <div style={{ marginBottom: '16px' }}>
-                <strong>Duration:</strong> {expandedCall.formatted_duration}
-              </div>
-              <div style={{ marginBottom: '16px' }}>
-                <strong>Status:</strong> {expandedCall.status}
-              </div>
-              <div style={{ marginBottom: '16px' }}>
-                <strong>Call Type:</strong> {expandedCall.call_type}
-              </div>
-              <div style={{ marginBottom: '16px' }}>
-                <strong>Call ID:</strong> {expandedCall.id}
-              </div>
-              
-              {expandedCall.data_availability && (
-                <div style={{ marginTop: '20px' }}>
-                  <strong>Available Data:</strong>
-                  <ul style={{ marginTop: '8px', paddingLeft: '20px' }}>
-                    <li>Recording: {expandedCall.data_availability.has_recording ? '✓' : '✗'}</li>
-                    <li>Transcript: {expandedCall.data_availability.has_transcript ? '✓' : '✗'}</li>
-                  </ul>
-                </div>
-              )}
-            </div>
+            <p style={{ color: 'black', marginBottom: '10px' }}>
+              <strong>Phone:</strong> {expandedCall.to_number}
+            </p>
+            <p style={{ color: 'black', marginBottom: '10px' }}>
+              <strong>Duration:</strong> {expandedCall.formatted_duration}
+            </p>
+            <p style={{ color: 'black', marginBottom: '10px' }}>
+              <strong>Status:</strong> {expandedCall.status}
+            </p>
+            <p style={{ color: 'black', marginBottom: '20px' }}>
+              <strong>ID:</strong> {expandedCall.id}
+            </p>
 
-            <div style={{ marginTop: '24px', display: 'flex', gap: '12px' }}>
-              <button
-                onClick={() => setExpandedCall(null)}
-                style={{
-                  background: '#374151',
-                  border: 'none',
-                  borderRadius: '6px',
-                  padding: '10px 16px',
-                  color: 'white',
-                  cursor: 'pointer'
-                }}
-              >
-                Close
-              </button>
-              {expandedCall.data_availability?.has_recording && (
-                <button style={{
-                  background: '#2563eb',
-                  border: 'none',
-                  borderRadius: '6px',
-                  padding: '10px 16px',
-                  color: 'white',
-                  cursor: 'pointer'
-                }}>
-                  Play Recording
-                </button>
-              )}
-              {expandedCall.data_availability?.has_transcript && (
-                <button style={{
-                  background: '#16a34a',
-                  border: 'none',
-                  borderRadius: '6px',
-                  padding: '10px 16px',
-                  color: 'white',
-                  cursor: 'pointer'
-                }}>
-                  View Transcript
-                </button>
-              )}
-            </div>
+            <button
+              onClick={() => setExpandedCall(null)}
+              style={{
+                backgroundColor: 'red',
+                color: 'white',
+                border: 'none',
+                padding: '10px 20px',
+                borderRadius: '4px',
+                cursor: 'pointer',
+                fontSize: '16px'
+              }}
+            >
+              CLOSE MODAL
+            </button>
           </div>
         </div>
       )}
