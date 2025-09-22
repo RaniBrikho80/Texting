@@ -1009,98 +1009,17 @@ export function CallHistory() {
         </motion.div>
       )}
 
-      {/* Premium Call Details Modal */}
+      {/* Premium Call Details Modal - TESTING STUB */}
       <AnimatePresence>
         {expandedCall && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3, ease: "easeInOut" }}
-            className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 z-[999999]"
-            onClick={() => setExpandedCall(null)}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              transition={{ 
-                duration: 0.4, 
-                ease: [0.22, 1, 0.36, 1],
-                type: "spring",
-                bounce: 0.1
-              }}
-              className="bg-gradient-to-br from-slate-900/98 via-slate-800/95 to-slate-900/98 backdrop-blur-xl 
-                       rounded-3xl border border-blue-500/20 shadow-2xl shadow-blue-500/10 
-                       w-full max-w-6xl max-h-[95vh] overflow-hidden relative overflow-y-auto"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Premium gradient border effect */}
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-purple-500/5 to-cyan-500/5 rounded-3xl" />
-              
-              {/* Animated shine effect */}
-              <motion.div
-                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/[0.03] to-transparent rounded-3xl"
-                animate={{
-                  x: ['-100%', '100%']
-                }}
-                transition={{
-                  duration: 3,
-                  repeat: Infinity,
-                  repeatType: "loop",
-                  ease: "easeInOut"
-                }}
-              />
-              {/* Premium Header */}
-              <motion.div 
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.1, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                className="relative p-8 border-b border-slate-700/30"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <motion.div
-                      initial={{ scale: 0, rotate: -90 }}
-                      animate={{ scale: 1, rotate: 0 }}
-                      transition={{ delay: 0.2, duration: 0.5, type: "spring", bounce: 0.3 }}
-                      className="w-12 h-12 bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-2xl 
-                               flex items-center justify-center border border-blue-500/30"
-                    >
-                      <Phone className="w-6 h-6 text-blue-400" />
-                    </motion.div>
-                    <div>
-                      <motion.h3 
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.3, duration: 0.4 }}
-                        className="text-3xl font-bold bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent"
-                      >
-                        Call Details
-                      </motion.h3>
-                      <motion.p
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.4, duration: 0.4 }}
-                        className="text-slate-400 mt-1"
-                      >
-                        Comprehensive call analytics and recording
-                      </motion.p>
-                    </div>
-                  </div>
-                  <motion.button
-                    whileHover={{ scale: 1.1, rotate: 90 }}
-                    whileTap={{ scale: 0.9 }}
-                    onClick={() => setExpandedCall(null)}
-                    className="p-3 text-slate-400 hover:text-white rounded-xl hover:bg-slate-700/30 
-                             transition-all duration-200 border border-slate-700/50 hover:border-slate-600/50"
-                  >
-                    <X className="w-6 h-6" />
-                  </motion.button>
-                </div>
-              </motion.div>
-              
-              <div className="p-8 space-y-8">
+          <motion.div className="fixed inset-0 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 z-[999999]">
+            <div>Modal Test</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
                 {/* Loading state placeholder - would be shown while data is loading */}
                 {false && (
                   <motion.div
