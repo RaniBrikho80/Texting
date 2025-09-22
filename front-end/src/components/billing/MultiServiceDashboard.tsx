@@ -5,13 +5,17 @@ import { ServiceTabNavigation } from './ServiceTabNavigation';
 import { ReceptionistDashboard } from './ReceptionistDashboard';
 import { OutboundComingSoon } from './OutboundComingSoon';
 import { CustomAgentsComingSoon } from './CustomAgentsComingSoon';
+import EnterpriseBillingDashboard from './EnterpriseBillingDashboard';
 import { usePlanDetection } from '../../hooks/usePlanDetection';
 import { useOrganization } from '../../lib/context';
+import axios from '../../utils/axios';
 
 export function MultiServiceDashboard() {
   const { organization } = useOrganization();
   const [activeTab, setActiveTab] = useState<'receptionist' | 'outbound' | 'custom-agents'>('receptionist');
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const [isEnterprise, setIsEnterprise] = useState(false);
+  const [checkingEnterprise, setCheckingEnterprise] = useState(true);
 
   const {
     planOverview,
@@ -21,6 +25,32 @@ export function MultiServiceDashboard() {
     error,
     refetch
   } = usePlanDetection(organization?.id || '');
+
+  // Check enterprise status when organization changes
+  useEffect(() => {
+    const checkEnterpriseStatus = async () => {
+      if (organization?.id) {
+        try {
+          setCheckingEnterprise(true);
+          const response = await axios.get('/api/v1/billing/enterprise/status', {
+            headers: {
+              'X-Organization-ID': organization.id
+            }
+          });
+          setIsEnterprise(response.data.is_enterprise || false);
+        } catch (error) {
+          console.error('[MultiServiceDashboard] Error checking enterprise status:', error);
+          setIsEnterprise(false);
+        } finally {
+          setCheckingEnterprise(false);
+        }
+      } else {
+        setCheckingEnterprise(false);
+      }
+    };
+
+    checkEnterpriseStatus();
+  }, [organization?.id]);
 
   // Mouse tracking for parallax effects
   useEffect(() => {
@@ -103,7 +133,7 @@ export function MultiServiceDashboard() {
     );
   }
 
-  if (loading) {
+  if (loading || checkingEnterprise) {
     return (
       <motion.div
         variants={pageVariants}
@@ -149,6 +179,32 @@ export function MultiServiceDashboard() {
     );
   }
 
+  // Show enterprise dashboard for enterprise organizations
+  if (isEnterprise) {
+    return (
+      <motion.div
+        variants={pageVariants}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        className="min-h-screen relative overflow-hidden p-6"
+        style={{
+          background: `
+            radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+            linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
+            radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+            radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
+          `
+        }}
+      >
+        <div className="relative z-10 max-w-7xl mx-auto">
+          <EnterpriseBillingDashboard />
+        </div>
+      </motion.div>
+    );
+  }
+
+  // Show regular multi-service dashboard for non-enterprise organizations
   return (
     <motion.div
       variants={pageVariants}

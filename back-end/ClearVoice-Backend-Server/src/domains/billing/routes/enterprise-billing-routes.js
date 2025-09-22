@@ -1,0 +1,358 @@
+import express from 'express';
+import { createClient } from '@supabase/supabase-js';
+import { authenticateToken } from '../../../shared/middleware/auth.js';
+import { logInfo, logError } from '../../../../logger.js';
+
+const router = express.Router();
+const supabase = createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY
+);
+
+/**
+ * GET /api/v1/billing/enterprise/status
+ * Get enterprise billing status for the current organization
+ */
+router.get('/status', authenticateToken, async (req, res) => {
+    try {
+        const organizationId = req.headers['x-organization-id'];
+        
+        if (!organizationId) {
+            return res.status(400).json({ error: 'Organization ID required' });
+        }
+
+        // Get enterprise billing status using the database function
+        const { data, error } = await supabase.rpc('get_enterprise_billing_status', {
+            p_organization_id: organizationId
+        });
+
+        if (error) {
+            logError('EnterpriseBilling', `Failed to get status: ${error.message}`);
+            return res.status(500).json({ error: 'Failed to fetch billing status' });
+        }
+
+        // Get organization details for additional context
+        const { data: org, error: orgError } = await supabase
+            .from('organizations')
+            .select('name, organization_type, enterprise_billing_config')
+            .eq('id', organizationId)
+            .single();
+
+        if (orgError) {
+            logError('EnterpriseBilling', `Failed to get organization: ${orgError.message}`);
+        }
+
+        const response = {
+            organization_id: organizationId,
+            organization_name: org?.name || 'Unknown',
+            is_enterprise: data?.[0]?.is_enterprise || false,
+            billing_model: data?.[0]?.is_enterprise ? 'per_minute' : 'subscription',
+            per_minute_rate_cents: data?.[0]?.per_minute_rate_cents || 22,
+            per_minute_rate_display: '$0.22',
+            current_month: {
+                usage_minutes: data?.[0]?.current_month_usage_minutes || 0,
+                charges_dollars: data?.[0]?.current_month_charges_dollars || 0,
+                charges_display: `$${(data?.[0]?.current_month_charges_dollars || 0).toFixed(2)}`
+            },
+            services_available: data?.[0]?.services_available || [],
+            includes_all_services: data?.[0]?.is_enterprise || false,
+            no_call_limits: data?.[0]?.is_enterprise || false
+        };
+
+        logInfo('EnterpriseBilling', `Status fetched for org ${organizationId}: enterprise=${response.is_enterprise}`);
+        res.json(response);
+
+    } catch (error) {
+        logError('EnterpriseBilling', `Error getting status: ${error.message}`);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+/**
+ * GET /api/v1/billing/enterprise/usage
+ * Get detailed usage for enterprise organization
+ */
+router.get('/usage', authenticateToken, async (req, res) => {
+    try {
+        const organizationId = req.headers['x-organization-id'];
+        const { month, year } = req.query;
+        
+        if (!organizationId) {
+            return res.status(400).json({ error: 'Organization ID required' });
+        }
+
+        // Build date filter
+        let dateFilter = new Date();
+        if (month && year) {
+            dateFilter = new Date(year, month - 1, 1);
+        }
+        
+        const startOfMonth = new Date(dateFilter.getFullYear(), dateFilter.getMonth(), 1);
+        const endOfMonth = new Date(dateFilter.getFullYear(), dateFilter.getMonth() + 1, 0, 23, 59, 59);
+
+        // Get usage details
+        const { data: usage, error } = await supabase
+            .from('enterprise_usage_tracking')
+            .select('*')
+            .eq('organization_id', organizationId)
+            .gte('call_start_time', startOfMonth.toISOString())
+            .lte('call_start_time', endOfMonth.toISOString())
+            .eq('is_legitimate', true)
+            .order('call_start_time', { ascending: false });
+
+        if (error) {
+            logError('EnterpriseBilling', `Failed to get usage: ${error.message}`);
+            return res.status(500).json({ error: 'Failed to fetch usage data' });
+        }
+
+        // Calculate totals
+        const totals = usage.reduce((acc, call) => {
+            acc.total_calls++;
+            acc.total_seconds += call.call_duration_seconds || 0;
+            acc.total_minutes += call.billed_minutes || 0;
+            acc.total_charges_cents += call.total_charge_cents || 0;
+            
+            // Group by service type
+            const serviceType = call.service_type || 'receptionist';
+            if (!acc.by_service[serviceType]) {
+                acc.by_service[serviceType] = {
+                    calls: 0,
+                    minutes: 0,
+                    charges_cents: 0
+                };
+            }
+            acc.by_service[serviceType].calls++;
+            acc.by_service[serviceType].minutes += call.billed_minutes || 0;
+            acc.by_service[serviceType].charges_cents += call.total_charge_cents || 0;
+            
+            return acc;
+        }, {
+            total_calls: 0,
+            total_seconds: 0,
+            total_minutes: 0,
+            total_charges_cents: 0,
+            by_service: {}
+        });
+
+        const response = {
+            organization_id: organizationId,
+            billing_period: {
+                month: startOfMonth.getMonth() + 1,
+                year: startOfMonth.getFullYear(),
+                start_date: startOfMonth.toISOString(),
+                end_date: endOfMonth.toISOString()
+            },
+            summary: {
+                total_calls: totals.total_calls,
+                total_seconds: totals.total_seconds,
+                total_billed_minutes: totals.total_minutes,
+                total_charges_dollars: (totals.total_charges_cents / 100).toFixed(2),
+                average_call_duration_seconds: totals.total_calls > 0 
+                    ? Math.round(totals.total_seconds / totals.total_calls)
+                    : 0
+            },
+            by_service: Object.entries(totals.by_service).map(([service, data]) => ({
+                service_type: service,
+                total_calls: data.calls,
+                total_minutes: data.minutes,
+                total_charges_dollars: (data.charges_cents / 100).toFixed(2)
+            })),
+            recent_calls: usage.slice(0, 10).map(call => ({
+                call_id: call.ultravox_call_id || call.call_id,
+                service_type: call.service_type,
+                start_time: call.call_start_time,
+                duration_seconds: call.call_duration_seconds,
+                billed_minutes: call.billed_minutes,
+                charge_dollars: (call.total_charge_cents / 100).toFixed(2)
+            }))
+        };
+
+        logInfo('EnterpriseBilling', 
+            `Usage fetched for org ${organizationId}: ${totals.total_calls} calls, ` +
+            `$${response.summary.total_charges_dollars}`
+        );
+        
+        res.json(response);
+
+    } catch (error) {
+        logError('EnterpriseBilling', `Error getting usage: ${error.message}`);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+/**
+ * GET /api/v1/billing/enterprise/invoice
+ * Generate invoice data for enterprise organization
+ */
+router.get('/invoice', authenticateToken, async (req, res) => {
+    try {
+        const organizationId = req.headers['x-organization-id'];
+        const { month, year } = req.query;
+        
+        if (!organizationId) {
+            return res.status(400).json({ error: 'Organization ID required' });
+        }
+
+        // Build date filter
+        let dateFilter = new Date();
+        if (month && year) {
+            dateFilter = new Date(year, month - 1, 1);
+        }
+        
+        const startOfMonth = new Date(dateFilter.getFullYear(), dateFilter.getMonth(), 1);
+        const endOfMonth = new Date(dateFilter.getFullYear(), dateFilter.getMonth() + 1, 0, 23, 59, 59);
+
+        // Get organization details
+        const { data: org, error: orgError } = await supabase
+            .from('organizations')
+            .select('name, email, phone, address, enterprise_billing_config')
+            .eq('id', organizationId)
+            .single();
+
+        if (orgError) {
+            logError('EnterpriseBilling', `Failed to get organization: ${orgError.message}`);
+            return res.status(500).json({ error: 'Organization not found' });
+        }
+
+        // Get billing summary from view
+        const { data: summary, error: summaryError } = await supabase
+            .from('v_enterprise_billing_summary')
+            .select('*')
+            .eq('organization_id', organizationId)
+            .eq('billing_month', startOfMonth.toISOString())
+            .single();
+
+        if (summaryError && summaryError.code !== 'PGRST116') { // Not a "no rows" error
+            logError('EnterpriseBilling', `Failed to get billing summary: ${summaryError.message}`);
+        }
+
+        const response = {
+            invoice: {
+                organization: {
+                    id: organizationId,
+                    name: org.name,
+                    email: org.email,
+                    phone: org.phone,
+                    address: org.address
+                },
+                billing_period: {
+                    month: startOfMonth.getMonth() + 1,
+                    year: startOfMonth.getFullYear(),
+                    start_date: startOfMonth.toISOString(),
+                    end_date: endOfMonth.toISOString()
+                },
+                services: {
+                    receptionist: {
+                        calls: 0,
+                        minutes: 0,
+                        charges: 0
+                    },
+                    outbound: {
+                        calls: 0,
+                        minutes: 0,
+                        charges: 0
+                    },
+                    inbound: {
+                        calls: 0,
+                        minutes: 0,
+                        charges: 0
+                    }
+                },
+                totals: {
+                    total_calls: summary?.total_calls || 0,
+                    total_minutes: summary?.total_billed_minutes || 0,
+                    total_charges: summary?.total_charges_dollars || 0,
+                    rate_per_minute: '$0.22',
+                    legitimate_calls: summary?.legitimate_calls || 0,
+                    spam_filtered: summary?.spam_calls_filtered || 0
+                },
+                generated_at: new Date().toISOString()
+            }
+        };
+
+        // Get breakdown by service if summary exists
+        if (summary) {
+            const { data: serviceBreakdown } = await supabase
+                .from('v_enterprise_billing_summary')
+                .select('*')
+                .eq('organization_id', organizationId)
+                .eq('billing_month', startOfMonth.toISOString());
+
+            if (serviceBreakdown) {
+                serviceBreakdown.forEach(service => {
+                    if (response.invoice.services[service.service_type]) {
+                        response.invoice.services[service.service_type] = {
+                            calls: service.total_calls,
+                            minutes: service.total_billed_minutes,
+                            charges: service.total_charges_dollars
+                        };
+                    }
+                });
+            }
+        }
+
+        logInfo('EnterpriseBilling', 
+            `Invoice generated for org ${organizationId}: ${response.invoice.totals.total_calls} calls`
+        );
+        
+        res.json(response);
+
+    } catch (error) {
+        logError('EnterpriseBilling', `Error generating invoice: ${error.message}`);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+/**
+ * POST /api/v1/billing/enterprise/convert
+ * Convert organization to enterprise billing (admin only)
+ */
+router.post('/convert', authenticateToken, async (req, res) => {
+    try {
+        const { organization_id } = req.body;
+        const requestingUserId = req.user.id;
+        
+        if (!organization_id) {
+            return res.status(400).json({ error: 'Organization ID required' });
+        }
+
+        // Check if user is master admin
+        const { data: userData } = await supabase
+            .from('users')
+            .select('system_role')
+            .eq('id', requestingUserId)
+            .single();
+
+        if (userData?.system_role !== 'master_admin') {
+            return res.status(403).json({ error: 'Only master admins can convert to enterprise' });
+        }
+
+        // Convert organization to enterprise
+        const { error } = await supabase.rpc('update_organization_to_enterprise', {
+            p_organization_id: organization_id
+        });
+
+        if (error) {
+            logError('EnterpriseBilling', `Failed to convert to enterprise: ${error.message}`);
+            return res.status(500).json({ error: 'Failed to convert to enterprise' });
+        }
+
+        logInfo('EnterpriseBilling', 
+            `Organization ${organization_id} converted to enterprise by ${requestingUserId}`
+        );
+
+        res.json({
+            success: true,
+            message: 'Organization successfully converted to enterprise billing',
+            organization_id,
+            billing_model: 'per_minute',
+            rate_per_minute: '$0.22'
+        });
+
+    } catch (error) {
+        logError('EnterpriseBilling', `Error converting to enterprise: ${error.message}`);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+export default router;
