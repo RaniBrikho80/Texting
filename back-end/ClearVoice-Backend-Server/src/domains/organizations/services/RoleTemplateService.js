@@ -76,8 +76,9 @@ class RoleTemplateService {
                 .eq('is_active', true)
                 .not('slug', 'in', '(master_admin,super_admin,system_admin)');
                 
-            // Filter templates based on organization type
-            if (organizationType === 'lawyer' || organizationType === 'law') {
+            // Filter templates based on organization type (case-insensitive check)
+            const lowerOrgType = organizationType ? organizationType.toLowerCase() : '';
+            if (lowerOrgType === 'lawyer' || lowerOrgType === 'law' || lowerOrgType === 'law firm') {
                 // Return law firm templates
                 query = query.in('slug', ['law_admin', 'attorney', 'paralegal', 'receptionist', 'law_user']);
             } else if (organizationType === 'mortgage') {

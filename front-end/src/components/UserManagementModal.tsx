@@ -393,7 +393,7 @@ export function UserManagementModal({
                     )}
                     
                     {/* Show info about template roles */}
-                    {organization?.industry === 'lawyer' && roles.filter(r => r.is_template).length > 0 && (
+                    {(organization?.industry?.toLowerCase() === 'lawyer' || organization?.industry?.toLowerCase() === 'law firm') && roles.filter(r => r.is_template).length > 0 && (
                       <div className="mt-2 p-3 bg-indigo-500/10 border border-indigo-400/20 rounded-xl">
                         <div className="flex items-center gap-2 text-sm text-indigo-300">
                           <Shield className="w-4 h-4" />
