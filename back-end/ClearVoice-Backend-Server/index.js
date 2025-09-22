@@ -61,6 +61,7 @@ import { authenticateToken, requirePermission, requireAnyPermission } from './sr
 import userRoutes from './src/domains/organizations/routes/user-routes.js';
 import didRoutes from './src/domains/telephony/routes/did-routes.js';
 import billingRoutes from './src/domains/billing/routes/billing-routes.js';
+import enterpriseBillingRoutes from './src/domains/billing/routes/enterprise-billing-routes.js';
 import meteringRoutes from './src/domains/billing/routes/metering-routes.js';
 import paymentRoutes from './src/domains/billing/routes/payment-routes.js';
 import subscriptionRoutes from './src/domains/billing/routes/subscription-routes.js';
@@ -73,6 +74,7 @@ import organizationAdminRoutes from './src/domains/organizations/routes/organiza
 import organizationIndustryAdminRoutes from './src/domains/organizations/routes/organization-industry-admin-routes.js';
 import developerRoutes from './src/domains/organizations/routes/developer-routes.js';
 import receptionistWebhookRoutes from './src/domains/telephony/routes/receptionist-webhooks.js';
+import ultravoxWebhookRoutes from './src/domains/telephony/routes/ultravox-webhook-routes.js';
 import receptionistRoutes from './src/domains/telephony/routes/receptionist-routes.js';
 import voicemailRoutes from './src/domains/telephony/routes/voicemail-routes.js';
 import voicemailTwiMLRoutes from './src/domains/telephony/routes/voicemail-twiml-routes.js';
@@ -949,6 +951,9 @@ app.use('/api/v1/dids', didRoutes);
 // Add unified billing management routes (includes usage-based billing)
 app.use('/api/v1/billing', billingRoutes);
 
+// Add enterprise billing routes for per-minute billing
+app.use('/api/v1/billing/enterprise', enterpriseBillingRoutes);
+
 // Add subscription management routes
 app.use('/api/v1/subscriptions', authenticateToken, subscriptionRoutes);
 
@@ -983,6 +988,9 @@ app.post('/api/v1/modular-chat/debug-test', (req, res) => {
 
 // Add receptionist webhook routes (no auth required - uses signature verification)
 app.use('/api/v1/receptionist/webhooks', receptionistWebhookRoutes);
+
+// Add Ultravox webhook routes for call completion tracking (no auth - uses signature verification)
+app.use('/api/v1/ultravox/webhooks', ultravoxWebhookRoutes);
 
 // Add receptionist management routes (requires authentication)
 app.use('/api/v1/telephony/receptionists', authenticateToken, receptionistRoutes);
