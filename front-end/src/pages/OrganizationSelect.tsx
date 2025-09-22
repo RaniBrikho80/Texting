@@ -134,6 +134,9 @@ export function OrganizationSelect() {
     }
   };
   const handleOrganizationSelect = async (org: Organization) => {
+    // Define clickHandler outside try-catch so it's accessible in catch block
+    const clickHandler = (e: Event) => e.preventDefault();
+    
     try {
       // Check if organization is active (approved)
       if (org.status !== 'active') {
@@ -152,7 +155,6 @@ export function OrganizationSelect() {
       setSelectedOrg(org);
       
       // Disable further clicks
-      const clickHandler = (e: Event) => e.preventDefault();
       document.addEventListener('click', clickHandler, true);
       
       // Phase 1: Progress bar animation to 60%
@@ -187,6 +189,7 @@ export function OrganizationSelect() {
         fetch(`https://clearaivoice.com/api/v1/organizations/${org.id}/features`, {
           headers: {
             'Authorization': `Bearer ${token}`,
+            'X-Organization-ID': org.id,
             'Accept': 'application/json',
             'Content-Type': 'application/json'
           }
