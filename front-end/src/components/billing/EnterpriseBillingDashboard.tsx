@@ -140,8 +140,20 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
       }
       setLoading(false);
       
-    } catch (error) {
+    } catch (error: any) {
       console.error('[EnterpriseBilling] Error fetching usage data:', error);
+      console.error('[EnterpriseBilling] Error details:', {
+        message: error.message,
+        code: error.code,
+        response: error.response,
+        request: error.request?.responseURL,
+        config: {
+          url: error.config?.url,
+          baseURL: error.config?.baseURL,
+          method: error.config?.method,
+          headers: error.config?.headers
+        }
+      });
       // Set default usage data if API fails
       setUsage({
         summary: {
