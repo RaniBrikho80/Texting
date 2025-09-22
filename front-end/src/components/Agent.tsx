@@ -25,75 +25,7 @@ export function Agent() {
       <div className="relative min-h-screen bg-slate-900">
         {/* Main Interface (Dark Theme Manus-inspired) */}
         <div className="flex h-screen">
-          {/* Sidebar with Conversation History */}
-          <div className="w-80 bg-slate-800/50 backdrop-blur-xl border-r border-slate-700/50 overflow-y-auto">
-            <div className="p-4">
-              <motion.button 
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="w-full flex items-center justify-between px-4 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-xl hover:shadow-lg hover:shadow-purple-500/25 transition-all duration-300"
-              >
-                <span className="flex items-center gap-2 font-medium">
-                  <Plus className="w-5 h-5" />
-                  New Agent Task
-                </span>
-                <span className="text-xs text-purple-200 bg-purple-700/30 px-2 py-0.5 rounded">Ctrl+N</span>
-              </motion.button>
-            </div>
-
-            <div className="px-4 pb-3">
-              <div className="flex items-center gap-2 text-sm text-slate-400">
-                <Clock className="w-4 h-4" />
-                <span className="font-medium">Recent Sessions</span>
-              </div>
-            </div>
-
-            <div className="space-y-1 px-2">
-              {conversations.map((conv, index) => (
-                <motion.button
-                  key={conv.id}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.05 }}
-                  className="w-full text-left px-3 py-3 rounded-lg hover:bg-slate-700/50 transition-all duration-200 group"
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1 min-w-0 pr-2">
-                      <div className="text-sm font-medium text-slate-200 truncate group-hover:text-white transition-colors">
-                        {conv.title}
-                      </div>
-                      <div className="text-xs text-slate-500 truncate mt-1">
-                        {conv.preview}
-                      </div>
-                    </div>
-                    <div className="flex flex-col items-end gap-1">
-                      <span className="text-xs text-slate-500">{conv.time}</span>
-                      <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                    </div>
-                  </div>
-                </motion.button>
-              ))}
-            </div>
-
-            {/* Bottom section */}
-            <div className="border-t border-slate-700/50 mt-6 p-4">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-500">AI Model</span>
-                  <span className="text-purple-400">GPT-4 Turbo</span>
-                </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-500">Credits Used</span>
-                  <span className="text-slate-400">2,847 / 10,000</span>
-                </div>
-                <div className="w-full bg-slate-700/50 rounded-full h-1.5 overflow-hidden">
-                  <div className="bg-gradient-to-r from-purple-500 to-pink-500 h-full" style={{width: '28%'}}></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Main Chat Area */}
+          {/* Main Chat Area - Now Full Width */}
           <div className="flex-1 flex flex-col items-center justify-center px-8 relative overflow-hidden">
             {/* Animated Background Elements */}
             <div className="absolute inset-0 overflow-hidden pointer-events-none">
