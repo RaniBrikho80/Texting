@@ -23,7 +23,6 @@ export function UserManagementModal({
   const { organization } = useOrganization();
   const [email, setEmail] = useState(user?.email || '');
   const [fullName, setFullName] = useState(user?.full_name || '');
-  const [username, setUsername] = useState(user?.username || '');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [status, setStatus] = useState(user?.status || 'active');
@@ -150,7 +149,6 @@ export function UserManagementModal({
       const data: any = {
         email,
         full_name: fullName,
-        username,
         system_role: 'user', // SECURITY: Always force 'user' - only backend can set system roles
         status
       };
@@ -270,7 +268,7 @@ export function UserManagementModal({
 
               <div>
                 <label htmlFor="fullName" className="block text-sm font-semibold text-slate-300 mb-2">
-                  Full Name
+                  Full Name <span className="text-red-400">*</span>
                 </label>
                 <input
                   type="text"
@@ -281,22 +279,7 @@ export function UserManagementModal({
                            text-white placeholder-slate-400 backdrop-blur-sm transition-all duration-200
                            focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400/60 focus:bg-slate-700/70"
                   placeholder="Enter full name"
-                />
-              </div>
-
-              <div>
-                <label htmlFor="username" className="block text-sm font-semibold text-slate-300 mb-2">
-                  Username
-                </label>
-                <input
-                  type="text"
-                  id="username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="block w-full px-4 py-3 rounded-xl border border-slate-600/50 bg-slate-700/50 
-                           text-white placeholder-slate-400 backdrop-blur-sm transition-all duration-200
-                           focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400/60 focus:bg-slate-700/70"
-                  placeholder="Choose a username"
+                  required
                 />
               </div>
 
