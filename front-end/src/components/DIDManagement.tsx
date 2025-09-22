@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Phone, Search, Plus, Trash2, DollarSign, TrendingUp, AlertCircle, Loader2, RefreshCcw, CreditCard, Settings, MapPin, BarChart3, Building2, Zap, Eye, MoreVertical, ArrowUpDown, Filter, Download, CheckCircle2, XCircle, Calendar } from 'lucide-react';
+import { Phone, Search, Plus, Trash2, DollarSign, TrendingUp, AlertCircle, Loader2, RefreshCcw, CreditCard, Settings, MapPin, BarChart3, Building2, Zap, Eye, MoreVertical, ArrowUpDown, Filter, Download, CheckCircle2, XCircle, Calendar, Sparkles } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import { DID, BillingBalance, BillingTransaction, AvailableNumber, CoverageAnalysis, AutoRechargeSettings } from '../types';
 import { formatPhoneNumber } from '../utils/format';
 import { SearchNumbersModal } from './SearchNumbersModal';
 import AddFundsModal from './AddFundsModal';
 import { AutoRechargeModal } from './AutoRechargeModal';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export function DIDManagement() {
   const { organization } = useOrganization();
@@ -49,7 +49,6 @@ export function DIDManagement() {
     }
   }, [organization?.id, activeTab]);
 
-  // Set up auto-refresh interval only once
   useEffect(() => {
     if (organization?.id) {
       const interval = setInterval(() => {
@@ -128,15 +127,11 @@ export function DIDManagement() {
       const coverageResponse = await fetch(`https://clearaivoice.com/api/v1/dids/coverage/${organization.id}`, { headers });
       if (coverageResponse.ok) {
         const coverageData = await coverageResponse.json();
-        setCoverage({
-          ...coverageData,
-          missing_area_codes: coverageData.missing_area_codes || [],
-          suggested_purchases: coverageData.suggested_purchases || []
-        });
+        setCoverage(coverageData);
       }
     } catch (error) {
       console.error('Error fetching coverage data:', error);
-      setError('Failed to load coverage data');
+      setError('Failed to load coverage analysis');
     } finally {
       if (showLoadingState) {
         setLoading(false);
@@ -144,28 +139,36 @@ export function DIDManagement() {
     }
   };
 
-  const handleReleaseDID = async (didId: string) => {
-    if (!confirm('Are you sure you want to release this phone number? This action cannot be undone.')) {
-      return;
+  const fetchData = async () => {
+    if (!organization?.id) return;
+    setLoading(true);
+    
+    if (activeTab === 'dids') {
+      await fetchDIDsData();
+    } else {
+      await fetchCoverageData();
     }
+  };
+
+  const handleReleaseDID = async (didId: string) => {
+    if (!confirm('Are you sure you want to release this phone number?')) return;
 
     try {
       const token = localStorage.getItem('jwt_token');
-      const response = await fetch(`https://clearaivoice.com/api/v1/dids/release-enhanced/${didId}`, {
+      
+      const response = await fetch(`https://clearaivoice.com/api/v1/dids/release/${didId}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json',
           'X-Organization-ID': organization.id
-        }
+        },
       });
 
       if (!response.ok) {
         throw new Error('Failed to release phone number');
       }
 
-      // Refresh DIDs list
-      fetchDIDsData();
+      fetchData();
     } catch (error) {
       console.error('Error releasing DID:', error);
       setError('Failed to release phone number');
@@ -222,16 +225,20 @@ export function DIDManagement() {
   });
 
   const getBalanceColor = (balance: number) => {
-    if (balance > 50) return 'text-emerald-600';
-    if (balance > 20) return 'text-amber-600';
-    return 'text-red-600';
+    if (balance > 50) return 'text-emerald-400';
+    if (balance > 20) return 'text-amber-400';
+    return 'text-red-400';
   };
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'active': return 'bg-emerald-100 text-emerald-800 border-emerald-200';
-      case 'inactive': return 'bg-gray-100 text-gray-800 border-gray-200';
-      default: return 'bg-blue-100 text-blue-800 border-blue-200';
+      case 'active': 
+      case 'in-use':
+        return 'status-pill-active';
+      case 'inactive': 
+        return 'bg-slate-700/50 text-slate-300 border-slate-600/50';
+      default: 
+        return 'bg-blue-900/30 text-blue-300 border-blue-500/30';
     }
   };
 
@@ -243,12 +250,18 @@ export function DIDManagement() {
     return (
       <div className="flex items-center justify-center h-64">
         <div className="text-center">
-          <div className="w-16 h-16 bg-gradient-to-br from-indigo-100 to-indigo-200 
-                       rounded-2xl flex items-center justify-center mx-auto mb-4
-                       shadow-[0_8px_24px_rgba(79,70,229,0.15)]">
-            <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
-          </div>
-          <p className="text-gray-600 font-medium">Loading phone numbers...</p>
+          <motion.div
+            className="w-16 h-16 bg-gradient-to-br from-purple-600 to-pink-600 
+                     rounded-2xl flex items-center justify-center mx-auto mb-4
+                     shadow-[0_0_24px_rgba(124,77,255,0.4)]"
+            animate={{ rotate: 360 }}
+            transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+          >
+            <Phone className="w-8 h-8 text-white" />
+          </motion.div>
+          <p className="text-slate-300 font-medium" style={{ fontFamily: 'Inter, sans-serif' }}>
+            Loading phone numbers...
+          </p>
         </div>
       </div>
     );
@@ -256,397 +269,383 @@ export function DIDManagement() {
 
   return (
     <div className="space-y-4 sm:space-y-6 lg:space-y-8">
-      {/* Enhanced Header */}
-      <div className="bg-gradient-to-br from-slate-800/50 via-indigo-900/20 to-purple-900/30 
-                    rounded-lg sm:rounded-xl lg:rounded-3xl border border-slate-700/50 sm:border-2 p-4 sm:p-6 lg:p-8 
-                    shadow-[0_8px_24px_rgba(0,0,0,0.3)] sm:shadow-[0_12px_40px_rgba(0,0,0,0.4)]
-                    hover:shadow-[0_12px_32px_rgba(79,70,229,0.2)] sm:hover:shadow-[0_16px_48px_rgba(79,70,229,0.3)]
-                    transition-all duration-300">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 lg:mb-8 gap-3 sm:gap-4">
-          <div className="flex items-center gap-3 sm:gap-4 lg:gap-6">
-            <div className="relative flex-shrink-0">
-              <div className="w-12 h-12 sm:w-16 sm:h-16 lg:w-20 lg:h-20 bg-gradient-to-br from-indigo-500 to-purple-600 
-                           rounded-xl sm:rounded-2xl lg:rounded-3xl flex items-center justify-center 
-                           shadow-[0_8px_20px_rgba(79,70,229,0.2)] sm:shadow-[0_12px_32px_rgba(79,70,229,0.25)]
-                           hover:shadow-[0_10px_24px_rgba(79,70,229,0.3)] sm:hover:shadow-[0_16px_40px_rgba(79,70,229,0.35)]
-                           transition-all duration-300">
-                <Phone className="w-6 h-6 sm:w-8 sm:h-8 lg:w-10 lg:h-10 text-white" />
-              </div>
-              <div className="absolute -top-1 -right-1 sm:-top-2 sm:-right-2 w-5 h-5 sm:w-6 sm:h-6 lg:w-8 lg:h-8 bg-indigo-500 rounded-full 
-                           flex items-center justify-center animate-pulse">
-                <Building2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 lg:w-4 lg:h-4 text-white" />
+      {/* Enhanced Header with Premium Glassmorphism */}
+      <div className="did-glass-card rounded-3xl p-8 relative overflow-hidden">
+        {/* Animated gradient background */}
+        <div className="absolute inset-0 bg-gradient-to-br from-purple-600/10 via-pink-600/10 to-blue-600/10 animate-pulse" />
+        
+        <div className="relative z-10">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
+            <div className="flex items-center gap-6">
+              <motion.div className="relative flex-shrink-0">
+                <motion.div
+                  className="w-20 h-20 bg-gradient-to-br from-purple-600 to-pink-600 
+                           rounded-3xl flex items-center justify-center 
+                           shadow-[0_0_40px_rgba(124,77,255,0.4)]"
+                  animate={{
+                    boxShadow: [
+                      '0 0 40px rgba(124,77,255,0.4)',
+                      '0 0 60px rgba(154,107,255,0.6)',
+                      '0 0 40px rgba(124,77,255,0.4)'
+                    ]
+                  }}
+                  transition={{ duration: 3, repeat: Infinity }}
+                >
+                  <Phone className="w-10 h-10 text-white" />
+                </motion.div>
+                <motion.div
+                  className="absolute -top-2 -right-2 w-8 h-8 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-full 
+                           flex items-center justify-center border-2 border-slate-800"
+                  animate={{ scale: [1, 1.1, 1] }}
+                  transition={{ duration: 2, repeat: Infinity }}
+                >
+                  <Sparkles className="w-4 h-4 text-white" />
+                </motion.div>
+              </motion.div>
+              <div>
+                <h1 className="text-3xl font-extrabold gradient-text-premium tracking-wide" 
+                    style={{ fontFamily: 'Satoshi, Poppins, sans-serif', letterSpacing: '0.02em' }}>
+                  Phone Numbers
+                </h1>
+                <p className="text-sm font-medium text-slate-400 mt-1" style={{ fontFamily: 'Inter, sans-serif', opacity: 0.6 }}>
+                  {organization?.name || 'Organization'} • DID Inventory & Management
+                </p>
               </div>
             </div>
-            <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white mb-1 sm:mb-2">Phone Numbers</h1>
-              <p className="text-sm sm:text-base lg:text-lg text-slate-300 font-medium truncate">
-                <span className="hidden sm:inline">{organization?.name || 'Organization'} • </span>
-                <span className="sm:hidden">{organization?.name || 'Org'}</span>
-                <span className="hidden lg:inline">DID Inventory & Management</span>
-                <span className="lg:hidden">DIDs</span>
+            
+            <div className="flex items-center gap-3">
+              <motion.button
+                onClick={() => setShowSearchModal(true)}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="neon-button px-6 py-3 text-white rounded-xl font-semibold flex items-center gap-2"
+                style={{ fontFamily: 'Inter, sans-serif' }}
+              >
+                <Plus className="w-5 h-5" />
+                Purchase Numbers
+              </motion.button>
+              <motion.button
+                onClick={refreshDIDComponentData}
+                disabled={loading}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="px-6 py-3 text-slate-300 bg-slate-700/30 backdrop-blur-xl
+                         hover:bg-slate-600/40 hover:text-white border border-slate-600/30 
+                         rounded-xl transition-all duration-200 font-semibold"
+                style={{ fontFamily: 'Inter, sans-serif' }}
+              >
+                <RefreshCcw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
+              </motion.button>
+            </div>
+          </div>
+
+          {/* Premium Metric Cards with Glassmorphism */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+            {/* Total DIDs Card */}
+            <motion.div 
+              className="did-glass-card rounded-2xl p-6"
+              style={{ '--glow-color': '124, 77, 255' } as React.CSSProperties}
+              whileHover={{ y: -4 }}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-500 to-purple-600 
+                             flex items-center justify-center shadow-[0_0_20px_rgba(124,77,255,0.4)]">
+                  <Phone className="w-6 h-6 text-white" />
+                </div>
+                <TrendingUp className="w-5 h-5 text-purple-400" />
+              </div>
+              <p className="text-xs font-semibold uppercase text-slate-400 mb-1" 
+                 style={{ fontFamily: 'Inter, sans-serif', letterSpacing: '0.1em' }}>
+                Total DIDs
               </p>
-            </div>
-          </div>
-          
-          <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 w-full sm:w-auto">
-            <motion.button
-              onClick={() => setShowSearchModal(true)}
-              whileHover={{ scale: 1.02, y: -2 }}
-              whileTap={{ scale: 0.98 }}
-              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 lg:px-6 py-2 sm:py-2.5 lg:py-3 bg-gradient-to-r from-indigo-600 to-purple-600 
-                       text-white rounded-lg sm:rounded-xl hover:from-indigo-700 hover:to-purple-700 
-                       transition-all duration-200 shadow-md sm:shadow-lg hover:shadow-xl
-                       transform hover:-translate-y-0.5 font-medium sm:font-semibold text-xs sm:text-sm lg:text-base flex-1 sm:flex-initial"
+              <p className="text-2xl font-bold text-white" style={{ fontFamily: 'Satoshi, sans-serif' }}>
+                {dids.length}
+              </p>
+            </motion.div>
+
+            {/* Monthly Cost Card */}
+            <motion.div 
+              className="did-glass-card rounded-2xl p-6"
+              style={{ '--glow-color': '16, 185, 129' } as React.CSSProperties}
+              whileHover={{ y: -4 }}
             >
-              <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
-              <span className="hidden sm:inline">Purchase Numbers</span>
-              <span className="sm:hidden">Purchase</span>
-            </motion.button>
-            <motion.button
-              onClick={refreshDIDComponentData}
-              disabled={loading}
-              whileHover={{ scale: 1.02, y: -2 }}
-              whileTap={{ scale: 0.98 }}
-              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 lg:px-6 py-2 sm:py-2.5 lg:py-3 text-slate-300 bg-slate-700/50
-                       hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
-                       rounded-lg sm:rounded-xl transition-all duration-200 shadow-md sm:shadow-lg hover:shadow-xl
-                       transform hover:-translate-y-0.5 font-medium sm:font-semibold backdrop-blur-sm text-xs sm:text-sm lg:text-base"
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 
+                             flex items-center justify-center shadow-[0_0_20px_rgba(16,185,129,0.4)]">
+                  <DollarSign className="w-6 h-6 text-white" />
+                </div>
+                <TrendingUp className="w-5 h-5 text-emerald-400" />
+              </div>
+              <p className="text-xs font-semibold uppercase text-slate-400 mb-1" 
+                 style={{ fontFamily: 'Inter, sans-serif', letterSpacing: '0.1em' }}>
+                Monthly
+              </p>
+              <p className="text-2xl font-bold gradient-text-premium" style={{ fontFamily: 'Satoshi, sans-serif' }}>
+                ${dids.reduce((sum, did) => sum + (did.monthly_cost || 0), 0).toFixed(2)}
+              </p>
+            </motion.div>
+
+            {/* Balance Card */}
+            <motion.div 
+              className="did-glass-card rounded-2xl p-6"
+              style={{ '--glow-color': '251, 146, 60' } as React.CSSProperties}
+              whileHover={{ y: -4 }}
             >
-              <RefreshCcw className={`w-4 h-4 sm:w-5 sm:h-5 ${loading ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Refresh</span>
-            </motion.button>
-          </div>
-        </div>
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 
+                             flex items-center justify-center shadow-[0_0_20px_rgba(251,146,60,0.4)]">
+                  <CreditCard className="w-6 h-6 text-white" />
+                </div>
+                <Settings className="w-5 h-5 text-amber-400" />
+              </div>
+              <p className="text-xs font-semibold uppercase text-slate-400 mb-1" 
+                 style={{ fontFamily: 'Inter, sans-serif', letterSpacing: '0.1em' }}>
+                Balance
+              </p>
+              <p className={`text-2xl font-bold ${getBalanceColor(balance?.current_balance || 0)}`} 
+                 style={{ fontFamily: 'Satoshi, sans-serif' }}>
+                ${(balance?.current_balance || 0).toFixed(2)}
+              </p>
+            </motion.div>
 
-        {/* Enhanced Stats Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
-          <div className="bg-slate-800/50 backdrop-blur-xl rounded-lg sm:rounded-xl lg:rounded-2xl p-3 sm:p-4 lg:p-6 border border-slate-700/50 shadow-sm">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 lg:gap-4">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 bg-gradient-to-br from-indigo-500 to-purple-600 
-                           rounded-md sm:rounded-lg lg:rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">
-                <Phone className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6 text-white" />
+            {/* Coverage Card */}
+            <motion.div 
+              className="did-glass-card rounded-2xl p-6"
+              style={{ '--glow-color': '59, 130, 246' } as React.CSSProperties}
+              whileHover={{ y: -4 }}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 
+                             flex items-center justify-center shadow-[0_0_20px_rgba(59,130,246,0.4)]">
+                  <BarChart3 className="w-6 h-6 text-white" />
+                </div>
+                <Zap className="w-5 h-5 text-blue-400" />
               </div>
-              <div className="min-w-0">
-                <p className="text-xs sm:text-xs lg:text-sm font-medium text-slate-400 mb-0.5 sm:mb-1">Total DIDs</p>
-                <p className="text-lg sm:text-xl lg:text-2xl font-bold text-white">{dids.length}</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-slate-800/50 backdrop-blur-xl rounded-lg sm:rounded-xl lg:rounded-2xl p-3 sm:p-4 lg:p-6 border border-slate-700/50 shadow-sm">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 lg:gap-4">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 bg-gradient-to-br from-emerald-500 to-teal-600 
-                           rounded-md sm:rounded-lg lg:rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">
-                <DollarSign className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6 text-white" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs sm:text-xs lg:text-sm font-medium text-slate-400 mb-0.5 sm:mb-1">Monthly</p>
-                <p className="text-lg sm:text-xl lg:text-2xl font-bold text-white">
-                  ${dids.reduce((sum, did) => sum + (did.monthly_cost || 0), 0).toFixed(2)}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-slate-800/50 backdrop-blur-xl rounded-lg sm:rounded-xl lg:rounded-2xl p-3 sm:p-4 lg:p-6 border border-slate-700/50 shadow-sm">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 lg:gap-4">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 bg-gradient-to-br from-purple-500 to-indigo-600 
-                           rounded-md sm:rounded-lg lg:rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">
-                <CreditCard className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6 text-white" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs sm:text-xs lg:text-sm font-medium text-slate-400 mb-0.5 sm:mb-1">Balance</p>
-                <p className={`text-lg sm:text-xl lg:text-2xl font-bold ${balance ? getBalanceColor(balance.current_balance ?? 0) : 'text-gray-900'}`}>
-                  ${(balance?.current_balance ?? 0).toFixed(2)}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-slate-800/50 backdrop-blur-xl rounded-lg sm:rounded-xl lg:rounded-2xl p-3 sm:p-4 lg:p-6 border border-slate-700/50 shadow-sm">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 lg:gap-4">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 bg-gradient-to-br from-amber-500 to-orange-600 
-                           rounded-md sm:rounded-lg lg:rounded-xl flex items-center justify-center shadow-sm flex-shrink-0">
-                <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5 lg:w-6 lg:h-6 text-white" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs sm:text-xs lg:text-sm font-medium text-slate-400 mb-0.5 sm:mb-1">Coverage</p>
-                <p className="text-lg sm:text-xl lg:text-2xl font-bold text-white">
-                  {(coverage?.coverage_percentage ?? 0).toFixed(1)}%
-                </p>
-              </div>
-            </div>
+              <p className="text-xs font-semibold uppercase text-slate-400 mb-1" 
+                 style={{ fontFamily: 'Inter, sans-serif', letterSpacing: '0.1em' }}>
+                Coverage
+              </p>
+              <p className="text-2xl font-bold text-white" style={{ fontFamily: 'Satoshi, sans-serif' }}>
+                {(coverage?.coverage_percentage ?? 0).toFixed(1)}%
+              </p>
+            </motion.div>
           </div>
         </div>
       </div>
 
-      {/* Enhanced Tabs */}
-      <div className="bg-slate-800/50 backdrop-blur-xl rounded-lg sm:rounded-xl lg:rounded-2xl border border-slate-700/50 overflow-hidden
-                    shadow-[0_6px_16px_rgba(0,0,0,0.2)] sm:shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
-        <div className="border-b border-slate-600/50 bg-slate-700/30">
-          <nav className="flex px-4 sm:px-6 lg:px-8">
-            <button
-              onClick={() => setActiveTab('dids')}
-              className={`py-3 sm:py-4 px-3 sm:px-5 lg:px-6 border-b-2 font-semibold text-xs sm:text-sm lg:text-base transition-all duration-200 ${
-                activeTab === 'dids'
-                  ? 'border-cyan-400 text-cyan-400 bg-cyan-500/10'
-                  : 'border-transparent text-slate-400 hover:text-white hover:bg-slate-700/30'
-              }`}
-            >
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <Phone className="w-4 h-4 sm:w-5 sm:h-5" />
-                <span className="hidden sm:inline">Phone Numbers</span>
-                <span className="sm:hidden">Numbers</span>
-              </div>
-            </button>
-            <button
-              onClick={() => setActiveTab('coverage')}
-              className={`py-3 sm:py-4 px-3 sm:px-5 lg:px-6 border-b-2 font-semibold text-xs sm:text-sm lg:text-base transition-all duration-200 ${
-                activeTab === 'coverage'
-                  ? 'border-cyan-400 text-cyan-400 bg-cyan-500/10'
-                  : 'border-transparent text-slate-400 hover:text-white hover:bg-slate-700/30'
-              }`}
-            >
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5" />
-                <span className="hidden sm:inline">Coverage Analysis</span>
-                <span className="sm:hidden">Coverage</span>
-              </div>
-            </button>
+      {/* Enhanced Tabs with Premium Styling */}
+      <div className="did-glass-card rounded-2xl overflow-hidden">
+        <div className="border-b border-slate-700/30 bg-slate-800/30">
+          <nav className="flex px-8">
+            {['dids', 'coverage'].map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab as 'dids' | 'coverage')}
+                className={`py-4 px-6 border-b-2 font-semibold text-sm uppercase tracking-wider transition-all duration-200 ${
+                  activeTab === tab
+                    ? 'border-cyan-400 text-cyan-400 bg-gradient-to-t from-cyan-500/10 to-transparent'
+                    : 'border-transparent text-slate-400 hover:text-white hover:bg-slate-700/30'
+                }`}
+                style={{ fontFamily: 'Inter, sans-serif' }}
+              >
+                <div className="flex items-center gap-2">
+                  {tab === 'dids' ? <Phone className="w-5 h-5" /> : <BarChart3 className="w-5 h-5" />}
+                  {tab === 'dids' ? 'Phone Numbers' : 'Coverage Analysis'}
+                </div>
+              </button>
+            ))}
           </nav>
         </div>
 
         {/* Tab Content */}
-        <div className="p-4 sm:p-6 lg:p-8">
+        <div className="p-8">
           {activeTab === 'dids' && (
             <div className="space-y-6">
-              {/* Enhanced Filters */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <button
-                    onClick={() => setShowFilters(!showFilters)}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-xl transition-all duration-200 
-                              ${showFilters 
-                                ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white' 
-                                : 'bg-white/80 hover:bg-white border-2 border-gray-200 hover:border-gray-300 text-gray-700'
-                              }`}
-                  >
-                    <Filter className="w-4 h-4" />
-                    Filters
-                  </button>
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+              {/* Search and Filters */}
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-4 flex-1">
+                  <div className="relative max-w-md w-full">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
                     <input
                       type="text"
                       placeholder="Search numbers..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-10 pr-4 py-2 border-2 border-gray-200/60 rounded-xl 
-                               focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500
-                               bg-white/80 backdrop-blur-sm font-medium
-                               shadow-sm hover:border-gray-300/60 transition-all duration-200"
+                      className="w-full pl-12 pr-4 py-3 bg-slate-800/50 border border-slate-600/30 rounded-xl 
+                               focus:ring-2 focus:ring-purple-500/30 focus:border-purple-500/50 
+                               text-white placeholder-slate-400 transition-all duration-200"
+                      style={{ fontFamily: 'Inter, sans-serif' }}
                     />
                   </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-gray-600">
-                    Showing {filteredDids.length} of {dids.length} numbers
-                  </span>
-                  <button className="flex items-center gap-2 px-4 py-2 text-gray-700 bg-white/80 
-                                   hover:bg-white border-2 border-gray-200/60 hover:border-gray-300/60 
-                                   rounded-xl transition-all duration-200 shadow-sm hover:shadow-md
-                                   backdrop-blur-sm font-medium">
-                    <Download className="w-4 h-4" />
-                    Export
+                  <button
+                    onClick={() => setShowFilters(!showFilters)}
+                    className={`flex items-center gap-2 px-4 py-3 rounded-xl transition-all duration-200 font-medium
+                              ${showFilters 
+                                ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white' 
+                                : 'bg-slate-800/50 hover:bg-slate-700/50 border border-slate-600/30 text-slate-300'
+                              }`}
+                  >
+                    <Filter className="w-4 h-4" />
+                    Filters
                   </button>
                 </div>
+                <button className="flex items-center gap-2 px-4 py-3 text-slate-300 bg-slate-800/50 
+                                 hover:bg-slate-700/50 border border-slate-600/30 
+                                 rounded-xl transition-all duration-200 font-medium">
+                  <Download className="w-4 h-4" />
+                  Export
+                </button>
               </div>
 
-              {/* Enhanced Filters Panel */}
-              {showFilters && (
-                <div className="bg-gradient-to-br from-white via-gray-50/30 to-indigo-50/20 
-                              rounded-2xl border-2 border-gray-100/60 p-6
-                              shadow-[0_8px_24px_rgba(0,0,0,0.06)]">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">Number Type</label>
-                      <select
-                        value={typeFilter}
-                        onChange={(e) => setTypeFilter(e.target.value)}
-                        className="w-full px-4 py-3 border-2 border-gray-200/60 rounded-xl 
-                                 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500
-                                 bg-white/80 backdrop-blur-sm font-medium
-                                 shadow-sm hover:border-gray-300/60 transition-all duration-200"
-                      >
-                        <option value="all">All Types</option>
-                        <option value="local">Local</option>
-                        <option value="toll_free">Toll-Free</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">Status</label>
-                      <select
-                        value={statusFilter}
-                        onChange={(e) => setStatusFilter(e.target.value)}
-                        className="w-full px-4 py-3 border-2 border-gray-200/60 rounded-xl 
-                                 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500
-                                 bg-white/80 backdrop-blur-sm font-medium
-                                 shadow-sm hover:border-gray-300/60 transition-all duration-200"
-                      >
-                        <option value="all">All Status</option>
-                        <option value="active">Active</option>
-                        <option value="inactive">Inactive</option>
-                      </select>
-                    </div>
-                    <div className="flex items-end">
-                      <button
-                        onClick={() => {
-                          setTypeFilter('all');
-                          setStatusFilter('all');
-                          setSearchQuery('');
-                        }}
-                        className="w-full px-4 py-3 text-gray-700 bg-white/80 
-                                 hover:bg-white border-2 border-gray-200/60 hover:border-gray-300/60 
-                                 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md
-                                 backdrop-blur-sm font-medium"
-                      >
-                        Clear Filters
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Enhanced Phone Numbers Table */}
+              {/* Premium Phone Numbers Table */}
               {filteredDids.length === 0 ? (
                 <div className="text-center py-16">
-                  <div className="w-20 h-20 bg-gradient-to-br from-gray-100 to-gray-200 
-                               rounded-2xl flex items-center justify-center mx-auto mb-6
-                               shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+                  <motion.div
+                    className="w-20 h-20 bg-gradient-to-br from-slate-700 to-slate-800 
+                                 rounded-3xl flex items-center justify-center mx-auto mb-6
+                                 shadow-[0_0_30px_rgba(124,77,255,0.2)]"
+                    animate={{ rotate: [0, 10, -10, 0] }}
+                    transition={{ duration: 4, repeat: Infinity }}
+                  >
                     <Phone className="w-10 h-10 text-slate-400" />
-                  </div>
+                  </motion.div>
                   <h3 className="text-xl font-bold text-white mb-3">No phone numbers found</h3>
                   <p className="text-slate-400 mb-6">Purchase your first phone number to get started</p>
                   <motion.button
                     onClick={() => setShowSearchModal(true)}
-                    whileHover={{ scale: 1.02, y: -2 }}
+                    whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 
-                             text-white rounded-xl hover:from-emerald-700 hover:to-teal-700 
-                             transition-all duration-200 shadow-lg hover:shadow-xl
-                             transform hover:-translate-y-0.5 font-semibold"
+                    className="neon-button px-6 py-3 text-white rounded-xl font-semibold inline-flex items-center gap-2"
                   >
                     <Plus className="w-5 h-5" />
                     Purchase Numbers
                   </motion.button>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full">
+                <div className="overflow-hidden rounded-xl border border-slate-700/30">
+                  <table className="w-full" style={{ fontFamily: 'Inter, sans-serif' }}>
                     <thead>
-                      <tr className="bg-slate-700/30 border-b border-slate-600/50">
-                        <th 
-                          className="px-8 py-6 text-left text-sm font-bold text-slate-300 uppercase tracking-wider cursor-pointer hover:bg-slate-700/30 transition-colors"
-                          onClick={() => handleSort('phone_number')}
-                        >
-                          <div className="flex items-center gap-2">
+                      <tr className="bg-slate-800/50 border-b border-slate-700/30">
+                        <th className="px-6 py-4 text-left">
+                          <div className="flex items-center gap-2 text-xs font-semibold uppercase text-slate-300" 
+                               style={{ letterSpacing: '0.1em' }}>
                             <Phone className="w-4 h-4" />
-                            <span>Phone Number</span>
-                            <ArrowUpDown className={`w-4 h-4 ${
-                              sortField === 'phone_number' ? 'text-cyan-400' : 'text-slate-500'
-                            }`} />
+                            Phone Number
                           </div>
                         </th>
-                        <th className="px-8 py-6 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
-                          <div className="flex items-center gap-2">
+                        <th className="px-6 py-4 text-left">
+                          <div className="flex items-center gap-2 text-xs font-semibold uppercase text-slate-300" 
+                               style={{ letterSpacing: '0.1em' }}>
                             <MapPin className="w-4 h-4" />
-                            <span>Area Code</span>
+                            Area Code
                           </div>
                         </th>
-                        <th className="px-8 py-6 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
+                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase text-slate-300" 
+                            style={{ letterSpacing: '0.1em' }}>
                           Type
                         </th>
-                        <th 
-                          className="px-8 py-6 text-left text-sm font-bold text-slate-300 uppercase tracking-wider cursor-pointer hover:bg-slate-700/30 transition-colors"
-                          onClick={() => handleSort('monthly_cost')}
-                        >
-                          <div className="flex items-center gap-2">
+                        <th className="px-6 py-4 text-left">
+                          <div className="flex items-center gap-2 text-xs font-semibold uppercase text-slate-300" 
+                               style={{ letterSpacing: '0.1em' }}>
                             <DollarSign className="w-4 h-4" />
-                            <span>Monthly Cost</span>
-                            <ArrowUpDown className={`w-4 h-4 ${
-                              sortField === 'monthly_cost' ? 'text-cyan-400' : 'text-slate-500'
-                            }`} />
+                            Monthly Cost
                           </div>
                         </th>
-                        <th className="px-8 py-6 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
+                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase text-slate-300" 
+                            style={{ letterSpacing: '0.1em' }}>
                           Status
                         </th>
-                        <th className="px-8 py-6 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
+                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase text-slate-300" 
+                            style={{ letterSpacing: '0.1em' }}>
                           Actions
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-600/30">
-                      {filteredDids.map((did) => {
+                    <tbody>
+                      {filteredDids.map((did, index) => {
                         const TypeIcon = getTypeIcon(did.type);
                         return (
-                          <tr key={did.id} className="hover:bg-slate-700/30 
-                                                     transition-all duration-200">
-                            <td className="px-8 py-6">
+                          <motion.tr
+                            key={did.id}
+                            initial={{ opacity: 0, x: -20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ delay: index * 0.05 }}
+                            className="did-table-row border-b border-slate-800/30 hover:bg-gradient-to-r hover:from-purple-900/10 hover:to-transparent"
+                          >
+                            <td className="px-6 py-4">
                               <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-100 to-indigo-200 
-                                             flex items-center justify-center shadow-sm">
-                                  <TypeIcon className="w-5 h-5 text-indigo-600" />
-                                </div>
-                                <span className="text-sm font-semibold font-mono text-white">
+                                <motion.div 
+                                  className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500/20 to-pink-500/20 
+                                           flex items-center justify-center border border-purple-500/30"
+                                  whileHover={{ scale: 1.1 }}
+                                >
+                                  <TypeIcon className="w-5 h-5 text-purple-400" />
+                                </motion.div>
+                                <span className="text-base font-semibold text-white">
                                   {formatPhoneNumber(did.phone_number || '')}
                                 </span>
                               </div>
                             </td>
-                            <td className="px-8 py-6 text-sm font-semibold text-white">
-                              {did.area_code}
+                            <td className="px-6 py-4">
+                              <span className="text-sm font-medium text-slate-300">
+                                {did.area_code}
+                              </span>
                             </td>
-                            <td className="px-8 py-6">
-                              <span className="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold 
-                                             bg-blue-100 text-blue-800 border border-blue-200 capitalize">
+                            <td className="px-6 py-4">
+                              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold 
+                                             bg-gradient-to-r from-blue-500/20 to-blue-600/20 text-blue-300 
+                                             border border-blue-500/30 capitalize">
                                 {(did.type || '').replace('_', ' ')}
                               </span>
                             </td>
-                            <td className="px-8 py-6 text-sm font-semibold text-white">
-                              ${(did.monthly_cost || 0).toFixed(2)}
-                            </td>
-                            <td className="px-8 py-6">
-                              <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold border ${getStatusColor(did.status)}`}>
-                                {did.status}
+                            <td className="px-6 py-4">
+                              <span className="text-2xl font-bold gradient-text-premium">
+                                ${(did.monthly_cost || 0).toFixed(2)}
                               </span>
                             </td>
-                            <td className="px-8 py-6">
+                            <td className="px-6 py-4">
+                              <motion.span 
+                                className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(did.status)}`}
+                                animate={did.status === 'active' || did.status === 'in-use' ? {
+                                  boxShadow: [
+                                    '0 0 8px rgba(62, 230, 212, 0.4)',
+                                    '0 0 16px rgba(62, 230, 212, 0.6)',
+                                    '0 0 8px rgba(62, 230, 212, 0.4)'
+                                  ]
+                                } : {}}
+                                transition={{ duration: 2, repeat: Infinity }}
+                              >
+                                {did.status === 'in-use' && <Sparkles className="w-3 h-3 mr-1" />}
+                                {did.status}
+                              </motion.span>
+                            </td>
+                            <td className="px-6 py-4">
                               <div className="flex items-center gap-2">
-                                <button
-                                  className="p-2 text-indigo-400 hover:text-indigo-300 hover:bg-indigo-500/20 
-                                           rounded-lg transition-all duration-200"
-                                  title="View Details"
+                                <motion.button
+                                  whileHover={{ scale: 1.1 }}
+                                  whileTap={{ scale: 0.95 }}
+                                  className="p-2 text-slate-400 hover:text-cyan-400 transition-colors"
                                 >
                                   <Eye className="w-4 h-4" />
-                                </button>
-                                <button
+                                </motion.button>
+                                <motion.button
                                   onClick={() => handleReleaseDID(did.id)}
-                                  className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/20 
-                                           rounded-lg transition-all duration-200"
-                                  title="Release Number"
+                                  whileHover={{ scale: 1.1 }}
+                                  whileTap={{ scale: 0.95 }}
+                                  className="p-2 text-slate-400 hover:text-red-400 transition-colors"
                                 >
                                   <Trash2 className="w-4 h-4" />
-                                </button>
-                                <button
-                                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/50 
-                                           rounded-lg transition-all duration-200"
-                                  title="More Options"
+                                </motion.button>
+                                <motion.button
+                                  whileHover={{ scale: 1.1 }}
+                                  whileTap={{ scale: 0.95 }}
+                                  className="p-2 text-slate-400 hover:text-purple-400 transition-colors"
                                 >
                                   <MoreVertical className="w-4 h-4" />
-                                </button>
+                                </motion.button>
                               </div>
                             </td>
-                          </tr>
+                          </motion.tr>
                         );
                       })}
                     </tbody>
@@ -655,141 +654,28 @@ export function DIDManagement() {
               )}
             </div>
           )}
-
-          {activeTab === 'coverage' && coverage && (
-            <div className="space-y-6">
-              {/* Enhanced Coverage Overview */}
-              <div className="bg-slate-700/50 backdrop-blur-xl rounded-2xl border border-slate-600/50 p-8
-                            shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
-                <h3 className="text-xl font-bold text-white mb-6">Coverage Overview</h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                  <div className="text-center">
-                    <div className="text-4xl font-bold text-cyan-400 mb-2">
-                      {coverage.covered_area_codes}
-                    </div>
-                    <div className="text-sm font-medium text-slate-400">Covered Area Codes</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-4xl font-bold text-white mb-2">{coverage.total_area_codes}</div>
-                    <div className="text-sm font-medium text-slate-400">Total Area Codes</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-4xl font-bold text-emerald-400 mb-2">
-                      {(coverage.coverage_percentage ?? 0).toFixed(1)}%
-                    </div>
-                    <div className="text-sm font-medium text-slate-400">Coverage Percentage</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Enhanced Missing Area Codes */}
-              {coverage.missing_area_codes.length > 0 && (
-                <div className="bg-gradient-to-br from-white via-red-50/30 to-red-50/50 
-                              rounded-2xl border-2 border-red-100/60 p-8
-                              shadow-[0_8px_24px_rgba(239,68,68,0.1)]">
-                  <h3 className="text-xl font-bold text-gray-900 mb-6">Missing Area Codes</h3>
-                  <div className="grid grid-cols-6 md:grid-cols-12 gap-3">
-                    {coverage.missing_area_codes.map((areaCode) => (
-                      <div
-                        key={areaCode}
-                        className="bg-red-50 text-red-700 px-4 py-3 rounded-xl text-center text-sm font-bold
-                                 border border-red-200 hover:bg-red-100 transition-colors"
-                      >
-                        {areaCode}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Enhanced Suggested Purchases */}
-              {coverage.suggested_purchases.length > 0 && (
-                <div className="bg-gradient-to-br from-white via-emerald-50/30 to-emerald-50/50 
-                              rounded-2xl border-2 border-emerald-100/60 p-8
-                              shadow-[0_8px_24px_rgba(16,185,129,0.1)]">
-                  <h3 className="text-xl font-bold text-gray-900 mb-6">Suggested Purchases</h3>
-                  <div className="space-y-4">
-                    {coverage.suggested_purchases.slice(0, 5).map((number) => (
-                      <div
-                        key={number.phone_number}
-                        className="flex items-center justify-between p-6 border-2 border-emerald-100/60 rounded-2xl
-                                 bg-white/60 backdrop-blur-sm hover:shadow-lg transition-all duration-300"
-                      >
-                        <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-teal-600 
-                                       rounded-xl flex items-center justify-center shadow-sm">
-                            <Phone className="w-6 h-6 text-white" />
-                          </div>
-                          <div>
-                            <div className="font-mono text-lg font-bold text-gray-900">
-                              {formatPhoneNumber(number.phone_number || '')}
-                            </div>
-                            <div className="text-sm font-medium text-gray-600">
-                              Area Code: {number.area_code} • {(number.type || '').replace('_', ' ')}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-6">
-                          <div className="text-right">
-                            <div className="text-lg font-bold text-gray-900">${(number.monthly_cost ?? 0).toFixed(2)}/mo</div>
-                            <div className="text-sm font-medium text-gray-600">Setup: ${(number.setup_cost ?? 0).toFixed(2)}</div>
-                          </div>
-                          <button
-                            onClick={() => handlePurchaseNumber(number.phone_number)}
-                            className="px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 
-                                     text-white rounded-xl hover:from-emerald-700 hover:to-teal-700 
-                                     transition-all duration-200 shadow-lg hover:shadow-xl
-                                     transform hover:-translate-y-0.5 font-semibold"
-                          >
-                            Purchase
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
         </div>
       </div>
 
-      {error && (
-        <div className="flex items-center gap-3 p-6 bg-red-500/20 backdrop-blur-xl border border-red-400/50
-                      text-red-300 rounded-2xl shadow-lg">
-          <AlertCircle className="w-6 h-6 flex-shrink-0" />
-          <p className="text-base font-medium">{error}</p>
-          <button
-            onClick={() => setError(null)}
-            className="ml-auto p-1 hover:bg-red-500/30 rounded-lg transition-colors"
-          >
-            ×
-          </button>
-        </div>
-      )}
-
       {/* Modals */}
-      <SearchNumbersModal
-        isOpen={showSearchModal}
-        onClose={() => setShowSearchModal(false)}
-        onPurchase={handlePurchaseNumber}
-        organizationId={organization?.id || ''}
-      />
-
-      <AddFundsModal
-        isOpen={showAddFundsModal}
-        onClose={() => setShowAddFundsModal(false)}
-        onSuccess={refreshDIDComponentData}
-        organizationId={organization?.id || ''}
-      />
-
-      <AutoRechargeModal
-        isOpen={showAutoRechargeModal}
-        onClose={() => setShowAutoRechargeModal(false)}
-        onSuccess={refreshDIDComponentData}
-        organizationId={organization?.id || ''}
-        currentSettings={autoRecharge}
-      />
+      {showSearchModal && (
+        <SearchNumbersModal
+          organizationId={organization?.id || ''}
+          onClose={() => setShowSearchModal(false)}
+          onPurchase={handlePurchaseNumber}
+        />
+      )}
+      {showAddFundsModal && <AddFundsModal onClose={() => setShowAddFundsModal(false)} />}
+      {showAutoRechargeModal && (
+        <AutoRechargeModal
+          currentSettings={autoRecharge}
+          onSave={async (settings) => {
+            setAutoRecharge(settings);
+            setShowAutoRechargeModal(false);
+          }}
+          onClose={() => setShowAutoRechargeModal(false)}
+        />
+      )}
     </div>
   );
 }
