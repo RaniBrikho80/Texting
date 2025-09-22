@@ -35,18 +35,6 @@ export default {
       },
       animation: {
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'gradient-flow': 'gradient-flow 8s linear infinite',
-        'gradient-flow-slow': 'gradient-flow-slow 12s linear infinite',
-      },
-      keyframes: {
-        'gradient-flow': {
-          '0%, 100%': { backgroundPosition: '0% 50%' },
-          '50%': { backgroundPosition: '100% 50%' },
-        },
-        'gradient-flow-slow': {
-          '0%, 100%': { backgroundPosition: '0% 50%' },
-          '50%': { backgroundPosition: '50% 50%' },
-        },
       },
     },
   },
