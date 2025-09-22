@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Play, Pause, Square, Plus, BarChart3, Users, Phone, Clock, Settings, TrendingUp, AlertCircle, Loader2, RefreshCcw, Calendar, Zap, Target, X } from 'lucide-react';
 import { useOrganization } from '../lib/context';
+import axios from '../lib/axiosConfig';
 import { motion } from 'framer-motion';
 import { CreateCampaignModal } from './CreateCampaignModal';
 import { AnimatedStat } from './AnimatedStat';
@@ -127,10 +128,10 @@ export function CampaignDashboard() {
       // Create all fetch promises to run concurrently
       const fetchPromises = [
         // 1. Fetch draft campaigns
-        fetch('https://clearaivoice.com/api/v1/campaigns/draft/current', { headers }),
+        axios.get('/api/v1/campaigns/draft/current', { headers }),
         
         // 2. Fetch all campaigns
-        fetch('https://clearaivoice.com/api/v1/campaigns', { headers })
+        axios.get('/api/v1/campaigns', { headers })
       ];
 
       // Execute all requests concurrently
@@ -142,19 +143,14 @@ export function CampaignDashboard() {
       let draftCampaign = null;
       if (results[0].status === 'fulfilled') {
         const draftResponse = results[0].value;
-        console.log('[CampaignDashboard] Draft response status:', draftResponse.status, draftResponse.statusText);
+        console.log('[CampaignDashboard] Draft response status:', draftResponse.status, '');
         
-        if (draftResponse.ok) {
-          try {
-            const draftText = await draftResponse.text();
-            const draftData = JSON.parse(draftText);
-            console.log('[CampaignDashboard] Draft campaign data:', draftData);
-            
-            if (draftData && draftData.id) {
-              draftCampaign = draftData;
-            }
-          } catch (parseError) {
-            console.warn('[CampaignDashboard] Failed to parse draft campaign response:', parseError);
+        if (draftResponse.data) {
+          const draftData = draftResponse.data;
+          console.log('[CampaignDashboard] Draft campaign data:', draftData);
+          
+          if (draftData && draftData.id) {
+            draftCampaign = draftData;
           }
         }
       } else {
@@ -165,35 +161,25 @@ export function CampaignDashboard() {
       let campaignsArray = [];
       if (results[1].status === 'fulfilled') {
         const allCampaignsResponse = results[1].value;
-        console.log('[CampaignDashboard] All campaigns response status:', allCampaignsResponse.status, allCampaignsResponse.statusText);
+        console.log('[CampaignDashboard] All campaigns response status:', allCampaignsResponse.status, '');
 
-        if (!allCampaignsResponse.ok) {
-          throw new Error('Failed to fetch campaigns');
-        }
-
-        const allCampaignsText = await allCampaignsResponse.text();
-        console.log('[CampaignDashboard] Raw response:', allCampaignsText);
-        
-        let allCampaignsData;
-        try {
-          allCampaignsData = JSON.parse(allCampaignsText);
-        } catch (parseError) {
-          console.error('[CampaignDashboard] JSON parse error:', parseError);
-          throw new Error('Invalid response format from server');
-        }
-        
-        console.log('[CampaignDashboard] Parsed data:', allCampaignsData);
-        
-        // Process campaign data
-        if (Array.isArray(allCampaignsData)) {
-          campaignsArray = allCampaignsData;
-        } else if (allCampaignsData && Array.isArray(allCampaignsData.campaigns)) {
-          campaignsArray = allCampaignsData.campaigns;
-        } else if (allCampaignsData && Array.isArray(allCampaignsData.data)) {
-          campaignsArray = allCampaignsData.data;
+        if (allCampaignsResponse.data) {
+          const allCampaignsData = allCampaignsResponse.data;
+          console.log('[CampaignDashboard] Parsed data:', allCampaignsData);
+          
+          // Process campaign data
+          if (Array.isArray(allCampaignsData)) {
+            campaignsArray = allCampaignsData;
+          } else if (allCampaignsData && Array.isArray(allCampaignsData.campaigns)) {
+            campaignsArray = allCampaignsData.campaigns;
+          } else if (allCampaignsData && Array.isArray(allCampaignsData.data)) {
+            campaignsArray = allCampaignsData.data;
+          } else {
+            console.warn('[CampaignDashboard] Unexpected data format:', allCampaignsData);
+            campaignsArray = [];
+          }
         } else {
-          console.warn('[CampaignDashboard] Unexpected data format:', allCampaignsData);
-          campaignsArray = [];
+          throw new Error('Failed to fetch campaigns');
         }
       } else {
         console.error('[CampaignDashboard] Failed to fetch all campaigns:', results[1].reason);
@@ -247,7 +233,7 @@ export function CampaignDashboard() {
         return;
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/campaigns/${campaignId}/progress`, {
+      const response = await axios.get(`/api/v1/campaigns/${campaignId}/progress`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization.id,
@@ -255,12 +241,7 @@ export function CampaignDashboard() {
         }
       });
 
-      if (!response.ok) {
-        console.warn('[CampaignDashboard] Failed to fetch campaign progress:', response.status);
-        return;
-      }
-
-      const data = await response.json();
+      const data = response.data;
       
       if (data.success && data.progress) {
         setCampaignProgress(data.progress);
@@ -282,7 +263,7 @@ export function CampaignDashboard() {
       const token = localStorage.getItem('jwt_token');
       const id = campaignId || activeCampaign?.id;
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/campaigns/${id}/stats`, {
+      const response = await axios.get(`/api/v1/campaigns/${id}/stats`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization?.id || '',
@@ -290,14 +271,9 @@ export function CampaignDashboard() {
         }
       });
 
-      if (response.ok) {
-        const rawStats = await response.json();
-        const normalizedStats = normalizeAnalytics(rawStats);
-        setCampaignStats(normalizedStats);
-      } else {
-        console.error('Error fetching campaign stats:', response.status, response.statusText);
-        setCampaignStats(DEFAULT_ANALYTICS);
-      }
+      const rawStats = response.data;
+      const normalizedStats = normalizeAnalytics(rawStats);
+      setCampaignStats(normalizedStats);
     } catch (error) {
       console.error('Error fetching campaign stats:', error);
       setCampaignStats(DEFAULT_ANALYTICS);
@@ -313,18 +289,13 @@ export function CampaignDashboard() {
       setActionLoading(action);
       const token = localStorage.getItem('jwt_token');
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/campaigns/${campaignId}/${action}`, {
-        method: 'POST',
+      const response = await axios.post(`/api/v1/campaigns/${campaignId}/${action}`, {}, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization?.id || '',
           'Content-Type': 'application/json'
         }
       });
-
-      if (!response.ok) {
-        throw new Error(`Failed to ${action} campaign`);
-      }
 
       await fetchCampaigns();
     } catch (error) {
@@ -357,18 +328,13 @@ export function CampaignDashboard() {
       setActionLoading('delete');
       const token = localStorage.getItem('jwt_token');
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/campaigns/${campaignId}`, {
-        method: 'DELETE',
+      const response = await axios.delete(`/api/v1/campaigns/${campaignId}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization?.id || '',
           'Content-Type': 'application/json'
         }
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to delete campaign');
-      }
 
       await fetchCampaigns();
     } catch (error) {
