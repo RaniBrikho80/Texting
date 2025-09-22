@@ -18,7 +18,7 @@ const allNavItems = [
     path: '/agent',
     label: 'Agent',
     icon: Bot,
-    description: 'AI agent management',
+    description: 'The World\'s Best AI Assistant',
     featureKey: null
   },
   {
