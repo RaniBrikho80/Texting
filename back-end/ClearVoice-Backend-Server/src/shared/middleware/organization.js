@@ -22,6 +22,7 @@ export const requireOrganization = async (req, res, next) => {
     // Get organization from user context, params, or header
     const organizationId = req.user.organization_id || 
                          req.params.organizationId || 
+                         req.params.org_id ||  // Also check for org_id parameter
                          req.headers['x-organization-id'] ||
                          req.get('X-Organization-ID');
     
@@ -207,6 +208,7 @@ export const allowPendingOrganization = async (req, res, next) => {
     // Get organization from user context, params, or header
     const organizationId = req.user.organization_id || 
                          req.params.organizationId || 
+                         req.params.org_id ||  // Also check for org_id parameter
                          req.headers['x-organization-id'] ||
                          req.get('X-Organization-ID');
     
