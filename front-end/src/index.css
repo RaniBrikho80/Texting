@@ -23,68 +23,6 @@
     outline: 2px solid rgba(108, 79, 251, 0.6);
     outline-offset: 2px;
   }
-
-  /* Premium Gradient Animation */
-  .gradient-flow-text {
-    background: var(--premium-gradient-flow);
-    background-size: 300% 100%;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    animation: gradient-flow 8s linear infinite;
-  }
-
-  .gradient-flow-bg {
-    position: relative;
-    overflow: hidden;
-  }
-
-  .gradient-flow-bg::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--premium-gradient-flow);
-    background-size: 300% 100%;
-    animation: gradient-flow-slow 12s linear infinite;
-    opacity: 0.25;
-    mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-    -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-  }
-
-  /* Accessibility - Respect reduced motion preference */
-  @media (prefers-reduced-motion: reduce) {
-    .gradient-flow-text,
-    .gradient-flow-bg::before {
-      animation: none;
-    }
-  }
-
-  @keyframes gradientFlow {
-    0% {
-      background-position: 0% 50%;
-    }
-    100% {
-      background-position: 300% 50%;
-    }
-  }
-  
-  @keyframes gradient-flow {
-    0%, 100% {
-      background-position: 0% 50%;
-    }
-    50% {
-      background-position: 15% 50%;
-    }
-  }
-
-  @keyframes gradient-flow-slow {
-    0%, 100% {
-      background-position: 0% 50%;
-    }
-    50% {
-      background-position: 10% 50%;
-    }
-  }
   
   .text-gradient {
     background: var(--primary-gradient);
@@ -178,8 +116,6 @@
     --bg-card-solid: rgb(20, 20, 40);
     --primary-gradient: linear-gradient(135deg, #0A0F2C 0%, #6C4FFB 50%, #FF7A45 100%);
     --text-gradient-safe: linear-gradient(135deg, #6C4FFB 0%, #8B5CF6 50%, #FF7A45 100%);
-    --premium-gradient: linear-gradient(90deg, #7C4DFF 0%, #9A6BFF 33%, #B07BFF 66%, #9A6BFF 100%);
-    --premium-gradient-flow: linear-gradient(90deg, #7C4DFF 0%, #9A6BFF 20%, #B07BFF 35%, #9A6BFF 50%, #7C4DFF 65%, #9A6BFF 80%, #B07BFF 100%);
     --success-gradient: linear-gradient(135deg, #00F5A0, #00D9A0);
     --text-primary: #FFFFFF;
     --text-secondary: rgba(255, 255, 255, 0.7);
