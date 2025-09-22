@@ -179,16 +179,10 @@ export function Agent() {
           </div>
         </div>
 
-        {/* Coming Soon Overlay */}
+        {/* Coming Soon Overlay - Small and subtle */}
         <AgentComingSoonOverlay 
           open={true}
           estimatedLaunch="Q1 2025"
-          onNotify={async (email) => {
-            // Placeholder for notification functionality
-            console.log('Early access signup:', email);
-            // You can integrate with your backend API here
-            await new Promise(resolve => setTimeout(resolve, 1000));
-          }}
         />
 
       </div>
