@@ -911,9 +911,9 @@ export function CallHistory() {
       {/* Call Details Modal */}
       {expandedCall && (
         <div
-          className="fixed inset-0 bg-black/80 flex items-center justify-center p-4"
-          style={{ zIndex: 999999 }}
-          onClick={() => setExpandedCall(null)}
+            className="fixed inset-0 bg-black/80 flex items-center justify-center p-4"
+            style={{ zIndex: 999999 }}
+            onClick={() => setExpandedCall(null)}
         >
           <div
             className="bg-slate-900 rounded-2xl border border-slate-700/50 w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl"
