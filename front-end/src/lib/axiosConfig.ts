@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 
 // Create axios instance with base configuration
 const axiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '', // Use relative URLs to work with Vite proxy
   timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
