@@ -3,12 +3,134 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Premium Glassmorphism Classes */
+@layer utilities {
+  .glass-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--blur-amount));
+    -webkit-backdrop-filter: blur(var(--blur-amount));
+    border: 1px solid var(--glass-border);
+    transition: all var(--transition-normal) ease-out;
+  }
+  
+  .glass-card-hover:hover {
+    background: var(--glass-bg-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(108, 79, 251, 0.1);
+  }
+  
+  .glass-card:focus-visible {
+    outline: 2px solid rgba(108, 79, 251, 0.6);
+    outline-offset: 2px;
+  }
+  
+  .text-gradient {
+    background: var(--primary-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  
+  .glow-border {
+    position: relative;
+  }
+  
+  .glow-border::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    background: var(--primary-gradient);
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity var(--transition-normal);
+    z-index: -1;
+  }
+  
+  .glow-border:hover::before {
+    opacity: 0.3;
+  }
+  
+  .premium-button {
+    position: relative;
+    overflow: hidden;
+    transition: all var(--transition-normal) ease-out;
+  }
+  
+  .premium-button::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: width 0.6s, height 0.6s;
+  }
+  
+  .premium-button:active::after {
+    width: 300px;
+    height: 300px;
+  }
+  
+  .premium-button:focus-visible {
+    outline: 2px solid rgba(108, 79, 251, 0.6);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 4px rgba(108, 79, 251, 0.2);
+  }
+  
+  .table-row-hover {
+    transition: all var(--transition-fast) ease-out;
+  }
+  
+  .table-row-hover:hover {
+    background: var(--glass-bg-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+  
+  @keyframes gradient {
+    0% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0% 50%;
+    }
+  }
+}
+
 @layer base {
   :root {
     --primary: 0 122 255;
     --secondary: 88 86 214;
     --accent: 255 45 85;
     --safe-bottom: env(safe-area-inset-bottom, 0px);
+    
+    /* Premium Color System */
+    --bg-dark: #0A0F2C;
+    --bg-card: rgba(20, 20, 40, 0.7);
+    --bg-card-solid: rgb(20, 20, 40);
+    --primary-gradient: linear-gradient(135deg, #0A0F2C 0%, #6C4FFB 50%, #FF7A45 100%);
+    --text-gradient-safe: linear-gradient(135deg, #6C4FFB 0%, #8B5CF6 50%, #FF7A45 100%);
+    --success-gradient: linear-gradient(135deg, #00F5A0, #00D9A0);
+    --text-primary: #FFFFFF;
+    --text-secondary: rgba(255, 255, 255, 0.7);
+    --text-tertiary: rgba(255, 255, 255, 0.5);
+    
+    /* Glassmorphism Variables */
+    --glass-bg: rgba(255, 255, 255, 0.02);
+    --glass-bg-hover: rgba(255, 255, 255, 0.04);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --blur-amount: 10px;
+    
+    /* Animation Timings */
+    --transition-fast: 150ms;
+    --transition-normal: 250ms;
+    --transition-slow: 400ms;
   }
 
   /* Force scrollbar to always be visible to prevent layout shifts */
@@ -24,7 +146,7 @@
 
   body {
     @apply bg-slate-900 font-light text-white;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     line-height: 1.5;
     touch-action: manipulation;
     @apply antialiased;
@@ -32,7 +154,8 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-medium tracking-tight;
+    font-family: 'Satoshi', 'Poppins', sans-serif;
+    @apply font-bold tracking-tight;
   }
 
   /* Enable text selection only for specific elements */
