@@ -561,6 +561,46 @@ const EnterpriseBillingDashboard: React.FC = () => {
 
 // Overview Tab Component
 const OverviewTab: React.FC<{ usage: UsageDetails | null; balance: OrganizationBalance | null }> = ({ usage, balance }) => {
+  // Check if there's any usage data
+  const hasUsage = usage && usage.summary && usage.summary.total_calls > 0;
+  
+  if (!hasUsage) {
+    return (
+      <div className="space-y-6">
+        <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-12">
+          <div className="text-center">
+            <div className="w-20 h-20 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 
+                          rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+              <PhoneCall className="w-10 h-10 text-indigo-400" />
+            </div>
+            <h3 className="text-2xl font-bold text-white mb-2">No Usage Yet</h3>
+            <p className="text-slate-400 max-w-md mx-auto">
+              Your enterprise billing is active and ready. All services are available with 
+              per-minute billing at $0.22/minute. Usage will appear here as calls are made.
+            </p>
+            <div className="mt-6 grid grid-cols-3 gap-4 max-w-lg mx-auto">
+              <div className="p-3 bg-slate-900/50 rounded-lg">
+                <Phone className="w-6 h-6 text-blue-400 mx-auto mb-2" />
+                <p className="text-xs text-slate-400">AI Receptionist</p>
+                <p className="text-sm font-medium text-white">Ready</p>
+              </div>
+              <div className="p-3 bg-slate-900/50 rounded-lg">
+                <PhoneOutgoing className="w-6 h-6 text-green-400 mx-auto mb-2" />
+                <p className="text-xs text-slate-400">Outbound</p>
+                <p className="text-sm font-medium text-white">Ready</p>
+              </div>
+              <div className="p-3 bg-slate-900/50 rounded-lg">
+                <Bot className="w-6 h-6 text-purple-400 mx-auto mb-2" />
+                <p className="text-xs text-slate-400">Custom Agents</p>
+                <p className="text-sm font-medium text-white">Ready</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  
   return (
     <div className="space-y-6">
       {/* Overall Analytics */}
@@ -574,7 +614,7 @@ const OverviewTab: React.FC<{ usage: UsageDetails | null; balance: OrganizationB
               <span className="text-xs text-blue-400">Total</span>
             </div>
             <p className="text-2xl font-bold text-white">
-              {usage?.summary.total_calls.toLocaleString() || '0'}
+              {usage?.summary?.total_calls ? usage.summary.total_calls.toLocaleString() : '0'}
             </p>
             <p className="text-sm text-slate-400">Total Calls</p>
           </div>
@@ -585,7 +625,7 @@ const OverviewTab: React.FC<{ usage: UsageDetails | null; balance: OrganizationB
               <span className="text-xs text-green-400">Average</span>
             </div>
             <p className="text-2xl font-bold text-white">
-              {usage ? Math.round(usage.summary.average_call_duration_seconds / 60) : 0}m
+              {usage?.summary?.average_call_duration_seconds ? Math.round(usage.summary.average_call_duration_seconds / 60) : 0}m
             </p>
             <p className="text-sm text-slate-400">Avg Duration</p>
           </div>
