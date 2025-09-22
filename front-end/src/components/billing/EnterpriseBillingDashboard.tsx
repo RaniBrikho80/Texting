@@ -104,18 +104,17 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
         throw new Error('No organization ID available');
       }
 
-      // Use the existing call history API that's already working reliably
+      // Fetch usage data from enterprise usage endpoint
       const currentDate = new Date();
       const thirtyDaysAgo = new Date(currentDate.getTime() - (30 * 24 * 60 * 60 * 1000));
       
-      console.log('[EnterpriseBilling] Fetching usage data from call stats API:', {
+      console.log('[EnterpriseBilling] Fetching usage data from enterprise endpoint:', {
         startDate: thirtyDaysAgo.toISOString(),
         endDate: currentDate.toISOString(),
         orgId
       });
       
-      // Use the call stats API that we know works
-      const response = await axios.get('/api/v1/calls/analytics/stats', {
+      const response = await axios.get('/api/v1/billing/enterprise/usage', {
         params: {
           startDate: thirtyDaysAgo.toISOString(),
           endDate: currentDate.toISOString()
@@ -125,78 +124,82 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
         }
       });
 
-      if (response.data && response.data.success && response.data.data) {
-        const statsData = response.data.data;
+      // The enterprise endpoint returns data directly (not wrapped in success/data)
+      if (response.data && response.data.summary) {
+        const usageData = response.data;
         
-        // Extract basic stats
-        const totalCalls = statsData.summary?.total_calls || 0;
-        const totalSeconds = statsData.duration_stats?.total_duration_seconds || 0;
-        const avgCallDuration = statsData.duration_stats?.avg_duration_seconds || 0;
-        
-        // Calculate billed minutes using per-call minute ceiling (industry standard)
-        const totalBilledMinutes = totalCalls > 0 ? totalCalls * Math.ceil(avgCallDuration / 60) : 0;
-        
-        // Get the dynamic per-minute rate from the organization's billing config
-        const perMinuteRate = (billingData?.enterprise_info?.per_minute_rate_cents || 22) / 100;
-        const totalCost = totalBilledMinutes * perMinuteRate;
+        // Extract usage stats from the direct response
+        const totalCalls = usageData.summary.total_calls || 0;
+        const totalSeconds = usageData.summary.total_seconds || 0;
+        const totalBilledMinutes = usageData.summary.total_billed_minutes || 0;
+        const totalCost = usageData.summary.total_charges_dollars || 0;
 
-        console.log('[EnterpriseBilling] Calculated usage data:', { 
+        console.log('[EnterpriseBilling] Fetched usage data:', { 
           totalCalls, 
-          totalSeconds,
           totalBilledMinutes, 
-          totalCost: totalCost.toFixed(2),
-          perMinuteRate: perMinuteRate.toFixed(2)
+          totalCost,
+          totalSeconds
         });
 
-        // Create usage data compatible with enterprise billing format
-        const usageData = {
-          summary: {
-            total_calls: totalCalls,
-            total_seconds: totalSeconds,
-            total_billed_minutes: totalBilledMinutes,
-            total_charges_dollars: totalCost,
-            average_call_duration_seconds: avgCallDuration,
-            success_rate: statsData.summary?.completion_rate || 95,
-            per_minute_rate_cents: billingData?.enterprise_info?.per_minute_rate_cents || 22
-          },
-          by_service: {
-            ai_receptionist: {
-              total_calls: totalCalls, // All calls are AI receptionist for now
-              total_minutes: totalBilledMinutes,
-              total_cost: totalCost,
-              success_rate: statsData.summary?.completion_rate || 95,
-              average_call_duration_seconds: avgCallDuration
-            },
-            outbound_campaigns: {
-              total_calls: 0,
-              total_minutes: 0,
+        // Use the data returned from the enterprise billing endpoint
+        setUsage(usageData);
+        
+        // Set the dashboard usage data
+        setUsageData({
+          totalCalls,
+          totalMinutes: totalBilledMinutes, // Use the billed minutes from backend
+          totalCost,
+          avgCallDuration: totalCalls > 0 ? totalSeconds / totalCalls : 0,
+          successRate: usageData.summary.success_rate || 95
+        });
+      }
+      setLoading(false);
+      
+    } catch (error) {
+      console.error('[EnterpriseBilling] Error fetching usage data:', error);
+      // Set default usage data if API fails
+      setUsage({
+        summary: {
+          total_calls: 0,
+          total_seconds: 0,
+          total_billed_minutes: 0,
+          total_charges_dollars: 0,
+          average_call_duration_seconds: 0
+        },
+        by_service: {
+          ai_receptionist: {
+            total_calls: 0,
+            total_minutes: 0,
             total_cost: 0,
-            average_duration: 0,
             success_rate: 0,
-            peak_hours: [],
-            daily_trend: []
+            average_call_duration_seconds: 0
           },
           outbound_campaigns: {
             total_calls: 0,
             total_minutes: 0,
             total_cost: 0,
-            average_duration: 0,
             success_rate: 0,
-            peak_hours: [],
-            daily_trend: []
+            average_call_duration_seconds: 0
           },
           custom_agents: {
             total_calls: 0,
             total_minutes: 0,
             total_cost: 0,
-            average_duration: 0,
             success_rate: 0,
-            peak_hours: [],
-            daily_trend: []
+            average_call_duration_seconds: 0
           }
         },
         recent_activity: []
       });
+      
+      setUsageData({
+        totalCalls: 0,
+        totalMinutes: 0,
+        totalCost: 0,
+        avgCallDuration: 0,
+        successRate: 95
+      });
+      
       setLoading(false);
     }
   };
