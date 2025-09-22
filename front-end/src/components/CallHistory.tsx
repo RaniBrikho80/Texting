@@ -63,7 +63,9 @@ export function CallHistory() {
   // Audio playback state
   const [playingAudio, setPlayingAudio] = useState<number | null>(null);
   const [audioProgress, setAudioProgress] = useState<number>(0);
+  const [audioError, setAudioError] = useState<string | null>(null);
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
+  const audioListenersSetup = React.useRef<boolean>(false);
   
   // Local filter state
   const [localFilters, setLocalFilters] = useState({
@@ -198,16 +200,22 @@ export function CallHistory() {
       }
 
       // Set up event listeners if not already set
-      if (!audioRef.current.onended) {
+      if (!audioListenersSetup.current) {
         audioRef.current.addEventListener('ended', () => {
           setPlayingAudio(null);
           setAudioProgress(0);
         });
         audioRef.current.addEventListener('timeupdate', () => {
-          if (audioRef.current) {
+          if (audioRef.current && audioRef.current.duration > 0 && !isNaN(audioRef.current.duration)) {
             setAudioProgress((audioRef.current.currentTime / audioRef.current.duration) * 100);
           }
         });
+        audioListenersSetup.current = true;
+      }
+
+      // Pause previous audio if playing
+      if (audioRef.current.src) {
+        audioRef.current.pause();
       }
 
       // Update source and play
@@ -217,8 +225,9 @@ export function CallHistory() {
       setPlayingAudio(callId);
     } catch (error) {
       console.error('Error playing recording:', error);
-      // You might want to show a toast notification here
-      alert('Failed to play recording. Please try again.');
+      setAudioError('Failed to play recording. Please try again.');
+      // Clear error after 5 seconds
+      setTimeout(() => setAudioError(null), 5000);
     }
   };
 
