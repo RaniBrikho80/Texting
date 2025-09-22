@@ -28,10 +28,10 @@ export function AgentComingSoonOverlay({
             className="absolute inset-0 bg-slate-900/10 backdrop-blur-[2px] pointer-events-none z-30"
           />
           
-          {/* Small floating banner in top-right corner */}
+          {/* Small floating banner in top-left corner */}
           {!isMinimized ? (
             <motion.div
-              initial={{ opacity: 0, y: -20, x: 20 }}
+              initial={{ opacity: 0, y: -20, x: -20 }}
               animate={{ opacity: 1, y: 0, x: 0 }}
               exit={{ opacity: 0, y: -20 }}
               transition={{ 
@@ -39,7 +39,7 @@ export function AgentComingSoonOverlay({
                 stiffness: 300,
                 damping: 25
               }}
-              className="absolute top-4 right-4 z-40 pointer-events-auto"
+              className="absolute top-4 left-4 z-40 pointer-events-auto"
             >
               <div className="relative">
                 {/* Subtle glow effect */}
