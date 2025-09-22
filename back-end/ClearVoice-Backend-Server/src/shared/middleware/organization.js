@@ -27,6 +27,19 @@ export const requireOrganization = async (req, res, next) => {
                          req.headers['x-organization-id'] ||
                          req.get('X-Organization-ID');
     
+    // Debug logging to see what we're getting
+    console.log('[requireOrganization] Organization ID resolution:', {
+      fromUser: req.user.organization_id,
+      fromParamsOrganizationId: req.params.organizationId,
+      fromParamsOrgId: req.params.orgId,
+      fromParamsOrg_id: req.params.org_id,
+      fromHeaderLowercase: req.headers['x-organization-id'],
+      fromHeaderUppercase: req.get('X-Organization-ID'),
+      finalOrganizationId: organizationId,
+      userId: req.user.id,
+      email: req.user.email
+    });
+    
     // CRITICAL: Master admin handling
     if (req.user.system_role === 'master_admin') {
       console.log('[requireOrganization] Master admin detected', {
@@ -213,6 +226,19 @@ export const allowPendingOrganization = async (req, res, next) => {
                          req.params.org_id ||  // Also check for org_id parameter
                          req.headers['x-organization-id'] ||
                          req.get('X-Organization-ID');
+    
+    // Debug logging to see what we're getting
+    console.log('[requireOrganization] Organization ID resolution:', {
+      fromUser: req.user.organization_id,
+      fromParamsOrganizationId: req.params.organizationId,
+      fromParamsOrgId: req.params.orgId,
+      fromParamsOrg_id: req.params.org_id,
+      fromHeaderLowercase: req.headers['x-organization-id'],
+      fromHeaderUppercase: req.get('X-Organization-ID'),
+      finalOrganizationId: organizationId,
+      userId: req.user.id,
+      email: req.user.email
+    });
     
     // CRITICAL: Master admin handling
     if (req.user.system_role === 'master_admin') {
