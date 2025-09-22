@@ -268,6 +268,8 @@ class CallRecordingService {
       }
 
       // Generate signed URL for secure access
+      logInfo('CallRecordingService', `Creating signed URL for: ${data.recording_url} in bucket: ${this.bucketName}`);
+      
       const { data: urlData, error: urlError } = await this.supabaseClient.storage
         .from(this.bucketName)
         .createSignedUrl(data.recording_url, 3600); // 1 hour expiry
@@ -277,6 +279,13 @@ class CallRecordingService {
         throw urlError;
       }
 
+      if (!urlData || !urlData.signedUrl) {
+        logError('CallRecordingService', `Signed URL creation returned no URL:`, urlData);
+        return null;
+      }
+
+      logInfo('CallRecordingService', `Signed URL created successfully`);
+      
       return {
         recordingUrl: urlData.signedUrl,
         expiresAt: new Date(Date.now() + 3600000).toISOString() // 1 hour from now
