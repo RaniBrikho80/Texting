@@ -273,7 +273,7 @@ export function CallHistory() {
         className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-4 sm:p-6 lg:p-8
                  shadow-[0_12px_40px_rgba(0,0,0,0.4)]
                  hover:shadow-[0_16px_48px_rgba(59,130,246,0.3)]
-                 transition-all duration-300 relative overflow-hidden gradient-flow-bg"
+                 transition-all duration-300 relative overflow-hidden"
       >
         {/* Background particles */}
         <div className="absolute inset-0 overflow-hidden">
@@ -335,19 +335,14 @@ export function CallHistory() {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.3, duration: 0.4 }}
-                className="text-4xl sm:text-5xl lg:text-6xl font-black mb-1 sm:mb-2 tracking-wide"
+                className="text-4xl sm:text-5xl lg:text-6xl font-black mb-1 sm:mb-2 tracking-wide flowing-gradient"
                 style={{
                   fontFamily: 'Satoshi, Poppins, sans-serif',
                   letterSpacing: '0.03em',
+                  textShadow: '0 0 40px rgba(108, 79, 251, 0.3)',
                   lineHeight: '1.3',
                   paddingBottom: '0.2em',
-                  display: 'inline-block',
-                  background: 'linear-gradient(90deg, #7C4DFF, #9A6BFF, #B07BFF, #9A6BFF, #7C4DFF)',
-                  backgroundSize: '300% 100%',
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  backgroundClip: 'text',
-                  animation: 'gradientFlow 5s linear infinite'
+                  display: 'inline-block'
                 }}
               >
                 Call History
