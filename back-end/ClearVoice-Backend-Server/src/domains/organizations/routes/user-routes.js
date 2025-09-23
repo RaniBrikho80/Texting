@@ -14,9 +14,11 @@ const supabase = createClient(
 
 import { authenticateToken, requirePermission, isMasterAdmin } from '../../../shared/middleware/auth.js';
 import UserService from '../services/UserService.js';
+import AuditService from '../services/AuditService.js';
 
-// Initialize UserService
+// Initialize services
 const userService = new UserService();
+const auditService = new AuditService();
 
 // Error handling utility function
 const handleError = (res, error, message = 'An error occurred') => {
