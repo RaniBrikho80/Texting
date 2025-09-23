@@ -104,6 +104,10 @@ externalPort = 3000
 localPort = 46059
 externalPort = 8008
 
+[[ports]]
+localPort = 46165
+externalPort = 8099
+
 [deployment]
 deploymentTarget = "autoscale"
 run = ["node", "-r", "dotenv/config", "back-end/ClearVoice-Backend-Server/index.js"]
