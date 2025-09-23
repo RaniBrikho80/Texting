@@ -7,6 +7,7 @@ import { ReceptionistCreationWizard } from './ReceptionistCreationWizard';
 import { ReceptionistConfigurationModal } from './ReceptionistConfigurationModal';
 import { ReceptionistAnalytics } from './ReceptionistAnalytics';
 import { VoicemailModal } from './VoicemailModal';
+import aiReceptionistIcon from '../assets/ai-receptionist-icon.png';
 
 interface Voice {
   id: string;
@@ -786,15 +787,12 @@ export function ReceptionistManager() {
                     <div className="flex items-start sm:items-center gap-3 sm:gap-6 w-full sm:w-auto">
                       <motion.div 
                         whileHover={{ scale: 1.1, rotate: 5 }}
-                        className="w-24 h-24 sm:w-32 sm:h-32 rounded-xl overflow-hidden flex-shrink-0"
+                        className="w-24 h-24 sm:w-32 sm:h-32 rounded-xl overflow-hidden flex-shrink-0 bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/50 p-2"
                       >
-                        <video
-                          src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/videos/receptionisticon.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aWRlb3MvcmVjZXB0aW9uaXN0aWNvbi5tcDQiLCJpYXQiOjE3NTc0MzY3MDMsImV4cCI6MzM2NTc3MjcwM30.pi_b9LyZsymV7IumTu1W7xfsJYRxBR1Ewo-Wm09Op1A"
-                          autoPlay
-                          loop
-                          muted
-                          playsInline
-                          className="w-24 h-24 sm:w-32 sm:h-32 object-cover bg-transparent rounded-xl"
+                        <img
+                          src={aiReceptionistIcon}
+                          alt="AI Receptionist"
+                          className="w-full h-full object-contain"
                         />
                       </motion.div>
                       <div className="flex-1">
