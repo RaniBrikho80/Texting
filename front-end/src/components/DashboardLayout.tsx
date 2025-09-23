@@ -18,6 +18,27 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { organization, features } = useOrganization();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  
+  // Debug logging for admin button visibility
+  console.log('[DashboardLayout] Admin button visibility check:', {
+    isAdmin,
+    isMasterAdmin,
+    adminLoading,
+    userEmail: user?.email,
+    organizationName: organization?.name,
+    timestamp: new Date().toISOString()
+  });
+
+  // Force re-render when admin state changes
+  useEffect(() => {
+    console.log('[DashboardLayout] Admin state changed - triggering re-render:', {
+      isAdmin,
+      isMasterAdmin,
+      adminLoading,
+      userEmail: user?.email,
+      timestamp: new Date().toISOString()
+    });
+  }, [isAdmin, isMasterAdmin, adminLoading]);
 
   // Mouse tracking for parallax effects
   useEffect(() => {

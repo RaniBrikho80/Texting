@@ -312,7 +312,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       setSystemRole(null);
       setIsAdmin(false);
-      setIsOrgAdmin(false);
+      setIsOrganizationAdmin(false);
       setIsMasterAdmin(false);
       setAdminOrganizations([]);
     };
@@ -323,7 +323,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
       setSystemRole(null);
       setIsAdmin(false);
-      setIsOrgAdmin(false);
+      setIsOrganizationAdmin(false);
       setIsMasterAdmin(false);
       setAdminOrganizations([]);
       setLoading(false);
@@ -380,6 +380,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
     }
   }, [user, systemRole, loading]);
+  
+  // Force admin status check on mount if user is already logged in
+  useEffect(() => {
+    const currentOrgId = localStorage.getItem('current_organization_id');
+    const session = localStorage.getItem('supabase_session');
+    
+    console.log('[AdminStatus] Mount check - forcing admin status refresh', {
+      hasSession: !!session,
+      hasUser: !!user,
+      currentOrgId,
+      loading
+    });
+    
+    // If user is already logged in but admin status hasn't been checked yet
+    if (!loading && user && !adminLoading && !isAdmin && !isMasterAdmin && currentOrgId) {
+      console.log('[AdminStatus] Forcing admin status check on mount for:', user.email);
+      checkAdminStatus(currentOrgId);
+    }
+  }, []); // Empty dependency array - only run on mount
 
   const value = {
     user,
@@ -393,7 +412,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     adminLoading, 
     adminError,
     signIn,
-    signOut
+    signOut,
+    checkAdminStatus  // Add this so it can be called manually
   };
 
   console.log('[AuthProvider] Rendering with user:', user?.email, 'loading:', loading);
