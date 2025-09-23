@@ -147,6 +147,17 @@ const PORT = process.env.PORT || 6000;
 
 logDebug('IndexJS', '[IndexJS_MainBlock] Reached main block of code after imports and const definitions.'); // New Log B
 
+// Serve static files from frontend dist folder in production
+const isProduction = process.env.NODE_ENV === 'production';
+let frontendDistPath = null;
+if (isProduction) {
+    frontendDistPath = path.join(path.dirname(new URL(import.meta.url).pathname), '../../front-end/dist');
+    console.log('[Production] Serving static files from:', frontendDistPath);
+    
+    // Serve static files
+    app.use(express.static(frontendDistPath));
+}
+
 // Global request logger - VERY FIRST middleware
 app.use((req, res, next) => {
   if (!DISABLE_HTTP_REQUEST_LOGS) {
@@ -6771,6 +6782,14 @@ async function startServer() {
       }
     } catch (error) {
       console.error('[Startup] Error during autodialer auto-start:', error);
+    }
+
+    // Catch-all route for client-side routing in production
+    if (isProduction && frontendDistPath) {
+        app.get('*', (req, res) => {
+            res.sendFile(path.join(frontendDistPath, 'index.html'));
+        });
+        console.log('[Production] Catch-all route configured for client-side routing');
     }
 
     // Start the server
