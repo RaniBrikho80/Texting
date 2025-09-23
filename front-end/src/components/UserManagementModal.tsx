@@ -157,40 +157,49 @@ export function UserManagementModal({
         data.password = password;
         data.organization_id = currentOrganizationId;
         
-        // Handle template roles - create custom role for law firm templates
+        // Handle template roles - check if role already exists before creating
         if (selectedRoleId && selectedRoleId.startsWith('template_')) {
           const templateSlug = selectedRoleId.replace('template_', '');
           const templateRole = roles.find(r => r.template_slug === templateSlug && r.is_template);
           
           if (templateRole) {
-            try {
-              // Create custom role based on template for this organization
-              const token = localStorage.getItem('jwt_token');
-              const customRoleResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/role-templates/custom`, {
-                method: 'POST',
-                headers: {
-                  'Authorization': `Bearer ${token}`,
-                  'Content-Type': 'application/json',
-                  'X-Organization-ID': currentOrganizationId || ''
-                },
-                body: JSON.stringify({
-                  organization_id: currentOrganizationId,
-                  name: templateRole.name,
-                  description: templateRole.description || `Law firm role: ${templateRole.name}`,
-                  permissions: templateRole.permissions || []
-                })
-              });
-              
-              if (customRoleResponse.ok) {
-                const roleResult = await customRoleResponse.json();
-                data.role_id = roleResult.data?.id;
-              } else {
-                const errorData = await customRoleResponse.json().catch(() => ({}));
-                throw new Error(`Failed to create role: ${errorData.message || 'Unknown error'}`);
+            // First check if a role with this name already exists in the organization
+            const existingRole = roles.find(r => r.name === templateRole.name && !r.is_template);
+            
+            if (existingRole) {
+              // Use the existing role instead of creating a new one
+              console.log(`Using existing ${templateRole.name} role with ID: ${existingRole.id}`);
+              data.role_id = existingRole.id;
+            } else {
+              // Role doesn't exist, create it from the template
+              try {
+                const token = localStorage.getItem('jwt_token');
+                const customRoleResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/role-templates/custom`, {
+                  method: 'POST',
+                  headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                    'X-Organization-ID': currentOrganizationId || ''
+                  },
+                  body: JSON.stringify({
+                    organization_id: currentOrganizationId,
+                    name: templateRole.name,
+                    description: templateRole.description || `Law firm role: ${templateRole.name}`,
+                    permissions: templateRole.permissions || []
+                  })
+                });
+                
+                if (customRoleResponse.ok) {
+                  const roleResult = await customRoleResponse.json();
+                  data.role_id = roleResult.data?.id;
+                } else {
+                  const errorData = await customRoleResponse.json().catch(() => ({}));
+                  throw new Error(`Failed to create role: ${errorData.message || 'Unknown error'}`);
+                }
+              } catch (roleError) {
+                console.error('Error creating template role:', roleError);
+                throw new Error(`Could not create ${templateRole.name} role. ${roleError instanceof Error ? roleError.message : ''}`);
               }
-            } catch (roleError) {
-              console.error('Error creating template role:', roleError);
-              throw new Error(`Could not create ${templateRole.name} role. ${roleError instanceof Error ? roleError.message : ''}`);
             }
           } else {
             throw new Error('Selected role template not found.');
