@@ -468,47 +468,24 @@ export function ReceptionistManager() {
             <div className="flex flex-row items-center gap-2 sm:gap-6 w-full sm:w-auto">
               {/* Enhanced Create Receptionist Button - Primary CTA */}
               <motion.button
-                onClick={handleCreateReceptionist}
+                disabled={true}
+                title="DISABLED"
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.5, duration: 0.3 }}
-                whileHover={{ scale: 1.02, y: -3 }}
-                whileTap={{ scale: 0.98 }}
-                className="group relative flex items-center justify-center gap-2 sm:gap-3 px-4 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 
-                         text-white rounded-xl sm:rounded-2xl hover:from-indigo-700 hover:via-purple-700 hover:to-indigo-800 
-                         transition-all duration-300 shadow-xl hover:shadow-2xl
-                         transform hover:-translate-y-1 font-semibold sm:font-bold text-sm sm:text-lg border border-white/20
-                         overflow-hidden flex-1 sm:flex-initial"
+                className="group relative flex items-center justify-center gap-2 sm:gap-3 px-4 sm:px-8 py-3 sm:py-4 bg-gradient-to-r from-indigo-600/50 via-purple-600/50 to-indigo-700/50 
+                         text-white/50 rounded-xl sm:rounded-2xl
+                         transition-all duration-300 shadow-xl
+                         font-semibold sm:font-bold text-sm sm:text-lg border border-white/10
+                         overflow-hidden flex-1 sm:flex-initial opacity-50 cursor-not-allowed"
               >
-                {/* Button shine effect */}
-                <motion.div
-                  className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
-                  animate={{
-                    x: ['-100%', '100%']
-                  }}
-                  transition={{
-                    duration: 3,
-                    repeat: Infinity,
-                    repeatDelay: 4,
-                    ease: "easeInOut"
-                  }}
-                  style={{ transform: 'skewX(-45deg)' }}
-                />
-                
                 <div className="relative z-10 flex items-center gap-3">
-                  <motion.div
-                    whileHover={{ rotate: 15, scale: 1.1 }}
-                    transition={{ type: "spring", stiffness: 300 }}
-                  >
+                  <div>
                     <Plus className="w-5 h-5 sm:w-6 sm:h-6" />
-                  </motion.div>
+                  </div>
                   <span className="hidden sm:inline">Create AI Receptionist</span>
                   <span className="sm:hidden">Create</span>
                 </div>
-                
-                {/* Glow effect */}
-                <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-indigo-600/50 to-purple-600/50 
-                             opacity-0 group-hover:opacity-100 blur-xl transition-opacity duration-300 -z-10" />
               </motion.button>
               
               <motion.button
@@ -765,44 +742,20 @@ export function ReceptionistManager() {
                 
                 {/* Enhanced Primary CTA */}
                 <motion.button
-                  onClick={handleCreateReceptionist}
-                  whileHover={{ scale: 1.02, y: -3 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="group relative inline-flex items-center gap-4 px-12 py-5 bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 
-                           text-white rounded-2xl hover:from-indigo-700 hover:via-purple-700 hover:to-indigo-800 
-                           transition-all duration-300 shadow-2xl hover:shadow-3xl
-                           transform hover:-translate-y-1 text-xl font-bold border border-white/20
-                           overflow-hidden"
+                  disabled={true}
+                  title="DISABLED"
+                  className="group relative inline-flex items-center gap-4 px-12 py-5 bg-gradient-to-r from-indigo-600/50 via-purple-600/50 to-indigo-700/50 
+                           text-white/50 rounded-2xl
+                           transition-all duration-300 shadow-2xl
+                           text-xl font-bold border border-white/10
+                           overflow-hidden opacity-50 cursor-not-allowed"
                 >
-                  {/* Button shine effect */}
-                  <motion.div
-                    className="absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent"
-                    animate={{
-                      x: ['-100%', '100%']
-                    }}
-                    transition={{
-                      duration: 3,
-                      repeat: Infinity,
-                      repeatDelay: 4,
-                      ease: "easeInOut"
-                    }}
-                    style={{ transform: 'skewX(-45deg)' }}
-                  />
-                  
                   <div className="relative z-10 flex items-center gap-4">
-                    <motion.div
-                      whileHover={{ rotate: 15, scale: 1.1 }}
-                      transition={{ type: "spring", stiffness: 300 }}
-                      className="w-8 h-8 bg-white/20 rounded-xl flex items-center justify-center"
-                    >
+                    <div className="w-8 h-8 bg-white/10 rounded-xl flex items-center justify-center">
                       <Plus className="w-5 h-5" />
-                    </motion.div>
+                    </div>
                     <span>Create Your First AI Receptionist</span>
                   </div>
-                  
-                  {/* Glow effect */}
-                  <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-indigo-600/50 to-purple-600/50 
-                               opacity-0 group-hover:opacity-100 blur-xl transition-opacity duration-300 -z-10" />
                 </motion.button>
                 
                 {/* Subtitle encouragement */}
@@ -923,19 +876,15 @@ export function ReceptionistManager() {
                     {/* Enhanced Action Buttons */}
                     <div className="flex items-center gap-2 sm:gap-4">
                       <motion.button
-                        onClick={() => handleConfigureReceptionist(receptionist)}
-                        whileHover={{ scale: 1.02, y: -1 }}
-                        whileTap={{ scale: 0.98 }}
-                        className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-indigo-400 bg-indigo-500/20 
-                                 hover:bg-indigo-500/30 border border-indigo-400/50 rounded-lg sm:rounded-xl transition-all duration-200
-                                 shadow-lg hover:shadow-xl text-xs sm:text-sm font-medium"
+                        disabled={true}
+                        title="DISABLED"
+                        className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-indigo-400/50 bg-indigo-500/10 
+                                 border border-indigo-400/30 rounded-lg sm:rounded-xl transition-all duration-200
+                                 shadow-lg text-xs sm:text-sm font-medium opacity-50 cursor-not-allowed"
                       >
-                        <motion.div
-                          whileHover={{ rotate: 15 }}
-                          transition={{ type: "spring", stiffness: 300 }}
-                        >
+                        <div>
                           <Edit2 className="w-4 h-4" />
-                        </motion.div>
+                        </div>
                         <span className="hidden sm:inline">Configure</span>
                         <span className="sm:hidden">Edit</span>
                       </motion.button>
@@ -961,35 +910,26 @@ export function ReceptionistManager() {
                       </motion.button>
                       
                       <motion.button
-                        onClick={() => {
-                          setAnalyticsReceptionist(receptionist);
-                          setShowAnalytics(true);
-                        }}
-                        whileHover={{ scale: 1.02, y: -2 }}
-                        whileTap={{ scale: 0.98 }}
-                        className="flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-slate-400 bg-slate-700/50 
-                                 hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
-                                 rounded-lg sm:rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
-                                 transform hover:-translate-y-0.5 text-xs sm:text-sm font-medium"
+                        disabled={true}
+                        title="DISABLED"
+                        className="flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-slate-400/50 bg-slate-700/30 
+                                 border border-slate-600/30 rounded-lg sm:rounded-xl transition-all duration-200 shadow-lg
+                                 text-xs sm:text-sm font-medium opacity-50 cursor-not-allowed"
                       >
                         <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5" />
                         Analytics
                       </motion.button>
                       
                       <motion.button
-                        onClick={() => handleDeleteReceptionist(receptionist.id)}
-                        whileHover={{ scale: 1.02, y: -1 }}
-                        whileTap={{ scale: 0.98 }}
-                        className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-red-400 bg-red-500/20 
-                                 hover:bg-red-500/30 border border-red-400/50 rounded-lg sm:rounded-xl transition-all duration-200
-                                 shadow-lg hover:shadow-xl text-xs sm:text-sm font-medium"
+                        disabled={true}
+                        title="DISABLED"
+                        className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-red-400/50 bg-red-500/10 
+                                 border border-red-400/30 rounded-lg sm:rounded-xl transition-all duration-200
+                                 shadow-lg text-xs sm:text-sm font-medium opacity-50 cursor-not-allowed"
                       >
-                        <motion.div
-                          whileHover={{ rotate: 90 }}
-                          transition={{ type: "spring", stiffness: 300 }}
-                        >
+                        <div>
                           <X className="w-4 h-4" />
-                        </motion.div>
+                        </div>
                         <span className="hidden sm:inline">Delete</span>
                       </motion.button>
                     </div>
