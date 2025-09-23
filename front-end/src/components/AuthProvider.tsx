@@ -52,6 +52,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    // Add a timeout to ensure we don't get stuck in loading state
+    const timeoutId = setTimeout(() => {
+      console.log('[AdminStatus] Timeout reached, forcing loading to false');
+      setAdminLoading(false);
+    }, 5000); // 5 second timeout
+
     try {
       setAdminLoading(true);
       setAdminError(null);
@@ -116,6 +122,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setIsAdmin(systemRole === 'master_admin' || systemRole === 'org_admin');
       setAdminType(systemRole);
     } finally {
+      clearTimeout(timeoutId); // Clear the timeout on completion
       setAdminLoading(false);
     }
   };
@@ -403,7 +410,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const handleOrganizationChange = (e: CustomEvent) => {
       const orgId = e.detail?.organizationId;
-      if (orgId && user && !loading) {
+      if (orgId && user && !loading && !adminLoading) {
         console.log('[AdminStatus] Organization changed via custom event:', orgId);
         // Small delay to ensure everything is settled
         setTimeout(() => {
@@ -414,7 +421,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     
     // Also listen for storage changes (for cross-tab communication)
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'current_organization_id' && e.newValue && user && !loading) {
+      if (e.key === 'current_organization_id' && e.newValue && user && !loading && !adminLoading) {
         console.log('[AdminStatus] Organization changed via storage:', e.newValue);
         checkAdminStatus(e.newValue);
       }
