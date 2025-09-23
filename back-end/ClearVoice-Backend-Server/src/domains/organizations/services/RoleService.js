@@ -839,13 +839,12 @@ class RoleService {
         try {
             console.log(`[RoleService] Removing user ${userId} from role in organization ${organizationId}`);
 
-            // Get current user role for audit logging using separate queries
+            // Get current user role for audit logging using separate queries (check for any role, active or inactive)
             const { data: currentUserRole, error: fetchError } = await this.supabase
                 .from('user_roles')
                 .select('*')
                 .eq('user_id', userId)
                 .eq('organization_id', organizationId)
-                .eq('is_active', true)
                 .single();
 
             if (fetchError && fetchError.code !== 'PGRST116') {
@@ -853,7 +852,15 @@ class RoleService {
             }
 
             if (!currentUserRole) {
-                throw new Error('User does not have an active role in this organization');
+                // No role exists, just return success
+                console.log(`[RoleService] User ${userId} has no role in organization ${organizationId}, nothing to remove`);
+                return true;
+            }
+
+            // If role is already inactive, just return success
+            if (!currentUserRole.is_active) {
+                console.log(`[RoleService] User ${userId} role is already inactive in organization ${organizationId}, considering it removed`);
+                return true;
             }
 
             // Get role details separately
