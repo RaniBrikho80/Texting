@@ -28,7 +28,7 @@ const handleValidationErrors = (req, res, next) => {
 router.get('/',
     authenticateToken,
     validateOrganizationContext(),
-    requireAnyPermission(['calls:read', 'calls:read_own']),
+    requireAnyPermission(['calls.view', 'calls.manage']),
     [
         query('page').optional().isInt({ min: 1 }).withMessage('Page must be a positive integer'),
         query('pageSize').optional().isInt({ min: 1, max: 100 }).withMessage('Page size must be between 1 and 100'),
@@ -109,7 +109,7 @@ router.get('/',
 router.get('/stats',
     authenticateToken,
     validateOrganizationContext(),
-    requireAnyPermission(['calls:read', 'calls:read_own']),
+    requireAnyPermission(['calls.view', 'calls.manage']),
     [
         query('startDate').optional().isISO8601().withMessage('Start date must be valid ISO date'),
         query('endDate').optional().isISO8601().withMessage('End date must be valid ISO date'),
