@@ -77,14 +77,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       console.log('[AdminStatus] Making API request to /api/v1/users/me/admin-status');
-      // Get the backend API URL dynamically
+      // Get the backend API URL for Replit environment
     const getBackendUrl = () => {
       const apiBase = import.meta.env.VITE_API_BASE_URL;
-      if (apiBase) return apiBase;
-      
-      // Fallback to dynamic URL if env var not set
-      const currentUrl = window.location.origin;
-      return currentUrl.replace(':5000', ':6000');
+      if (apiBase && apiBase !== '') {
+        return apiBase;
+      }
+      // For Replit, use localhost
+      return 'http://localhost:6000';
     };
     
     const response = await fetch(`${getBackendUrl()}/api/v1/users/me/admin-status`, {
@@ -184,18 +184,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         console.log('[Auth] Found JWT token, fetching user data...');
         
         try {
-          // Get the backend API URL dynamically
+          // Get the backend API URL for Replit environment
           const getBackendUrl = () => {
+            // First try environment variable
             const apiBase = import.meta.env.VITE_API_BASE_URL;
-            if (apiBase) return apiBase;
+            if (apiBase && apiBase !== '') {
+              console.log('[Auth] Using VITE_API_BASE_URL:', apiBase);
+              return apiBase;
+            }
             
-            // Fallback to dynamic URL if env var not set
-            const currentUrl = window.location.origin;
-            return currentUrl.replace(':5000', ':6000');
+            // For Replit, we need to use localhost since we're in the same environment
+            console.log('[Auth] Using localhost:6000 for backend');
+            return 'http://localhost:6000';
           };
           
+          const backendUrl = getBackendUrl();
+          console.log('[Auth] Fetching user data from:', `${backendUrl}/api/v1/users/me`);
+          
           // Validate token and get user info from backend
-          const response = await fetch(`${getBackendUrl()}/api/v1/users/me`, {
+          const response = await fetch(`${backendUrl}/api/v1/users/me`, {
             headers: {
               'Authorization': `Bearer ${jwtToken}`,
               'Accept': 'application/json'
@@ -240,7 +247,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               localStorage.setItem('jwt_token', session.access_token);
               
               // Retry the /me request with the new token
-              const retryResponse = await fetch(`${getBackendUrl()}/api/v1/users/me`, {
+              const retryResponse = await fetch(`${backendUrl}/api/v1/users/me`, {
                 headers: {
                   'Authorization': `Bearer ${session.access_token}`,
                   'Accept': 'application/json'
