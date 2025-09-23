@@ -130,6 +130,12 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
           setFeatures(enabledFeatures);
           setCurrentOrganizationId(savedOrgId);
           setProviderLoading(false);
+          
+          // Dispatch event to trigger admin status check on initial load
+          console.log('[OrganizationProvider] Dispatching organizationChanged event for initial load');
+          window.dispatchEvent(new CustomEvent('organizationChanged', { 
+            detail: { organizationId: savedOrgId } 
+          }));
         }
       } catch (error) {
         console.error('Error loading persisted organization:', error);
