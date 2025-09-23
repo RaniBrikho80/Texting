@@ -381,24 +381,60 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user, systemRole, loading]);
   
-  // Force admin status check on mount if user is already logged in
+  // Check admin status when organization changes
   useEffect(() => {
     const currentOrgId = localStorage.getItem('current_organization_id');
-    const session = localStorage.getItem('supabase_session');
     
-    console.log('[AdminStatus] Mount check - forcing admin status refresh', {
-      hasSession: !!session,
+    console.log('[AdminStatus] Organization change detected - checking admin status', {
       hasUser: !!user,
       currentOrgId,
-      loading
+      loading,
+      adminLoading
     });
     
-    // If user is already logged in but admin status hasn't been checked yet
-    if (!loading && user && !adminLoading && !isAdmin && !isMasterAdmin && currentOrgId) {
-      console.log('[AdminStatus] Forcing admin status check on mount for:', user.email);
+    // Check admin status when organization changes and user is logged in
+    if (!loading && user && currentOrgId) {
+      console.log('[AdminStatus] Triggering admin status check for organization:', currentOrgId);
       checkAdminStatus(currentOrgId);
     }
-  }, []); // Empty dependency array - only run on mount
+  }, [user, loading]); // React to user and loading changes
+  
+  // Listen for organization changes via custom event
+  useEffect(() => {
+    const handleOrganizationChange = (e: CustomEvent) => {
+      const orgId = e.detail?.organizationId;
+      if (orgId && user && !loading) {
+        console.log('[AdminStatus] Organization changed via custom event:', orgId);
+        // Small delay to ensure everything is settled
+        setTimeout(() => {
+          checkAdminStatus(orgId);
+        }, 100);
+      }
+    };
+    
+    // Also listen for storage changes (for cross-tab communication)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'current_organization_id' && e.newValue && user && !loading) {
+        console.log('[AdminStatus] Organization changed via storage:', e.newValue);
+        checkAdminStatus(e.newValue);
+      }
+    };
+    
+    window.addEventListener('organizationChanged', handleOrganizationChange as EventListener);
+    window.addEventListener('storage', handleStorageChange);
+    
+    // Check on mount as well
+    const currentOrgId = localStorage.getItem('current_organization_id');
+    if (currentOrgId && user && !loading && !adminLoading) {
+      console.log('[AdminStatus] Initial check on mount for organization:', currentOrgId);
+      checkAdminStatus(currentOrgId);
+    }
+    
+    return () => {
+      window.removeEventListener('organizationChanged', handleOrganizationChange as EventListener);
+      window.removeEventListener('storage', handleStorageChange);
+    };
+  }, [user, loading, adminLoading]); // Dependencies for initial check
 
   const value = {
     user,

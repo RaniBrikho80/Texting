@@ -162,8 +162,11 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
     if (org) {
       localStorage.setItem('current_organization_id', org.id);
       setCurrentOrganizationForPortal(org.id);
+      // Dispatch a custom event to notify other components about organization change
+      window.dispatchEvent(new CustomEvent('organizationChanged', { detail: { organizationId: org.id } }));
     } else {
       localStorage.removeItem('current_organization_id');
+      window.dispatchEvent(new CustomEvent('organizationChanged', { detail: { organizationId: null } }));
     }
   };
 
