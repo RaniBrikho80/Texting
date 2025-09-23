@@ -40,7 +40,7 @@ export function PromptManagement({ organizationId }: PromptManagementProps) {
 
       // Fetch organization-specific prompts
       const orgResponse = await fetch(
-        `https://clearaivoice.com/api/v1/master/prompts${organizationId ? `?organization_id=${organizationId}` : ''}`,
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/master/prompts${organizationId ? `?organization_id=${organizationId}` : ''}`,
         {
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -57,7 +57,7 @@ export function PromptManagement({ organizationId }: PromptManagementProps) {
 
       // Fetch system-wide prompts
       const systemResponse = await fetch(
-        'https://clearaivoice.com/api/v1/master/prompts?organization_id=null',
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/master/prompts?organization_id=null`,
         {
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -97,7 +97,7 @@ export function PromptManagement({ organizationId }: PromptManagementProps) {
       const token = localStorage.getItem('jwt_token');
       if (!token) throw new Error('No authentication token found');
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/master/prompts/${promptId}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/master/prompts/${promptId}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`
@@ -121,8 +121,8 @@ export function PromptManagement({ organizationId }: PromptManagementProps) {
 
       const method = editingPrompt ? 'PUT' : 'POST';
       const url = editingPrompt 
-        ? `https://clearaivoice.com/api/v1/master/prompts/${editingPrompt.id}`
-        : 'https://clearaivoice.com/api/v1/master/prompts';
+        ? `${import.meta.env.VITE_API_BASE_URL}/api/v1/master/prompts/${editingPrompt.id}`
+        : `${import.meta.env.VITE_API_BASE_URL}/api/v1/master/prompts`;
 
       const response = await fetch(url, {
         method,

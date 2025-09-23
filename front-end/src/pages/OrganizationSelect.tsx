@@ -66,7 +66,7 @@ export function OrganizationSelect() {
       console.log('[Organizations] Fetching organizations for user:', user?.email);
 
       const response = await withTimeout(
-        fetch('https://clearaivoice.com/api/v1/organizations/me', {
+        fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations/me`, {
           headers: {
             'Authorization': `Bearer ${token}`,
             'Accept': 'application/json',

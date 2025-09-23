@@ -42,7 +42,7 @@ export function Scheduler() {
         setError(null);
       }
 
-      const response = await fetch('https://clearaivoice.com/ai5/ai-scheduler/', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/ai5/ai-scheduler/`, {
         headers: {
           'Accept': 'application/json',
           'Cache-Control': 'no-cache'
@@ -82,7 +82,7 @@ export function Scheduler() {
     try {
       console.log('[Schedule] Sending request:', data);
       
-      const response = await fetch('https://clearaivoice.com/ai5/ai-scheduler/', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/ai5/ai-scheduler/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
