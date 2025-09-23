@@ -394,6 +394,25 @@ export function SubscriptionGate({ children, onSubscriptionComplete }: Subscript
 
   // Error state
   if (error) {
+    const isAuthError = error.toLowerCase().includes('invalid or expired token') || 
+                       error.toLowerCase().includes('authentication') ||
+                       error.toLowerCase().includes('401') ||
+                       error.toLowerCase().includes('bad_jwt');
+    
+    const handleReLogin = () => {
+      // Clear all auth data
+      localStorage.removeItem('jwt_token');
+      localStorage.removeItem('system_role');
+      localStorage.removeItem('current_organization_id');
+      localStorage.removeItem('current_organization_name');
+      
+      // Dispatch event to notify AuthProvider
+      window.dispatchEvent(new CustomEvent('auth:session-expired'));
+      
+      // Redirect to login
+      window.location.href = '/login';
+    };
+    
     return (
       <div className="min-h-screen bg-gradient-to-br from-red-50 via-orange-50/30 to-red-50/20 
                     flex items-center justify-center p-4">
@@ -405,16 +424,33 @@ export function SubscriptionGate({ children, onSubscriptionComplete }: Subscript
           <div className="w-16 h-16 bg-red-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
             <AlertCircle className="w-10 h-10 text-red-600" />
           </div>
-          <h3 className="text-xl font-bold text-gray-900 mb-3">Connection Issue</h3>
-          <p className="text-gray-600 mb-6">{error}</p>
-          <button
-            onClick={checkUserSubscriptionStatus}
-            className="w-full px-6 py-3 bg-gradient-to-r from-red-600 to-red-700 
-                     text-white rounded-xl hover:from-red-700 hover:to-red-800 
-                     transition-all duration-200 font-semibold"
-          >
-            Try Again
-          </button>
+          <h3 className="text-xl font-bold text-gray-900 mb-3">
+            {isAuthError ? 'Session Expired' : 'Connection Issue'}
+          </h3>
+          <p className="text-gray-600 mb-6">
+            {isAuthError 
+              ? 'Your session has expired. Please log in again to continue.'
+              : error}
+          </p>
+          {isAuthError ? (
+            <button
+              onClick={handleReLogin}
+              className="w-full px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 
+                       text-white rounded-xl hover:from-blue-700 hover:to-blue-800 
+                       transition-all duration-200 font-semibold"
+            >
+              Log In Again
+            </button>
+          ) : (
+            <button
+              onClick={checkUserSubscriptionStatus}
+              className="w-full px-6 py-3 bg-gradient-to-r from-red-600 to-red-700 
+                       text-white rounded-xl hover:from-red-700 hover:to-red-800 
+                       transition-all duration-200 font-semibold"
+            >
+              Try Again
+            </button>
+          )}
         </motion.div>
       </div>
     );
