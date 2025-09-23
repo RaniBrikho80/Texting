@@ -165,7 +165,7 @@ router.get('/stats',
 router.get('/search',
     authenticateToken,
     validateOrganizationContext(),
-    requireAnyPermission(['calls:read', 'calls:read_own']),
+    requireAnyPermission(['calls.view', 'calls.manage']),
     [
         query('q').notEmpty().withMessage('Search query is required'),
         query('page').optional().isInt({ min: 1 }).withMessage('Page must be a positive integer'),
