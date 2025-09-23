@@ -984,12 +984,10 @@ export function validateOrganizationContext(options = {}) {
       // Check if user has roles in the organization (migrated from organization_memberships)
       const { data: membership, error: membershipError } = await supabase
         .from('user_roles')
-        .select(`
-          user_id,
-          roles!inner(slug)
-        `)
+        .select('*')
         .eq('user_id', userId)
         .eq('organization_id', organizationId)
+        .eq('is_active', true)
         .maybeSingle();
 
       if (membershipError) {

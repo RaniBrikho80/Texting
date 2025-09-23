@@ -102,12 +102,15 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
 
         if (!response.ok) {
           console.error('Error fetching features:', response.status);
-          console.log('[OrganizationProvider] User does not have access to organization, clearing stale data');
-          localStorage.removeItem('current_organization_id');
+          // Don't clear the organization if features API fails - just continue with no features
+          // The user still has access to the organization even if features API fails
+          console.log('[OrganizationProvider] Features API failed, continuing with no features enabled');
+          
           if (isMounted) {
-            setOrganization(null);
-            setCurrentOrganizationId(null);
+            // Set the organization anyway, just with empty features
+            setOrganization(orgData);
             setFeatures([]);
+            setCurrentOrganizationId(savedOrgId);
             setProviderLoading(false);
           }
           return;
