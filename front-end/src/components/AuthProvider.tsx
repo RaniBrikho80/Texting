@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 import { AuthContext } from '../lib/auth';
 import { signIn, signOut } from '../lib/auth';
 import { useNavigate } from 'react-router-dom';
+import { setupTokenRefresh } from '../lib/tokenRefresh';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -148,6 +149,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let mounted = true;
     let timeoutId: NodeJS.Timeout;
+    let cleanupTokenRefresh: (() => void) | null = null;
 
     async function initializeAuth() {
       try {
@@ -206,6 +208,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           console.log('[Auth] Setting user from cached data:', cachedEmail);
           setUser(authenticatedUser);
           setSystemRole(storedSystemRole || 'user');
+          
+          // Set up automatic token refresh
+          console.log('[Auth] Setting up automatic token refresh...');
+          cleanupTokenRefresh = setupTokenRefresh();
         }
         return; // Skip all validation fetches
         
@@ -380,6 +386,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       mounted = false;
       if (timeoutId) {
         clearTimeout(timeoutId);
+      }
+      if (cleanupTokenRefresh) {
+        cleanupTokenRefresh();
       }
       window.removeEventListener('auth:signin-success', handleSignInSuccess);
       window.removeEventListener('auth:signout-success', handleSignOutSuccess);
