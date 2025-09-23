@@ -843,6 +843,19 @@ export function requireAnyPermission(permissions, options = {}) {
           console.warn('requireAnyPermission: Organization context required but not found in request.');
           return res.status(400).json({ error: 'Bad Request: Organization context required.' });
         }
+
+        // Check if user is an organization admin - bypass permission checks for org admins
+        const { data: userRole, error: roleError } = await supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', userId)
+          .eq('organization_id', organizationId)
+          .maybeSingle();
+
+        if (!roleError && userRole && (userRole.role === 'admin' || userRole.role === 'owner')) {
+          console.log(`requireAnyPermission: User ${userId} is an organization admin/owner for org ${organizationId}, bypassing permission checks`);
+          return next();
+        }
       }
 
       // Get additional context if provided
@@ -911,6 +924,19 @@ export function requireAllPermissions(permissions, options = {}) {
         if (!organizationId) {
           console.warn('requireAllPermissions: Organization context required but not found in request.');
           return res.status(400).json({ error: 'Bad Request: Organization context required.' });
+        }
+
+        // Check if user is an organization admin - bypass permission checks for org admins
+        const { data: userRole, error: roleError } = await supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', userId)
+          .eq('organization_id', organizationId)
+          .maybeSingle();
+
+        if (!roleError && userRole && (userRole.role === 'admin' || userRole.role === 'owner')) {
+          console.log(`requireAllPermissions: User ${userId} is an organization admin/owner for org ${organizationId}, bypassing permission checks`);
+          return next();
         }
       }
 
