@@ -698,7 +698,14 @@ export function UserManagement() {
         <DeleteUserModal
           isOpen={true}
           onClose={() => setShowDeleteModal(null)}
-          onConfirm={() => handleRemoveUser(showDeleteModal)}
+          onConfirm={async () => {
+            // Capture the userId before async operations
+            const userIdToDelete = showDeleteModal;
+            if (!userIdToDelete) {
+              throw new Error('No user selected for deletion');
+            }
+            await handleRemoveUser(userIdToDelete);
+          }}
           username={users.find(u => u.id === showDeleteModal)?.full_name || 'this user'}
         />
       )}
