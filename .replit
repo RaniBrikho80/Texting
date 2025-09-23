@@ -106,5 +106,5 @@ externalPort = 8008
 
 [deployment]
 deploymentTarget = "autoscale"
-run = ["bash", "-c", "cd back-end/ClearVoice-Backend-Server && npm start"]
-build = ["bash", "-c", "cd front-end && npm install && npm run build && cd ../back-end/ClearVoice-Backend-Server && npm install"]
+run = ["node", "-r", "dotenv/config", "back-end/ClearVoice-Backend-Server/index.js"]
+build = ["npm", "run", "build"]
