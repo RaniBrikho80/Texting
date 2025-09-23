@@ -506,58 +506,6 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                       >
                         <div className="bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 
                                       rounded-2xl shadow-2xl py-3 min-w-[280px] overflow-hidden">
-                          {/* Sub-menu header */}
-                          <div className="px-6 py-3 border-b border-slate-600/50">
-                            <div className="flex items-center gap-3">
-                              <div className="relative w-8 h-8 rounded-lg bg-gradient-to-r from-purple-600/90 to-violet-600/90 
-                                           flex items-center justify-center">
-                                {/* Floating particles around sub-menu header icon */}
-                                {Array.from({ length: 4 }).map((_, i) => (
-                                  <motion.div
-                                    key={i}
-                                    className="absolute w-1 h-1 bg-purple-400/60 rounded-full"
-                                    style={{
-                                      left: `${50 + Math.cos((i * 90) * Math.PI / 180) * 20}%`,
-                                      top: `${50 + Math.sin((i * 90) * Math.PI / 180) * 20}%`,
-                                    }}
-                                    animate={{
-                                      scale: [0, 1, 0],
-                                      opacity: [0, 1, 0],
-                                      rotate: [0, 360]
-                                    }}
-                                    transition={{
-                                      duration: 2,
-                                      repeat: Infinity,
-                                      delay: i * 0.5,
-                                      ease: "easeInOut"
-                                    }}
-                                  />
-                                ))}
-                                <motion.div
-                                  animate={{
-                                    boxShadow: [
-                                      '0 0 0 rgba(147, 51, 234, 0)',
-                                      '0 0 20px rgba(147, 51, 234, 0.8)',
-                                      '0 0 0 rgba(147, 51, 234, 0)'
-                                    ]
-                                  }}
-                                  transition={{
-                                    duration: 2,
-                                    repeat: Infinity,
-                                    ease: "easeInOut"
-                                  }}
-                                  className="rounded-lg"
-                                >
-                                  <Icon className="w-4 h-4 text-white" />
-                                </motion.div>
-                              </div>
-                              <div>
-                                <div className="font-semibold text-white text-sm">{item.label}</div>
-                                <div className="text-xs text-slate-400">{item.description}</div>
-                              </div>
-                            </div>
-                          </div>
-                          
                           {/* Sub-menu items */}
                           <div className="py-2">
                             {item.children?.filter(child =>
