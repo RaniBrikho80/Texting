@@ -54,7 +54,7 @@ export function PotentialDeals() {
         throw new Error('No organization ID found');
       }
       
-      const response = await fetch('https://clearaivoice.com/api/v1/potential_deals', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization.id,
@@ -210,7 +210,7 @@ export function PotentialDeals() {
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/potential_deals/${ultravoxCallId}/recording`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals/${ultravoxCallId}/recording`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization.id,
@@ -264,7 +264,7 @@ export function PotentialDeals() {
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/potential_deals/${dealId}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals/${dealId}`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,

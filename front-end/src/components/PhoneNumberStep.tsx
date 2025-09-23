@@ -72,7 +72,7 @@ export function PhoneNumberStep({ formData, onChange, voices, organizationId }: 
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/telephony/receptionists/phone-numbers/available?organizationId=${organizationId}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/phone-numbers/available?organizationId=${organizationId}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json',

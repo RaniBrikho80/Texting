@@ -36,7 +36,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         throw new Error('Authentication required');
       }
 
-      const response = await fetch('https://clearaivoice.com/api/v1/campaigns', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,

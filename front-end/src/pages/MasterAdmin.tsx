@@ -126,7 +126,7 @@ export function MasterAdmin() {
           throw new Error('No authentication token found');
         }
 
-        const response = await fetch(`https://clearaivoice.com/api/v1/users?${params}`, {
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users?${params}`, {
           headers: {
             'Accept': 'application/json',
             'Authorization': `Bearer ${token}`, 
@@ -233,7 +233,7 @@ export function MasterAdmin() {
 
       console.log('Sending request with body:', requestBody);
 
-      const response = await fetch('https://clearaivoice.com/api/v1/users', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -274,7 +274,7 @@ export function MasterAdmin() {
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/users/${userId}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users/${userId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -303,7 +303,7 @@ export function MasterAdmin() {
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/users/${userId}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users/${userId}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`
