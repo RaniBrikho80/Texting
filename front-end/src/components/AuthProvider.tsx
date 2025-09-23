@@ -346,7 +346,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Check admin status when user, systemRole, or organization changes
   useEffect(() => {
     const currentOrgId = localStorage.getItem('current_organization_id');
+    console.log('[AdminStatus] useEffect triggered:', {
+      user: !!user,
+      loading,
+      currentOrgId,
+      systemRole
+    });
+    
     if (!loading && user) {
+      console.log('[AdminStatus] Calling checkAdminStatus for organization:', currentOrgId);
       checkAdminStatus(currentOrgId);
     } else if (!user) {
       console.log('[AdminStatus] No user found, resetting admin states');
@@ -358,7 +366,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setAdminLoading(false);
       setAdminError(null);
     } else {
-      console.log('[AdminStatus] Conditions not met, waiting...');
+      console.log('[AdminStatus] Conditions not met, waiting...', {
+        loading,
+        hasUser: !!user
+      });
     }
   }, [user, systemRole, loading]);
 
