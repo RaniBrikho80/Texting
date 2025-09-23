@@ -22,14 +22,13 @@ const allNavItems = [
     featureKey: null,
     isParent: true,
     children: [
-      // Outbound tab temporarily disabled
-      // {
-      //   path: '/agentic-calling/outbound',
-      //   label: 'Outbound',
-      //   icon: PhoneCall,
-      //   description: 'Campaign management & dialing',
-      //   featureKey: null
-      // },
+      {
+        path: '/agentic-calling/outbound',
+        label: 'Outbound',
+        icon: PhoneCall,
+        description: 'Campaign management & dialing',
+        featureKey: null
+      },
       {
         path: '/agentic-calling/inbound',
         label: 'Inbound',
