@@ -24,7 +24,7 @@ import { QueueStatusCard } from '../components/dashboard/QueueStatusCard';
 import { TodayScheduleCard } from '../components/dashboard/TodayScheduleCard';
 import { RecentLeadsCard } from '../components/dashboard/RecentLeadsCard';
 import { NotificationsCard } from '../components/dashboard/NotificationsCard';
-import { QualityMetricsCard } from '../components/dashboard/QualityMetricsCard';
+// import { QualityMetricsCard } from '../components/dashboard/QualityMetricsCard'; // Removed per request
 import { DateRangeSelector } from '../components/dashboard/DateRangeSelector';
 import TypewriterText from '../components/TypewriterText';
 import { DateRange } from '../types';
@@ -177,16 +177,11 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
               </div>
             </div>
 
-            {/* Row 3: Notifications + Quality Metrics */}
+            {/* Row 3: Notifications only (Quality Metrics removed) */}
             <div className="grid grid-cols-12 gap-4">
-              {/* Notifications - 6 columns */}
-              <div className="col-span-12 lg:col-span-6">
+              {/* Notifications - Full width since Quality Metrics is removed */}
+              <div className="col-span-12">
                 <NotificationsCard />
-              </div>
-              
-              {/* Quality Metrics - 6 columns */}
-              <div className="col-span-12 lg:col-span-6">
-                <QualityMetricsCard dateRange={dateRange} />
               </div>
             </div>
 
