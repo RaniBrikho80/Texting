@@ -223,6 +223,14 @@ export function OutboundCallingPage({ onDeviceRegistrationChange, initialHeartbe
               title="Outbound Campaigns"
               subtitle="AI-powered campaign management & dialing"
             />
+
+            {/* Active Calls Section */}
+            <div>
+              <ActiveCallsDisplay 
+                onViewAllActiveCalls={handleViewAllActiveCalls} 
+                organizationId={organization?.id}
+              />
+            </div>
             
             {/* Campaign Dashboard */}
             <div className="mt-3 md:mt-4">
@@ -276,14 +284,6 @@ export function OutboundCallingPage({ onDeviceRegistrationChange, initialHeartbe
                   Manual Dial
                 </motion.button>
               </div>
-            </div>
-
-            {/* Active Calls Section */}
-            <div>
-              <ActiveCallsDisplay 
-                onViewAllActiveCalls={handleViewAllActiveCalls} 
-                organizationId={organization?.id}
-              />
             </div>
           </div>
         </div>
