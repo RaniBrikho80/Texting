@@ -282,11 +282,12 @@ export function UserManagement() {
       }
 
       // Refresh user list
-      fetchUsers();
+      await fetchUsers();
       setShowDeleteModal(null);
+      setUserIdToDelete(null);
     } catch (error) {
       console.error('Error removing user:', error);
-      throw error;
+      setError(error instanceof Error ? error.message : 'Failed to remove user');
     }
   };
 
