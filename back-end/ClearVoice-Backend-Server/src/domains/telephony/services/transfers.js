@@ -5378,7 +5378,8 @@ async function getTalkTimeMetrics(organization_id, startDate = null, endDate = n
 
     return {
       total_today_sec: total_sec, // This field name is kept for backwards compatibility but represents range total when range is specified
-      avg_call_sec: avg_call_sec
+      avg_call_sec: avg_call_sec,
+      total_calls: call_count // Add total calls count for KPI dashboard
     };
 
   } catch (error) {

@@ -138,17 +138,47 @@ export async function getReportingSummary(organization_id, range = '30days') {
   const { startDate, endDate } = parseTimeRange(range);
   console.log(`[Reporting] Fetching summary for organization: ${organization_id}, range: ${range} (${startDate} to ${endDate})`);
   
+  // Fetch organization data to get subscription plan info
+  const { data: orgData, error: orgError } = await supabase
+    .from('organizations')
+    .select('enterprise_billing_config')
+    .eq('id', organization_id)
+    .single();
+    
+  let subscriptionPlan = 'Standard';
+  if (orgData && orgData.enterprise_billing_config) {
+    // If billing_model is per_minute, it's an Enterprise plan
+    if (orgData.enterprise_billing_config.billing_model === 'per_minute') {
+      subscriptionPlan = 'Enterprise';
+    }
+  }
+  
+  // Get enhanced talk time metrics with total calls and minutes
+  const talkTimeMetrics = await getTalkTimeMetrics(organization_id, startDate, endDate);
+  
+  // Calculate total minutes used and format for display
+  const totalMinutesUsed = Math.round(talkTimeMetrics.total_today_sec / 60);
+  const totalCalls = talkTimeMetrics.total_calls || 0;
+  const avgDurationSec = talkTimeMetrics.avg_call_sec || 0;
+  
   return {
     transfers: await getTransfersMetrics(organization_id, startDate, endDate),
     potential_deals: await getPotentialDealsMetrics(organization_id, startDate, endDate),
-    talk_time: await getTalkTimeMetrics(organization_id, startDate, endDate),
+    talk_time: talkTimeMetrics,
     document_collection: await getDocumentCollectionMetrics(organization_id, startDate, endDate),
     ai_agents: await getAIAgentsMetrics(organization_id, startDate, endDate),
     autodialer: await getAutodialerMetrics(organization_id, startDate, endDate),
     leads: await getLeadsMetrics(organization_id, startDate, endDate),
     errors: await getErrorMetrics(organization_id, startDate, endDate),
     missing_area_codes: await getMissingAreaCodes(organization_id, startDate, endDate),
-    online_users: await getOnlineUsersMetrics(organization_id, startDate, endDate)
+    online_users: await getOnlineUsersMetrics(organization_id, startDate, endDate),
+    // Add new billing metrics for the dashboard KPIs
+    billing_metrics: {
+      total_calls: totalCalls,
+      avg_duration_sec: avgDurationSec,
+      minutes_used: totalMinutesUsed,
+      subscription_plan: subscriptionPlan
+    }
   };
 }
 
