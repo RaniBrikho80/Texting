@@ -284,7 +284,6 @@ export function UserManagement() {
       // Refresh user list
       await fetchUsers();
       setShowDeleteModal(null);
-      setUserIdToDelete(null);
     } catch (error) {
       console.error('Error removing user:', error);
       setError(error instanceof Error ? error.message : 'Failed to remove user');
