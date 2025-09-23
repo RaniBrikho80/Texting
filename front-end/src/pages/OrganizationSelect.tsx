@@ -407,7 +407,7 @@ export function OrganizationSelect() {
                 </motion.button>
               )}
               
-              {(isAdmin || systemRole === 'org_admin' || systemRole === 'master_admin') && (
+              {isMasterAdmin && (
                 <motion.button
                   onClick={() => navigate('/portal')}
                   whileHover={{ scale: 1.05, y: -2 }}
