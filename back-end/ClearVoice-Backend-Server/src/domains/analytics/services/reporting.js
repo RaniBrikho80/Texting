@@ -45,15 +45,29 @@ async function getOnlineUsersMetrics(organization_id, startDate = null, endDate 
       throw new Error('organization_id is required for online users metrics');
     }
 
-    // Get online agents from softphone_extensions (users currently registered/available)
-    const { data: onlineAgents, error: agentsError } = await supabase
+    // Get online users from user_sessions (users active in last 30 minutes)
+    const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+    
+    const { data: onlineSessions, error: sessionsError } = await supabase
+      .from('user_sessions')
+      .select('user_id, user_email, last_activity')
+      .eq('organization_id', organization_id)
+      .eq('is_active', true)
+      .gte('last_activity', thirtyMinutesAgo);
+
+    if (sessionsError) {
+      console.error('Error fetching online sessions:', sessionsError);
+    }
+
+    // Get phone agents from softphone_extensions for available/busy counts
+    const { data: phoneAgents, error: agentsError } = await supabase
       .from('softphone_extensions')
       .select('user_email, status, device_status, last_seen')
       .eq('organization_id', organization_id)
       .in('status', ['available', 'busy', 'in-transfer']);
 
     if (agentsError) {
-      console.error('Error fetching online agents:', agentsError);
+      console.error('Error fetching phone agents:', agentsError);
     }
 
     // Get total users in the organization via organization memberships
@@ -66,14 +80,22 @@ async function getOnlineUsersMetrics(organization_id, startDate = null, endDate 
       console.error('Error fetching total users:', usersError);
     }
 
+    // Calculate unique online users
+    const uniqueOnlineUsers = new Set();
+    if (onlineSessions) {
+      onlineSessions.forEach(session => uniqueOnlineUsers.add(session.user_id));
+    }
+    
     // Calculate metrics
-    const onlineCount = onlineAgents ? onlineAgents.length : 0;
-    const availableCount = onlineAgents ? onlineAgents.filter(agent => agent.status === 'available').length : 0;
-    const busyCount = onlineAgents ? onlineAgents.filter(agent => agent.status === 'busy' || agent.status === 'in-transfer').length : 0;
+    const onlineCount = uniqueOnlineUsers.size;
+    const availableCount = phoneAgents ? phoneAgents.filter(agent => agent.status === 'available').length : 0;
+    const busyCount = phoneAgents ? phoneAgents.filter(agent => agent.status === 'busy' || agent.status === 'in-transfer').length : 0;
     const totalUsersCount = totalUsers ? totalUsers.length : 0;
 
     // Calculate percentage of users online
     const onlinePercentage = totalUsersCount > 0 ? Math.round((onlineCount / totalUsersCount) * 100) : 0;
+
+    console.log(`[OnlineUsers] Org ${organization_id}: ${onlineCount} online out of ${totalUsersCount} total (${onlinePercentage}%)`);
 
     return {
       total_online: onlineCount,
@@ -81,7 +103,7 @@ async function getOnlineUsersMetrics(organization_id, startDate = null, endDate 
       busy_agents: busyCount,
       total_users: totalUsersCount,
       online_percentage: onlinePercentage,
-      agents_details: onlineAgents || []
+      agents_details: phoneAgents || []
     };
 
   } catch (error) {
