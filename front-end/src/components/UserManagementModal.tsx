@@ -163,14 +163,26 @@ export function UserManagementModal({
           const templateRole = roles.find(r => r.template_slug === templateSlug && r.is_template);
           
           if (templateRole) {
-            // First check if a role with this name already exists in the organization
-            const existingRole = roles.find(r => r.name === templateRole.name && !r.is_template);
+            // Debug logging
+            console.log('[UserManagement] Looking for existing role:', templateRole.name);
+            console.log('[UserManagement] Available roles:', roles.map(r => ({ name: r.name, id: r.id, is_template: r.is_template })));
+            
+            // First check if a role with this name already exists in the organization (non-template roles)
+            const existingRole = roles.find(r => {
+              const isExistingRole = r.name === templateRole.name && r.is_template !== true;
+              if (isExistingRole) {
+                console.log('[UserManagement] Found existing role:', r.name, 'with ID:', r.id);
+              }
+              return isExistingRole;
+            });
             
             if (existingRole) {
               // Use the existing role instead of creating a new one
-              console.log(`Using existing ${templateRole.name} role with ID: ${existingRole.id}`);
+              console.log(`[UserManagement] Using existing ${templateRole.name} role with ID: ${existingRole.id}`);
               data.role_id = existingRole.id;
             } else {
+              console.log(`[UserManagement] No existing role found for ${templateRole.name}, creating from template`);
+              
               // Role doesn't exist, create it from the template
               try {
                 const token = localStorage.getItem('jwt_token');
