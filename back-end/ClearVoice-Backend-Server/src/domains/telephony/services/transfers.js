@@ -3103,6 +3103,7 @@ class CallTracker {
                     .from('calls')
                     .update({
                         transfer_status: 'completed',
+                        disposition: 'transferred',
                         transfer_mode: 'phone',
                         transfer_number: transferPhoneNumber,
                         updated_at: new Date().toISOString()
