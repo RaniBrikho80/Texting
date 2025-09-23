@@ -241,11 +241,11 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
           >
             {isParentItem ? (
               <div
+                className="relative"
                 onMouseEnter={() => !isMobile && setHoveredParent(item.label)}
                 onMouseLeave={() => !isMobile && setHoveredParent(null)}
               >
                 {/* Parent Item */}
-                <div className="relative">
                   <motion.div
                   whileHover={{ scale: 1.02, x: 4 }}
                   whileTap={{ scale: 0.98 }}
@@ -731,7 +731,6 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                       </motion.div>
                     )}
                   </AnimatePresence>
-                </div>
               </div>
             ) : (
               <motion.div
