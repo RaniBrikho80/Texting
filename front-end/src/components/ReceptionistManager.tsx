@@ -848,12 +848,13 @@ export function ReceptionistManager() {
                           </motion.div>
                         </div>
                         
-                        {/* Contact & Voice Info */}
+                        {/* Phone Number & Status */}
                         <div className="space-y-1">
-                          <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 text-sm sm:text-lg text-slate-300 font-medium">
-                            <span>Voice: {receptionist.voice?.name || 'Sarah'}</span>
-                            <span className="hidden sm:inline text-slate-500">•</span>
-                            <span className="font-mono text-xs sm:text-base">{formatPhoneNumber(receptionist.phone_number || '+1 (800) 555-0123')}</span>
+                          <div className="flex items-center gap-2">
+                            <Phone className="w-4 h-4 text-cyan-400" />
+                            <span className="font-mono text-base sm:text-lg text-white font-semibold">
+                              {formatPhoneNumber(receptionist.phone_number || '+1 (800) 555-0123')}
+                            </span>
                           </div>
                           
                           {/* Performance indicator */}
