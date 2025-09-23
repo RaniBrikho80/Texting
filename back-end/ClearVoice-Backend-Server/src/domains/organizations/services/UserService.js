@@ -1149,7 +1149,7 @@ class UserService {
         try {
             console.log(`[UserService] Removing user ${userId} from organization ${organizationId}`);
 
-            // Get current user role from RBAC system
+            // Check if user has a role in the organization
             const { data: userRole, error: membershipError } = await this.supabase
                 .from('user_roles')
                 .select('id, role_id')
@@ -1157,38 +1157,64 @@ class UserService {
                 .eq('organization_id', organizationId)
                 .single();
 
-            if (membershipError || !userRole) {
-                throw new Error('User is not a member of this organization');
+            // If user has a role, remove it
+            if (userRole && !membershipError) {
+                console.log(`[UserService] User has role, removing role assignment`);
+                try {
+                    await this.roleService.removeUserFromRole(userId, organizationId, removedBy);
+                    console.log(`[UserService] Removed user role assignment for user ${userId} in org ${organizationId}`);
+                } catch (error) {
+                    console.error(`[UserService] Error removing user role: ${error.message}`);
+                    throw new Error(`Error removing user from organization: ${error.message}`);
+                }
+
+                // Log audit event for role removal
+                await this.auditService.createAuditLog(
+                    organizationId,
+                    removedBy,
+                    'user_removed_from_organization',
+                    'user_role',
+                    userRole.id,
+                    {
+                        user_role_id: userRole.id,
+                        target_user_id: userId,
+                        role_id: userRole.role_id,
+                        ip_address: '127.0.0.1',
+                        user_agent: 'UserService'
+                    },
+                    'success'
+                );
+            } else {
+                console.log(`[UserService] User has no role in organization, proceeding with removal`);
             }
 
-            // Remove user role (this replaces both membership and role removal)
-            try {
-                await this.roleService.removeUserFromRole(userId, organizationId, removedBy);
-                console.log(`[UserService] Removed user role assignment for user ${userId} in org ${organizationId}`);
-            } catch (error) {
-                console.error(`[UserService] Error removing user role: ${error.message}`);
-                throw new Error(`Error removing user from organization: ${error.message}`);
-            }
+            // Check if user is in organization_users table
+            const { data: orgUser, error: orgUserError } = await this.supabase
+                .from('organization_users')
+                .select('id')
+                .eq('user_id', userId)
+                .eq('organization_id', organizationId)
+                .single();
 
-            // Log audit event
-            await this.auditService.createAuditLog(
-                organizationId,
-                removedBy,
-                'user_removed_from_organization',
-                'user_role', // Updated resource type to reflect user_roles table
-                userRole.id,
-                {
-                    user_role_id: userRole.id,
-                    target_user_id: userId,
-                    role_id: userRole.role_id,
-                    ip_address: '127.0.0.1',
-                    user_agent: 'UserService'
-                },
-                'success'
-            );
+            if (orgUser && !orgUserError) {
+                // Remove from organization_users table
+                const { error: deleteError } = await this.supabase
+                    .from('organization_users')
+                    .delete()
+                    .eq('user_id', userId)
+                    .eq('organization_id', organizationId);
+
+                if (deleteError) {
+                    throw new Error(`Failed to remove user from organization_users: ${deleteError.message}`);
+                }
+
+                console.log(`[UserService] Removed user from organization_users table`);
+            } else {
+                console.log(`[UserService] User not found in organization_users table`);
+            }
 
             console.log(`[UserService] User ${userId} removed from organization ${organizationId}`);
-            return { success: true, user_role_id: userRole.id };
+            return { success: true };
 
         } catch (error) {
             console.error(`[UserService] Error removing user from organization: ${error.message}`);
