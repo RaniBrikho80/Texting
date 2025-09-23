@@ -18,6 +18,7 @@ interface DashboardMetrics {
   potentialDeals: number;
   avgHandleTime: number;
   transfersCompleted: number;
+  subscriptionPlan?: string;
 }
 
 // Helper function to check if a date string is today
@@ -56,14 +57,17 @@ const isToday = (dateString: string): boolean => {
 interface KPITileProps {
   icon: React.ComponentType<any>;
   title: string;
-  value: number;
+  value: number | string;
   color: string;
   index: number;
   showInfo?: boolean;
   infoTooltip?: string;
+  isTime?: boolean;
+  isText?: boolean;
+  isNumeric?: boolean;
 }
 
-function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip }: KPITileProps) {
+function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip, isTime, isText, isNumeric }: KPITileProps) {
   const [showTooltip, setShowTooltip] = useState(false);
 
   return (
@@ -165,7 +169,9 @@ function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.3, ease: "easeOut" }}
             >
-              {value}
+              {isTime && typeof value === 'number' ? formatTime(value) : 
+               isText ? value :
+               typeof value === 'number' ? value.toLocaleString() : value}
             </motion.span>
           </div>
         </div>
@@ -263,40 +269,64 @@ export function KPITiles({ dateRange }: KPITilesProps) {
         })
       ]);
 
-      // The API response contains the data directly, not nested under 'summary'
-      const reportingData = reportingResponse.data || {};
+      // The API response contains the data under 'summary'
+      const reportingData = reportingResponse.data?.summary || {};
       const dealsData = dealsResponse.data?.data || [];
 
       console.log('[KPITiles] Reporting data structure:', reportingData);
-      console.log('[KPITiles] Transfers data:', reportingData.transfers);
+      console.log('[KPITiles] Billing metrics:', reportingData.billing_metrics);
 
-      // Calculate metrics
-      const todayCalls = reportingData.autodialer?.total_calls || 
-                        reportingData.leads?.total_leads || 0;
+      // Use new billing_metrics data if available, fallback to old logic
+      let todayCalls = 0;
+      let avgHandleTime = 0;
+      let minutesUsed = 0;
+      let subscriptionPlan = 'Standard';
+      
+      if (reportingData.billing_metrics) {
+        // New enhanced data from backend
+        todayCalls = reportingData.billing_metrics.total_calls || 0;
+        avgHandleTime = reportingData.billing_metrics.avg_duration_sec || 0;
+        minutesUsed = reportingData.billing_metrics.minutes_used || 0;
+        subscriptionPlan = reportingData.billing_metrics.subscription_plan || 'Standard';
+      } else {
+        // Fallback to old calculation method
+        todayCalls = reportingData.talk_time?.total_calls ||
+                      reportingData.autodialer?.total_calls || 
+                      reportingData.leads?.total_leads || 0;
+        
+        // Parse avg handle time from formatted string or use raw seconds
+        if (reportingData.talk_time?.average_duration_formatted) {
+          const formatted = reportingData.talk_time.average_duration_formatted;
+          const [minutes, seconds] = formatted.split(':').map(Number);
+          avgHandleTime = (minutes * 60) + (seconds || 0);
+        } else if (reportingData.talk_time?.avg_call_sec) {
+          avgHandleTime = reportingData.talk_time.avg_call_sec;
+        }
+        
+        // Calculate minutes used from total seconds
+        if (reportingData.talk_time?.total_today_sec) {
+          minutesUsed = Math.round(reportingData.talk_time.total_today_sec / 60);
+        }
+      }
 
       const potentialDeals = dealsData.filter(deal => 
         deal.ai_confidence > 70 && 
         isToday(deal.call_datetime)
       ).length;
 
-      // Parse avg handle time from formatted string or use raw seconds
-      let avgHandleTime = 0;
-      if (reportingData.talk_time?.average_duration_formatted) {
-        const formatted = reportingData.talk_time.average_duration_formatted;
-        const [minutes, seconds] = formatted.split(':').map(Number);
-        avgHandleTime = (minutes * 60) + (seconds || 0);
-      } else if (reportingData.talk_time?.avg_call_sec) {
-        avgHandleTime = reportingData.talk_time.avg_call_sec;
-      }
-
-      const transfersCompleted = reportingData.transfers?.successful || 0;
-      console.log('[KPITiles] Extracted transfersCompleted:', transfersCompleted);
+      console.log('[KPITiles] Metrics extracted:', { 
+        todayCalls, 
+        avgHandleTime,
+        minutesUsed,
+        subscriptionPlan 
+      });
 
       setData({
         todayCalls,
         potentialDeals,
         avgHandleTime,
-        transfersCompleted
+        transfersCompleted: minutesUsed, // Repurpose this field for minutes used
+        subscriptionPlan // Add subscription plan
       });
       
       setLastFetchTime(new Date());
@@ -319,6 +349,7 @@ export function KPITiles({ dateRange }: KPITilesProps) {
     fetchData();
   }, [user, organization?.id, dateRange]);
 
+  // Move formatTime function outside component to make it accessible
   const formatTime = (seconds: number) => {
     const minutes = Math.floor(seconds / 60);
     const remainingSeconds = seconds % 60;
@@ -328,29 +359,31 @@ export function KPITiles({ dateRange }: KPITilesProps) {
   const kpiTiles = data ? [
     {
       icon: Phone,
-      title: dateRange === 'ytd' ? 'Calls Made YTD' : 'Today Calls',
+      title: 'Total Calls',
       value: data.todayCalls,
-      color: 'from-emerald-500 to-emerald-600'
-    },
-    {
-      icon: Target,
-      title: 'Potential Deals',
-      value: data.potentialDeals,
       color: 'from-emerald-500 to-emerald-600',
-      showInfo: true,
-      infoTooltip: 'AI-powered opportunity detection that continuously monitors all phone interactions across your system. When our intelligent algorithms detect positive engagement, buying intent, or conversion signals during any call, those conversations are automatically flagged and pushed to your Potential Deals dashboard for immediate human review and follow-up, ensuring no sales opportunity is ever missed.'
+      isNumeric: true
     },
     {
       icon: Clock,
-      title: 'Avg Handle Time',
+      title: 'Average Duration',
       value: data.avgHandleTime,
-      color: 'from-blue-500 to-blue-600'
+      color: 'from-blue-500 to-blue-600',
+      isTime: true
     },
     {
-      icon: ArrowRightLeft,
-      title: 'Transfers Completed',
-      value: data.transfersCompleted,
-      color: 'from-blue-500 to-blue-600'
+      icon: TrendingUp,
+      title: 'Minutes Used',
+      value: data.transfersCompleted, // This field now contains minutes used
+      color: 'from-purple-500 to-purple-600',
+      isNumeric: true
+    },
+    {
+      icon: Target,
+      title: 'Current Plan',
+      value: data.subscriptionPlan || 'Standard',
+      color: 'from-amber-500 to-amber-600',
+      isText: true
     }
   ] : [];
 
