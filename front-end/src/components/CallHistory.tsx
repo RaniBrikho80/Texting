@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Phone, Search, Filter, RefreshCcw, Download, Calendar, Clock, 
+  Phone, Search, Filter, RefreshCcw, Calendar, Clock, 
   User, Activity, Target, MoreVertical, Play, Eye, FileText, ExternalLink,
   ChevronDown, AlertCircle, PhoneCall, PhoneOff, 
   CheckCircle2, XCircle, ArrowUpDown, Sparkles, X
@@ -417,17 +417,6 @@ export function CallHistory() {
               >
                 <ChevronDown className="w-4 h-4" />
               </motion.div>
-            </motion.button>
-            
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="flex items-center gap-2 px-4 py-3 glass-card glass-card-hover premium-button
-                       text-slate-300 hover:text-white 
-                       rounded-xl transition-all duration-200 font-semibold"
-            >
-              <Download className="w-4 h-4" />
-              Export
             </motion.button>
           </div>
         </div>
