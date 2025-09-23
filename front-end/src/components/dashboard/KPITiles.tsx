@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Phone, TrendingUp, TrendingDown, Clock, Target, ArrowRightLeft, PhoneOff, Info } from 'lucide-react';
-import { KpiData, DateRange } from '../../types';
+import { Phone, TrendingUp, Clock, Target, Info } from 'lucide-react';
+import { DateRange } from '../../types';
 import { useAuth } from '../../lib/auth';
 import { useOrganization } from '../../lib/context';
-import { formatDuration } from '../../utils/format';
-import { useInterval } from '../../hooks/useInterval';
 import axios from 'axios';
 
 interface KPITilesProps {
@@ -21,37 +19,17 @@ interface DashboardMetrics {
   subscriptionPlan?: string;
 }
 
-// Helper function to check if a date string is today
-const isDateWithinRange = (dateString: string, range: DateRange): boolean => {
-  const date = new Date(dateString);
-  const today = new Date();
-  
-  switch (range) {
-    case 'today':
-      return date.toDateString() === today.toDateString();
-    case '7days': {
-      const sevenDaysAgo = new Date();
-      sevenDaysAgo.setDate(today.getDate() - 7);
-      return date >= sevenDaysAgo && date <= today;
-    }
-    case '30days': {
-      const thirtyDaysAgo = new Date();
-      thirtyDaysAgo.setDate(today.getDate() - 30);
-      return date >= thirtyDaysAgo && date <= today;
-    }
-    case 'ytd': {
-      const startOfYear = new Date(today.getFullYear(), 0, 1);
-      return date >= startOfYear && date <= today;
-    }
-    default:
-      return false;
-  }
-};
-
 const isToday = (dateString: string): boolean => {
   const date = new Date(dateString);
   const today = new Date();
   return date.toDateString() === today.toDateString();
+};
+
+// Move formatTime function outside component to make it accessible
+const formatTime = (seconds: number) => {
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
 };
 
 interface KPITileProps {
@@ -64,10 +42,9 @@ interface KPITileProps {
   infoTooltip?: string;
   isTime?: boolean;
   isText?: boolean;
-  isNumeric?: boolean;
 }
 
-function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip, isTime, isText, isNumeric }: KPITileProps) {
+function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip, isTime, isText }: KPITileProps) {
   const [showTooltip, setShowTooltip] = useState(false);
 
   return (
@@ -202,7 +179,6 @@ export function KPITiles({ dateRange }: KPITilesProps) {
   const [data, setData] = useState<DashboardMetrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [lastFetchTime, setLastFetchTime] = useState<Date | null>(null);
 
   const getDateRangeStartDate = (range: DateRange): string => {
     const today = new Date();
@@ -309,7 +285,7 @@ export function KPITiles({ dateRange }: KPITilesProps) {
         }
       }
 
-      const potentialDeals = dealsData.filter(deal => 
+      const potentialDeals = dealsData.filter((deal: any) => 
         deal.ai_confidence > 70 && 
         isToday(deal.call_datetime)
       ).length;
@@ -329,12 +305,11 @@ export function KPITiles({ dateRange }: KPITilesProps) {
         subscriptionPlan // Add subscription plan
       });
       
-      setLastFetchTime(new Date());
       console.log('[KPITiles] Metrics updated:', { 
         todayCalls, 
         potentialDeals, 
         avgHandleTime, 
-        transfersCompleted 
+        transfersCompleted: minutesUsed 
       });
 
     } catch (err) {
@@ -349,12 +324,6 @@ export function KPITiles({ dateRange }: KPITilesProps) {
     fetchData();
   }, [user, organization?.id, dateRange]);
 
-  // Move formatTime function outside component to make it accessible
-  const formatTime = (seconds: number) => {
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
-  };
 
   const kpiTiles = data ? [
     {
@@ -362,7 +331,6 @@ export function KPITiles({ dateRange }: KPITilesProps) {
       title: 'Total Calls',
       value: data.todayCalls,
       color: 'from-emerald-500 to-emerald-600',
-      isNumeric: true,
       showInfo: false,
       infoTooltip: undefined,
       isTime: false,
@@ -376,15 +344,13 @@ export function KPITiles({ dateRange }: KPITilesProps) {
       isTime: true,
       showInfo: false,
       infoTooltip: undefined,
-      isText: false,
-      isNumeric: false
+      isText: false
     },
     {
       icon: TrendingUp,
       title: 'Minutes Used',
       value: data.transfersCompleted, // This field now contains minutes used
       color: 'from-purple-500 to-purple-600',
-      isNumeric: true,
       showInfo: false,
       infoTooltip: undefined,
       isTime: false,
@@ -398,8 +364,7 @@ export function KPITiles({ dateRange }: KPITilesProps) {
       isText: true,
       showInfo: false,
       infoTooltip: undefined,
-      isTime: false,
-      isNumeric: false
+      isTime: false
     }
   ] : [];
 
@@ -462,7 +427,6 @@ export function KPITiles({ dateRange }: KPITilesProps) {
           infoTooltip={tile.infoTooltip}
           isTime={tile.isTime}
           isText={tile.isText}
-          isNumeric={tile.isNumeric}
         />
       ))}
     </div>
