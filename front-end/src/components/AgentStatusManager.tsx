@@ -418,20 +418,29 @@ export function AgentStatusManager({
         </div>
       )}
       {!deviceRegistered && isDeviceReady && initializeDevice && (
-        <button
-          onClick={initializeDevice}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium
-                   bg-gradient-to-r from-blue-600 to-indigo-600
-                   text-white rounded-lg shadow-[0_2px_8px_rgba(59,130,246,0.25)]
-                   hover:shadow-[0_4px_12px_rgba(59,130,246,0.35)]
-                   hover:opacity-95 active:opacity-100
-                   transition-all duration-200 transform
-                   hover:-translate-y-0.5 active:translate-y-0
-                   focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-        >
-          <Phone className="w-5 h-5" />
-          <span className="font-medium">Register Device</span>
-        </button>
+        <div className="relative inline-block group">
+          <button
+            disabled
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium
+                     bg-gradient-to-r from-gray-500 to-gray-600
+                     text-gray-300 rounded-lg shadow-[0_2px_8px_rgba(0,0,0,0.15)]
+                     cursor-not-allowed opacity-50
+                     transition-all duration-200
+                     focus:outline-none"
+          >
+            <Phone className="w-5 h-5" />
+            <span className="font-medium">Register Device</span>
+          </button>
+          <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-1 
+                        bg-gray-800 text-white text-xs rounded-md whitespace-nowrap
+                        opacity-0 group-hover:opacity-100 transition-opacity duration-200
+                        pointer-events-none">
+            *DISABLED*
+            <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1 w-0 h-0 
+                          border-l-4 border-l-transparent border-r-4 border-r-transparent 
+                          border-t-4 border-t-gray-800"></div>
+          </div>
+        </div>
       )}
     </>
   );

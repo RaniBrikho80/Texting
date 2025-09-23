@@ -16,8 +16,8 @@ export function RecentLeadsCard() {
     try {
       setLoading(true);
       setError(null);
-      const leadsData = await dashboardMockApi.recentLeads();
-      setData(leadsData);
+      // Remove mock data - set empty array instead
+      setData([]);
     } catch (err) {
       setError('Failed to load recent leads');
     } finally {
@@ -67,16 +67,7 @@ export function RecentLeadsCard() {
         >
           <User className="w-12 h-12 text-slate-400 mx-auto mb-4" />
           <h4 className="text-white font-medium mb-2">No recent leads</h4>
-          <p className="text-slate-400 text-sm mb-4">Connect your CRM to see lead activity</p>
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 
-                     text-white rounded-lg transition-colors text-sm font-medium"
-          >
-            <ExternalLink className="w-4 h-4" />
-            Connect CRM
-          </motion.button>
+          <p className="text-slate-400 text-sm">Lead data will appear here when available</p>
         </motion.div>
       ) : (
         <div className="space-y-3">
