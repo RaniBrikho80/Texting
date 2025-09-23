@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Calendar, Clock, Phone, Video, User, Plus } from 'lucide-react';
+import { Calendar, Clock, Phone, Video, User } from 'lucide-react';
 import { ScheduleItem } from '../../types';
 import { CardWrapper } from './CardWrapper';
 import dashboardMockApi from '../../services/dashboardMockApi';
@@ -66,17 +66,7 @@ export function TodayScheduleCard() {
         >
           <Calendar className="w-12 h-12 text-slate-400 mx-auto mb-4" />
           <h4 className="text-white font-medium mb-2">No upcoming callbacks</h4>
-          <p className="text-slate-400 text-sm mb-4">Add a follow-up in Scheduler</p>
-          <motion.button
-            onClick={() => navigate('/scheduler')}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 
-                     text-white rounded-lg transition-colors text-sm font-medium"
-          >
-            <Plus className="w-4 h-4" />
-            Schedule Follow-up
-          </motion.button>
+          <p className="text-slate-400 text-sm">Add a follow-up in Scheduler</p>
         </motion.div>
       ) : (
         <div className="space-y-3 max-h-80 overflow-y-auto">
