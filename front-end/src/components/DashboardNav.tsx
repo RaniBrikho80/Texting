@@ -316,7 +316,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                     </motion.div>
                     
                     {/* Navigation Text */}
-                    <div className="relative z-10 flex-1">
+                    <div className="relative z-10 flex-1 -ml-2">
                       <div className={`font-semibold ${parentActive ? 'text-white' : 'text-slate-300 group-hover:text-white'} 
                                      transition-colors duration-300`}>
                         {item.label}
