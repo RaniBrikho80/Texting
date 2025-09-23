@@ -847,13 +847,20 @@ export function requireAnyPermission(permissions, options = {}) {
         // Check if user is an organization admin - bypass permission checks for org admins
         const { data: userRole, error: roleError } = await supabase
           .from('user_roles')
-          .select('role')
+          .select('*, roles!inner(slug, name)')
           .eq('user_id', userId)
           .eq('organization_id', organizationId)
           .maybeSingle();
 
-        if (!roleError && userRole && (userRole.role === 'admin' || userRole.role === 'owner' || userRole.role === 'law_firm_admin')) {
-          console.log(`requireAnyPermission: User ${userId} is an organization admin/owner/law_firm_admin for org ${organizationId}, bypassing permission checks`);
+        console.log(`requireAnyPermission: Checking user role for ${userId} in org ${organizationId}:`, { 
+          userRole, 
+          roleError,
+          permissions,
+          userEmail: req.user?.email 
+        });
+
+        if (!roleError && userRole && userRole.roles && (userRole.roles.slug === 'admin' || userRole.roles.slug === 'owner' || userRole.roles.slug === 'law_firm_admin')) {
+          console.log(`requireAnyPermission: User ${userId} has role ${userRole.roles.slug} for org ${organizationId}, bypassing permission checks`);
           return next();
         }
       }
@@ -929,12 +936,12 @@ export function requireAllPermissions(permissions, options = {}) {
         // Check if user is an organization admin - bypass permission checks for org admins
         const { data: userRole, error: roleError } = await supabase
           .from('user_roles')
-          .select('role')
+          .select('*, roles!inner(slug, name)')
           .eq('user_id', userId)
           .eq('organization_id', organizationId)
           .maybeSingle();
 
-        if (!roleError && userRole && (userRole.role === 'admin' || userRole.role === 'owner' || userRole.role === 'law_firm_admin')) {
+        if (!roleError && userRole && userRole.roles && (userRole.roles.slug === 'admin' || userRole.roles.slug === 'owner' || userRole.roles.slug === 'law_firm_admin')) {
           console.log(`requireAllPermissions: User ${userId} is an organization admin/owner/law_firm_admin for org ${organizationId}, bypassing permission checks`);
           return next();
         }
