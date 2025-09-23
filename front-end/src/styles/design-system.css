@@ -1,0 +1,286 @@
+/* ========================================
+   LOJIQ DESIGN SYSTEM v2.0
+   Fortune-500 SaaS Quality Standards
+   ======================================== */
+
+:root {
+  /* ========================================
+     SPACING SYSTEM (8pt grid)
+     ======================================== */
+  --space-0: 0;
+  --space-1: 0.25rem;  /* 4px */
+  --space-2: 0.5rem;   /* 8px */
+  --space-3: 0.75rem;  /* 12px */
+  --space-4: 1rem;     /* 16px */
+  --space-5: 1.5rem;   /* 24px */
+  --space-6: 2rem;     /* 32px */
+  --space-7: 2.5rem;   /* 40px */
+  --space-8: 3rem;     /* 48px */
+  --space-9: 4rem;     /* 64px */
+  --space-10: 5rem;    /* 80px */
+
+  /* ========================================
+     TYPOGRAPHY SCALE
+     ======================================== */
+  --font-size-xs: 0.75rem;    /* 12px */
+  --font-size-sm: 0.875rem;   /* 14px */
+  --font-size-base: 1rem;     /* 16px */
+  --font-size-lg: 1.125rem;   /* 18px */
+  --font-size-xl: 1.5rem;     /* 24px */
+  --font-size-2xl: 2rem;      /* 32px */
+  
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  
+  --line-height-tight: 1.2;
+  --line-height-base: 1.5;
+  --line-height-relaxed: 1.625;
+  
+  --font-family-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', 'Helvetica Neue', sans-serif;
+  --font-family-mono: 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', monospace;
+
+  /* ========================================
+     COLOR SYSTEM - Dark Theme
+     ======================================== */
+  /* Background Layers */
+  --bg-1: #0f172a;  /* Page background */
+  --bg-2: #1e293b;  /* Card/table background */
+  --bg-3: #334155;  /* Input/hover background */
+  --bg-4: #475569;  /* Selected/active background */
+  
+  /* Text Hierarchy */
+  --text-1: #f1f5f9;  /* Primary text */
+  --text-2: #cbd5e1;  /* Secondary text */
+  --text-3: #94a3b8;  /* Muted/placeholder text */
+  --text-4: #64748b;  /* Disabled text */
+  
+  /* Brand Accent (Purple) */
+  --brand-primary: #8b5cf6;
+  --brand-primary-hover: #7c3aed;
+  --brand-primary-active: #6d28d9;
+  --brand-primary-muted: rgba(139, 92, 246, 0.1);
+  --brand-primary-subtle: rgba(139, 92, 246, 0.05);
+  
+  /* Semantic Colors */
+  --color-success: #10b981;
+  --color-success-bg: rgba(16, 185, 129, 0.1);
+  --color-warning: #f59e0b;
+  --color-warning-bg: rgba(245, 158, 11, 0.1);
+  --color-error: #ef4444;
+  --color-error-bg: rgba(239, 68, 68, 0.1);
+  --color-info: #3b82f6;
+  --color-info-bg: rgba(59, 130, 246, 0.1);
+  
+  /* Borders & Dividers */
+  --border-subtle: rgba(148, 163, 184, 0.1);
+  --border-default: rgba(148, 163, 184, 0.2);
+  --border-strong: rgba(148, 163, 184, 0.3);
+  
+  /* ========================================
+     LAYOUT & CONTAINERS
+     ======================================== */
+  --container-max: 1440px;
+  --container-lg: 1280px;
+  --container-md: 1024px;
+  --container-sm: 768px;
+  
+  --header-height: 64px;
+  --nav-width: 240px;
+  --nav-width-collapsed: 64px;
+  
+  /* ========================================
+     ELEVATION & SHADOWS
+     ======================================== */
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  
+  /* ========================================
+     MOTION & ANIMATION
+     ======================================== */
+  --duration-instant: 100ms;
+  --duration-fast: 200ms;
+  --duration-normal: 250ms;
+  --duration-slow: 350ms;
+  
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
+  --ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
+  
+  /* ========================================
+     COMPONENT TOKENS
+     ======================================== */
+  /* Tables */
+  --table-row-height: 48px;
+  --table-header-height: 44px;
+  --table-zebra-bg: rgba(148, 163, 184, 0.02);
+  --table-hover-bg: var(--brand-primary-subtle);
+  --table-selected-bg: var(--brand-primary-muted);
+  
+  /* Forms */
+  --input-height: 40px;
+  --input-height-lg: 48px;
+  --input-border-radius: 8px;
+  --input-padding-x: var(--space-3);
+  --input-padding-y: var(--space-2);
+  
+  /* Buttons */
+  --button-height: 40px;
+  --button-height-lg: 48px;
+  --button-border-radius: 8px;
+  --button-padding-x: var(--space-4);
+  --button-padding-y: var(--space-2);
+  
+  /* Focus Ring */
+  --focus-ring: 0 0 0 3px var(--brand-primary-muted);
+  --focus-ring-offset: 0 0 0 1px var(--bg-1);
+}
+
+/* ========================================
+   UTILITY CLASSES
+   ======================================== */
+.container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+
+.container-lg {
+  max-width: var(--container-lg);
+}
+
+.container-md {
+  max-width: var(--container-md);
+}
+
+.container-sm {
+  max-width: var(--container-sm);
+}
+
+/* Typography Utilities */
+.text-xs { font-size: var(--font-size-xs); }
+.text-sm { font-size: var(--font-size-sm); }
+.text-base { font-size: var(--font-size-base); }
+.text-lg { font-size: var(--font-size-lg); }
+.text-xl { font-size: var(--font-size-xl); }
+.text-2xl { font-size: var(--font-size-2xl); }
+
+.font-regular { font-weight: var(--font-weight-regular); }
+.font-medium { font-weight: var(--font-weight-medium); }
+.font-semibold { font-weight: var(--font-weight-semibold); }
+.font-bold { font-weight: var(--font-weight-bold); }
+
+.leading-tight { line-height: var(--line-height-tight); }
+.leading-base { line-height: var(--line-height-base); }
+.leading-relaxed { line-height: var(--line-height-relaxed); }
+
+/* Color Utilities */
+.text-primary { color: var(--text-1); }
+.text-secondary { color: var(--text-2); }
+.text-muted { color: var(--text-3); }
+.text-disabled { color: var(--text-4); }
+
+.bg-page { background-color: var(--bg-1); }
+.bg-surface { background-color: var(--bg-2); }
+.bg-input { background-color: var(--bg-3); }
+.bg-hover { background-color: var(--bg-4); }
+
+/* Spacing Utilities */
+.p-0 { padding: var(--space-0); }
+.p-1 { padding: var(--space-1); }
+.p-2 { padding: var(--space-2); }
+.p-3 { padding: var(--space-3); }
+.p-4 { padding: var(--space-4); }
+.p-5 { padding: var(--space-5); }
+.p-6 { padding: var(--space-6); }
+
+.m-0 { margin: var(--space-0); }
+.m-1 { margin: var(--space-1); }
+.m-2 { margin: var(--space-2); }
+.m-3 { margin: var(--space-3); }
+.m-4 { margin: var(--space-4); }
+.m-5 { margin: var(--space-5); }
+.m-6 { margin: var(--space-6); }
+
+/* ========================================
+   COMPONENT STYLES
+   ======================================== */
+
+/* Focus States */
+*:focus {
+  outline: none;
+}
+
+*:focus-visible {
+  box-shadow: var(--focus-ring-offset), var(--focus-ring);
+  transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+/* Smooth Transitions */
+button,
+input,
+select,
+textarea,
+a {
+  transition: all var(--duration-fast) var(--ease-standard);
+}
+
+/* Selection Color */
+::selection {
+  background-color: var(--brand-primary-muted);
+  color: var(--text-1);
+}
+
+/* Scrollbar Styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-2);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--bg-4);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--brand-primary);
+}
+
+/* Reduce Motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ========================================
+   RESPONSIVE BREAKPOINTS
+   ======================================== */
+@media (max-width: 640px) {
+  :root {
+    --header-height: 56px;
+  }
+  
+  .container {
+    padding: 0 var(--space-3);
+  }
+}
+
+@media (min-width: 1536px) {
+  :root {
+    --container-max: 1536px;
+  }
+}

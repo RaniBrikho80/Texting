@@ -1,0 +1,225 @@
+Objective
+
+Elevate the current app UI to Fortune-500 SaaS quality: clearer hierarchy, cleaner visuals, faster comprehension, and consistent interactions. Focus on the main screens (especially Call History) and shared components so improvements scale across the product.
+
+Success Criteria (Definition of Done)
+
+Users can scan page titles, filters, and table content in under 3 seconds without “hunting” for controls.
+
+Visual rhythm feels calm and premium: balanced spacing, consistent typography, restrained color, minimal glare.
+
+All core components (header, filter bar, tables, nav, buttons, forms) follow one design system and pass basic accessibility checks (contrast, focus states, keyboard nav).
+
+Empty/loading/error states are implemented (no blank flashes).
+
+Performance and perceived performance are improved (skeletons, virtualization where needed).
+
+Design Principles to Enforce
+
+Hierarchy first: Titles > controls > content > metadata. Make the most important thing most obvious.
+
+Consistency beats cleverness: One scale for spacing, one type scale, one palette with a single accent.
+
+Data is the hero: Effects and gradients must never compete with tables or forms.
+
+Accessibility as default: AA contrast, visible focus, full keyboard nav.
+
+Micro-interactions, not animations: Short, subtle, and purposeful (hover/focus/press only).
+
+Global Foundations (apply app-wide)
+
+Spacing: Adopt an 8-pt grid. Use increments of 4/8/12/16/24/32. Keep vertical spacing tighter within groups and looser between groups.
+
+Typography scale: 12 / 14 / 16 / 18 / 24 / 32 (REM-based).
+
+Body: 14–16, line-height ~1.5 (readable).
+
+Section titles: 18–20, line-height ~1.2.
+
+Page titles: 24.
+
+Avoid all-bold screens; headings medium-semibold, body regular.
+
+Color system:
+
+Background layers: bg-1 (page), bg-2 (cards/tables), bg-3 (inputs).
+
+Text: text-1 (primary), text-2 (secondary), text-3 (muted).
+
+One brand accent (the purple) reserved for primary actions, active states, focus rings, and selected filters. Do not use brand color for dividers or large backgrounds.
+
+Container & grid: Constrain content width to 1280–1440px. Use a 12-column layout. Avoid edge-to-edge tables that touch the viewport.
+
+Elevation: Replace heavy shadows with layered backgrounds and a thin 1px hairline (subtle border) to separate surfaces. Goal: depth without glare.
+
+Why this matters: These foundations create instant coherence so every screen reads the same and feels premium. They also prevent UI “drift” as features grow.
+
+App Shell & Header
+
+Page title left; key actions (primary/secondary buttons) right.
+
+Filters/search live below the title in a compact bar so the header remains clean.
+
+Keep top nav/side nav compact: 40–44px item height, small icons, clear active state (subtle pill background + brand accent indicator).
+
+Why: Users find the title first, then the tools to change the view, then the content. This mirrors proven enterprise patterns.
+
+Filter Bar (below page title)
+
+Include: search, date range, key filters, and a compact “More filters” menu for overflow.
+
+Use clear labels and minimal chrome.
+
+Persist last-used filters (query params).
+
+Provide a Reset action to clear all filters in one click.
+
+Why: Filters are frequently used but shouldn’t clutter the header. Persisted filters reduce repeat work.
+
+Data Tables (focus: Call History)
+
+Row height: 44–48px for readability and touch targets.
+
+Sticky header: Always visible while scrolling.
+
+Column alignment: Left-align text; right-align numbers/durations.
+
+Zebra tint: Very subtle alternating row background to aid scanning (keep contrast gentle).
+
+Overflow handling: Clamp long text to a single line with ellipsis; show full value on hover tooltip.
+
+Sortable columns: Visual sort indicator; remember last sort.
+
+Bulk actions: Checkbox in header + in each row; when rows are selected, reveal a compact bulk-action bar.
+
+Empty state: Friendly message, “Try removing filters” guidance, and a single relevant action.
+
+Loading state: Skeleton rows that match the table’s shape (no spinners alone).
+
+Error state: Inline, non-blocking message with Retry.
+
+Why: Tables are the most used surface in enterprise apps; these rules massively improve speed of comprehension and reduce cognitive load.
+
+Buttons & Controls (clear hierarchy)
+
+Primary: Brand accent, solid fill. Only one per surface if possible.
+
+Secondary: Neutral background or outline.
+
+Tertiary: Ghost/text for low-priority actions.
+
+Icon-only buttons must have tooltips and visible focus rings.
+
+Keep icon sizes consistent (16–18px) and label case consistent (Title Case or Sentence case—pick one and stick to it).
+
+Why: Predictable button hierarchy reduces hesitation and misclicks.
+
+Forms
+
+Labels always visible (no placeholder-as-label).
+
+Group related fields with clear subheaders and helper text where needed.
+
+Inline validation close to the field; reserve toasts for cross-page events.
+
+Keyboard-first: Tab order logical; Enter submits when safe; Esc closes non-destructive modals.
+
+Why: Faster, error-proof data entry and fewer support tickets.
+
+Motion & Micro-interactions
+
+Durations: 200–250ms for hover/focus/expand; 120–160ms for press.
+
+Easing: standard ease-out; no bounce.
+
+Reduce animated gradients/effects to accent moments only; keep opacity and movement subtle so data stays dominant.
+
+Why: Small, consistent motion improves perceived quality without distracting from work.
+
+Accessibility (baked in)
+
+Contrast: All text and icons meet AA (≥ 4.5:1 for normal, 3:1 for large text).
+
+Focus: High-visibility focus ring on all interactive elements.
+
+Keyboard: Full keyboard navigation for nav, filters, tables, and dialogs.
+
+ARIA: Provide live regions for inline errors and asynchronous updates (e.g., “3 rows selected”).
+
+Why: Accessibility is table stakes for enterprise buyers and reduces churn risk.
+
+Performance & Perceived Performance
+
+Skeletons for all data-heavy surfaces.
+
+Virtualize long tables/lists.
+
+Defer non-critical assets; prefetch on predictable hovers (menus, modals).
+
+Remember last filter/sort to avoid re-fetch loops on revisits.
+
+Why: Speed (and the feeling of speed) is a key quality signal.
+
+Microcopy & States
+
+Prefer concise verbs: “New Call”, “Export”, “Retry”, “Reset Filters”.
+
+Write clear empty/no-results guidance (“No calls match these filters. Try a broader date range.”).
+
+Avoid jargon where a plain term exists.
+
+Why: Text is the UI—crisp language saves time and builds trust.
+
+Concrete Deliverables (this iteration)
+
+New visual foundation applied app-wide (spacing, type scale, color tokens, container width).
+
+Rebuilt header + filter bar pattern on key pages.
+
+Refactored Call History table with sticky header, zebra rows, tooltips, sorting, selection, skeletons, and full state coverage.
+
+Consistent button styles across the app (primary/secondary/tertiary + icon-only).
+
+Accessibility pass (contrast, focus, keyboard) and performance pass (skeletons + virtualization).
+
+Acceptance Tests (QA you should run)
+
+Can a first-time user identify the page title and primary action in ≤3 seconds?
+
+With three filters applied, can they reset to default in one click?
+
+Does the table header remain visible while scrolling and show sort direction?
+
+Do long caller names truncate gracefully with a readable tooltip?
+
+Are all interactive elements reachable and clear via keyboard only (Tab/Shift+Tab/Enter/Esc)?
+
+Do skeletons appear within 100–200ms on slow network?
+
+Do all text and icons meet AA contrast when tested?
+
+Do focus rings appear clearly on every interactive element?
+
+Guardrails (what not to do)
+
+Don’t introduce new font families or a second accent color.
+
+Don’t use heavy drop shadows or glassy effects behind data.
+
+Don’t place filters in multiple locations; keep them in the dedicated bar under the title.
+
+Don’t rely on toasts for inline form errors.
+
+Don’t ship icon-only controls without tooltips and visible focus.
+
+Rationale Recap (why this is important)
+
+Enterprise buyers equate consistency + legibility with quality and reliability.
+
+Clear hierarchy reduces training time and support tickets.
+
+Accessible, fast UIs expand total addressable customers (legal, public sector).
+
+A unified design system accelerates future features and keeps velocity high without regressions.
+
+Deliver this as a cohesive pass on the app shell and the Call History page first. Once approved, apply the same patterns to the remaining pages.
