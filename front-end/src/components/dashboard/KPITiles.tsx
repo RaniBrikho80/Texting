@@ -362,28 +362,44 @@ export function KPITiles({ dateRange }: KPITilesProps) {
       title: 'Total Calls',
       value: data.todayCalls,
       color: 'from-emerald-500 to-emerald-600',
-      isNumeric: true
+      isNumeric: true,
+      showInfo: false,
+      infoTooltip: undefined,
+      isTime: false,
+      isText: false
     },
     {
       icon: Clock,
       title: 'Average Duration',
       value: data.avgHandleTime,
       color: 'from-blue-500 to-blue-600',
-      isTime: true
+      isTime: true,
+      showInfo: false,
+      infoTooltip: undefined,
+      isText: false,
+      isNumeric: false
     },
     {
       icon: TrendingUp,
       title: 'Minutes Used',
       value: data.transfersCompleted, // This field now contains minutes used
       color: 'from-purple-500 to-purple-600',
-      isNumeric: true
+      isNumeric: true,
+      showInfo: false,
+      infoTooltip: undefined,
+      isTime: false,
+      isText: false
     },
     {
       icon: Target,
       title: 'Current Plan',
       value: data.subscriptionPlan || 'Standard',
       color: 'from-amber-500 to-amber-600',
-      isText: true
+      isText: true,
+      showInfo: false,
+      infoTooltip: undefined,
+      isTime: false,
+      isNumeric: false
     }
   ] : [];
 
@@ -444,6 +460,9 @@ export function KPITiles({ dateRange }: KPITilesProps) {
           index={index}
           showInfo={tile.showInfo}
           infoTooltip={tile.infoTooltip}
+          isTime={tile.isTime}
+          isText={tile.isText}
+          isNumeric={tile.isNumeric}
         />
       ))}
     </div>
