@@ -97,12 +97,12 @@ localPort = 39969
 externalPort = 3002
 
 [[ports]]
-localPort = 44383
-externalPort = 3000
+localPort = 40289
+externalPort = 8099
 
 [[ports]]
-localPort = 44521
-externalPort = 8099
+localPort = 44383
+externalPort = 3000
 
 [[ports]]
 localPort = 46059
