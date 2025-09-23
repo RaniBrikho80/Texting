@@ -77,17 +77,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       console.log('[AdminStatus] Making API request to /api/v1/users/me/admin-status');
-      // Get the backend API URL for Replit environment
-    const getBackendUrl = () => {
-      const apiBase = import.meta.env.VITE_API_BASE_URL;
-      if (apiBase && apiBase !== '') {
-        return apiBase;
-      }
-      // For Replit, use localhost
-      return 'http://localhost:6000';
-    };
-    
-    const response = await fetch(`${getBackendUrl()}/api/v1/users/me/admin-status`, {
+      
+      // Use proxy configuration for Replit environment
+      const apiUrl = import.meta.env.VITE_API_BASE_URL === '' 
+        ? '/api/v1/users/me/admin-status'  // Use proxy
+        : `${import.meta.env.VITE_API_BASE_URL}/api/v1/users/me/admin-status`;
+      
+      console.log('[AdminStatus] API URL:', apiUrl);
+      
+      const response = await fetch(apiUrl, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json'
@@ -399,21 +397,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       adminLoading: adminLoading
     });
     
-    // Prevent concurrent admin status checks
-    if (adminLoading) {
-      console.log('[AdminStatus] Already loading admin status, skipping duplicate check');
-      return;
-    }
+    // Don't skip if adminLoading is true - this might cause us to miss the initial check
+    // The checkAdminStatus function already handles loading state internally
     
     const currentOrgId = localStorage.getItem('current_organization_id');
     console.log('[AdminStatus] useEffect triggered:', {
       user: !!user,
       loading,
       currentOrgId,
-      systemRole
+      systemRole,
+      adminLoading
     });
     
-    if (!loading && user && currentOrgId) {
+    if (!loading && user && currentOrgId && !adminLoading) {
       console.log('[AdminStatus] Calling checkAdminStatus for organization:', currentOrgId);
       checkAdminStatus(currentOrgId);
     } else if (!user) {
@@ -429,7 +425,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       console.log('[AdminStatus] Conditions not met, waiting...', {
         loading,
         hasUser: !!user,
-        hasOrgId: !!currentOrgId
+        hasOrgId: !!currentOrgId,
+        adminLoading
       });
     }
   }, [user, systemRole, loading]);
