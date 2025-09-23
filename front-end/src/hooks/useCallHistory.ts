@@ -72,7 +72,7 @@ export function useCallHistory(): UseCallHistoryReturn {
       // Fetch both call history and stats in parallel for better performance
       const [historyResponse, statsResponse] = await Promise.all([
         callHistoryAPI.getCallHistory(apiFilters),
-        callHistoryAPI.getCallStats(convertDateRangeToApi(apiFilters.dateRange || '30d'))
+        callHistoryAPI.getCallStats(convertDateRangeToApi(mergedFilters.dateRange || '30d'))
       ]);
 
       // Check if component is still mounted and organization hasn't changed
@@ -86,7 +86,11 @@ export function useCallHistory(): UseCallHistoryReturn {
         setCallHistory(historyResponse.data);
         console.log('[useCallHistory] Call history loaded:', historyResponse.data.calls.length, 'calls');
       } else {
-        throw new Error('Failed to fetch call history or stats');
+        throw new Error('Failed to fetch call history');
+      }
+      
+      if (statsResponse.success) {
+        setStats(statsResponse.data);
         console.log('[useCallHistory] Stats loaded:', statsResponse.data);
       }
       
