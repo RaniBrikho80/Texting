@@ -245,7 +245,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                 onMouseLeave={() => !isMobile && setHoveredParent(null)}
               >
                 {/* Parent Item */}
-                <div className="relative">
+                <div className="relative -ml-1">
                   <motion.div
                   whileHover={{ scale: 1.02, x: 4 }}
                   whileTap={{ scale: 0.98 }}
@@ -316,7 +316,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                     </motion.div>
                     
                     {/* Navigation Text */}
-                    <div className="relative z-10 flex-1 -ml-2">
+                    <div className="relative z-10 flex-1">
                       <div className={`font-semibold ${parentActive ? 'text-white' : 'text-slate-300 group-hover:text-white'} 
                                      transition-colors duration-300`}>
                         {item.label}
