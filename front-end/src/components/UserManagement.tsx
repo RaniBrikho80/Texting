@@ -640,7 +640,7 @@ export function UserManagement() {
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
-                            {isMasterAdmin() && (
+                            {isMasterAdmin && (
                               <button
                                 onClick={() => setShowPermanentDeleteModal(user.id)}
                                 className="text-red-600 hover:text-red-500 p-1 rounded hover:bg-red-600/20"
