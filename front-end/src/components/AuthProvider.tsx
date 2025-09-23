@@ -357,8 +357,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     console.log('[AdminStatus-DEBUG] useEffect executing NOW', {
       userEmail: user?.email || 'NO USER',
       loading: loading,
-      systemRole: systemRole || 'NO ROLE'
+      systemRole: systemRole || 'NO ROLE',
+      adminLoading: adminLoading
     });
+    
+    // Prevent concurrent admin status checks
+    if (adminLoading) {
+      console.log('[AdminStatus] Already loading admin status, skipping duplicate check');
+      return;
+    }
     
     const currentOrgId = localStorage.getItem('current_organization_id');
     console.log('[AdminStatus] useEffect triggered:', {
@@ -368,7 +375,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       systemRole
     });
     
-    if (!loading && user) {
+    if (!loading && user && currentOrgId) {
       console.log('[AdminStatus] Calling checkAdminStatus for organization:', currentOrgId);
       checkAdminStatus(currentOrgId);
     } else if (!user) {
@@ -383,38 +390,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } else {
       console.log('[AdminStatus] Conditions not met, waiting...', {
         loading,
-        hasUser: !!user
+        hasUser: !!user,
+        hasOrgId: !!currentOrgId
       });
     }
   }, [user, systemRole, loading]);
-  
-  // Check admin status when organization changes
-  useEffect(() => {
-    const currentOrgId = localStorage.getItem('current_organization_id');
-    
-    console.log('[AdminStatus] Organization change detected - checking admin status', {
-      hasUser: !!user,
-      currentOrgId,
-      loading,
-      adminLoading
-    });
-    
-    // Check admin status when organization changes and user is logged in
-    if (!loading && user && currentOrgId) {
-      console.log('[AdminStatus] Triggering admin status check for organization:', currentOrgId);
-      checkAdminStatus(currentOrgId);
-    }
-  }, [user, loading]); // React to user and loading changes
   
   // Listen for organization changes via custom event
   useEffect(() => {
     const handleOrganizationChange = (e: CustomEvent) => {
       const orgId = e.detail?.organizationId;
+      // Check adminLoading to prevent concurrent checks
       if (orgId && user && !loading && !adminLoading) {
         console.log('[AdminStatus] Organization changed via custom event:', orgId);
         // Small delay to ensure everything is settled
         setTimeout(() => {
-          checkAdminStatus(orgId);
+          // Double-check adminLoading before calling
+          if (!adminLoading) {
+            checkAdminStatus(orgId);
+          }
         }, 100);
       }
     };
@@ -429,13 +423,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     
     window.addEventListener('organizationChanged', handleOrganizationChange as EventListener);
     window.addEventListener('storage', handleStorageChange);
-    
-    // Check on mount as well
-    const currentOrgId = localStorage.getItem('current_organization_id');
-    if (currentOrgId && user && !loading && !adminLoading) {
-      console.log('[AdminStatus] Initial check on mount for organization:', currentOrgId);
-      checkAdminStatus(currentOrgId);
-    }
     
     return () => {
       window.removeEventListener('organizationChanged', handleOrganizationChange as EventListener);
