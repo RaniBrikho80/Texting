@@ -3098,8 +3098,8 @@ class CallTracker {
                     leadPhoneNumber: request.originalCallerNumber
                 });
 
-                // Update call status in database
-                await supabase
+                // Update call status in database - only set disposition if it's currently NULL
+                const { data: conditionalUpdate, error: conditionalError } = await supabase
                     .from('calls')
                     .update({
                         transfer_status: 'completed',
@@ -3109,7 +3109,25 @@ class CallTracker {
                         updated_at: new Date().toISOString()
                     })
                     .eq('call_sid', request.callSid)
-                    .eq('organization_id', organization_id);
+                    .eq('organization_id', organization_id)
+                    .is('disposition', null)
+                    .select('id');
+                
+                // If conditional update didn't affect any rows (disposition wasn't NULL), update without disposition
+                if (!conditionalError && (!conditionalUpdate || conditionalUpdate.length === 0)) {
+                    await supabase
+                        .from('calls')
+                        .update({
+                            transfer_status: 'completed',
+                            transfer_mode: 'phone',
+                            transfer_number: transferPhoneNumber,
+                            updated_at: new Date().toISOString()
+                        })
+                        .eq('call_sid', request.callSid)
+                        .eq('organization_id', organization_id);
+                } else if (conditionalError) {
+                    throw conditionalError;
+                }
 
                 // Update call_transfers record
                 await supabase

@@ -1949,18 +1949,47 @@ app.post('/api/v1/connect-action', async (req, res) => {
         }
         
         // Update the call's transfer status in Supabase
-        const updateData = { transfer_status: newTransferStatus };
-        if (newTransferStatus === 'completed') {
-            updateData.disposition = 'transferred';
-        }
-        const { error: updateError } = await supabase
-            .from('calls')
-            .update(updateData)
-            .eq('call_sid', CallSid);
+        let updateData = { transfer_status: newTransferStatus };
         
-        if (updateError) {
-            logCritical('connect-action', `Error updating transfer status for call ${CallSid} in Supabase:`, updateError);
-            return res.status(500).send('Error updating transfer status.');
+        // For completed transfers, try to set disposition only if it's currently NULL
+        if (newTransferStatus === 'completed') {
+            // First try to update both transfer_status and disposition (only if disposition is NULL)
+            const { data: conditionalUpdate, error: conditionalError } = await supabase
+                .from('calls')
+                .update({ 
+                    transfer_status: newTransferStatus,
+                    disposition: 'transferred'
+                })
+                .eq('call_sid', CallSid)
+                .is('disposition', null)
+                .select('id');
+            
+            // If conditional update didn't affect any rows (disposition wasn't NULL), update only transfer_status
+            if (!conditionalError && (!conditionalUpdate || conditionalUpdate.length === 0)) {
+                const { error: fallbackError } = await supabase
+                    .from('calls')
+                    .update({ transfer_status: newTransferStatus })
+                    .eq('call_sid', CallSid);
+                
+                if (fallbackError) {
+                    logCritical('connect-action', `Error updating transfer status for call ${CallSid}:`, fallbackError);
+                    return res.status(500).send('Error updating transfer status.');
+                }
+            } else if (conditionalError) {
+                logCritical('connect-action', `Error updating call ${CallSid} disposition:`, conditionalError);
+                return res.status(500).send('Error updating call status.');
+            }
+        } else {
+            // For non-completed transfers, just update transfer_status
+            const { error: updateError } = await supabase
+                .from('calls')
+                .update(updateData)
+                .eq('call_sid', CallSid);
+                
+            if (updateError) {
+                logCritical('connect-action', `Error updating transfer status for call ${CallSid}:`, updateError);
+                return res.status(500).send('Error updating transfer status.');
+            }
         }
         
         logInfo('connect-action', `Call ${CallSid} transfer status updated to ${newTransferStatus} in Supabase.`);
