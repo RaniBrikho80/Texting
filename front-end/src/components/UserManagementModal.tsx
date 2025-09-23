@@ -72,7 +72,7 @@ export function UserManagementModal({
       }
 
       const rolesData = await rolesResponse.json();
-      const existingRoles = rolesData.roles || [];
+      const existingRoles = rolesData.data || rolesData.roles || [];
       console.log('[UserManagement] Fetched existing roles from API:', existingRoles);
       
       // Fetch role templates from API based on organization context
