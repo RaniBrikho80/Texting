@@ -33,6 +33,7 @@ import { Settings } from './components/portal/Settings';
 import OrganizationsList from './pages/MasterAdmin/Organizations/OrganizationsList.tsx';
 import CreateOrganizationWizard from './pages/MasterAdmin/Organizations/CreateOrganizationWizard.tsx';
 import './index.css';
+import './styles/design-system.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

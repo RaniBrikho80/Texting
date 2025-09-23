@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Home, ChevronLeft, Menu, X, PhoneCall, PhoneIncoming, History, Users2, PieChart, Settings, UserCog, Phone, CreditCard, Loader2, RefreshCcw } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
-import { CallHistory } from '../components/CallHistory';
+import { CallHistoryV2 } from '../components/CallHistoryV2';
 import { DemoModeOverlay } from '../components/DemoModeOverlay';
 import { BillingManagement } from '../components/BillingManagement';
 import { DIDManagement } from '../components/DIDManagement';
@@ -353,7 +353,7 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
           {/* Call History Section */}
           {activeSection === 'Call History' && (
             <div className="max-w-[1400px] mx-auto md:px-6">
-              <CallHistory />
+              <CallHistoryV2 />
             </div>
           )}
 
