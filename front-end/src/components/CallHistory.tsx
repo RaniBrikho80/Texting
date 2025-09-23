@@ -450,15 +450,17 @@ export function CallHistory() {
                       value={localFilters.status}
                       onChange={(e) => setLocalFilters({ ...localFilters, status: e.target.value })}
                       className="w-full px-3 py-2 glass-card rounded-lg
-                               text-white focus:border-purple-400 focus:outline-none 
-                               focus:shadow-[0_0_20px_rgba(108,79,251,0.3)] transition-all duration-200"
+                               text-white bg-slate-700/50 border border-slate-600/50
+                               focus:border-purple-400 focus:outline-none 
+                               focus:shadow-[0_0_20px_rgba(108,79,251,0.3)] transition-all duration-200
+                               [&>option]:bg-slate-800 [&>option]:text-white"
                     >
-                      <option value="">All Status</option>
-                      <option value="completed">Completed</option>
-                      <option value="failed">Failed</option>
-                      <option value="busy">Busy</option>
-                      <option value="no-answer">No Answer</option>
-                      <option value="in-progress">In Progress</option>
+                      <option value="" className="bg-slate-800 text-white">All Status</option>
+                      <option value="completed" className="bg-slate-800 text-white">Completed</option>
+                      <option value="failed" className="bg-slate-800 text-white">Failed</option>
+                      <option value="busy" className="bg-slate-800 text-white">Busy</option>
+                      <option value="no-answer" className="bg-slate-800 text-white">No Answer</option>
+                      <option value="in-progress" className="bg-slate-800 text-white">In Progress</option>
                       <option value="transferred_to_voicemail">Voicemail</option>
                     </select>
                   </div>
@@ -469,14 +471,16 @@ export function CallHistory() {
                       value={localFilters.dateRange}
                       onChange={(e) => setLocalFilters({ ...localFilters, dateRange: e.target.value })}
                       className="w-full px-3 py-2 glass-card rounded-lg
-                               text-white focus:border-purple-400 focus:outline-none 
-                               focus:shadow-[0_0_20px_rgba(108,79,251,0.3)] transition-all duration-200"
+                               text-white bg-slate-700/50 border border-slate-600/50
+                               focus:border-purple-400 focus:outline-none 
+                               focus:shadow-[0_0_20px_rgba(108,79,251,0.3)] transition-all duration-200
+                               [&>option]:bg-slate-800 [&>option]:text-white"
                     >
-                      <option value="today">Today</option>
-                      <option value="7days">Last 7 Days</option>
-                      <option value="30days">Last 30 Days</option>
-                      <option value="3months">Last 3 Months</option>
-                      <option value="1year">Last Year</option>
+                      <option value="today" className="bg-slate-800 text-white">Today</option>
+                      <option value="7days" className="bg-slate-800 text-white">Last 7 Days</option>
+                      <option value="30days" className="bg-slate-800 text-white">Last 30 Days</option>
+                      <option value="3months" className="bg-slate-800 text-white">Last 3 Months</option>
+                      <option value="1year" className="bg-slate-800 text-white">Last Year</option>
                     </select>
                   </div>
                   
