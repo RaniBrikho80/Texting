@@ -2,10 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Phone, Search, Filter, RefreshCcw, Download, Calendar, Clock, 
-  User, Activity, MoreVertical, Play, Eye, FileText, ExternalLink,
+  User, Activity, Target, MoreVertical, Play, Eye, FileText, ExternalLink,
   ChevronDown, AlertCircle, PhoneCall, PhoneOff, 
-  CheckCircle2, XCircle, Target, ArrowUpDown,
-  TrendingUp, TrendingDown, Sparkles, X
+  CheckCircle2, XCircle, ArrowUpDown, Sparkles, X
 } from 'lucide-react';
 import { useCallHistory } from '../hooks/useCallHistory';
 import { formatDuration, formatPhoneNumber } from '../utils/format';
@@ -46,7 +45,6 @@ export function CallHistory() {
   const { organization } = useOrganization();
   const {
     callHistory,
-    stats,
     loading,
     error,
     filters,
@@ -372,90 +370,6 @@ export function CallHistory() {
           </motion.button>
         </div>
 
-        {/* Enhanced Stats Grid */}
-        {stats && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 relative z-10">
-            {[
-              {
-                icon: Phone,
-                label: 'Total Calls',
-                value: (stats.total_calls || 0).toLocaleString(),
-                color: 'from-blue-500 to-indigo-600',
-                change: '+12.5%'
-              },
-              {
-                icon: Clock,
-                label: 'Total Duration',
-                value: stats.formatted_total_duration || '0:00',
-                color: 'from-emerald-500 to-teal-600',
-                change: '+8.3%'
-              },
-              {
-                icon: Target,
-                label: 'Success Rate',
-                value: `${(stats.success_rate_percentage || 0).toFixed(1)}%`,
-                color: 'from-purple-500 to-violet-600',
-                change: '+2.1%'
-              },
-              {
-                icon: Activity,
-                label: 'Avg Duration',
-                value: stats.formatted_average_duration || '0:00',
-                color: 'from-amber-500 to-orange-600',
-                change: '-0.5%'
-              }
-            ].map((stat, index) => {
-              const Icon = stat.icon;
-              const isPositive = stat.change.startsWith('+');
-              const TrendIcon = isPositive ? TrendingUp : TrendingDown;
-              
-              return (
-                <motion.div
-                  key={stat.label}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.1 + 0.3, duration: 0.5 }}
-                  whileHover={{ scale: 1.02, y: -2 }}
-                  className="glass-card glass-card-hover glow-border rounded-2xl p-4 sm:p-5 lg:p-6 
-                           transition-all duration-300 group relative overflow-hidden"
-                >
-                  {/* Card shine effect */}
-                  <motion.div
-                    className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent rounded-2xl opacity-0 group-hover:opacity-100"
-                    animate={{
-                      x: ['-100%', '100%']
-                    }}
-                    transition={{
-                      duration: 1.5,
-                      repeat: Infinity,
-                      repeatDelay: 4,
-                      ease: "easeInOut"
-                    }}
-                  />
-                  
-                  <div className="relative z-10">
-                    <div className="flex items-center gap-4 mb-4">
-                      <div className={`w-12 h-12 rounded-xl bg-gradient-to-r ${stat.color} 
-                                    flex items-center justify-center shadow-lg
-                                    group-hover:scale-110 transition-transform duration-300`}>
-                        <Icon className="w-6 h-6 text-white" />
-                      </div>
-                      <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium
-                                    ${isPositive ? 'text-emerald-400 bg-emerald-500/20' : 'text-red-400 bg-red-500/20'}`}>
-                        <TrendIcon className="w-3 h-3" />
-                        {stat.change}
-                      </div>
-                    </div>
-                    <div className="text-lg sm:text-xl lg:text-2xl font-black text-white mb-1 sm:mb-2" 
-                         style={{ fontFamily: 'Satoshi, Poppins, sans-serif' }}>{stat.value}</div>
-                    <div className="text-xs sm:text-sm font-semibold tracking-wider uppercase" 
-                         style={{ color: 'var(--text-secondary)' }}>{stat.label}</div>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-        )}
       </motion.div>
 
       {/* Search and Filters */}
