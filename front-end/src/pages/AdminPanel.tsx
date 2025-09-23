@@ -77,13 +77,6 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
       setIsScrolled(window.scrollY > 0);
     };
 
-    window.addEventListener('scroll', handleScroll);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    isVisible.current = document.visibilityState === 'visible';
-
-    // Trigger entry animation after mount
-    requestAnimationFrame(() => setIsLoaded(true));
-
     // Handle browser back button
     const handlePopState = () => {
       if (isVisible.current) {
@@ -92,9 +85,16 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
       }
     };
 
+    // Add event listeners (only once)
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('popstate', handlePopState);
     window.addEventListener('scroll', handleScroll);
+    
+    // Set initial values
+    isVisible.current = document.visibilityState === 'visible';
+    
+    // Trigger entry animation after mount
+    requestAnimationFrame(() => setIsLoaded(true));
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
