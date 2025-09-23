@@ -108,9 +108,13 @@ export async function signIn(email: string, password: string) {
         console.log('[Auth] JWT token stored');
       }
       
-      if (authResult.user?.system_role) {
-        localStorage.setItem('system_role', authResult.user.system_role);
-        console.log('[Auth] System role stored:', authResult.user.system_role);
+      if (authResult.user) {
+        // Store user data for AuthProvider to use
+        localStorage.setItem('user_id', authResult.user.id);
+        localStorage.setItem('user_email', authResult.user.email);
+        localStorage.setItem('user_fullname', authResult.user.full_name || authResult.user.email);
+        localStorage.setItem('system_role', authResult.user.system_role || 'user');
+        console.log('[Auth] User data stored:', authResult.user.email);
       } else {
         localStorage.setItem('system_role', 'user');
       }
