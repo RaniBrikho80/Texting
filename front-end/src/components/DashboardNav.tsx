@@ -245,7 +245,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                 onMouseLeave={() => !isMobile && setHoveredParent(null)}
               >
                 {/* Parent Item */}
-                <div className="relative -ml-1">
+                <div className="relative">
                   <motion.div
                   whileHover={{ scale: 1.02, x: 4 }}
                   whileTap={{ scale: 0.98 }}
@@ -265,7 +265,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                         }
                       }
                     }}
-                    className={`group relative flex items-center gap-4 px-6 py-3 rounded-xl w-full
+                    className={`group relative flex items-center gap-4 px-6 py-3 rounded-xl
                               transition-all duration-300 overflow-hidden ${
                       parentActive 
                         ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg shadow-blue-500/25 border border-blue-400/50' 
