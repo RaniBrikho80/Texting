@@ -10,7 +10,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 export function DIDManagement() {
   const { organization } = useOrganization();
-  const [activeTab, setActiveTab] = useState<'dids' | 'coverage'>('dids');
+  const [activeTab, setActiveTab] = useState<'dids'>('dids');
   const [dids, setDids] = useState<DID[]>([]);
   const [balance, setBalance] = useState<BillingBalance | null>(null);
   const [transactions, setTransactions] = useState<BillingTransaction[]>([]);
@@ -34,8 +34,6 @@ export function DIDManagement() {
     setIsRefreshing(true);
     if (activeTab === 'dids') {
       await fetchDIDsData();
-    } else if (activeTab === 'coverage') {
-      await fetchCoverageData();
     }
     setTimeout(() => setIsRefreshing(false), 500);
   };
@@ -46,19 +44,12 @@ export function DIDManagement() {
     }
   }, [organization?.id, activeTab]);
 
-  useEffect(() => {
-    if (organization?.id && activeTab === 'coverage' && !coverage) {
-      fetchCoverageData();
-    }
-  }, [organization?.id, activeTab]);
 
   useEffect(() => {
     if (organization?.id) {
       const interval = setInterval(() => {
         if (activeTab === 'dids') {
           fetchDIDsData(false);
-        } else if (activeTab === 'coverage') {
-          fetchCoverageData(false);
         }
       }, 60000);
       
@@ -413,19 +404,6 @@ export function DIDManagement() {
                 Phone Numbers
               </div>
             </button>
-            <button
-              onClick={() => setActiveTab('coverage')}
-              className={`py-4 px-6 border-b-2 font-semibold text-sm uppercase tracking-wider transition-all duration-200 ${
-                activeTab === 'coverage'
-                  ? 'border-cyan-400 text-cyan-400'
-                  : 'border-transparent text-slate-400 hover:text-white'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <BarChart3 className="w-5 h-5" />
-                Coverage Analysis
-              </div>
-            </button>
           </nav>
         </div>
 
@@ -642,14 +620,6 @@ export function DIDManagement() {
                   </table>
                 </div>
               )}
-            </div>
-          )}
-          
-          {activeTab === 'coverage' && (
-            <div className="text-center py-12">
-              <BarChart3 className="w-16 h-16 text-slate-400 mx-auto mb-4" />
-              <h3 className="text-2xl font-bold text-white mb-2">Coverage Analysis</h3>
-              <p className="text-slate-400">Coverage data will be displayed here</p>
             </div>
           )}
         </div>
