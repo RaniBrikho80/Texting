@@ -77,7 +77,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       console.log('[AdminStatus] Making API request to /api/v1/users/me/admin-status');
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users/me/admin-status`, {
+      // Get the backend API URL dynamically
+    const getBackendUrl = () => {
+      const apiBase = import.meta.env.VITE_API_BASE_URL;
+      if (apiBase) return apiBase;
+      
+      // Fallback to dynamic URL if env var not set
+      const currentUrl = window.location.origin;
+      return currentUrl.replace(':5000', ':6000');
+    };
+    
+    const response = await fetch(`${getBackendUrl()}/api/v1/users/me/admin-status`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json'
@@ -174,8 +184,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         console.log('[Auth] Found JWT token, fetching user data...');
         
         try {
+          // Get the backend API URL dynamically
+          const getBackendUrl = () => {
+            const apiBase = import.meta.env.VITE_API_BASE_URL;
+            if (apiBase) return apiBase;
+            
+            // Fallback to dynamic URL if env var not set
+            const currentUrl = window.location.origin;
+            return currentUrl.replace(':5000', ':6000');
+          };
+          
           // Validate token and get user info from backend
-          const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users/me`, {
+          const response = await fetch(`${getBackendUrl()}/api/v1/users/me`, {
             headers: {
               'Authorization': `Bearer ${jwtToken}`,
               'Accept': 'application/json'
@@ -220,7 +240,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               localStorage.setItem('jwt_token', session.access_token);
               
               // Retry the /me request with the new token
-              const retryResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users/me`, {
+              const retryResponse = await fetch(`${getBackendUrl()}/api/v1/users/me`, {
                 headers: {
                   'Authorization': `Bearer ${session.access_token}`,
                   'Accept': 'application/json'
