@@ -30,7 +30,7 @@ ALTER TABLE user_sessions ENABLE ROW LEVEL SECURITY;
 
 -- Policy for users to see their own sessions
 CREATE POLICY "Users can view their own sessions" ON user_sessions
-    FOR SELECT USING (auth.uid()::text = user_id);
+    FOR SELECT USING (user_id = auth.uid()::text);
 
 -- Policy for admins to view all sessions in their organization
 CREATE POLICY "Admins can view organization sessions" ON user_sessions
