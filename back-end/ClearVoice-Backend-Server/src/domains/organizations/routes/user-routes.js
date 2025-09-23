@@ -676,6 +676,107 @@ router.delete('/:userId/organization/:organizationId', authenticateToken, async 
     }
 });
 
+// --- Permanently delete user account (Master Admin only) ---
+router.delete('/:userId/permanent', authenticateToken, isMasterAdmin, async (req, res) => {
+    const { userId } = req.params;
+
+    console.log(`[USER-ROUTES] DELETE /:userId/permanent called`);
+    console.log(`[USER-ROUTES] Request params:`, { userId });
+    console.log(`[USER-ROUTES] Request user (master admin):`, {
+        id: req.user?.id,
+        email: req.user?.email,
+        system_role: req.user?.system_role
+    });
+
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    
+    if (!uuidRegex.test(userId)) {
+        console.log(`[USER-ROUTES] UUID validation failed`);
+        return res.status(400).json({ message: 'Invalid User ID format.' });
+    }
+
+    try {
+        console.log(`[USER-ROUTES] Starting permanent user deletion for userId: ${userId}`);
+        
+        // First, get all organizations this user belongs to and remove them
+        const { data: userOrgs, error: orgError } = await supabase
+            .from('user_roles')
+            .select('organization_id')
+            .eq('user_id', userId);
+            
+        if (!orgError && userOrgs) {
+            console.log(`[USER-ROUTES] User belongs to ${userOrgs.length} organizations, removing from all`);
+            for (const org of userOrgs) {
+                try {
+                    await userService.removeUserFromOrganization(userId, org.organization_id, req.user.id);
+                    console.log(`[USER-ROUTES] Removed user from organization ${org.organization_id}`);
+                } catch (removeError) {
+                    console.error(`[USER-ROUTES] Error removing from org ${org.organization_id}:`, removeError.message);
+                }
+            }
+        }
+        
+        // Delete from organization_users table if any entries exist
+        const { error: orgUsersDeleteError } = await supabase
+            .from('organization_users')
+            .delete()
+            .eq('user_id', userId);
+            
+        if (orgUsersDeleteError) {
+            console.error(`[USER-ROUTES] Error deleting from organization_users:`, orgUsersDeleteError);
+        }
+        
+        // Delete from users table
+        const { error: usersDeleteError } = await supabase
+            .from('users')
+            .delete()
+            .eq('id', userId);
+            
+        if (usersDeleteError) {
+            console.error(`[USER-ROUTES] Error deleting from users table:`, usersDeleteError);
+        }
+        
+        // Finally, delete from Supabase Auth
+        const { error: authDeleteError } = await supabase.auth.admin.deleteUser(userId);
+        
+        if (authDeleteError) {
+            console.error(`[USER-ROUTES] Error deleting from Supabase Auth:`, authDeleteError);
+            throw new Error(`Failed to delete user from authentication system: ${authDeleteError.message}`);
+        }
+        
+        console.log(`[USER-ROUTES] User ${userId} permanently deleted successfully`);
+        
+        // Log audit event
+        await auditService.createAuditLog(
+            null, // No specific organization
+            req.user.id,
+            'user_permanently_deleted',
+            'user',
+            userId,
+            {
+                deleted_user_id: userId,
+                deleted_by: req.user.email,
+                ip_address: req.ip,
+                user_agent: req.get('user-agent')
+            },
+            'success'
+        );
+        
+        res.status(200).json({
+            message: 'User account permanently deleted',
+            success: true
+        });
+
+    } catch (error) {
+        console.error('Error permanently deleting user:', error.message);
+        
+        return res.status(500).json({
+            message: 'Error permanently deleting user account',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
+    }
+});
+
 // --- Get available roles for an organization ---
 router.get('/organization/:organizationId/roles', requirePermission('roles:read'), async (req, res) => {
     const { organizationId } = req.params;

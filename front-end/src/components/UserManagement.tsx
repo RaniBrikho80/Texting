@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Users, Search, Plus, Edit2, Trash2, AlertCircle, Loader2, CheckCircle2, X, Filter, RefreshCcw, Shield, UserPlus, Settings } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Users, Search, Plus, Edit2, Trash2, AlertCircle, Loader2, Filter, RefreshCcw, Shield, UserPlus, UserX2 } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
 import { User, Role } from '../types';
@@ -19,6 +19,7 @@ export function UserManagement() {
   const [showUserModal, setShowUserModal] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState<string | null>(null);
+  const [showPermanentDeleteModal, setShowPermanentDeleteModal] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalUsers, setTotalUsers] = useState(0);
   const [pageSize] = useState(10);
@@ -259,7 +260,7 @@ export function UserManagement() {
     }
   };
 
-  // Handle user removal
+  // Handle user removal from organization
   const handleRemoveUser = async (userId: string) => {
     try {
       const token = localStorage.getItem('jwt_token');
@@ -287,6 +288,36 @@ export function UserManagement() {
     } catch (error) {
       console.error('Error removing user:', error);
       setError(error instanceof Error ? error.message : 'Failed to remove user');
+    }
+  };
+
+  // Handle permanent account deletion (complete removal)
+  const handlePermanentDelete = async (userId: string) => {
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token) {
+        throw new Error('Authentication missing');
+      }
+
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/users/${userId}/permanent`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to permanently delete user');
+      }
+
+      // Refresh user list
+      await fetchUsers();
+      setShowPermanentDeleteModal(null);
+    } catch (error) {
+      console.error('Error permanently deleting user:', error);
+      setError(error instanceof Error ? error.message : 'Failed to permanently delete user account');
     }
   };
 
@@ -598,15 +629,26 @@ export function UserManagement() {
                             <button
                               onClick={() => setEditingUser(user)}
                               className="text-indigo-400 hover:text-indigo-300 p-1 rounded hover:bg-indigo-500/20"
+                              title="Edit User"
                             >
                               <Edit2 className="w-4 h-4" />
                             </button>
                             <button
                               onClick={() => setShowDeleteModal(user.id)}
                               className="text-red-400 hover:text-red-300 p-1 rounded hover:bg-red-500/20"
+                              title="Remove from Organization"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
+                            {isMasterAdmin() && (
+                              <button
+                                onClick={() => setShowPermanentDeleteModal(user.id)}
+                                className="text-red-600 hover:text-red-500 p-1 rounded hover:bg-red-600/20"
+                                title="Permanently Delete Account"
+                              >
+                                <UserX2 className="w-4 h-4" />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -693,7 +735,7 @@ export function UserManagement() {
         />
       )}
 
-      {/* Delete User Confirmation Modal */}
+      {/* Delete User Confirmation Modal (Remove from Organization) */}
       {showDeleteModal && (
         <DeleteUserModal
           isOpen={true}
@@ -708,6 +750,67 @@ export function UserManagement() {
           }}
           username={users.find(u => u.id === showDeleteModal)?.full_name || 'this user'}
         />
+      )}
+
+      {/* Permanent Delete Confirmation Modal (Complete Account Deletion) */}
+      {showPermanentDeleteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setShowPermanentDeleteModal(null)} />
+          <div className="relative w-full max-w-md mx-4 bg-slate-800 rounded-xl shadow-2xl p-6">
+            <div className="mb-4">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="p-3 rounded-full bg-red-600/20 text-red-400">
+                  <UserX2 className="w-6 h-6" />
+                </div>
+                <h3 className="text-xl font-semibold text-white">Permanently Delete Account</h3>
+              </div>
+              <div className="space-y-3 text-sm text-slate-300">
+                <p className="font-semibold text-red-400">
+                  ⚠️ This is a permanent and irreversible action!
+                </p>
+                <p>
+                  You are about to permanently delete the account for:
+                  <span className="block mt-1 font-semibold text-white">
+                    {users.find(u => u.id === showPermanentDeleteModal)?.full_name || 'this user'}
+                  </span>
+                </p>
+                <div className="bg-red-950/30 border border-red-500/30 rounded-lg p-3 space-y-2">
+                  <p className="font-semibold text-red-400">This will:</p>
+                  <ul className="list-disc list-inside space-y-1 text-xs">
+                    <li>Remove the user from ALL organizations</li>
+                    <li>Delete their authentication account completely</li>
+                    <li>Delete all user data from the system</li>
+                    <li>Prevent them from logging in ever again</li>
+                    <li>Cannot be undone or recovered</li>
+                  </ul>
+                </div>
+                <p className="text-yellow-400">
+                  ⚠️ Only proceed if you're absolutely sure you want to permanently delete this user's entire account.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowPermanentDeleteModal(null)}
+                className="flex-1 px-4 py-2 border border-slate-600 rounded-lg text-slate-300 hover:bg-slate-700 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={async () => {
+                  const userIdToDelete = showPermanentDeleteModal;
+                  if (!userIdToDelete) {
+                    throw new Error('No user selected for permanent deletion');
+                  }
+                  await handlePermanentDelete(userIdToDelete);
+                }}
+                className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors"
+              >
+                Permanently Delete
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
