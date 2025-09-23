@@ -400,30 +400,24 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
             </div>
           </div>
           <div className="flex gap-3">
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => setShowTopUpModal(true)}
-              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 
-                       text-white rounded-lg font-medium shadow-lg hover:shadow-xl transition-all"
+            <button
+              disabled
+              className="flex items-center gap-2 px-5 py-2.5 bg-slate-700/30 
+                       text-slate-500 rounded-lg font-medium cursor-not-allowed opacity-50"
+              title="Top Up feature is disabled"
             >
               <Plus className="w-4 h-4" />
               Top Up
-            </motion.button>
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => setShowAutoRechargeModal(true)}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg font-medium shadow-lg 
-                        hover:shadow-xl transition-all ${
-                          balance?.auto_recharge_enabled
-                            ? 'bg-gradient-to-r from-purple-500 to-indigo-600 text-white'
-                            : 'bg-slate-700/50 text-slate-300 border border-slate-600'
-                        }`}
+            </button>
+            <button
+              disabled
+              className={`flex items-center gap-2 px-5 py-2.5 rounded-lg font-medium cursor-not-allowed opacity-50
+                        bg-slate-700/30 text-slate-500 border border-slate-600/30`}
+              title="Auto-Recharge feature is disabled"
             >
               <RefreshCw className="w-4 h-4" />
               {balance?.auto_recharge_enabled ? 'Auto-Recharge ON' : 'Enable Auto-Recharge'}
-            </motion.button>
+            </button>
           </div>
         </div>
 
