@@ -37,7 +37,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
       setError(null);
       const token = localStorage.getItem('jwt_token');
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/campaigns/${campaign.id}/launch`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaign.id}/launch`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,

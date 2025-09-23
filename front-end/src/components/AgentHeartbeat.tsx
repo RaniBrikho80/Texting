@@ -70,7 +70,7 @@ export function AgentHeartbeat({ isDeviceReady, deviceRegistered, hasActiveCall,
       }
 
       // Then send heartbeat to backend
-      const response = await fetch('https://clearaivoice.com/ai5/agent-heartbeat', {
+      const response = await fetch('${import.meta.env.VITE_API_BASE_URL}/ai5/agent-heartbeat', {
         method: 'POST',
         keepalive: true,
         headers: {

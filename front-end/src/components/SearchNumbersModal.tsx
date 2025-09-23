@@ -32,7 +32,7 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, organizationId
       setError(null);
       const token = localStorage.getItem('jwt_token');
 
-      const response = await fetch('https://clearaivoice.com/api/v1/dids/search-enhanced', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/dids/search-enhanced`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,

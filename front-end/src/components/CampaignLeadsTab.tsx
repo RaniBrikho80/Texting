@@ -52,7 +52,7 @@ export function CampaignLeadsTab({ campaignId, onLeadsUpdated }: CampaignLeadsTa
         const token = localStorage.getItem('jwt_token');
         if (!token || !organization?.id) return;
         
-        const response = await fetch(`https://clearaivoice.com/api/v1/campaigns/${campaignId}`, {
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaignId}`, {
           headers: {
             'Authorization': `Bearer ${token}`,
             'X-Organization-ID': organization.id,
@@ -80,7 +80,7 @@ export function CampaignLeadsTab({ campaignId, onLeadsUpdated }: CampaignLeadsTa
       setError(null);
       const token = localStorage.getItem('jwt_token');
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/campaigns/${campaignId}/leads`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaignId}/leads`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization.id,
@@ -236,7 +236,7 @@ export function CampaignLeadsTab({ campaignId, onLeadsUpdated }: CampaignLeadsTa
         ].join(':');
       });
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/campaigns/${campaignId}/leads`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaignId}/leads`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
