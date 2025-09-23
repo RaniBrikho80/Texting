@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { Phone, Search, Plus, Trash2, DollarSign, TrendingUp, AlertCircle, Loader2, RefreshCcw, CreditCard, Settings, MapPin, BarChart3, Building2, Eye, MoreVertical, ArrowUpDown, Filter, Download, CheckCircle2, XCircle, Calendar } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Phone, Search, Plus, Trash2, DollarSign, TrendingUp, Loader2, RefreshCcw, MapPin, Eye, MoreVertical, Filter } from 'lucide-react';
 import { useOrganization } from '../lib/context';
-import { DID, BillingBalance, BillingTransaction, AvailableNumber, CoverageAnalysis, AutoRechargeSettings } from '../types';
+import { DID, BillingBalance, BillingTransaction, CoverageAnalysis } from '../types';
 import { formatPhoneNumber } from '../utils/format';
 import { SearchNumbersModal } from './SearchNumbersModal';
 import AddFundsModal from './AddFundsModal';
@@ -10,50 +10,32 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 export function DIDManagement() {
   const { organization } = useOrganization();
-  const [activeTab, setActiveTab] = useState<'dids'>('dids');
   const [dids, setDids] = useState<DID[]>([]);
-  const [balance, setBalance] = useState<BillingBalance | null>(null);
-  const [transactions, setTransactions] = useState<BillingTransaction[]>([]);
-  const [coverage, setCoverage] = useState<CoverageAnalysis | null>(null);
-  const [autoRecharge, setAutoRecharge] = useState<AutoRechargeSettings | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearchModal, setShowSearchModal] = useState(false);
-  const [showAddFundsModal, setShowAddFundsModal] = useState(false);
-  const [showAutoRechargeModal, setShowAutoRechargeModal] = useState(false);
-  const [sortField, setSortField] = useState<keyof DID>('created_at');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [showFilters, setShowFilters] = useState(false);
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [refreshInterval, setRefreshInterval] = useState<NodeJS.Timeout | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const refreshDIDComponentData = async () => {
     setIsRefreshing(true);
-    if (activeTab === 'dids') {
-      await fetchDIDsData();
-    }
+    await fetchDIDsData();
     setTimeout(() => setIsRefreshing(false), 500);
   };
 
   useEffect(() => {
-    if (organization?.id && activeTab === 'dids' && dids.length === 0) {
+    if (organization?.id && dids.length === 0) {
       fetchDIDsData();
     }
-  }, [organization?.id, activeTab]);
-
+  }, [organization?.id]);
 
   useEffect(() => {
     if (organization?.id) {
       const interval = setInterval(() => {
-        if (activeTab === 'dids') {
-          fetchDIDsData(false);
-        }
+        fetchDIDsData(false);
       }, 60000);
-      
-      setRefreshInterval(interval);
       
       return () => {
         if (interval) {
@@ -70,7 +52,6 @@ export function DIDManagement() {
       if (showLoadingState) {
         setLoading(true);
       }
-      setError(null);
       const token = localStorage.getItem('jwt_token');
 
       if (!token) {
@@ -90,7 +71,6 @@ export function DIDManagement() {
       }
     } catch (error) {
       console.error('Error fetching DID data:', error);
-      setError('Failed to load phone numbers');
     } finally {
       if (showLoadingState) {
         setLoading(false);
@@ -98,40 +78,6 @@ export function DIDManagement() {
     }
   };
 
-  const fetchCoverageData = async (showLoadingState = true) => {
-    if (!organization?.id) return;
-
-    try {
-      if (showLoadingState) {
-        setLoading(true);
-      }
-      setError(null);
-      const token = localStorage.getItem('jwt_token');
-
-      if (!token) {
-        throw new Error('No authentication token found');
-      }
-
-      const headers = {
-        'Authorization': `Bearer ${token}`,
-        'Accept': 'application/json',
-        'X-Organization-ID': organization.id
-      };
-
-      const coverageResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/dids/coverage/${organization.id}`, { headers });
-      if (coverageResponse.ok) {
-        const coverageData = await coverageResponse.json();
-        setCoverage(coverageData);
-      }
-    } catch (error) {
-      console.error('Error fetching coverage data:', error);
-      setError('Failed to load coverage analysis');
-    } finally {
-      if (showLoadingState) {
-        setLoading(false);
-      }
-    }
-  };
 
   const fetchData = async () => {
     if (!organization?.id) return;
@@ -203,13 +149,6 @@ export function DIDManagement() {
     }
   };
 
-  const handleSort = (field: keyof DID) => {
-    setSortDirection(current => 
-      sortField === field ? (current === 'asc' ? 'desc' : 'asc') : 'desc'
-    );
-    setSortField(field);
-  };
-
   const filteredDids = dids.filter(did => {
     const matchesSearch = (did.phone_number || '').includes(searchQuery) ||
                          (did.area_code || '').includes(searchQuery);
@@ -217,12 +156,6 @@ export function DIDManagement() {
     const matchesStatus = statusFilter === 'all' || did.status === statusFilter;
     return matchesSearch && matchesType && matchesStatus;
   });
-
-  const getBalanceColor = (balance: number) => {
-    if (balance > 50) return 'text-emerald-400';
-    if (balance > 20) return 'text-amber-400';
-    return 'text-red-400';
-  };
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -312,105 +245,68 @@ export function DIDManagement() {
           </div>
         </div>
 
-        {/* Stats Grid - Simple Clean Style */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="bg-slate-700/30 border border-slate-600/50 rounded-2xl p-6">
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500/20 to-indigo-500/20 
-                           flex items-center justify-center border border-blue-400/30">
-                <Phone className="w-6 h-6 text-blue-400" />
+        {/* Stats Grid - Clean Premium Style */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="bg-gradient-to-br from-slate-700/40 to-slate-800/40 border border-slate-600/50 
+                     rounded-2xl p-8 hover:shadow-[0_8px_24px_rgba(0,0,0,0.3)] transition-all duration-300">
+            <div className="flex items-center justify-between mb-4">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 
+                           flex items-center justify-center shadow-lg shadow-blue-500/25">
+                <Phone className="w-7 h-7 text-white" />
               </div>
               <TrendingUp className="w-5 h-5 text-blue-400" />
             </div>
-            <p className="text-xs font-semibold uppercase text-slate-400 mb-1">
-              Total DIDs
+            <p className="text-sm font-semibold text-slate-400 mb-2">
+              Total Phone Numbers
             </p>
-            <p className="text-2xl font-bold text-white">
+            <p className="text-3xl font-bold text-white">
               {dids.length}
             </p>
-          </div>
+            <p className="text-xs text-slate-500 mt-2">
+              Active DIDs in inventory
+            </p>
+          </motion.div>
 
-          <div className="bg-slate-700/30 border border-slate-600/50 rounded-2xl p-6">
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/20 
-                           flex items-center justify-center border border-emerald-400/30">
-                <DollarSign className="w-6 h-6 text-emerald-400" />
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="bg-gradient-to-br from-slate-700/40 to-slate-800/40 border border-slate-600/50 
+                     rounded-2xl p-8 hover:shadow-[0_8px_24px_rgba(0,0,0,0.3)] transition-all duration-300">
+            <div className="flex items-center justify-between mb-4">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 
+                           flex items-center justify-center shadow-lg shadow-emerald-500/25">
+                <DollarSign className="w-7 h-7 text-white" />
               </div>
               <TrendingUp className="w-5 h-5 text-emerald-400" />
             </div>
-            <p className="text-xs font-semibold uppercase text-slate-400 mb-1">
+            <p className="text-sm font-semibold text-slate-400 mb-2">
               Monthly Cost
             </p>
-            <p className="text-2xl font-bold text-white">
+            <p className="text-3xl font-bold text-white">
               ${dids.reduce((sum, did) => sum + (did.monthly_cost || 0), 0).toFixed(2)}
             </p>
-          </div>
-
-          <div className="bg-slate-700/30 border border-slate-600/50 rounded-2xl p-6">
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500/20 to-orange-500/20 
-                           flex items-center justify-center border border-amber-400/30">
-                <CreditCard className="w-6 h-6 text-amber-400" />
-              </div>
-              <Settings className="w-5 h-5 text-amber-400" />
-            </div>
-            <p className="text-xs font-semibold uppercase text-slate-400 mb-1">
-              Balance
+            <p className="text-xs text-slate-500 mt-2">
+              Recurring phone charges
             </p>
-            <p className={`text-2xl font-bold ${getBalanceColor(balance?.current_balance || 0)}`}>
-              ${(balance?.current_balance || 0).toFixed(2)}
-            </p>
-          </div>
-
-          <div className="bg-slate-700/30 border border-slate-600/50 rounded-2xl p-6">
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-500/20 to-violet-500/20 
-                           flex items-center justify-center border border-purple-400/30">
-                <BarChart3 className="w-6 h-6 text-purple-400" />
-              </div>
-              <TrendingUp className="w-5 h-5 text-purple-400" />
-            </div>
-            <p className="text-xs font-semibold uppercase text-slate-400 mb-1">
-              Coverage
-            </p>
-            <p className="text-2xl font-bold text-white">
-              {(coverage?.coverage_percentage ?? 0).toFixed(1)}%
-            </p>
-          </div>
+          </motion.div>
         </div>
       </motion.div>
 
-      {/* Tabs and Content */}
+      {/* Phone Numbers Content */}
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
-        className="bg-slate-800/50 border border-slate-700/50 rounded-3xl overflow-hidden
-                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
+        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl
+                 shadow-[0_8px_24px_rgba(0,0,0,0.3)] transition-all duration-300"
       >
-        {/* Tab Navigation */}
-        <div className="border-b border-slate-600/50 bg-slate-700/30">
-          <nav className="flex px-8">
-            <button
-              onClick={() => setActiveTab('dids')}
-              className={`py-4 px-6 border-b-2 font-semibold text-sm uppercase tracking-wider transition-all duration-200 ${
-                activeTab === 'dids'
-                  ? 'border-cyan-400 text-cyan-400'
-                  : 'border-transparent text-slate-400 hover:text-white'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <Phone className="w-5 h-5" />
-                Phone Numbers
-              </div>
-            </button>
-          </nav>
-        </div>
-
-        {/* Tab Content */}
-        <div className="p-8">
-          {activeTab === 'dids' && (
-            <div className="space-y-6">
+        <div className="p-6 sm:p-8">
+          <div className="space-y-6">
               {/* Search and Filters Bar */}
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-4 flex-1">
@@ -438,12 +334,6 @@ export function DIDManagement() {
                     Filters
                   </button>
                 </div>
-                <button className="flex items-center gap-2 px-4 py-3 text-slate-300 bg-slate-700/50 
-                                 hover:bg-slate-600/50 border border-slate-600/50 
-                                 rounded-xl transition-all duration-200 font-medium">
-                  <Download className="w-4 h-4" />
-                  Export
-                </button>
               </div>
 
               {/* Filters Panel */}
@@ -505,7 +395,7 @@ export function DIDManagement() {
                 )}
               </AnimatePresence>
 
-              {/* Phone Numbers Table */}
+              {/* Phone Numbers Table with Improved Styling */}
               {filteredDids.length === 0 ? (
                 <div className="text-center py-16">
                   <div className="w-20 h-20 bg-slate-700/50 rounded-3xl flex items-center justify-center mx-auto mb-6">
@@ -525,11 +415,11 @@ export function DIDManagement() {
                   </motion.button>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto rounded-xl border border-slate-600/50">
                   <table className="w-full">
-                    <thead className="bg-slate-700/30 border-b border-slate-600/50">
+                    <thead className="bg-gradient-to-r from-slate-700/50 to-slate-700/30 border-b border-slate-600/50">
                       <tr>
-                        <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
+                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-slate-400">
                           <div className="flex items-center gap-2">
                             <Phone className="w-4 h-4" />
                             Phone Number
@@ -620,8 +510,7 @@ export function DIDManagement() {
                   </table>
                 </div>
               )}
-            </div>
-          )}
+          </div>
         </div>
       </motion.div>
 
@@ -631,17 +520,6 @@ export function DIDManagement() {
           organizationId={organization?.id || ''}
           onClose={() => setShowSearchModal(false)}
           onPurchase={handlePurchaseNumber}
-        />
-      )}
-      {showAddFundsModal && <AddFundsModal onClose={() => setShowAddFundsModal(false)} />}
-      {showAutoRechargeModal && (
-        <AutoRechargeModal
-          currentSettings={autoRecharge}
-          onSave={async (settings) => {
-            setAutoRecharge(settings);
-            setShowAutoRechargeModal(false);
-          }}
-          onClose={() => setShowAutoRechargeModal(false)}
         />
       )}
     </div>
