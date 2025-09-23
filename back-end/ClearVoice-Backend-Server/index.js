@@ -1949,9 +1949,13 @@ app.post('/api/v1/connect-action', async (req, res) => {
         }
         
         // Update the call's transfer status in Supabase
+        const updateData = { transfer_status: newTransferStatus };
+        if (newTransferStatus === 'completed') {
+            updateData.disposition = 'transferred';
+        }
         const { error: updateError } = await supabase
             .from('calls')
-            .update({ transfer_status: newTransferStatus })
+            .update(updateData)
             .eq('call_sid', CallSid);
         
         if (updateError) {
