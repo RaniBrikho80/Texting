@@ -58,6 +58,7 @@ import DIDDailyResetService from './src/domains/telephony/services/DIDDailyReset
 import organizationRoutes from './src/domains/organizations/routes/organization-routes.js';
 import { masterAdminPromptsRouter } from './src/domains/organizations/services/prompts.js';
 import { authenticateToken, requirePermission, requireAnyPermission } from './src/shared/middleware/auth.js'; // Keeping
+import { trackUserSession } from './src/shared/middleware/session-tracker.js'; // User session tracking
 import userRoutes from './src/domains/organizations/routes/user-routes.js';
 import didRoutes from './src/domains/telephony/routes/did-routes.js';
 import billingRoutes from './src/domains/billing/routes/billing-routes.js';
@@ -2068,6 +2069,9 @@ app.post('/api/v1/connect-action', async (req, res) => {
 
 // Add this after your other middleware
 app.use(authenticateToken, leadsRouter);
+
+// Add session tracking middleware globally for authenticated routes
+app.use('/api/v1', authenticateToken, trackUserSession);
 
 // Add the transfers router
 app.use('/api/v1', transfersRouter);
