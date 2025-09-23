@@ -1008,7 +1008,7 @@ app.use('/api/v1/time-based-routing', authenticateToken, timeBasedRoutingRoutes)
 app.use('/api/v1/telephony/recordings', callRecordingRoutes);
 
 // Add call history management routes (requires authentication)
-app.use('/api/v1/telephony/call-history', authenticateToken, callHistoryRoutes);
+app.use('/api/v1/telephony/call-history', callHistoryRoutes);
 
 // Add phone book management routes (requires authentication)
 app.use('/api/v1/telephony', authenticateToken, phoneBookRoutes);
