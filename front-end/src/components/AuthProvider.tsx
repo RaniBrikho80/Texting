@@ -200,6 +200,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               setSystemRole(userData.system_role || storedSystemRole || 'user');
               localStorage.setItem('system_role', userData.system_role || storedSystemRole || 'user');
             }
+            return; // Success, exit early
           } else if (response.status === 401 || response.status === 403) {
             // Token is invalid or expired - attempt to refresh
             console.log('[Auth] Token appears invalid/expired, attempting refresh...');
@@ -345,6 +346,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Check admin status when user, systemRole, or organization changes
   useEffect(() => {
+    // Force log to always show
+    console.log('[AdminStatus-DEBUG] useEffect executing NOW', {
+      userEmail: user?.email || 'NO USER',
+      loading: loading,
+      systemRole: systemRole || 'NO ROLE'
+    });
+    
     const currentOrgId = localStorage.getItem('current_organization_id');
     console.log('[AdminStatus] useEffect triggered:', {
       user: !!user,
