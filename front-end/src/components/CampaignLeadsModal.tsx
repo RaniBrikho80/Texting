@@ -473,7 +473,7 @@ export default function CampaignLeadsModal({
         ].join(':');
       });
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/campaigns/${campaign.id}/leads`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaign.id}/leads`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -539,7 +539,7 @@ export default function CampaignLeadsModal({
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/campaigns/${campaign.id}/leads`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaign.id}/leads`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization.id,
@@ -644,7 +644,7 @@ export default function CampaignLeadsModal({
           throw new Error('No authentication token found');
         }
 
-        const response = await fetch(`https://clearaivoice.com/api/v1/leads/${selectedLead.id}/notes`, {
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/leads/${selectedLead.id}/notes`, {
           method: 'PUT',
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -683,7 +683,7 @@ export default function CampaignLeadsModal({
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/campaigns/${campaign?.id}/leads/${leadId}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaign?.id}/leads/${leadId}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`,

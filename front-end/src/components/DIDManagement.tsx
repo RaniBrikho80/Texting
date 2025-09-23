@@ -92,7 +92,7 @@ export function DIDManagement() {
         'X-Organization-ID': organization.id
       };
 
-      const didsResponse = await fetch(`https://clearaivoice.com/api/v1/dids/list/${organization.id}`, { headers });
+      const didsResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/dids/list/${organization.id}`, { headers });
       if (didsResponse.ok) {
         const didsData = await didsResponse.json();
         setDids(didsData.dids || []);
@@ -127,7 +127,7 @@ export function DIDManagement() {
         'X-Organization-ID': organization.id
       };
 
-      const coverageResponse = await fetch(`https://clearaivoice.com/api/v1/dids/coverage/${organization.id}`, { headers });
+      const coverageResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/dids/coverage/${organization.id}`, { headers });
       if (coverageResponse.ok) {
         const coverageData = await coverageResponse.json();
         setCoverage(coverageData);
@@ -159,7 +159,7 @@ export function DIDManagement() {
     try {
       const token = localStorage.getItem('jwt_token');
       
-      const response = await fetch(`https://clearaivoice.com/api/v1/dids/release/${didId}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/dids/release/${didId}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -183,7 +183,7 @@ export function DIDManagement() {
       const token = localStorage.getItem('jwt_token');
       console.log('Purchasing number:', phoneNumber);
       
-      const response = await fetch('https://clearaivoice.com/api/v1/dids/purchase-enhanced', {
+      const response = await fetch('${import.meta.env.VITE_API_BASE_URL}/api/v1/dids/purchase-enhanced', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,

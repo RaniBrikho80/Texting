@@ -34,7 +34,7 @@ export function MasterAdminUserCreateModal({ isOpen, onClose, onSubmit }: Master
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch('https://clearaivoice.com/api/v1/organizations', {
+      const response = await fetch('${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations', {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json'

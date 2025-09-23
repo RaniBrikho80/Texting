@@ -84,7 +84,7 @@ export function ReceptionistConfigurationModal({
         throw new Error('Authentication required');
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/ai-agents/${receptionist.id}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/ai-agents/${receptionist.id}`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -128,7 +128,7 @@ export function ReceptionistConfigurationModal({
       setLoading(true);
       const token = localStorage.getItem('jwt_token');
       
-      const response = await fetch(`https://clearaivoice.com/api/v1/ai-agents/${receptionist.id}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/ai-agents/${receptionist.id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`,

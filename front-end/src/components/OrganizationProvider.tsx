@@ -90,7 +90,7 @@ export function OrganizationProvider({ children }: { children: React.ReactNode }
         
         // Fetch features from API
         const response = await withTimeout(
-          fetch(`https://clearaivoice.com/api/v1/organizations/${savedOrgId}/features`, {
+          fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations/${savedOrgId}/features`, {
             headers: {
               'Authorization': `Bearer ${token}`,
               'Accept': 'application/json',

@@ -1,6 +1,6 @@
 import { Lead, Task, SMSMessage, SMSTemplate } from '../types/portal';
 
-const API_BASE_URL = 'https://clearaivoice.com/api/v1/portal';
+const API_BASE_URL = `${import.meta.env.VITE_API_BASE_URL}/api/v1/portal`;
 
 // Get auth headers for API requests
 const getAuthHeaders = () => {

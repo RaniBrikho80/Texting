@@ -176,7 +176,7 @@ export function CallHistory() {
       // Use ultravox call ID if available, fallback to call ID
       const recordingId = ultravoxCallId || callId.toString();
       
-      const response = await fetch(`https://clearaivoice.com/api/v1/telephony/recordings/${recordingId}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/recordings/${recordingId}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization.id,

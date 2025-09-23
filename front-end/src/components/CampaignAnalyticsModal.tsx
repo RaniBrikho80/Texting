@@ -189,7 +189,7 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign, stats }: Cam
       }
 
       console.log('[CampaignAnalyticsModal] Attempting API call...');
-      const response = await fetch(`https://clearaivoice.com/api/v1/campaigns/${campaign.id}/analytics/comprehensive`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaign.id}/analytics/comprehensive`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization.id,
@@ -226,7 +226,7 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign, stats }: Cam
   const handleExport = async (type: 'pdf' | 'csv' | 'leads') => {
     try {
       const token = localStorage.getItem('jwt_token');
-      const response = await fetch(`https://clearaivoice.com/api/v1/campaigns/${campaign.id}/export/${type}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaign.id}/export/${type}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization?.id || '',

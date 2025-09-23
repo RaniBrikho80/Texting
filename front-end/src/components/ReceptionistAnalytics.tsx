@@ -876,7 +876,7 @@ export const ReceptionistAnalytics: React.FC<ReceptionistAnalyticsProps> = ({
       const endDate = new Date().toISOString();
       const startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
       
-      const response = await fetch(`https://clearaivoice.com/api/v1/analytics/daily-activity?measure=total_calls&startDate=${startDate}&endDate=${endDate}&organizationId=${organizationId}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/analytics/daily-activity?measure=total_calls&startDate=${startDate}&endDate=${endDate}&organizationId=${organizationId}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organizationId,
@@ -937,7 +937,7 @@ export const ReceptionistAnalytics: React.FC<ReceptionistAnalyticsProps> = ({
         return;
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/organizations/${organizationId}/analytics/dispositions?range=${selectedRange}&organizationId=${organizationId}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations/${organizationId}/analytics/dispositions?range=${selectedRange}&organizationId=${organizationId}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organizationId,
@@ -1090,7 +1090,7 @@ export const ReceptionistAnalytics: React.FC<ReceptionistAnalyticsProps> = ({
   const handleExport = async (type: 'pdf' | 'csv' | 'leads') => {
     try {
       const token = localStorage.getItem('jwt_token');
-      const response = await fetch(`https://clearaivoice.com/api/v1/analytics/export/${type}?agentId=${receptionistId}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/analytics/export/${type}?agentId=${receptionistId}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization?.id || '',

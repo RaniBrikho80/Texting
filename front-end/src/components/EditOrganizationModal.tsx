@@ -80,7 +80,7 @@ export function EditOrganizationModal({ isOpen, onClose, onSuccess, organization
       }
 
       // Fetch subscription data
-      const subscriptionResponse = await fetch(`https://clearaivoice.com/api/v1/subscriptions/admin/organizations/${organization.id}`, {
+      const subscriptionResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/subscriptions/admin/organizations/${organization.id}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json'
@@ -110,7 +110,7 @@ export function EditOrganizationModal({ isOpen, onClose, onSuccess, organization
       }
 
       // Fetch usage data
-      const usageResponse = await fetch(`https://clearaivoice.com/api/v1/subscriptions/${organization.id}/usage`, {
+      const usageResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/subscriptions/${organization.id}/usage`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json',
@@ -139,7 +139,7 @@ export function EditOrganizationModal({ isOpen, onClose, onSuccess, organization
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch('https://clearaivoice.com/api/v1/subscriptions/plans', {
+      const response = await fetch('${import.meta.env.VITE_API_BASE_URL}/api/v1/subscriptions/plans', {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Accept': 'application/json'
@@ -176,7 +176,7 @@ export function EditOrganizationModal({ isOpen, onClose, onSuccess, organization
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/subscriptions/admin/organizations/${organization.id}/assign-plan`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/subscriptions/admin/organizations/${organization.id}/assign-plan`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -226,7 +226,7 @@ export function EditOrganizationModal({ isOpen, onClose, onSuccess, organization
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/subscriptions/admin/organizations/${organization.id}/cancel`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/subscriptions/admin/organizations/${organization.id}/cancel`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -270,7 +270,7 @@ export function EditOrganizationModal({ isOpen, onClose, onSuccess, organization
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/subscriptions/admin/organizations/${organization.id}/reactivate`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/subscriptions/admin/organizations/${organization.id}/reactivate`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -313,7 +313,7 @@ export function EditOrganizationModal({ isOpen, onClose, onSuccess, organization
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch(`https://clearaivoice.com/api/v1/organizations/${organization.id}?mode=${deleteMode}`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations/${organization.id}?mode=${deleteMode}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`,
