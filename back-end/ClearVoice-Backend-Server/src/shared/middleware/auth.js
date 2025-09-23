@@ -852,8 +852,8 @@ export function requireAnyPermission(permissions, options = {}) {
           .eq('organization_id', organizationId)
           .maybeSingle();
 
-        if (!roleError && userRole && (userRole.role === 'admin' || userRole.role === 'owner')) {
-          console.log(`requireAnyPermission: User ${userId} is an organization admin/owner for org ${organizationId}, bypassing permission checks`);
+        if (!roleError && userRole && (userRole.role === 'admin' || userRole.role === 'owner' || userRole.role === 'law_firm_admin')) {
+          console.log(`requireAnyPermission: User ${userId} is an organization admin/owner/law_firm_admin for org ${organizationId}, bypassing permission checks`);
           return next();
         }
       }
@@ -934,8 +934,8 @@ export function requireAllPermissions(permissions, options = {}) {
           .eq('organization_id', organizationId)
           .maybeSingle();
 
-        if (!roleError && userRole && (userRole.role === 'admin' || userRole.role === 'owner')) {
-          console.log(`requireAllPermissions: User ${userId} is an organization admin/owner for org ${organizationId}, bypassing permission checks`);
+        if (!roleError && userRole && (userRole.role === 'admin' || userRole.role === 'owner' || userRole.role === 'law_firm_admin')) {
+          console.log(`requireAllPermissions: User ${userId} is an organization admin/owner/law_firm_admin for org ${organizationId}, bypassing permission checks`);
           return next();
         }
       }
