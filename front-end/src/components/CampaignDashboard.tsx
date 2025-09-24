@@ -865,23 +865,28 @@ export function CampaignDashboard() {
                 </div>
               </div>
               <div className="flex items-center gap-4">
-                <button
+                <motion.button
                   onClick={fetchCampaigns}
+                  whileHover={{ scale: 1.1, rotate: 45 }}
+                  whileTap={{ scale: 0.95 }}
                   className="p-3 text-slate-400 hover:text-white rounded-xl hover:bg-slate-700/50
-                           transition-all duration-200 shadow-sm hover:shadow-md"
+                           transition-all duration-200 shadow-sm hover:shadow-lg
+                           border border-transparent hover:border-slate-500/50"
                 >
                   <RefreshCcw className="w-6 h-6" />
-                </button>
-                <button
+                </motion.button>
+                <motion.button
                   onClick={() => setShowCreateModal(true)}
+                  whileHover={{ scale: 1.05, y: -2 }}
+                  whileTap={{ scale: 0.95 }}
                   className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 
                            text-white rounded-xl hover:from-blue-700 hover:to-indigo-700
                            transition-all duration-200 shadow-lg hover:shadow-xl
-                           transform hover:-translate-y-0.5 font-semibold"
+                           font-semibold border border-white/10 hover:border-white/20"
                 >
                   <Plus className="w-5 h-5 text-white" />
                   New Campaign
-                </button>
+                </motion.button>
               </div>
             </div>
           </div>
@@ -889,55 +894,90 @@ export function CampaignDashboard() {
           {/* Enhanced KPI Stats Section */}
           <div className="p-8 border-b border-slate-600/50 bg-slate-800/20 backdrop-blur-sm">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6"> 
-              <div className="bg-slate-700/30 backdrop-blur-sm rounded-2xl border border-slate-600/50 p-6 
-                            shadow-[0_8px_24px_rgba(0,0,0,0.2)]
-                            hover:shadow-[0_12px_32px_rgba(59,130,246,0.3)]
-                            hover:border-slate-500/50 transition-all duration-300">
+              <motion.div 
+                whileHover={{ scale: 1.02, y: -4 }}
+                transition={{ duration: 0.2 }}
+                className="bg-slate-700/30 backdrop-blur-sm rounded-2xl border border-slate-600/50 p-6 
+                          shadow-[0_8px_24px_rgba(0,0,0,0.2)]
+                          hover:shadow-[0_16px_40px_rgba(59,130,246,0.4)]
+                          hover:border-blue-400/50 transition-all duration-300
+                          group cursor-pointer">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 
-                               rounded-xl flex items-center justify-center
-                               shadow-[0_4px_16px_rgba(59,130,246,0.4)]">
+                  <motion.div 
+                    whileHover={{ rotate: [0, -10, 10, 0] }}
+                    transition={{ duration: 0.5 }}
+                    className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 
+                             rounded-xl flex items-center justify-center
+                             shadow-[0_4px_16px_rgba(59,130,246,0.4)]
+                             group-hover:shadow-[0_6px_24px_rgba(59,130,246,0.6)]
+                             transition-all duration-300">
                     <Phone className="w-6 h-6 text-white" />
-                  </div> 
+                  </motion.div> 
                   <div> 
-                    <p className="text-sm font-medium text-slate-400 mb-1">Total Campaigns</p>
-                    <p className="text-2xl font-bold text-white">{campaigns.length}</p>
+                    <p className="text-sm font-medium text-slate-400 mb-1 group-hover:text-slate-300 transition-colors">Total Campaigns</p>
+                    <motion.p 
+                      whileHover={{ scale: 1.05 }}
+                      className="text-2xl font-bold text-white group-hover:text-blue-300 transition-colors">
+                      {campaigns.length}
+                    </motion.p>
                   </div>
                 </div>
-              </div>
+              </motion.div>
  
-              <div className="bg-slate-700/30 backdrop-blur-sm rounded-2xl border border-slate-600/50 p-6 
-                            shadow-[0_8px_24px_rgba(0,0,0,0.2)]
-                            hover:shadow-[0_12px_32px_rgba(16,185,129,0.3)]
-                            hover:border-slate-500/50 transition-all duration-300">
+              <motion.div 
+                whileHover={{ scale: 1.02, y: -4 }}
+                transition={{ duration: 0.2 }}
+                className="bg-slate-700/30 backdrop-blur-sm rounded-2xl border border-slate-600/50 p-6 
+                          shadow-[0_8px_24px_rgba(0,0,0,0.2)]
+                          hover:shadow-[0_16px_40px_rgba(16,185,129,0.4)]
+                          hover:border-emerald-400/50 transition-all duration-300
+                          group cursor-pointer">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-emerald-600 
-                               rounded-xl flex items-center justify-center
-                               shadow-[0_4px_16px_rgba(16,185,129,0.4)]">
+                  <motion.div 
+                    whileHover={{ rotate: [0, -10, 10, 0] }}
+                    transition={{ duration: 0.5 }}
+                    className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-emerald-600 
+                             rounded-xl flex items-center justify-center
+                             shadow-[0_4px_16px_rgba(16,185,129,0.4)]
+                             group-hover:shadow-[0_6px_24px_rgba(16,185,129,0.6)]
+                             transition-all duration-300">
                     <TrendingUp className="w-6 h-6 text-white" />
-                  </div> 
+                  </motion.div> 
                   <div> 
-                    <p className="text-sm font-medium text-slate-400 mb-1">Active Campaigns</p>
-                    <p className="text-2xl font-bold text-white">
+                    <p className="text-sm font-medium text-slate-400 mb-1 group-hover:text-slate-300 transition-colors">Active Campaigns</p>
+                    <motion.p 
+                      whileHover={{ scale: 1.05 }}
+                      className="text-2xl font-bold text-white group-hover:text-emerald-300 transition-colors">
                       {campaigns.filter(c => c.status === 'active').length}
-                    </p>
+                    </motion.p>
                   </div>
                 </div>
-              </div>
+              </motion.div>
 
-              <div className="bg-slate-700/30 backdrop-blur-sm rounded-2xl border border-slate-600/50 p-6 
-                            shadow-[0_8px_24px_rgba(0,0,0,0.2)]
-                            hover:shadow-[0_12px_32px_rgba(147,51,234,0.3)]
-                            hover:border-slate-500/50 transition-all duration-300">
+              <motion.div 
+                whileHover={{ scale: 1.02, y: -4 }}
+                transition={{ duration: 0.2 }}
+                className="bg-slate-700/30 backdrop-blur-sm rounded-2xl border border-slate-600/50 p-6 
+                          shadow-[0_8px_24px_rgba(0,0,0,0.2)]
+                          hover:shadow-[0_16px_40px_rgba(147,51,234,0.4)]
+                          hover:border-purple-400/50 transition-all duration-300
+                          group cursor-pointer">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-600 
-                               rounded-xl flex items-center justify-center
-                               shadow-[0_4px_16px_rgba(147,51,234,0.4)]">
+                  <motion.div 
+                    whileHover={{ rotate: [0, -10, 10, 0] }}
+                    transition={{ duration: 0.5 }}
+                    className="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-600 
+                             rounded-xl flex items-center justify-center
+                             shadow-[0_4px_16px_rgba(147,51,234,0.4)]
+                             group-hover:shadow-[0_6px_24px_rgba(147,51,234,0.6)]
+                             transition-all duration-300">
                     <Users className="w-6 h-6 text-white" />
-                  </div> 
+                  </motion.div> 
                   <div> 
-                    <p className="text-sm font-medium text-slate-400 mb-1">Avg. Success Rate</p>
-                    <p className="text-2xl font-bold text-white">
+                    <p className="text-sm font-medium text-slate-400 mb-1 group-hover:text-slate-300 transition-colors">Avg. Success Rate</p>
+                    <motion.p 
+                      whileHover={{ scale: 1.05 }}
+                      className="text-2xl font-bold text-white group-hover:text-purple-300 transition-colors">
                       {(() => {
                         const successRateValue = campaignProgress 
                           ? `${campaignProgress.completionPercentage.toFixed(1)}%`
@@ -946,75 +986,102 @@ export function CampaignDashboard() {
                             : '0%';
                         return successRateValue;
                       })()}
-                    </p>
+                    </motion.p>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             </div>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="bg-slate-700/30 border-b border-slate-600/50">
-                  <th className="px-8 py-6 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
+                <tr className="bg-gradient-to-r from-slate-700/40 to-slate-600/40 border-b border-slate-500/50">
+                  <th className="px-8 py-6 text-left text-sm font-bold text-slate-200 uppercase tracking-wider">
                     Campaign
                   </th>
-                  <th className="px-8 py-6 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
+                  <th className="px-8 py-6 text-left text-sm font-bold text-slate-200 uppercase tracking-wider">
                     Status
                   </th>
-                  <th className="px-8 py-6 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
+                  <th className="px-8 py-6 text-left text-sm font-bold text-slate-200 uppercase tracking-wider">
                     Created
                   </th>
-                  <th className="px-8 py-6 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
+                  <th className="px-8 py-6 text-left text-sm font-bold text-slate-200 uppercase tracking-wider">
                     Actions
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-600/30">
-                {campaigns.filter(campaign => campaign.status !== 'draft').map((campaign) => ( 
-                  <tr key={campaign.id} className="hover:bg-slate-700/30 
-                                                 transition-all duration-200">
+                {campaigns.filter(campaign => campaign.status !== 'draft').map((campaign, index) => ( 
+                  <motion.tr 
+                    key={campaign.id} 
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.3, delay: index * 0.1 }}
+                    whileHover={{ 
+                      scale: 1.01,
+                      backgroundColor: 'rgba(51, 65, 85, 0.4)',
+                      boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)'
+                    }}
+                    className="hover:bg-slate-700/40 transition-all duration-300 cursor-pointer
+                             border-l-4 border-transparent hover:border-blue-400/50">
                     <td className="px-8 py-6">
-                      <div>
-                        <div className="text-lg font-semibold text-white">{campaign.name}</div>
-                        <div className="text-sm text-slate-400 mt-1">{campaign.description}</div>
-                      </div>
+                      <motion.div
+                        whileHover={{ x: 4 }}
+                        transition={{ duration: 0.2 }}
+                      >
+                        <div className="text-lg font-semibold text-white group-hover:text-blue-100 transition-colors">
+                          {campaign.name}
+                        </div>
+                        <div className="text-sm text-slate-400 mt-1 group-hover:text-slate-300 transition-colors">
+                          {campaign.description}
+                        </div>
+                      </motion.div>
                     </td>
                     <td className="px-8 py-6 whitespace-nowrap">
-                      <span className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-semibold border ${getStatusColor(campaign.status)}`}>
+                      <motion.span 
+                        whileHover={{ scale: 1.05 }}
+                        className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-semibold border ${getStatusColor(campaign.status)}
+                                   shadow-sm hover:shadow-md transition-all duration-200`}>
                         {campaign.status.charAt(0).toUpperCase() + campaign.status.slice(1)}
-                      </span>
+                      </motion.span>
                     </td>
-                    <td className="px-8 py-6 whitespace-nowrap text-sm font-medium text-slate-400">
+                    <td className="px-8 py-6 whitespace-nowrap text-sm font-medium text-slate-400 group-hover:text-slate-300 transition-colors">
                       {new Date(campaign.created_at).toLocaleDateString()} 
                     </td>
                     <td className="px-8 py-6 whitespace-nowrap text-sm font-medium">
                       <div className="flex items-center gap-3">
                         {campaign.status === 'draft' && (
-                          <button
+                          <motion.button
                             onClick={() => handleCampaignAction('launch', campaign.id)}
                             disabled={actionLoading === 'launch'}
-                            className="p-2 text-emerald-600 hover:text-emerald-800 hover:bg-emerald-50 
-                                     rounded-lg transition-all duration-200"
+                            whileHover={{ scale: 1.1, y: -2 }}
+                            whileTap={{ scale: 0.95 }}
+                            className="p-2 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/20 
+                                     rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
                           >
                             {actionLoading === 'launch' ? (
                               <Loader2 className="w-5 h-5 animate-spin" />
                             ) : (
                               <Play className="w-5 h-5" />
                             )}
-                          </button>
+                          </motion.button>
                         )}
-                        <button className="p-2 text-blue-400 hover:text-blue-300 hover:bg-blue-500/20 
-                                         rounded-lg transition-all duration-200">
+                        <motion.button 
+                          whileHover={{ scale: 1.1, y: -2 }}
+                          whileTap={{ scale: 0.95 }}
+                          className="p-2 text-blue-400 hover:text-blue-300 hover:bg-blue-500/20 
+                                   rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
                           <Settings className="w-5 h-5" />
-                        </button>
+                        </motion.button>
                         {campaign.status === 'completed' && (
-                          <button
+                          <motion.button
                             onClick={() => handleDeleteCampaign(campaign.id)}
                             disabled={actionLoading === 'delete'}
+                            whileHover={{ scale: 1.1, y: -2 }}
+                            whileTap={{ scale: 0.95 }}
                             className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/20 
-                                     rounded-lg transition-all duration-200"
+                                     rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
                             title="Delete campaign"
                           >
                             {actionLoading === 'delete' ? (
@@ -1022,11 +1089,11 @@ export function CampaignDashboard() {
                             ) : (
                               <Square className="w-5 h-5" />
                             )}
-                          </button>
+                          </motion.button>
                         )}
                       </div>
                     </td>
-                  </tr>
+                  </motion.tr>
                 ))}
               </tbody>
             </table>
