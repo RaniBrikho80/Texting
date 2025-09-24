@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Phone, PhoneCall, Building2, Settings, LogOut } from 'lucide-react';
+import { Phone, PhoneCall, Building2, Settings, LogOut, Plus, Zap } from 'lucide-react';
 import { Device } from '@twilio/voice-sdk';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -7,7 +7,7 @@ import { useAuth } from '../lib/auth';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { CampaignDashboard } from '../components/CampaignDashboard';
 import { ManualDialModal } from '../components/ManualDialModal';
-import { SectionHeader } from '../components/SectionHeader';
+import { CreateCampaignModal } from '../components/CreateCampaignModal';
 import ActiveCallsDisplay from '../components/ActiveCallsDisplay';
 import { ActiveCallsDetailedViewModal } from '../components/ActiveCallsDetailedViewModal';
 import { Lead, CallLead, CallParameters } from '../types';
@@ -43,6 +43,7 @@ export function OutboundCallingPage({ onDeviceRegistrationChange, initialHeartbe
   const [isManualDialOpen, setIsManualDialOpen] = useState(false);
   const [fullActiveCallsList, setFullActiveCallsList] = useState<any[]>([]);
   const [showDetailedActiveCalls, setShowDetailedActiveCalls] = useState(false);
+  const [showCreateCampaignModal, setShowCreateCampaignModal] = useState(false);
 
   const { user, signOut } = useAuth();
   const { organization } = useOrganization();
@@ -216,13 +217,67 @@ export function OutboundCallingPage({ onDeviceRegistrationChange, initialHeartbe
       </div>
 
       <DashboardLayout>
-        <div className="px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="space-y-4 md:space-y-6">
-            {/* Section Header */}
-            <SectionHeader 
-              title="Outbound Campaigns"
-              subtitle="AI-powered campaign management & dialing"
-            />
+        <div className="px-4 sm:px-6 lg:px-8 relative z-10 pt-6">
+          <div className="space-y-6">
+            {/* Modern Header Section */}
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              className="flex items-center justify-between mb-8"
+            >
+              <div className="flex items-center gap-4">
+                <motion.div 
+                  initial={{ scale: 0, rotate: -180 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{ delay: 0.2, duration: 0.5, type: "spring", stiffness: 200, damping: 15 }}
+                  className="w-12 h-12 bg-gradient-to-br from-purple-500 to-indigo-600 
+                           rounded-2xl flex items-center justify-center 
+                           shadow-[0_8px_20px_rgba(107,78,255,0.3)]
+                           hover:shadow-[0_12px_24px_rgba(107,78,255,0.4)]
+                           transition-all duration-300"
+                >
+                  <Zap className="w-6 h-6 text-white" />
+                </motion.div>
+                
+                <div>
+                  <motion.h1 
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.3, duration: 0.4 }}
+                    className="text-3xl font-bold text-white leading-tight"
+                  >
+                    Outbound Campaigns
+                  </motion.h1>
+                  <motion.p 
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.4, duration: 0.4 }}
+                    className="text-white/70 mt-1"
+                  >
+                    AI-powered campaign management & dialing
+                  </motion.p>
+                </div>
+              </div>
+              
+              {/* New Campaign Button */}
+              <motion.button
+                onClick={() => setShowCreateCampaignModal(true)}
+                whileHover={{ scale: 1.05, y: -2 }}
+                whileTap={{ scale: 0.95 }}
+                className="inline-flex items-center gap-3 px-6 py-3.5
+                         bg-gradient-to-r from-emerald-500 to-teal-600 
+                         text-white font-semibold rounded-2xl
+                         shadow-lg hover:shadow-xl
+                         hover:from-emerald-600 hover:to-teal-700
+                         transition-all duration-200
+                         focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40
+                         border border-white/10"
+              >
+                <Plus className="w-5 h-5" />
+                New Campaign
+              </motion.button>
+            </motion.div>
 
             {/* Active Calls Section */}
             <div>
@@ -292,6 +347,15 @@ export function OutboundCallingPage({ onDeviceRegistrationChange, initialHeartbe
           isOpen={isManualDialOpen}
           onClose={() => setIsManualDialOpen(false)}
           onSubmit={handleManualDial}
+        />
+        
+        <CreateCampaignModal
+          isOpen={showCreateCampaignModal}
+          onClose={() => setShowCreateCampaignModal(false)}
+          onSuccess={() => {
+            setShowCreateCampaignModal(false);
+            // Refresh campaigns in the dashboard
+          }}
         />
         
         <ActiveCallsDetailedViewModal
