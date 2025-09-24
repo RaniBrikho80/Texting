@@ -686,6 +686,15 @@ export function OrganizationSelect() {
                           {org.name || 'Unnamed Organization'}
                         </motion.h3>
                         
+                        <div className="space-y-3">
+                          {org.industry && (
+                            <div className="px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full 
+                                         border border-white/20 inline-block">
+                              <span className="text-white/80 text-sm font-medium">{org.industry}</span>
+                            </div>
+                          )}
+                        </div>
+                        
                       </div>
 
 
