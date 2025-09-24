@@ -165,7 +165,7 @@ class MasterOrganizationService {
   async createOrganization(orgData, adminId) {
     try {
       // Map frontend field names to database field names
-      const { customLimits, ...otherData } = orgData;
+      const { customLimits, enterpriseConfig, ...otherData } = orgData;
       
       const dbData = {
         ...otherData,
@@ -176,6 +176,11 @@ class MasterOrganizationService {
       // Add custom_limits if customLimits is provided
       if (customLimits) {
         dbData.custom_limits = customLimits;
+      }
+
+      // Add enterprise_config if enterpriseConfig is provided
+      if (enterpriseConfig) {
+        dbData.enterprise_config = enterpriseConfig;
       }
 
       const { data, error } = await supabase
