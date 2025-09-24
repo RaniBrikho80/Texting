@@ -1,16 +1,21 @@
 import { createClient } from '@supabase/supabase-js';
+import { encrypt, decrypt } from '../../../shared/encryption.js';
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://tlknuakuqrqktrjrfogv.supabase.co';
-// Use service role key for full database access
+const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
+// Security: Never use anon key for admin operations
 if (!SUPABASE_SERVICE_ROLE_KEY) {
-  console.error('[MasterOrganizationService] WARNING: SUPABASE_SERVICE_ROLE_KEY is not set - using anon key as fallback');
+  throw new Error('[MasterOrganizationService] FATAL: SUPABASE_SERVICE_ROLE_KEY is required for admin operations. Never use anon key.');
+}
+
+if (!SUPABASE_URL) {
+  throw new Error('[MasterOrganizationService] FATAL: SUPABASE_URL is required.');
 }
 
 const supabase = createClient(
   SUPABASE_URL, 
-  SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRsa251YWt1cXJxa3RyanJmb2d2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3MzQzMDkwODgsImV4cCI6MjA0OTg4NTA4OH0.ivLbkkOK2Ov_KBl0moW3QD7jLH0av9sLqE1KpMXGnik',
+  SUPABASE_SERVICE_ROLE_KEY,
   {
     auth: {
       persistSession: false,
@@ -18,6 +23,30 @@ const supabase = createClient(
     },
   }
 );
+
+// Twilio Master Account Setup - lazy initialization to avoid runtime errors
+const TWILIO_MASTER_ACCOUNT_SID = process.env.TWILIO_MASTER_ACCOUNT_SID;
+const TWILIO_MASTER_AUTH_TOKEN = process.env.TWILIO_MASTER_AUTH_TOKEN;
+
+let masterTwilioClient = null;
+
+// Lazy initialization function for master Twilio client
+async function getTwilioMasterClient() {
+  if (!masterTwilioClient && TWILIO_MASTER_ACCOUNT_SID && TWILIO_MASTER_AUTH_TOKEN) {
+    try {
+      const twilio = (await import('twilio')).default;
+      masterTwilioClient = twilio(TWILIO_MASTER_ACCOUNT_SID, TWILIO_MASTER_AUTH_TOKEN);
+      console.log('[MasterOrganizationService] Twilio master client initialized');
+    } catch (error) {
+      console.error('[MasterOrganizationService] Failed to initialize Twilio client:', error.message);
+      throw error;
+    }
+  }
+  if (!masterTwilioClient) {
+    throw new Error('Twilio master client not available - credentials not configured');
+  }
+  return masterTwilioClient;
+}
 
 class MasterOrganizationService {
   constructor() {
@@ -163,50 +192,337 @@ class MasterOrganizationService {
   }
 
   async createOrganization(orgData, adminId) {
+    const { 
+      name,
+      industry,
+      description,
+      organization_type,
+      client_tier,
+      ownerEmail,
+      ownerName,
+      phoneNumber,
+      website,
+      subscription,
+      enterpriseConfig,
+      customLimits
+    } = orgData;
+
+    console.log(`[MasterOrganizationService] Creating organization: ${name}, type: ${organization_type}`);
+    
+    if (!name) {
+      throw new Error('Organization name is required.');
+    }
+    if (!organization_type) {
+      throw new Error('Organization type is required.');
+    }
+
+    let newSubaccountSid = null;
+    
     try {
-      // Map frontend field names to database field names and filter out unsupported fields
-      const { 
-        customLimits, 
-        enterpriseConfig, 
-        subscription,
-        ownerEmail,
-        ownerName,
-        phoneNumber,
-        website,
-        ...otherData 
-      } = orgData;
+      // 1. Database pre-check for existing organization
+      const { data: existingOrg, error: checkError } = await supabase
+        .from('organizations')
+        .select('id')
+        .eq('name', name)
+        .maybeSingle();
+
+      if (checkError && checkError.code !== 'PGRST116') {
+        console.error('Error checking for existing organization:', checkError.message);
+        throw new Error('Database error during pre-check.');
+      }
+      if (existingOrg) {
+        throw new Error(`Organization with name "${name}" already exists.`);
+      }
+
+      // 2. Twilio Provisioning (if Twilio is configured)
+      let twilioData = {};
+      try {
+        const masterTwilioClient = await getTwilioMasterClient();
+        if (masterTwilioClient) {
+          const twilio = (await import('twilio')).default;
+        console.log(`[MasterOrganizationService] Creating Twilio subaccount for: ${name}`);
+        
+        // Create Twilio subaccount
+        const subaccountData = await masterTwilioClient.api.v2010.accounts.create({
+          friendlyName: name,
+        });
+        newSubaccountSid = subaccountData.sid;
+        const subaccountAuthToken = subaccountData.authToken;
+        
+        // Create subaccount client
+        const subaccountTwilioClient = twilio(newSubaccountSid, subaccountAuthToken);
+        
+        // Create API Key
+        const apiKeyData = await subaccountTwilioClient.newKeys.create({
+          friendlyName: `${name.substring(0, 50)} API Key`,
+        });
+        const apiKeySid = apiKeyData.sid;
+        const apiKeySecret = apiKeyData.secret;
+        
+        // Create TwiML Application
+        const appBaseUrl = process.env.APP_BASE_URL || 'http://localhost:6000';
+        const voiceUrl = `${appBaseUrl}/api/v1/ai-agents/incoming`;
+        const twimlAppData = await subaccountTwilioClient.applications.create({
+          friendlyName: `${name.substring(0, 55)} TwiML App`,
+          voiceUrl: voiceUrl,
+          voiceMethod: 'POST',
+        });
+        const twimlAppSid = twimlAppData.sid;
+        
+        // Encrypt credentials
+        const encryptedAuthToken = encrypt(subaccountAuthToken);
+        const encryptedApiSecret = encrypt(apiKeySecret);
+        
+        if (!encryptedAuthToken || !encryptedApiSecret) {
+          // Cleanup on encryption failure
+          if (newSubaccountSid) {
+            try {
+              await masterTwilioClient.api.v2010.accounts(newSubaccountSid).update({ status: 'closed' });
+              console.log(`Cleaned up subaccount ${newSubaccountSid} due to encryption failure`);
+            } catch (cleanupError) {
+              console.error(`Error cleaning up subaccount:`, cleanupError);
+            }
+          }
+          throw new Error('Failed to encrypt Twilio credentials.');
+        }
+        
+        twilioData = {
+          twilio_account_sid: newSubaccountSid,
+          twilio_auth_token: encryptedAuthToken,
+          twilio_api_key: apiKeySid,
+          twilio_api_secret: encryptedApiSecret,
+          twiml_app_sid: twimlAppSid
+        };
+        
+        console.log(`[MasterOrganizationService] Twilio resources created for ${name}`);
+        } else {
+          console.warn('[MasterOrganizationService] Twilio not configured - skipping Twilio provisioning');
+        }
+      } catch (twilioError) {
+        console.error('[MasterOrganizationService] Error during Twilio provisioning:', twilioError);
+        console.warn('[MasterOrganizationService] Continuing organization creation without Twilio provisioning');
+      }
+
+      // 3. Determine billing configuration
+      const isEnterprise = subscription?.serviceType === 'enterprise' || enterpriseConfig;
+      const billingModel = isEnterprise ? 'per_minute' : 'subscription';
       
-      const dbData = {
-        ...otherData,
+      // Validate enterprise configuration
+      if (isEnterprise) {
+        if (!subscription?.bypassPayment) {
+          throw new Error('Enterprise accounts require payment bypass.');
+        }
+        if (subscription?.stripePriceId) {
+          throw new Error('Enterprise accounts should not have Stripe Price IDs.');
+        }
+      } else {
+        if (!subscription?.stripePriceId && !subscription?.bypassPayment) {
+          throw new Error('Non-enterprise accounts require either Stripe Price ID or payment bypass.');
+        }
+      }
+
+      // 4. Resolve actual owner user ID (look up or create owner by email)
+      let actualOwnerId = adminId; // Fallback to admin
+      
+      if (ownerEmail) {
+        console.log(`[MasterOrganizationService] Looking up owner by email: ${ownerEmail}`);
+        try {
+          // Look up existing user by email
+          const { data: existingUser, error: userLookupError } = await supabase
+            .from('users')
+            .select('id')
+            .eq('email', ownerEmail)
+            .maybeSingle();
+
+          if (userLookupError && userLookupError.code !== 'PGRST116') {
+            console.error('Error looking up user by email:', userLookupError);
+          } else if (existingUser) {
+            actualOwnerId = existingUser.id;
+            console.log(`[MasterOrganizationService] Found existing owner: ${actualOwnerId}`);
+          } else {
+            console.log(`[MasterOrganizationService] Owner email ${ownerEmail} not found in users table, using admin as owner`);
+            // For now, continue using admin as owner if user doesn't exist
+            // In production, you might want to create the user or handle this differently
+          }
+        } catch (ownerLookupError) {
+          console.error('Error during owner lookup:', ownerLookupError);
+          // Continue using admin as fallback
+        }
+      }
+      
+      console.log(`[MasterOrganizationService] Using owner_user_id: ${actualOwnerId}`);
+
+      // 5. Insert organization record (only with fields that exist in schema)
+      const organizationData = {
+        name,
+        industry,
+        description,
+        organization_type,
+        owner_user_id: actualOwnerId,
         status: 'active',
+        client_tier: client_tier || 'standard',
+        // Handle enterprise configuration using existing schema structure
+        enterprise_billing_config: enterpriseConfig ? {
+          no_limits: enterpriseConfig.noLimits || false,
+          billing_model: enterpriseConfig.billingModel || 'per_minute',
+          services_included: enterpriseConfig.servicesIncluded || [],
+          per_minute_rate_cents: enterpriseConfig.perMinuteRateCents || 22
+        } : {
+          no_limits: false,
+          billing_model: isEnterprise ? 'per_minute' : 'subscription',
+          services_included: [],
+          per_minute_rate_cents: 22
+        },
+        custom_limits: customLimits ? {
+          maxUsers: customLimits.maxUsers || 50,
+          maxCalls: customLimits.maxCalls || 1000
+        } : null,
+        enterprise_config: enterpriseConfig || null,
+        ...twilioData, // Add Twilio credentials if available
         created_at: new Date().toISOString(),
-        organization_type: otherData.serviceType || 'receptionist' // Map serviceType to organization_type
+        updated_at: new Date().toISOString()
       };
 
-      // Add custom_limits if customLimits is provided
-      if (customLimits) {
-        dbData.custom_limits = customLimits;
-      }
-
-      // Add enterprise_config if enterpriseConfig is provided
-      if (enterpriseConfig) {
-        dbData.enterprise_config = enterpriseConfig;
-      }
-
-      const { data, error } = await supabase
+      const { data: organizationRecord, error: dbError } = await supabase
         .from('organizations')
-        .insert(dbData)
+        .insert(organizationData)
         .select()
         .single();
 
-      if (error) throw error;
+      if (dbError) {
+        console.error(`[MasterOrganizationService] Database insertion failed:`, dbError);
+        throw new Error(`Database insertion failed: ${dbError.message}`);
+      }
 
-      // Log the action
-      await this.logAdminAction(adminId, 'create_organization', 'organization', data.id, orgData);
+      // 5. Create organization balance record
+      console.log(`[MasterOrganizationService] Creating balance record for organization ${organizationRecord.id}`);
+      try {
+        let initialBalance = 0;
+        let creditLimit = 0;
+        
+        if (isEnterprise) {
+          initialBalance = 10000; // $100.00 for enterprise (cents)
+          creditLimit = 50000; // $500.00 credit limit (cents)
+        } else if (subscription?.bypassPayment) {
+          initialBalance = 10000; // $100.00 for bypassed payment (cents)
+          creditLimit = 25000; // $250.00 credit limit (cents)
+        }
+        
+        const { error: balanceError } = await supabase
+          .from('organization_balances')
+          .insert({
+            organization_id: organizationRecord.id,
+            balance: initialBalance,
+            currency: 'USD',
+            credit_limit: creditLimit,
+            low_balance_threshold: 1000, // $10.00 in cents
+            auto_recharge_enabled: false,
+            auto_recharge_threshold: 1000, // $10.00 in cents
+            auto_recharge_amount: 5000, // $50.00 in cents
+            stripe_customer_id: null,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          });
 
-      return data;
+        if (balanceError) {
+          console.warn(`[MasterOrganizationService] Failed to create balance record:`, balanceError);
+        } else {
+          console.log(`[MasterOrganizationService] Balance record created successfully`);
+        }
+      } catch (balanceError) {
+        console.error(`[MasterOrganizationService] Error creating balance record:`, balanceError);
+        // Continue - don't fail organization creation for balance issues
+      }
+
+      // 6. Load organization into autodialer (if available)
+      try {
+        const autodialer = (await import('../../campaigns/services/autodialer.js')).default;
+        await autodialer.loadOrganizationConfig(organizationRecord.id);
+        console.log(`[MasterOrganizationService] Organization loaded into autodialer`);
+      } catch (autodialerError) {
+        console.warn(`[MasterOrganizationService] Failed to load into autodialer:`, autodialerError.message);
+      }
+
+      // 7. Create default prompts based on organization type
+      try {
+        await this.createDefaultOrganizationPrompts(organizationRecord.id, organization_type, name);
+        console.log(`[MasterOrganizationService] Default prompts created`);
+      } catch (promptError) {
+        console.warn(`[MasterOrganizationService] Failed to create default prompts:`, promptError.message);
+      }
+
+      // 8. Provision phone number for the organization
+      console.log(`[MasterOrganizationService] Provisioning phone number for organization ${organizationRecord.id}`);
+      try {
+        const { purchaseNewDID } = await import('../../telephony/services/dids.js');
+        // Try area codes in order of preference: 810, 586, 248, 313
+        const preferredAreaCodes = ['810', '586', '248', '313'];
+        let phoneNumber = null;
+        
+        for (const areaCode of preferredAreaCodes) {
+          console.log(`[MasterOrganizationService] Attempting to provision phone number with area code ${areaCode}`);
+          phoneNumber = await purchaseNewDID(areaCode, organizationRecord.id);
+          if (phoneNumber) {
+            console.log(`[MasterOrganizationService] Successfully provisioned phone number ${phoneNumber} with area code ${areaCode} for organization ${organizationRecord.id}`);
+            break;
+          }
+        }
+        
+        if (!phoneNumber) {
+          console.warn(`[MasterOrganizationService] Failed to provision phone number with any preferred area code for organization ${organizationRecord.id}`);
+        }
+      } catch (phoneError) {
+        console.error(`[MasterOrganizationService] Error provisioning phone number for organization ${organizationRecord.id}:`, phoneError);
+        // Continue with organization creation even if phone number provisioning fails
+      }
+
+      // 9. Create softphone extensions for the organization
+      console.log(`[MasterOrganizationService] Creating softphone extensions for organization ${organizationRecord.id}`);
+      try {
+        // Create a default extension for the master admin
+        const { error: extensionError } = await supabase
+          .from('softphone_extensions')
+          .insert({
+            organization_id: organizationRecord.id,
+            extension: '100', // Default extension for master admin
+            user_email: ownerEmail || 'zoomvoice@clearvoice.ai', // Use owner email or admin fallback
+            client_name: `${name} Admin`,
+            status: 'offline',
+            created_at: new Date().toISOString(),
+            last_seen: new Date().toISOString()
+          });
+
+        if (extensionError) {
+          console.warn(`[MasterOrganizationService] Failed to create softphone extension for master admin in organization ${organizationRecord.id}:`, extensionError);
+        } else {
+          console.log(`[MasterOrganizationService] Successfully created softphone extension for master admin in organization ${organizationRecord.id}`);
+        }
+      } catch (extensionError) {
+        console.error(`[MasterOrganizationService] Error creating softphone extensions for organization ${organizationRecord.id}:`, extensionError);
+        // Continue with organization creation even if extension creation fails
+      }
+
+      // 10. Log the admin action
+      await this.logAdminAction(adminId, 'create_organization', 'organization', organizationRecord.id, orgData);
+
+      // 11. Return organization data (excluding sensitive credentials)
+      const { twilio_auth_token, twilio_api_secret, ...responsePayload } = organizationRecord;
+      console.log(`[MasterOrganizationService] Organization ${name} created successfully`);
+      return responsePayload;
+      
     } catch (error) {
-      console.error('Error creating organization:', error);
+      console.error('[MasterOrganizationService] Organization creation failed:', error);
+      
+      // Cleanup Twilio resources on failure
+      if (newSubaccountSid && masterTwilioClient) {
+        try {
+          await masterTwilioClient.api.v2010.accounts(newSubaccountSid).update({ status: 'closed' });
+          console.log(`Cleaned up Twilio subaccount ${newSubaccountSid}`);
+        } catch (cleanupError) {
+          console.error(`Failed to cleanup subaccount ${newSubaccountSid}:`, cleanupError);
+        }
+      }
+      
       throw error;
     }
   }
@@ -468,6 +784,104 @@ class MasterOrganizationService {
     } catch (error) {
       console.error('Error updating organization billing:', error);
       throw error;
+    }
+  }
+
+  async createDefaultOrganizationPrompts(organizationId, organizationType, organizationName) {
+    console.log(`[MasterOrganizationService] Creating default prompts for org: ${organizationId}, type: ${organizationType}`);
+    try {
+      // Normalize organization type
+      const normalizedOrganizationType = organizationType
+        .split(' ')
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+        .join(' ');
+
+      // Define required prompts
+      const requiredPrompts = [
+        { prompt_name: 'SCHEDULER_PROMPT', agent_type: 'SCHEDULER_AGENT' },
+        { prompt_name: 'AUTODIALER_PROMPT', agent_type: 'AUTODIALER_AGENT' },
+        { prompt_name: 'MANUAL_DIALER_PROMPT', agent_type: 'MANUAL_DIALER_AGENT' },
+      ];
+
+      // Add type-specific prompts
+      switch (normalizedOrganizationType) {
+        case 'Law':
+        case 'Legal':
+          requiredPrompts.push(
+            { prompt_name: 'CUSTOMER_SERVICE_INBOUND_PROMPT', agent_type: 'LAW_CUSTOMER_SERVICE_AGENT' },
+            { prompt_name: 'RECEPTIONIST_INBOUND_PROMPT', agent_type: 'LAW_RECEPTIONIST_AGENT' }
+          );
+          break;
+        case 'Mortgage':
+          requiredPrompts.push(
+            { prompt_name: 'CUSTOMER_SERVICE_INBOUND_PROMPT', agent_type: 'MORTGAGE_CUSTOMER_SERVICE_AGENT' },
+            { prompt_name: 'RECEPTIONIST_INBOUND_PROMPT', agent_type: 'MORTGAGE_RECEPTIONIST_AGENT' },
+            { prompt_name: 'LOAN_SPECIALIST_INBOUND_PROMPT', agent_type: 'MORTGAGE_LOAN_SPECIALIST_AGENT' }
+          );
+          break;
+        case 'Healthcare':
+          requiredPrompts.push(
+            { prompt_name: 'CUSTOMER_SERVICE_INBOUND_PROMPT', agent_type: 'HEALTHCARE_CUSTOMER_SERVICE_AGENT' },
+            { prompt_name: 'RECEPTIONIST_INBOUND_PROMPT', agent_type: 'HEALTHCARE_RECEPTIONIST_AGENT' }
+          );
+          break;
+        default:
+          // Generic business prompts
+          requiredPrompts.push(
+            { prompt_name: 'CUSTOMER_SERVICE_INBOUND_PROMPT', agent_type: 'BUSINESS_CUSTOMER_SERVICE_AGENT' },
+            { prompt_name: 'RECEPTIONIST_INBOUND_PROMPT', agent_type: 'BUSINESS_RECEPTIONIST_AGENT' }
+          );
+          break;
+      }
+
+      // Fetch system default prompts
+      const promptNamesToFetch = [...new Set(requiredPrompts.map(p => p.prompt_name))];
+      const { data: systemDefaultPrompts, error: fetchError } = await supabase
+        .from('organization_prompts')
+        .select('prompt_name, prompt_content, agent_type')
+        .is('organization_id', null)
+        .in('prompt_name', promptNamesToFetch);
+
+      if (fetchError) {
+        console.error('Error fetching system default prompts:', fetchError);
+        return;
+      }
+
+      if (!systemDefaultPrompts || systemDefaultPrompts.length === 0) {
+        console.warn('No system default prompts found');
+        return;
+      }
+
+      // Insert organization-specific prompts
+      const promptsToInsert = [];
+      for (const required of requiredPrompts) {
+        const foundPrompt = systemDefaultPrompts.find(
+          p => p.prompt_name === required.prompt_name && p.agent_type === required.agent_type
+        );
+        
+        if (foundPrompt) {
+          promptsToInsert.push({
+            organization_id: organizationId,
+            prompt_name: foundPrompt.prompt_name,
+            prompt_content: foundPrompt.prompt_content.replace(/\[ORGANIZATION_NAME\]/g, organizationName),
+            agent_type: foundPrompt.agent_type
+          });
+        }
+      }
+
+      if (promptsToInsert.length > 0) {
+        const { error: insertError } = await supabase
+          .from('organization_prompts')
+          .insert(promptsToInsert);
+
+        if (insertError) {
+          console.error('Error inserting default prompts:', insertError);
+        } else {
+          console.log(`Created ${promptsToInsert.length} default prompts for organization ${organizationId}`);
+        }
+      }
+    } catch (error) {
+      console.error('Error creating default organization prompts:', error);
     }
   }
 
