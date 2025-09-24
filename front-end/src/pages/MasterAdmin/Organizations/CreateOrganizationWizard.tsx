@@ -284,7 +284,13 @@ const CreateOrganizationWizard: React.FC = () => {
 
       if (response.ok) {
         const data = await response.json();
-        navigate(`/admin/organizations/${data.id}`);
+        // Redirect back to organizations list with success message
+        navigate('/admin/master-organizations', { 
+          state: { 
+            success: `Organization "${formData.name}" created successfully!`,
+            newOrganizationId: data.id 
+          }
+        });
       } else {
         const errorData = await response.json();
         console.error('Failed to create organization:', errorData);
