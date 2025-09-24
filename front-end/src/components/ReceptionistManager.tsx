@@ -1,19 +1,40 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Headphones, Phone, Settings, BarChart3, RefreshCcw, Loader2, AlertCircle, Eye, TestTube, Edit2, X, CheckCircle2, TrendingUp, Users, Clock, Sparkles, Bot, Target, Voicemail } from 'lucide-react';
-import { useOrganization } from '../lib/context';
-import axios from '../lib/axiosConfig';
-import { ReceptionistCreationWizard } from './ReceptionistCreationWizard';
-import { ReceptionistConfigurationModal } from './ReceptionistConfigurationModal';
-import { ReceptionistAnalytics } from './ReceptionistAnalytics';
-import { VoicemailModal } from './VoicemailModal';
-import aiReceptionistIcon from '../assets/ai-receptionist-icon.png';
+import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Plus,
+  Headphones,
+  Phone,
+  Settings,
+  BarChart3,
+  RefreshCcw,
+  Loader2,
+  AlertCircle,
+  Eye,
+  TestTube,
+  Edit2,
+  X,
+  CheckCircle2,
+  TrendingUp,
+  Users,
+  Clock,
+  Sparkles,
+  Bot,
+  Target,
+  Voicemail,
+} from "lucide-react";
+import { useOrganization } from "../lib/context";
+import axios from "../lib/axiosConfig";
+import { ReceptionistCreationWizard } from "./ReceptionistCreationWizard";
+import { ReceptionistConfigurationModal } from "./ReceptionistConfigurationModal";
+import { ReceptionistAnalytics } from "./ReceptionistAnalytics";
+import { VoicemailModal } from "./VoicemailModal";
+import aiReceptionistIcon from "../assets/ai-receptionist-icon.png";
 
 interface Voice {
   id: string;
   voice_id: string;
   name: string;
-  gender: 'male' | 'female';
+  gender: "male" | "female";
   age: number;
   description: string;
   language: string;
@@ -32,7 +53,7 @@ interface ReceptionistConfig {
   prompt: string;
   greeting_variations: string[];
   transfer_settings: object;
-  status: 'active' | 'inactive';
+  status: "active" | "inactive";
   created_at: string;
   updated_at: string;
   calls_today: number;
@@ -48,29 +69,33 @@ export function ReceptionistManager() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
-  const [configuringReceptionist, setConfiguringReceptionist] = useState<ReceptionistConfig | null>(null);
-  const [editingReceptionist, setEditingReceptionist] = useState<ReceptionistConfig | null>(null);
+  const [configuringReceptionist, setConfiguringReceptionist] =
+    useState<ReceptionistConfig | null>(null);
+  const [editingReceptionist, setEditingReceptionist] =
+    useState<ReceptionistConfig | null>(null);
   const [showAnalytics, setShowAnalytics] = useState(false);
-  const [analyticsReceptionist, setAnalyticsReceptionist] = useState<ReceptionistConfig | null>(null);
-  const [voicemailReceptionist, setVoicemailReceptionist] = useState<ReceptionistConfig | null>(null);
+  const [analyticsReceptionist, setAnalyticsReceptionist] =
+    useState<ReceptionistConfig | null>(null);
+  const [voicemailReceptionist, setVoicemailReceptionist] =
+    useState<ReceptionistConfig | null>(null);
   const [showVoicemail, setShowVoicemail] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
   const formatPhoneNumber = (phone: string) => {
-    if (!phone) return 'N/A';
-    
+    if (!phone) return "N/A";
+
     // Handle E.164 format (+1XXXXXXXXXX)
-    if (phone.startsWith('+1')) {
+    if (phone.startsWith("+1")) {
       const number = phone.substring(2); // Remove "+1" to get the 10-digit number
       return `(${number.slice(0, 3)}) ${number.slice(3, 6)}-${number.slice(6)}`;
     }
-    
-    const cleaned = phone.replace(/\D/g, '');
+
+    const cleaned = phone.replace(/\D/g, "");
     // Handle 10-digit format
     if (cleaned.length === 10) {
       return `(${cleaned.slice(0, 3)}) ${cleaned.slice(3, 6)}-${cleaned.slice(6)}`;
     }
-    
+
     return phone;
   };
 
@@ -79,19 +104,19 @@ export function ReceptionistManager() {
     const handleMouseMove = (e: MouseEvent) => {
       setMousePosition({
         x: (e.clientX / window.innerWidth) * 100,
-        y: (e.clientY / window.innerHeight) * 100
+        y: (e.clientY / window.innerHeight) * 100,
       });
     };
 
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
+    window.addEventListener("mousemove", handleMouseMove);
+    return () => window.removeEventListener("mousemove", handleMouseMove);
   }, []);
 
   useEffect(() => {
-    console.log('[ReceptionistManager] useEffect triggered:', { 
-      hasOrganization: !!organization, 
+    console.log("[ReceptionistManager] useEffect triggered:", {
+      hasOrganization: !!organization,
       organizationId: organization?.id,
-      organizationName: organization?.name 
+      organizationName: organization?.name,
     });
     if (organization?.id) {
       fetchReceptionists();
@@ -100,97 +125,130 @@ export function ReceptionistManager() {
 
   const fetchReceptionists = async () => {
     if (!organization?.id) {
-      console.log('[ReceptionistManager] No organization ID, skipping fetch');
+      console.log("[ReceptionistManager] No organization ID, skipping fetch");
       return;
     }
 
-    console.log('[ReceptionistManager] Fetching receptionists for org:', organization.id);
+    console.log(
+      "[ReceptionistManager] Fetching receptionists for org:",
+      organization.id,
+    );
 
     try {
       setLoading(true);
       setError(null);
-      const token = localStorage.getItem('jwt_token');
+      const token = localStorage.getItem("jwt_token");
 
       if (!token) {
-        throw new Error('No authentication token found');
+        throw new Error("No authentication token found");
       }
 
-      console.log('[ReceptionistManager] Making API request to /api/v1/ai-agents');
+      console.log(
+        "[ReceptionistManager] Making API request to /api/v1/ai-agents",
+      );
 
-      const response = await axios.get('/api/v1/ai-agents', {
+      const response = await axios.get("/api/v1/ai-agents", {
         params: {
-          agent_type: 'receptionist'
+          agent_type: "receptionist",
         },
         headers: {
-          'Authorization': `Bearer ${token}`,
-          'X-Organization-ID': organization.id,
-          'Accept': 'application/json'
-        }
+          Authorization: `Bearer ${token}`,
+          "X-Organization-ID": organization.id,
+          Accept: "application/json",
+        },
       });
 
-      console.log('[ReceptionistManager] API response received:', response.data);
+      console.log(
+        "[ReceptionistManager] API response received:",
+        response.data,
+      );
 
       const data = response.data;
-      
+
       // Check for success status and extract agents array
-      if (data.status !== 'success') {
-        throw new Error(data.message || 'Failed to fetch receptionists');
+      if (data.status !== "success") {
+        throw new Error(data.message || "Failed to fetch receptionists");
       }
-      
+
       const agents = data.agents || [];
-      console.log('[ReceptionistManager] Found agents:', agents.length);
-      const transformedReceptionists: ReceptionistConfig[] = agents.map((agent: any) => ({
-        id: agent.agent_id || agent.id,
-        name: agent.agent_name || agent.name,
-        organization_id: agent.organization_id,
-        phone_number: agent.phone_number,
-        voice_id: agent.voice_persona || agent.voice_id || 'default_voice',
-        prompt: agent.prompt || `You are a professional AI receptionist for ${organization.name}. Handle calls warmly and professionally.`,
-        greeting_variations: ['Hello, thank you for calling!'], // Default greeting
-        transfer_settings: agent.transfer_settings || { transferTimeout: 30, voicemailEnabled: true },
-        status: agent.status || 'active',
-        created_at: agent.created_at,
-        updated_at: agent.updated_at || agent.created_at,
-        calls_today: null, // No data available from API
-        avg_duration: null, // No data available from API
-        total_calls: null, // No data available from API
-        business_hours: agent.business_hours || {
-          monday: { open: '09:00', close: '17:00', closed: false },
-          tuesday: { open: '09:00', close: '17:00', closed: false },
-          wednesday: { open: '09:00', close: '17:00', closed: false },
-          thursday: { open: '09:00', close: '17:00', closed: false },
-          friday: { open: '09:00', close: '17:00', closed: false },
-          saturday: { closed: true },
-          sunday: { closed: true }
-        },
-        voice: agent.voice || {
-          id: (agent.agent_id || agent.id) + '_voice',
-          voice_id: agent.voice_persona || agent.voice_id || 'default_voice',
-          name: agent.voice_persona === 'FRIENDLY' ? 'Sarah' : 
-                agent.voice_persona === 'FORMAL' ? 'Professional Voice' :
-                agent.voice_persona === 'AUTHORITATIVE' ? 'Executive Voice' :
-                agent.voice_persona === 'WARM_EMPATHETIC' ? 'Caring Voice' : 'Sarah',
-          gender: 'female',
-          age: 28,
-          description: `${agent.voice_persona || 'FRIENDLY'} voice for customer service`,
-          language: 'en-US',
-          personality_traits: {
-            traits: agent.voice_persona ? [agent.voice_persona.toLowerCase().replace('_', ' ')] : ['friendly']
+      console.log("[ReceptionistManager] Found agents:", agents.length);
+      const transformedReceptionists: ReceptionistConfig[] = agents.map(
+        (agent: any) => ({
+          id: agent.agent_id || agent.id,
+          name: agent.agent_name || agent.name,
+          organization_id: agent.organization_id,
+          phone_number: agent.phone_number,
+          voice_id: agent.voice_persona || agent.voice_id || "default_voice",
+          prompt:
+            agent.prompt ||
+            `You are a professional AI receptionist for ${organization.name}. Handle calls warmly and professionally.`,
+          greeting_variations: ["Hello, thank you for calling!"], // Default greeting
+          transfer_settings: agent.transfer_settings || {
+            transferTimeout: 30,
+            voicemailEnabled: true,
           },
-          is_active: true
-        }
-      }));
-      
+          status: agent.status || "active",
+          created_at: agent.created_at,
+          updated_at: agent.updated_at || agent.created_at,
+          calls_today: null, // No data available from API
+          avg_duration: null, // No data available from API
+          total_calls: null, // No data available from API
+          business_hours: agent.business_hours || {
+            monday: { open: "09:00", close: "17:00", closed: false },
+            tuesday: { open: "09:00", close: "17:00", closed: false },
+            wednesday: { open: "09:00", close: "17:00", closed: false },
+            thursday: { open: "09:00", close: "17:00", closed: false },
+            friday: { open: "09:00", close: "17:00", closed: false },
+            saturday: { closed: true },
+            sunday: { closed: true },
+          },
+          voice: agent.voice || {
+            id: (agent.agent_id || agent.id) + "_voice",
+            voice_id: agent.voice_persona || agent.voice_id || "default_voice",
+            name:
+              agent.voice_persona === "FRIENDLY"
+                ? "Sarah"
+                : agent.voice_persona === "FORMAL"
+                  ? "Professional Voice"
+                  : agent.voice_persona === "AUTHORITATIVE"
+                    ? "Executive Voice"
+                    : agent.voice_persona === "WARM_EMPATHETIC"
+                      ? "Caring Voice"
+                      : "Sarah",
+            gender: "female",
+            age: 28,
+            description: `${agent.voice_persona || "FRIENDLY"} voice for customer service`,
+            language: "en-US",
+            personality_traits: {
+              traits: agent.voice_persona
+                ? [agent.voice_persona.toLowerCase().replace("_", " ")]
+                : ["friendly"],
+            },
+            is_active: true,
+          },
+        }),
+      );
+
       setReceptionists(transformedReceptionists);
-      console.log('[ReceptionistManager] Set receptionists state:', transformedReceptionists.length);
+      console.log(
+        "[ReceptionistManager] Set receptionists state:",
+        transformedReceptionists.length,
+      );
     } catch (error: any) {
-      console.error('[ReceptionistManager] Error fetching receptionists:', error);
-      console.error('[ReceptionistManager] Error details:', {
+      console.error(
+        "[ReceptionistManager] Error fetching receptionists:",
+        error,
+      );
+      console.error("[ReceptionistManager] Error details:", {
         message: error?.message,
         response: error?.response?.data,
-        status: error?.response?.status
+        status: error?.response?.status,
       });
-      setError(error?.response?.data?.message || error?.message || 'Failed to load AI receptionists');
+      setError(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Failed to load AI receptionists",
+      );
     } finally {
       setLoading(false);
     }
@@ -198,42 +256,55 @@ export function ReceptionistManager() {
 
   const handleDeleteReceptionist = async (receptionistId: string) => {
     if (!organization?.id) return;
-    
-    const receptionistToDelete = receptionists.find(r => r.id === receptionistId);
+
+    const receptionistToDelete = receptionists.find(
+      (r) => r.id === receptionistId,
+    );
     if (!receptionistToDelete) return;
 
-    if (!confirm(`Are you sure you want to delete the receptionist "${receptionistToDelete.name}"? This action cannot be undone.`)) {
+    if (
+      !confirm(
+        `Are you sure you want to delete the receptionist "${receptionistToDelete.name}"? This action cannot be undone.`,
+      )
+    ) {
       return;
     }
 
     try {
-      const token = localStorage.getItem('jwt_token');
+      const token = localStorage.getItem("jwt_token");
       if (!token) {
-        throw new Error('No authentication token found');
+        throw new Error("No authentication token found");
       }
 
-      const response = await axios.delete(`/api/v1/ai-agents/${receptionistId}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'X-Organization-ID': organization.id,
-          'Content-Type': 'application/json'
-        }
-      });
+      const response = await axios.delete(
+        `/api/v1/ai-agents/${receptionistId}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "X-Organization-ID": organization.id,
+            "Content-Type": "application/json",
+          },
+        },
+      );
 
       const result = response.data;
-      
-      if (result.status !== 'success') {
-        throw new Error(result.message || 'Failed to delete receptionist');
+
+      if (result.status !== "success") {
+        throw new Error(result.message || "Failed to delete receptionist");
       }
 
       // Remove from local state immediately for better UX
-      setReceptionists(prev => prev.filter(r => r.id !== receptionistId));
-      
+      setReceptionists((prev) => prev.filter((r) => r.id !== receptionistId));
+
       // Optionally refresh the full list to ensure consistency
       await fetchReceptionists();
     } catch (error) {
-      console.error('Error deleting receptionist:', error);
-      setError(error instanceof Error ? error.message : 'Failed to delete receptionist');
+      console.error("Error deleting receptionist:", error);
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Failed to delete receptionist",
+      );
     }
   };
 
@@ -257,63 +328,74 @@ export function ReceptionistManager() {
     setIsCreating(true);
   };
 
-  const handleConfigurationSuccess = async (updatedReceptionist: ReceptionistConfig) => {
+  const handleConfigurationSuccess = async (
+    updatedReceptionist: ReceptionistConfig,
+  ) => {
     await fetchReceptionists();
     setConfiguringReceptionist(null);
   };
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'active': return 'bg-emerald-100 text-emerald-800 border-emerald-200';
-      case 'inactive': return 'bg-gray-100 text-gray-800 border-gray-200';
-      default: return 'bg-gray-100 text-gray-800 border-gray-200';
+      case "active":
+        return "bg-emerald-100 text-emerald-800 border-emerald-200";
+      case "inactive":
+        return "bg-gray-100 text-gray-800 border-gray-200";
+      default:
+        return "bg-gray-100 text-gray-800 border-gray-200";
     }
   };
 
   const formatDuration = (seconds: number) => {
     const minutes = Math.floor(seconds / 60);
     const remainingSeconds = seconds % 60;
-    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+    return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen relative overflow-hidden"
-           style={{
-             background: `
+      <div
+        className="min-h-screen relative overflow-hidden"
+        style={{
+          background: `
                radial-gradient(ellipse at 30% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
                linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
                radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
                radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
-             `
-           }}>
+             `,
+        }}
+      >
         <div className="flex items-center justify-center min-h-[500px] w-full relative z-10">
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             className="text-center"
           >
-            <motion.div 
+            <motion.div
               className="w-20 h-20 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 
                        rounded-3xl flex items-center justify-center mx-auto mb-6
                        shadow-[0_12px_32px_rgba(79,70,229,0.25)] border border-indigo-400/30"
               animate={{
                 scale: [1, 1.05, 1],
-                rotate: [0, 5, 0, -5, 0]
+                rotate: [0, 5, 0, -5, 0],
               }}
               transition={{
                 duration: 2,
                 repeat: Infinity,
-                ease: "easeInOut"
+                ease: "easeInOut",
               }}
             >
               <Loader2 className="w-10 h-10 text-indigo-400 animate-spin" />
             </motion.div>
-            <h3 className="text-2xl font-bold text-white mb-2">Loading AI Receptionists</h3>
-            <p className="text-slate-300 font-medium">Initializing intelligent virtual assistants...</p>
+            <h3 className="text-2xl font-bold text-white mb-2">
+              Loading AI Receptionists
+            </h3>
+            <p className="text-slate-300 font-medium">
+              Initializing intelligent virtual assistants...
+            </p>
           </motion.div>
         </div>
-        
+
         {/* Background particles */}
         <div className="absolute inset-0 overflow-hidden">
           {Array.from({ length: 30 }).map((_, i) => (
@@ -327,13 +409,13 @@ export function ReceptionistManager() {
               animate={{
                 y: [0, -30, 0],
                 opacity: [0.1, 0.6, 0.1],
-                scale: [1, 2, 1]
+                scale: [1, 2, 1],
               }}
               transition={{
                 duration: 6 + Math.random() * 4,
                 repeat: Infinity,
                 delay: Math.random() * 8,
-                ease: "easeInOut"
+                ease: "easeInOut",
               }}
             />
           ))}
@@ -343,16 +425,17 @@ export function ReceptionistManager() {
   }
 
   return (
-    <div className="min-h-screen relative overflow-hidden"
-         style={{
-           background: `
+    <div
+      className="min-h-screen relative overflow-hidden"
+      style={{
+        background: `
              radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
              linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
              radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
              radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
-           `
-         }}>
-      
+           `,
+      }}
+    >
       {/* Floating particles background */}
       <div className="absolute inset-0 overflow-hidden">
         {Array.from({ length: 30 }).map((_, i) => (
@@ -366,13 +449,13 @@ export function ReceptionistManager() {
             animate={{
               y: [0, -30, 0],
               opacity: [0.1, 0.6, 0.1],
-              scale: [1, 2, 1]
+              scale: [1, 2, 1],
             }}
             transition={{
               duration: 6 + Math.random() * 4,
               repeat: Infinity,
               delay: Math.random() * 8,
-              ease: "easeInOut"
+              ease: "easeInOut",
             }}
           />
         ))}
@@ -381,20 +464,24 @@ export function ReceptionistManager() {
       {/* Ambient lighting effects */}
       <motion.div
         className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl"
-        style={{ background: `radial-gradient(circle, #3b82f6 0%, transparent 70%)` }}
+        style={{
+          background: `radial-gradient(circle, #3b82f6 0%, transparent 70%)`,
+        }}
         animate={{ scale: [1, 1.2, 1], opacity: [0.1, 0.3, 0.1] }}
         transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
       />
       <motion.div
         className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full opacity-15 blur-3xl"
-        style={{ background: `radial-gradient(circle, #8b5cf6 0%, transparent 70%)` }}
+        style={{
+          background: `radial-gradient(circle, #8b5cf6 0%, transparent 70%)`,
+        }}
         animate={{ scale: [1.2, 1, 1.2], opacity: [0.15, 0.25, 0.15] }}
         transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
       />
 
       <div className="relative z-10 space-y-4 sm:space-y-8 p-3 sm:p-8">
         {/* Premium Header */}
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
@@ -405,28 +492,36 @@ export function ReceptionistManager() {
         >
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 sm:mb-8 gap-4 sm:gap-0">
             <div className="flex items-center gap-3 sm:gap-6">
-              <motion.div 
+              <motion.div
                 initial={{ scale: 0, rotate: -180 }}
                 animate={{ scale: 1, rotate: 0 }}
-                transition={{ delay: 0.2, duration: 0.5, type: "spring", stiffness: 200, damping: 15 }}
+                transition={{
+                  delay: 0.2,
+                  duration: 0.5,
+                  type: "spring",
+                  stiffness: 200,
+                  damping: 15,
+                }}
                 className="relative"
               >
-                <div className="w-14 h-14 sm:w-20 sm:h-20 bg-gradient-to-br from-indigo-500 to-purple-600 
+                <div
+                  className="w-14 h-14 sm:w-20 sm:h-20 bg-gradient-to-br from-indigo-500 to-purple-600 
                              rounded-2xl sm:rounded-3xl flex items-center justify-center 
                              shadow-[0_12px_32px_rgba(79,70,229,0.25)]
                              hover:shadow-[0_16px_40px_rgba(79,70,229,0.35)]
-                             transition-all duration-300">
+                             transition-all duration-300"
+                >
                   <Headphones className="w-7 h-7 sm:w-10 sm:h-10 text-white" />
                 </div>
                 <motion.div
                   animate={{
                     scale: [1, 1.2, 1],
-                    rotate: [0, 10, -10, 0]
+                    rotate: [0, 10, -10, 0],
                   }}
                   transition={{
                     duration: 2,
                     repeat: Infinity,
-                    repeatDelay: 3
+                    repeatDelay: 3,
                   }}
                   className="absolute -top-1 -right-1 sm:-top-2 sm:-right-2 w-6 h-6 sm:w-8 sm:h-8 bg-gradient-to-r from-cyan-400 to-blue-500 
                            rounded-full flex items-center justify-center shadow-lg"
@@ -435,7 +530,7 @@ export function ReceptionistManager() {
                 </motion.div>
               </motion.div>
               <div>
-                <motion.h1 
+                <motion.h1
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.3, duration: 0.4 }}
@@ -448,24 +543,25 @@ export function ReceptionistManager() {
                       #a5b4fc 75%, 
                       #8b5cf6 100%
                     )`,
-                    WebkitBackgroundClip: 'text',
-                    WebkitTextFillColor: 'transparent',
-                    backgroundClip: 'text'
+                    WebkitBackgroundClip: "text",
+                    WebkitTextFillColor: "transparent",
+                    backgroundClip: "text",
                   }}
                 >
                   AI Receptionists
                 </motion.h1>
-                <motion.p 
+                <motion.p
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.4, duration: 0.4 }}
                   className="text-sm sm:text-lg text-blue-100/80 font-light leading-relaxed"
                 >
-                  Intelligent virtual assistants that handle calls with human-like precision
+                  Intelligent virtual assistants that handle calls with
+                  human-like precision
                 </motion.p>
               </div>
             </div>
-            
+
             <div className="flex flex-row items-center gap-2 sm:gap-6 w-full sm:w-auto">
               {/* Enhanced Create Receptionist Button - Primary CTA */}
               <motion.button
@@ -486,11 +582,13 @@ export function ReceptionistManager() {
                   <div>
                     <Plus className="w-5 h-5 sm:w-6 sm:h-6" />
                   </div>
-                  <span className="hidden sm:inline">Create AI Receptionist</span>
+                  <span className="hidden sm:inline">
+                    Create AI Receptionist
+                  </span>
                   <span className="sm:hidden">Create</span>
                 </div>
               </motion.button>
-              
+
               <motion.button
                 onClick={fetchReceptionists}
                 disabled={loading}
@@ -504,7 +602,9 @@ export function ReceptionistManager() {
                          rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
                          backdrop-blur-sm font-semibold text-sm sm:text-base"
               >
-                <RefreshCcw className={`w-4 h-4 sm:w-5 sm:h-5 ${loading ? 'animate-spin' : ''}`} />
+                <RefreshCcw
+                  className={`w-4 h-4 sm:w-5 sm:h-5 ${loading ? "animate-spin" : ""}`}
+                />
                 <span className="hidden sm:inline">Refresh</span>
               </motion.button>
             </div>
@@ -515,101 +615,138 @@ export function ReceptionistManager() {
             {[
               {
                 icon: Headphones,
-                label: 'Active Receptionists',
-                value: receptionists.filter(r => r.status === 'active').length.toString(),
-                gradient: 'from-indigo-500 to-purple-600',
-                glow: 'shadow-[0_0_20px_rgba(79,70,229,0.5)]',
-                tooltip: 'Receptionists currently handling calls and ready to serve customers'
+                label: "Active Receptionists",
+                value: receptionists
+                  .filter((r) => r.status === "active")
+                  .length.toString(),
+                gradient: "from-indigo-500 to-purple-600",
+                glow: "shadow-[0_0_20px_rgba(79,70,229,0.5)]",
+                tooltip:
+                  "Receptionists currently handling calls and ready to serve customers",
               },
               {
                 icon: Phone,
-                label: 'Calls Today',
+                label: "Calls Today",
                 value: (() => {
-                  const hasData = receptionists.some(r => r.calls_today !== null);
+                  const hasData = receptionists.some(
+                    (r) => r.calls_today !== null,
+                  );
                   if (hasData) {
-                    const total = receptionists.reduce((sum, r) => sum + (r.calls_today || 0), 0);
+                    const total = receptionists.reduce(
+                      (sum, r) => sum + (r.calls_today || 0),
+                      0,
+                    );
                     return total.toString();
                   }
-                  return '0';
+                  return "0";
                 })(),
-                placeholder: receptionists.some(r => r.calls_today !== null) ? undefined : 'Getting ready',
-                placeholderColor: 'text-blue-400',
-                gradient: 'from-emerald-500 to-teal-600',
-                glow: 'shadow-[0_0_20px_rgba(16,185,129,0.5)]',
-                tooltip: receptionists.some(r => r.calls_today !== null) 
-                  ? 'Total calls handled today across all active receptionists'
-                  : 'Call tracking will begin once receptionists start handling calls'
+                placeholder: receptionists.some((r) => r.calls_today !== null)
+                  ? undefined
+                  : "Getting ready",
+                placeholderColor: "text-blue-400",
+                gradient: "from-emerald-500 to-teal-600",
+                glow: "shadow-[0_0_20px_rgba(16,185,129,0.5)]",
+                tooltip: receptionists.some((r) => r.calls_today !== null)
+                  ? "Total calls handled today across all active receptionists"
+                  : "Call tracking will begin once receptionists start handling calls",
               },
               {
                 icon: Clock,
-                label: 'Avg Duration',
+                label: "Avg Duration",
                 value: (() => {
-                  const hasData = receptionists.some(r => r.avg_duration !== null);
+                  const hasData = receptionists.some(
+                    (r) => r.avg_duration !== null,
+                  );
                   if (hasData) {
-                    const avgDuration = receptionists.reduce((sum, r) => sum + (r.avg_duration || 0), 0) / receptionists.length;
+                    const avgDuration =
+                      receptionists.reduce(
+                        (sum, r) => sum + (r.avg_duration || 0),
+                        0,
+                      ) / receptionists.length;
                     return `${Math.round(avgDuration / 60)}m`;
                   }
-                  return 'Learning';
+                  return "Learning";
                 })(),
-                placeholder: receptionists.some(r => r.avg_duration !== null) ? undefined : 'Analyzing',
-                placeholderColor: 'text-purple-400',
-                gradient: 'from-purple-500 to-violet-600',
-                glow: 'shadow-[0_0_20px_rgba(147,51,234,0.5)]',
-                tooltip: receptionists.some(r => r.avg_duration !== null)
-                  ? 'Average call duration across all receptionists'
-                  : 'AI is learning call patterns to provide duration insights'
+                placeholder: receptionists.some((r) => r.avg_duration !== null)
+                  ? undefined
+                  : "Analyzing",
+                placeholderColor: "text-purple-400",
+                gradient: "from-purple-500 to-violet-600",
+                glow: "shadow-[0_0_20px_rgba(147,51,234,0.5)]",
+                tooltip: receptionists.some((r) => r.avg_duration !== null)
+                  ? "Average call duration across all receptionists"
+                  : "AI is learning call patterns to provide duration insights",
               },
               {
                 icon: TrendingUp,
-                label: 'Total Calls',
+                label: "Total Calls",
                 value: (() => {
-                  const hasData = receptionists.some(r => r.total_calls !== null);
+                  const hasData = receptionists.some(
+                    (r) => r.total_calls !== null,
+                  );
                   if (hasData) {
-                    const total = receptionists.reduce((sum, r) => sum + (r.total_calls || 0), 0);
+                    const total = receptionists.reduce(
+                      (sum, r) => sum + (r.total_calls || 0),
+                      0,
+                    );
                     return total.toLocaleString();
                   }
-                  return '0';
+                  return "0";
                 })(),
-                placeholder: receptionists.some(r => r.total_calls !== null) ? undefined : 'Awaiting',
-                placeholderColor: 'text-amber-400',
-                gradient: 'from-amber-500 to-orange-600',
-                glow: 'shadow-[0_0_20px_rgba(245,158,11,0.5)]',
-                tooltip: receptionists.some(r => r.total_calls !== null)
-                  ? 'Lifetime call count across all receptionists'
-                  : 'Call counting begins when receptionists are deployed and active'
-              }
+                placeholder: receptionists.some((r) => r.total_calls !== null)
+                  ? undefined
+                  : "Awaiting",
+                placeholderColor: "text-amber-400",
+                gradient: "from-amber-500 to-orange-600",
+                glow: "shadow-[0_0_20px_rgba(245,158,11,0.5)]",
+                tooltip: receptionists.some((r) => r.total_calls !== null)
+                  ? "Lifetime call count across all receptionists"
+                  : "Call counting begins when receptionists are deployed and active",
+              },
             ].map((stat, index) => (
               <motion.div
                 key={stat.label}
                 initial={{ opacity: 0, y: 20, scale: 0.9 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ delay: index * 0.1 + 0.7, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                transition={{
+                  delay: index * 0.1 + 0.7,
+                  duration: 0.6,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
                 whileHover={{ scale: 1.02, y: -3 }}
                 title={stat.tooltip}
                 className="bg-slate-800/50 backdrop-blur-xl rounded-xl sm:rounded-2xl p-4 sm:p-6 border border-slate-700/50
                          shadow-sm hover:shadow-lg hover:border-slate-600/50 transition-all duration-300 group"
               >
                 <div className="flex items-center justify-between mb-3 sm:mb-4">
-                  <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-gradient-to-r ${stat.gradient} 
+                  <div
+                    className={`w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-gradient-to-r ${stat.gradient} 
                                 flex items-center justify-center ${stat.glow}
-                                group-hover:scale-105 transition-transform duration-300`}>
+                                group-hover:scale-105 transition-transform duration-300`}
+                  >
                     <stat.icon className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
                   </div>
                   {/* Info icon with enhanced tooltip */}
-                  <motion.div 
+                  <motion.div
                     className="relative group/tooltip"
                     whileHover={{ scale: 1.1 }}
                   >
-                    <div className="w-5 h-5 rounded-full bg-slate-600/50 flex items-center justify-center 
-                                 hover:bg-slate-500/50 transition-all duration-200 cursor-help">
+                    <div
+                      className="w-5 h-5 rounded-full bg-slate-600/50 flex items-center justify-center 
+                                 hover:bg-slate-500/50 transition-all duration-200 cursor-help"
+                    >
                       <div className="w-2 h-2 bg-slate-400 rounded-full" />
                     </div>
-                    
+
                     {/* Enhanced tooltip */}
-                    <div className="absolute bottom-full right-0 mb-2 opacity-0 group-hover/tooltip:opacity-100 
-                                 transition-opacity duration-200 pointer-events-none z-50">
-                      <div className="bg-slate-900/95 backdrop-blur-xl text-white text-xs rounded-lg p-3 
-                                   shadow-2xl border border-slate-600/50 max-w-xs">
+                    <div
+                      className="absolute bottom-full right-0 mb-2 opacity-0 group-hover/tooltip:opacity-100 
+                                 transition-opacity duration-200 pointer-events-none z-50"
+                    >
+                      <div
+                        className="bg-slate-900/95 backdrop-blur-xl text-white text-xs rounded-lg p-3 
+                                   shadow-2xl border border-slate-600/50 max-w-xs"
+                      >
                         <p className="font-medium mb-1">{stat.label}</p>
                         <p className="text-slate-300">{stat.tooltip}</p>
                         <div className="absolute top-full right-4 w-2 h-2 bg-slate-900/95 rotate-45 -mt-1" />
@@ -617,29 +754,39 @@ export function ReceptionistManager() {
                     </div>
                   </motion.div>
                 </div>
-                
+
                 {/* Enhanced value display with contextual states */}
                 <div className="mb-2">
                   {stat.placeholder ? (
                     <div className="space-y-1">
-                      <motion.div 
+                      <motion.div
                         className={`text-lg sm:text-2xl font-bold ${stat.placeholderColor} flex items-center gap-1 sm:gap-2`}
                         animate={{ opacity: [0.7, 1, 0.7] }}
-                        transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                        transition={{
+                          duration: 2,
+                          repeat: Infinity,
+                          ease: "easeInOut",
+                        }}
                       >
                         <span>{stat.placeholder}</span>
-                        <motion.div 
+                        <motion.div
                           animate={{ rotate: 360 }}
-                          transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                          transition={{
+                            duration: 2,
+                            repeat: Infinity,
+                            ease: "linear",
+                          }}
                           className="w-5 h-5"
                         >
                           <div className="w-1 h-1 bg-current rounded-full" />
                         </motion.div>
                       </motion.div>
-                      <div className="text-xs text-slate-500 font-medium">Data initializing...</div>
+                      <div className="text-xs text-slate-500 font-medium">
+                        Data initializing...
+                      </div>
                     </div>
                   ) : (
-                    <motion.div 
+                    <motion.div
                       className="text-xl sm:text-3xl font-bold text-white"
                       key={stat.value}
                       initial={{ scale: 1.1, opacity: 0.8 }}
@@ -650,20 +797,22 @@ export function ReceptionistManager() {
                     </motion.div>
                   )}
                 </div>
-                <div className="text-xs sm:text-sm text-slate-400 font-medium">{stat.label}</div>
-                
+                <div className="text-xs sm:text-sm text-slate-400 font-medium">
+                  {stat.label}
+                </div>
+
                 {/* Shimmer effect on card */}
                 <motion.div
                   className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent 
                            rounded-2xl opacity-0 group-hover:opacity-100 pointer-events-none"
                   animate={{
-                    x: ['-100%', '100%']
+                    x: ["-100%", "100%"],
                   }}
                   transition={{
                     duration: 2,
                     repeat: Infinity,
                     repeatDelay: 5,
-                    ease: "easeInOut"
+                    ease: "easeInOut",
                   }}
                 />
               </motion.div>
@@ -672,7 +821,7 @@ export function ReceptionistManager() {
         </motion.div>
 
         {/* Receptionists List */}
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.9, duration: 0.6 }}
@@ -694,16 +843,16 @@ export function ReceptionistManager() {
                   <motion.div
                     key={i}
                     initial={{ opacity: 0, scale: 0.5 }}
-                    animate={{ 
-                      opacity: [0.1, 0.2, 0.1], 
+                    animate={{
+                      opacity: [0.1, 0.2, 0.1],
                       scale: [1, 1.2, 1],
                       x: [0, Math.random() * 20 - 10, 0],
-                      y: [0, Math.random() * 20 - 10, 0]
+                      y: [0, Math.random() * 20 - 10, 0],
                     }}
                     transition={{
                       repeat: Infinity,
                       duration: 4 + Math.random() * 2,
-                      delay: Math.random() * 2
+                      delay: Math.random() * 2,
                     }}
                     className="absolute rounded-full bg-blue-400/10"
                     style={{
@@ -711,23 +860,23 @@ export function ReceptionistManager() {
                       height: `${Math.random() * 100 + 50}px`,
                       left: `${Math.random() * 100}%`,
                       top: `${Math.random() * 100}%`,
-                      transform: 'translate(-50%, -50%)'
+                      transform: "translate(-50%, -50%)",
                     }}
                   />
                 ))}
               </div>
-              
+
               <div className="relative z-10">
                 <motion.div
                   animate={{
                     y: [0, -8, 0],
                     rotate: [0, 2, -2, 0],
-                    scale: [1, 1.02, 1]
+                    scale: [1, 1.02, 1],
                   }}
                   transition={{
                     duration: 4,
                     repeat: Infinity,
-                    ease: "easeInOut"
+                    ease: "easeInOut",
                   }}
                   whileHover={{ scale: 1.05 }}
                   className="w-28 h-28 bg-gradient-to-br from-slate-700/50 to-slate-600/50 
@@ -736,13 +885,16 @@ export function ReceptionistManager() {
                 >
                   <Headphones className="w-14 h-14 text-slate-400 group-hover:text-indigo-400 transition-colors duration-300" />
                 </motion.div>
-                
-                <h3 className="text-4xl font-bold text-white mb-4">No AI Receptionists Yet</h3>
+
+                <h3 className="text-4xl font-bold text-white mb-4">
+                  No AI Receptionists Yet
+                </h3>
                 <p className="text-slate-300 mb-12 max-w-lg mx-auto text-xl leading-relaxed">
-                  Deploy your first AI receptionist to transform your customer service with intelligent call handling, 
-                  natural conversations, and seamless escalation to your team.
+                  Deploy your first AI receptionist to transform your customer
+                  service with intelligent call handling, natural conversations,
+                  and seamless escalation to your team.
                 </p>
-                
+
                 {/* Enhanced Primary CTA */}
                 <motion.button
                   disabled={true}
@@ -760,15 +912,16 @@ export function ReceptionistManager() {
                     <span>Create Your First AI Receptionist</span>
                   </div>
                 </motion.button>
-                
+
                 {/* Subtitle encouragement */}
-                <motion.p 
+                <motion.p
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: 0.8, duration: 0.6 }}
                   className="text-slate-500 text-sm mt-6 max-w-md mx-auto"
                 >
-                  Setup takes less than 3 minutes • No technical knowledge required
+                  Setup takes less than 3 minutes • No technical knowledge
+                  required
                 </motion.p>
               </div>
             </motion.div>
@@ -792,40 +945,42 @@ export function ReceptionistManager() {
                   whileHover={{ scale: 1.05 }}
                   className="absolute top-4 right-4 z-10"
                 >
-                  {receptionist.status === 'active' ? (
-                    <motion.span 
+                  {receptionist.status === "active" ? (
+                    <motion.span
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-emerald-500 to-emerald-600 
                                text-white rounded-lg text-xs font-bold border border-emerald-400/30 shadow-lg"
                       animate={{
                         boxShadow: [
-                          '0 0 0 rgba(16, 185, 129, 0)',
-                          '0 0 15px rgba(16, 185, 129, 0.6)',
-                          '0 0 0 rgba(16, 185, 129, 0)'
-                        ]
+                          "0 0 0 rgba(16, 185, 129, 0)",
+                          "0 0 15px rgba(16, 185, 129, 0.6)",
+                          "0 0 0 rgba(16, 185, 129, 0)",
+                        ],
                       }}
                       transition={{
                         duration: 2,
                         repeat: Infinity,
-                        ease: "easeInOut"
+                        ease: "easeInOut",
                       }}
                     >
-                      <motion.div 
+                      <motion.div
                         className="w-2 h-2 bg-emerald-300 rounded-full"
                         animate={{
                           scale: [1, 1.2, 1],
-                          opacity: [0.8, 1, 0.8]
+                          opacity: [0.8, 1, 0.8],
                         }}
                         transition={{
                           duration: 2,
                           repeat: Infinity,
-                          ease: "easeInOut"
+                          ease: "easeInOut",
                         }}
                       />
                       <span>Live & Ready</span>
                     </motion.span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-600/50 
-                                   text-slate-300 rounded-lg text-xs font-semibold border border-slate-500/50">
+                    <span
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-600/50 
+                                   text-slate-300 rounded-lg text-xs font-semibold border border-slate-500/50"
+                    >
                       <div className="w-2 h-2 bg-slate-400 rounded-full" />
                       <span>Offline</span>
                     </span>
@@ -835,7 +990,7 @@ export function ReceptionistManager() {
                 <div className="p-4 sm:p-8">
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 gap-4">
                     <div className="flex items-start sm:items-center gap-3 sm:gap-6 w-full sm:w-auto">
-                      <motion.div 
+                      <motion.div
                         whileHover={{ scale: 1.1, rotate: 5 }}
                         className="w-24 h-24 sm:w-32 sm:h-32 rounded-xl overflow-hidden flex-shrink-0 bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/50 p-2"
                       >
@@ -847,24 +1002,33 @@ export function ReceptionistManager() {
                       </motion.div>
                       <div className="flex-1">
                         <div className="mb-2">
-                          <h3 className="text-xl sm:text-2xl font-bold text-white">{receptionist.name}</h3>
+                          <h3 className="text-xl sm:text-2xl font-bold text-white">
+                            {receptionist.name}
+                          </h3>
                         </div>
-                        
+
                         {/* Phone Number & Status */}
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
                             <Phone className="w-4 h-4 text-cyan-400" />
                             <span className="font-mono text-base sm:text-lg text-white font-semibold">
-                              {formatPhoneNumber(receptionist.phone_number || '+1 (800) 555-0123')}
+                              {formatPhoneNumber(
+                                receptionist.phone_number ||
+                                  "+1 (800) 555-0123",
+                              )}
                             </span>
                           </div>
-                          
+
                           {/* Performance indicator */}
-                          {receptionist.status === 'active' && (
-                            <motion.p 
+                          {receptionist.status === "active" && (
+                            <motion.p
                               className="text-sm text-emerald-400 font-medium flex items-center gap-2"
                               animate={{ opacity: [0.7, 1, 0.7] }}
-                              transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                              transition={{
+                                duration: 2,
+                                repeat: Infinity,
+                                ease: "easeInOut",
+                              }}
                             >
                               <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
                               <span>Monitoring calls and ready to assist</span>
@@ -873,7 +1037,7 @@ export function ReceptionistManager() {
                         </div>
                       </div>
                     </div>
-                    
+
                     {/* Enhanced Action Buttons */}
                     <div className="flex items-center gap-2 sm:gap-4">
                       <motion.button
@@ -889,7 +1053,7 @@ export function ReceptionistManager() {
                         <span className="hidden sm:inline">Configure</span>
                         <span className="sm:hidden">Edit</span>
                       </motion.button>
-                      
+
                       <motion.button
                         onClick={() => {
                           setVoicemailReceptionist(receptionist);
@@ -909,7 +1073,7 @@ export function ReceptionistManager() {
                         </motion.div>
                         <span>Voicemail</span>
                       </motion.button>
-                      
+
                       <motion.button
                         disabled={true}
                         title="DISABLED"
@@ -920,7 +1084,7 @@ export function ReceptionistManager() {
                         <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5" />
                         Analytics
                       </motion.button>
-                      
+
                       <motion.button
                         disabled={true}
                         title="DISABLED"
@@ -942,7 +1106,7 @@ export function ReceptionistManager() {
                     <div className="text-center p-2 sm:p-4 bg-slate-700/30 rounded-lg sm:rounded-xl border border-slate-600/30">
                       <div className="text-lg sm:text-2xl font-bold mb-1">
                         {receptionist.calls_today !== null ? (
-                          <motion.span 
+                          <motion.span
                             className="text-emerald-400"
                             key={receptionist.calls_today}
                             initial={{ scale: 1.1, opacity: 0.8 }}
@@ -952,29 +1116,41 @@ export function ReceptionistManager() {
                             {receptionist.calls_today}
                           </motion.span>
                         ) : (
-                          <motion.div 
+                          <motion.div
                             className="text-blue-400 flex items-center justify-center gap-1"
                             animate={{ opacity: [0.6, 1, 0.6] }}
-                            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                            transition={{
+                              duration: 2,
+                              repeat: Infinity,
+                              ease: "easeInOut",
+                            }}
                             title="Call tracking starts when receptionist begins handling calls"
                           >
-                            <span className="text-xs sm:text-lg">Starting up</span>
-                            <motion.div 
+                            <span className="text-xs sm:text-lg">
+                              Starting up
+                            </span>
+                            <motion.div
                               animate={{ scale: [1, 1.2, 1] }}
-                              transition={{ duration: 1, repeat: Infinity, ease: "easeInOut" }}
+                              transition={{
+                                duration: 1,
+                                repeat: Infinity,
+                                ease: "easeInOut",
+                              }}
                               className="w-2 h-2 bg-blue-400 rounded-full"
                             />
                           </motion.div>
                         )}
                       </div>
-                      <div className="text-xs sm:text-sm font-medium text-slate-300">Calls Today</div>
+                      <div className="text-xs sm:text-sm font-medium text-slate-300">
+                        Calls Today
+                      </div>
                     </div>
-                    
+
                     {/* Avg Duration */}
                     <div className="text-center p-2 sm:p-4 bg-slate-700/30 rounded-lg sm:rounded-xl border border-slate-600/30">
                       <div className="text-lg sm:text-2xl font-bold mb-1">
                         {receptionist.avg_duration ? (
-                          <motion.span 
+                          <motion.span
                             className="text-purple-400"
                             key={receptionist.avg_duration}
                             initial={{ scale: 1.1, opacity: 0.8 }}
@@ -984,16 +1160,24 @@ export function ReceptionistManager() {
                             {Math.round(receptionist.avg_duration / 60)}m
                           </motion.span>
                         ) : (
-                          <motion.div 
+                          <motion.div
                             className="text-purple-400 flex items-center justify-center gap-1"
                             animate={{ opacity: [0.6, 1, 0.6] }}
-                            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                            transition={{
+                              duration: 2,
+                              repeat: Infinity,
+                              ease: "easeInOut",
+                            }}
                             title="AI is analyzing call patterns to provide duration insights"
                           >
                             <span className="text-xs sm:text-lg">Learning</span>
-                            <motion.div 
+                            <motion.div
                               animate={{ rotate: 360 }}
-                              transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
+                              transition={{
+                                duration: 3,
+                                repeat: Infinity,
+                                ease: "linear",
+                              }}
                               className="w-3 h-3"
                             >
                               <div className="w-1 h-1 bg-purple-400 rounded-full" />
@@ -1001,14 +1185,16 @@ export function ReceptionistManager() {
                           </motion.div>
                         )}
                       </div>
-                      <div className="text-xs sm:text-sm font-medium text-slate-300">Avg Duration</div>
+                      <div className="text-xs sm:text-sm font-medium text-slate-300">
+                        Avg Duration
+                      </div>
                     </div>
-                    
+
                     {/* Total Calls */}
                     <div className="text-center p-2 sm:p-4 bg-slate-700/30 rounded-lg sm:rounded-xl border border-slate-600/30">
                       <div className="text-lg sm:text-2xl font-bold mb-1">
                         {receptionist.total_calls ? (
-                          <motion.span 
+                          <motion.span
                             className="text-blue-400"
                             key={receptionist.total_calls}
                             initial={{ scale: 1.1, opacity: 0.8 }}
@@ -1018,25 +1204,35 @@ export function ReceptionistManager() {
                             {receptionist.total_calls.toLocaleString()}
                           </motion.span>
                         ) : (
-                          <motion.div 
+                          <motion.div
                             className="text-amber-400 flex items-center justify-center gap-1"
                             animate={{ opacity: [0.6, 1, 0.6] }}
-                            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                            transition={{
+                              duration: 2,
+                              repeat: Infinity,
+                              ease: "easeInOut",
+                            }}
                             title="Call counting begins when receptionist is deployed and handling calls"
                           >
                             <span className="text-xs sm:text-lg">Awaiting</span>
-                            <motion.div 
-                              animate={{ 
+                            <motion.div
+                              animate={{
                                 scale: [1, 1.3, 1],
-                                opacity: [0.5, 1, 0.5]
+                                opacity: [0.5, 1, 0.5],
                               }}
-                              transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+                              transition={{
+                                duration: 1.5,
+                                repeat: Infinity,
+                                ease: "easeInOut",
+                              }}
                               className="w-2 h-2 bg-amber-400 rounded-full"
                             />
                           </motion.div>
                         )}
                       </div>
-                      <div className="text-xs sm:text-sm font-medium text-slate-300">Total Calls</div>
+                      <div className="text-xs sm:text-sm font-medium text-slate-300">
+                        Total Calls
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1079,7 +1275,7 @@ export function ReceptionistManager() {
           receptionistId={analyticsReceptionist?.id}
           receptionistName={analyticsReceptionist?.name}
         />
-        
+
         {/* Voicemail Modal */}
         <AnimatePresence>
           {showVoicemail && voicemailReceptionist && (
