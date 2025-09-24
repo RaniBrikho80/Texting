@@ -35,7 +35,7 @@ export function NewOrganizationModal({ isOpen, onClose, onSuccess }: NewOrganiza
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch('${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
