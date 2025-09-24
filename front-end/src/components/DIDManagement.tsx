@@ -512,13 +512,12 @@ export function DIDManagement() {
       </motion.div>
 
       {/* Modals */}
-      {showSearchModal && (
-        <SearchNumbersModal
-          organizationId={organization?.id || ''}
-          onClose={() => setShowSearchModal(false)}
-          onPurchase={handlePurchaseNumber}
-        />
-      )}
+      <SearchNumbersModal
+        isOpen={showSearchModal}
+        organizationId={organization?.id || ''}
+        onClose={() => setShowSearchModal(false)}
+        onPurchase={handlePurchaseNumber}
+      />
     </div>
   );
 }
