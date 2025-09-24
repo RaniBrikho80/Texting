@@ -173,7 +173,7 @@ const OrganizationsList: React.FC = () => {
   const handleDelete = async (orgId: string) => {
     if (confirm('Are you sure you want to delete this organization? This action cannot be undone and will remove all Twilio resources, phone numbers, and data.')) {
       try {
-        const response = await fetch(`/api/v1/admin/organizations/${orgId}`, {
+        const response = await fetch(`/api/v1/admin/master-organizations/${orgId}`, {
           method: 'DELETE',
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('jwt_token')}`,
