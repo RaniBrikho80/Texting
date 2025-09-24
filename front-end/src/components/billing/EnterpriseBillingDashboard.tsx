@@ -395,8 +395,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
               <Wallet className="w-7 h-7 text-white" />
             </div>
             <div>
-              <h2 className="text-2xl font-bold text-white">Account Balance</h2>
-              <p className="text-slate-400">{organization?.name} • Enterprise Account</p>
+              <h2 className="text-3xl font-bold text-white">Account Balance</h2>
             </div>
           </div>
           <div className="flex gap-3">
