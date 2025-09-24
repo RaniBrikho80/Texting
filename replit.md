@@ -27,7 +27,11 @@ The platform enables businesses to deploy AI receptionists that handle inbound c
 Preferred communication style: Simple, everyday language.
 
 ### Database Update Policy
-**CRITICAL**: Never execute database updates directly. Always provide SQL statements for the user to run manually in the Supabase SQL Editor. This ensures proper oversight and control over all database modifications.
+**CRITICAL**: 
+- **Code Changes**: Fix application code directly using the editing tools
+- **Database Changes**: Never execute database updates directly. Always provide SQL statements for the user to run manually in the Supabase SQL Editor. This ensures proper oversight and control over all database modifications.
+
+This separation ensures code improvements happen immediately while database changes maintain proper oversight.
 
 ### 🚨 CRITICAL DATABASE ACCESS RULES - READ THIS FIRST 🚨
 
