@@ -434,7 +434,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
             <p className={`text-3xl font-bold ${balanceStatus.color}`}>
               {balance ? formatCurrency(balance.balance) : '$0.00'}
             </p>
-            <p className="text-sm text-slate-400 mt-1">Current Balance</p>
+            <p className="text-sm text-slate-400 mt-1">Funds</p>
           </div>
 
           <div className="p-6 bg-slate-800/50 rounded-xl border border-slate-700/50">
