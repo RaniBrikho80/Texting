@@ -185,6 +185,9 @@ async function storeCallInfoInSupabase(callSid, toNumber, duration, organization
         throw new Error('organization_id is required for org-scoped call storage');
     }
 
+    // Note: Call limit enforcement is handled at call initiation points (autodialer, etc.)
+    // Always store call records for accurate billing and audit trails
+
     const { data, error } = await supabase.from('calls').insert([
         {
             call_sid: callSid,

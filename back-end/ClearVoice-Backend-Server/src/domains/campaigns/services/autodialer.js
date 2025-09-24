@@ -1543,6 +1543,46 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                 throw new Error(`Failed to get Twilio client for organization ${organization_id}`);
             }
             
+            // Check monthly call limit before creating the call
+            try {
+                const { UserService } = await import('../../organizations/services/UserService.js');
+                const userService = new UserService();
+                
+                const limitCheck = await userService.checkOrganizationCallLimit(organization_id);
+                
+                if (!limitCheck.canMakeCall) {
+                    const errorMsg = `Monthly call limit exceeded for organization ${organization_id}. Used ${limitCheck.currentCount}/${limitCheck.maxCalls} calls this month.`;
+                    logError('Campaign', errorMsg, { 
+                        leadId: lead.id,
+                        organization_id,
+                        currentCount: limitCheck.currentCount,
+                        maxCalls: limitCheck.maxCalls 
+                    });
+                    
+                    // Update lead status to reflect call limit exceeded
+                    try {
+                        await supabase.from('leads').update({
+                            status: 'error_call_limit_exceeded',
+                            last_call_attempt: new Date().toISOString(),
+                            notes: (lead.notes ? lead.notes + '\n' : '') + `Call limit exceeded: ${limitCheck.currentCount}/${limitCheck.maxCalls} calls used this month.`
+                        }).eq('id', lead.id);
+                    } catch (updateError) {
+                        logError('Campaign', `Error updating lead status for call limit exceeded:`, updateError);
+                    }
+                    
+                    return { success: false, reason: 'Monthly call limit exceeded' };
+                }
+                
+                logInfo('Campaign', `Call limit check passed for org ${organization_id}: ${limitCheck.currentCount}/${limitCheck.maxCalls} calls used this month`);
+                
+            } catch (error) {
+                if (error.message && error.message.includes('Monthly call limit exceeded')) {
+                    throw error; // Re-throw call limit errors to stop call creation
+                }
+                logWarn('Campaign', `Call limit check failed for org ${organization_id}, proceeding with call:`, error.message);
+                // Continue with call creation if limit check fails (to avoid service disruption)
+            }
+            
             const call = await orgTwilioClient.calls.create(callOptions);
             logInfo('Campaign', `Twilio call created with AMD-first approach for org ${organization_id}:`, {
                 leadId: lead.id,
