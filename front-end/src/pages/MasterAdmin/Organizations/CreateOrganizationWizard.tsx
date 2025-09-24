@@ -252,6 +252,7 @@ const CreateOrganizationWizard: React.FC = () => {
         industry: formData.industry,
         description: formData.description,
         client_tier: formData.clientTier,
+        organization_type: formData.serviceType, // Add the missing organization_type field
         ownerEmail: formData.ownerEmail,
         ownerName: formData.ownerName,
         phoneNumber: formData.phoneNumber,
