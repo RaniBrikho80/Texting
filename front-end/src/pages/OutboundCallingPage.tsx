@@ -262,17 +262,16 @@ export function OutboundCallingPage({ onDeviceRegistrationChange, initialHeartbe
               
               {/* New Campaign Button */}
               <motion.button
+                disabled
                 onClick={() => setShowCreateCampaignModal(true)}
-                whileHover={{ scale: 1.05, y: -2 }}
-                whileTap={{ scale: 0.95 }}
                 className="inline-flex items-center gap-3 px-6 py-3.5
-                         bg-gradient-to-r from-emerald-500 to-teal-600 
-                         text-white font-semibold rounded-2xl
-                         shadow-lg hover:shadow-xl
-                         hover:from-emerald-600 hover:to-teal-700
+                         bg-slate-600/50 
+                         text-slate-400 font-semibold rounded-2xl
+                         shadow-lg
                          transition-all duration-200
-                         focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40
-                         border border-white/10"
+                         focus:outline-none
+                         border border-slate-600/30 cursor-not-allowed"
+                title="Campaign creation is temporarily disabled"
               >
                 <Plus className="w-5 h-5" />
                 New Campaign
@@ -323,17 +322,16 @@ export function OutboundCallingPage({ onDeviceRegistrationChange, initialHeartbe
                 </div>
                 
                 <motion.button
+                  disabled
                   onClick={() => setIsManualDialOpen(true)}
-                  whileHover={{ scale: 1.02, y: -2 }}
-                  whileTap={{ scale: 0.98 }}
                   className="inline-flex items-center justify-center gap-3 px-5 md:px-8 py-3 md:py-4
-                           bg-gradient-to-r from-blue-500 to-indigo-600 
-                           text-white font-semibold rounded-2xl text-base md:text-lg
-                           shadow-md hover:shadow-lg
-                           hover:from-blue-600 hover:to-indigo-700
+                           bg-slate-600/50 
+                           text-slate-400 font-semibold rounded-2xl text-base md:text-lg
+                           shadow-md
                            transition-all duration-200
-                           focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40
-                           max-w-xs border border-white/10 h-10 md:h-11"
+                           focus:outline-none
+                           max-w-xs border border-slate-600/30 h-10 md:h-11 cursor-not-allowed"
+                  title="Manual dialing is temporarily disabled"
                 >
                   <Phone className="w-5 h-5" />
                   Manual Dial
