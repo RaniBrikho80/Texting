@@ -191,7 +191,7 @@ const CreateOrganizationWizard: React.FC = () => {
               </label>
               <div className="grid grid-cols-2 gap-4">
                 {[
-                  { value: 'strategic', label: 'Strategic', description: 'VIP clients with highest priority' },
+                  { value: 'elite', label: 'Elite', description: 'VIP clients with highest priority' },
                   { value: 'priority', label: 'Priority', description: 'Important clients with enhanced support' },
                   { value: 'standard', label: 'Standard', description: 'Regular business clients' },
                   { value: 'trial', label: 'Trial', description: 'New or trial clients' }
