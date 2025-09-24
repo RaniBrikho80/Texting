@@ -85,7 +85,22 @@ import { encrypt, decrypt } from '../../../shared/encryption.js';
  * @access Master Administrator
  */
 router.post('/', requirePermission('organizations:create'), async (req, res) => {
-  const { name, industry, description, organization_type, logo_url } = req.body;
+  const { 
+    name, 
+    industry, 
+    description, 
+    organization_type, 
+    logo_url,
+    // Master Admin additional fields
+    client_tier,
+    ownerEmail,
+    ownerName,
+    phoneNumber,
+    website,
+    subscription,
+    enterpriseConfig,
+    customLimits
+  } = req.body;
   const masterAdminUserId = req.user?.id; // Populated by auth middleware, checked by requirePermission('organizations:create')
 
   if (!masterAdminUserId) {
@@ -174,11 +189,15 @@ router.post('/', requirePermission('organizations:create'), async (req, res) => 
         return res.status(500).json({ error: 'Failed to secure organization credentials. Organization not created.' });
     }
 
+    // Handle enterprise configuration for billing
+    const isEnterprise = subscription?.serviceType === 'enterprise' || enterpriseConfig;
+    const billingModel = isEnterprise ? 'per_minute' : 'subscription';
+    
     const organizationInsertData = {
         name: name,
         industry: industry,
         description: description,
-        organization_type: organization_type, // Added organization_type
+        organization_type: organization_type || 'standard',
         owner_user_id: masterAdminUserId,
         twilio_account_sid: newSubaccountSid,
         twilio_auth_token: encryptedAuthToken, // Store encrypted
@@ -187,7 +206,32 @@ router.post('/', requirePermission('organizations:create'), async (req, res) => 
         twiml_app_sid: twimlAppSid,
         status: 'active',
         video_logo_url: null, // Default to null for new organizations
-        logo_url: logo_url || null // Use provided logo_url or default to null
+        logo_url: logo_url || null, // Use provided logo_url or default to null
+        // Master Admin additional fields
+        client_tier: client_tier || null,
+        owner_email: ownerEmail || null,
+        owner_name: ownerName || null,
+        phone_number: phoneNumber || null,
+        website: website || null,
+        billing_model: billingModel,
+        is_enterprise: isEnterprise,
+        stripe_price_id: subscription?.stripePriceId || null,
+        service_type: subscription?.serviceType || null,
+        plan_tier: subscription?.planTier || null,
+        billing_cycle: subscription?.billingCycle || 'monthly',
+        bypass_payment: subscription?.bypassPayment || false,
+        // Enterprise-specific fields
+        enterprise_info: enterpriseConfig ? {
+          per_minute_rate_cents: enterpriseConfig.perMinuteRateCents || 0,
+          services_included: enterpriseConfig.servicesIncluded || [],
+          no_limits: enterpriseConfig.noLimits || false,
+          billing_model: enterpriseConfig.billingModel || 'per_minute'
+        } : null,
+        // Custom limits
+        custom_limits: customLimits ? {
+          max_users: customLimits.maxUsers || 50,
+          max_calls: customLimits.maxCalls || 1000
+        } : null
     };
     console.log(`[POST /organizations] Inserting organization data into Supabase:`, organizationInsertData);
 
@@ -205,18 +249,33 @@ router.post('/', requirePermission('organizations:create'), async (req, res) => 
     // 7. Create initial balance record for the organization
     console.log(`[POST /organizations] Creating balance record for organization ${organizationRecord.id}`);
     try {
+      // Set balance and credit limit based on organization type
+      let initialBalance = 0;
+      let creditLimit = 0;
+      
+      if (isEnterprise) {
+        // Enterprise accounts get higher starting balance and credit limits
+        initialBalance = 1000; // $1000 starting balance for enterprise
+        creditLimit = 5000; // $5000 credit limit for enterprise
+      } else if (subscription?.bypassPayment) {
+        // Organizations with bypassed payment get some initial balance
+        initialBalance = 100; // $100 starting balance
+        creditLimit = 500; // $500 credit limit
+      }
+      
       const { error: balanceError } = await supabase
         .from('organization_balances')
         .insert({
           organization_id: organizationRecord.id,
-          balance: 0, // Start with $0 balance
+          balance: initialBalance,
           currency: 'USD', // Default currency
-          credit_limit: 0, // Default credit limit
+          credit_limit: creditLimit,
           low_balance_threshold: 10, // $10 default low balance threshold
           auto_recharge_enabled: false,
           auto_recharge_threshold: 10, // $10 default threshold
           auto_recharge_amount: 50, // $50 default recharge amount
           stripe_customer_id: null,
+          billing_model: billingModel,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
         });
