@@ -237,22 +237,37 @@ class MasterOrganizationService {
 
   async deleteOrganization(id, adminId) {
     try {
-      // Soft delete by setting status
-      const { error } = await supabase
-        .from('organizations')
-        .update({
-          status: 'deleted',
-          deleted_at: new Date().toISOString(),
-          deleted_by: adminId
-        })
-        .eq('id', id);
-
-      if (error) throw error;
-
-      // Log the action
-      await this.logAdminAction(adminId, 'delete_organization', 'organization', id, { status: 'deleted' });
-
-      return { success: true };
+      // Use the comprehensive Organization Deletion Service for complete cleanup
+      const { OrganizationDeletionService } = await import('../../organizations/services/OrganizationDeletionService.js');
+      const deletionService = new (OrganizationDeletionService.default || OrganizationDeletionService)();
+      
+      console.log(`[MasterOrganizationService] Starting comprehensive deletion of organization ${id} by admin ${adminId}`);
+      
+      // Perform hard delete to completely remove organization and all resources
+      const deletionResults = await deletionService.deleteOrganization(id, {
+        mode: 'hard', // Full deletion including Twilio resources
+        force: true,  // Master admin can override safety checks
+        deletedBy: adminId
+      });
+      
+      if (!deletionResults.success) {
+        console.error(`[MasterOrganizationService] Deletion failed:`, deletionResults.errors);
+        throw new Error(`Failed to delete organization: ${deletionResults.errors.map(e => e.error).join('; ')}`);
+      }
+      
+      // Log the action with detailed results
+      await this.logAdminAction(adminId, 'delete_organization', 'organization', id, {
+        mode: 'hard',
+        deletionResults: {
+          twilioCleanup: deletionResults.steps.twilioCleanup?.success || false,
+          databaseCleanup: deletionResults.steps.databaseCleanup?.success || false,
+          timestamp: deletionResults.timestamp
+        }
+      });
+      
+      console.log(`[MasterOrganizationService] Successfully completed comprehensive deletion of organization ${id}`);
+      return deletionResults;
+      
     } catch (error) {
       console.error('Error deleting organization:', error);
       throw error;

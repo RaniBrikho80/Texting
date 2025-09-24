@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Building2, Users, Phone, DollarSign, Search, Filter, 
   MoreVertical, Edit, Trash2, Power, Eye, Settings,
-  TrendingUp, AlertCircle, CheckCircle, Clock, ChevronDown, X
+  AlertCircle, CheckCircle, X
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -171,9 +171,9 @@ const OrganizationsList: React.FC = () => {
   };
 
   const handleDelete = async (orgId: string) => {
-    if (confirm('Are you sure you want to delete this organization? This action cannot be undone.')) {
+    if (confirm('Are you sure you want to delete this organization? This action cannot be undone and will remove all Twilio resources, phone numbers, and data.')) {
       try {
-        const response = await fetch(`/api/v1/admin/master-organizations/${orgId}`, {
+        const response = await fetch(`/api/v1/admin/organizations/${orgId}`, {
           method: 'DELETE',
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('jwt_token')}`,
