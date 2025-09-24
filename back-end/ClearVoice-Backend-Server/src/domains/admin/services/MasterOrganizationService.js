@@ -237,36 +237,132 @@ class MasterOrganizationService {
 
   async deleteOrganization(id, adminId) {
     try {
-      // Use the comprehensive Organization Deletion Service for complete cleanup
-      const { OrganizationDeletionService } = await import('../../organizations/services/OrganizationDeletionService.js');
-      const deletionService = new (OrganizationDeletionService.default || OrganizationDeletionService)();
+      console.log(`[MasterOrganizationService] Starting deletion of organization ${id} by admin ${adminId}`);
       
-      console.log(`[MasterOrganizationService] Starting comprehensive deletion of organization ${id} by admin ${adminId}`);
-      
-      // Perform hard delete to completely remove organization and all resources
-      const deletionResults = await deletionService.deleteOrganization(id, {
-        mode: 'hard', // Full deletion including Twilio resources
-        force: true,  // Master admin can override safety checks
-        deletedBy: adminId
-      });
-      
-      if (!deletionResults.success) {
-        console.error(`[MasterOrganizationService] Deletion failed:`, deletionResults.errors);
-        throw new Error(`Failed to delete organization: ${deletionResults.errors.map(e => e.error).join('; ')}`);
+      // First, fetch organization details for cleanup
+      const { data: organization, error: fetchError } = await supabase
+        .from('organizations')
+        .select('*')
+        .eq('id', id)
+        .single();
+
+      if (fetchError || !organization) {
+        throw new Error(`Organization not found: ${id}`);
       }
       
-      // Log the action with detailed results
-      await this.logAdminAction(adminId, 'delete_organization', 'organization', id, {
-        mode: 'hard',
-        deletionResults: {
-          twilioCleanup: deletionResults.steps.twilioCleanup?.success || false,
-          databaseCleanup: deletionResults.steps.databaseCleanup?.success || false,
-          timestamp: deletionResults.timestamp
-        }
-      });
+      console.log(`[MasterOrganizationService] Found organization: ${organization.name}`);
       
-      console.log(`[MasterOrganizationService] Successfully completed comprehensive deletion of organization ${id}`);
-      return deletionResults;
+      // Step 1: Clean up Twilio resources if they exist
+      if (organization.twilio_account_sid) {
+        console.log(`[MasterOrganizationService] Cleaning up Twilio resources for ${organization.name}`);
+        try {
+          const twilio = (await import('twilio')).default;
+          const masterClient = twilio(
+            process.env.TWILIO_MASTER_ACCOUNT_SID,
+            process.env.TWILIO_MASTER_AUTH_TOKEN
+          );
+
+          // Get organization's Twilio credentials
+          const { decrypt } = await import('../../../shared/encryption.js');
+          const authToken = decrypt(organization.twilio_auth_token);
+          const orgClient = twilio(organization.twilio_account_sid, authToken);
+
+          // Release phone numbers
+          try {
+            const phoneNumbers = await orgClient.incomingPhoneNumbers.list();
+            for (const phoneNumber of phoneNumbers) {
+              await phoneNumber.remove();
+              console.log(`[MasterOrganizationService] Released phone number ${phoneNumber.phoneNumber}`);
+            }
+          } catch (error) {
+            console.error(`[MasterOrganizationService] Error releasing phone numbers:`, error.message);
+          }
+
+          // Delete TwiML app
+          if (organization.twiml_app_sid) {
+            try {
+              await orgClient.applications(organization.twiml_app_sid).remove();
+              console.log(`[MasterOrganizationService] Deleted TwiML app`);
+            } catch (error) {
+              console.error(`[MasterOrganizationService] Error deleting TwiML app:`, error.message);
+            }
+          }
+
+          // Delete API key
+          if (organization.twilio_api_key) {
+            try {
+              await orgClient.keys(organization.twilio_api_key).remove();
+              console.log(`[MasterOrganizationService] Deleted API key`);
+            } catch (error) {
+              console.error(`[MasterOrganizationService] Error deleting API key:`, error.message);
+            }
+          }
+
+          // Close subaccount
+          try {
+            await masterClient.api.v2010.accounts(organization.twilio_account_sid).update({ status: 'closed' });
+            console.log(`[MasterOrganizationService] Closed Twilio subaccount`);
+          } catch (error) {
+            console.error(`[MasterOrganizationService] Error closing subaccount:`, error.message);
+          }
+
+        } catch (error) {
+          console.error(`[MasterOrganizationService] Error during Twilio cleanup:`, error.message);
+        }
+      }
+      
+      // Step 2: Delete related database records (hard delete)
+      const tablesToClean = [
+        'campaign_calls',
+        'campaign_lead_assignments', 
+        'campaigns',
+        'softphone_extensions',
+        'organization_prompts',
+        'phone_numbers',
+        'organization_balances',
+        'user_roles',
+        'roles',
+        'ai_agents',
+        'calls',
+        'leads'
+      ];
+
+      console.log(`[MasterOrganizationService] Cleaning up database records`);
+      for (const table of tablesToClean) {
+        try {
+          const { error } = await supabase
+            .from(table)
+            .delete()
+            .eq('organization_id', id);
+            
+          if (error) {
+            console.error(`[MasterOrganizationService] Error deleting from ${table}:`, error.message);
+          } else {
+            console.log(`[MasterOrganizationService] Cleaned up ${table}`);
+          }
+        } catch (error) {
+          console.error(`[MasterOrganizationService] Error with table ${table}:`, error.message);
+        }
+      }
+
+      // Step 3: Delete the organization record itself
+      const { error: orgError } = await supabase
+        .from('organizations')
+        .delete()
+        .eq('id', id);
+
+      if (orgError) {
+        throw new Error(`Failed to delete organization record: ${orgError.message}`);
+      }
+
+      // Step 4: Log the action
+      await this.logAdminAction(adminId, 'delete_organization', 'organization', id, { 
+        organizationName: organization.name,
+        twilioCleanup: !!organization.twilio_account_sid
+      });
+
+      console.log(`[MasterOrganizationService] Successfully deleted organization ${organization.name}`);
+      return { success: true };
       
     } catch (error) {
       console.error('Error deleting organization:', error);
