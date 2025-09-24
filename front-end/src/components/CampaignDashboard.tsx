@@ -433,43 +433,40 @@ export function CampaignDashboard() {
             
             <div className="flex items-center gap-4">
               <motion.button
+                disabled
                 onClick={() => setShowAnalyticsModal(true)} 
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.98 }}
                 transition={{ duration: 0.12 }}
-                className="flex items-center gap-2 px-5 py-3 text-gray-700 bg-white/80 
-                         hover:bg-white border-2 border-gray-200 hover:border-gray-300 
-                         rounded-xl transition-all duration-120 shadow-sm hover:shadow-md
-                         hover:shadow-blue-500/20 hover:bg-blue-50/20
-                         backdrop-blur-sm"
+                className="flex items-center gap-2 px-5 py-3 text-slate-500 bg-slate-600/30 
+                         border-2 border-slate-600/30 
+                         rounded-xl transition-all duration-120 shadow-sm
+                         backdrop-blur-sm cursor-not-allowed"
+                title="Analytics feature is temporarily disabled"
               >
                 <BarChart3 className="w-5 h-5" />
                 Analytics
               </motion.button>
               <motion.button
+                disabled
                 onClick={() => setShowLeadsModal(true)}
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.98 }}
                 transition={{ duration: 0.12 }}
-                className="flex items-center gap-2 px-5 py-3 text-gray-700 bg-white/80 
-                         hover:bg-white border-2 border-gray-200 hover:border-gray-300 
-                         rounded-xl transition-all duration-120 shadow-sm hover:shadow-md
-                         hover:shadow-emerald-500/20 hover:bg-emerald-50/20
-                         backdrop-blur-sm"
+                className="flex items-center gap-2 px-5 py-3 text-slate-500 bg-slate-600/30 
+                         border-2 border-slate-600/30 
+                         rounded-xl transition-all duration-120 shadow-sm
+                         backdrop-blur-sm cursor-not-allowed"
+                title="Leads feature is temporarily disabled"
               >
                 <Users className="w-5 h-5" />
                 Leads
               </motion.button>
               <motion.button
+                disabled
                 onClick={() => setShowSettingsModal(true)}
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.98 }}
                 transition={{ duration: 0.12 }}
-                className="flex items-center gap-2 px-5 py-3 text-gray-700 bg-white/80 
-                         hover:bg-white border-2 border-gray-200 hover:border-gray-300 
-                         rounded-xl transition-all duration-120 shadow-sm hover:shadow-md
-                         hover:shadow-purple-500/20 hover:bg-purple-50/20
-                         backdrop-blur-sm"
+                className="flex items-center gap-2 px-5 py-3 text-slate-500 bg-slate-600/30 
+                         border-2 border-slate-600/30 
+                         rounded-xl transition-all duration-120 shadow-sm
+                         backdrop-blur-sm cursor-not-allowed"
+                title="Settings feature is temporarily disabled"
               >
                 <Settings className="w-5 h-5" />
                 Settings
@@ -477,15 +474,13 @@ export function CampaignDashboard() {
               
               {activeCampaign.status === 'active' ? (
                 <motion.button
+                  disabled
                   onClick={() => handleCampaignAction('pause', activeCampaign.id)}
-                  disabled={actionLoading === 'pause'}
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.98 }}
                   transition={{ duration: 0.12 }}
-                  className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-amber-500 to-orange-500 
-                           text-white rounded-xl hover:from-amber-600 hover:to-orange-600 
-                           transition-all duration-120 disabled:opacity-50 shadow-lg hover:shadow-xl
-                           hover:shadow-amber-500/30"
+                  className="flex items-center gap-2 px-5 py-3 bg-slate-600/50 
+                           text-slate-400 rounded-xl 
+                           transition-all duration-120 opacity-50 shadow-lg cursor-not-allowed"
+                  title="Pause feature is temporarily disabled"
                 >
                   {actionLoading === 'pause' ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
@@ -496,15 +491,13 @@ export function CampaignDashboard() {
                 </motion.button>
               ) : activeCampaign.status === 'paused' ? (
                 <motion.button
+                  disabled
                   onClick={() => handleCampaignAction('resume', activeCampaign.id)}
-                  disabled={actionLoading === 'resume'}
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.98 }}
                   transition={{ duration: 0.12 }}
-                  className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 
-                           text-white rounded-xl hover:from-emerald-600 hover:to-teal-600 
-                           transition-all duration-120 disabled:opacity-50 shadow-lg hover:shadow-xl
-                           hover:shadow-emerald-500/30"
+                  className="flex items-center gap-2 px-5 py-3 bg-slate-600/50 
+                           text-slate-400 rounded-xl 
+                           transition-all duration-120 opacity-50 shadow-lg cursor-not-allowed"
+                  title="Resume feature is temporarily disabled"
                 >
                   {actionLoading === 'resume' ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
@@ -516,15 +509,13 @@ export function CampaignDashboard() {
               ) : null}
               
               <motion.button
+                disabled
                 onClick={() => handleStopCampaign(activeCampaign.id)}
-                disabled={actionLoading === 'complete'}
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.98 }}
                 transition={{ duration: 0.12 }}
-                className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-red-500 to-red-600 
-                         text-white rounded-xl hover:from-red-600 hover:to-red-700 
-                         transition-all duration-120 disabled:opacity-50 shadow-lg hover:shadow-xl
-                         hover:shadow-red-500/30"
+                className="flex items-center gap-2 px-5 py-3 bg-slate-600/50 
+                         text-slate-400 rounded-xl 
+                         transition-all duration-120 opacity-50 shadow-lg cursor-not-allowed"
+                title="Stop feature is temporarily disabled"
               >
                 {actionLoading === 'complete' ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
