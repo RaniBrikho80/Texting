@@ -274,7 +274,7 @@ const CreateOrganizationWizard: React.FC = () => {
         customLimits: formData.customLimits
       };
 
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/master-organizations`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
