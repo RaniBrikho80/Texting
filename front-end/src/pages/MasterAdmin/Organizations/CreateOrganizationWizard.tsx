@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Building2, Users, CreditCard, Settings, ChevronRight, ChevronLeft,
-  Check, AlertCircle, Sparkles, Shield, Zap, Globe, Phone, Mail
+  Check, Sparkles, Shield
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -10,7 +10,7 @@ interface OrganizationData {
   name: string;
   industry: string;
   description: string;
-  organizationType: string;
+  clientTier: string;
   ownerEmail: string;
   ownerName: string;
   phoneNumber: string;
@@ -91,7 +91,7 @@ const CreateOrganizationWizard: React.FC = () => {
     name: '',
     industry: '',
     description: '',
-    organizationType: 'business',
+    clientTier: 'standard',
     ownerEmail: '',
     ownerName: '',
     phoneNumber: '',
@@ -186,20 +186,27 @@ const CreateOrganizationWizard: React.FC = () => {
 
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-2">
-                Organization Type
+                Client Tier
+                <span className="text-xs text-slate-500 block mt-1">Internal priority level for support and account management</span>
               </label>
               <div className="grid grid-cols-2 gap-4">
-                {['business', 'enterprise', 'startup', 'agency'].map((type) => (
+                {[
+                  { value: 'strategic', label: 'Strategic', description: 'VIP clients with highest priority' },
+                  { value: 'priority', label: 'Priority', description: 'Important clients with enhanced support' },
+                  { value: 'standard', label: 'Standard', description: 'Regular business clients' },
+                  { value: 'trial', label: 'Trial', description: 'New or trial clients' }
+                ].map((tier) => (
                   <button
-                    key={type}
-                    onClick={() => setFormData({ ...formData, organizationType: type })}
-                    className={`p-4 rounded-xl border transition-all capitalize ${
-                      formData.organizationType === type
+                    key={tier.value}
+                    onClick={() => setFormData({ ...formData, clientTier: tier.value })}
+                    className={`p-4 rounded-xl border transition-all text-left ${
+                      formData.clientTier === tier.value
                         ? 'bg-purple-600/20 border-purple-500 text-purple-300'
                         : 'bg-slate-800/50 border-slate-700/50 text-slate-400 hover:border-slate-600'
                     }`}
                   >
-                    {type}
+                    <div className="font-medium">{tier.label}</div>
+                    <div className="text-xs text-slate-500 mt-1">{tier.description}</div>
                   </button>
                 ))}
               </div>
