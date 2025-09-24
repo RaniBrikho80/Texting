@@ -169,7 +169,6 @@ class MasterOrganizationService {
         .insert({
           ...orgData,
           status: 'active',
-          created_by: adminId,
           created_at: new Date().toISOString()
         })
         .select()
