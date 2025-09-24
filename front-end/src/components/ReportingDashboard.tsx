@@ -207,10 +207,7 @@ export function ReportingDashboard() {
               </div>
             </div>
             <div className="min-w-0">
-              <h3 className="text-xl font-semibold text-white">System Analytics</h3>
-              <p className="text-sm text-slate-400">
-                Advanced Reporting and Analytics so You Understand How Our AI Helps You Make More Money
-              </p>
+              <h3 className="text-3xl font-bold text-white">System Analytics</h3>
             </div>
           </div>
           
