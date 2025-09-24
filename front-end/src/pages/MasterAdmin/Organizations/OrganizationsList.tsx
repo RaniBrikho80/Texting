@@ -177,6 +177,7 @@ const OrganizationsList: React.FC = () => {
           method: 'DELETE',
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('jwt_token')}`,
+            'X-Organization-ID': orgId, // Required header for organization operations
           },
         });
         
