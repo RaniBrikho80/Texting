@@ -94,6 +94,10 @@ export function CallHistoryV2({ embedded = false, maxHeight = 'calc(100vh - 200p
   }, []);
 
   const toggleAllRows = useCallback(() => {
+    if (!callHistory || callHistory.length === 0) {
+      setSelectedRows(new Set());
+      return;
+    }
     if (selectedRows.size === callHistory.length) {
       setSelectedRows(new Set());
     } else {
@@ -251,7 +255,7 @@ export function CallHistoryV2({ embedded = false, maxHeight = 'calc(100vh - 200p
               Retry
             </Button>
           </div>
-        ) : callHistory.length === 0 ? (
+        ) : !callHistory || callHistory.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-64">
             <Phone className="w-12 h-12 text-[var(--text-3)] mb-4" />
             <h3 className="text-lg font-medium text-[var(--text-1)] mb-2">No Calls Found</h3>
@@ -274,7 +278,7 @@ export function CallHistoryV2({ embedded = false, maxHeight = 'calc(100vh - 200p
                 <th className="px-4 py-3 w-12">
                   <input
                     type="checkbox"
-                    checked={selectedRows.size === callHistory.length && callHistory.length > 0}
+                    checked={callHistory && selectedRows.size === callHistory.length && callHistory.length > 0}
                     onChange={toggleAllRows}
                     className="w-4 h-4 rounded border-[var(--border-default)] bg-[var(--bg-3)] text-[var(--brand-primary)] focus:ring-[var(--brand-primary)]"
                   />
@@ -349,7 +353,7 @@ export function CallHistoryV2({ embedded = false, maxHeight = 'calc(100vh - 200p
 
             {/* Table Body with Zebra Stripes */}
             <tbody>
-              {callHistory.map((call, index) => {
+              {callHistory && Array.isArray(callHistory) ? callHistory.map((call, index) => {
                 const callerInfo = getEnhancedCallerDisplay(call.to_number || 'Unknown');
                 const status = statusConfig[call.status as keyof typeof statusConfig] || statusConfig['failed'];
                 const callType = call.transfer_status ? callTypeConfig['transfer'] : 
@@ -554,7 +558,7 @@ export function CallHistoryV2({ embedded = false, maxHeight = 'calc(100vh - 200p
                     </AnimatePresence>
                   </React.Fragment>
                 );
-              })}
+              }) : null}
             </tbody>
           </table>
         )}
