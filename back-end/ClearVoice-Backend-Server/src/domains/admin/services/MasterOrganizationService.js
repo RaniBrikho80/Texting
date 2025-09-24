@@ -164,13 +164,23 @@ class MasterOrganizationService {
 
   async createOrganization(orgData, adminId) {
     try {
+      // Map frontend field names to database field names
+      const { customLimits, ...otherData } = orgData;
+      
+      const dbData = {
+        ...otherData,
+        status: 'active',
+        created_at: new Date().toISOString()
+      };
+
+      // Add custom_limits if customLimits is provided
+      if (customLimits) {
+        dbData.custom_limits = customLimits;
+      }
+
       const { data, error } = await supabase
         .from('organizations')
-        .insert({
-          ...orgData,
-          status: 'active',
-          created_at: new Date().toISOString()
-        })
+        .insert(dbData)
         .select()
         .single();
 
