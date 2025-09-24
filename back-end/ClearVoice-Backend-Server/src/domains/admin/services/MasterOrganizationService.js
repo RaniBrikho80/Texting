@@ -164,8 +164,17 @@ class MasterOrganizationService {
 
   async createOrganization(orgData, adminId) {
     try {
-      // Map frontend field names to database field names
-      const { customLimits, enterpriseConfig, ...otherData } = orgData;
+      // Map frontend field names to database field names and filter out unsupported fields
+      const { 
+        customLimits, 
+        enterpriseConfig, 
+        subscription,
+        ownerEmail,
+        ownerName,
+        phoneNumber,
+        website,
+        ...otherData 
+      } = orgData;
       
       const dbData = {
         ...otherData,
