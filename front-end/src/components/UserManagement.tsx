@@ -370,12 +370,7 @@ export function UserManagement() {
               </div>
             </div>
             <div>
-              <h1 className="text-xl sm:text-3xl font-bold text-white mb-1 sm:mb-2">User Management</h1>
-              <p className="text-sm sm:text-lg text-slate-300 font-medium">
-                <span className="block sm:inline">{organization?.name || 'Organization'}</span>
-                <span className="hidden sm:inline"> • </span>
-                <span className="text-xs sm:text-lg">Users & Roles</span>
-              </p>
+              <h1 className="text-3xl sm:text-4xl font-bold text-white">User Management</h1>
             </div>
           </div>
           
