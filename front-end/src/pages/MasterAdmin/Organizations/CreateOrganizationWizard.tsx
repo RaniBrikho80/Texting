@@ -251,6 +251,7 @@ const CreateOrganizationWizard: React.FC = () => {
         name: formData.name,
         industry: formData.industry,
         description: formData.description,
+        client_tier: formData.clientTier,
         ownerEmail: formData.ownerEmail,
         ownerName: formData.ownerName,
         phoneNumber: formData.phoneNumber,
