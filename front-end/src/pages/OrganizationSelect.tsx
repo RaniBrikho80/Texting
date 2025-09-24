@@ -686,47 +686,8 @@ export function OrganizationSelect() {
                           {org.name || 'Unnamed Organization'}
                         </motion.h3>
                         
-                        <div className="space-y-3">
-                          <div className="flex items-center justify-center gap-2">
-                            <div className="w-2 h-2 rounded-full bg-gradient-to-r from-blue-400 to-purple-400" />
-                            <span className="text-white/70 font-medium capitalize text-sm tracking-wide">
-                              {org.organization_type?.replace('_', ' ') || 'Enterprise'}
-                            </span>
-                          </div>
-                          
-                          {org.industry && (
-                            <div className="px-4 py-2 bg-white/10 backdrop-blur-sm rounded-full 
-                                         border border-white/20 inline-block">
-                              <span className="text-white/80 text-sm font-medium">{org.industry}</span>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Creation date with elegant styling */}
-                        <div className="pt-4 border-t border-white/10">
-                          <div className="flex items-center justify-center gap-2 text-white/50 text-sm">
-                            <Star className="w-4 h-4" />
-                            <span>Since {new Date(org.created_at).getFullYear()}</span>
-                          </div>
-                        </div>
                       </div>
 
-                      {/* Hover action indicator */}
-                      <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ 
-                          opacity: hoveredOrgId === org.id ? 1 : 0,
-                          y: hoveredOrgId === org.id ? 0 : 20
-                        }}
-                        transition={{ duration: 0.3 }}
-                        className="absolute bottom-6 left-1/2 -translate-x-1/2"
-                      >
-                        <div className="flex items-center gap-2 px-4 py-2 bg-white/10 backdrop-blur-sm 
-                                     rounded-full border border-white/20">
-                          <span className="text-white/90 text-sm font-medium">Enter</span>
-                          <ArrowRight className="w-4 h-4 text-white/90" />
-                        </div>
-                      </motion.div>
 
                       {/* Ripple effect on click */}
                       <motion.div
