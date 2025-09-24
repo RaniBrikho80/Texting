@@ -144,6 +144,61 @@ class UserService {
     }
 
     /**
+     * Check if organization has reached its monthly call limit
+     * @param {string} organizationId - Organization ID to check
+     * @returns {Promise<{canMakeCall: boolean, currentCount: number, maxCalls: number}>}
+     */
+    async checkOrganizationCallLimit(organizationId) {
+        try {
+            // Get organization's max_calls limit
+            const { data: org, error: orgError } = await this.supabase
+                .from('organizations')
+                .select('max_calls')
+                .eq('id', organizationId)
+                .single();
+
+            if (orgError) {
+                throw new Error(`Failed to fetch organization: ${orgError.message}`);
+            }
+
+            if (!org) {
+                throw new Error('Organization not found');
+            }
+
+            // Get start and end of current month
+            const now = new Date();
+            const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+            const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+
+            // Count current month's calls for the organization (more efficient count)
+            const { count: currentCount, error: countError } = await this.supabase
+                .from('calls')
+                .select('*', { count: 'exact', head: true })
+                .eq('organization_id', organizationId)
+                .gte('created_at', startOfMonth.toISOString())
+                .lte('created_at', endOfMonth.toISOString());
+
+            if (countError) {
+                throw new Error(`Failed to count organization calls: ${countError.message}`);
+            }
+
+            const callCount = currentCount || 0;
+            const maxCalls = org.max_calls || Infinity; // Default to no limit if null/undefined
+            const canMakeCall = callCount < maxCalls;
+
+            return {
+                canMakeCall,
+                currentCount: callCount,
+                maxCalls
+            };
+
+        } catch (error) {
+            console.error('Error checking organization call limit:', error.message);
+            throw error;
+        }
+    }
+
+    /**
      * Check if organization has reached its user limit
      * @param {string} organizationId - Organization ID to check
      * @returns {Promise<{canAddUser: boolean, currentCount: number, maxUsers: number}>}

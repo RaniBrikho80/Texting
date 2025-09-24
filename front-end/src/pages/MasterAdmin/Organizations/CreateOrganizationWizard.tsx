@@ -29,7 +29,6 @@ interface OrganizationData {
   customLimits: {
     maxUsers: number;
     maxCalls: number;
-    maxAgents: number;
   };
   adminNotes: string;
 }
@@ -196,8 +195,7 @@ const CreateOrganizationWizard: React.FC = () => {
     enterpriseConfig: null,
     customLimits: {
       maxUsers: 15,
-      maxCalls: 2500,
-      maxAgents: 3
+      maxCalls: 2500
     },
     adminNotes: ''
   });
@@ -472,7 +470,7 @@ const CreateOrganizationWizard: React.FC = () => {
                           
                           // Set appropriate Stripe Price ID for the new service
                           const basicPlan = service.plans?.find(p => p.tier === 'basic');
-                          if (basicPlan && !basicPlan.isEnterprise) {
+                          if (basicPlan) {
                             newFormData.stripePriceId = newFormData.billingCycle === 'annual' 
                               ? basicPlan.stripePriceIdAnnual 
                               : basicPlan.stripePriceId;
@@ -537,7 +535,7 @@ const CreateOrganizationWizard: React.FC = () => {
                           // Update stripe price ID when billing cycle changes
                           const currentService = services.find(s => s.id === formData.serviceType);
                           const currentPlan = currentService?.plans?.find(p => p.tier === formData.planTier);
-                          if (currentPlan && !currentPlan.isEnterprise) {
+                          if (currentPlan) {
                             newFormData.stripePriceId = currentPlan.stripePriceId;
                           }
                           setFormData(newFormData);
@@ -556,7 +554,7 @@ const CreateOrganizationWizard: React.FC = () => {
                           // Update stripe price ID when billing cycle changes
                           const currentService = services.find(s => s.id === formData.serviceType);
                           const currentPlan = currentService?.plans?.find(p => p.tier === formData.planTier);
-                          if (currentPlan && !currentPlan.isEnterprise) {
+                          if (currentPlan) {
                             newFormData.stripePriceId = currentPlan.stripePriceIdAnnual;
                           }
                           setFormData(newFormData);
@@ -575,16 +573,14 @@ const CreateOrganizationWizard: React.FC = () => {
                   {/* Plan Tiers */}
                   {services.find(s => s.id === formData.serviceType)?.plans && (
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                      {services.find(s => s.id === formData.serviceType)!.plans!
-                        .filter(plan => !plan.isEnterprise) // Remove Enterprise tier from non-enterprise services
-                        .map((plan) => (
+                      {services.find(s => s.id === formData.serviceType)!.plans!.map((plan) => (
                         <motion.div
                           key={plan.tier}
                           whileHover={{ scale: 1.02 }}
                           whileTap={{ scale: 0.98 }}
                           onClick={() => {
                             const isAvailable = services.find(s => s.id === formData.serviceType)?.available;
-                            if (!isAvailable && !plan.isEnterprise) return;
+                            if (!isAvailable) return;
                             
                             setFormData({ 
                               ...formData, 
@@ -598,7 +594,7 @@ const CreateOrganizationWizard: React.FC = () => {
                             formData.planTier === plan.tier
                               ? 'border-purple-500 bg-purple-600/10'
                               : 'border-slate-700/50 bg-slate-800/30 hover:border-slate-600'
-                          } ${plan.isEnterprise ? 'border-yellow-500/50 bg-yellow-600/5' : ''}`}
+                          }`}
                         >
                           {plan.popular && (
                             <div className="absolute -top-3 left-1/2 -translate-x-1/2">
@@ -608,7 +604,7 @@ const CreateOrganizationWizard: React.FC = () => {
                             </div>
                           )}
 
-                          {plan.isEnterprise && (
+                          {false && (
                             <div className="absolute -top-3 right-4">
                               <Crown className="w-6 h-6 text-yellow-500" />
                             </div>
@@ -624,7 +620,7 @@ const CreateOrganizationWizard: React.FC = () => {
                           </div>
 
                           <div className="mb-4">
-                            {plan.isEnterprise ? (
+                            {false ? (
                               <div>
                                 <p className="text-2xl font-bold text-yellow-400">22¢/min</p>
                                 <p className="text-sm text-slate-400">Per-minute billing</p>
@@ -643,7 +639,7 @@ const CreateOrganizationWizard: React.FC = () => {
                           </div>
 
                           <div className="space-y-2">
-                            {plan.isEnterprise ? (
+                            {false ? (
                               <>
                                 <div className="flex items-center gap-2">
                                   <CheckCircle2 className="w-4 h-4 text-green-400" />
@@ -805,20 +801,6 @@ const CreateOrganizationWizard: React.FC = () => {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-sm text-slate-400 mb-1">
-                    Maximum AI Agents
-                  </label>
-                  <input
-                    type="number"
-                    value={formData.customLimits.maxAgents}
-                    onChange={(e) => setFormData({
-                      ...formData,
-                      customLimits: { ...formData.customLimits, maxAgents: parseInt(e.target.value) }
-                    })}
-                    className="w-full px-4 py-2 rounded-lg bg-slate-900/50 border border-slate-700/50 text-white"
-                  />
-                </div>
               </div>
             </div>
 
