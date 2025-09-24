@@ -269,9 +269,8 @@ const CreateOrganizationWizard: React.FC = () => {
         // Enterprise billing config if applicable
         enterpriseConfig: formData.enterpriseConfig,
         
-        // Custom limits and admin notes
-        customLimits: formData.customLimits,
-        adminNotes: formData.adminNotes
+        // Custom limits
+        customLimits: formData.customLimits
       };
 
       const response = await fetch('/api/v1/admin/master-organizations', {
