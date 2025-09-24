@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Play, Pause, Square, Plus, BarChart3, Users, Phone, Clock, Settings, TrendingUp, AlertCircle, Loader2, RefreshCcw, Calendar, Zap, Target, X } from 'lucide-react';
+import { Play, Pause, Square, Plus, BarChart3, Users, Phone, Clock, Settings, TrendingUp, AlertCircle, Loader2, RefreshCcw, Calendar, Zap, Target, X, Rocket, Star, ArrowRight, MessageCircle } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import axios from '../lib/axiosConfig';
 import { motion } from 'framer-motion';
@@ -634,72 +634,212 @@ export function CampaignDashboard() {
         </div>
       )}
 
-      {/* No Campaigns - Create New */}
+      {/* Enhanced No Campaigns - Create New */}
       {campaigns.length === 0 && !draftCampaign && (
-        <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 
-                      shadow-[0_12px_40px_rgba(0,0,0,0.4)]
-                      hover:shadow-[0_16px_48px_rgba(0,0,0,0.5)]
-                      transition-all duration-300">
-        <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50
-                      rounded-3xl p-12 text-center
-                      shadow-[0_12px_40px_rgba(0,0,0,0.4)]
-                      hover:shadow-[0_16px_48px_rgba(59,130,246,0.3)]
-                      transition-all duration-300">
-          <img 
-            src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/e956800e-d99b-4177-83a5-a415542b927a.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvZTk1NjgwMGUtZDk5Yi00MTc3LTgzYTUtYTQxNTU0MmI5MjdhLnBuZyIsImlhdCI6MTc1Mjk3Njk3OSwiZXhwIjoxOTEwNjU2OTc5fQ.MkLN1rFBXPJnHYWiO1rEqsktXasqckTeemz1wRtN1Fo"
-            alt="Campaign Icon"
-            className="w-28 h-28 mx-auto mb-4 animate-float-campaign cursor-pointer"
-          />
-          <h3 className="text-3xl font-bold text-white mb-4">Create Your First Campaign</h3>
-          <p className="text-slate-300 mb-8 max-w-md mx-auto text-lg leading-relaxed">
-            Launch AI-powered outbound campaigns to reach your leads efficiently and track performance in real-time.
-          </p>
-          <button
-            onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 
-                     text-white rounded-xl hover:from-blue-700 hover:to-indigo-700 
-                     transition-all duration-200 shadow-lg hover:shadow-xl
-                     transform hover:-translate-y-0.5 text-lg font-semibold"
-          >
-            <Plus className="w-6 h-6" />
-            Create Campaign
-          </button>
-        </div>
+        <div className="relative overflow-hidden">
+          {/* Hero Section */}
+          <div className="bg-gradient-to-br from-slate-800/60 via-blue-900/30 to-indigo-900/40 
+                        backdrop-blur-xl rounded-3xl border border-white/10 p-12 text-center
+                        shadow-[0_20px_60px_rgba(0,0,0,0.4)]
+                        hover:shadow-[0_24px_80px_rgba(59,130,246,0.3)]
+                        transition-all duration-500">
+            
+            {/* Animated Icon */}
+            <motion.div
+              initial={{ scale: 0, rotate: -180 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ duration: 0.6, type: "spring", stiffness: 200, damping: 15 }}
+              className="relative mb-8"
+            >
+              <div className="w-32 h-32 mx-auto bg-gradient-to-br from-emerald-500 to-blue-600 
+                           rounded-3xl flex items-center justify-center
+                           shadow-[0_16px_40px_rgba(16,185,129,0.4)]
+                           hover:shadow-[0_20px_50px_rgba(16,185,129,0.5)]
+                           transition-all duration-300">
+                <Rocket className="w-16 h-16 text-white" />
+              </div>
+              <motion.div
+                animate={{
+                  scale: [1, 1.2, 1],
+                  rotate: [0, 10, -10, 0]
+                }}
+                transition={{
+                  duration: 2,
+                  repeat: Infinity,
+                  repeatDelay: 3
+                }}
+                className="absolute -top-2 -right-2 w-8 h-8 bg-gradient-to-r from-amber-400 to-orange-500 
+                         rounded-full flex items-center justify-center shadow-lg"
+              >
+                <Star className="w-4 h-4 text-white" />
+              </motion.div>
+            </motion.div>
+            
+            <h3 className="text-4xl font-bold text-white mb-6 tracking-tight">
+              Launch Your First Campaign
+            </h3>
+            <p className="text-xl text-white/80 mb-10 max-w-2xl mx-auto leading-relaxed">
+              Transform your outreach with AI-powered campaigns that automatically dial leads, 
+              engage prospects, and track performance in real-time.
+            </p>
+            
+            {/* Feature Highlights */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+              <div className="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10
+                            hover:bg-white/10 transition-all duration-300">
+                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 
+                             rounded-xl flex items-center justify-center mb-4 mx-auto">
+                  <Zap className="w-6 h-6 text-white" />
+                </div>
+                <h4 className="text-lg font-semibold text-white mb-2">AI-Powered Dialing</h4>
+                <p className="text-white/70 text-sm">Intelligent call routing and automated conversations</p>
+              </div>
+              
+              <div className="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10
+                            hover:bg-white/10 transition-all duration-300">
+                <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-teal-600 
+                             rounded-xl flex items-center justify-center mb-4 mx-auto">
+                  <BarChart3 className="w-6 h-6 text-white" />
+                </div>
+                <h4 className="text-lg font-semibold text-white mb-2">Real-time Analytics</h4>
+                <p className="text-white/70 text-sm">Track performance and optimize campaigns instantly</p>
+              </div>
+              
+              <div className="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10
+                            hover:bg-white/10 transition-all duration-300">
+                <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600 
+                             rounded-xl flex items-center justify-center mb-4 mx-auto">
+                  <Target className="w-6 h-6 text-white" />
+                </div>
+                <h4 className="text-lg font-semibold text-white mb-2">Smart Targeting</h4>
+                <p className="text-white/70 text-sm">Reach the right prospects at the optimal time</p>
+              </div>
+            </div>
+            
+            {/* CTA Buttons */}
+            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+              <motion.button
+                onClick={() => setShowCreateModal(true)}
+                whileHover={{ scale: 1.05, y: -2 }}
+                whileTap={{ scale: 0.95 }}
+                className="inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-emerald-500 to-blue-600 
+                         text-white rounded-2xl hover:from-emerald-600 hover:to-blue-700 
+                         transition-all duration-200 shadow-lg hover:shadow-xl
+                         text-lg font-semibold border border-white/10"
+              >
+                <Rocket className="w-6 h-6" />
+                Create Your First Campaign
+                <ArrowRight className="w-5 h-5" />
+              </motion.button>
+              
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                className="inline-flex items-center gap-2 px-6 py-3 bg-white/10 backdrop-blur-sm
+                         text-white rounded-xl hover:bg-white/20 
+                         transition-all duration-200 border border-white/20
+                         font-medium"
+              >
+                <MessageCircle className="w-5 h-5" />
+                Need Help Getting Started?
+              </motion.button>
+            </div>
+          </div>
         </div>
       )}
 
-      {/* No Active Campaign but has campaigns */}
+      {/* Enhanced No Active Campaign but has campaigns */}
       {campaigns.length > 0 && !activeCampaign && !draftCampaign && ( 
-        <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 
-                      shadow-[0_12px_40px_rgba(0,0,0,0.4)]
-                      hover:shadow-[0_16px_48px_rgba(0,0,0,0.5)]
-                      transition-all duration-300">
-        <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 
-                      rounded-3xl p-12 text-center
-                      shadow-[0_12px_40px_rgba(0,0,0,0.4)]
-                      hover:shadow-[0_16px_48px_rgba(59,130,246,0.3)]
-                      transition-all duration-300">
-          <img 
-            src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/e956800e-d99b-4177-83a5-a415542b927a.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvZTk1NjgwMGUtZDk5Yi00MTc3LTgzYTUtYTQxNTU0MmI5MjdhLnBuZyIsImlhdCI6MTc1Mjk3Njk3OSwiZXhwIjoxOTEwNjU2OTc5fQ.MkLN1rFBXPJnHYWiO1rEqsktXasqckTeemz1wRtN1Fo"
-            alt="Campaign Icon"
-            className="w-28 h-28 mx-auto mb-4 animate-float-campaign cursor-pointer"
-          />
-          <h3 className="text-3xl font-bold text-white mb-4">No Active Campaign</h3>
-          <p className="text-slate-300 mb-8 max-w-md mx-auto text-lg leading-relaxed">
-            You have {campaigns.length} campaign{campaigns.length === 1 ? '' : 's'} but none are currently active. 
-            Create a new campaign to get started.
-          </p>
-          <button
-            onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 
-                     text-white rounded-xl hover:from-blue-700 hover:to-indigo-700 
-                     transition-all duration-200 shadow-lg hover:shadow-xl
-                     transform hover:-translate-y-0.5 text-lg font-semibold"
-          >
-            <Plus className="w-6 h-6" />
-            Create New Campaign
-          </button>
-        </div>
+        <div className="space-y-6">
+          {/* Status Card */}
+          <div className="bg-gradient-to-br from-slate-800/60 via-amber-900/20 to-orange-900/30 
+                        backdrop-blur-xl rounded-3xl border border-white/10 p-8 text-center
+                        shadow-[0_20px_60px_rgba(0,0,0,0.4)]
+                        hover:shadow-[0_24px_80px_rgba(245,158,11,0.3)]
+                        transition-all duration-500">
+            
+            <motion.div
+              initial={{ scale: 0, rotate: -180 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ duration: 0.6, type: "spring" }}
+              className="w-24 h-24 mx-auto mb-6 bg-gradient-to-br from-amber-500 to-orange-600 
+                       rounded-2xl flex items-center justify-center
+                       shadow-[0_16px_40px_rgba(245,158,11,0.4)]"
+            >
+              <Clock className="w-12 h-12 text-white" />
+            </motion.div>
+            
+            <h3 className="text-3xl font-bold text-white mb-4">No Active Campaign</h3>
+            <p className="text-xl text-white/80 mb-8 max-w-lg mx-auto leading-relaxed">
+              You have <span className="font-semibold text-amber-300">{campaigns.length}</span> campaign{campaigns.length === 1 ? '' : 's'} ready to go. 
+              Start one now or create a new campaign.
+            </p>
+            
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <motion.button
+                onClick={() => setShowCreateModal(true)}
+                whileHover={{ scale: 1.05, y: -2 }}
+                whileTap={{ scale: 0.95 }}
+                className="inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-emerald-500 to-blue-600 
+                         text-white rounded-2xl hover:from-emerald-600 hover:to-blue-700 
+                         transition-all duration-200 shadow-lg hover:shadow-xl
+                         text-lg font-semibold border border-white/10"
+              >
+                <Plus className="w-6 h-6" />
+                Create New Campaign
+              </motion.button>
+            </div>
+          </div>
+          
+          {/* Quick Campaign Preview */}
+          <div className="bg-slate-800/40 backdrop-blur-xl rounded-2xl border border-white/10 p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h4 className="text-xl font-semibold text-white">Your Campaigns</h4>
+              <span className="text-sm text-white/60">{campaigns.length} total</span>
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {campaigns.slice(0, 3).map((campaign) => (
+                <motion.div
+                  key={campaign.id}
+                  whileHover={{ scale: 1.02, y: -2 }}
+                  className="bg-slate-700/30 backdrop-blur-sm rounded-xl p-4 border border-white/5
+                           hover:border-white/20 transition-all duration-200
+                           hover:shadow-lg"
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <h5 className="font-semibold text-white truncate">{campaign.name}</h5>
+                    <span className={`px-2 py-1 rounded-lg text-xs font-medium ${
+                      campaign.status === 'completed' ? 'bg-blue-100 text-blue-800' :
+                      campaign.status === 'paused' ? 'bg-amber-100 text-amber-800' :
+                      campaign.status === 'cancelled' ? 'bg-red-100 text-red-800' :
+                      'bg-gray-100 text-gray-800'
+                    }`}>
+                      {campaign.status}
+                    </span>
+                  </div>
+                  <p className="text-white/70 text-sm mb-3 line-clamp-2">{campaign.description}</p>
+                  <div className="flex items-center justify-between text-xs text-white/50">
+                    <span>Created {new Date(campaign.created_at).toLocaleDateString()}</span>
+                    {campaign.status === 'paused' && (
+                      <motion.button
+                        onClick={() => handleCampaignAction('resume', campaign.id)}
+                        whileHover={{ scale: 1.1 }}
+                        className="p-1 text-emerald-400 hover:text-emerald-300 transition-colors"
+                      >
+                        <Play className="w-4 h-4" />
+                      </motion.button>
+                    )}
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+            
+            {campaigns.length > 3 && (
+              <div className="mt-4 text-center">
+                <span className="text-white/60 text-sm">And {campaigns.length - 3} more campaigns...</span>
+              </div>
+            )}
+          </div>
         </div>
       )}
 
