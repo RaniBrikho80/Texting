@@ -59,7 +59,7 @@ interface EnterpriseBillingDashboardProps {
 }
 
 const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({ billingData }) => {
-  console.log('[EnterpriseBilling] Component mounted with enterprise billing');
+  console.log('[EnterpriseBilling] Component mounted with enterprise billing - DEBUG FIX');
   const { organization } = useOrganization();
   console.log('[EnterpriseBilling] Organization ID:', organization?.id);
   const [activeTab, setActiveTab] = useState<ServiceTab>('overview');
@@ -211,7 +211,8 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
     console.log('[EnterpriseBilling] useEffect triggered:', { 
       hasBillingData: !!billingData, 
       hasOrganizationId: !!organization?.id,
-      billingDataEnterprise: billingData?.is_enterprise 
+      billingDataEnterprise: billingData?.is_enterprise,
+      organizationId: organization?.id
     });
     
     if (billingData) {
@@ -239,7 +240,9 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
       console.log('[EnterpriseBilling] No billing data, calling fetchAllData...');
       fetchAllData();
     } else {
-      console.log('[EnterpriseBilling] No billing data and no organization ID');
+      console.log('[EnterpriseBilling] No billing data and no organization ID - forcing fetchEnterpriseUsageData');
+      // Force fetch the usage data anyway since component is mounting and we have detected enterprise billing
+      fetchEnterpriseUsageData();
     }
   }, [billingData, organization?.id]);
 

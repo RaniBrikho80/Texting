@@ -151,15 +151,15 @@ async function getEnterpriseUsageOverview(req, res) {
             .select(`
                 id, 
                 organization_id,
-                call_start_time,
-                duration_seconds,
+                created_at,
+                duration,
                 status,
-                service_type
+                ultravox_call_id
             `)
             .eq('organization_id', organizationId)
-            .gte('call_start_time', rangeStart.toISOString())
-            .lte('call_start_time', rangeEnd.toISOString())
-            .order('call_start_time', { ascending: false });
+            .gte('created_at', rangeStart.toISOString())
+            .lte('created_at', rangeEnd.toISOString())
+            .order('created_at', { ascending: false });
 
         console.log('[DEBUG EnterpriseBilling] Query result:', {
             callsCount: calls?.length || 0,
@@ -177,7 +177,7 @@ async function getEnterpriseUsageOverview(req, res) {
         const billableStatuses = ['completed', 'connected'];
         const totals = calls.reduce((acc, call) => {
             acc.total_calls++;
-            const seconds = call.duration_seconds || 0;
+            const seconds = call.duration || 0;
             acc.total_seconds += seconds;
             
             // Only charge for calls that connected and used AI resources
@@ -246,14 +246,14 @@ async function getEnterpriseUsageOverview(req, res) {
 
         // Recent activity (last 10 calls)
         const recentActivity = calls.slice(0, 10).map(call => {
-            const seconds = call.duration_seconds || 0;
+            const seconds = call.duration || 0;
             const billedMinutes = Math.ceil(seconds / 60);
             const callCost = (billedMinutes * perMinuteRateCents) / 100;
             
             return {
                 id: call.id,
                 service: call.service_type === 'receptionist' ? 'ai_receptionist' : (call.service_type || 'ai_receptionist'),
-                timestamp: call.call_start_time,
+                timestamp: call.created_at,
                 duration: seconds,
                 status: 'completed',
                 cost: callCost
@@ -342,17 +342,17 @@ router.get('/usage/receptionists', authenticateToken, async (req, res) => {
             .from('calls')
             .select(`
                 receptionist_id,
-                call_start_time,
-                duration_seconds,
+                created_at,
+                duration,
                 status,
                 receptionists(name, phone_number)
             `)
             .eq('organization_id', organizationId)
-            .gte('call_start_time', rangeStart.toISOString())
-            .lte('call_start_time', rangeEnd.toISOString())
+            .gte('created_at', rangeStart.toISOString())
+            .lte('created_at', rangeEnd.toISOString())
             .eq('is_legitimate', true)
             .in('status', ['completed', 'connected'])
-            .order('call_start_time', { ascending: false });
+            .order('created_at', { ascending: false });
 
         if (receptionist_id) {
             query = query.eq('receptionist_id', receptionist_id);
@@ -395,10 +395,10 @@ router.get('/usage/receptionists', authenticateToken, async (req, res) => {
             metrics.total_seconds += seconds;
             metrics.total_billed_minutes += billedMinutes;
             metrics.total_cost_dollars += callCost;
-            metrics.call_dates.push(call.call_start_time);
+            metrics.call_dates.push(call.created_at);
             
-            if (!metrics.last_call_at || call.call_start_time > metrics.last_call_at) {
-                metrics.last_call_at = call.call_start_time;
+            if (!metrics.last_call_at || call.created_at > metrics.last_call_at) {
+                metrics.last_call_at = call.created_at;
             }
         });
 
