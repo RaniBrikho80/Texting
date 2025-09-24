@@ -205,12 +205,9 @@ export function DIDManagement() {
               </div>
             </div>
             <div>
-              <h1 className="text-3xl sm:text-4xl font-bold text-white mb-1">
+              <h1 className="text-3xl sm:text-5xl font-bold text-white">
                 Phone Numbers
               </h1>
-              <p className="text-sm text-slate-400">
-                {organization?.name || 'Organization'} • DID Inventory & Management
-              </p>
             </div>
           </div>
           
