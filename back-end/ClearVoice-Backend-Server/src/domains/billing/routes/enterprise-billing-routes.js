@@ -151,14 +151,15 @@ async function getEnterpriseUsageOverview(req, res) {
             .select(`
                 id, 
                 organization_id,
-                created_at,
-                duration,
-                status
+                call_start_time,
+                duration_seconds,
+                status,
+                service_type
             `)
             .eq('organization_id', organizationId)
-            .gte('created_at', rangeStart.toISOString())
-            .lte('created_at', rangeEnd.toISOString())
-            .order('created_at', { ascending: false });
+            .gte('call_start_time', rangeStart.toISOString())
+            .lte('call_start_time', rangeEnd.toISOString())
+            .order('call_start_time', { ascending: false });
 
         console.log('[DEBUG EnterpriseBilling] Query result:', {
             callsCount: calls?.length || 0,
@@ -176,7 +177,7 @@ async function getEnterpriseUsageOverview(req, res) {
         const billableStatuses = ['completed', 'connected'];
         const totals = calls.reduce((acc, call) => {
             acc.total_calls++;
-            const seconds = call.duration || 0;
+            const seconds = call.duration_seconds || 0;
             acc.total_seconds += seconds;
             
             // Only charge for calls that connected and used AI resources
