@@ -179,7 +179,8 @@ class MasterOrganizationService {
       const dbData = {
         ...otherData,
         status: 'active',
-        created_at: new Date().toISOString()
+        created_at: new Date().toISOString(),
+        organization_type: otherData.serviceType || 'receptionist' // Map serviceType to organization_type
       };
 
       // Add custom_limits if customLimits is provided
