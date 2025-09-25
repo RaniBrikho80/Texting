@@ -293,7 +293,7 @@ export function OrganizationSetup({
 
       console.log('Submitting organization setup completion:', requestPayload);
 
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/onboarding/complete-organization-setup`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/onboarding/complete-organization-setup`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
