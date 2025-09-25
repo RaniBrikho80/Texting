@@ -1560,12 +1560,8 @@ class OnboardingService {
                 }
             }
 
-            // Assign user as organization admin (owner)
-            const adminAssignment = await this.organizationAdminService.assignOrganizationAdmin(
-                organization.id,
-                userId,
-                userId // assignedBy same as user for self-creation
-            );
+            // Admin assignment is already handled by OrganizationService.setupOrganizationRBAC()
+            // No need to assign admin role again here
 
             // Link active subscription to the organization
             await this.supabase
