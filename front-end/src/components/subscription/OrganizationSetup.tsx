@@ -293,50 +293,53 @@ export function OrganizationSetup({
 
       console.log('Submitting organization setup completion:', requestPayload);
 
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/onboarding/organization`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/onboarding/complete-organization-setup`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
-          // Core organization fields (direct, not nested)
-          name: organizationData.name.trim(),
-          type: organizationType,
-          industry: INDUSTRY_TEMPLATES.find(t => t.id === selectedTemplateId)?.name,
-          company_size: companySize || undefined,
-          annual_revenue: annualRevenue || undefined,
-          website_url: organizationData.website || undefined,
-          headquarters_location: headquartersLocation || undefined,
-          target_market: targetMarket,
-          company_description: businessType.trim() || undefined,
-          
-          // Customer profile object
-          customer_profile: {
-            primary_contact_phone: organizationData.phone || undefined,
-            primary_contact_title: primaryContactTitle || undefined,
-            expected_monthly_call_volume: expectedMonthlyCallVolume || undefined,
-            current_solution: currentSolution || undefined,
-            pain_points: painPoints.length > 0 ? painPoints : undefined,
-            success_metrics: successMetrics.length > 0 ? successMetrics : undefined,
-            primary_use_cases: primaryUseCases.length > 0 ? primaryUseCases : undefined,
-            integration_needs: integrationNeeds.length > 0 ? integrationNeeds : undefined,
-            expected_team_size: expectedTeamSize ? parseInt(expectedTeamSize) : undefined,
-            technical_contact_email: technicalContactEmail || undefined,
-            has_existing_phone_system: hasExistingPhoneSystem,
-          },
-          
-          // Marketing
-          marketing_consent: marketingConsent,
-          sales_follow_up_consent: salesFollowUpConsent,
-          referral_source: referralSource || undefined,
-          
-          // UTM tracking
-          utm_source: getURLParameter('utm_source'),
-          utm_medium: getURLParameter('utm_medium'),
-          utm_campaign: getURLParameter('utm_campaign'),
-          utm_term: getURLParameter('utm_term'),
-          utm_content: getURLParameter('utm_content')
+          subscription_id: subscriptionId,
+          organization_data: {
+            // Core organization fields
+            name: organizationData.name.trim(),
+            type: organizationType,
+            industry: INDUSTRY_TEMPLATES.find(t => t.id === selectedTemplateId)?.name,
+            company_size: companySize || undefined,
+            annual_revenue: annualRevenue || undefined,
+            website_url: organizationData.website || undefined,
+            headquarters_location: headquartersLocation || undefined,
+            target_market: targetMarket,
+            company_description: businessType.trim() || undefined,
+            
+            // Customer profile object
+            customer_profile: {
+              primary_contact_phone: organizationData.phone || undefined,
+              primary_contact_title: primaryContactTitle || undefined,
+              expected_monthly_call_volume: expectedMonthlyCallVolume || undefined,
+              current_solution: currentSolution || undefined,
+              pain_points: painPoints.length > 0 ? painPoints : undefined,
+              success_metrics: successMetrics.length > 0 ? successMetrics : undefined,
+              primary_use_cases: primaryUseCases.length > 0 ? primaryUseCases : undefined,
+              integration_needs: integrationNeeds.length > 0 ? integrationNeeds : undefined,
+              expected_team_size: expectedTeamSize ? parseInt(expectedTeamSize) : undefined,
+              technical_contact_email: technicalContactEmail || undefined,
+              has_existing_phone_system: hasExistingPhoneSystem,
+            },
+            
+            // Marketing
+            marketing_consent: marketingConsent,
+            sales_follow_up_consent: salesFollowUpConsent,
+            referral_source: referralSource || undefined,
+            
+            // UTM tracking
+            utm_source: getURLParameter('utm_source'),
+            utm_medium: getURLParameter('utm_medium'),
+            utm_campaign: getURLParameter('utm_campaign'),
+            utm_term: getURLParameter('utm_term'),
+            utm_content: getURLParameter('utm_content')
+          }
         })
       });
 
