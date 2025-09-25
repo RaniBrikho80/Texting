@@ -1630,7 +1630,7 @@ class OnboardingService {
 
             return {
                 organization,
-                admin_assignment: adminAssignment,
+                admin_assignment: { success: true, handled_by_rbac_setup: true },
                 subscription,
                 template_applied: templateApplied,
                 user_profile: {
