@@ -353,14 +353,15 @@ class OrganizationService {
         try {
             console.log(`[OrganizationService] Creating organization with data:`, organizationData);
 
-            // Extract created_by from organizationData since it's not a database column
-            const { created_by, ...dbOrganizationData } = organizationData;
+            // Extract created_by from organizationData and map type to organization_type
+            const { created_by, type, ...dbOrganizationData } = organizationData;
 
-            // Create the organization record
+            // Create the organization record with proper field mapping
             const { data: organization, error: createError } = await this.supabase
                 .from('organizations')
                 .insert({
                     ...dbOrganizationData,
+                    organization_type: type,  // Map 'type' to 'organization_type' 
                     created_at: new Date().toISOString(),
                     setup_completed: false  // Organization starts with incomplete setup
                 })
