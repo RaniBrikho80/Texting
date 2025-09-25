@@ -142,7 +142,7 @@ export function OrganizationSetup({
       if (currentIndex < currentPlaceholder.length) {
         setTypewriterText(currentPlaceholder.slice(0, currentIndex + 1));
         currentIndex++;
-        setTimeout(typeWriter, 100);
+        setTimeout(typeWriter, 25);
       }
     };
     
