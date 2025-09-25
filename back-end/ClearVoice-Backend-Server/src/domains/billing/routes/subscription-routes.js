@@ -296,15 +296,26 @@ router.get('/status', authenticateToken, async (req, res) => {
                         }
                     });
                 } else if (org.status === 'pending_setup' || (org.status === 'pending_approval' && !org.setup_completed)) {
-                    // Organization exists but setup is not complete - continue with setup
-                    logInfo('SubscriptionRoutes', 'Found organization with incomplete setup - allowing setup to continue', {
+                    // Organization exists but setup is not complete - return setup status
+                    logInfo('SubscriptionRoutes', 'Found organization with incomplete setup - returning incomplete_organization_setup', {
                         userId: req.user.id,
                         organizationId: org.id,
                         organizationName: org.name,
                         status: org.status,
                         setupCompleted: org.setup_completed
                     });
-                    // Don't return here - let it fall through to normal flow
+                    
+                    return res.json({
+                        success: true,
+                        data: {
+                            status: 'incomplete_organization_setup',
+                            message: 'Organization setup is incomplete. Complete organization setup to continue.',
+                            organization_id: org.id,
+                            organization_name: org.name,
+                            is_admin: userRole.roles?.slug === 'organization_admin',
+                            setup_completed: org.setup_completed
+                        }
+                    });
                 } else if (org.status === 'rejected') {
                     logInfo('SubscriptionRoutes', 'Found organization approval rejected - returning org_approval_rejected', {
                         userId: req.user.id,
