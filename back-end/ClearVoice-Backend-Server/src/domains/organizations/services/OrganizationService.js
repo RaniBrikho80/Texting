@@ -353,11 +353,14 @@ class OrganizationService {
         try {
             console.log(`[OrganizationService] Creating organization with data:`, organizationData);
 
+            // Extract created_by from organizationData since it's not a database column
+            const { created_by, ...dbOrganizationData } = organizationData;
+
             // Create the organization record
             const { data: organization, error: createError } = await this.supabase
                 .from('organizations')
                 .insert({
-                    ...organizationData,
+                    ...dbOrganizationData,
                     created_at: new Date().toISOString(),
                     setup_completed: false  // Organization starts with incomplete setup
                 })
@@ -371,10 +374,10 @@ class OrganizationService {
             console.log(`[OrganizationService] Successfully created organization ${organization.id}`);
 
             // Set up RBAC system with optional voicemail provisioning
-            if (organizationData.created_by) {
+            if (created_by) {
                 const rbacResult = await this.setupOrganizationRBAC(
                     organization.id,
-                    organizationData.created_by,
+                    created_by,
                     options
                 );
 
