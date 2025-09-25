@@ -261,7 +261,8 @@ router.get('/status', authenticateToken, async (req, res) => {
                     created_at,
                     approval_submitted_at,
                     rejection_reason,
-                    enterprise_billing_config
+                    enterprise_billing_config,
+                    setup_completed
                 )
             `)
             .eq('user_id', req.user.id)
@@ -272,13 +273,14 @@ router.get('/status', authenticateToken, async (req, res) => {
             for (const userRole of userRoles) {
                 const org = userRole.organizations;
                 
-                // Check organization status FIRST - this takes priority over subscription status
-                if (org.status === 'pending_approval') {
-                    logInfo('SubscriptionRoutes', 'Found organization pending approval - returning requires_org_approval', {
+                // Check organization status AND setup completion - this takes priority over subscription status
+                if (org.status === 'pending_approval' && org.setup_completed) {
+                    logInfo('SubscriptionRoutes', 'Found organization pending approval with completed setup - returning requires_org_approval', {
                         userId: req.user.id,
                         organizationId: org.id,
                         organizationName: org.name,
-                        status: org.status
+                        status: org.status,
+                        setupCompleted: org.setup_completed
                     });
                     
                     return res.json({
@@ -293,6 +295,16 @@ router.get('/status', authenticateToken, async (req, res) => {
                             submitted_at: org.approval_submitted_at
                         }
                     });
+                } else if (org.status === 'pending_approval' && !org.setup_completed) {
+                    // Organization exists but setup is not complete - continue with setup
+                    logInfo('SubscriptionRoutes', 'Found organization pending approval with incomplete setup - allowing setup to continue', {
+                        userId: req.user.id,
+                        organizationId: org.id,
+                        organizationName: org.name,
+                        status: org.status,
+                        setupCompleted: org.setup_completed
+                    });
+                    // Don't return here - let it fall through to normal flow
                 } else if (org.status === 'rejected') {
                     logInfo('SubscriptionRoutes', 'Found organization approval rejected - returning org_approval_rejected', {
                         userId: req.user.id,

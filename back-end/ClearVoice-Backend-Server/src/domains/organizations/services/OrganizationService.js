@@ -358,7 +358,8 @@ class OrganizationService {
                 .from('organizations')
                 .insert({
                     ...organizationData,
-                    created_at: new Date().toISOString()
+                    created_at: new Date().toISOString(),
+                    setup_completed: false  // Organization starts with incomplete setup
                 })
                 .select()
                 .single();

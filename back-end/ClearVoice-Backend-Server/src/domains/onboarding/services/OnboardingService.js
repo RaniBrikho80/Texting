@@ -666,6 +666,15 @@ class OnboardingService {
                 })
                 .eq('id', userId);
 
+            // Mark organization setup as completed and submit for approval
+            await this.supabase
+                .from('organizations')
+                .update({
+                    setup_completed: true,
+                    approval_submitted_at: new Date().toISOString()
+                })
+                .eq('id', organization.id);
+
             // Log the comprehensive onboarding event
             await this.rbacService.logSystemUserAction(
                 userId,
