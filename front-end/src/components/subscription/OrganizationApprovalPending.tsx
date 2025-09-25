@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Clock, RefreshCcw, Mail, CheckCircle2, Sparkles, Building2 } from 'lucide-react';
+import { Clock, RefreshCcw, Mail, CheckCircle2, LogOut } from 'lucide-react';
+import { useAuth } from '../../lib/auth';
 
 interface OrganizationApprovalPendingProps {
   data: {
@@ -12,6 +13,18 @@ interface OrganizationApprovalPendingProps {
 
 export function OrganizationApprovalPending({ data }: OrganizationApprovalPendingProps) {
   const [timeElapsed, setTimeElapsed] = useState<string>('');
+  const { signOut } = useAuth();
+
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+      // User will be redirected to login page by the auth provider
+    } catch (error) {
+      console.error('Sign out error:', error);
+      // Even if there's an error, try to redirect to login
+      window.location.href = '/login';
+    }
+  };
 
   useEffect(() => {
     const updateTimeElapsed = () => {
@@ -34,18 +47,6 @@ export function OrganizationApprovalPending({ data }: OrganizationApprovalPendin
     
     return () => clearInterval(interval);
   }, [data.submitted_at]);
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-      timeZoneName: 'short'
-    });
-  };
 
   return (
     <div className="min-h-screen relative overflow-hidden"
@@ -187,6 +188,18 @@ export function OrganizationApprovalPending({ data }: OrganizationApprovalPendin
                 <Mail className="w-5 h-5" />
                 Contact Support
               </motion.a>
+
+              <motion.button 
+                onClick={handleSignOut} 
+                whileHover={{ scale: 1.05, y: -2 }}
+                whileTap={{ scale: 0.95 }}
+                className="flex items-center gap-2 px-6 py-3 backdrop-blur-xl bg-red-600/20 
+                         border border-red-500/30 text-red-300 hover:bg-red-600/30 hover:scale-[1.02] 
+                         rounded-xl transition-all duration-200 font-semibold"
+              >
+                <LogOut className="w-5 h-5" />
+                Sign Out
+              </motion.button>
             </motion.div>
 
             {/* Timeline */}
