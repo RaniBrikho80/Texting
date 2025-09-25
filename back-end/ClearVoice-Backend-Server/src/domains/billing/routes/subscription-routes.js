@@ -295,9 +295,9 @@ router.get('/status', authenticateToken, async (req, res) => {
                             submitted_at: org.approval_submitted_at
                         }
                     });
-                } else if (org.status === 'pending_approval' && !org.setup_completed) {
+                } else if (org.status === 'pending_setup' || (org.status === 'pending_approval' && !org.setup_completed)) {
                     // Organization exists but setup is not complete - continue with setup
-                    logInfo('SubscriptionRoutes', 'Found organization pending approval with incomplete setup - allowing setup to continue', {
+                    logInfo('SubscriptionRoutes', 'Found organization with incomplete setup - allowing setup to continue', {
                         userId: req.user.id,
                         organizationId: org.id,
                         organizationName: org.name,
