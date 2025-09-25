@@ -1,0 +1,193 @@
+rentCalls: 5,
+    didCount: 1
+  }
+}
+[2025-09-25T20:34:34.925Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 87541d02-387d-428e-a54e-6ba6f17d1ab2
+[2025-09-25T20:34:34.962Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 87541d02-387d-428e-a54e-6ba6f17d1ab2 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 1
+  }
+}
+[2025-09-25T20:34:34.962Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-09-25T20:34:35.006Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 39f2c6df-be0a-4bd3-af25-0ea3683bafde {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 1
+  }
+}
+[2025-09-25T20:34:35.006Z] 🔵 INFO [Autodialer] Loaded configurations for 50 organizations.
+[2025-09-25T20:34:35.006Z] 🔵 INFO [Autodialer] Master dial loop interval started. Interval ID: Set
+[2025-09-25T20:34:35.006Z] 🔵 INFO [Autodialer] Cleanup interval started. Interval ID: Set
+[2025-09-25T20:34:35.006Z] 🔵 INFO [Autodialer] === Autodialer Multi-Tenant Initialization Complete ===
+[Startup] Autodialer initialized.
+[Startup] Checking for organizations with active campaigns...
+[Startup] No active campaigns found. Autodialer will remain idle.
+[ServerSetup] Attempting to start server on port 6000...
+[Server] ClearVoice Backend Server listening on port 6000
+[Server] Access locally at http://localhost:6000
+Twilio credentials and configuration loaded: {
+  accountSid: 'Present',
+  authToken: 'Present',
+  apiKey: 'Present',
+  apiSecret: 'Present',
+  twimlAppSid: 'Present',
+  maxConcurrentCalls: 150
+}
+[Server] Starting TwilioSyncService...
+🚀 Starting TwilioSyncService - syncing every 10 seconds...
+
+🔄 [2025-09-25T20:34:35.056Z] Starting Twilio sync #1...
+[2025-09-25T20:34:35.056Z] 🔵 INFO [SCHEDULER] Initializing scheduler processor. Checking every 60 seconds.
+[2025-09-25T20:34:35.057Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-09-25T20:34:35.057Z] 🔵 INFO [SCHEDULER] Scheduler processor started.
+[2025-09-25T20:34:35.058Z] 🔵 INFO [DIDDailyResetService] Starting daily reset scheduler
+[2025-09-25T20:34:35.058Z] 🔵 INFO [DIDDailyResetService] Next reset scheduled in 205 minutes
+✅ DID Daily Reset Service started successfully
+📋 Found 21 organizations with Twilio credentials
+[2025-09-25T20:34:36.007Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[2025-09-25T20:34:39.340Z] 🔵 INFO [AI_AGENTS] [CA907df560e326238aec0a9288c9b5c599] Incoming webhook received {
+  to: '+18106886867',
+  from: '+15868734576',
+  callSid: 'CA907df560e326238aec0a9288c9b5c599',
+  timestamp: '2025-09-25T20:34:39.340Z'
+}
+[2025-09-25T20:34:39.389Z] 🔵 INFO [AI_AGENTS] [CA907df560e326238aec0a9288c9b5c599] Organization resolved {
+  calledNumber: '+18106886867',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  callerId: '+15868734576',
+  processingTime: 49
+}
+[2025-09-25T20:34:39.390Z] 🔵 INFO [AI_AGENTS] [CA907df560e326238aec0a9288c9b5c599] Starting time-based routing check
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+[2025-09-25T20:34:39.430Z] 🔵 INFO [AI_AGENTS] [CA907df560e326238aec0a9288c9b5c599] Time-based routing completed, looking up agent
+[2025-09-25T20:34:39.463Z] 🔵 INFO [AI_AGENTS] [CA907df560e326238aec0a9288c9b5c599] Agent lookup completed {
+  agent_id: '2e098347-0fe8-4809-8e90-a6182855ee67',
+  agent_type: 'receptionist',
+  phone_number: '+18106886867'
+}
+📞 Agent voice before Ultravox call: undefined
+📞 Has explicit prompt: false
+[2025-09-25T20:34:39.464Z] 🔵 INFO [AI_AGENTS] [CA907df560e326238aec0a9288c9b5c599] Initiating Ultravox call {
+  agent_id: '2e098347-0fe8-4809-8e90-a6182855ee67',
+  voice: undefined,
+  model: undefined,
+  hasExplicitPrompt: false,
+  hasRoutingContext: false,
+  processingTime: 124
+}
+🔍 ULTRAVOX DEBUG: Received callDetails: {
+  hasAgent: true,
+  hasAiAgent: false,
+  agentKeys: [
+    'agent_id',
+    'agent_name',
+    'agent_role',
+    'voice_persona',
+    'phone_number',
+    'created_at',
+    'updated_at',
+    'organization_id',
+    'default_prompt_name',
+    'agent_type',
+    'config_id'
+  ],
+  agentVoice: 'no agent voice',
+  aiAgentVoice: 'no ai_agent voice',
+  callType: 'inbound',
+  calledNumber: '+18106886867'
+}
+🔍 ULTRAVOX DEBUG: agentObject after extraction: {
+  isNull: false,
+  isUndefined: false,
+  hasVoice: false,
+  voice: undefined,
+  agentId: '2e098347-0fe8-4809-8e90-a6182855ee67'
+}
+[2025-09-25T20:34:39.466Z] 🟠 IMPORTANT [AI Agent 2e098347-0fe8-4809-8e90-a6182855ee67 is missing default_prompt_name. Falling back to call_type/role-based prompt name.] undefined
+[2025-09-25T20:34:39.545Z] 🟠 IMPORTANT [[ContextAwarenessEngine] Error fetching previous interactions:] [object Object]
+🔄 VOICE RESOLUTION: Converted database id "237e3a96-3330-4857-a702-2ffb4cea3c52" to voice_id "Conversationalist-English"
+🎯 VOICE SELECTION FIXED DEBUG: {
+  agentObjectVoice: 'null',
+  callDetailsAgentVoice: 'null',
+  effectiveAgentVoice: 'null',
+  baseConfigVoice: 'Conversationalist-English',
+  voiceInput: '237e3a96-3330-4857-a702-2ffb4cea3c52',
+  resolvedVoiceId: 'Conversationalist-English',
+  calledNumber: '+18106886867'
+}
+🎤 Voice Selection Debug: {
+  step1_agentObjectFull: {
+    hasVoice: false,
+    voice: undefined,
+    agentId: '2e098347-0fe8-4809-8e90-a6182855ee67'
+  },
+  step2_effectiveAgentVoice: 'null',
+  step3_baseConfigVoice: 'Conversationalist-English',
+  step4_voiceInput: '237e3a96-3330-4857-a702-2ffb4cea3c52',
+  step5_resolvedVoiceId: 'Conversationalist-English',
+  step6_configVoiceAfterSet: 'Conversationalist-English',
+  calledNumber: '+18106886867',
+  isSpecialNumber: false
+}
+🔍 Final Voice Check Before Request: {
+  configVoice: 'Conversationalist-English',
+  configKeys: [
+    'model',
+    'voice',
+    'recordingEnabled',
+    'temperature',
+    'firstSpeaker',
+    'medium',
+    'experimentalSettings',
+    'selectedTools'
+  ],
+  willBeUsedInRequest: 'Conversationalist-English'
+}
+🎤 Voice Selection Summary:
+   Phone Number: +15868734576
+   Voice Input: 237e3a96-3330-4857-a702-2ffb4cea3c52
+   Resolved Voice ID: Conversationalist-English
+   Config Voice Before Spread: Conversationalist-English
+   RequestBody Voice After Spread: Conversationalist-English
+   Model: fixie-ai/ultravox
+[2025-09-25T20:34:39.925Z] 🔵 INFO [AI_AGENTS] [CA907df560e326238aec0a9288c9b5c599] Ultravox call created successfully {
+  ultravoxCallId: '62cc6869-4f9b-436c-9572-ac1f132272fa',
+  joinUrl: 'wss://voice.ultravox.ai/calls/62cc6869-4f9b-436c-9...',
+  processingTime: 585
+}
+
+=== Adding Call to Tracker ===
+Call details: {
+  callSid: 'CA907df560e326238aec0a9288c9b5c599',
+  phoneNumber: '+15868734576',
+  leadId: null,
+  ultravoxCallId: '62cc6869-4f9b-436c-9572-ac1f132272fa',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  transferMode: 'softphone',
+  transferNumber: null,
+  timestamp: '2025-09-25T20:34:39.927Z'
+}
+Adding Ultravox to Twilio mapping: {
+  ultravoxCallId: '62cc6869-4f9b-436c-9572-ac1f132272fa',
+  twilioCallSid: 'CA907df560e326238aec0a9288c9b5c599',
+  timestamp: '2025-09-25T20:34:39.927Z'
+}
+[2025-09-25T20:34:39.971Z] 🔵 INFO [ADD_CALL] Call CA907df560e326238aec0a9288c9b5c599 (org: 39f2c6df-be0a-4bd3-af25-0ea3683bafde) successfully stored in Supabase. { phoneNumber: '+15868734576', leadId: null }
+[2025-09-25T20:34:39.971Z] 🔵 INFO [ADD_CALL] Call CA907df560e326238aec0a9288c9b5c599 (org: 39f2c6df-be0a-4bd3-af25-0ea3683bafde) processing complete. Status: initiated.
+[2025-09-25T20:34:39.972Z] 🔵 INFO [AI_AGENTS] [CA907df560e326238aec0a9288c9b5c599] Successfully added inbound call to CallTracker {
+  ultravoxCallId: '62cc6869-4f9b-436c-9572-ac1f132272fa',
+  twilioCallSid: 'CA907df560e326238aec0a9288c9b5c599',
+  callerId: '+15868734576',
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde'
+}
+Ultravox session created for inbound call CA907df560e326238aec0a9288c9b5c599: Ultravox ID 62cc6869-4f9b-436c-9572-ac1f132272fa
+[2025-09-25T20:34:39.975Z] 🔵 INFO [AI_AGENTS] [CA907df560e326238aec0a9288c9b5c599] Request completed successfully { totalProcessingTime: 635, responseLength: 186 }
+[2025-09-25T20:34:40.072Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CA907df560e326238aec0a9288c9b5c599 added to check queue for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-09-25T20:34:42.390Z] 🔵 INFO [CALL] Call CA
