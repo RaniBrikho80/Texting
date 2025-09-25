@@ -1460,15 +1460,15 @@ class OnboardingService {
                     throw new Error('User is already part of an active organization');
                 }
                 
-                // If organization is pending approval, update it with new data
-                if (existingOrg.status === 'pending_approval' || existingOrg.status === 'pending_setup') {
-                    logInfo('OnboardingService', 'Updating existing incomplete organization', {
+                // If organization is pending setup, update it to pending approval
+                if (existingOrg.status === 'pending_setup') {
+                    logInfo('OnboardingService', 'Updating existing organization from pending_setup to pending_approval', {
                         userId,
                         organizationId: existingOrg.id,
                         currentStatus: existingOrg.status
                     });
 
-                    // Update the existing organization with complete setup data
+                    // Update the existing organization with complete setup data and move to pending approval
                     const { data: updatedOrg, error: updateError } = await this.supabase
                         .from('organizations')
                         .update({
@@ -1476,7 +1476,35 @@ class OnboardingService {
                             organization_type: type,
                             industry,
                             description,
-                            status: 'active', // Mark as active now that setup is complete
+                            status: 'pending_approval', // Move to pending approval for admin review
+                            updated_at: new Date().toISOString()
+                        })
+                        .eq('id', existingOrg.id)
+                        .select()
+                        .single();
+
+                    if (updateError || !updatedOrg) {
+                        throw new Error('Failed to update existing organization');
+                    }
+
+                    organization = updatedOrg;
+                } else if (existingOrg.status === 'pending_approval') {
+                    // Organization is already pending approval - allow updates to the submission
+                    logInfo('OnboardingService', 'Updating organization already in pending_approval', {
+                        userId,
+                        organizationId: existingOrg.id,
+                        currentStatus: existingOrg.status
+                    });
+
+                    // Update the existing organization data while keeping pending_approval status
+                    const { data: updatedOrg, error: updateError } = await this.supabase
+                        .from('organizations')
+                        .update({
+                            name,
+                            organization_type: type,
+                            industry,
+                            description,
+                            status: 'pending_approval', // Keep pending approval status
                             updated_at: new Date().toISOString()
                         })
                         .eq('id', existingOrg.id)
