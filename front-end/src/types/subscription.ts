@@ -8,16 +8,21 @@ interface Organization {
 // Subscription-specific types
 export interface SubscriptionStatus {
   requiresSubscription: boolean;
-  status: "new_user" | "active_subscriber" | "needs_renewal";
-  reason: "no_organization" | "no_subscription" | null;
+  status: "new_user" | "active_subscriber" | "needs_renewal" | "incomplete_organization_setup" | 
+          "paid_needs_organization" | "requires_org_approval" | "org_approval_rejected" | 
+          "master_admin_access" | "development_bypass";
+  reason: "no_organization" | "no_subscription" | "incomplete_organization_setup" | 
+          "paid_needs_organization" | "requires_org_approval" | "org_approval_rejected" | null;
   userProfile: {
     system_role: string;
     organizations: Organization[];
     hasActiveSubscription: boolean;
     bypassedDueToRole: boolean;
   };
+  subscriptionId?: string;
   submitted_at?: string;
   rejection_reason?: string;
+  approval_status?: string;
   organization_id?: string;
   organization_name?: string;
 }
