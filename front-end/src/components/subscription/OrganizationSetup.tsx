@@ -119,10 +119,26 @@ export function OrganizationSetup({
   // Company Details Tab
   const [companySize, setCompanySize] = useState<string>('');
   const [primaryContactTitle, setPrimaryContactTitle] = useState<string>('');
+  const [annualRevenue, setAnnualRevenue] = useState<string>('');
+  const [headquartersLocation, setHeadquartersLocation] = useState<string>('');
+  const [targetMarket, setTargetMarket] = useState<string>('');
+  const [businessType, setBusinessType] = useState<string>('');
+
+  // Business Intelligence Tab
+  const [expectedMonthlyCallVolume, setExpectedMonthlyCallVolume] = useState<string>('');
+  const [currentSolution, setCurrentSolution] = useState<string>('');
+  const [painPoints, setPainPoints] = useState<string[]>([]);
+  const [successMetrics, setSuccessMetrics] = useState<string[]>([]);
+  const [primaryUseCases, setPrimaryUseCases] = useState<string[]>([]);
+  const [integrationNeeds, setIntegrationNeeds] = useState<string[]>([]);
+  const [expectedTeamSize, setExpectedTeamSize] = useState<string>('');
+  const [technicalContactEmail, setTechnicalContactEmail] = useState<string>('');
+  const [hasExistingPhoneSystem, setHasExistingPhoneSystem] = useState<boolean>(false);
+  const [referralSource, setReferralSource] = useState<string>('');
 
   // Preferences Tab
-  const [marketingConsent] = useState<boolean>(false);
-  const [salesFollowUpConsent] = useState<boolean>(false);
+  const [marketingConsent, setMarketingConsent] = useState<boolean>(false);
+  const [salesFollowUpConsent, setSalesFollowUpConsent] = useState<boolean>(false);
 
   // Typewriter effect for search placeholder
   const searchPlaceholders = [
