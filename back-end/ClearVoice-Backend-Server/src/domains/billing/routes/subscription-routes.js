@@ -300,7 +300,7 @@ router.get('/status', authenticateToken, async (req, res) => {
                     // ALSO INCLUDE SUBSCRIPTION INFORMATION so frontend can access subscription ID
                     
                     // Fetch user subscriptions to include in response
-                    const { data: userSubscriptions, error: subscriptionError } = await supabase
+                    const { data: userSubscriptions, error: subscriptionError } = await SubscriptionService.getSupabaseClient()
                         .from('user_subscriptions')
                         .select('*')
                         .eq('user_id', req.user.id)
