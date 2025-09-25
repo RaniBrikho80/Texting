@@ -105,7 +105,7 @@ class OnboardingService {
                 type,
                 industry,
                 created_by: userId,
-                status: 'pending_approval'
+                status: 'pending_setup'  // Start with pending_setup, not pending_approval
             }, {
                 enableVoicemail: options.enableVoicemail,
                 voicemailAreaCode: options.voicemailAreaCode
@@ -671,6 +671,7 @@ class OnboardingService {
                 .from('organizations')
                 .update({
                     setup_completed: true,
+                    status: 'pending_approval',  // Change status from pending_setup to pending_approval
                     approval_submitted_at: new Date().toISOString()
                 })
                 .eq('id', organization.id);
