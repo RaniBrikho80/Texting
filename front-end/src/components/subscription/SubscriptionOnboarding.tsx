@@ -23,6 +23,7 @@ interface SubscriptionOnboardingProps {
   isRenewalFlow?: boolean;
   organizationId?: string;
   organizationName?: string;
+  subscriptionId?: string; // Add subscription ID prop
   initialStep?: number;
 }
 
@@ -47,6 +48,7 @@ export function SubscriptionOnboarding({
   isRenewalFlow = false,
   organizationId,
   organizationName,
+  subscriptionId, // Accept subscription ID prop
   initialStep = 1
 }: SubscriptionOnboardingProps) {
   const { signOut } = useAuth();
@@ -65,6 +67,7 @@ export function SubscriptionOnboarding({
     selectedPlan: null,
     billingCycle: 'monthly',
     currentStep: initialStep, // Use initialStep directly without fallback
+    subscriptionId: subscriptionId, // Set subscription ID in context
     organizationData: {
       name: organizationName || '',
       type: 'mortgage'
