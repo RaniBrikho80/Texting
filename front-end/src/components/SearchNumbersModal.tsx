@@ -80,21 +80,21 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, organizationId
   return (
     <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50">
       <div className="fixed inset-0 flex items-center justify-center p-4">
-        <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-hidden">
-          <div className="p-6 border-b border-gray-200">
+        <div className="bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-hidden">
+          <div className="p-6 border-b border-slate-700/50">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
-                  <Search className="w-5 h-5 text-blue-600" />
+                <div className="w-10 h-10 bg-indigo-500/20 rounded-xl flex items-center justify-center">
+                  <Search className="w-5 h-5 text-indigo-400" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-semibold text-gray-900">Search & Purchase Numbers</h2>
-                  <p className="text-sm text-gray-500">Find and purchase new phone numbers</p>
+                  <h2 className="text-xl font-semibold text-white">Search & Purchase Numbers</h2>
+                  <p className="text-sm text-slate-400">Find and purchase new phone numbers</p>
                 </div>
               </div>
               <button
                 onClick={onClose}
-                className="text-gray-400 hover:text-gray-500"
+                className="text-slate-400 hover:text-slate-300"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -105,7 +105,7 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, organizationId
             {/* Search Form */}
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-slate-300 mb-2">
                   Number Type
                 </label>
                 <div className="grid grid-cols-2 gap-3">
@@ -113,44 +113,44 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, organizationId
                     onClick={() => setNumberType('local')}
                     className={`p-3 rounded-lg border text-left transition-colors ${
                       numberType === 'local'
-                        ? 'border-blue-500 bg-blue-50 text-blue-700'
-                        : 'border-gray-200 hover:border-gray-300'
+                        ? 'border-indigo-500 bg-indigo-500/20 text-indigo-300'
+                        : 'border-slate-600/50 hover:border-slate-500 text-slate-300 hover:text-white bg-slate-700/30'
                     }`}
                   >
                     <div className="flex items-center gap-2">
                       <MapPin className="w-5 h-5" />
                       <span className="font-medium">Local</span>
                     </div>
-                    <p className="text-sm text-gray-500 mt-1">Geographic numbers</p>
+                    <p className="text-sm text-slate-400 mt-1">Geographic numbers</p>
                   </button>
                   <button
                     onClick={() => setNumberType('toll_free')}
                     className={`p-3 rounded-lg border text-left transition-colors ${
                       numberType === 'toll_free'
-                        ? 'border-blue-500 bg-blue-50 text-blue-700'
-                        : 'border-gray-200 hover:border-gray-300'
+                        ? 'border-indigo-500 bg-indigo-500/20 text-indigo-300'
+                        : 'border-slate-600/50 hover:border-slate-500 text-slate-300 hover:text-white bg-slate-700/30'
                     }`}
                   >
                     <div className="flex items-center gap-2">
                       <Phone className="w-5 h-5" />
                       <span className="font-medium">Toll-Free</span>
                     </div>
-                    <p className="text-sm text-gray-500 mt-1">800, 888, 877, etc.</p>
+                    <p className="text-sm text-slate-400 mt-1">800, 888, 877, etc.</p>
                   </button>
                 </div>
               </div>
 
               {numberType === 'local' && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
                     Area Code
                   </label>
                   <input
                     type="text"
                     value={areaCode}
                     onChange={(e) => setAreaCode(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                    placeholder="Enter area code (e.g., 555)"
-                    className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    placeholder="Enter area code (e.g., 586)"
+                    className="w-full px-4 py-2 border border-slate-600/50 bg-slate-700/50 text-white placeholder-slate-400 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                     maxLength={3}
                   />
                 </div>
@@ -159,7 +159,7 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, organizationId
               <button
                 onClick={searchNumbers}
                 disabled={loading || (numberType === 'local' && !areaCode)}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? (
                   <>
@@ -176,7 +176,7 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, organizationId
             </div>
 
             {error && (
-              <div className="p-4 bg-red-50 text-red-700 rounded-lg text-sm">
+              <div className="p-4 bg-red-500/20 text-red-300 border border-red-500/30 rounded-lg text-sm">
                 {error}
               </div>
             )}
@@ -184,25 +184,25 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, organizationId
             {/* Results Section */}
             {availableNumbers.length > 0 && (
               <div className="space-y-4">
-                <h3 className="text-lg font-medium text-gray-900">Available Numbers</h3>
+                <h3 className="text-lg font-medium text-white">Available Numbers</h3>
                 <div className="max-h-96 overflow-y-auto space-y-3">
                   {availableNumbers.map((number, index) => (
                     <div
                       key={number.phone_number || `number-${index}`}
-                      className="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-blue-500/50 transition-colors"
+                      className="flex items-center justify-between p-4 border border-slate-700/50 bg-slate-700/30 rounded-lg hover:border-indigo-500/50 hover:bg-slate-700/50 transition-colors"
                     >
                       <div>
-                        <div className="font-mono text-lg font-medium">
+                        <div className="font-mono text-lg font-medium text-white">
                           {formatPhoneNumber(number.phoneNumber || '')}
                         </div>
-                        <div className="text-sm text-gray-500">
+                        <div className="text-sm text-slate-400">
                           Area Code: {number.areaCode || 'N/A'} • {(number.numberType || '').replace('_', ' ')}
                         </div>
                       </div>
                       <div className="flex items-center gap-4">
                         <div className="text-right">
-                          <div className="text-sm font-medium">${(number.pricing?.monthlyCost || 0).toFixed(2)}/month</div>
-                          <div className="text-xs text-gray-500">Setup: ${(number.pricing?.setupCost || 0).toFixed(2)}</div>
+                          <div className="text-sm font-medium text-slate-300">${(number.pricing?.monthlyCost || 0).toFixed(2)}/month</div>
+                          <div className="text-xs text-slate-400">Setup: ${(number.pricing?.setupCost || 0).toFixed(2)}</div>
                         </div>
                         <button
                           onClick={() => handlePurchase(number.phoneNumber || '')}
@@ -218,8 +218,8 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, organizationId
             )}
 
             {!loading && searchPerformed && availableNumbers.length === 0 && (
-              <div className="text-center py-8 text-gray-500">
-                <Phone className="w-12 h-12 mx-auto mb-4 text-gray-400" />
+              <div className="text-center py-8 text-slate-400">
+                <Phone className="w-12 h-12 mx-auto mb-4 text-slate-500" />
                 <p>{error || "No numbers available for the selected criteria"}</p>
               </div>
             )}
