@@ -1,6 +1,5 @@
-import React from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, ArrowLeft, Crown, Star, Zap, CheckCircle2, ArrowUp, Phone, Users, Target } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Crown, Star, Zap, CheckCircle2, ArrowUp, Users } from 'lucide-react';
 import { ServiceType, SubscriptionPlan } from '../../types/subscription';
 
 interface PlanTierSelectorProps {
@@ -364,8 +363,8 @@ export function PlanTierSelector({
           const currentPrice = billingCycle === 'annual' ? plan.annualPrice : plan.price;
           const annualSavings = calculateAnnualSavings(plan.price, plan.annualPrice);
           
-          // Skip plans without Stripe price IDs unless they're enterprise
-          if (!plan.isEnterprise && !plan.stripePriceId) {
+          // Skip plans without Stripe price IDs unless they're enterprise or custom_agents
+          if (!plan.isEnterprise && !plan.stripePriceId && service.id !== 'custom_agents') {
             return null;
           }
           

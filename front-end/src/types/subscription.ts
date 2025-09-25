@@ -18,7 +18,7 @@ export interface SubscriptionStatus {
 }
 
 export interface ServiceType {
-  id: 'receptionist' | 'inbound' | 'outbound';
+  id: 'receptionist' | 'inbound' | 'outbound' | 'custom_agents';
   name: string;
   tagline: string;
   description: string;
