@@ -166,16 +166,14 @@ export function ServiceTypeSelector({ onServiceSelect, selectedService }: Servic
               whileHover="hover"
               onHoverStart={() => setHoveredService(service.id)}
               onHoverEnd={() => setHoveredService(null)}
-              onClick={() => service.id === 'receptionist' ? onServiceSelect(service) : null}
+              onClick={() => onServiceSelect(service)}
               className="relative group cursor-pointer"
             >
               {/* Card Background */}
               <div className={`relative overflow-hidden rounded-3xl 
                             border-2 border-white/30 shadow-2xl hover:shadow-3xl 
                             bg-white/15 backdrop-blur-xl hover:bg-white/20
-                            transition-all duration-300 p-8 ${
-                              service.id === 'receptionist' ? '' : 'opacity-75 cursor-not-allowed'
-                            }`}>
+                            transition-all duration-300 p-8`}>
                 
                 {/* Animated Background Pattern */}
                 <div className="absolute inset-0 opacity-20">
@@ -253,19 +251,9 @@ export function ServiceTypeSelector({ onServiceSelect, selectedService }: Servic
                     whileHover={{ scale: 1.02 }}
                   >
                     <div className={`px-6 py-3 text-center rounded-xl font-semibold shadow-lg 
-                                  transition-all duration-200 ${
-                                    service.id === 'receptionist'
-                                      ? `bg-gradient-to-r ${service.color.gradient} text-white hover:shadow-xl`
-                                      : 'bg-white/20 text-white/80 border border-white/30'
-                                  }`}>
-                      {service.id === 'receptionist' ? (
-                        <>
-                          <span>Choose {service.name}</span>
-                          <ArrowRight className="w-4 h-4 inline-block ml-2" />
-                        </>
-                      ) : (
-                        <span>Coming Very Soon</span>
-                      )}
+                                  transition-all duration-200 bg-gradient-to-r ${service.color.gradient} text-white hover:shadow-xl`}>
+                      <span>Choose {service.name}</span>
+                      <ArrowRight className="w-4 h-4 inline-block ml-2" />
                     </div>
                   </motion.div>
                 </div>
