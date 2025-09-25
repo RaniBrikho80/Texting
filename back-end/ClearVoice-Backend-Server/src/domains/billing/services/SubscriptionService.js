@@ -315,7 +315,7 @@ class SubscriptionService {
             let organization = null;
             let orgError = null;
             let attemptCount = 0;
-            const maxAttempts = 10;
+            const maxAttempts = 50;  // Increased from 10 to 50 to handle more naming collisions
 
             // Try to create organization with unique name
             while (!organization && attemptCount < maxAttempts) {
