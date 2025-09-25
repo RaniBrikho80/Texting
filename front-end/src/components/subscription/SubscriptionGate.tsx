@@ -482,6 +482,7 @@ export function SubscriptionGate({ children, onSubscriptionComplete }: Subscript
         isRenewalFlow={isRenewalFlow}
         organizationId={subscriptionStatus.organization_id}
         organizationName={subscriptionStatus.organization_name}
+        subscriptionId={subscriptionStatus.subscriptionId} // Pass the subscription ID
         initialStep={initialOnboardingStep} // Pass the determined initial step
       />
     );
