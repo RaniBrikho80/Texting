@@ -134,6 +134,7 @@ export function OrganizationSetup({
   
   useEffect(() => {
     if (!showSearch) return;
+    if (searchQuery.length > 0) return; // Don't run while user is typing
     
     const currentPlaceholder = searchPlaceholders[0];
     let currentIndex = 0;
@@ -148,7 +149,7 @@ export function OrganizationSetup({
     
     setTypewriterText('');
     typeWriter();
-  }, [showSearch]);
+  }, [showSearch, searchQuery]);
 
   // Helper function to get URL parameters for UTM tracking
   const getURLParameter = (name: string): string | undefined => {
