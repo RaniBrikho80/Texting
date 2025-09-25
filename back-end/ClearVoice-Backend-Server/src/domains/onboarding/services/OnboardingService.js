@@ -1438,25 +1438,72 @@ class OnboardingService {
             // Check if user already has organizations
             const { data: existingRoles } = await this.supabase
                 .from('user_roles')
-                .select('organization_id')
+                .select(`
+                    organization_id,
+                    organizations!inner(
+                        id,
+                        name,
+                        status,
+                        industry_template_id
+                    )
+                `)
                 .eq('user_id', userId)
                 .limit(1);
 
-            if (existingRoles && existingRoles.length > 0) {
-                throw new Error('User is already part of an organization');
-            }
+            let organization;
 
-            // Create the organization
-            const organization = await this.organizationService.createOrganization({
-                name,
-                type,
-                industry,
-                description,
-                created_by: userId,
-                status: 'active',
-                owner_user_id: userId, // Set the creator as owner
-                industry_template_id: null // Will be set after template application
-            });
+            if (existingRoles && existingRoles.length > 0) {
+                const existingOrg = existingRoles[0].organizations;
+                
+                // If organization is already active/completed, don't allow creating another
+                if (existingOrg.status === 'active') {
+                    throw new Error('User is already part of an active organization');
+                }
+                
+                // If organization is pending approval, update it with new data
+                if (existingOrg.status === 'pending_approval' || existingOrg.status === 'pending_setup') {
+                    logInfo('OnboardingService', 'Updating existing incomplete organization', {
+                        userId,
+                        organizationId: existingOrg.id,
+                        currentStatus: existingOrg.status
+                    });
+
+                    // Update the existing organization with complete setup data
+                    const { data: updatedOrg, error: updateError } = await this.supabase
+                        .from('organizations')
+                        .update({
+                            name,
+                            organization_type: type,
+                            industry,
+                            description,
+                            status: 'active', // Mark as active now that setup is complete
+                            updated_at: new Date().toISOString()
+                        })
+                        .eq('id', existingOrg.id)
+                        .select()
+                        .single();
+
+                    if (updateError || !updatedOrg) {
+                        throw new Error('Failed to update existing organization');
+                    }
+
+                    organization = updatedOrg;
+                } else {
+                    throw new Error('User is already part of an organization');
+                }
+            } else {
+                // Create new organization only if user has none
+                organization = await this.organizationService.createOrganization({
+                    name,
+                    type,
+                    industry,
+                    description,
+                    created_by: userId,
+                    status: 'active',
+                    owner_user_id: userId, // Set the creator as owner
+                    industry_template_id: null // Will be set after template application
+                });
+            }
 
             // Apply industry template if specified
             let templateApplied = false;
