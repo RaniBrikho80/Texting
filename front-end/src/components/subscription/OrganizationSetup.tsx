@@ -132,6 +132,14 @@ export function OrganizationSetup({
     "e.g. 'dental practice'..."
   ];
   
+  // Clear typewriter text immediately when user starts typing
+  useEffect(() => {
+    if (searchQuery.length > 0) {
+      setTypewriterText('');
+    }
+  }, [searchQuery]);
+
+  // Restart typewriter when field becomes empty
   useEffect(() => {
     if (!showSearch) return;
     if (searchQuery.length > 0) return; // Don't run while user is typing
