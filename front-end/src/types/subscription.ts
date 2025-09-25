@@ -1,5 +1,10 @@
-  | 'requires_org_approval'
-  | 'org_approval_rejected';
+// Organization type import
+interface Organization {
+  id: string;
+  name: string;
+  // Add other fields as needed
+}
+
 // Subscription-specific types
 export interface SubscriptionStatus {
   requiresSubscription: boolean;
@@ -61,7 +66,7 @@ export interface SubscriptionContext {
   };
 }
 
-interface PaymentResult {
+export interface PaymentResult {
   success: boolean;
   subscriptionId?: string;
   organizationId?: string;
@@ -74,6 +79,5 @@ interface PaymentResult {
 export interface IndustryTemplate {
   id: string;
   name: string;
-  | 'master_admin_access'
   description: string;
 }

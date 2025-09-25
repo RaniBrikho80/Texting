@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, ArrowLeft, Building2, Phone, Globe, Loader2, CheckCircle2, AlertCircle, Users, DollarSign, Target, MapPin, Mail, Briefcase, Zap, BarChart3, Settings } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Building2, Loader2, CheckCircle2, AlertCircle, Users, BarChart3, Settings, Search } from 'lucide-react';
 import { useOrganization } from '../../lib/context';
 import { ServiceType, IndustryTemplate } from '../../types/subscription';
 
@@ -39,7 +39,6 @@ const INDUSTRY_TEMPLATES: IndustryTemplate[] = [
 
 interface OrganizationSetupProps {
   subscriptionId?: string;
-  selectedService: ServiceType | null;
   organizationData: {
     name: string;
     type: string;
@@ -51,34 +50,12 @@ interface OrganizationSetupProps {
   onBack: () => void;
 }
 
-const organizationTypes = [
-  { value: 'startup', label: 'Startup' },
-  { value: 'small_business', label: 'Small Business' },
-  { value: 'enterprise', label: 'Enterprise' },
-  { value: 'agency', label: 'Agency' },
-  { value: 'nonprofit', label: 'Nonprofit' }
-];
-
 const companySizeOptions = [
   { value: '1-10', label: '1-10 employees' },
   { value: '11-50', label: '11-50 employees' },
   { value: '51-200', label: '51-200 employees' },
   { value: '201-500', label: '201-500 employees' },
   { value: '500+', label: '500+ employees' }
-];
-
-const annualRevenueOptions = [
-  { value: '<$1M', label: 'Less than $1M' },
-  { value: '$1M-$10M', label: '$1M - $10M' },
-  { value: '$10M-$50M', label: '$10M - $50M' },
-  { value: '$50M+', label: '$50M+' },
-  { value: 'prefer_not_to_say', label: 'Prefer not to say' }
-];
-
-const targetMarketOptions = [
-  { value: 'B2B', label: 'Business to Business (B2B)' },
-  { value: 'B2C', label: 'Business to Consumer (B2C)' },
-  { value: 'B2B2C', label: 'B2B2C' }
 ];
 
 const contactTitleOptions = [
@@ -108,32 +85,6 @@ const useCaseOptions = [
   { value: 'lead_qualification', label: 'Lead qualification' }
 ];
 
-const painPointOptions = [
-  { value: 'high_costs', label: 'High calling costs' },
-  { value: 'poor_call_quality', label: 'Poor call quality' },
-  { value: 'manual_processes', label: 'Too many manual processes' },
-  { value: 'no_analytics', label: 'Lack of call analytics' },
-  { value: 'scaling_issues', label: 'Difficulty scaling' },
-  { value: 'compliance', label: 'Compliance requirements' }
-];
-
-const successMetricOptions = [
-  { value: 'call_volume', label: 'Call volume' },
-  { value: 'conversion_rate', label: 'Conversion rate' },
-  { value: 'cost_per_call', label: 'Cost per call' },
-  { value: 'agent_productivity', label: 'Agent productivity' },
-  { value: 'customer_satisfaction', label: 'Customer satisfaction' },
-  { value: 'roi', label: 'Return on investment' }
-];
-
-const integrationOptions = [
-  { value: 'CRM', label: 'CRM (Salesforce, HubSpot, etc.)' },
-  { value: 'helpdesk', label: 'Help desk (Zendesk, Freshdesk, etc.)' },
-  { value: 'analytics', label: 'Analytics platforms' },
-  { value: 'calendar', label: 'Calendar systems' },
-  { value: 'other', label: 'Other systems' }
-];
-
 const referralSourceOptions = [
   { value: 'google', label: 'Google Search' },
   { value: 'referral', label: 'Referral from colleague' },
@@ -147,13 +98,12 @@ const referralSourceOptions = [
 
 export function OrganizationSetup({
   subscriptionId,
-  selectedService,
   organizationData,
   onOrganizationDataChange,
   onComplete,
   onBack
 }: OrganizationSetupProps) {
-  const { organization } = useOrganization();
+  useOrganization();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('basic');
@@ -161,31 +111,44 @@ export function OrganizationSetup({
 
   // Basic Info Tab
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(INDUSTRY_TEMPLATES[0].id);
-  const [businessType, setBusinessType] = useState<string>('');
-  const [organizationType, setOrganizationType] = useState<string>('small_business');
+  const [organizationType] = useState<string>('small_business');
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [showSearch, setShowSearch] = useState(false);
+  const [typewriterText, setTypewriterText] = useState('');
 
   // Company Details Tab
   const [companySize, setCompanySize] = useState<string>('');
-  const [annualRevenue, setAnnualRevenue] = useState<string>('');
-  const [headquartersLocation, setHeadquartersLocation] = useState<string>('');
-  const [targetMarket, setTargetMarket] = useState<string>('B2B');
   const [primaryContactTitle, setPrimaryContactTitle] = useState<string>('');
-  const [technicalContactEmail, setTechnicalContactEmail] = useState<string>('');
-
-  // Business Intelligence Tab
-  const [expectedMonthlyCallVolume, setExpectedMonthlyCallVolume] = useState<string>('');
-  const [expectedTeamSize, setExpectedTeamSize] = useState<string>('');
-  const [currentSolution, setCurrentSolution] = useState<string>('');
-  const [hasExistingPhoneSystem, setHasExistingPhoneSystem] = useState<boolean | undefined>(undefined);
-  const [primaryUseCases, setPrimaryUseCases] = useState<string[]>([]);
-  const [painPoints, setPainPoints] = useState<string[]>([]);
-  const [successMetrics, setSuccessMetrics] = useState<string[]>([]);
-  const [integrationNeeds, setIntegrationNeeds] = useState<string[]>([]);
 
   // Preferences Tab
-  const [referralSource, setReferralSource] = useState<string>('');
-  const [marketingConsent, setMarketingConsent] = useState<boolean>(false);
-  const [salesFollowUpConsent, setSalesFollowUpConsent] = useState<boolean>(false);
+  const [marketingConsent] = useState<boolean>(false);
+  const [salesFollowUpConsent] = useState<boolean>(false);
+
+  // Typewriter effect for search placeholder
+  const searchPlaceholders = [
+    "Search for your industry...",
+    "Try 'law firm' or 'restaurant'...",
+    "Find your business type...",
+    "e.g. 'dental practice'..."
+  ];
+  
+  useEffect(() => {
+    if (!showSearch) return;
+    
+    const currentPlaceholder = searchPlaceholders[0];
+    let currentIndex = 0;
+    
+    const typeWriter = () => {
+      if (currentIndex < currentPlaceholder.length) {
+        setTypewriterText(currentPlaceholder.slice(0, currentIndex + 1));
+        currentIndex++;
+        setTimeout(typeWriter, 100);
+      }
+    };
+    
+    setTypewriterText('');
+    typeWriter();
+  }, [showSearch]);
 
   // Helper function to get URL parameters for UTM tracking
   const getURLParameter = (name: string): string | undefined => {
@@ -225,7 +188,7 @@ export function OrganizationSetup({
   const validateCurrentTab = () => {
     switch (activeTab) {
       case 'basic':
-        return organizationData.name.trim() && organizationType && selectedTemplateId && targetMarket;
+        return organizationData.name.trim() && organizationType && selectedTemplateId;
       case 'company':
         return companySize && primaryContactTitle;
       case 'business':
@@ -463,51 +426,10 @@ export function OrganizationSetup({
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div>
-                        <label className="block text-sm font-semibold text-slate-300 mb-3">
-                          Organization Type <span className="text-red-400">*</span>
-                        </label>
-                        <select
-                          value={organizationType}
-                          onChange={(e) => setOrganizationType(e.target.value)}
-                          className="w-full px-6 py-4 bg-slate-700/50 border border-slate-600/50 rounded-xl
-                                   text-white focus:border-cyan-400 focus:outline-none
-                                   transition-all duration-300"
-                          required
-                        >
-                          {organizationTypes.map(type => (
-                            <option key={type.value} value={type.value} className="bg-slate-700">
-                              {type.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-semibold text-slate-300 mb-3">
-                          Target Market <span className="text-red-400">*</span>
-                        </label>
-                        <select
-                          value={targetMarket}
-                          onChange={(e) => setTargetMarket(e.target.value)}
-                          className="w-full px-6 py-4 bg-slate-700/50 border border-slate-600/50 rounded-xl
-                                   text-white focus:border-cyan-400 focus:outline-none
-                                   transition-all duration-300"
-                          required
-                        >
-                          {targetMarketOptions.map(option => (
-                            <option key={option.value} value={option.value} className="bg-slate-700">
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
 
                     <div>
                       <label className="block text-sm font-semibold text-slate-300 mb-3">
-                        Industry Template <span className="text-red-400">*</span>
+                        Industry <span className="text-red-400">*</span>
                       </label>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {INDUSTRY_TEMPLATES.map((template) => (
@@ -527,6 +449,65 @@ export function OrganizationSetup({
                             <div className="text-sm text-slate-400">{template.description}</div>
                           </motion.button>
                         ))}
+                      </div>
+                      
+                      {/* Search for more industries */}
+                      <div className="mt-6">
+                        {!showSearch ? (
+                          <motion.button
+                            type="button"
+                            onClick={() => setShowSearch(true)}
+                            whileHover={{ scale: 1.02 }}
+                            whileTap={{ scale: 0.98 }}
+                            className="w-full p-4 border-2 border-dashed border-slate-600/50 rounded-xl
+                                     text-slate-400 hover:border-slate-500/60 hover:text-slate-300
+                                     transition-all duration-200 flex items-center justify-center gap-2"
+                          >
+                            <Search className="w-5 h-5" />
+                            <span>Search for more industries</span>
+                          </motion.button>
+                        ) : (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: 'auto' }}
+                            className="space-y-4"
+                          >
+                            <div className="relative">
+                              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+                              <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="w-full pl-12 pr-6 py-4 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                                         text-white placeholder-slate-400 focus:border-cyan-400 focus:outline-none
+                                         transition-all duration-300"
+                                placeholder={typewriterText}
+                                autoFocus
+                              />
+                            </div>
+                            
+                            {searchQuery && (
+                              <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-600/30">
+                                <p className="text-slate-400 text-sm mb-2">Industry library coming soon...</p>
+                                <p className="text-slate-500 text-xs">
+                                  We're building a comprehensive library of hundreds of industry templates.
+                                  For now, please select from the available options above.
+                                </p>
+                              </div>
+                            )}
+                            
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowSearch(false);
+                                setSearchQuery('');
+                              }}
+                              className="text-slate-400 hover:text-slate-300 text-sm transition-colors"
+                            >
+                              ← Back to industry selection
+                            </button>
+                          </motion.div>
+                        )}
                       </div>
                     </div>
                   </div>
