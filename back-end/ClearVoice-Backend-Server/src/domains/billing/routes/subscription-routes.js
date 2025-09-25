@@ -297,12 +297,22 @@ router.get('/status', authenticateToken, async (req, res) => {
                     });
                 } else if (org.status === 'pending_setup' || (org.status === 'pending_approval' && !org.setup_completed)) {
                     // Organization exists but setup is not complete - return setup status
+                    // ALSO INCLUDE SUBSCRIPTION INFORMATION so frontend can access subscription ID
+                    
+                    // Fetch user subscriptions to include in response
+                    const { data: userSubscriptions, error: subscriptionError } = await supabase
+                        .from('user_subscriptions')
+                        .select('*')
+                        .eq('user_id', req.user.id)
+                        .eq('status', 'active');
+                    
                     logInfo('SubscriptionRoutes', 'Found organization with incomplete setup - returning incomplete_organization_setup', {
                         userId: req.user.id,
                         organizationId: org.id,
                         organizationName: org.name,
                         status: org.status,
-                        setupCompleted: org.setup_completed
+                        setupCompleted: org.setup_completed,
+                        subscriptionCount: userSubscriptions?.length || 0
                     });
                     
                     return res.json({
@@ -313,7 +323,12 @@ router.get('/status', authenticateToken, async (req, res) => {
                             organization_id: org.id,
                             organization_name: org.name,
                             is_admin: userRole.roles?.slug === 'organization_admin',
-                            setup_completed: org.setup_completed
+                            setup_completed: org.setup_completed,
+                            active_subscriptions: userSubscriptions.map(s => ({
+                                service_type: s.metadata?.service_type,
+                                plan_tier: s.metadata?.plan_tier,
+                                subscription_id: s.id
+                            }))
                         }
                     });
                 } else if (org.status === 'rejected') {

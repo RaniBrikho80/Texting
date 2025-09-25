@@ -224,6 +224,13 @@ export function SubscriptionGate({ children, onSubscriptionComplete }: Subscript
         case 'incomplete_organization_setup':
           // User has paid, organization exists but setup is incomplete
           console.log('[SubscriptionGate] FLOW DECISION - Setting incomplete_organization_setup flow');
+          
+          // Extract subscription ID from active_subscriptions array
+          const subscriptionId = data.active_subscriptions && data.active_subscriptions.length > 0 
+            ? data.active_subscriptions[0].subscription_id 
+            : null;
+          
+          
           setSubscriptionStatus({
             requiresSubscription: true,
             status: 'incomplete_organization_setup',
@@ -237,6 +244,15 @@ export function SubscriptionGate({ children, onSubscriptionComplete }: Subscript
             organization_id: data.organization_id,
             organization_name: data.organization_name
           });
+          
+          // Set the subscription ID in context
+          if (subscriptionId) {
+            setContext(prev => ({
+              ...prev,
+              subscriptionId: subscriptionId
+            }));
+          }
+          
           setInitialOnboardingStep(4); // Advance to step 4 for organization setup
           setIsRenewalFlow(false);
           break;
