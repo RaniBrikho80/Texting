@@ -258,7 +258,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
       // Step 1: Create receptionist
       const endpoint = editingReceptionist 
         ? `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/${editingReceptionist.id}`
-        : '${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists';
+        : `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists`;
       
       const method = editingReceptionist ? 'PUT' : 'POST';
 
