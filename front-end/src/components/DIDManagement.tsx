@@ -120,7 +120,7 @@ export function DIDManagement() {
       const token = localStorage.getItem('jwt_token');
       console.log('Purchasing number:', phoneNumber);
       
-      const response = await fetch('${import.meta.env.VITE_API_BASE_URL}/api/v1/dids/purchase-enhanced', {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/dids/purchase-enhanced`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
