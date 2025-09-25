@@ -325,7 +325,7 @@ class SubscriptionService {
                         name: orgName,
                         owner_user_id: user_id,
                         industry: 'general', // Default industry, can be changed later
-                        status: 'pending_approval', // Organization starts pending approval (database constraint compliant)
+                        status: 'pending_setup', // Organization starts in setup phase
                         organization_type: 'business',
                         max_users: 50,
                         autodialer_is_active: false,
