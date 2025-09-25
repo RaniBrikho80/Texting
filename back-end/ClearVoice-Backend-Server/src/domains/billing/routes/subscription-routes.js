@@ -290,7 +290,7 @@ router.get('/status', authenticateToken, async (req, res) => {
                             organization_name: org.name,
                             is_admin: userRole.roles?.slug === 'organization_admin',
                             approval_status: 'pending_approval',
-                            submitted_at: org.approval_submitted_at || org.created_at
+                            submitted_at: org.approval_submitted_at
                         }
                     });
                 } else if (org.status === 'rejected') {
@@ -409,7 +409,7 @@ router.get('/status', authenticateToken, async (req, res) => {
                             organization_name: org.name,
                             is_admin: true,
                             approval_status: 'pending_approval',
-                            submitted_at: org.approval_submitted_at || org.created_at
+                            submitted_at: org.approval_submitted_at
                         }
                     });
                 } else if (org.status === 'rejected') {
