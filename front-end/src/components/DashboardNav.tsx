@@ -106,9 +106,10 @@ const allNavItems = [
 
 interface DashboardNavProps {
   onItemClick?: () => void; // For mobile sidebar closing
+  additionalItemsCount?: number; // Count of additional navigation items from layout
 }
 
-export function DashboardNav({ onItemClick }: DashboardNavProps) {
+export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: DashboardNavProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const [navKey, setNavKey] = useState(0);
@@ -244,8 +245,10 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
     return hasFeature && hasPermission;
   });
 
-  // Get dynamic sizing based on navigation item count
-  const sizeVariant = getSizeVariant(navItems.length);
+  // Get dynamic sizing based on total navigation item count (including layout items)
+  const totalItemCount = navItems.length + additionalItemsCount;
+  const sizeVariant = getSizeVariant(totalItemCount);
+  
 
   const containerVariants = {
     hidden: { opacity: 0 },
