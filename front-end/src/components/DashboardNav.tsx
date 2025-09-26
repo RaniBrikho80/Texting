@@ -358,6 +358,11 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                 <div>
                   <button
                     onClick={() => {
+                      console.log('[🔴 BUTTON CLICKED! 🔴]', {
+                        itemLabel: item.label,
+                        timestamp: Date.now(),
+                        eventType: 'CLICK'
+                      });
                       if (isMobile) {
                         toggleParent(item.label);
                       } else {
@@ -409,7 +414,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                       parentActive 
                         ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg shadow-blue-500/25 border border-blue-400/50' 
                         : 'text-slate-400 hover:text-white hover:bg-slate-700/50 hover:border-slate-600/50 border border-transparent'
-                    } ${item.label === 'AI Calling' ? 'border-4 border-green-500 bg-green-500/30' : ''}`}
+                    } ${item.label === 'AI Calling' ? 'border-8 border-red-500 bg-red-500/50 shadow-2xl shadow-red-500/50' : ''}`}
                     style={{ pointerEvents: 'auto', zIndex: 10000, position: 'relative' }}
                   >
                     {/* Active state background glow */}
