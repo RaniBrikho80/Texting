@@ -163,46 +163,19 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
 
   // Dynamic sizing based on number of navigation items
   const getSizeVariant = (itemCount: number) => {
-    if (itemCount <= 6) {
-      return {
-        variant: 'normal',
-        itemPadding: 'px-6 py-3',
-        childPadding: 'px-6 py-2', 
-        iconSize: 'w-9 h-9',
-        childIconSize: 'w-8 h-8',
-        iconClass: 'w-5 h-5',
-        childIconClass: 'w-3.5 h-3.5',
-        gap: 'gap-4',
-        showDescriptions: true,
-        containerSpacing: 'space-y-2'
-      };
-    } else if (itemCount <= 9) {
-      return {
-        variant: 'compact',
-        itemPadding: 'px-5 py-2.5',
-        childPadding: 'px-5 py-1.5',
-        iconSize: 'w-8 h-8',
-        childIconSize: 'w-7 h-7',
-        iconClass: 'w-4 h-4',
-        childIconClass: 'w-3 h-3',
-        gap: 'gap-3',
-        showDescriptions: true,
-        containerSpacing: 'space-y-1.5'
-      };
-    } else {
-      return {
-        variant: 'dense',
-        itemPadding: 'px-4 py-2',
-        childPadding: 'px-4 py-1.5',
-        iconSize: 'w-7 h-7',
-        childIconSize: 'w-6 h-6',
-        iconClass: 'w-4 h-4',
-        childIconClass: 'w-3 h-3',
-        gap: 'gap-2',
-        showDescriptions: false,
-        containerSpacing: 'space-y-1'
-      };
-    }
+    // Always use ultra-compact variant to prevent scrolling
+    return {
+      variant: 'ultra-dense',
+      itemPadding: 'px-3 py-1.5',
+      childPadding: 'px-3 py-1',
+      iconSize: 'w-6 h-6',
+      childIconSize: 'w-5 h-5',
+      iconClass: 'w-3.5 h-3.5',
+      childIconClass: 'w-2.5 h-2.5',
+      gap: 'gap-1.5',
+      showDescriptions: false,
+      containerSpacing: 'space-y-0.5'
+    };
   };
 
   const toggleParent = (parentLabel: string) => {
