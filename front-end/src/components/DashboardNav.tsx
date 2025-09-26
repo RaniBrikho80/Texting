@@ -283,7 +283,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
         
         return (
           <motion.div
-            key={item.path}
+            key={item.label}
             variants={itemVariants}
           >
             {isParentItem ? (
@@ -294,7 +294,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
               >
                 {/* Parent Item */}
                   <motion.div
-                  whileHover={{ scale: 1.02, x: 4 }}
+                  whileHover={{ x: 4 }}
                   whileTap={{ scale: 0.98 }}
                   transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                   >
@@ -313,7 +313,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                       }
                     }}
                     className={`group relative flex items-center ${sizeVariant.gap} ${sizeVariant.itemPadding} rounded-xl
-                              transition-all duration-300 overflow-hidden ${
+                              transition-all duration-300 ${
                       parentActive 
                         ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg shadow-blue-500/25 border border-blue-400/50' 
                         : 'text-slate-400 hover:text-white hover:bg-slate-700/50 hover:border-slate-600/50 border border-transparent'
@@ -336,7 +336,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                                   ? 'bg-white/20 text-white' 
                                   : 'bg-slate-700/50 text-slate-400 group-hover:bg-slate-600/50 group-hover:text-white'
                                 } transition-all duration-300`}
-                      whileHover={{ rotate: parentActive ? 0 : 8, scale: 1.05 }}
+                      whileHover={{ rotate: parentActive ? 0 : 8 }}
                       transition={{ type: "spring", stiffness: 300 }}
                     >
                       {item.label === 'AI Calling' ? (
