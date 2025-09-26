@@ -226,7 +226,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             <img 
               src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/lojiq_logo_web.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbG9qaXFfbG9nb193ZWIucG5nIiwiaWF0IjoxNzU1MDM1OTU0LCJleHAiOjMzNjMzNzE5NTR9.tLTNIrZByeIaT5co2gBc47TLOIPxb5LUAr1wjo_B41o"
               alt="Lojiq AI" 
-              className="h-24 w-auto object-contain hover:scale-105 transition-transform duration-300"
+              className="h-16 w-auto object-contain hover:scale-105 transition-transform duration-300"
             />
           </motion.div>
           
@@ -275,7 +275,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Navigation Items */}
-        <div className="flex-1 p-2" key={organization?.id}>
+        <div className="flex-1 min-h-0 overflow-y-auto scrollbar-none p-2" key={organization?.id}>
           <DashboardNav 
             additionalItemsCount={isAdmin ? 2 : 1} // Organizations + Admin Panel (if admin)
           />
@@ -447,7 +447,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               </div>
 
               {/* Mobile Navigation Items */}
-              <div className="flex-1 p-3">
+              <div className="flex-1 min-h-0 overflow-y-auto scrollbar-none p-3">
                 <DashboardNav 
                   onItemClick={() => setIsSidebarOpen(false)} 
                   additionalItemsCount={isAdmin ? 2 : 1} // Organizations + Admin Panel (if admin)
