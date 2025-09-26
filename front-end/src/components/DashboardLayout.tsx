@@ -275,7 +275,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Navigation Items */}
-        <div className="flex-1 min-h-0 overflow-y-auto scrollbar-none p-3 pr-2" key={organization?.id}>
+        <div className="flex-1 p-2" key={organization?.id}>
           <DashboardNav 
             additionalItemsCount={isAdmin ? 2 : 1} // Organizations + Admin Panel (if admin)
           />
@@ -447,7 +447,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               </div>
 
               {/* Mobile Navigation Items */}
-              <div className="flex-1 min-h-0 overflow-y-auto scrollbar-none p-4 pr-2">
+              <div className="flex-1 p-3">
                 <DashboardNav 
                   onItemClick={() => setIsSidebarOpen(false)} 
                   additionalItemsCount={isAdmin ? 2 : 1} // Organizations + Admin Panel (if admin)
