@@ -438,7 +438,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                   setExpandedParents(prev => ({ ...prev, [item.label]: false }));
                                 }
                               }}
-                              className={`group relative flex items-center gap-4 px-6 py-2 rounded-xl 
+                              className={`group relative flex items-center ${sizeVariant.gap} ${sizeVariant.childPadding} rounded-xl 
                                         transition-all duration-300 overflow-hidden ${
                                 isChildActiveState 
                                   ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg shadow-blue-500/25 border border-blue-400/50' 
@@ -457,7 +457,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
 
                               {/* Child Navigation Icon */}
                               <motion.div
-                                className={`relative z-10 w-8 h-8 rounded-lg flex items-center justify-center
+                                className={`relative z-10 ${sizeVariant.childIconSize} rounded-lg flex items-center justify-center
                                           ${isChildActiveState 
                                             ? 'bg-white/20 text-white' 
                                             : 'bg-slate-700/50 text-slate-400 group-hover:bg-slate-600/50 group-hover:text-white'
@@ -481,7 +481,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                     }}
                                     className="rounded-lg"
                                   >
-                                    <ChildIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                    <ChildIcon className={`${sizeVariant.childIconClass} text-emerald-400`} />
                                   </motion.div>
                                 ) : child.label === 'Outbound' ? (
                                   <motion.div
@@ -499,10 +499,10 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                     }}
                                     className="rounded-lg"
                                   >
-                                    <ChildIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                    <ChildIcon className={`${sizeVariant.childIconClass} text-emerald-400`} />
                                   </motion.div>
                                 ) : (
-                                  <ChildIcon className="w-3.5 h-3.5" />
+                                  <ChildIcon className={sizeVariant.childIconClass} />
                                 )}
                               </motion.div>
                               
@@ -512,10 +512,12 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                                transition-colors duration-300`}>
                                   {child.label}
                                 </div>
-                                <div className={`text-xs ${isChildActiveState ? 'text-blue-100' : 'text-slate-500 group-hover:text-slate-400'} 
-                                               transition-colors duration-300 leading-relaxed`}>
-                                  {child.description}
-                                </div>
+                                {sizeVariant.showDescriptions && (
+                                  <div className={`text-xs ${isChildActiveState ? 'text-blue-100' : 'text-slate-500 group-hover:text-slate-400'} 
+                                                 transition-colors duration-300 leading-relaxed`}>
+                                    {child.description}
+                                  </div>
+                                )}
                               </div>
 
                               {/* Child Active indicator */}
@@ -575,7 +577,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                       handleNavClick(child.path, e);
                                       setHoveredParent(null);
                                     }}
-                                    className={`group relative flex items-center gap-4 px-6 py-3 
+                                    className={`group relative flex items-center ${sizeVariant.gap} ${sizeVariant.childPadding} 
                                               transition-all duration-300 overflow-hidden ${
                                       isChildActiveState 
                                         ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg' 
@@ -593,7 +595,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
 
                                     {/* Child Navigation Icon */}
                                     <motion.div
-                                      className={`relative z-10 w-8 h-8 rounded-lg flex items-center justify-center
+                                      className={`relative z-10 ${sizeVariant.childIconSize} rounded-lg flex items-center justify-center
                                                 ${isChildActiveState 
                                                   ? 'bg-white/20 text-white' 
                                                   : 'bg-slate-700/50 text-slate-400 group-hover:bg-slate-600/50 group-hover:text-white'
@@ -639,7 +641,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                             }}
                                             className="rounded-lg"
                                           >
-                                            <ChildIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                            <ChildIcon className={`${sizeVariant.childIconClass} text-emerald-400`} />
                                           </motion.div>
                                         </div>
                                       ) : child.label === 'Outbound' ? (
@@ -680,11 +682,11 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                             }}
                                             className="rounded-lg"
                                           >
-                                            <ChildIcon className="w-3.5 h-3.5 text-emerald-400" />
+                                            <ChildIcon className={`${sizeVariant.childIconClass} text-emerald-400`} />
                                           </motion.div>
                                         </div>
                                       ) : (
-                                        <ChildIcon className="w-3.5 h-3.5" />
+                                        <ChildIcon className={sizeVariant.childIconClass} />
                                       )}
                                     </motion.div>
                                     
@@ -694,10 +696,12 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                                      transition-colors duration-300`}>
                                         {child.label}
                                       </div>
-                                      <div className={`text-xs ${isChildActiveState ? 'text-blue-100' : 'text-slate-500 group-hover:text-slate-400'} 
-                                                     transition-colors duration-300 leading-relaxed`}>
-                                        {child.description}
-                                      </div>
+                                      {sizeVariant.showDescriptions && (
+                                        <div className={`text-xs ${isChildActiveState ? 'text-blue-100' : 'text-slate-500 group-hover:text-slate-400'} 
+                                                       transition-colors duration-300 leading-relaxed`}>
+                                          {child.description}
+                                        </div>
+                                      )}
                                     </div>
 
                                     {/* Child Active indicator */}
@@ -737,7 +741,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                 <Link
                   to={item.path}
                   onClick={(e) => handleNavClick(item.path, e)}
-                  className={`group relative flex items-center gap-4 px-6 py-3 rounded-xl 
+                  className={`group relative flex items-center ${sizeVariant.gap} ${sizeVariant.itemPadding} rounded-xl 
                             transition-all duration-300 overflow-hidden ${
                     isActive 
                       ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg shadow-blue-500/25 border border-blue-400/50' 
@@ -755,7 +759,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
 
                   {/* Navigation Icon */}
                   <motion.div
-                    className={`relative z-10 w-9 h-9 rounded-lg flex items-center justify-center
+                    className={`relative z-10 ${sizeVariant.iconSize} rounded-lg flex items-center justify-center
                               ${isActive 
                                 ? 'bg-white/20 text-white' 
                                 : 'bg-slate-700/50 text-slate-400 group-hover:bg-slate-600/50 group-hover:text-white'
@@ -802,11 +806,11 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                           }}
                           className="rounded-lg"
                         >
-                          <Icon className="w-5 h-5 text-purple-400" />
+                          <Icon className={`${sizeVariant.iconClass} text-purple-400`} />
                         </motion.div>
                       </div>
                     ) : (
-                      <Icon className="w-5 h-5" />
+                      <Icon className={sizeVariant.iconClass} />
                     )}
                   </motion.div>
                   
@@ -816,10 +820,12 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                    transition-colors duration-300`}>
                       {item.label}
                     </div>
-                    <div className={`text-xs mt-0.5 ${isActive ? 'text-blue-100' : 'text-slate-500 group-hover:text-slate-400'} 
-                                   transition-colors duration-300 leading-relaxed`}>
-                      {item.description}
-                    </div>
+                    {sizeVariant.showDescriptions && (
+                      <div className={`text-xs mt-0.5 ${isActive ? 'text-blue-100' : 'text-slate-500 group-hover:text-slate-400'} 
+                                     transition-colors duration-300 leading-relaxed`}>
+                        {item.description}
+                      </div>
+                    )}
                   </div>
 
                   {/* Active indicator */}
