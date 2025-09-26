@@ -277,7 +277,8 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
       {navItems.map((item, index) => {
         const isActive = item.path ? location.pathname === item.path : false;
         const isParentItem = Boolean(item.isParent && item.children);
-        const parentActive = isParentItem ? isParentActive(item.children) : false;
+        const parentActive = isParentItem ? isParentActive(item.children || []) : false;
+        
         const parentExpanded = expandedParents[item.label] || false;
         const shouldShowExpanded = isMobile ? parentExpanded : (hoveredParent === item.label || parentExpanded);
         const Icon = item.icon;
@@ -293,7 +294,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                 className="relative"
                 style={{ pointerEvents: 'auto' }}
                 onMouseEnter={(e) => {
-                  console.log('[DashboardNav] Mouse ENTER detected for:', item.label, e.target);
+                  e.stopPropagation();
                   if (!isMobile) {
                     // Clear any existing timeout
                     if (hoverTimeoutRef.current) {
@@ -304,12 +305,12 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                   }
                 }}
                 onMouseLeave={(e) => {
-                  console.log('[DashboardNav] Mouse LEAVE detected for:', item.label, e.target);
+                  e.stopPropagation();
                   if (!isMobile) {
                     // Add a small delay before hiding the dropdown
                     hoverTimeoutRef.current = setTimeout(() => {
                       setHoveredParent(null);
-                    }, 150); // 150ms delay
+                    }, 200); // 200ms delay
                   }
                 }}
               >
