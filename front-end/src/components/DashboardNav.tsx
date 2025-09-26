@@ -291,7 +291,9 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
             {isParentItem ? (
               <div
                 className="relative"
-                onMouseEnter={() => {
+                style={{ pointerEvents: 'auto' }}
+                onMouseEnter={(e) => {
+                  console.log('[DashboardNav] Mouse ENTER detected for:', item.label, e.target);
                   if (!isMobile) {
                     // Clear any existing timeout
                     if (hoverTimeoutRef.current) {
@@ -301,7 +303,8 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                     setHoveredParent(item.label);
                   }
                 }}
-                onMouseLeave={() => {
+                onMouseLeave={(e) => {
+                  console.log('[DashboardNav] Mouse LEAVE detected for:', item.label, e.target);
                   if (!isMobile) {
                     // Add a small delay before hiding the dropdown
                     hoverTimeoutRef.current = setTimeout(() => {
@@ -311,12 +314,35 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                 }}
               >
                 {/* Parent Item */}
-                  <motion.div
-                  whileHover={{ x: 4 }}
-                  whileTap={{ scale: 0.98 }}
-                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  <div
+                    onMouseEnter={() => {
+                      console.log('[DashboardNav] SIMPLE div hover enter for:', item.label);
+                      setHoveredParent(item.label);
+                    }}
+                    onMouseLeave={() => {
+                      console.log('[DashboardNav] SIMPLE div hover leave for:', item.label);
+                      setTimeout(() => setHoveredParent(null), 150);
+                    }}
                   >
                   <button
+                    onMouseEnter={(e) => {
+                      console.log('[DashboardNav] Button Mouse ENTER for:', item.label);
+                      if (!isMobile) {
+                        if (hoverTimeoutRef.current) {
+                          clearTimeout(hoverTimeoutRef.current);
+                          hoverTimeoutRef.current = null;
+                        }
+                        setHoveredParent(item.label);
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      console.log('[DashboardNav] Button Mouse LEAVE for:', item.label);
+                      if (!isMobile) {
+                        hoverTimeoutRef.current = setTimeout(() => {
+                          setHoveredParent(null);
+                        }, 150);
+                      }
+                    }}
                     onClick={() => {
                       if (isMobile) {
                         toggleParent(item.label);
@@ -336,6 +362,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                         ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg shadow-blue-500/25 border border-blue-400/50' 
                         : 'text-slate-400 hover:text-white hover:bg-slate-700/50 hover:border-slate-600/50 border border-transparent'
                     }`}
+                    style={{ pointerEvents: 'auto' }}
                   >
                     {/* Active state background glow */}
                     {parentActive && (
@@ -423,7 +450,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                       transition={{ duration: 0.6, ease: "easeInOut" }}
                     />
                   </button>
-                  </motion.div>
+                  </div>
 
                   {/* Mobile inline expansion */}
                   <motion.div
@@ -566,7 +593,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
 
                   {/* Desktop Floating Sub-menu */}
                   <AnimatePresence>
-                    {!isMobile && hoveredParent === item.label && (
+                    {!isMobile && (hoveredParent === item.label || item.label === 'AI Calling') && (
                       <motion.div
                         initial={{ opacity: 0, x: -10, scale: 0.95 }}
                         animate={{ opacity: 1, x: 0, scale: 1 }}
