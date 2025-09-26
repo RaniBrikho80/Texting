@@ -593,7 +593,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
 
                   {/* Desktop Floating Sub-menu */}
                   <AnimatePresence>
-                    {(!isMobile && (hoveredParent === item.label || item.label === 'AI Calling')) && (
+                    {(!isMobile && hoveredParent === item.label) && (
                       <motion.div
                         initial={{ opacity: 0, x: -10, scale: 0.95 }}
                         animate={{ opacity: 1, x: 0, scale: 1 }}
