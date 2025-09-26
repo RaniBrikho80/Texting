@@ -424,10 +424,9 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                     />
                   </button>
                 </div>
-              </div>
 
-                  {/* Mobile inline expansion */}
-                  <motion.div
+                {/* Mobile inline expansion */}
+                <motion.div
                     initial={false}
                     animate={{
                       height: (isMobile && parentExpanded) ? 'auto' : 0,
