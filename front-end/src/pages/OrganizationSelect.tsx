@@ -693,6 +693,23 @@ export function OrganizationSelect() {
                               <span className="text-white/80 text-sm font-medium">{org.industry}</span>
                             </div>
                           )}
+                          
+                          {/* Enter Button - Fades in on hover */}
+                          <motion.div
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ 
+                              opacity: hoveredOrgId === org.id ? 1 : 0,
+                              y: hoveredOrgId === org.id ? 0 : 10
+                            }}
+                            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                            className="flex justify-center"
+                          >
+                            <div className="flex items-center gap-2 px-6 py-2 bg-gradient-to-r from-blue-500/20 to-purple-500/20 
+                                         backdrop-blur-sm rounded-full border border-white/30 shadow-lg">
+                              <span className="text-white font-medium text-sm">Enter</span>
+                              <ArrowRight className="w-4 h-4 text-white" />
+                            </div>
+                          </motion.div>
                         </div>
                         
                       </div>
