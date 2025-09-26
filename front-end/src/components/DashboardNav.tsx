@@ -160,6 +160,50 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
     }
   };
 
+  // Dynamic sizing based on number of navigation items
+  const getSizeVariant = (itemCount: number) => {
+    if (itemCount <= 6) {
+      return {
+        variant: 'normal',
+        itemPadding: 'px-6 py-3',
+        childPadding: 'px-6 py-2', 
+        iconSize: 'w-9 h-9',
+        childIconSize: 'w-8 h-8',
+        iconClass: 'w-5 h-5',
+        childIconClass: 'w-3.5 h-3.5',
+        gap: 'gap-4',
+        showDescriptions: true,
+        containerSpacing: 'space-y-2'
+      };
+    } else if (itemCount <= 9) {
+      return {
+        variant: 'compact',
+        itemPadding: 'px-5 py-2.5',
+        childPadding: 'px-5 py-1.5',
+        iconSize: 'w-8 h-8',
+        childIconSize: 'w-7 h-7',
+        iconClass: 'w-4 h-4',
+        childIconClass: 'w-3 h-3',
+        gap: 'gap-3',
+        showDescriptions: true,
+        containerSpacing: 'space-y-1.5'
+      };
+    } else {
+      return {
+        variant: 'dense',
+        itemPadding: 'px-4 py-2',
+        childPadding: 'px-4 py-1.5',
+        iconSize: 'w-7 h-7',
+        childIconSize: 'w-6 h-6',
+        iconClass: 'w-4 h-4',
+        childIconClass: 'w-3 h-3',
+        gap: 'gap-2',
+        showDescriptions: false,
+        containerSpacing: 'space-y-1'
+      };
+    }
+  };
+
   const toggleParent = (parentLabel: string) => {
     setExpandedParents(prev => ({
       ...prev,
@@ -200,6 +244,9 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
     return hasFeature && hasPermission;
   });
 
+  // Get dynamic sizing based on navigation item count
+  const sizeVariant = getSizeVariant(navItems.length);
+
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: {
@@ -224,7 +271,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
   };
   
   return (
-    <div className="space-y-2">
+    <div className={sizeVariant.containerSpacing}>
       {navItems.map((item, index) => {
         const isActive = item.path ? location.pathname === item.path : false;
         const isParentItem = item.isParent && item.children;
@@ -264,7 +311,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                         }
                       }
                     }}
-                    className={`group relative flex items-center gap-4 px-6 py-3 rounded-xl
+                    className={`group relative flex items-center ${sizeVariant.gap} ${sizeVariant.itemPadding} rounded-xl
                               transition-all duration-300 overflow-hidden ${
                       parentActive 
                         ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg shadow-blue-500/25 border border-blue-400/50' 
@@ -283,7 +330,7 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
 
                     {/* Navigation Icon */}
                     <motion.div
-                      className={`relative z-10 w-9 h-9 rounded-lg flex items-center justify-center
+                      className={`relative z-10 ${sizeVariant.iconSize} rounded-lg flex items-center justify-center
                                 ${parentActive 
                                   ? 'bg-white/20 text-white' 
                                   : 'bg-slate-700/50 text-slate-400 group-hover:bg-slate-600/50 group-hover:text-white'
@@ -307,10 +354,10 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                           }}
                           className="rounded-lg"
                         >
-                          <Icon className="w-5 h-5 text-purple-400" />
+                          <Icon className={`${sizeVariant.iconClass} text-purple-400`} />
                         </motion.div>
                       ) : (
-                        <Icon className="w-5 h-5" />
+                        <Icon className={sizeVariant.iconClass} />
                       )}
                     </motion.div>
                     
@@ -320,10 +367,12 @@ export function DashboardNav({ onItemClick }: DashboardNavProps) {
                                      transition-colors duration-300`}>
                         {item.label}
                       </div>
-                      <div className={`text-xs mt-0.5 ${parentActive ? 'text-blue-100' : 'text-slate-500 group-hover:text-slate-400'} 
-                                     transition-colors duration-300 leading-relaxed`}>
-                        {item.description}
-                      </div>
+                      {sizeVariant.showDescriptions && (
+                        <div className={`text-xs mt-0.5 ${parentActive ? 'text-blue-100' : 'text-slate-500 group-hover:text-slate-400'} 
+                                       transition-colors duration-300 leading-relaxed`}>
+                          {item.description}
+                        </div>
+                      )}
                     </div>
 
                     {/* Expand/Collapse Icon */}
