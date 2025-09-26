@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useLocation, Link, useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
 import { Home, Briefcase, Calendar, FileText, Menu, X, Cable as Cannabis, LayoutDashboard, Users, Star, Bot, Car, Phone, PhoneCall, PhoneIncoming, ChevronDown, ChevronRight, Wrench } from 'lucide-react';
@@ -116,6 +116,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
   const [expandedParents, setExpandedParents] = useState<{ [key: string]: boolean }>({});
   const [hoveredParent, setHoveredParent] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
+  const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
   const { organization, features } = useOrganization();
   const { isAdmin } = useAuth();
@@ -167,28 +168,28 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
     if (itemCount <= 6) {
       return {
         variant: 'normal',
-        itemPadding: 'px-5 py-2.5', // Slightly reduced from px-6 py-3
-        childPadding: 'px-5 py-2', // Slightly reduced from px-6 py-2
-        iconSize: 'w-8 h-8', // Slightly reduced from w-9 h-9
-        childIconSize: 'w-7 h-7', // Slightly reduced from w-8 h-8
-        iconClass: 'w-4 h-4', // Slightly reduced from w-5 h-5
-        childIconClass: 'w-3 h-3', // Slightly reduced from w-3.5 h-3.5
-        gap: 'gap-3', // Slightly reduced from gap-4
+        itemPadding: 'px-6 py-3', // Reverted to original working values
+        childPadding: 'px-6 py-2', // Reverted to original working values
+        iconSize: 'w-9 h-9', // Reverted to original working values
+        childIconSize: 'w-8 h-8', // Reverted to original working values
+        iconClass: 'w-5 h-5', // Reverted to original working values
+        childIconClass: 'w-3.5 h-3.5', // Reverted to original working values
+        gap: 'gap-4', // Reverted to original working values
         showDescriptions: true,
-        containerSpacing: 'space-y-1.5' // Slightly reduced from space-y-2
+        containerSpacing: 'space-y-2' // Reverted to original working values
       };
     } else if (itemCount <= 9) {
       return {
         variant: 'compact',
-        itemPadding: 'px-4 py-2', // Slightly reduced from px-5 py-2.5
-        childPadding: 'px-4 py-1.5', // Slightly reduced from px-5 py-1.5
-        iconSize: 'w-7 h-7', // Slightly reduced from w-8 h-8
-        childIconSize: 'w-6 h-6', // Slightly reduced from w-7 h-7
+        itemPadding: 'px-5 py-2.5', // Reverted to original working values
+        childPadding: 'px-5 py-1.5', // Reverted to original working values
+        iconSize: 'w-8 h-8', // Reverted to original working values
+        childIconSize: 'w-7 h-7', // Reverted to original working values
         iconClass: 'w-4 h-4', // Same as before
         childIconClass: 'w-3 h-3', // Same as before
-        gap: 'gap-2.5', // Slightly reduced from gap-3
+        gap: 'gap-3', // Reverted to original working values
         showDescriptions: true,
-        containerSpacing: 'space-y-1' // Slightly reduced from space-y-1.5
+        containerSpacing: 'space-y-1.5' // Reverted to original working values
       };
     } else {
       return {
@@ -289,8 +290,24 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
             {isParentItem ? (
               <div
                 className="relative"
-                onMouseEnter={() => !isMobile && setHoveredParent(item.label)}
-                onMouseLeave={() => !isMobile && setHoveredParent(null)}
+                onMouseEnter={() => {
+                  if (!isMobile) {
+                    // Clear any existing timeout
+                    if (hoverTimeoutRef.current) {
+                      clearTimeout(hoverTimeoutRef.current);
+                      hoverTimeoutRef.current = null;
+                    }
+                    setHoveredParent(item.label);
+                  }
+                }}
+                onMouseLeave={() => {
+                  if (!isMobile) {
+                    // Add a small delay before hiding the dropdown
+                    hoverTimeoutRef.current = setTimeout(() => {
+                      setHoveredParent(null);
+                    }, 150); // 150ms delay
+                  }
+                }}
               >
                 {/* Parent Item */}
                   <motion.div
@@ -555,6 +572,19 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                         exit={{ opacity: 0, x: -10, scale: 0.95 }}
                         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                         className="absolute left-full top-0 ml-4 z-[9999] pointer-events-auto min-w-[280px]"
+                        onMouseEnter={() => {
+                          // Clear any pending timeout when mouse enters dropdown
+                          if (hoverTimeoutRef.current) {
+                            clearTimeout(hoverTimeoutRef.current);
+                            hoverTimeoutRef.current = null;
+                          }
+                        }}
+                        onMouseLeave={() => {
+                          // Set timeout when mouse leaves dropdown
+                          hoverTimeoutRef.current = setTimeout(() => {
+                            setHoveredParent(null);
+                          }, 150);
+                        }}
                       >
                         <div className="bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 
                                       rounded-2xl shadow-2xl py-3 min-w-[280px] overflow-hidden">
