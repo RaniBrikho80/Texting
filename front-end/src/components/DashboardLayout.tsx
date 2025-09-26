@@ -139,7 +139,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen bg-transparent overflow-hidden flex relative"
+    <div className="min-h-screen bg-transparent overflow-x-visible overflow-y-hidden flex relative"
          style={{
            background: `
              radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
@@ -212,7 +212,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
       {/* Desktop Sidebar */}
       <motion.nav 
-        className="hidden lg:flex fixed top-0 left-0 bottom-0 w-80 z-50 flex-col overflow-hidden min-h-0
+        className="hidden lg:flex fixed top-0 left-0 bottom-0 w-80 z-50 flex-col overflow-x-visible overflow-y-hidden min-h-0
                  bg-slate-800/50 backdrop-blur-xl border-r border-slate-700/50
                  shadow-[0_8px_32px_rgba(0,0,0,0.3)]"
         initial={{ x: 0 }}
@@ -275,7 +275,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Navigation Items */}
-        <div className="flex-1 min-h-0 overflow-y-auto scrollbar-none p-2" key={organization?.id}>
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-visible scrollbar-none p-2" key={organization?.id}>
           <DashboardNav 
             additionalItemsCount={isAdmin ? 2 : 1} // Organizations + Admin Panel (if admin)
           />
@@ -387,7 +387,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               initial="closed"
               animate="open"
               exit="closed"
-              className="lg:hidden fixed top-0 left-0 bottom-0 w-80 z-50 flex flex-col overflow-hidden min-h-0
+              className="lg:hidden fixed top-0 left-0 bottom-0 w-80 z-50 flex flex-col overflow-x-visible overflow-y-hidden min-h-0
                        bg-slate-800/95 backdrop-blur-xl border-r border-slate-700/50
                        shadow-[0_8px_32px_rgba(0,0,0,0.5)]"
             >
@@ -447,7 +447,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               </div>
 
               {/* Mobile Navigation Items */}
-              <div className="flex-1 min-h-0 overflow-y-auto scrollbar-none p-3">
+              <div className="flex-1 min-h-0 overflow-y-auto overflow-x-visible scrollbar-none p-3">
                 <DashboardNav 
                   onItemClick={() => setIsSidebarOpen(false)} 
                   additionalItemsCount={isAdmin ? 2 : 1} // Organizations + Admin Panel (if admin)
