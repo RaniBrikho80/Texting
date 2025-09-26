@@ -370,13 +370,47 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                         }
                       }
                     }}
+                    onMouseEnter={(e) => {
+                      e.stopPropagation();
+                      console.log('[🚨 BUTTON MOUSE ENTER! 🚨]', {
+                        itemLabel: item.label,
+                        isMobile,
+                        target: 'BUTTON',
+                        timestamp: Date.now()
+                      });
+                      if (!isMobile) {
+                        // Clear any existing timeout
+                        if (hoverTimeoutRef.current) {
+                          clearTimeout(hoverTimeoutRef.current);
+                          hoverTimeoutRef.current = null;
+                        }
+                        console.log('[🚨 SETTING HOVERED VIA BUTTON! 🚨]', item.label);
+                        setHoveredParent(item.label);
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      e.stopPropagation();
+                      console.log('[🚨 BUTTON MOUSE LEAVE! 🚨]', {
+                        itemLabel: item.label,
+                        isMobile,
+                        target: 'BUTTON',
+                        timestamp: Date.now()
+                      });
+                      if (!isMobile) {
+                        // Add a small delay before hiding the dropdown
+                        hoverTimeoutRef.current = setTimeout(() => {
+                          console.log('[🚨 CLEARING HOVERED VIA BUTTON! 🚨]', item.label);
+                          setHoveredParent(null);
+                        }, 200); // 200ms delay
+                      }
+                    }}
                     className={`group relative flex items-center ${sizeVariant.gap} ${sizeVariant.itemPadding} rounded-xl
                               transition-all duration-300 ${
                       parentActive 
                         ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg shadow-blue-500/25 border border-blue-400/50' 
                         : 'text-slate-400 hover:text-white hover:bg-slate-700/50 hover:border-slate-600/50 border border-transparent'
-                    }`}
-                    style={{ pointerEvents: 'auto' }}
+                    } ${item.label === 'AI Calling' ? 'border-4 border-green-500 bg-green-500/30' : ''}`}
+                    style={{ pointerEvents: 'auto', zIndex: 10000, position: 'relative' }}
                   >
                     {/* Active state background glow */}
                     {parentActive && (
