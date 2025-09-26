@@ -510,7 +510,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                     {/* Active indicator */}
                     {parentActive && (
                       <motion.div
-                        className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-12 bg-white rounded-full shadow-lg"
+                        className="absolute right-0 top-2 bottom-2 w-1 bg-white rounded-full shadow-lg"
                         initial={{ scaleY: 0 }}
                         animate={{ scaleY: 1 }}
                         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
@@ -645,7 +645,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                               {/* Child Active indicator */}
                               {isChildActiveState && (
                                 <motion.div
-                                  className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-white rounded-full shadow-lg"
+                                  className="absolute right-0 top-3 bottom-3 w-1 bg-white rounded-full shadow-lg"
                                   initial={{ scaleY: 0 }}
                                   animate={{ scaleY: 1 }}
                                   transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
@@ -962,7 +962,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                   {/* Active indicator */}
                   {isActive && (
                     <motion.div
-                      className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-12 bg-white rounded-full shadow-lg"
+                      className="absolute right-0 top-2 bottom-2 w-1 bg-white rounded-full shadow-lg"
                       initial={{ scaleY: 0 }}
                       animate={{ scaleY: 1 }}
                       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
