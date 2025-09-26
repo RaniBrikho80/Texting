@@ -212,14 +212,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
       {/* Desktop Sidebar */}
       <motion.nav 
-        className="hidden lg:flex fixed top-0 left-0 bottom-0 w-80 z-50 flex-col overflow-visible
+        className="hidden lg:flex fixed top-0 left-0 bottom-0 w-80 z-50 flex-col overflow-hidden min-h-0
                  bg-slate-800/50 backdrop-blur-xl border-r border-slate-700/50
                  shadow-[0_8px_32px_rgba(0,0,0,0.3)]"
         initial={{ x: 0 }}
         animate={{ x: 0 }}
       >
         {/* Sidebar Header */}
-        <div className="pt-4 px-6 pb-4 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
+        <div className="flex-none pt-4 px-6 pb-4 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
           <motion.div 
             className="flex items-center gap-4 mb-2"
           >
@@ -275,14 +275,14 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Navigation Items */}
-        <div className="flex-1 p-3" key={organization?.id}>
+        <div className="flex-1 min-h-0 overflow-y-auto p-3 pr-2" key={organization?.id}>
           <DashboardNav 
             additionalItemsCount={isAdmin ? 2 : 1} // Organizations + Admin Panel (if admin)
           />
         </div>
 
         {/* Sidebar Footer - Action Buttons */}
-        <div className="p-3 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm space-y-2">
+        <div className="flex-none p-3 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm space-y-2">
           <button
             onClick={() => navigate('/select-org')}
             className="w-full flex items-center gap-3 px-4 py-2.5 text-slate-300 bg-slate-700/50 
@@ -387,12 +387,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               initial="closed"
               animate="open"
               exit="closed"
-              className="lg:hidden fixed top-0 left-0 bottom-0 w-80 z-50 flex flex-col
+              className="lg:hidden fixed top-0 left-0 bottom-0 w-80 z-50 flex flex-col overflow-hidden min-h-0
                        bg-slate-800/95 backdrop-blur-xl border-r border-slate-700/50
                        shadow-[0_8px_32px_rgba(0,0,0,0.5)]"
             >
               {/* Mobile Sidebar Header */}
-              <div className="pt-4 px-6 pb-4 border-b border-slate-600/50 bg-slate-800/30 backdrop-blur-sm">
+              <div className="flex-none pt-4 px-6 pb-4 border-b border-slate-600/50 bg-slate-800/30 backdrop-blur-sm">
                 <div className="flex items-center justify-between mb-6">
                   <motion.img 
                     src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/lojiq_logo_web.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbG9qaXFfbG9nb193ZWIucG5nIiwiaWF0IjoxNzU1MDM1OTU0LCJleHAiOjMzNjMzNzE5NTR9.tLTNIrZByeIaT5co2gBc47TLOIPxb5LUAr1wjo_B41o"
@@ -447,7 +447,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               </div>
 
               {/* Mobile Navigation Items */}
-              <div className="flex-1 overflow-y-auto p-4">
+              <div className="flex-1 min-h-0 overflow-y-auto p-4 pr-2">
                 <DashboardNav 
                   onItemClick={() => setIsSidebarOpen(false)} 
                   additionalItemsCount={isAdmin ? 2 : 1} // Organizations + Admin Panel (if admin)
@@ -455,7 +455,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               </div>
 
               {/* Mobile Sidebar Footer */}
-              <div className="p-4 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm space-y-2">
+              <div className="flex-none p-4 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm space-y-2">
                 <button
                   onClick={() => {
                     navigate('/select-org');
