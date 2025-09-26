@@ -452,6 +452,62 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                   </button>
                   </div>
 
+                  {/* Desktop inline expansion for AI Calling - TEMPORARY FIX */}
+                  {item.label === 'AI Calling' && !isMobile && (
+                    <div className="mt-2 space-y-1">
+                      {item.children?.filter(child =>
+                        !child.featureKey || (features && features.includes(child.featureKey))
+                      ).map((child) => {
+                        const isChildActiveState = isChildActive(child.path);
+                        const ChildIcon = child.icon;
+                        
+                        return (
+                          <motion.div
+                            key={child.path}
+                            whileHover={{ x: 4 }}
+                            transition={{ duration: 0.2 }}
+                          >
+                            <Link
+                              to={child.path}
+                              onClick={(e) => {
+                                handleNavClick(child.path, e);
+                              }}
+                              className={`group relative flex items-center ${sizeVariant.gap} ${sizeVariant.childPadding} 
+                                        transition-all duration-300 overflow-hidden rounded-xl ml-4 ${
+                                isChildActiveState 
+                                  ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg' 
+                                  : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                              }`}
+                            >
+                              {/* Child icon */}
+                              <div className={`relative z-10 ${sizeVariant.iconSize} shrink-0 ${
+                                isChildActiveState ? 'text-white' : 'text-slate-400 group-hover:text-white'
+                              } transition-colors duration-300`}>
+                                <ChildIcon className={sizeVariant.iconSize} />
+                              </div>
+
+                              {/* Child content */}
+                              <div className="relative z-10 flex-1 min-w-0">
+                                <div className={`font-medium transition-colors duration-300 ${
+                                  isChildActiveState ? 'text-white' : 'text-slate-300 group-hover:text-white'
+                                }`}>
+                                  {child.label}
+                                </div>
+                                {sizeVariant.showDescriptions && (
+                                  <div className={`text-xs mt-0.5 ${
+                                    isChildActiveState ? 'text-blue-100' : 'text-slate-500 group-hover:text-slate-400'
+                                  } transition-colors duration-300 leading-relaxed`}>
+                                    {child.description}
+                                  </div>
+                                )}
+                              </div>
+                            </Link>
+                          </motion.div>
+                        );
+                      })}
+                    </div>
+                  )}
+
                   {/* Mobile inline expansion */}
                   <motion.div
                     initial={false}
@@ -593,7 +649,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
 
                   {/* Desktop Floating Sub-menu */}
                   <AnimatePresence>
-                    {!isMobile && (hoveredParent === item.label || item.label === 'AI Calling') && (
+                    {(!isMobile && (hoveredParent === item.label || item.label === 'AI Calling')) && (
                       <motion.div
                         initial={{ opacity: 0, x: -10, scale: 0.95 }}
                         animate={{ opacity: 1, x: 0, scale: 1 }}
