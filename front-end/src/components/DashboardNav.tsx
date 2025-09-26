@@ -665,8 +665,17 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                         animate={{ opacity: 1, x: 0, scale: 1 }}
                         exit={{ opacity: 0, x: -10, scale: 0.95 }}
                         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                        className="absolute left-full top-0 ml-4 z-[9999] pointer-events-auto min-w-[280px]"
+                        className="fixed left-[320px] z-[99999] pointer-events-auto min-w-[280px]"
+                        style={{
+                          top: '100px',
+                          backgroundColor: '#ff0000',
+                          border: '5px solid #00ff00',
+                          borderRadius: '16px',
+                          boxShadow: '0 25px 50px -12px rgba(0, 255, 0, 0.8)',
+                          animation: 'bounce 1s infinite'
+                        }}
                         onMouseEnter={() => {
+                          console.log('[🟢 DROPDOWN MOUSE ENTER]', 'User entered dropdown area');
                           // Clear any pending timeout when mouse enters dropdown
                           if (hoverTimeoutRef.current) {
                             clearTimeout(hoverTimeoutRef.current);
@@ -674,14 +683,34 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                           }
                         }}
                         onMouseLeave={() => {
+                          console.log('[🔴 DROPDOWN MOUSE LEAVE]', 'User left dropdown area');
                           // Set timeout when mouse leaves dropdown
                           hoverTimeoutRef.current = setTimeout(() => {
                             setHoveredParent(null);
                           }, 150);
                         }}
                       >
-                        <div className="bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 
-                                      rounded-2xl shadow-2xl py-3 min-w-[280px] overflow-hidden">
+                        <div className="bg-red-500 backdrop-blur-xl border border-green-400 
+                                      rounded-2xl shadow-2xl py-3 min-w-[280px] overflow-hidden
+                                      ring-2 ring-green-400/50"
+                             style={{
+                               background: 'linear-gradient(45deg, #ff0000, #00ff00, #0000ff)',
+                               color: '#ffffff',
+                               fontSize: '18px',
+                               fontWeight: 'bold'
+                             }}>
+                          {/* MASSIVE OBVIOUS TEXT */}
+                          <div style={{
+                            fontSize: '48px',
+                            fontWeight: 'bold',
+                            color: '#ffffff',
+                            textAlign: 'center',
+                            padding: '50px',
+                            textShadow: '2px 2px 4px #000000'
+                          }}>
+                            🚨 AI CALLING DROPDOWN IS HERE! 🚨
+                          </div>
+                          
                           {/* Sub-menu items */}
                           <div className="py-2">
                             {item.children?.filter(child =>
