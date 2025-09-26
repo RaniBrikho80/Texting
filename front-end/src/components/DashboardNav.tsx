@@ -272,12 +272,31 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
     }
   };
   
+  console.log('[📝 NAVIGATION ITEMS RENDERING]', {
+    totalItems: navItems.length,
+    items: navItems.map(item => ({
+      label: item.label,
+      isParent: Boolean(item.isParent),
+      hasChildren: Boolean(item.children),
+      childrenCount: item.children?.length || 0,
+      path: item.path
+    }))
+  });
+
   return (
     <div className={sizeVariant.containerSpacing}>
       {navItems.map((item, index) => {
         const isActive = item.path ? location.pathname === item.path : false;
         const isParentItem = Boolean(item.isParent && item.children);
         const parentActive = isParentItem ? isParentActive(item.children || []) : false;
+        
+        console.log('[📝 PROCESSING ITEM]', {
+          label: item.label,
+          isParentItem,
+          isParent: Boolean(item.isParent),
+          hasChildren: Boolean(item.children),
+          childrenCount: item.children?.length || 0
+        });
         
         const parentExpanded = expandedParents[item.label] || false;
         const shouldShowExpanded = isMobile ? parentExpanded : (hoveredParent === item.label || parentExpanded);
@@ -291,24 +310,45 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
           >
             {isParentItem ? (
               <div
-                className="relative"
-                style={{ pointerEvents: 'auto' }}
+                className="relative border-4 border-red-500 bg-yellow-500/20"
+                style={{ 
+                  pointerEvents: 'auto',
+                  zIndex: 9999,
+                  position: 'relative'
+                }}
                 onMouseEnter={(e) => {
                   e.stopPropagation();
+                  console.log('[🔥 MOUSE ENTER WORKING! 🔥]', {
+                    itemLabel: item.label,
+                    isMobile,
+                    isParent: Boolean(item.isParent),
+                    hasChildren: Boolean(item.children),
+                    childrenData: item.children,
+                    mouseEvent: 'ENTER',
+                    timestamp: Date.now()
+                  });
                   if (!isMobile) {
                     // Clear any existing timeout
                     if (hoverTimeoutRef.current) {
                       clearTimeout(hoverTimeoutRef.current);
                       hoverTimeoutRef.current = null;
                     }
+                    console.log('[🔥 SETTING HOVERED PARENT! 🔥]', item.label);
                     setHoveredParent(item.label);
                   }
                 }}
                 onMouseLeave={(e) => {
                   e.stopPropagation();
+                  console.log('[🔥 MOUSE LEAVE WORKING! 🔥]', {
+                    itemLabel: item.label,
+                    isMobile,
+                    mouseEvent: 'LEAVE',
+                    timestamp: Date.now()
+                  });
                   if (!isMobile) {
                     // Add a small delay before hiding the dropdown
                     hoverTimeoutRef.current = setTimeout(() => {
+                      console.log('[🔥 CLEARING HOVERED PARENT! 🔥]', item.label);
                       setHoveredParent(null);
                     }, 200); // 200ms delay
                   }
@@ -567,7 +607,20 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
 
                   {/* Desktop Floating Sub-menu */}
                   <AnimatePresence>
-                    {(!isMobile && hoveredParent === item.label) && (
+                    {(() => {
+                      const shouldShow = !isMobile && hoveredParent === item.label;
+                      console.log('[DROPDOWN DEBUG]', {
+                        itemLabel: item.label,
+                        isParent: Boolean(item.isParent),
+                        hasChildren: Boolean(item.children),
+                        childrenCount: item.children?.length || 0,
+                        isMobile,
+                        hoveredParent,
+                        shouldShow,
+                        timestamp: new Date().toISOString()
+                      });
+                      return shouldShow;
+                    })() && (
                       <motion.div
                         initial={{ opacity: 0, x: -10, scale: 0.95 }}
                         animate={{ opacity: 1, x: 0, scale: 1 }}
