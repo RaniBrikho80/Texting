@@ -314,35 +314,8 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                 }}
               >
                 {/* Parent Item */}
-                  <div
-                    onMouseEnter={() => {
-                      console.log('[DashboardNav] SIMPLE div hover enter for:', item.label);
-                      setHoveredParent(item.label);
-                    }}
-                    onMouseLeave={() => {
-                      console.log('[DashboardNav] SIMPLE div hover leave for:', item.label);
-                      setTimeout(() => setHoveredParent(null), 150);
-                    }}
-                  >
+                <div>
                   <button
-                    onMouseEnter={(e) => {
-                      console.log('[DashboardNav] Button Mouse ENTER for:', item.label);
-                      if (!isMobile) {
-                        if (hoverTimeoutRef.current) {
-                          clearTimeout(hoverTimeoutRef.current);
-                          hoverTimeoutRef.current = null;
-                        }
-                        setHoveredParent(item.label);
-                      }
-                    }}
-                    onMouseLeave={(e) => {
-                      console.log('[DashboardNav] Button Mouse LEAVE for:', item.label);
-                      if (!isMobile) {
-                        hoverTimeoutRef.current = setTimeout(() => {
-                          setHoveredParent(null);
-                        }, 150);
-                      }
-                    }}
                     onClick={() => {
                       if (isMobile) {
                         toggleParent(item.label);
@@ -450,7 +423,8 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                       transition={{ duration: 0.6, ease: "easeInOut" }}
                     />
                   </button>
-                  </div>
+                </div>
+              </div>
 
                   {/* Mobile inline expansion */}
                   <motion.div
