@@ -338,13 +338,6 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
         const isParentItem = Boolean(item.isParent && item.children);
         const parentActive = isParentItem ? isParentActive(item.children || []) : false;
         
-        console.log('[📝 PROCESSING ITEM]', {
-          label: item.label,
-          isParentItem,
-          isParent: Boolean(item.isParent),
-          hasChildren: Boolean(item.children),
-          childrenCount: item.children?.length || 0
-        });
         
         const parentExpanded = expandedParents[item.label] || false;
         const shouldShowExpanded = isMobile ? parentExpanded : (hoveredParent === item.label || parentExpanded);
@@ -358,7 +351,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
           >
             {isParentItem ? (
               <div
-                className="relative border-4 border-red-500 bg-yellow-500/20"
+                className="relative"
                 style={{ 
                   pointerEvents: 'auto',
                   zIndex: 9999,
@@ -366,22 +359,12 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                 }}
                 onMouseEnter={(e) => {
                   e.stopPropagation();
-                  console.log('[🔥 MOUSE ENTER WORKING! 🔥]', {
-                    itemLabel: item.label,
-                    isMobile,
-                    isParent: Boolean(item.isParent),
-                    hasChildren: Boolean(item.children),
-                    childrenData: item.children,
-                    mouseEvent: 'ENTER',
-                    timestamp: Date.now()
-                  });
                   if (!isMobile) {
                     // Clear any existing timeout
                     if (hoverTimeoutRef.current) {
                       clearTimeout(hoverTimeoutRef.current);
                       hoverTimeoutRef.current = null;
                     }
-                    console.log('[🔥 SETTING HOVERED PARENT! 🔥]', item.label);
                     setHoveredParent(item.label);
                   }
                 }}
@@ -436,21 +419,14 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                           clearTimeout(hoverTimeoutRef.current);
                           hoverTimeoutRef.current = null;
                         }
-                        console.log('[✅ SETTING HOVERED PARENT TO]', item.label);
                         setHoveredParent(item.label);
-                        console.log('[✅ STATE SET - hoveredParent should now be]', item.label);
                       }
                     }}
                     onMouseLeave={(e) => {
                       e.stopPropagation();
-                      console.log('[✅ MOUSE LEAVE WORKING!]', {
-                        itemLabel: item.label,
-                        isMobile
-                      });
                       if (!isMobile) {
                         // Add a small delay before hiding the dropdown
                         hoverTimeoutRef.current = setTimeout(() => {
-                          console.log('[✅ CLEARING HOVERED PARENT]', item.label);
                           setHoveredParent(null);
                         }, 200); // 200ms delay
                       }
@@ -461,7 +437,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                       parentActive 
                         ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg shadow-blue-500/25 border border-blue-400/50' 
                         : 'text-slate-400 hover:text-white hover:bg-slate-700/50 hover:border-slate-600/50 border border-transparent'
-                    } ${item.label === 'AI Calling' ? 'border-8 border-red-500 bg-red-500/50 shadow-2xl shadow-red-500/50' : ''}`}
+                    }`}
                     style={{ pointerEvents: 'auto', zIndex: 10000, position: 'relative' }}
                   >
                     {/* Active state background glow */}
