@@ -377,11 +377,10 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                     }}
                     onMouseEnter={(e) => {
                       e.stopPropagation();
-                      console.log('[🚨 BUTTON MOUSE ENTER! 🚨]', {
+                      console.log('[✅ MOUSE ENTER WORKING!]', {
                         itemLabel: item.label,
                         isMobile,
-                        target: 'BUTTON',
-                        timestamp: Date.now()
+                        willSetHovered: !isMobile
                       });
                       if (!isMobile) {
                         // Clear any existing timeout
@@ -389,22 +388,21 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                           clearTimeout(hoverTimeoutRef.current);
                           hoverTimeoutRef.current = null;
                         }
-                        console.log('[🚨 SETTING HOVERED VIA BUTTON! 🚨]', item.label);
+                        console.log('[✅ SETTING HOVERED PARENT TO]', item.label);
                         setHoveredParent(item.label);
+                        console.log('[✅ STATE SET - hoveredParent should now be]', item.label);
                       }
                     }}
                     onMouseLeave={(e) => {
                       e.stopPropagation();
-                      console.log('[🚨 BUTTON MOUSE LEAVE! 🚨]', {
+                      console.log('[✅ MOUSE LEAVE WORKING!]', {
                         itemLabel: item.label,
-                        isMobile,
-                        target: 'BUTTON',
-                        timestamp: Date.now()
+                        isMobile
                       });
                       if (!isMobile) {
                         // Add a small delay before hiding the dropdown
                         hoverTimeoutRef.current = setTimeout(() => {
-                          console.log('[🚨 CLEARING HOVERED VIA BUTTON! 🚨]', item.label);
+                          console.log('[✅ CLEARING HOVERED PARENT]', item.label);
                           setHoveredParent(null);
                         }, 200); // 200ms delay
                       }
@@ -647,8 +645,9 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                   {/* Desktop Floating Sub-menu */}
                   <AnimatePresence>
                     {(() => {
-                      const shouldShow = !isMobile && hoveredParent === item.label;
-                      console.log('[DROPDOWN DEBUG]', {
+                      // TEMPORARILY FORCE DROPDOWN TO SHOW FOR AI CALLING
+                      const shouldShow = item.label === 'AI Calling' ? !isMobile : (!isMobile && hoveredParent === item.label);
+                      console.log('[FORCED DROPDOWN DEBUG]', {
                         itemLabel: item.label,
                         isParent: Boolean(item.isParent),
                         hasChildren: Boolean(item.children),
@@ -656,6 +655,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                         isMobile,
                         hoveredParent,
                         shouldShow,
+                        forcedForAICalling: item.label === 'AI Calling',
                         timestamp: new Date().toISOString()
                       });
                       return shouldShow;
