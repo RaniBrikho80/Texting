@@ -276,11 +276,12 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
     <div className={sizeVariant.containerSpacing}>
       {navItems.map((item, index) => {
         const isActive = item.path ? location.pathname === item.path : false;
-        const isParentItem = item.isParent && item.children;
+        const isParentItem = Boolean(item.isParent && item.children);
         const parentActive = isParentItem ? isParentActive(item.children) : false;
         const parentExpanded = expandedParents[item.label] || false;
         const shouldShowExpanded = isMobile ? parentExpanded : (hoveredParent === item.label || parentExpanded);
         const Icon = item.icon;
+
         
         return (
           <motion.div
