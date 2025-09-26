@@ -800,7 +800,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                     whileHover={{ rotate: isActive ? 0 : 8, scale: 1.05 }}
                     transition={{ type: "spring", stiffness: 300 }}
                   >
-                    {item.label === 'Agentic Calling' ? (
+                    {item.label === 'AI Calling' ? (
                       <div className="relative">
                         {/* Floating particles around main Agentic Calling icon */}
                         {Array.from({ length: 6 }).map((_, i) => (
