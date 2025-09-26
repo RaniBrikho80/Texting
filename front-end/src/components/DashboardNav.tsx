@@ -116,6 +116,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
   const [expandedParents, setExpandedParents] = useState<{ [key: string]: boolean }>({});
   const [hoveredParent, setHoveredParent] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
+  
   const { organization, features } = useOrganization();
   const { isAdmin } = useAuth();
 
@@ -288,14 +289,8 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
             {isParentItem ? (
               <div
                 className="relative"
-                onMouseEnter={() => {
-                  console.log('[DashboardNav] Mouse enter:', item.label, 'isMobile:', isMobile);
-                  !isMobile && setHoveredParent(item.label);
-                }}
-                onMouseLeave={() => {
-                  console.log('[DashboardNav] Mouse leave:', item.label, 'isMobile:', isMobile);
-                  !isMobile && setHoveredParent(null);
-                }}
+                onMouseEnter={() => !isMobile && setHoveredParent(item.label)}
+                onMouseLeave={() => !isMobile && setHoveredParent(null)}
               >
                 {/* Parent Item */}
                   <motion.div
@@ -559,7 +554,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                         animate={{ opacity: 1, x: 0, scale: 1 }}
                         exit={{ opacity: 0, x: -10, scale: 0.95 }}
                         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                        className="absolute left-full top-0 ml-4 z-[60] pointer-events-auto min-w-[280px]"
+                        className="absolute left-full top-0 ml-4 z-[9999] pointer-events-auto min-w-[280px]"
                       >
                         <div className="bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 
                                       rounded-2xl shadow-2xl py-3 min-w-[280px] overflow-hidden">
