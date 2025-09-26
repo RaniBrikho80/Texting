@@ -113,7 +113,8 @@ export function OrganizationSelect() {
         video_logo_url: item.video_logo_url,
         status: item.status,
         created_at: item.created_at,
-        updated_at: item.updated_at
+        updated_at: item.updated_at,
+        is_development_org: item.is_development_org
       }));
 
       // Deduplicate organizations by ID (in case user has multiple roles in same org)
