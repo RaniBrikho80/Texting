@@ -489,22 +489,32 @@ export function UserManagement() {
           <div className="flex items-center gap-2 sm:gap-4 w-full sm:w-auto">
             {isMasterAdmin && (
               <button
-                onClick={() => {
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
                   console.log('[Add User Button] Button clicked! Setting showUserModal to true');
                   console.log('[Add User Button] Current showUserModal state:', showUserModal);
                   setShowUserModal(true);
                   console.log('[Add User Button] setShowUserModal(true) called');
                 }}
-                onTouchStart={() => console.log('[Add User Button] Touch started')}
-                onTouchEnd={() => console.log('[Add User Button] Touch ended')}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-3 sm:px-6 sm:py-3 
-                         bg-gradient-to-r from-indigo-600 to-purple-600 
-                         text-white rounded-lg sm:rounded-xl hover:from-indigo-700 hover:to-purple-700 
-                         transition-all duration-200 shadow-lg hover:shadow-xl
-                         font-semibold text-sm sm:text-base
-                         touch-manipulation select-none cursor-pointer
-                         min-h-[44px] sm:min-h-[48px] active:scale-95"
-                style={{ WebkitTapHighlightColor: 'transparent' }}
+                onTouchStart={(e) => {
+                  console.log('[Add User Button] Touch started');
+                  e.preventDefault();
+                }}
+                onTouchEnd={(e) => {
+                  console.log('[Add User Button] Touch ended');
+                  e.preventDefault();
+                }}
+                className="relative z-10 flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-3 sm:px-6 sm:py-3 
+                         bg-indigo-600 text-white rounded-lg font-semibold text-sm sm:text-base
+                         min-h-[48px] border-2 border-indigo-500 
+                         active:bg-indigo-700 active:border-indigo-600"
+                style={{ 
+                  WebkitTapHighlightColor: 'rgba(99, 102, 241, 0.3)',
+                  touchAction: 'manipulation',
+                  userSelect: 'none'
+                }}
+                type="button"
               >
                 <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" />
                 <span>Add User</span>
