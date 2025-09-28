@@ -81,15 +81,15 @@ export function RoleModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-0 sm:p-4">
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-slate-800 rounded-2xl shadow-2xl border border-slate-700/50 w-full max-w-4xl max-h-[90vh] flex flex-col"
+        className="bg-slate-800 sm:rounded-2xl shadow-2xl border border-slate-700/50 w-full sm:max-w-4xl h-[100dvh] sm:h-auto sm:max-h-[90dvh] flex flex-col"
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-slate-700/50">
+        <div className="sticky top-0 z-10 bg-slate-800 flex items-center justify-between p-6 border-b border-slate-700/50">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-indigo-500/10 rounded-lg">
               {currentMode === 'permissions' ? (
@@ -144,7 +144,7 @@ export function RoleModal({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-y-auto">
           {currentMode === 'permissions' && role ? (
             <div className="p-6 h-full overflow-y-auto">
               <PermissionEditor
@@ -232,7 +232,8 @@ export function RoleModal({
               )}
 
               {/* Actions */}
-              <div className="flex items-center justify-end gap-4 pt-4 border-t border-slate-700/50">
+              <div className="sticky bottom-0 z-10 bg-slate-800/95 supports-[backdrop-filter]:bg-slate-800/75 backdrop-blur border-t border-slate-700/50 p-6 pb-[env(safe-area-inset-bottom)]">
+                <div className="flex items-center justify-end gap-4">
                 <button
                   type="button"
                   onClick={onClose}
@@ -264,6 +265,7 @@ export function RoleModal({
                     : 'Create Role'
                   }
                 </button>
+                </div>
               </div>
             </form>
           )}

@@ -492,16 +492,7 @@ export function UserManagement() {
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  console.log('[Add User Button] Button clicked! Setting showUserModal to true');
-                  console.log('[Add User Button] Current showUserModal state:', showUserModal);
                   setShowUserModal(true);
-                  console.log('[Add User Button] setShowUserModal(true) called');
-                }}
-                onTouchStart={(e) => {
-                  console.log('[Add User Button] Touch started');
-                }}
-                onTouchEnd={(e) => {
-                  console.log('[Add User Button] Touch ended');
                 }}
                 className="relative z-10 flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-3 sm:px-6 sm:py-3 
                          bg-gradient-to-r from-indigo-600 to-purple-600 
@@ -510,11 +501,7 @@ export function UserManagement() {
                          font-semibold text-sm sm:text-base
                          touch-manipulation select-none cursor-pointer
                          min-h-[44px] sm:min-h-[48px] active:scale-95"
-                style={{ 
-                  WebkitTapHighlightColor: 'transparent',
-                  touchAction: 'manipulation',
-                  userSelect: 'none'
-                }}
+                style={{ WebkitTapHighlightColor: 'transparent' }}
                 type="button"
               >
                 <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" />
