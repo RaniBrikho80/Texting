@@ -15,6 +15,8 @@ import { promptIntegrationService } from './PromptIntegrationService.js';
 // Import time-based routing services (ES modules)
 import TimeBasedRoutingService from '../../telephony/services/TimeBasedRoutingService.js';
 import ActionExecutionService from '../../telephony/services/ActionExecutionService.js';
+// Import PhoneBookService for universal phone book creation
+import PhoneBookService from '../../telephony/services/PhoneBookService.js';
 // getTwilioClientForOrganization is in dids.js, not directly needed here if dids.js functions handle client creation.
 // getOrganizationIdForWebhook logic will be adapted for the /incoming route.
 // selectedTools will be handled within createUltravoxCall
@@ -182,7 +184,9 @@ router.post('/', authenticateToken, requirePermission('ai_agents:create'), async
       phone_number,
       // Receptionist-specific fields
       receptionist_config,
-      industry_template
+      industry_template,
+      // NEW: Phone book configuration
+      phone_book_data
     } = req.body;
 
     // Validate required fields
@@ -420,6 +424,60 @@ router.post('/', authenticateToken, requirePermission('ai_agents:create'), async
     // Include receptionist config if created
     if (receptionistConfigData) {
       responseAgent.receptionist_config = receptionistConfigData;
+    }
+
+    // Create phone book if phone_book_data is provided (universal support for all agent types)
+    let phoneBookResult = null;
+    if (phone_book_data && phone_book_data.entries && phone_book_data.entries.length > 0) {
+      try {
+        logInfo('AI_AGENTS', `Creating phone book for ${finalAgentType} agent ${agent_id}`, {
+          organization_id: req_organization_id,
+          agent_id,
+          agent_type: finalAgentType,
+          entryCount: phone_book_data.entries.length
+        });
+
+        phoneBookResult = await PhoneBookService.createPhoneBookForAgent(
+          req_organization_id,
+          agent_id,
+          finalAgentType,
+          phone_book_data
+        );
+
+        if (phoneBookResult.success) {
+          logInfo('AI_AGENTS', `Successfully created phone book for ${finalAgentType} agent ${agent_id}`, {
+            categoriesCreated: phoneBookResult.data.categoriesCreated,
+            entriesCreated: phoneBookResult.data.entriesCreated,
+            errors: phoneBookResult.data.errors.length
+          });
+          
+          // Include phone book creation result in response
+          responseAgent.phone_book_result = {
+            success: true,
+            categoriesCreated: phoneBookResult.data.categoriesCreated,
+            entriesCreated: phoneBookResult.data.entriesCreated,
+            errors: phoneBookResult.data.errors
+          };
+        } else {
+          logError('AI_AGENTS', `Failed to create phone book for ${finalAgentType} agent ${agent_id}:`, phoneBookResult.error);
+          
+          // Include phone book error in response but don't fail the entire agent creation
+          responseAgent.phone_book_result = {
+            success: false,
+            error: phoneBookResult.error
+          };
+        }
+      } catch (phoneBookError) {
+        logError('AI_AGENTS', `Exception during phone book creation for ${finalAgentType} agent ${agent_id}:`, phoneBookError);
+        
+        // Include phone book error in response but don't fail the entire agent creation
+        responseAgent.phone_book_result = {
+          success: false,
+          error: phoneBookError.message || 'Unknown phone book creation error'
+        };
+      }
+    } else {
+      logInfo('AI_AGENTS', `No phone book data provided for ${finalAgentType} agent ${agent_id}, skipping phone book creation`);
     }
 
     return res.json({
