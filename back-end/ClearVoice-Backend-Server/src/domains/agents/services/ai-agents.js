@@ -428,7 +428,27 @@ router.post('/', authenticateToken, requirePermission('ai_agents:create'), async
 
     // Create phone book if phone_book_data is provided (universal support for all agent types)
     let phoneBookResult = null;
-    if (phone_book_data && phone_book_data.entries && phone_book_data.entries.length > 0) {
+    if (phone_book_data && (phone_book_data.entries || phone_book_data.categories)) {
+        // Input validation for phone_book_data
+        if (phone_book_data.entries && !Array.isArray(phone_book_data.entries)) {
+            logError('AI_AGENTS', 'Invalid phone_book_data.entries - must be an array', { agentId: agent_id });
+            responseAgent.phone_book_result = {
+                success: false,
+                error: 'phone_book_data.entries must be an array'
+            };
+        } else if (phone_book_data.entries && phone_book_data.entries.length > 500) {
+            logError('AI_AGENTS', 'Too many phone book entries - limit is 500', { agentId: agent_id, count: phone_book_data.entries.length });
+            responseAgent.phone_book_result = {
+                success: false,
+                error: 'Maximum 500 phone book entries allowed per agent'
+            };
+        } else if (phone_book_data.categories && (!Array.isArray(phone_book_data.categories) || phone_book_data.categories.length > 50)) {
+            logError('AI_AGENTS', 'Invalid categories or too many - limit is 50', { agentId: agent_id });
+            responseAgent.phone_book_result = {
+                success: false,
+                error: 'phone_book_data.categories must be an array with maximum 50 categories'
+            };
+        } else {
       try {
         logInfo('AI_AGENTS', `Creating phone book for ${finalAgentType} agent ${agent_id}`, {
           organization_id: req_organization_id,
