@@ -5,6 +5,7 @@
 
 import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logWarn, logDebug } from '../../../shared/logger.js';
+import { encryptOAuthTokens, decryptOAuthTokens } from '../../../shared/encryption.js';
 
 // Initialize Supabase client
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -376,6 +377,252 @@ class CalendarIntegrationService {
             logError('CALENDAR_INTEGRATION', 'Error in validateAIScheduleWithCalendar:', error);
             // Don't block AI scheduling due to calendar validation errors
             return { valid: true, conflicts: [], suggestedTimes: [], message: 'Calendar validation unavailable' };
+        }
+    }
+
+    /**
+     * Stores OAuth tokens securely with encryption
+     * @param {string} organizationId - Organization ID
+     * @param {string} userId - User ID who connected the calendar
+     * @param {string} platform - Platform (google, outlook, calendly)
+     * @param {Object} tokenData - OAuth token data (access_token, refresh_token, etc.)
+     * @param {Object} metadata - Additional integration metadata
+     * @returns {Object} Result with integration ID or error
+     */
+    async storeOAuthTokens(organizationId, userId, platform, tokenData, metadata = {}) {
+        try {
+            logDebug('CALENDAR_INTEGRATION', `Storing OAuth tokens for platform ${platform}, org ${organizationId}, user ${userId}`);
+
+            // Encrypt the sensitive token data
+            const encryptedTokens = encryptOAuthTokens(tokenData);
+
+            // Prepare integration record (matching the actual schema)
+            const integrationData = {
+                organization_id: organizationId,
+                user_id: userId, // Required by schema
+                platform: platform,
+                access_token: encryptedTokens.access_token,
+                refresh_token: encryptedTokens.refresh_token,
+                token_expires_at: encryptedTokens.expires_at ? new Date(encryptedTokens.expires_at).toISOString() : null,
+                // Remove scope - not in the schema
+                email: metadata.email || null,
+                display_name: metadata.display_name || null,
+                sync_enabled: metadata.sync_enabled !== false, // Default to enabled
+                sync_direction: metadata.sync_direction || 'bidirectional',
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString()
+            };
+
+            // Check if integration already exists for this org + platform
+            const { data: existingIntegration, error: checkError } = await supabase
+                .from('calendar_integrations')
+                .select('id')
+                .eq('organization_id', organizationId)
+                .eq('platform', platform)
+                .single();
+
+            if (checkError && checkError.code !== 'PGRST116') {
+                throw new Error(`Error checking existing integration: ${checkError.message}`);
+            }
+
+            let result;
+            if (existingIntegration) {
+                // Update existing integration
+                const { data, error } = await supabase
+                    .from('calendar_integrations')
+                    .update(integrationData)
+                    .eq('id', existingIntegration.id)
+                    .select()
+                    .single();
+
+                if (error) {
+                    throw new Error(`Failed to update integration: ${error.message}`);
+                }
+                result = data;
+            } else {
+                // Create new integration
+                const { data, error } = await supabase
+                    .from('calendar_integrations')
+                    .insert([integrationData])
+                    .select()
+                    .single();
+
+                if (error) {
+                    throw new Error(`Failed to create integration: ${error.message}`);
+                }
+                result = data;
+            }
+
+            logInfo('CALENDAR_INTEGRATION', `OAuth tokens stored successfully for ${platform} integration ${result.id}`);
+
+            return {
+                success: true,
+                integrationId: result.id,
+                platform: platform,
+                email: metadata.email,
+                syncEnabled: result.sync_enabled
+            };
+
+        } catch (error) {
+            logError('CALENDAR_INTEGRATION', 'Error storing OAuth tokens:', error);
+            return {
+                success: false,
+                error: error.message
+            };
+        }
+    }
+
+    /**
+     * Retrieves and decrypts OAuth tokens for a calendar integration
+     * @param {string} integrationId - Calendar integration ID
+     * @returns {Object} Decrypted token data or error
+     */
+    async getOAuthTokens(integrationId) {
+        try {
+            logDebug('CALENDAR_INTEGRATION', `Retrieving OAuth tokens for integration ${integrationId}`);
+
+            const { data: integration, error } = await supabase
+                .from('calendar_integrations')
+                .select('*')
+                .eq('id', integrationId)
+                .single();
+
+            if (error) {
+                throw new Error(`Failed to retrieve integration: ${error.message}`);
+            }
+
+            if (!integration) {
+                throw new Error('Integration not found');
+            }
+
+            // Decrypt the OAuth tokens (scope field not in schema)
+            const decryptedTokens = decryptOAuthTokens({
+                access_token: integration.access_token,
+                refresh_token: integration.refresh_token,
+                expires_at: integration.token_expires_at
+                // Remove scope - not in the schema
+            });
+
+            logDebug('CALENDAR_INTEGRATION', `OAuth tokens decrypted successfully for integration ${integrationId}`);
+
+            return {
+                success: true,
+                platform: integration.platform,
+                organizationId: integration.organization_id,
+                tokens: decryptedTokens,
+                metadata: {
+                    email: integration.email,
+                    displayName: integration.display_name,
+                    syncEnabled: integration.sync_enabled,
+                    syncDirection: integration.sync_direction,
+                    lastSyncAt: integration.last_sync_at
+                }
+            };
+
+        } catch (error) {
+            logError('CALENDAR_INTEGRATION', 'Error retrieving OAuth tokens:', error);
+            return {
+                success: false,
+                error: error.message
+            };
+        }
+    }
+
+    /**
+     * Updates OAuth tokens (e.g., after token refresh)
+     * @param {string} integrationId - Calendar integration ID
+     * @param {Object} newTokenData - New token data
+     * @returns {Object} Update result
+     */
+    async updateOAuthTokens(integrationId, newTokenData) {
+        try {
+            logDebug('CALENDAR_INTEGRATION', `Updating OAuth tokens for integration ${integrationId}`);
+
+            // Encrypt the new token data
+            const encryptedTokens = encryptOAuthTokens(newTokenData);
+
+            const updateData = {
+                access_token: encryptedTokens.access_token,
+                token_expires_at: encryptedTokens.expires_at ? new Date(encryptedTokens.expires_at).toISOString() : null,
+                updated_at: new Date().toISOString()
+            };
+
+            // Only update refresh token if provided
+            if (encryptedTokens.refresh_token) {
+                updateData.refresh_token = encryptedTokens.refresh_token;
+            }
+
+            const { data, error } = await supabase
+                .from('calendar_integrations')
+                .update(updateData)
+                .eq('id', integrationId)
+                .select()
+                .single();
+
+            if (error) {
+                throw new Error(`Failed to update tokens: ${error.message}`);
+            }
+
+            logInfo('CALENDAR_INTEGRATION', `OAuth tokens updated successfully for integration ${integrationId}`);
+
+            return {
+                success: true,
+                integrationId: integrationId,
+                updatedAt: data.updated_at
+            };
+
+        } catch (error) {
+            logError('CALENDAR_INTEGRATION', 'Error updating OAuth tokens:', error);
+            return {
+                success: false,
+                error: error.message
+            };
+        }
+    }
+
+    /**
+     * Removes a calendar integration and its OAuth tokens
+     * @param {string} integrationId - Calendar integration ID
+     * @returns {Object} Removal result
+     */
+    async removeIntegration(integrationId) {
+        try {
+            logInfo('CALENDAR_INTEGRATION', `Removing calendar integration ${integrationId}`);
+
+            // First, remove associated calendar events
+            const { error: eventsError } = await supabase
+                .from('calendar_events')
+                .delete()
+                .eq('integration_id', integrationId);
+
+            if (eventsError) {
+                logWarn('CALENDAR_INTEGRATION', `Warning - error removing calendar events: ${eventsError.message}`);
+            }
+
+            // Remove the integration record (this will securely delete encrypted tokens)
+            const { error: integrationError } = await supabase
+                .from('calendar_integrations')
+                .delete()
+                .eq('id', integrationId);
+
+            if (integrationError) {
+                throw new Error(`Failed to remove integration: ${integrationError.message}`);
+            }
+
+            logInfo('CALENDAR_INTEGRATION', `Calendar integration ${integrationId} removed successfully`);
+
+            return {
+                success: true,
+                integrationId: integrationId,
+                message: 'Integration removed successfully'
+            };
+
+        } catch (error) {
+            logError('CALENDAR_INTEGRATION', 'Error removing integration:', error);
+            return {
+                success: false,
+                error: error.message
+            };
         }
     }
 }
