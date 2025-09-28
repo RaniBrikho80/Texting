@@ -12,8 +12,8 @@
 -- ai_scheduler:delete  -> d3d17256-a03b-4e56-94ea-1508a7ddd963
 
 -- Step 1: Assign permissions to Master Admin role
-INSERT INTO role_permissions (role_id, permission_id, created_at) 
-SELECT r.id, p.id, NOW()
+INSERT INTO role_permissions (role_id, permission_id, granted_at, is_active) 
+SELECT r.id, p.id, NOW(), true
 FROM roles r, permissions p
 WHERE r.name = 'Master Admin' 
   AND p.name IN ('ai_scheduler:view', 'ai_scheduler:create', 'ai_scheduler:update', 'ai_scheduler:delete')
@@ -23,8 +23,8 @@ WHERE r.name = 'Master Admin'
   );
 
 -- Step 2: Assign permissions to Organization Admin roles
-INSERT INTO role_permissions (role_id, permission_id, created_at) 
-SELECT r.id, p.id, NOW()
+INSERT INTO role_permissions (role_id, permission_id, granted_at, is_active) 
+SELECT r.id, p.id, NOW(), true
 FROM roles r, permissions p
 WHERE r.name = 'Organization Admin' 
   AND p.name IN ('ai_scheduler:view', 'ai_scheduler:create', 'ai_scheduler:update', 'ai_scheduler:delete')
@@ -34,8 +34,8 @@ WHERE r.name = 'Organization Admin'
   );
 
 -- Step 3: Assign permissions to Manager roles
-INSERT INTO role_permissions (role_id, permission_id, created_at) 
-SELECT r.id, p.id, NOW()
+INSERT INTO role_permissions (role_id, permission_id, granted_at, is_active) 
+SELECT r.id, p.id, NOW(), true
 FROM roles r, permissions p
 WHERE r.name = 'Manager' 
   AND p.name IN ('ai_scheduler:view', 'ai_scheduler:create', 'ai_scheduler:update', 'ai_scheduler:delete')
@@ -45,8 +45,8 @@ WHERE r.name = 'Manager'
   );
 
 -- Step 4: Assign permissions to Law Firm Admin roles
-INSERT INTO role_permissions (role_id, permission_id, created_at) 
-SELECT r.id, p.id, NOW()
+INSERT INTO role_permissions (role_id, permission_id, granted_at, is_active) 
+SELECT r.id, p.id, NOW(), true
 FROM roles r, permissions p
 WHERE r.name = 'Law Firm Admin' 
   AND p.name IN ('ai_scheduler:view', 'ai_scheduler:create', 'ai_scheduler:update', 'ai_scheduler:delete')
@@ -56,8 +56,8 @@ WHERE r.name = 'Law Firm Admin'
   );
 
 -- Step 5: Assign view and create permissions to Team Leader roles (limited access)
-INSERT INTO role_permissions (role_id, permission_id, created_at) 
-SELECT r.id, p.id, NOW()
+INSERT INTO role_permissions (role_id, permission_id, granted_at, is_active) 
+SELECT r.id, p.id, NOW(), true
 FROM roles r, permissions p
 WHERE r.name = 'Team Leader' 
   AND p.name IN ('ai_scheduler:view', 'ai_scheduler:create')
