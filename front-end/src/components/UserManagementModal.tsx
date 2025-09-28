@@ -42,9 +42,13 @@ export function UserManagementModal({
     if (isOpen && currentOrganizationId) {
       fetchRolesForCurrentOrganization();
     }
-    // Reset role selection when organization context changes
-    setSelectedRoleId('');
-  }, [isOpen, currentOrganizationId]);
+    // Set initial role when editing user
+    if (mode === 'edit' && user?.role?.id) {
+      setSelectedRoleId(user.role.id);
+    } else {
+      setSelectedRoleId('');
+    }
+  }, [isOpen, currentOrganizationId, mode, user]);
 
 
   const fetchRolesForCurrentOrganization = async () => {
@@ -156,6 +160,11 @@ export function UserManagementModal({
         system_role: 'user', // SECURITY: Always force 'user' - only backend can set system roles
         status
       };
+
+      // Include role assignment for both create and edit modes
+      if (selectedRoleId && !selectedRoleId.startsWith('template_')) {
+        data.role_id = selectedRoleId;
+      }
 
       if (mode === 'create') {
         data.password = password;
@@ -405,14 +414,46 @@ export function UserManagementModal({
               )}
 
               {mode === 'edit' && (
-                <div>
-                  <label htmlFor="status" className="block text-sm font-semibold text-slate-300 mb-2">
-                    Status
-                  </label>
-                  <select
-                    id="status"
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value as 'active' | 'inactive')}
+                <>
+                  <div>
+                    <label htmlFor="role" className="block text-sm font-semibold text-slate-300 mb-2">
+                      Organization Role
+                    </label>
+                    <select
+                      id="role"
+                      value={selectedRoleId}
+                      onChange={(e) => setSelectedRoleId(e.target.value)}
+                      className="block w-full px-4 py-3 rounded-xl border border-slate-600/50 bg-slate-700/50 
+                               text-white backdrop-blur-sm transition-all duration-200 appearance-none
+                               focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400/60 focus:bg-slate-700/70
+                               disabled:opacity-50 disabled:cursor-not-allowed"
+                      disabled={!currentOrganizationId || rolesLoading}
+                    >
+                      <option value="" className="bg-slate-700 text-slate-400">No Role Assigned</option>
+                      
+                      {/* Only show existing roles for edit mode - no templates */}
+                      {roles.filter(role => !role.is_template).map((role) => (
+                        <option key={role.id} value={role.id} className="bg-slate-700 text-white">
+                          {role.name}
+                        </option>
+                      ))}
+                    </select>
+                    {rolesLoading && (
+                      <div className="flex items-center gap-2 mt-2 text-sm text-slate-400">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Loading roles...
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label htmlFor="status" className="block text-sm font-semibold text-slate-300 mb-2">
+                      Status
+                    </label>
+                    <select
+                      id="status"
+                      value={status}
+                      onChange={(e) => setStatus(e.target.value as 'active' | 'inactive')}
                     className="block w-full px-4 py-3 rounded-xl border border-slate-600/50 bg-slate-700/50 
                              text-white backdrop-blur-sm transition-all duration-200 appearance-none
                              focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400/60 focus:bg-slate-700/70"
@@ -421,6 +462,7 @@ export function UserManagementModal({
                     <option value="inactive" className="bg-slate-700 text-white">Inactive</option>
                   </select>
                 </div>
+                </>
               )}
             </div>
 
