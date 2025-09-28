@@ -6,8 +6,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logWarn, logDebug } from '../../../shared/logger.js';
 import { encryptOAuthTokens, decryptOAuthTokens } from '../../../shared/encryption.js';
-import GoogleCalendarService from './calendar-platforms/GoogleCalendarService.js';
-import MicrosoftGraphCalendarService from './calendar-platforms/MicrosoftGraphCalendarService.js';
 
 // Initialize Supabase client
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -24,24 +22,47 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
 class CalendarIntegrationService {
     constructor() {
         this.supportedPlatforms = ['google', 'outlook', 'calendly'];
-        this.platformServices = {
-            google: GoogleCalendarService,
-            outlook: MicrosoftGraphCalendarService,
-            microsoft: MicrosoftGraphCalendarService // Backward compatibility
+        this.platformServicePaths = {
+            google: './calendar-platforms/GoogleCalendarService.js',
+            outlook: './calendar-platforms/MicrosoftGraphCalendarService.js',
+            microsoft: './calendar-platforms/MicrosoftGraphCalendarService.js' // Backward compatibility
         };
+        this.serviceCache = new Map(); // Cache instantiated services
     }
 
     /**
      * Get the appropriate calendar service for a platform
+     * Uses dynamic imports and caching for better performance and environment safety
      * 
      * @param {string} platform - Platform name (google, outlook, calendly)
      * @returns {Object} Platform-specific calendar service instance
      */
-    getCalendarService(platform) {
-        if (!this.platformServices[platform]) {
+    async getCalendarService(platform) {
+        if (!this.platformServicePaths[platform]) {
             throw new Error(`Unsupported platform: ${platform}`);
         }
-        return new this.platformServices[platform]();
+
+        // Return cached service if available
+        if (this.serviceCache.has(platform)) {
+            return this.serviceCache.get(platform);
+        }
+
+        try {
+            // Dynamic import for lazy loading
+            const servicePath = this.platformServicePaths[platform];
+            const { default: ServiceClass } = await import(servicePath);
+            
+            // Instantiate and cache the service
+            const serviceInstance = new ServiceClass();
+            this.serviceCache.set(platform, serviceInstance);
+            
+            logDebug('CALENDAR_INTEGRATION', `Successfully loaded ${platform} calendar service`);
+            return serviceInstance;
+            
+        } catch (error) {
+            logError('CALENDAR_INTEGRATION', `Failed to load ${platform} calendar service:`, error);
+            throw new Error(`Unable to initialize ${platform} calendar service: ${error.message}`);
+        }
     }
 
     /**

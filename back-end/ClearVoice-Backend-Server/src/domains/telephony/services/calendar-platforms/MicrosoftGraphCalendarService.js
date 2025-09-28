@@ -5,7 +5,7 @@
 
 import crypto from 'crypto';
 import { logInfo, logError, logWarn, logDebug } from '../../../../shared/logger.js';
-import CalendarIntegrationService from '../CalendarIntegrationService.js';
+import { storeOAuthTokens, getOAuthTokens, updateOAuthTokens } from './OAuthTokenUtils.js';
 
 class MicrosoftGraphCalendarService {
     constructor() {
