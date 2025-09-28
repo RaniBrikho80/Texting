@@ -242,7 +242,8 @@ export function UserManagement() {
         },
         body: JSON.stringify({
           full_name: data.full_name,
-          status: data.status
+          status: data.status,
+          role_id: data.role_id
         })
       });
 
