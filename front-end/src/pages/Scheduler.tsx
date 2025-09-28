@@ -20,6 +20,8 @@ export function Scheduler() {
   const MAX_RETRIES = 3;
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
+  const [calendarIntegrations, setCalendarIntegrations] = useState<any[]>([]);
+  const [integrationsLoading, setIntegrationsLoading] = useState(false);
 
   // Calendar setup with custom format functions
   const formatters = {
@@ -82,7 +84,38 @@ export function Scheduler() {
 
   useEffect(() => {
     fetchScheduledCalls();
+    fetchCalendarIntegrations();
   }, []);
+
+  const fetchCalendarIntegrations = async () => {
+    try {
+      setIntegrationsLoading(true);
+      const orgId = localStorage.getItem('current_organization_id');
+      if (!orgId) return;
+
+      const response = await fetchWithAuth(`${import.meta.env.VITE_API_BASE_URL}/api/v1/calendar-integration/status?organization_id=${orgId}`);
+      if (response.ok) {
+        const data = await response.json();
+        setCalendarIntegrations(data.integrations || []);
+      }
+    } catch (error) {
+      console.error('Error fetching calendar integrations:', error);
+    } finally {
+      setIntegrationsLoading(false);
+    }
+  };
+
+  const handleCalendarConnect = async (platform: string) => {
+    try {
+      const orgId = localStorage.getItem('current_organization_id');
+      if (!orgId) return;
+
+      // Redirect to OAuth initiation endpoint
+      window.location.href = `${import.meta.env.VITE_API_BASE_URL}/api/v1/calendar-integration/auth/${platform}?organization_id=${orgId}`;
+    } catch (error) {
+      console.error('Error initiating calendar connection:', error);
+    }
+  };
 
   const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -616,6 +649,193 @@ export function Scheduler() {
                 </div>
                 <div className="text-slate-400 font-medium">Success Rate</div>
               </motion.div>
+            </div>
+          </motion.div>
+
+          {/* Calendar Integrations Section */}
+          <motion.div 
+            variants={cardVariants}
+            className="bg-gradient-to-br from-slate-800/50 via-indigo-900/20 to-purple-900/30 
+                     rounded-3xl border-2 border-slate-700/50 p-8 mb-8 
+                     shadow-[0_12px_40px_rgba(0,0,0,0.4)]
+                     hover:shadow-[0_16px_48px_rgba(79,70,229,0.3)]
+                     transition-all duration-300 backdrop-blur-xl"
+          >
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-4">
+                <motion.div 
+                  className="w-12 h-12 bg-gradient-to-br from-cyan-500 to-blue-600 
+                           rounded-2xl flex items-center justify-center 
+                           shadow-[0_8px_24px_rgba(34,211,238,0.25)]"
+                >
+                  <Calendar className="w-6 h-6 text-white" />
+                </motion.div>
+                <div>
+                  <h2 className="text-2xl font-bold text-white mb-1">Calendar Integrations</h2>
+                  <p className="text-slate-400">Connect external calendars to prevent scheduling conflicts</p>
+                </div>
+              </div>
+              <motion.button
+                onClick={fetchCalendarIntegrations}
+                disabled={integrationsLoading}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="flex items-center gap-2 px-4 py-2 text-slate-300 bg-slate-700/50 
+                         hover:bg-slate-600/50 hover:text-white border border-slate-600/50 
+                         rounded-lg transition-all duration-200"
+              >
+                <RefreshCcw className={`w-4 h-4 ${integrationsLoading ? 'animate-spin' : ''}`} />
+                Refresh
+              </motion.button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Google Calendar Integration */}
+              {(() => {
+                const googleIntegration = calendarIntegrations.find(i => i.platform === 'google');
+                const isConnected = !!googleIntegration;
+                
+                return (
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.1 }}
+                    className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50
+                             hover:border-slate-600/50 transition-all duration-300"
+                  >
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-gradient-to-r from-red-500 to-orange-500 
+                                     rounded-xl flex items-center justify-center">
+                          <Calendar className="w-5 h-5 text-white" />
+                        </div>
+                        <div>
+                          <h3 className="text-lg font-semibold text-white">Google Calendar</h3>
+                          <p className="text-sm text-slate-400">Gmail & Google Workspace</p>
+                        </div>
+                      </div>
+                      <div className={`px-3 py-1 rounded-full text-xs font-medium border ${
+                        isConnected 
+                          ? 'bg-emerald-100/10 text-emerald-400 border-emerald-500/30' 
+                          : 'bg-slate-100/10 text-slate-400 border-slate-500/30'
+                      }`}>
+                        {isConnected ? 'Connected' : 'Not Connected'}
+                      </div>
+                    </div>
+                    
+                    {isConnected && googleIntegration && (
+                      <div className="mb-4 p-3 bg-slate-700/50 rounded-lg">
+                        <div className="flex items-center gap-2 text-sm text-slate-300">
+                          <User className="w-4 h-4" />
+                          <span>{googleIntegration.display_name || googleIntegration.email}</span>
+                        </div>
+                        {googleIntegration.last_sync_at && (
+                          <div className="flex items-center gap-2 text-xs text-slate-400 mt-1">
+                            <Clock className="w-3 h-3" />
+                            <span>Last sync: {new Date(googleIntegration.last_sync_at).toLocaleString()}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    
+                    <motion.button
+                      onClick={() => isConnected ? null : handleCalendarConnect('google')}
+                      disabled={isConnected}
+                      whileHover={!isConnected ? { scale: 1.02 } : {}}
+                      whileTap={!isConnected ? { scale: 0.98 } : {}}
+                      className={`w-full py-3 px-4 rounded-xl font-semibold transition-all duration-200 ${
+                        isConnected
+                          ? 'bg-slate-700/50 text-slate-400 cursor-not-allowed'
+                          : 'bg-gradient-to-r from-red-600 to-orange-600 text-white hover:from-red-700 hover:to-orange-700 shadow-lg hover:shadow-xl'
+                      }`}
+                    >
+                      {isConnected ? 'Connected' : 'Connect Google Calendar'}
+                    </motion.button>
+                  </motion.div>
+                );
+              })()}
+
+              {/* Microsoft Outlook Integration */}
+              {(() => {
+                const outlookIntegration = calendarIntegrations.find(i => i.platform === 'outlook' || i.platform === 'microsoft');
+                const isConnected = !!outlookIntegration;
+                
+                return (
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.2 }}
+                    className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50
+                             hover:border-slate-600/50 transition-all duration-300"
+                  >
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-gradient-to-r from-blue-600 to-cyan-600 
+                                     rounded-xl flex items-center justify-center">
+                          <Mail className="w-5 h-5 text-white" />
+                        </div>
+                        <div>
+                          <h3 className="text-lg font-semibold text-white">Microsoft Outlook</h3>
+                          <p className="text-sm text-slate-400">Office 365 & Outlook.com</p>
+                        </div>
+                      </div>
+                      <div className={`px-3 py-1 rounded-full text-xs font-medium border ${
+                        isConnected 
+                          ? 'bg-emerald-100/10 text-emerald-400 border-emerald-500/30' 
+                          : 'bg-slate-100/10 text-slate-400 border-slate-500/30'
+                      }`}>
+                        {isConnected ? 'Connected' : 'Not Connected'}
+                      </div>
+                    </div>
+                    
+                    {isConnected && outlookIntegration && (
+                      <div className="mb-4 p-3 bg-slate-700/50 rounded-lg">
+                        <div className="flex items-center gap-2 text-sm text-slate-300">
+                          <User className="w-4 h-4" />
+                          <span>{outlookIntegration.display_name || outlookIntegration.email}</span>
+                        </div>
+                        {outlookIntegration.last_sync_at && (
+                          <div className="flex items-center gap-2 text-xs text-slate-400 mt-1">
+                            <Clock className="w-3 h-3" />
+                            <span>Last sync: {new Date(outlookIntegration.last_sync_at).toLocaleString()}</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                    
+                    <motion.button
+                      onClick={() => isConnected ? null : handleCalendarConnect('outlook')}
+                      disabled={isConnected}
+                      whileHover={!isConnected ? { scale: 1.02 } : {}}
+                      whileTap={!isConnected ? { scale: 0.98 } : {}}
+                      className={`w-full py-3 px-4 rounded-xl font-semibold transition-all duration-200 ${
+                        isConnected
+                          ? 'bg-slate-700/50 text-slate-400 cursor-not-allowed'
+                          : 'bg-gradient-to-r from-blue-600 to-cyan-600 text-white hover:from-blue-700 hover:to-cyan-700 shadow-lg hover:shadow-xl'
+                      }`}
+                    >
+                      {isConnected ? 'Connected' : 'Connect Microsoft Outlook'}
+                    </motion.button>
+                  </motion.div>
+                );
+              })()}
+            </div>
+
+            {/* Integration Benefits */}
+            <div className="mt-6 p-4 bg-slate-700/30 rounded-xl border border-slate-600/30">
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 bg-gradient-to-r from-emerald-500 to-teal-600 
+                             rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <Zap className="w-4 h-4 text-white" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-semibold text-white mb-1">Smart Conflict Detection</h4>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Once connected, ClearVoice will automatically check for calendar conflicts before scheduling AI calls, 
+                    ensuring optimal timing and preventing double-bookings.
+                  </p>
+                </div>
+              </div>
             </div>
           </motion.div>
 
