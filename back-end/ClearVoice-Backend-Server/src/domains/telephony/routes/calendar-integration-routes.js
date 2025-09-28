@@ -9,7 +9,7 @@ import { authenticateToken } from '../../../shared/middleware/auth.js';
 import { requirePermission } from '../../../shared/middleware/rbac.js';
 import CalendarIntegrationService from '../services/CalendarIntegrationService.js';
 import GoogleCalendarService from '../services/calendar-platforms/GoogleCalendarService.js';
-import OutlookCalendarService from '../services/calendar-platforms/OutlookCalendarService.js';
+import MicrosoftGraphCalendarService from '../services/calendar-platforms/MicrosoftGraphCalendarService.js';
 import CalendlyService from '../services/calendar-platforms/CalendlyService.js';
 
 const router = express.Router();
@@ -136,11 +136,11 @@ router.get('/platforms', authenticateToken, async (req, res) => {
                 integration: integrations?.find(i => i.platform === 'google') || null
             },
             {
-                platform: 'outlook',
+                platform: 'microsoft',
                 name: 'Microsoft Outlook',
                 description: 'Integrate with Outlook calendar and Office 365',
-                connected: integrations?.some(i => i.platform === 'outlook') || false,
-                integration: integrations?.find(i => i.platform === 'outlook') || null
+                connected: integrations?.some(i => i.platform === 'microsoft') || false,
+                integration: integrations?.find(i => i.platform === 'microsoft') || null
             },
             {
                 platform: 'calendly',
@@ -173,11 +173,31 @@ router.get('/auth/google', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'organization_id is required' });
         }
 
-        const authUrl = await GoogleCalendarService.getAuthUrl(organization_id, req.user.id);
+        const googleService = new GoogleCalendarService();
+        const authUrl = await googleService.getAuthUrl(organization_id, req.user.id);
         res.json({ authUrl });
 
     } catch (error) {
         console.error('Error initiating Google auth:', error);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// --- GET /api/v1/calendar-integration/auth/microsoft ---
+// Initiate Microsoft Graph Calendar OAuth flow
+router.get('/auth/microsoft', authenticateToken, async (req, res) => {
+    try {
+        const { organization_id } = req.query;
+        if (!organization_id) {
+            return res.status(400).json({ error: 'organization_id is required' });
+        }
+
+        const microsoftService = new MicrosoftGraphCalendarService();
+        const authUrl = await microsoftService.getAuthUrl(organization_id, req.user.id);
+        res.json({ authUrl });
+
+    } catch (error) {
+        console.error('Error initiating Microsoft auth:', error);
         res.status(500).json({ error: error.message });
     }
 });
@@ -191,7 +211,8 @@ router.get('/auth/outlook', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'organization_id is required' });
         }
 
-        const authUrl = await OutlookCalendarService.getAuthUrl(organization_id, req.user.id);
+        const microsoftService = new MicrosoftGraphCalendarService();
+        const authUrl = await microsoftService.getAuthUrl(organization_id, req.user.id);
         res.json({ authUrl });
 
     } catch (error) {
@@ -232,10 +253,13 @@ router.post('/callback/:platform', async (req, res) => {
         let result;
         switch (platform) {
             case 'google':
-                result = await GoogleCalendarService.handleCallback(code, state, organization_id, user_id);
+                const googleService = new GoogleCalendarService();
+                result = await googleService.handleCallback(code, state);
                 break;
             case 'outlook':
-                result = await OutlookCalendarService.handleCallback(code, state, organization_id, user_id);
+            case 'microsoft':
+                const microsoftService = new MicrosoftGraphCalendarService();
+                result = await microsoftService.handleCallback(code, state);
                 break;
             case 'calendly':
                 result = await CalendlyService.handleCallback(code, state, organization_id, user_id);
