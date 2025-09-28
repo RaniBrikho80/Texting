@@ -5,7 +5,7 @@
 
 import crypto from 'crypto';
 import { logInfo, logError, logWarn, logDebug } from '../../../../shared/logger.js';
-import CalendarIntegrationService from '../CalendarIntegrationService.js';
+import { storeOAuthTokens, getOAuthTokens, updateOAuthTokens } from './OAuthTokenUtils.js';
 
 class GoogleCalendarService {
     constructor() {
@@ -272,7 +272,7 @@ class GoogleCalendarService {
             };
 
             // Store integration securely using CalendarIntegrationService
-            const storeResult = await CalendarIntegrationService.storeOAuthTokens(
+            const storeResult = await storeOAuthTokens(
                 organizationId,
                 userId,
                 'google',
@@ -344,7 +344,7 @@ class GoogleCalendarService {
     async fetchGoogleCalendarEvents(integrationId, timeMin, timeMax) {
         try {
             // Get decrypted OAuth tokens securely
-            const tokenResult = await CalendarIntegrationService.getOAuthTokens(integrationId);
+            const tokenResult = await getOAuthTokens(integrationId);
             if (!tokenResult.success) {
                 throw new Error(`Failed to retrieve OAuth tokens: ${tokenResult.error}`);
             }
@@ -398,7 +398,7 @@ class GoogleCalendarService {
     async storeCalendarEvents(integrationId, googleEvents) {
         try {
             // Get integration metadata for organization ID
-            const tokenResult = await CalendarIntegrationService.getOAuthTokens(integrationId);
+            const tokenResult = await getOAuthTokens(integrationId);
             if (!tokenResult.success) {
                 throw new Error(`Failed to retrieve integration metadata: ${tokenResult.error}`);
             }
@@ -498,7 +498,7 @@ class GoogleCalendarService {
             }
 
             // Update tokens securely using CalendarIntegrationService
-            const updateResult = await CalendarIntegrationService.updateOAuthTokens(integrationId, newTokenData);
+            const updateResult = await updateOAuthTokens(integrationId, newTokenData);
             
             if (!updateResult.success) {
                 throw new Error(`Failed to update OAuth tokens: ${updateResult.error}`);
@@ -527,7 +527,7 @@ class GoogleCalendarService {
     async createCalendarEvent(integrationId, eventData) {
         try {
             // Get decrypted OAuth tokens securely
-            const tokenResult = await CalendarIntegrationService.getOAuthTokens(integrationId);
+            const tokenResult = await getOAuthTokens(integrationId);
             if (!tokenResult.success) {
                 throw new Error(`Failed to retrieve OAuth tokens: ${tokenResult.error}`);
             }
@@ -600,4 +600,4 @@ class GoogleCalendarService {
     }
 }
 
-export default new GoogleCalendarService();
+export default GoogleCalendarService;
