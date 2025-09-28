@@ -70,7 +70,7 @@ export function Scheduler() {
         throw new Error('No organization selected');
       }
 
-      const response = await fetchWithAuth(`${import.meta.env.VITE_API_BASE_URL}/ai5/ai-scheduler/?organization_id=${orgId}`, {
+      const response = await fetchWithAuth(`${import.meta.env.VITE_API_BASE_URL}/api/v1/ai-scheduler/?organization_id=${orgId}`, {
         headers: {
           'Accept': 'application/json',
           'Cache-Control': 'no-cache'
@@ -90,9 +90,10 @@ export function Scheduler() {
     } catch (error) {
       console.error('Error fetching scheduled calls:', error);
       
-      // Implement exponential backoff for retries
-      if (retryCount < MAX_RETRIES) {
-        const backoffDelay = Math.pow(2, retryCount) * 1000; // Exponential backoff
+      // Implement exponential backoff for retries but with more reasonable delays
+      if (retryCount < MAX_RETRIES && !isRetry) {
+        const backoffDelay = Math.min(Math.pow(2, retryCount) * 1000, 10000); // Cap at 10 seconds
+        console.log(`Retrying in ${backoffDelay}ms... (attempt ${retryCount + 1}/${MAX_RETRIES})`);
         await delay(backoffDelay);
         setRetryCount(prev => prev + 1);
         return fetchScheduledCalls(true);
@@ -110,7 +111,7 @@ export function Scheduler() {
     try {
       console.log('[Schedule] Sending request:', data);
       
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/ai5/ai-scheduler/`, {
+      const response = await fetchWithAuth(`${import.meta.env.VITE_API_BASE_URL}/api/v1/ai-scheduler/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

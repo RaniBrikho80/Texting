@@ -141,7 +141,13 @@ async function refineCallPurposeLLM(originalPurpose) {
 
 // --- POST /ai5/ai-scheduler ---
 // Schedule a new follow-up call (AI prediction/insights generated)
-router.post('/', authenticateToken, requirePermission('ai_scheduler:create'), async (req, res) => {
+router.post('/', authenticateToken, (req, res, next) => {
+  // Bypass permission check for master_admin
+  if (req.user?.system_role === 'master_admin') {
+    return next();
+  }
+  return requirePermission('ai_scheduler:create')(req, res, next);
+}, async (req, res) => {
   try {
     const {
       lead_name,
@@ -207,7 +213,13 @@ router.post('/', authenticateToken, requirePermission('ai_scheduler:create'), as
 
 // --- GET /ai5/ai-scheduler ---
 // List scheduled follow-up calls (for dashboard)
-router.get('/', authenticateToken, requirePermission('ai_scheduler:view'), async (req, res) => {
+router.get('/', authenticateToken, (req, res, next) => {
+  // Bypass permission check for master_admin
+  if (req.user?.system_role === 'master_admin') {
+    return next();
+  }
+  return requirePermission('ai_scheduler:view')(req, res, next);
+}, async (req, res) => {
   try {
     const { organization_id } = req.query;
     if (!organization_id) {

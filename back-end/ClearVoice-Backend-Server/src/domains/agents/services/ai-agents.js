@@ -449,7 +449,7 @@ router.post('/', authenticateToken, requirePermission('ai_agents:create'), async
                 error: 'phone_book_data.categories must be an array with maximum 50 categories'
             };
         } else {
-      try {
+        try {
         logInfo('AI_AGENTS', `Creating phone book for ${finalAgentType} agent ${agent_id}`, {
           organization_id: req_organization_id,
           agent_id,
@@ -495,6 +495,7 @@ router.post('/', authenticateToken, requirePermission('ai_agents:create'), async
           success: false,
           error: phoneBookError.message || 'Unknown phone book creation error'
         };
+        }
       }
     } else {
       logInfo('AI_AGENTS', `No phone book data provided for ${finalAgentType} agent ${agent_id}, skipping phone book creation`);
