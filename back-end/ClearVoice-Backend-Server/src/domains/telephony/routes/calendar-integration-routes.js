@@ -274,20 +274,32 @@ router.delete('/:platform', authenticateToken, requirePermission('ai_scheduler:u
             return res.status(400).json({ error: 'organization_id is required' });
         }
 
-        const { error } = await supabase
+        // Find the integration ID first
+        const { data: integration, error: findError } = await supabase
             .from('calendar_integrations')
-            .delete()
+            .select('id')
             .eq('organization_id', organization_id)
-            .eq('platform', platform);
+            .eq('platform', platform)
+            .single();
 
-        if (error) {
-            throw error;
+        if (findError || !integration) {
+            return res.status(404).json({ error: `${platform} integration not found` });
         }
 
-        res.json({
-            success: true,
-            message: `${platform} calendar disconnected successfully`
-        });
+        // Use the service method to securely remove the integration and its encrypted tokens
+        const result = await CalendarIntegrationService.removeIntegration(integration.id);
+
+        if (result.success) {
+            res.json({
+                success: true,
+                message: `${platform} calendar disconnected successfully`
+            });
+        } else {
+            res.status(500).json({
+                success: false,
+                error: result.error
+            });
+        }
 
     } catch (error) {
         console.error(`Error disconnecting ${req.params.platform}:`, error);
