@@ -34,6 +34,11 @@ export default class TwilioSyncService {
         this.lastSyncTime = null;
         this.syncCount = 0;
         this.errorCount = 0;
+        
+        // Track organizations with authentication failures to prevent log spam
+        this.failedOrganizations = new Map(); // orgId -> { count, lastFailure, blacklisted }
+        this.maxAuthFailures = 3; // Blacklist after 3 consecutive failures
+        this.blacklistDuration = 300000; // 5 minutes in milliseconds
     }
 
     /**
