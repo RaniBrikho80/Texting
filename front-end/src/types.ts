@@ -239,24 +239,21 @@ interface CallBasedPricing {
 }
 
 export interface ScheduledCall {
-  id: string;
-  leadId: string;
-  leadName: string;
-  phoneNumber: string;
-  scheduledTime: string;
-  purpose: ScheduledCallPurpose;
-  status: ScheduledCallStatus;
+  scheduler_id: string;
+  lead_name: string;
+  lead_phone: string;
+  lead_email?: string;
   notes?: string;
-  aiConfidence: number;
-  preferredTimes?: {
-    day: string;
-    score: number;
-  }[];
-  insights?: {
-    title: string;
-    description: string;
-    confidence: number;
-  }[];
+  scheduled_utc: string;
+  timezone?: string;
+  purpose_of_call: string;
+  refined_purpose_of_call?: string;
+  ai_success_prediction?: number;
+  ai_conversation_insights?: any;
+  status: ScheduledCallStatus;
+  organization_id: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 type ScheduledCallPurpose = 

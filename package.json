@@ -12,6 +12,8 @@
   "description": "",
   "dependencies": {
     "clsx": "^2.1.1",
+    "date-fns": "^2.30.0",
+    "react-big-calendar": "^1.19.4",
     "tailwind-merge": "^3.3.1"
   }
 }

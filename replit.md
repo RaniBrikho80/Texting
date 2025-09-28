@@ -8,6 +8,15 @@ The platform enables businesses to deploy AI receptionists that handle inbound c
 
 ## Recent Changes
 
+### September 28, 2025 - Enhanced Scheduler Tab with Calendar View Integration
+- **SCHEDULER CALENDAR INTEGRATION: Complete implementation** of enhanced Scheduler tab with react-big-calendar integration for AI-booked appointments
+- **Professional calendar UI** - Added view toggle between List and Calendar modes with dark theme styling that matches app design system 
+- **Authentication and API integration** - Fixed API calls to use fetchWithAuth utility with proper Bearer token authentication and organization_id parameters
+- **TypeScript compatibility** - Resolved interface mismatches between frontend and backend, fixed React.CSSProperties imports for build stability
+- **Event mapping and interaction** - Calendar events properly display scheduled calls with click interactions connected to existing expandedCall state
+- **Production dependencies** - Added date-fns@2.30.0 and react-big-calendar@1.19.4 to front-end package.json for compatibility and deployment
+- **Known issue: RBAC permissions** - API calls currently fail due to missing ai_scheduler:view/create permissions; requires backend role configuration for production use
+
 ### September 28, 2025 - Universal Phone Book System Implementation 
 - **UNIVERSAL PHONE BOOK SUPPORT: Complete AI agent integration** with phone book capabilities for receptionists, campaign agents, and all AI agent types
 - **Enhanced PhoneBookService.createPhoneBookForAgent method** - Universal method supporting all agent types with proper organization validation and mutual exclusivity constraints
