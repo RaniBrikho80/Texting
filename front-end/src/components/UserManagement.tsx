@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Users, Search, Edit2, Trash2, AlertCircle, Loader2, Filter, RefreshCcw, Shield, UserPlus, UserX2 } from 'lucide-react';
+import { Users, Search, Edit2, Trash2, AlertCircle, Loader2, Filter, RefreshCcw, Shield, UserPlus, UserX2, Settings, Plus, Edit3 } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
 import { User, Role } from '../types';
 import { UserManagementModal } from './UserManagementModal';
 import { DeleteUserModal } from './DeleteUserModal';
+import { RoleModal } from './RoleModal';
 import { motion } from 'framer-motion';
 
 export function UserManagement() {
@@ -25,6 +26,12 @@ export function UserManagement() {
   const [pageSize] = useState(10);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [roleFilter, setRoleFilter] = useState<string>('all');
+  
+  // Role management state
+  const [showRoleModal, setShowRoleModal] = useState(false);
+  const [editingRole, setEditingRole] = useState<Role | null>(null);
+  const [roleModalMode, setRoleModalMode] = useState<'create' | 'edit' | 'permissions'>('create');
+  const [showDeleteRoleModal, setShowDeleteRoleModal] = useState<string | null>(null);
 
   // Fetch data based on active tab
   useEffect(() => {
@@ -319,6 +326,110 @@ export function UserManagement() {
     } catch (error) {
       console.error('Error permanently deleting user:', error);
       setError(error instanceof Error ? error.message : 'Failed to permanently delete user account');
+    }
+  };
+
+  // Role Management Functions
+  const handleCreateRole = () => {
+    setEditingRole(null);
+    setRoleModalMode('create');
+    setShowRoleModal(true);
+  };
+
+  const handleEditRole = (role: Role) => {
+    setEditingRole(role);
+    setRoleModalMode('edit');
+    setShowRoleModal(true);
+  };
+
+  const handleEditRolePermissions = (role: Role) => {
+    setEditingRole(role);
+    setRoleModalMode('permissions');
+    setShowRoleModal(true);
+  };
+
+  const handleSaveRole = async (roleData: any) => {
+    try {
+      setLoading(true);
+      const token = localStorage.getItem('jwt_token');
+
+      if (!token) {
+        throw new Error('Authentication required');
+      }
+
+      let response;
+      if (roleModalMode === 'create') {
+        response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/roles`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            'X-Organization-ID': organization?.id || ''
+          },
+          body: JSON.stringify(roleData)
+        });
+      } else if (roleModalMode === 'edit' && editingRole) {
+        response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/roles/${editingRole.id}`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            'X-Organization-ID': organization?.id || ''
+          },
+          body: JSON.stringify(roleData)
+        });
+      }
+
+      if (response && !response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to save role');
+      }
+
+      // Refresh roles list
+      await fetchRoles();
+      setShowRoleModal(false);
+      setEditingRole(null);
+
+    } catch (error) {
+      console.error('[UserManagement] Error saving role:', error);
+      setError(error instanceof Error ? error.message : 'Failed to save role');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteRole = async (roleId: string) => {
+    try {
+      setLoading(true);
+      const token = localStorage.getItem('jwt_token');
+
+      if (!token) {
+        throw new Error('Authentication required');
+      }
+
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/roles/${roleId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'X-Organization-ID': organization?.id || ''
+        }
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to delete role');
+      }
+
+      // Refresh roles list
+      await fetchRoles();
+      setShowDeleteRoleModal(null);
+
+    } catch (error) {
+      console.error('[UserManagement] Error deleting role:', error);
+      setError(error instanceof Error ? error.message : 'Failed to delete role');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -752,7 +863,13 @@ export function UserManagement() {
                 <div className="p-6 border-b border-slate-700/50">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-semibold text-white">Organization Roles</h3>
-                    <button className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition-colors">
+                    <button 
+                      onClick={handleCreateRole}
+                      className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 
+                               hover:from-indigo-700 hover:to-purple-700 text-white rounded-lg text-sm font-medium 
+                               transition-all duration-200 shadow-lg hover:shadow-indigo-500/25"
+                    >
+                      <Plus className="w-4 h-4" />
                       Create Custom Role
                     </button>
                   </div>
@@ -764,46 +881,121 @@ export function UserManagement() {
                       {searchQuery ? 'No roles match your search criteria' : 'No roles found'}
                     </div>
                   ) : (
-                    filteredRoles.map((role) => (
-                      <div key={role.id} className="p-6 hover:bg-slate-700/30 transition-colors">
-                        <div className="flex items-center justify-between">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center">
-                                <Shield className="w-5 h-5 text-white" />
-                              </div>
-                              <div>
-                                <h4 className="text-sm font-semibold text-white">{role.name}</h4>
-                                <p className="text-xs text-slate-400">{role.description}</p>
+                    filteredRoles.map((role) => {
+                      const isSystemRole = role.organization_id === null;
+                      const canEdit = !isSystemRole;
+                      const canDelete = !isSystemRole && role.status !== 'default';
+                      
+                      return (
+                        <motion.div 
+                          key={role.id} 
+                          initial={{ opacity: 0, y: 20 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className="p-6 hover:bg-slate-700/30 transition-all duration-200 border-l-4 border-transparent hover:border-indigo-500/50"
+                        >
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-4">
+                                <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+                                  isSystemRole 
+                                    ? 'bg-gradient-to-br from-blue-500 to-indigo-600' 
+                                    : 'bg-gradient-to-br from-indigo-500 to-purple-600'
+                                }`}>
+                                  <Shield className="w-6 h-6 text-white" />
+                                </div>
+                                <div className="flex-1">
+                                  <div className="flex items-center gap-3 mb-1">
+                                    <h4 className="text-lg font-semibold text-white">{role.name}</h4>
+                                    <div className="flex items-center gap-2">
+                                      {isSystemRole ? (
+                                        <span className="px-3 py-1 bg-blue-500/20 text-blue-300 rounded-full text-xs font-medium">
+                                          System Role
+                                        </span>
+                                      ) : (
+                                        <span className="px-3 py-1 bg-green-500/20 text-green-300 rounded-full text-xs font-medium">
+                                          Custom Role
+                                        </span>
+                                      )}
+                                      
+                                      {role.status === 'default' && (
+                                        <span className="px-3 py-1 bg-amber-500/20 text-amber-300 rounded-full text-xs font-medium">
+                                          Default
+                                        </span>
+                                      )}
+                                      
+                                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                                        role.status === 'active' 
+                                          ? 'bg-emerald-500/20 text-emerald-300' 
+                                          : 'bg-slate-500/20 text-slate-300'
+                                      }`}>
+                                        {role.status === 'active' ? 'Active' : 'Inactive'}
+                                      </span>
+                                    </div>
+                                  </div>
+                                  
+                                  {role.description && (
+                                    <p className="text-sm text-slate-400 mb-3 max-w-2xl">
+                                      {role.description}
+                                    </p>
+                                  )}
+                                  
+                                  <div className="flex items-center gap-6 text-xs text-slate-500">
+                                    <span>Created: {new Date(role.created_at || '').toLocaleDateString()}</span>
+                                    {role.updated_at && (
+                                      <span>Updated: {new Date(role.updated_at).toLocaleDateString()}</span>
+                                    )}
+                                  </div>
+                                </div>
                               </div>
                             </div>
-                            <div className="mt-3 flex items-center gap-4 text-xs text-slate-400">
-                              <span>
-                                {role.is_system_template ? (
-                                  <span className="px-2 py-1 bg-blue-600/20 text-blue-400 rounded-full">System Template</span>
-                                ) : (
-                                  <span className="px-2 py-1 bg-green-600/20 text-green-400 rounded-full">Custom Role</span>
-                                )}
-                              </span>
-                              <span>Created: {new Date(role.created_at).toLocaleDateString()}</span>
-                              {role.is_default && (
-                                <span className="px-2 py-1 bg-yellow-600/20 text-yellow-400 rounded-full">Default</span>
+                            
+                            <div className="flex items-center gap-2 ml-4">
+                              {canEdit && (
+                                <>
+                                  <button
+                                    onClick={() => handleEditRolePermissions(role)}
+                                    className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-indigo-300 
+                                             hover:text-indigo-200 bg-indigo-500/10 hover:bg-indigo-500/20 
+                                             border border-indigo-500/30 hover:border-indigo-500/50 
+                                             rounded-lg transition-all duration-200"
+                                    title="Edit Permissions"
+                                  >
+                                    <Settings className="w-4 h-4" />
+                                    Permissions
+                                  </button>
+                                  
+                                  <button
+                                    onClick={() => handleEditRole(role)}
+                                    className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-300 
+                                             hover:text-white bg-slate-600/50 hover:bg-slate-500/50 
+                                             border border-slate-500/50 hover:border-slate-400/50 
+                                             rounded-lg transition-all duration-200"
+                                    title="Edit Role Details"
+                                  >
+                                    <Edit3 className="w-4 h-4" />
+                                    Edit
+                                  </button>
+                                </>
+                              )}
+                              
+                              {canDelete && (
+                                <button
+                                  onClick={() => setShowDeleteRoleModal(role.id)}
+                                  className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-red-300 
+                                           hover:text-red-200 bg-red-500/10 hover:bg-red-500/20 
+                                           border border-red-500/30 hover:border-red-500/50 
+                                           rounded-lg transition-all duration-200"
+                                  title="Delete Role"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                  Delete
+                                </button>
                               )}
                             </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <button className="text-indigo-400 hover:text-indigo-300 p-2 rounded hover:bg-indigo-500/20" title="Edit Role">
-                              <Edit2 className="w-4 h-4" />
-                            </button>
-                            {!role.is_system_template && (
-                              <button className="text-red-400 hover:text-red-300 p-2 rounded hover:bg-red-500/20" title="Delete Role">
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    ))
+                        </motion.div>
+                      );
+                    })}
                   )}
                 </div>
               </div>
@@ -908,5 +1100,71 @@ export function UserManagement() {
         </div>
       )}
     </div>
+
+    {/* Role Management Modal */}
+    {showRoleModal && (
+      <RoleModal
+        isOpen={showRoleModal}
+        onClose={() => {
+          setShowRoleModal(false);
+          setEditingRole(null);
+        }}
+        onSave={handleSaveRole}
+        role={editingRole}
+        mode={roleModalMode}
+        organizationId={organization?.id || ''}
+      />
+    )}
+
+    {/* Delete Role Confirmation Modal */}
+    {showDeleteRoleModal && (
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.95 }}
+          className="bg-slate-800 rounded-2xl shadow-2xl border border-slate-700/50 w-full max-w-md"
+        >
+          <div className="p-6">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-2 bg-red-500/10 rounded-lg">
+                <AlertCircle className="w-6 h-6 text-red-400" />
+              </div>
+              <h3 className="text-lg font-semibold text-white">Delete Role</h3>
+            </div>
+            
+            <p className="text-slate-300 mb-6">
+              Are you sure you want to delete this role? This action cannot be undone and will affect all users currently assigned to this role.
+            </p>
+            
+            <div className="flex items-center justify-end gap-4">
+              <button
+                onClick={() => setShowDeleteRoleModal(null)}
+                className="px-4 py-2 text-slate-300 hover:text-white bg-slate-700/50 
+                         hover:bg-slate-600/50 border border-slate-600/50 hover:border-slate-500/50 
+                         rounded-lg transition-all duration-200"
+              >
+                Cancel
+              </button>
+              
+              <button
+                onClick={() => handleDeleteRole(showDeleteRoleModal)}
+                disabled={loading}
+                className="flex items-center gap-2 px-4 py-2 text-white bg-red-600 
+                         hover:bg-red-700 disabled:bg-slate-600 disabled:cursor-not-allowed 
+                         rounded-lg transition-all duration-200"
+              >
+                {loading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Trash2 className="w-4 h-4" />
+                )}
+                {loading ? 'Deleting...' : 'Delete Role'}
+              </button>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    )}
   );
 }
