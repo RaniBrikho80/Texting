@@ -72,9 +72,18 @@ class PhoneBookService {
                 color: categoryData.color || null,
                 created_by: categoryData.createdBy || null,
                 receptionist_config_id: categoryData.receptionistConfigId || null,
+                ai_agent_id: categoryData.ai_agent_id || null,
                 is_active: true,
                 metadata: categoryData.metadata || {}
             };
+
+            // Ensure exactly one of receptionist_config_id or ai_agent_id is set
+            if (insertData.receptionist_config_id && insertData.ai_agent_id) {
+                throw new Error('Cannot specify both receptionist_config_id and ai_agent_id');
+            }
+            if (!insertData.receptionist_config_id && !insertData.ai_agent_id) {
+                throw new Error('Must specify either receptionist_config_id or ai_agent_id');
+            }
 
             const { data, error } = await this.supabase
                 .from('phone_book_categories')
@@ -297,8 +306,19 @@ class PhoneBookService {
             logDebug('PhoneBookService', 'Creating entry', { organizationId, name: entryData.name, transferMode: entryData.transferMode });
 
             // Input validation
-            if (!organizationId || !entryData.name || !entryData.receptionistConfigId) {
-                throw new Error('Organization ID, name, and receptionist config ID are required');
+            if (!organizationId || !entryData.name) {
+                throw new Error('Organization ID and name are required');
+            }
+
+            // Ensure exactly one of receptionist_config_id or ai_agent_id is provided
+            const hasReceptionistConfig = entryData.receptionistConfigId;
+            const hasAiAgent = entryData.ai_agent_id;
+            
+            if (hasReceptionistConfig && hasAiAgent) {
+                throw new Error('Cannot specify both receptionist_config_id and ai_agent_id');
+            }
+            if (!hasReceptionistConfig && !hasAiAgent) {
+                throw new Error('Must specify either receptionistConfigId or ai_agent_id');
             }
 
             // Validate and normalize transfer mode
@@ -392,7 +412,8 @@ class PhoneBookService {
 
             const insertData = {
                 organization_id: organizationId,
-                receptionist_config_id: entryData.receptionistConfigId,
+                receptionist_config_id: entryData.receptionistConfigId || null,
+                ai_agent_id: entryData.ai_agent_id || null,
                 category_id: entryData.categoryId || null,
                 name: entryData.name.trim(),
                 title: entryData.title?.trim() || null,
