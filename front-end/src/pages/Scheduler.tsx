@@ -1,10 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, type CSSProperties } from 'react';
 import { DashboardLayout } from '../components/DashboardLayout';
-import { CalendarDays, Clock, Plus, ChevronDown, ChevronUp, Loader2, Calendar, AlertCircle, Sparkles, Bot, Target, Phone, Mail, User, Zap, RefreshCcw } from 'lucide-react';
+import { CalendarDays, Clock, Plus, ChevronDown, Loader2, Calendar, AlertCircle, Sparkles, Bot, Target, Phone, Mail, User, Zap, RefreshCcw, Grid3X3, List } from 'lucide-react';
 import { ScheduledCall } from '../types';
+import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { ScheduleCallModal } from '../components/ScheduleCallModal';
 import { formatPhoneNumber } from '../utils/format';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Calendar as BigCalendar, dateFnsLocalizer } from 'react-big-calendar';
+import { format, parse, startOfWeek, getDay } from 'date-fns';
+import 'react-big-calendar/lib/css/react-big-calendar.css';
 
 export function Scheduler() {
   const [scheduledCalls, setScheduledCalls] = useState<ScheduledCall[]>([]);
@@ -15,6 +19,24 @@ export function Scheduler() {
   const [retryCount, setRetryCount] = useState(0);
   const MAX_RETRIES = 3;
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
+
+  // Calendar setup
+  const localizer = dateFnsLocalizer({
+    format,
+    parse,
+    startOfWeek,
+    getDay,
+  });
+
+  // Convert scheduled calls to calendar events
+  const calendarEvents = scheduledCalls.map(call => ({
+    id: call.scheduler_id,
+    title: `${call.lead_name} - ${call.purpose_of_call}`,
+    start: new Date(call.scheduled_utc),
+    end: new Date(new Date(call.scheduled_utc).getTime() + 60 * 60 * 1000), // 1 hour duration
+    resource: call,
+  }));
 
   // Mouse tracking for parallax effects
   useEffect(() => {
@@ -42,7 +64,13 @@ export function Scheduler() {
         setError(null);
       }
 
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/ai5/ai-scheduler/`, {
+      // Get organization ID from localStorage
+      const orgId = localStorage.getItem('current_organization_id');
+      if (!orgId) {
+        throw new Error('No organization selected');
+      }
+
+      const response = await fetchWithAuth(`${import.meta.env.VITE_API_BASE_URL}/ai5/ai-scheduler/?organization_id=${orgId}`, {
         headers: {
           'Accept': 'application/json',
           'Cache-Control': 'no-cache'
@@ -114,12 +142,6 @@ export function Scheduler() {
     }
   };
 
-  const getConfidenceColor = (confidence: number) => {
-    if (confidence >= 80) return 'text-emerald-600';
-    if (confidence >= 60) return 'text-amber-600';
-    return 'text-red-600';
-  };
-
   const formatTime = (date: string) => {
     return new Date(date).toLocaleTimeString([], {
       hour: 'numeric',
@@ -184,18 +206,6 @@ export function Scheduler() {
       scale: 1,
       transition: {
         duration: 0.5,
-        ease: [0.22, 1, 0.36, 1]
-      }
-    }
-  };
-
-  const itemVariants = {
-    initial: { opacity: 0, x: -20 },
-    animate: { 
-      opacity: 1, 
-      x: 0,
-      transition: {
-        duration: 0.4,
         ease: [0.22, 1, 0.36, 1]
       }
     }
@@ -421,6 +431,41 @@ export function Scheduler() {
               </div>
               
               <div className="flex items-center gap-4">
+                {/* View Toggle */}
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.4, duration: 0.3 }}
+                  className="flex items-center bg-slate-700/50 rounded-xl p-1 border border-slate-600/50"
+                >
+                  <motion.button
+                    onClick={() => setViewMode('list')}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 font-semibold ${
+                      viewMode === 'list'
+                        ? 'bg-indigo-600 text-white shadow-lg'
+                        : 'text-slate-300 hover:text-white hover:bg-slate-600/50'
+                    }`}
+                  >
+                    <List className="w-4 h-4" />
+                    List
+                  </motion.button>
+                  <motion.button
+                    onClick={() => setViewMode('calendar')}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 font-semibold ${
+                      viewMode === 'calendar'
+                        ? 'bg-indigo-600 text-white shadow-lg'
+                        : 'text-slate-300 hover:text-white hover:bg-slate-600/50'
+                    }`}
+                  >
+                    <Grid3X3 className="w-4 h-4" />
+                    Calendar
+                  </motion.button>
+                </motion.div>
+
                 <motion.button
                   onClick={() => fetchScheduledCalls()}
                   disabled={loading}
@@ -606,7 +651,104 @@ export function Scheduler() {
 
             {/* Scheduled Calls Content */}
             <div className="min-h-[400px]">
-              {scheduledCalls.length === 0 ? (
+              {viewMode === 'calendar' ? (
+                /* Calendar View */
+                <div className="p-6">
+                  <div className="bg-slate-900 rounded-xl overflow-hidden shadow-lg" style={{ 
+                    '--rbc-bg-color': '#1e293b',
+                    '--rbc-today-bg': '#334155',
+                    '--rbc-header-color': '#f1f5f9',
+                    '--rbc-text-color': '#e2e8f0',
+                    '--rbc-border-color': '#475569'
+                  } as CSSProperties}>
+                    <style>{`
+                      .rbc-calendar {
+                        background-color: var(--rbc-bg-color) !important;
+                        color: var(--rbc-text-color) !important;
+                      }
+                      .rbc-header {
+                        background-color: var(--rbc-bg-color) !important;
+                        color: var(--rbc-header-color) !important;
+                        border-color: var(--rbc-border-color) !important;
+                        font-weight: 600;
+                      }
+                      .rbc-today {
+                        background-color: var(--rbc-today-bg) !important;
+                      }
+                      .rbc-date-cell {
+                        color: var(--rbc-text-color) !important;
+                      }
+                      .rbc-off-range-bg {
+                        background-color: #0f172a !important;
+                      }
+                      .rbc-month-view, .rbc-time-view {
+                        background-color: var(--rbc-bg-color) !important;
+                        border-color: var(--rbc-border-color) !important;
+                      }
+                      .rbc-time-header {
+                        background-color: var(--rbc-bg-color) !important;
+                        border-color: var(--rbc-border-color) !important;
+                      }
+                      .rbc-agenda-view {
+                        background-color: var(--rbc-bg-color) !important;
+                      }
+                      .rbc-agenda-view table {
+                        background-color: var(--rbc-bg-color) !important;
+                        color: var(--rbc-text-color) !important;
+                      }
+                      .rbc-toolbar {
+                        background-color: var(--rbc-bg-color) !important;
+                        color: var(--rbc-header-color) !important;
+                        border-color: var(--rbc-border-color) !important;
+                      }
+                      .rbc-toolbar button {
+                        background-color: #475569 !important;
+                        color: white !important;
+                        border: 1px solid #64748b !important;
+                      }
+                      .rbc-toolbar button:hover {
+                        background-color: #64748b !important;
+                      }
+                      .rbc-toolbar button.rbc-active {
+                        background-color: #6366f1 !important;
+                        border-color: #4f46e5 !important;
+                      }
+                    `}</style>
+                    <BigCalendar
+                      localizer={localizer}
+                      events={calendarEvents}
+                      startAccessor="start"
+                      endAccessor="end"
+                      titleAccessor="title"
+                      style={{ height: 600 }}
+                      views={['month', 'week', 'day', 'agenda']}
+                      defaultView="month"
+                      eventPropGetter={(event) => ({
+                        style: {
+                          backgroundColor: '#6366f1',
+                          borderColor: '#4f46e5',
+                          color: 'white',
+                          borderRadius: '8px',
+                          border: 'none',
+                          padding: '2px 6px',
+                          fontSize: '12px',
+                          fontWeight: '500',
+                          boxShadow: '0 2px 4px rgba(99, 102, 241, 0.3)'
+                        }
+                      })}
+                      dayPropGetter={(date) => ({
+                        style: {
+                          backgroundColor: date.getDay() === 0 || date.getDay() === 6 ? '#0f172a' : 'transparent'
+                        }
+                      })}
+                      onSelectEvent={(event) => {
+                        // Handle event click - could open a modal with call details
+                        setExpandedCall(expandedCall === event.id ? null : event.id);
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : scheduledCalls.length === 0 ? (
                 <motion.div 
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
@@ -651,7 +793,7 @@ export function Scheduler() {
                   <AnimatePresence>
                     {scheduledCalls.map((call, index) => (
                       <motion.div
-                        key={call.id}
+                        key={call.scheduler_id}
                         initial={{ opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: 20 }}
@@ -661,7 +803,7 @@ export function Scheduler() {
                         <motion.div 
                           className="p-8 cursor-pointer"
                           onClick={() => setExpandedCall(
-                            expandedCall === call.id ? null : call.id
+                            expandedCall === call.scheduler_id ? null : call.scheduler_id
                           )}
                           whileHover={{ scale: 1.01 }}
                           whileTap={{ scale: 0.99 }}
@@ -676,21 +818,21 @@ export function Scheduler() {
                                 <Bot className="w-8 h-8 text-indigo-400" />
                               </motion.div>
                               <div>
-                                <h3 className="text-xl font-bold text-white mb-1">{call.leadName}</h3>
+                                <h3 className="text-xl font-bold text-white mb-1">{call.lead_name}</h3>
                                 <div className="flex items-center gap-4 text-slate-300">
                                   <div className="flex items-center gap-2">
                                     <Phone className="w-4 h-4" />
-                                    <span className="font-mono">{formatPhoneNumber(call.leadPhone)}</span>
+                                    <span className="font-mono">{formatPhoneNumber(call.lead_phone)}</span>
                                   </div>
-                                  {call.leadEmail && (
+                                  {call.lead_email && (
                                     <div className="flex items-center gap-2">
                                       <Mail className="w-4 h-4" />
-                                      <span>{call.leadEmail}</span>
+                                      <span>{call.lead_email}</span>
                                     </div>
                                   )}
                                 </div>
                                 <div className="mt-2 text-sm text-slate-400">
-                                  {call.refinedPurpose || call.purposeOfCall}
+                                  {call.refined_purpose_of_call || call.purpose_of_call}
                                 </div>
                               </div>
                             </div>
@@ -698,14 +840,14 @@ export function Scheduler() {
                             <div className="flex items-center gap-6">
                               <div className="text-right">
                                 <div className="text-lg font-bold text-white mb-1">
-                                  {formatDateTime(call.scheduledUtc)}
+                                  {formatDateTime(call.scheduled_utc)}
                                 </div>
                                 <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold border ${getStatusColor(call.status)}`}>
                                   {call.status.charAt(0).toUpperCase() + call.status.slice(1)}
                                 </span>
                               </div>
                               <motion.div
-                                animate={{ rotate: expandedCall === call.id ? 180 : 0 }}
+                                animate={{ rotate: expandedCall === call.scheduler_id ? 180 : 0 }}
                                 transition={{ duration: 0.2 }}
                               >
                                 <ChevronDown className="w-6 h-6 text-slate-400" />
@@ -716,7 +858,7 @@ export function Scheduler() {
 
                         {/* Expanded Details */}
                         <AnimatePresence>
-                          {expandedCall === call.id && (
+                          {expandedCall === call.scheduler_id && (
                             <motion.div
                               initial={{ height: 0, opacity: 0 }}
                               animate={{ height: 'auto', opacity: 1 }}
@@ -804,12 +946,12 @@ export function Scheduler() {
                                     <div className="bg-slate-600/30 rounded-xl p-4 border border-slate-500/30 space-y-2">
                                       <div className="flex justify-between">
                                         <span className="text-slate-400">Phone:</span>
-                                        <span className="text-white font-mono">{formatPhoneNumber(call.leadPhone)}</span>
+                                        <span className="text-white font-mono">{formatPhoneNumber(call.lead_phone)}</span>
                                       </div>
-                                      {call.leadEmail && (
+                                      {call.lead_email && (
                                         <div className="flex justify-between">
                                           <span className="text-slate-400">Email:</span>
-                                          <span className="text-white">{call.leadEmail}</span>
+                                          <span className="text-white">{call.lead_email}</span>
                                         </div>
                                       )}
                                     </div>
