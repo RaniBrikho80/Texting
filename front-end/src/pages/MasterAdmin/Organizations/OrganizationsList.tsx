@@ -5,7 +5,6 @@ import {
   MoreVertical, Edit, Trash2, Power, Eye, Settings,
   AlertCircle, CheckCircle, X
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
 interface Organization {
   id: string;
@@ -21,8 +20,11 @@ interface Organization {
   bypass_payment: boolean;
 }
 
-const OrganizationsList: React.FC = () => {
-  const navigate = useNavigate();
+interface OrganizationsListProps {
+  onNavigateToCreateOrg?: () => void;
+}
+
+const OrganizationsList: React.FC<OrganizationsListProps> = ({ onNavigateToCreateOrg }) => {
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -304,7 +306,7 @@ const OrganizationsList: React.FC = () => {
           className="p-6 rounded-xl bg-gradient-to-br from-purple-800/20 to-purple-900/20 backdrop-blur-xl border border-purple-700/50"
         >
           <button
-            onClick={() => navigate('/admin/master-organizations/new')}
+            onClick={() => onNavigateToCreateOrg?.()}
             className="w-full h-full flex items-center justify-center gap-3 text-white hover:scale-105 transition-transform"
           >
             <Building2 className="w-6 h-6" />

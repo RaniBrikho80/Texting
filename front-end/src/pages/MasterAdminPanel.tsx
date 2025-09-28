@@ -138,7 +138,7 @@ const MasterAdminPanel: React.FC = () => {
       case 'overview':
         return <SystemOverview />;
       case 'organizations':
-        return <OrganizationsList />;
+        return <OrganizationsList onNavigateToCreateOrg={() => setActiveSection('create-org')} />;
       case 'create-org':
         return <CreateOrganizationWizard />;
       case 'analytics':
