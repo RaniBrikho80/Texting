@@ -8,6 +8,15 @@ The platform enables businesses to deploy AI receptionists that handle inbound c
 
 ## Recent Changes
 
+### September 28, 2025 - Critical Security Enhancement (Phone Book System)
+- **SECURITY ENHANCEMENT: Complete overhaul of PhoneBookService** with comprehensive organization-bound validation for user-specific transfer capabilities
+- **Cross-organization data linkage prevention** - All user references validated against organization membership through user_roles table with is_active verification
+- **Transfer mode security enforcement** - User ID specification rejected for phone/softphone transfer modes with explicit validation and error handling
+- **Secure transfer mode switching** - When switching from user to non-user modes, user_id field forced to null to prevent residual linkages
+- **Complete organization validation** - All references (categoryId, receptionistConfigId, userId) validated for proper organization membership
+- **Enhanced phone book entry system** - Added user_id and associated_actions fields with proper security constraints and validation
+- **Multi-industry phone book routing** - Universal phone book system now supports secure user transfers across law firms, mortgage companies, and dispensaries
+
 ### September 19, 2025 - Critical Security Vulnerability Fix (User Management)
 - **SECURITY FIX: Prevented privilege escalation vulnerability** in UserManagementModal.tsx where frontend could attempt to set system roles
 - **Forced system_role to 'user' in frontend submission** - Only backend with isMasterAdmin middleware can set system roles 

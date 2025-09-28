@@ -2052,6 +2052,278 @@ Please analyze this transfer request and find the best matching contact. Conside
             return true; // Default to available on error
         }
     }
+
+    /**
+     * Create phone book entries for any AI agent type (universal method)
+     * This method works with receptionists, campaign agents, and other AI agent types
+     * 
+     * @param {string} organizationId - Organization ID
+     * @param {string} agentId - AI Agent ID (can be receptionist, campaign agent, etc.)
+     * @param {string} agentType - Type of agent ('receptionist', 'campaign', 'general', etc.)
+     * @param {Object} phoneBookData - Phone book configuration data
+     * @param {Array} phoneBookData.entries - Array of phone book entries to create
+     * @param {Array} phoneBookData.categories - Optional array of custom categories
+     * @returns {Promise<Object>} Creation result with success status and created entries
+     */
+    async createPhoneBookForAgent(organizationId, agentId, agentType, phoneBookData) {
+        const operationStartTime = Date.now();
+        try {
+            logInfo('PhoneBookService', 'Starting universal phone book creation for AI agent', {
+                organizationId,
+                agentId,
+                agentType,
+                entryCount: phoneBookData.entries?.length || 0,
+                hasCategories: !!phoneBookData.categories?.length
+            });
+
+            if (!phoneBookData.entries || phoneBookData.entries.length === 0) {
+                logWarn('PhoneBookService', 'No phone book entries provided for agent', {
+                    organizationId,
+                    agentId,
+                    agentType
+                });
+                return {
+                    success: true,
+                    message: 'No phone book entries to create',
+                    data: {
+                        categoriesCreated: 0,
+                        entriesCreated: 0,
+                        errors: []
+                    }
+                };
+            }
+
+            // Determine the appropriate configuration ID based on agent type
+            let configId = null;
+            let configType = null;
+            
+            if (agentType === 'receptionist') {
+                // For receptionists, look up the receptionist config ID
+                const { data: receptionistConfig, error: receptionistError } = await this.supabase
+                    .from('receptionist_configs')
+                    .select('id')
+                    .eq('ai_agent_id', agentId)
+                    .eq('organization_id', organizationId)
+                    .single();
+                
+                if (receptionistError || !receptionistConfig) {
+                    logError('PhoneBookService', 'Could not find receptionist config for agent', {
+                        organizationId,
+                        agentId,
+                        agentType,
+                        error: receptionistError?.message
+                    });
+                    throw new Error('Receptionist configuration not found for this agent');
+                }
+                
+                configId = receptionistConfig.id;
+                configType = 'receptionist_config_id';
+            } else {
+                // For other agent types (campaigns, general), validate the agent belongs to the organization
+                const { data: agentValidation, error: agentError } = await this.supabase
+                    .from('ai_agents')
+                    .select('agent_id')
+                    .eq('agent_id', agentId)
+                    .eq('organization_id', organizationId)
+                    .single();
+                
+                if (agentError || !agentValidation) {
+                    logError('PhoneBookService', 'AI agent not found or does not belong to organization', {
+                        organizationId,
+                        agentId,
+                        agentType,
+                        error: agentError?.message
+                    });
+                    throw new Error('AI agent not found or access denied');
+                }
+                
+                configId = agentId;
+                configType = 'ai_agent_id';
+            }
+
+            logInfo('PhoneBookService', 'Resolved agent configuration for phone book creation', {
+                organizationId,
+                agentId,
+                agentType,
+                configId,
+                configType
+            });
+
+            // Create default categories if none provided
+            let categoriesToCreate = phoneBookData.categories || [
+                { name: 'Staff', description: 'Internal employees', color: '#3B82F6', icon: 'users' },
+                { name: 'External', description: 'External partners and clients', color: '#10B981', icon: 'building' },
+                { name: 'Emergency', description: 'Emergency contacts', color: '#EF4444', icon: 'exclamation-triangle' },
+                { name: 'Vendors', description: 'Service providers and vendors', color: '#F59E0B', icon: 'truck' }
+            ];
+
+            const createdCategories = [];
+            const createdEntries = [];
+            const errors = [];
+
+            // Create categories first
+            logInfo('PhoneBookService', 'Creating phone book categories for agent', {
+                organizationId,
+                agentId,
+                agentType,
+                categoriesCount: categoriesToCreate.length
+            });
+
+            for (const categoryData of categoriesToCreate) {
+                try {
+                    const categoryPayload = {
+                        ...categoryData,
+                        [configType]: configId // Use dynamic key based on agent type
+                    };
+
+                    const result = await this.createCategory(organizationId, categoryPayload);
+
+                    if (result.success) {
+                        createdCategories.push(result.data);
+                        logInfo('PhoneBookService', 'Successfully created phone book category for agent', {
+                            organizationId,
+                            agentId,
+                            agentType,
+                            categoryName: categoryData.name,
+                            categoryId: result.data.id
+                        });
+                    } else {
+                        errors.push(`Failed to create category '${categoryData.name}': ${result.error}`);
+                        logError('PhoneBookService', 'Failed to create phone book category for agent', {
+                            organizationId,
+                            agentId,
+                            agentType,
+                            categoryName: categoryData.name,
+                            error: result.error
+                        });
+                    }
+                } catch (error) {
+                    errors.push(`Error creating category '${categoryData.name}': ${error.message}`);
+                    logError('PhoneBookService', 'Exception creating phone book category for agent', {
+                        organizationId,
+                        agentId,
+                        agentType,
+                        categoryName: categoryData.name,
+                        error: error.message
+                    });
+                }
+            }
+
+            // Map category names to IDs for entry creation
+            const categoryMap = {};
+            createdCategories.forEach(cat => {
+                categoryMap[cat.name] = cat.id;
+            });
+
+            // Create phone book entries
+            logInfo('PhoneBookService', 'Creating phone book entries for agent', {
+                organizationId,
+                agentId,
+                agentType,
+                entriesCount: phoneBookData.entries.length
+            });
+
+            for (const entryData of phoneBookData.entries) {
+                try {
+                    // Find category ID by name if specified
+                    let categoryId = null;
+                    if (entryData.category && categoryMap[entryData.category]) {
+                        categoryId = categoryMap[entryData.category];
+                    } else if (createdCategories.length > 0) {
+                        // Default to first category if no specific category specified
+                        categoryId = createdCategories[0].id;
+                    }
+
+                    const entryPayload = {
+                        ...entryData,
+                        categoryId,
+                        [configType]: configId // Use dynamic key based on agent type
+                    };
+
+                    // Remove the 'category' field since we've resolved it to categoryId
+                    delete entryPayload.category;
+
+                    const result = await this.createEntry(organizationId, entryPayload);
+
+                    if (result.success) {
+                        createdEntries.push(result.data);
+                        logInfo('PhoneBookService', 'Successfully created phone book entry for agent', {
+                            organizationId,
+                            agentId,
+                            agentType,
+                            entryName: entryData.name,
+                            entryId: result.data.id
+                        });
+                    } else {
+                        errors.push(`Failed to create entry '${entryData.name}': ${result.error}`);
+                        logError('PhoneBookService', 'Failed to create phone book entry for agent', {
+                            organizationId,
+                            agentId,
+                            agentType,
+                            entryName: entryData.name,
+                            error: result.error
+                        });
+                    }
+                } catch (error) {
+                    errors.push(`Error creating entry '${entryData.name}': ${error.message}`);
+                    logError('PhoneBookService', 'Exception creating phone book entry for agent', {
+                        organizationId,
+                        agentId,
+                        agentType,
+                        entryName: entryData.name,
+                        error: error.message
+                    });
+                }
+            }
+
+            const totalDuration = Date.now() - operationStartTime;
+            
+            logInfo('PhoneBookService', 'Completed universal phone book creation for AI agent', {
+                organizationId,
+                agentId,
+                agentType,
+                categoriesCreated: createdCategories.length,
+                entriesCreated: createdEntries.length,
+                errorsCount: errors.length,
+                duration: totalDuration
+            });
+
+            return {
+                success: true,
+                message: `Phone book created successfully for ${agentType} agent`,
+                data: {
+                    agentId,
+                    agentType,
+                    configId,
+                    categoriesCreated: createdCategories.length,
+                    entriesCreated: createdEntries.length,
+                    errors,
+                    categories: createdCategories,
+                    entries: createdEntries,
+                    duration: totalDuration
+                }
+            };
+
+        } catch (error) {
+            const totalDuration = Date.now() - operationStartTime;
+            logError('PhoneBookService', 'Error in universal phone book creation for AI agent', {
+                organizationId,
+                agentId,
+                agentType,
+                error: error.message,
+                duration: totalDuration
+            });
+            return { 
+                success: false, 
+                error: error.message,
+                data: {
+                    agentId,
+                    agentType,
+                    duration: totalDuration
+                }
+            };
+        }
+    }
 }
 
 // Export singleton instance
