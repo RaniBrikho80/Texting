@@ -9,6 +9,7 @@ import { createClient } from '@supabase/supabase-js';
 import OpenAI from 'openai';
 import { authenticateToken } from '../../../shared/middleware/auth.js';
 import { requirePermission } from '../../../shared/middleware/rbac.js';
+import CalendarIntegrationService from '../services/CalendarIntegrationService.js';
 
 const router = express.Router();
 
@@ -157,11 +158,40 @@ router.post('/', authenticateToken, (req, res, next) => {
       scheduled_utc,
       timezone,
       purpose_of_call,
-      organization_id
+      organization_id,
+      check_calendar_conflicts = true // New parameter to enable/disable calendar conflict checking
     } = req.body;
 
     if (!organization_id) {
       return res.status(400).json({ error: 'organization_id is required' });
+    }
+
+    // Enhanced: Check for calendar conflicts before scheduling
+    let calendarValidation = { valid: true, conflicts: [], suggestedTimes: [], message: 'Calendar conflict checking disabled' };
+    if (check_calendar_conflicts) {
+      // Default 30-minute duration for AI calls if not specified
+      const durationMinutes = req.body.duration_minutes || 30;
+      calendarValidation = await CalendarIntegrationService.validateAIScheduleWithCalendar(
+        organization_id, 
+        scheduled_utc, 
+        lead_name,
+        durationMinutes
+      );
+
+      // If there are conflicts, return conflict information with suggested times
+      if (!calendarValidation.valid) {
+        return res.status(409).json({
+          error: 'Scheduling conflict detected',
+          conflicts: calendarValidation.conflicts,
+          suggestedTimes: calendarValidation.suggestedTimes,
+          message: calendarValidation.message,
+          conflictDetails: {
+            originalTime: scheduled_utc,
+            leadName: lead_name,
+            conflictCount: calendarValidation.conflicts.length
+          }
+        });
+      }
     }
 
     // Compose lead object for AI
@@ -205,7 +235,39 @@ router.post('/', authenticateToken, (req, res, next) => {
       .single();
 
     if (error) return res.status(400).json({ error: error.message });
-    res.status(201).json(data);
+
+    // Enhanced: Optionally sync to external calendars after successful AI schedule creation
+    const sync_to_external_calendars = req.body.sync_to_external_calendars || false;
+    if (sync_to_external_calendars) {
+      // Non-blocking calendar sync - don't wait for it
+      CalendarIntegrationService.syncAICallToExternalCalendars(data)
+        .then(syncResult => {
+          console.log(`[AI_SCHEDULER] Calendar sync result for call ${data.scheduler_id}:`, syncResult);
+        })
+        .catch(syncError => {
+          console.error(`[AI_SCHEDULER] Calendar sync error for call ${data.scheduler_id}:`, syncError);
+        });
+    }
+
+    // Include calendar validation info in response
+    const response = {
+      ...data,
+      calendarValidation: {
+        checked: check_calendar_conflicts,
+        valid: calendarValidation.valid,
+        conflicts: calendarValidation.conflicts,
+        message: calendarValidation.message
+      }
+    };
+
+    if (sync_to_external_calendars) {
+      response.calendarSync = {
+        initiated: true,
+        message: 'Calendar sync initiated in background'
+      };
+    }
+
+    res.status(201).json(response);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
