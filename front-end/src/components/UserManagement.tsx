@@ -489,7 +489,14 @@ export function UserManagement() {
           <div className="flex items-center gap-2 sm:gap-4 w-full sm:w-auto">
             {isMasterAdmin && (
               <motion.button
-                onClick={() => setShowUserModal(true)}
+                onClick={() => {
+                  console.log('[Add User Button] Button clicked! Setting showUserModal to true');
+                  console.log('[Add User Button] Current showUserModal state:', showUserModal);
+                  setShowUserModal(true);
+                  console.log('[Add User Button] setShowUserModal(true) called');
+                }}
+                onTouchStart={() => console.log('[Add User Button] Touch started')}
+                onTouchEnd={() => console.log('[Add User Button] Touch ended')}
                 whileHover={{ scale: 1.02, y: -2 }}
                 whileTap={{ scale: 0.98 }}
                 className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-3 sm:px-6 sm:py-3 
@@ -497,7 +504,7 @@ export function UserManagement() {
                          text-white rounded-lg sm:rounded-xl hover:from-indigo-700 hover:to-purple-700 
                          transition-all duration-200 shadow-lg hover:shadow-xl
                          font-semibold text-sm sm:text-base
-                         touch-manipulation select-none
+                         touch-manipulation select-none cursor-pointer
                          min-h-[44px] sm:min-h-[48px]"
                 style={{ WebkitTapHighlightColor: 'transparent' }}
               >
