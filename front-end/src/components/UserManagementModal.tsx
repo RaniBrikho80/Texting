@@ -454,14 +454,14 @@ export function UserManagementModal({
                       id="status"
                       value={status}
                       onChange={(e) => setStatus(e.target.value as 'active' | 'inactive')}
-                    className="block w-full px-4 py-3 rounded-xl border border-slate-600/50 bg-slate-700/50 
-                             text-white backdrop-blur-sm transition-all duration-200 appearance-none
-                             focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400/60 focus:bg-slate-700/70"
-                  >
-                    <option value="active" className="bg-slate-700 text-white">Active</option>
-                    <option value="inactive" className="bg-slate-700 text-white">Inactive</option>
-                  </select>
-                </div>
+                      className="block w-full px-4 py-3 rounded-xl border border-slate-600/50 bg-slate-700/50 
+                               text-white backdrop-blur-sm transition-all duration-200 appearance-none
+                               focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400/60 focus:bg-slate-700/70"
+                    >
+                      <option value="active" className="bg-slate-700 text-white">Active</option>
+                      <option value="inactive" className="bg-slate-700 text-white">Inactive</option>
+                    </select>
+                  </div>
                 </>
               )}
             </div>
