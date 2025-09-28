@@ -492,11 +492,14 @@ export function UserManagement() {
                 onClick={() => setShowUserModal(true)}
                 whileHover={{ scale: 1.02, y: -2 }}
                 whileTap={{ scale: 0.98 }}
-                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-3 sm:px-6 py-2 sm:py-3 
+                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-3 sm:px-6 sm:py-3 
                          bg-gradient-to-r from-indigo-600 to-purple-600 
                          text-white rounded-lg sm:rounded-xl hover:from-indigo-700 hover:to-purple-700 
                          transition-all duration-200 shadow-lg hover:shadow-xl
-                         sm:transform sm:hover:-translate-y-0.5 font-semibold text-sm sm:text-base"
+                         font-semibold text-sm sm:text-base
+                         touch-manipulation select-none
+                         min-h-[44px] sm:min-h-[48px]"
+                style={{ WebkitTapHighlightColor: 'transparent' }}
               >
                 <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" />
                 <span>Add User</span>
