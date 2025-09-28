@@ -101,6 +101,35 @@ export const requireAIAgentConfig = requirePermission('ai_agent.configure');
 export const requireTransferManagement = requirePermission('transfer.manage');
 
 /**
+ * Middleware for AI scheduler viewing permissions
+ */
+export const requireSchedulerView = requirePermission('ai_scheduler:view');
+
+/**
+ * Middleware for AI scheduler creation permissions
+ */
+export const requireSchedulerCreate = requirePermission('ai_scheduler:create');
+
+/**
+ * Middleware for AI scheduler update permissions
+ */
+export const requireSchedulerUpdate = requirePermission('ai_scheduler:update');
+
+/**
+ * Middleware for AI scheduler deletion permissions
+ */
+export const requireSchedulerDelete = requirePermission('ai_scheduler:delete');
+
+/**
+ * Middleware for AI scheduler management permissions (create, update, delete)
+ */
+export const requireSchedulerManagement = requireAnyPermission([
+    'ai_scheduler:create',
+    'ai_scheduler:update',
+    'ai_scheduler:delete'
+]);
+
+/**
  * Create a permission middleware with custom options
  * @param {string} permission - The permission to check
  * @param {object} options - Options for permission checking
@@ -205,6 +234,11 @@ export default {
     requireReportExport,
     requireAIAgentConfig,
     requireTransferManagement,
+    requireSchedulerView,
+    requireSchedulerCreate,
+    requireSchedulerUpdate,
+    requireSchedulerDelete,
+    requireSchedulerManagement,
     createPermissionMiddleware,
     createAnyPermissionMiddleware,
     createAllPermissionsMiddleware,
