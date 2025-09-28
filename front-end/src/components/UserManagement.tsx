@@ -499,11 +499,9 @@ export function UserManagement() {
                 }}
                 onTouchStart={(e) => {
                   console.log('[Add User Button] Touch started');
-                  e.preventDefault();
                 }}
                 onTouchEnd={(e) => {
                   console.log('[Add User Button] Touch ended');
-                  e.preventDefault();
                 }}
                 className="relative z-10 flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-3 sm:px-6 sm:py-3 
                          bg-indigo-600 text-white rounded-lg font-semibold text-sm sm:text-base
