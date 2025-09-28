@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Users, Search, Plus, Edit2, Trash2, AlertCircle, Loader2, Filter, RefreshCcw, Shield, UserPlus, UserX2 } from 'lucide-react';
+import { Users, Search, Edit2, Trash2, AlertCircle, Loader2, Filter, RefreshCcw, Shield, UserPlus, UserX2 } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
 import { User, Role } from '../types';
@@ -324,7 +324,7 @@ export function UserManagement() {
   // Use server-side filtered users directly (no client-side filtering)
   const filteredUsers = users;
 
-  // Filter roles based on search query
+  // Filter roles based on search query (used when roles tab is active)
   const filteredRoles = roles.filter(role => {
     return role.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
            (role.description?.toLowerCase().includes(searchQuery.toLowerCase()) || false);
@@ -408,6 +408,34 @@ export function UserManagement() {
         </div>
       </div>
 
+      {/* Tabs for Users/Roles Management */}
+      <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 p-2 shadow-sm">
+        <div className="flex bg-slate-900/50 rounded-lg p-1">
+          <button
+            onClick={() => setActiveTab('users')}
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
+              activeTab === 'users'
+                ? 'bg-indigo-600 text-white shadow-lg'
+                : 'text-slate-300 hover:text-white hover:bg-slate-700/50'
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            Users ({users.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('roles')}
+            className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
+              activeTab === 'roles'
+                ? 'bg-indigo-600 text-white shadow-lg'
+                : 'text-slate-300 hover:text-white hover:bg-slate-700/50'
+            }`}
+          >
+            <Shield className="w-4 h-4" />
+            Roles ({roles.length})
+          </button>
+        </div>
+      </div>
+
       {/* Search and Filters - Mobile Optimized */}
       <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 p-4 sm:p-6 shadow-sm">
         <div className="space-y-3">
@@ -484,10 +512,13 @@ export function UserManagement() {
                          shadow-[0_8px_24px_rgba(79,70,229,0.15)]">
               <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
             </div>
-            <p className="text-gray-600 font-medium">Loading users...</p>
+            <p className="text-gray-600 font-medium">Loading {activeTab}...</p>
           </div>
         </div>
       ) : (
+        <>
+          {/* Users Management View */}
+          {activeTab === 'users' && (
         <>
           {/* Mobile Card View */}
           <div className="block sm:hidden space-y-3">
@@ -708,6 +739,74 @@ export function UserManagement() {
                 </div>
               </div>
             </div>
+          )}
+          </>
+          )}
+
+          {/* Roles Management View */}
+          {activeTab === 'roles' && (
+            <>
+              {/* Roles List */}
+              <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 overflow-hidden shadow-sm">
+                <div className="p-6 border-b border-slate-700/50">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-semibold text-white">Organization Roles</h3>
+                    <button className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition-colors">
+                      Create Custom Role
+                    </button>
+                  </div>
+                </div>
+                
+                <div className="divide-y divide-slate-700/50">
+                  {filteredRoles.length === 0 ? (
+                    <div className="p-8 text-center text-slate-400">
+                      {searchQuery ? 'No roles match your search criteria' : 'No roles found'}
+                    </div>
+                  ) : (
+                    filteredRoles.map((role) => (
+                      <div key={role.id} className="p-6 hover:bg-slate-700/30 transition-colors">
+                        <div className="flex items-center justify-between">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center">
+                                <Shield className="w-5 h-5 text-white" />
+                              </div>
+                              <div>
+                                <h4 className="text-sm font-semibold text-white">{role.name}</h4>
+                                <p className="text-xs text-slate-400">{role.description}</p>
+                              </div>
+                            </div>
+                            <div className="mt-3 flex items-center gap-4 text-xs text-slate-400">
+                              <span>
+                                {role.is_system_template ? (
+                                  <span className="px-2 py-1 bg-blue-600/20 text-blue-400 rounded-full">System Template</span>
+                                ) : (
+                                  <span className="px-2 py-1 bg-green-600/20 text-green-400 rounded-full">Custom Role</span>
+                                )}
+                              </span>
+                              <span>Created: {new Date(role.created_at).toLocaleDateString()}</span>
+                              {role.is_default && (
+                                <span className="px-2 py-1 bg-yellow-600/20 text-yellow-400 rounded-full">Default</span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button className="text-indigo-400 hover:text-indigo-300 p-2 rounded hover:bg-indigo-500/20" title="Edit Role">
+                              <Edit2 className="w-4 h-4" />
+                            </button>
+                            {!role.is_system_template && (
+                              <button className="text-red-400 hover:text-red-300 p-2 rounded hover:bg-red-500/20" title="Delete Role">
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </>
           )}
         </>
       )}
