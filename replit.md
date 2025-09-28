@@ -15,7 +15,7 @@ The platform enables businesses to deploy AI receptionists that handle inbound c
 - **Cryptographically secure implementation** - HMAC-SHA256 signatures, database-backed nonce storage with automatic expiration
 - **Encrypted token storage** - AES-256-GCM with PBKDF2 key derivation for OAuth token security in production environments
 - **Multi-instance deployment ready** - Database synchronization ensures OAuth security across multiple server instances
-- **Production environment requirements** - OAUTH_STATE_SECRET (32+ chars), GOOGLE_CALENDAR_CLIENT_ID/SECRET, OAUTH_ENCRYPTION_KEY configured
+- **⚠️ PENDING SETUP** - Requires OAuth environment variables before activation (see TODO below)
 
 ### September 28, 2025 - Enhanced Scheduler Tab with Calendar View Integration
 - **SCHEDULER CALENDAR INTEGRATION: Complete implementation** of enhanced Scheduler tab with react-big-calendar integration for AI-booked appointments
@@ -146,3 +146,31 @@ Six primary domains handle distinct business functionality: Organizations (multi
 - **React DnD**: Drag-and-drop interface components for workflow management
 - **Recharts**: Data visualization components for analytics dashboards
 - **Headless UI**: Unstyled, accessible UI components for complex interactions
+
+## TODO - Setup Required for Production
+
+### 🔧 Google Calendar OAuth Configuration (PENDING)
+**Status**: Code complete, needs environment setup
+**Priority**: High for calendar integration features
+
+**Required Environment Variables:**
+```
+OAUTH_STATE_SECRET=<32+ character random string>
+GOOGLE_CALENDAR_CLIENT_ID=<from Google Cloud Console>
+GOOGLE_CALENDAR_CLIENT_SECRET=<from Google Cloud Console>
+OAUTH_ENCRYPTION_KEY=<32+ character random string>
+```
+
+**Setup Steps:**
+1. Go to Google Cloud Console (console.cloud.google.com)
+2. Create/select project → Enable Google Calendar API
+3. Create OAuth 2.0 Client ID (Web application)
+4. Set redirect URI: `https://your-domain.com/api/v1/calendar-integration/callback/google`
+5. Generate random 32+ character strings for state/encryption secrets
+6. Add all variables to environment configuration
+
+**What it enables:**
+- Secure Google Calendar OAuth flow with enterprise-grade security
+- Calendar conflict detection for AI Scheduler
+- Automatic appointment sync between ClearVoice and Google Calendar
+- Multi-instance deployment compatibility with database-backed nonce storage
