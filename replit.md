@@ -8,6 +8,15 @@ The platform enables businesses to deploy AI receptionists that handle inbound c
 
 ## Recent Changes
 
+### September 28, 2025 - Production-Ready Google Calendar OAuth Integration
+- **GOOGLE CALENDAR OAUTH: Complete enterprise-ready implementation** with bank-level security for external calendar platform integration
+- **CSRF protection fixed** - OAuth state generation properly awaited, preventing "[object Promise]" vulnerability that would break security
+- **Anti-replay protection fixed** - Atomic nonce consumption eliminates race condition vulnerabilities during concurrent OAuth callbacks  
+- **Cryptographically secure implementation** - HMAC-SHA256 signatures, database-backed nonce storage with automatic expiration
+- **Encrypted token storage** - AES-256-GCM with PBKDF2 key derivation for OAuth token security in production environments
+- **Multi-instance deployment ready** - Database synchronization ensures OAuth security across multiple server instances
+- **Production environment requirements** - OAUTH_STATE_SECRET (32+ chars), GOOGLE_CALENDAR_CLIENT_ID/SECRET, OAUTH_ENCRYPTION_KEY configured
+
 ### September 28, 2025 - Enhanced Scheduler Tab with Calendar View Integration
 - **SCHEDULER CALENDAR INTEGRATION: Complete implementation** of enhanced Scheduler tab with react-big-calendar integration for AI-booked appointments
 - **Professional calendar UI** - Added view toggle between List and Calendar modes with dark theme styling that matches app design system 
