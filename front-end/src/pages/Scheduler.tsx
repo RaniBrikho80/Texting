@@ -21,12 +21,41 @@ export function Scheduler() {
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
 
-  // Calendar setup
+  // Calendar setup with custom format functions
+  const formatters = {
+    dateFormat: 'dd',
+    dayFormat: (date: Date, culture?: string, localizer?: any) => 
+      format(date, 'dd'),
+    dayHeaderFormat: (date: Date, culture?: string, localizer?: any) => 
+      format(date, 'eeee'),
+    dayRangeHeaderFormat: ({ start, end }: { start: Date; end: Date }, culture?: string, localizer?: any) => 
+      `${format(start, 'MMM dd')} – ${format(end, 'MMM dd')}`,
+    monthHeaderFormat: (date: Date, culture?: string, localizer?: any) => 
+      format(date, 'MMMM yyyy'),
+    weekdayFormat: (date: Date, culture?: string, localizer?: any) => 
+      format(date, 'eeee'),
+  };
+
   const localizer = dateFnsLocalizer({
-    format,
-    parse,
-    startOfWeek,
+    format: (date: Date, formatStr: string) => {
+      try {
+        return format(date, formatStr);
+      } catch (error) {
+        console.warn('Date format error:', error);
+        return format(date, 'yyyy-MM-dd');
+      }
+    },
+    parse: (str: string, formatStr: string) => {
+      try {
+        return parse(str, formatStr, new Date());
+      } catch (error) {
+        console.warn('Date parse error:', error);
+        return new Date(str);
+      }
+    },
+    startOfWeek: () => startOfWeek(new Date()),
     getDay,
+    locales: {},
   });
 
   // Convert scheduled calls to calendar events
