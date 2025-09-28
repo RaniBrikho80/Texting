@@ -267,19 +267,21 @@ class PhoneBookService {
     // ====================================
 
     /**
-     * Create a new phone book entry
+     * Create a new phone book entry (enhanced with user transfer support)
      * 
      * @param {string} organizationId - Organization ID
      * @param {Object} entryData - Entry data
      * @param {string} entryData.name - Contact name
-     * @param {string} entryData.phoneNumber - Phone number
      * @param {string} entryData.receptionistConfigId - Receptionist config ID
+     * @param {string} [entryData.phoneNumber] - Phone number (required for phone/softphone transfers)
+     * @param {string} [entryData.userId] - User ID (required for user transfers)
      * @param {string} [entryData.categoryId] - Category ID
      * @param {string} [entryData.title] - Contact title
      * @param {string} [entryData.department] - Department
      * @param {string} [entryData.email] - Email address
      * @param {string} [entryData.extension] - Extension
-     * @param {string} [entryData.transferMode] - Transfer mode (phone/softphone)
+     * @param {string} [entryData.transferMode] - Transfer mode (phone/softphone/user)
+     * @param {Object} [entryData.associatedActions] - Actions triggered on transfer
      * @param {number} [entryData.transferPriority] - Transfer priority (1-10)
      * @param {boolean} [entryData.isEmergencyContact] - Emergency contact flag
      * @param {string[]} [entryData.emergencyKeywords] - Emergency keywords
@@ -292,16 +294,90 @@ class PhoneBookService {
      */
     async createEntry(organizationId, entryData) {
         try {
-            logDebug('PhoneBookService', 'Creating entry', { organizationId, name: entryData.name });
+            logDebug('PhoneBookService', 'Creating entry', { organizationId, name: entryData.name, transferMode: entryData.transferMode });
 
             // Input validation
-            if (!organizationId || !entryData.name || !entryData.phoneNumber || !entryData.receptionistConfigId) {
-                throw new Error('Organization ID, name, phone number, and receptionist config ID are required');
+            if (!organizationId || !entryData.name || !entryData.receptionistConfigId) {
+                throw new Error('Organization ID, name, and receptionist config ID are required');
             }
 
-            // Validate phone number format
-            if (!/^[+]?[0-9\s\-\(\)\.]{10,20}$/.test(entryData.phoneNumber)) {
-                throw new Error('Invalid phone number format');
+            // Validate and normalize transfer mode
+            const validTransferModes = ['phone', 'softphone', 'user'];
+            const transferMode = entryData.transferMode || 'phone';
+            if (!validTransferModes.includes(transferMode)) {
+                throw new Error('Invalid transfer mode. Must be one of: phone, softphone, user');
+            }
+
+            // Validate transfer mode specific requirements
+            if (transferMode === 'user') {
+                if (!entryData.userId) {
+                    throw new Error('User ID is required for user transfers');
+                }
+                // Validate userId is a UUID
+                if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(entryData.userId)) {
+                    throw new Error('User ID must be a valid UUID');
+                }
+                // CRITICAL: Verify user belongs to same organization 
+                const { data: userCheck, error: userError } = await this.supabase
+                    .from('user_roles')
+                    .select('user_id')
+                    .eq('user_id', entryData.userId)
+                    .eq('organization_id', organizationId)
+                    .eq('is_active', true)
+                    .single();
+
+                if (userError || !userCheck) {
+                    throw new Error('User not found or does not belong to the specified organization');
+                }
+            } else {
+                // CRITICAL SECURITY FIX: Reject user ID for non-user transfer modes
+                if (entryData.userId) {
+                    throw new Error('User ID cannot be specified for phone and softphone transfers');
+                }
+                if (!entryData.phoneNumber) {
+                    throw new Error('Phone number is required for phone and softphone transfers');
+                }
+                // Validate phone number format
+                if (!/^[+]?[0-9\s\-\(\)\.]{10,20}$/.test(entryData.phoneNumber)) {
+                    throw new Error('Invalid phone number format');
+                }
+            }
+
+            // Validate category belongs to organization if provided
+            if (entryData.categoryId) {
+                const { data: categoryCheck, error: categoryError } = await this.supabase
+                    .from('phone_book_categories')
+                    .select('id')
+                    .eq('id', entryData.categoryId)
+                    .eq('organization_id', organizationId)
+                    .single();
+
+                if (categoryError || !categoryCheck) {
+                    throw new Error('Category not found or does not belong to the specified organization');
+                }
+            }
+
+            // Validate receptionist config belongs to organization
+            const { data: receptionistCheck, error: receptionistError } = await this.supabase
+                .from('receptionist_configs')
+                .select('id')
+                .eq('id', entryData.receptionistConfigId)
+                .eq('organization_id', organizationId)
+                .single();
+
+            if (receptionistError || !receptionistCheck) {
+                throw new Error('Receptionist configuration not found or does not belong to the specified organization');
+            }
+
+            // Validate associated actions size and structure
+            if (entryData.associatedActions) {
+                const actionsJson = JSON.stringify(entryData.associatedActions);
+                if (actionsJson.length > 10000) { // 10KB limit
+                    throw new Error('Associated actions data is too large (max 10KB)');
+                }
+                if (typeof entryData.associatedActions !== 'object') {
+                    throw new Error('Associated actions must be a valid object');
+                }
             }
 
             // Validate email if provided
@@ -321,10 +397,12 @@ class PhoneBookService {
                 name: entryData.name.trim(),
                 title: entryData.title?.trim() || null,
                 department: entryData.department?.trim() || null,
-                phone_number: entryData.phoneNumber.trim(),
+                phone_number: entryData.phoneNumber?.trim() || null,
                 extension: entryData.extension?.trim() || null,
                 email: entryData.email?.trim() || null,
-                transfer_mode: entryData.transferMode || 'phone',
+                transfer_mode: transferMode,
+                user_id: transferMode === 'user' ? entryData.userId : null, // CRITICAL SECURITY: Only set user_id for user transfer mode
+                associated_actions: entryData.associatedActions || {}, // NEW: Associated actions
                 transfer_priority: entryData.transferPriority || 5,
                 is_emergency_contact: entryData.isEmergencyContact || false,
                 emergency_keywords: entryData.emergencyKeywords || [],
@@ -353,6 +431,11 @@ class PhoneBookService {
                         name,
                         icon,
                         color
+                    ),
+                    users!phone_book_entries_user_id_fkey (
+                        id,
+                        full_name,
+                        email
                     )
                 `)
                 .single();
@@ -365,7 +448,7 @@ class PhoneBookService {
             logInfo('PhoneBookService', 'Entry created successfully', {
                 entryId: data.id,
                 name: data.name,
-                phoneNumber: data.phone_number
+                transferMode: data.transfer_mode
             });
             return { success: true, data };
 
@@ -391,6 +474,119 @@ class PhoneBookService {
                 throw new Error('Entry ID and organization ID are required');
             }
 
+            // Validate transfer mode if provided
+            if (updateData.transferMode) {
+                const validTransferModes = ['phone', 'softphone', 'user'];
+                if (!validTransferModes.includes(updateData.transferMode)) {
+                    throw new Error('Invalid transfer mode. Must be one of: phone, softphone, user');
+                }
+            }
+
+            // Validate transfer mode specific requirements
+            if (updateData.transferMode === 'user') {
+                if (!updateData.userId) {
+                    throw new Error('User ID is required for user transfers');
+                }
+                // Validate userId is a UUID
+                if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(updateData.userId)) {
+                    throw new Error('User ID must be a valid UUID');
+                }
+                // CRITICAL: Verify user belongs to same organization 
+                const { data: userCheck, error: userError } = await this.supabase
+                    .from('user_roles')
+                    .select('user_id')
+                    .eq('user_id', updateData.userId)
+                    .eq('organization_id', organizationId)
+                    .eq('is_active', true)
+                    .single();
+
+                if (userError || !userCheck) {
+                    throw new Error('User not found or does not belong to the specified organization');
+                }
+            } else if (updateData.transferMode && updateData.transferMode !== 'user') {
+                // CRITICAL SECURITY FIX: Reject user ID for non-user transfer modes
+                if (updateData.userId !== undefined) {
+                    throw new Error('User ID cannot be specified for phone and softphone transfers');
+                }
+                if (updateData.phoneNumber === undefined) {
+                    // Check if existing entry has phone number for non-user transfer modes
+                    const { data: existingEntry, error: existingError } = await this.supabase
+                        .from('phone_book_entries')
+                        .select('phone_number, transfer_mode')
+                        .eq('id', entryId)
+                        .eq('organization_id', organizationId)
+                        .single();
+
+                    if (existingError) {
+                        throw new Error('Phone book entry not found or access denied');
+                    }
+
+                    if (!existingEntry.phone_number && updateData.transferMode !== 'user') {
+                        throw new Error('Phone number is required for phone and softphone transfers');
+                    }
+                }
+            }
+
+            // CRITICAL SECURITY: Validate user ID context if provided without transfer mode
+            if (updateData.userId && !updateData.transferMode) {
+                // If userId is provided but transferMode is not, check current entry's transfer mode
+                const { data: existingEntry, error: existingError } = await this.supabase
+                    .from('phone_book_entries')
+                    .select('transfer_mode')
+                    .eq('id', entryId)
+                    .eq('organization_id', organizationId)
+                    .single();
+
+                if (existingError) {
+                    throw new Error('Phone book entry not found or access denied');
+                }
+
+                if (existingEntry.transfer_mode !== 'user') {
+                    throw new Error('User ID cannot be set for entries with non-user transfer modes');
+                }
+
+                // Validate userId is a UUID
+                if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(updateData.userId)) {
+                    throw new Error('User ID must be a valid UUID');
+                }
+                const { data: userCheck, error: userError } = await this.supabase
+                    .from('user_roles')
+                    .select('user_id')
+                    .eq('user_id', updateData.userId)
+                    .eq('organization_id', organizationId)
+                    .eq('is_active', true)
+                    .single();
+
+                if (userError || !userCheck) {
+                    throw new Error('User not found or does not belong to the specified organization');
+                }
+            }
+
+            // Validate category belongs to organization if provided
+            if (updateData.categoryId) {
+                const { data: categoryCheck, error: categoryError } = await this.supabase
+                    .from('phone_book_categories')
+                    .select('id')
+                    .eq('id', updateData.categoryId)
+                    .eq('organization_id', organizationId)
+                    .single();
+
+                if (categoryError || !categoryCheck) {
+                    throw new Error('Category not found or does not belong to the specified organization');
+                }
+            }
+
+            // Validate associated actions size and structure if provided
+            if (updateData.associatedActions) {
+                const actionsJson = JSON.stringify(updateData.associatedActions);
+                if (actionsJson.length > 10000) { // 10KB limit
+                    throw new Error('Associated actions data is too large (max 10KB)');
+                }
+                if (typeof updateData.associatedActions !== 'object') {
+                    throw new Error('Associated actions must be a valid object');
+                }
+            }
+
             // Validate phone number if provided
             if (updateData.phoneNumber && !/^[+]?[0-9\s\-\(\)\.]{10,20}$/.test(updateData.phoneNumber)) {
                 throw new Error('Invalid phone number format');
@@ -410,11 +606,24 @@ class PhoneBookService {
             if (updateData.name !== undefined) updateFields.name = updateData.name.trim();
             if (updateData.title !== undefined) updateFields.title = updateData.title?.trim() || null;
             if (updateData.department !== undefined) updateFields.department = updateData.department?.trim() || null;
-            if (updateData.phoneNumber !== undefined) updateFields.phone_number = updateData.phoneNumber.trim();
+            if (updateData.phoneNumber !== undefined) updateFields.phone_number = updateData.phoneNumber?.trim() || null;
             if (updateData.extension !== undefined) updateFields.extension = updateData.extension?.trim() || null;
             if (updateData.email !== undefined) updateFields.email = updateData.email?.trim() || null;
             if (updateData.categoryId !== undefined) updateFields.category_id = updateData.categoryId;
             if (updateData.transferMode !== undefined) updateFields.transfer_mode = updateData.transferMode;
+            
+            // CRITICAL SECURITY: Handle user_id based on transfer mode
+            if (updateData.transferMode === 'user') {
+                // Set user_id only for user transfer mode
+                updateFields.user_id = updateData.userId;
+            } else if (updateData.transferMode && updateData.transferMode !== 'user') {
+                // Force user_id to null when switching to non-user modes
+                updateFields.user_id = null;
+            } else if (updateData.userId !== undefined && !updateData.transferMode) {
+                // Only set user_id if transferMode is not being changed and current mode is 'user' (validated above)
+                updateFields.user_id = updateData.userId;
+            }
+            if (updateData.associatedActions !== undefined) updateFields.associated_actions = updateData.associatedActions; // NEW: Associated actions
             if (updateData.transferPriority !== undefined) updateFields.transfer_priority = updateData.transferPriority;
             if (updateData.isEmergencyContact !== undefined) updateFields.is_emergency_contact = updateData.isEmergencyContact;
             if (updateData.emergencyKeywords !== undefined) updateFields.emergency_keywords = updateData.emergencyKeywords;
@@ -442,6 +651,11 @@ class PhoneBookService {
                         name,
                         icon,
                         color
+                    ),
+                    users!phone_book_entries_user_id_fkey (
+                        id,
+                        full_name,
+                        email
                     )
                 `)
                 .single();
@@ -527,6 +741,11 @@ class PhoneBookService {
                         name,
                         icon,
                         color
+                    ),
+                    users!phone_book_entries_user_id_fkey (
+                        id,
+                        full_name,
+                        email
                     )
                 `)
                 .eq('organization_id', organizationId);
@@ -591,6 +810,42 @@ class PhoneBookService {
 
         } catch (error) {
             logError('PhoneBookService', 'getEntries failed', error);
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Get available users for user-specific transfers
+     * 
+     * @param {string} organizationId - Organization ID
+     * @param {string} receptionistConfigId - Receptionist config ID
+     * @returns {Promise<Object>} Result object with success status and users
+     */
+    async getUserTransferOptions(organizationId, receptionistConfigId) {
+        try {
+            logDebug('PhoneBookService', 'Getting user transfer options', { organizationId, receptionistConfigId });
+
+            if (!organizationId || !receptionistConfigId) {
+                throw new Error('Organization ID and receptionist config ID are required');
+            }
+
+            // Use the enhanced function from database
+            const { data, error } = await this.supabase
+                .rpc('get_user_transfer_options', {
+                    p_organization_id: organizationId,
+                    p_receptionist_config_id: receptionistConfigId
+                });
+
+            if (error) {
+                logError('PhoneBookService', 'Error getting user transfer options', error);
+                throw new Error(`Failed to get user transfer options: ${error.message}`);
+            }
+
+            logDebug('PhoneBookService', 'User transfer options retrieved successfully', { count: data?.length || 0 });
+            return { success: true, data: data || [] };
+
+        } catch (error) {
+            logError('PhoneBookService', 'getUserTransferOptions failed', error);
             return { success: false, error: error.message };
         }
     }
