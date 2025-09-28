@@ -60,9 +60,13 @@ export interface Role {
   display_name?: string;
   description?: string;
   is_template?: boolean;
-  organization_id?: string;
+  is_system_template?: boolean;
+  is_default?: boolean;
+  organization_id?: string | null;
   permissions?: string[];
   template_slug?: string;
+  status?: 'active' | 'inactive' | 'default';
+  is_active?: boolean;
   created_at?: string;
   updated_at?: string;
   user_count?: number;

@@ -995,7 +995,7 @@ export function UserManagement() {
                           </div>
                         </motion.div>
                       );
-                    })}
+                    })
                   )}
                 </div>
               </div>
@@ -1013,8 +1013,8 @@ export function UserManagement() {
             setEditingUser(null);
           }}
           onSubmit={editingUser ? 
-            (userId, data) => handleUpdateUser(userId!, data) : 
-            (userId, data) => handleCreateUser(data)
+            (_, data) => handleUpdateUser(editingUser.id, data) : 
+            (_, data) => handleCreateUser(data)
           }
           user={editingUser}
           mode={editingUser ? 'edit' : 'create'}
@@ -1099,72 +1099,72 @@ export function UserManagement() {
           </div>
         </div>
       )}
-    </div>
 
-    {/* Role Management Modal */}
-    {showRoleModal && (
-      <RoleModal
-        isOpen={showRoleModal}
-        onClose={() => {
-          setShowRoleModal(false);
-          setEditingRole(null);
-        }}
-        onSave={handleSaveRole}
-        role={editingRole}
-        mode={roleModalMode}
-        organizationId={organization?.id || ''}
-      />
-    )}
+      {/* Role Management Modal */}
+      {showRoleModal && (
+        <RoleModal
+          isOpen={showRoleModal}
+          onClose={() => {
+            setShowRoleModal(false);
+            setEditingRole(null);
+          }}
+          onSave={handleSaveRole}
+          role={editingRole}
+          mode={roleModalMode}
+          organizationId={organization?.id || ''}
+        />
+      )}
 
-    {/* Delete Role Confirmation Modal */}
-    {showDeleteRoleModal && (
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-          className="bg-slate-800 rounded-2xl shadow-2xl border border-slate-700/50 w-full max-w-md"
-        >
-          <div className="p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="p-2 bg-red-500/10 rounded-lg">
-                <AlertCircle className="w-6 h-6 text-red-400" />
+      {/* Delete Role Confirmation Modal */}
+      {showDeleteRoleModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="bg-slate-800 rounded-2xl shadow-2xl border border-slate-700/50 w-full max-w-md"
+          >
+            <div className="p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 bg-red-500/10 rounded-lg">
+                  <AlertCircle className="w-6 h-6 text-red-400" />
+                </div>
+                <h3 className="text-lg font-semibold text-white">Delete Role</h3>
               </div>
-              <h3 className="text-lg font-semibold text-white">Delete Role</h3>
-            </div>
-            
-            <p className="text-slate-300 mb-6">
-              Are you sure you want to delete this role? This action cannot be undone and will affect all users currently assigned to this role.
-            </p>
-            
-            <div className="flex items-center justify-end gap-4">
-              <button
-                onClick={() => setShowDeleteRoleModal(null)}
-                className="px-4 py-2 text-slate-300 hover:text-white bg-slate-700/50 
-                         hover:bg-slate-600/50 border border-slate-600/50 hover:border-slate-500/50 
-                         rounded-lg transition-all duration-200"
-              >
-                Cancel
-              </button>
               
-              <button
-                onClick={() => handleDeleteRole(showDeleteRoleModal)}
-                disabled={loading}
-                className="flex items-center gap-2 px-4 py-2 text-white bg-red-600 
-                         hover:bg-red-700 disabled:bg-slate-600 disabled:cursor-not-allowed 
-                         rounded-lg transition-all duration-200"
-              >
-                {loading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Trash2 className="w-4 h-4" />
-                )}
-                {loading ? 'Deleting...' : 'Delete Role'}
-              </button>
+              <p className="text-slate-300 mb-6">
+                Are you sure you want to delete this role? This action cannot be undone and will affect all users currently assigned to this role.
+              </p>
+              
+              <div className="flex items-center justify-end gap-4">
+                <button
+                  onClick={() => setShowDeleteRoleModal(null)}
+                  className="px-4 py-2 text-slate-300 hover:text-white bg-slate-700/50 
+                           hover:bg-slate-600/50 border border-slate-600/50 hover:border-slate-500/50 
+                           rounded-lg transition-all duration-200"
+                >
+                  Cancel
+                </button>
+                
+                <button
+                  onClick={() => showDeleteRoleModal && handleDeleteRole(showDeleteRoleModal)}
+                  disabled={loading}
+                  className="flex items-center gap-2 px-4 py-2 text-white bg-red-600 
+                           hover:bg-red-700 disabled:bg-slate-600 disabled:cursor-not-allowed 
+                           rounded-lg transition-all duration-200"
+                >
+                  {loading ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Trash2 className="w-4 h-4" />
+                  )}
+                  {loading ? 'Deleting...' : 'Delete Role'}
+                </button>
+              </div>
             </div>
-          </div>
-        </motion.div>
-      </div>
-    )}
+          </motion.div>
+        </div>
+      )}
+    </div>
   );
 }
