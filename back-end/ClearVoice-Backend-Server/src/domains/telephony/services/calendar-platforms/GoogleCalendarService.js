@@ -1,15 +1,11 @@
 // GoogleCalendarService.js
 // Google Calendar API integration for AI Scheduler enhancement
 // Handles OAuth flow, event sync, and conflict detection
+// Uses secure OAuth token encryption via CalendarIntegrationService
 
-import { createClient } from '@supabase/supabase-js';
+import crypto from 'crypto';
 import { logInfo, logError, logWarn, logDebug } from '../../../../shared/logger.js';
-
-const SUPABASE_URL = process.env.SUPABASE_URL;
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-    auth: { autoRefreshToken: false, persistSession: false }
-});
+import CalendarIntegrationService from '../CalendarIntegrationService.js';
 
 class GoogleCalendarService {
     constructor() {
@@ -20,10 +16,183 @@ class GoogleCalendarService {
             'https://www.googleapis.com/auth/calendar.readonly',
             'https://www.googleapis.com/auth/calendar.events'
         ];
+        
+        // Production-ready OAuth state validation
+        this.stateSecret = process.env.OAUTH_STATE_SECRET;
+        if (!this.stateSecret || this.stateSecret.length < 32) {
+            throw new Error('OAUTH_STATE_SECRET is required and must be at least 32 characters for production security');
+        }
     }
 
     /**
-     * Generate Google Calendar OAuth authorization URL
+     * Generate cryptographically secure OAuth state with database-backed nonce storage
+     */
+    async generateSecureState(organizationId, userId) {
+        try {
+            // Generate cryptographically secure nonce
+            const nonce = crypto.randomBytes(16).toString('hex');
+            const timestamp = Date.now();
+            
+            // Create state payload with only essential data
+            const statePayload = {
+                organizationId,
+                userId,
+                nonce,
+                timestamp
+            };
+            
+            // Create HMAC signature of the payload to prevent tampering
+            const payloadString = JSON.stringify(statePayload);
+            const signature = crypto.createHmac('sha256', this.stateSecret)
+                .update(payloadString)
+                .digest('hex');
+            
+            // Store nonce in database with 10-minute expiration for multi-instance compatibility
+            await this.storeOAuthNonce(nonce, organizationId, userId, timestamp);
+            
+            // Return base64-encoded signed state
+            const signedState = {
+                payload: statePayload,
+                signature
+            };
+            
+            return Buffer.from(JSON.stringify(signedState)).toString('base64');
+            
+        } catch (error) {
+            logError('GOOGLE_CALENDAR', 'Error generating secure state:', error);
+            throw new Error('Failed to generate secure OAuth state');
+        }
+    }
+
+    /**
+     * Validate OAuth state and prevent CSRF attacks with database-backed nonce verification
+     */
+    async validateSecureState(state) {
+        try {
+            if (!state) {
+                throw new Error('State parameter is required');
+            }
+            
+            // Decode and parse state
+            const stateString = Buffer.from(state, 'base64').toString();
+            const signedState = JSON.parse(stateString);
+            
+            if (!signedState.payload || !signedState.signature) {
+                throw new Error('Invalid state format');
+            }
+            
+            const { payload, signature } = signedState;
+            const { nonce, timestamp, organizationId, userId } = payload;
+            
+            // Verify signature to prevent tampering
+            const payloadString = JSON.stringify(payload);
+            const expectedSignature = crypto.createHmac('sha256', this.stateSecret)
+                .update(payloadString)
+                .digest('hex');
+                
+            if (!crypto.timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expectedSignature, 'hex'))) {
+                throw new Error('State signature verification failed');
+            }
+            
+            // Check timestamp (10 minute window)
+            if (Date.now() - timestamp > 10 * 60 * 1000) {
+                throw new Error('OAuth state expired');
+            }
+            
+            // Verify and consume nonce from database (anti-replay protection)
+            const nonceConsumed = await this.verifyAndConsumeOAuthNonce(nonce, organizationId, userId);
+            if (!nonceConsumed) {
+                throw new Error('Invalid, expired, or already used OAuth nonce');
+            }
+            
+            logDebug('GOOGLE_CALENDAR', `OAuth state validated successfully for org ${organizationId}, user ${userId}`);
+            return { organizationId, userId };
+            
+        } catch (error) {
+            logError('GOOGLE_CALENDAR', 'OAuth state validation failed:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * Store OAuth nonce in database with expiration for multi-instance compatibility
+     */
+    async storeOAuthNonce(nonce, organizationId, userId, timestamp) {
+        try {
+            const { createClient } = await import('@supabase/supabase-js');
+            const supabase = createClient(
+                process.env.SUPABASE_URL,
+                process.env.SUPABASE_SERVICE_ROLE_KEY
+            );
+
+            const expiresAt = new Date(timestamp + (10 * 60 * 1000)); // 10 minutes from creation
+
+            const { error } = await supabase
+                .from('oauth_nonces')
+                .insert({
+                    nonce,
+                    organization_id: organizationId,
+                    user_id: userId,
+                    expires_at: expiresAt.toISOString(),
+                    created_at: new Date().toISOString()
+                });
+
+            if (error) {
+                logError('GOOGLE_CALENDAR', 'Failed to store OAuth nonce:', error);
+                throw new Error('Failed to store OAuth nonce');
+            }
+
+            logDebug('GOOGLE_CALENDAR', `OAuth nonce stored successfully: ${nonce}`);
+
+        } catch (error) {
+            logError('GOOGLE_CALENDAR', 'Error storing OAuth nonce:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * Verify and consume OAuth nonce from database (atomic operation prevents replay)
+     */
+    async verifyAndConsumeOAuthNonce(nonce, organizationId, userId) {
+        try {
+            const { createClient } = await import('@supabase/supabase-js');
+            const supabase = createClient(
+                process.env.SUPABASE_URL,
+                process.env.SUPABASE_SERVICE_ROLE_KEY
+            );
+
+            // Atomic nonce consumption: delete and verify exactly one row was affected
+            const { data: deletedRows, error: deleteError, count } = await supabase
+                .from('oauth_nonces')
+                .delete({ count: 'exact' })
+                .eq('nonce', nonce)
+                .eq('organization_id', organizationId)
+                .eq('user_id', userId)
+                .gt('expires_at', new Date().toISOString())
+                .select('nonce');
+
+            if (deleteError) {
+                logError('GOOGLE_CALENDAR', 'Failed to consume OAuth nonce:', deleteError);
+                return false;
+            }
+
+            // Verify exactly one nonce was consumed (prevents replay attacks)
+            if (count !== 1 || !deletedRows || deletedRows.length !== 1) {
+                logDebug('GOOGLE_CALENDAR', `OAuth nonce verification failed - invalid/expired/already used: ${nonce}`);
+                return false;
+            }
+
+            logDebug('GOOGLE_CALENDAR', `OAuth nonce verified and consumed atomically: ${nonce}`);
+            return true;
+
+        } catch (error) {
+            logError('GOOGLE_CALENDAR', 'Error verifying OAuth nonce:', error);
+            return false;
+        }
+    }
+
+    /**
+     * Generate Google Calendar OAuth authorization URL with secure CSRF protection
      */
     async getAuthUrl(organizationId, userId) {
         try {
@@ -31,12 +200,8 @@ class GoogleCalendarService {
                 throw new Error('Google Calendar Client ID not configured');
             }
 
-            // Generate state parameter for security
-            const state = Buffer.from(JSON.stringify({
-                organizationId,
-                userId,
-                timestamp: Date.now()
-            })).toString('base64');
+            // Generate cryptographically secure state with server-side nonce validation
+            const state = await this.generateSecureState(organizationId, userId);
 
             const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
             authUrl.searchParams.set('client_id', this.clientId);
@@ -47,7 +212,7 @@ class GoogleCalendarService {
             authUrl.searchParams.set('access_type', 'offline');
             authUrl.searchParams.set('prompt', 'consent');
 
-            logInfo('GOOGLE_CALENDAR', `Generated auth URL for org ${organizationId}`);
+            logInfo('GOOGLE_CALENDAR', `Generated secure auth URL for org ${organizationId}`);
             return authUrl.toString();
 
         } catch (error) {
@@ -57,15 +222,12 @@ class GoogleCalendarService {
     }
 
     /**
-     * Handle OAuth callback and store credentials
+     * Handle OAuth callback with secure CSRF protection and store credentials securely
      */
-    async handleCallback(code, state, organizationId, userId) {
+    async handleCallback(code, state) {
         try {
-            // Verify state parameter
-            const stateData = JSON.parse(Buffer.from(state, 'base64').toString());
-            if (stateData.organizationId !== organizationId || stateData.userId !== userId) {
-                throw new Error('Invalid state parameter');
-            }
+            // Validate state parameter to prevent CSRF attacks and extract org/user IDs
+            const { organizationId, userId } = await this.validateSecureState(state);
 
             if (!this.clientId || !this.clientSecret) {
                 throw new Error('Google Calendar credentials not configured');
@@ -102,46 +264,43 @@ class GoogleCalendarService {
 
             const userInfo = await userInfoResponse.json();
 
-            // Store integration in database
-            const expiresAt = new Date(Date.now() + (tokens.expires_in * 1000));
-            
-            const { data: integration, error: insertError } = await supabase
-                .from('calendar_integrations')
-                .upsert([{
-                    organization_id: organizationId,
-                    platform: 'google',
-                    user_id: userId,
-                    display_name: userInfo.name || userInfo.email,
-                    email: userInfo.email,
-                    access_token: tokens.access_token,
-                    refresh_token: tokens.refresh_token,
-                    token_expires_at: expiresAt.toISOString(),
-                    calendar_id: 'primary', // Default to primary calendar
-                    sync_enabled: true,
-                    sync_direction: 'bidirectional',
-                    last_sync_at: new Date().toISOString()
-                }], {
-                    onConflict: 'organization_id,platform,email'
-                })
-                .select()
-                .single();
+            // Prepare token data for secure storage
+            const tokenData = {
+                access_token: tokens.access_token,
+                refresh_token: tokens.refresh_token,
+                expires_at: tokens.expires_in ? new Date(Date.now() + (tokens.expires_in * 1000)).toISOString() : null
+            };
 
-            if (insertError) {
-                throw insertError;
+            // Store integration securely using CalendarIntegrationService
+            const storeResult = await CalendarIntegrationService.storeOAuthTokens(
+                organizationId,
+                userId,
+                'google',
+                tokenData,
+                {
+                    email: userInfo.email,
+                    display_name: userInfo.name || userInfo.email,
+                    sync_enabled: true,
+                    sync_direction: 'bidirectional'
+                }
+            );
+
+            if (!storeResult.success) {
+                throw new Error(`Failed to store OAuth tokens: ${storeResult.error}`);
             }
 
             logInfo('GOOGLE_CALENDAR', `Successfully connected Google Calendar for org ${organizationId}, user ${userInfo.email}`);
 
             // Start initial sync
-            this.performInitialSync(integration);
+            this.performInitialSync(storeResult.integrationId);
 
             return {
                 success: true,
                 integration: {
-                    id: integration.id,
+                    id: storeResult.integrationId,
                     platform: 'google',
-                    displayName: integration.display_name,
-                    email: integration.email
+                    displayName: userInfo.name || userInfo.email,
+                    email: userInfo.email
                 }
             };
 
@@ -157,28 +316,22 @@ class GoogleCalendarService {
     /**
      * Perform initial calendar sync
      */
-    async performInitialSync(integration) {
+    async performInitialSync(integrationId) {
         try {
-            logInfo('GOOGLE_CALENDAR', `Starting initial sync for integration ${integration.id}`);
+            logInfo('GOOGLE_CALENDAR', `Starting initial sync for integration ${integrationId}`);
 
             // Get calendar events from the past 7 days and next 30 days
             const timeMin = new Date(Date.now() - (7 * 24 * 60 * 60 * 1000)).toISOString();
             const timeMax = new Date(Date.now() + (30 * 24 * 60 * 60 * 1000)).toISOString();
 
-            const events = await this.fetchGoogleCalendarEvents(integration, timeMin, timeMax);
+            const events = await this.fetchGoogleCalendarEvents(integrationId, timeMin, timeMax);
             
             if (events && events.length > 0) {
-                await this.storeCalendarEvents(integration, events);
+                await this.storeCalendarEvents(integrationId, events);
                 logInfo('GOOGLE_CALENDAR', `Initial sync completed: ${events.length} events processed`);
             } else {
                 logInfo('GOOGLE_CALENDAR', 'Initial sync completed: no events found');
             }
-
-            // Update last sync time
-            await supabase
-                .from('calendar_integrations')
-                .update({ last_sync_at: new Date().toISOString() })
-                .eq('id', integration.id);
 
         } catch (error) {
             logError('GOOGLE_CALENDAR', 'Error in initial sync:', error);
@@ -186,20 +339,31 @@ class GoogleCalendarService {
     }
 
     /**
-     * Fetch events from Google Calendar API
+     * Fetch events from Google Calendar API using secure token retrieval
      */
-    async fetchGoogleCalendarEvents(integration, timeMin, timeMax) {
+    async fetchGoogleCalendarEvents(integrationId, timeMin, timeMax) {
         try {
+            // Get decrypted OAuth tokens securely
+            const tokenResult = await CalendarIntegrationService.getOAuthTokens(integrationId);
+            if (!tokenResult.success) {
+                throw new Error(`Failed to retrieve OAuth tokens: ${tokenResult.error}`);
+            }
+
+            const { tokens, metadata } = tokenResult;
+            let accessToken = tokens.access_token;
+
             // Check if token needs refresh
-            const now = new Date();
-            const expiresAt = new Date(integration.token_expires_at);
-            
-            if (now >= expiresAt) {
-                const refreshResult = await this.refreshAccessToken(integration);
-                if (!refreshResult.success) {
-                    throw new Error('Failed to refresh access token');
+            if (tokens.expires_at) {
+                const now = new Date();
+                const expiresAt = new Date(tokens.expires_at);
+                
+                if (now >= expiresAt) {
+                    const refreshResult = await this.refreshAccessToken(integrationId, tokens.refresh_token);
+                    if (!refreshResult.success) {
+                        throw new Error('Failed to refresh access token');
+                    }
+                    accessToken = refreshResult.accessToken;
                 }
-                integration.access_token = refreshResult.accessToken;
             }
 
             const url = new URL('https://www.googleapis.com/calendar/v3/calendars/primary/events');
@@ -211,7 +375,7 @@ class GoogleCalendarService {
 
             const response = await fetch(url.toString(), {
                 headers: {
-                    'Authorization': `Bearer ${integration.access_token}`
+                    'Authorization': `Bearer ${accessToken}`
                 }
             });
 
@@ -231,27 +395,35 @@ class GoogleCalendarService {
     /**
      * Store calendar events in our database
      */
-    async storeCalendarEvents(integration, googleEvents) {
+    async storeCalendarEvents(integrationId, googleEvents) {
         try {
+            // Get integration metadata for organization ID
+            const tokenResult = await CalendarIntegrationService.getOAuthTokens(integrationId);
+            if (!tokenResult.success) {
+                throw new Error(`Failed to retrieve integration metadata: ${tokenResult.error}`);
+            }
+
+            const { organizationId, metadata } = tokenResult;
+
             const eventsToInsert = googleEvents
                 .filter(event => event.start && (event.start.dateTime || event.start.date))
                 .map(event => ({
-                    integration_id: integration.id,
-                    organization_id: integration.organization_id,
+                    integration_id: integrationId,
+                    organization_id: organizationId,
                     external_event_id: event.id,
                     platform: 'google',
                     title: event.summary || 'No Title',
                     description: event.description || '',
                     start_time: event.start.dateTime || event.start.date,
                     end_time: event.end.dateTime || event.end.date,
-                    timezone: event.start.timeZone || integration.timezone || 'UTC',
+                    timezone: event.start.timeZone || 'UTC',
                     location: event.location || '',
                     attendees: event.attendees ? event.attendees.map(att => ({
                         email: att.email,
                         name: att.displayName || att.email,
                         status: att.responseStatus
                     })) : [],
-                    organizer_email: event.organizer?.email || integration.email,
+                    organizer_email: event.organizer?.email || metadata.email,
                     status: event.status === 'cancelled' ? 'cancelled' : 'confirmed',
                     is_all_day: !event.start.dateTime,
                     sync_status: 'synced'
@@ -261,7 +433,13 @@ class GoogleCalendarService {
                 return;
             }
 
-            // Use upsert to handle existing events
+            // Store events through CalendarIntegrationService or use direct storage
+            // For now, using direct storage but could be enhanced to use service layer
+            const { createClient } = await import('@supabase/supabase-js');
+            const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+                auth: { autoRefreshToken: false, persistSession: false }
+            });
+
             const { error } = await supabase
                 .from('calendar_events')
                 .upsert(eventsToInsert, {
@@ -281,11 +459,11 @@ class GoogleCalendarService {
     }
 
     /**
-     * Refresh access token using refresh token
+     * Refresh access token using refresh token with secure storage
      */
-    async refreshAccessToken(integration) {
+    async refreshAccessToken(integrationId, refreshToken) {
         try {
-            if (!integration.refresh_token) {
+            if (!refreshToken) {
                 throw new Error('No refresh token available');
             }
 
@@ -297,7 +475,7 @@ class GoogleCalendarService {
                 body: new URLSearchParams({
                     client_id: this.clientId,
                     client_secret: this.clientSecret,
-                    refresh_token: integration.refresh_token,
+                    refresh_token: refreshToken,
                     grant_type: 'refresh_token',
                 }),
             });
@@ -307,19 +485,26 @@ class GoogleCalendarService {
             }
 
             const tokens = await response.json();
-            const expiresAt = new Date(Date.now() + (tokens.expires_in * 1000));
+            
+            // Prepare new token data for secure update
+            const newTokenData = {
+                access_token: tokens.access_token,
+                expires_at: tokens.expires_in ? new Date(Date.now() + (tokens.expires_in * 1000)).toISOString() : null
+            };
 
-            // Update stored tokens
-            await supabase
-                .from('calendar_integrations')
-                .update({
-                    access_token: tokens.access_token,
-                    token_expires_at: expiresAt.toISOString(),
-                    ...(tokens.refresh_token && { refresh_token: tokens.refresh_token })
-                })
-                .eq('id', integration.id);
+            // Include new refresh token if provided
+            if (tokens.refresh_token) {
+                newTokenData.refresh_token = tokens.refresh_token;
+            }
 
-            logInfo('GOOGLE_CALENDAR', `Refreshed access token for integration ${integration.id}`);
+            // Update tokens securely using CalendarIntegrationService
+            const updateResult = await CalendarIntegrationService.updateOAuthTokens(integrationId, newTokenData);
+            
+            if (!updateResult.success) {
+                throw new Error(`Failed to update OAuth tokens: ${updateResult.error}`);
+            }
+
+            logInfo('GOOGLE_CALENDAR', `Refreshed access token for integration ${integrationId}`);
 
             return {
                 success: true,
@@ -336,11 +521,34 @@ class GoogleCalendarService {
     }
 
     /**
-     * Create an event in Google Calendar
+     * Create an event in Google Calendar using secure token retrieval
      * Used for syncing AI scheduled calls to external calendar
      */
-    async createCalendarEvent(integration, eventData) {
+    async createCalendarEvent(integrationId, eventData) {
         try {
+            // Get decrypted OAuth tokens securely
+            const tokenResult = await CalendarIntegrationService.getOAuthTokens(integrationId);
+            if (!tokenResult.success) {
+                throw new Error(`Failed to retrieve OAuth tokens: ${tokenResult.error}`);
+            }
+
+            const { tokens } = tokenResult;
+            let accessToken = tokens.access_token;
+
+            // Check if token needs refresh
+            if (tokens.expires_at) {
+                const now = new Date();
+                const expiresAt = new Date(tokens.expires_at);
+                
+                if (now >= expiresAt) {
+                    const refreshResult = await this.refreshAccessToken(integrationId, tokens.refresh_token);
+                    if (!refreshResult.success) {
+                        throw new Error('Failed to refresh access token');
+                    }
+                    accessToken = refreshResult.accessToken;
+                }
+            }
+
             // Prepare Google Calendar event format
             const googleEvent = {
                 summary: eventData.title,
@@ -363,7 +571,7 @@ class GoogleCalendarService {
             const response = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${integration.access_token}`,
+                    'Authorization': `Bearer ${accessToken}`,
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify(googleEvent)
