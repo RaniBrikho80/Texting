@@ -1,12 +1,12 @@
 import express from 'express';
-import { authenticateToken, requireMasterAdmin } from '../../../shared/middleware/auth.js';
+import { authenticateToken, requireMasterAdmin, requirePromptEngineer } from '../../../shared/middleware/auth.js';
 import AdminCampaignService from '../services/AdminCampaignService.js';
 
 const router = express.Router();
 const campaignService = new AdminCampaignService();
 
-// Get all campaigns across all organizations (for master admin campaign management)
-router.get('/all', authenticateToken, requireMasterAdmin, async (req, res) => {
+// Get all campaigns across all organizations (for master admin campaign management and prompt engineer workspace)
+router.get('/all', authenticateToken, requirePromptEngineer, async (req, res) => {
   try {
     const { page = 1, limit = 50, status, organizationId, assignedEngineerId } = req.query;
     const campaigns = await campaignService.getAllCampaigns({
@@ -110,8 +110,8 @@ router.patch('/:campaignId/status', authenticateToken, requireMasterAdmin, async
   }
 });
 
-// Update campaign setup progress
-router.patch('/:campaignId/progress', authenticateToken, requireMasterAdmin, async (req, res) => {
+// Update campaign setup progress (for prompt engineers working on their assigned campaigns)
+router.patch('/:campaignId/progress', authenticateToken, requirePromptEngineer, async (req, res) => {
   try {
     const { campaignId } = req.params;
     const { agent_configured, agent_tested, ready_for_launch } = req.body;
