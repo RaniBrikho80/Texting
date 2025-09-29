@@ -1,5 +1,6 @@
 import express from 'express';
 import multer from 'multer';
+import { createClient } from '@supabase/supabase-js';
 import { authenticateToken, requireMasterAdmin, requirePromptEngineer } from '../../../shared/middleware/auth.js';
 import AdminCampaignService from '../services/AdminCampaignService.js';
 import AILeadParsingService from '../../../shared/services/AILeadParsingService.js';
@@ -9,6 +10,14 @@ import { INDUSTRY_TEMPLATES } from '../../../../config/industryTemplates.js';
 const router = express.Router();
 const campaignService = new AdminCampaignService();
 const aiParsingService = new AILeadParsingService();
+
+// Create Supabase client for campaign prompt operations
+const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+  auth: {
+    autoRefreshToken: false,
+    persistSession: false
+  }
+});
 
 // Configure multer for file uploads
 const upload = multer({
@@ -243,7 +252,7 @@ router.get('/:campaignId/prompt', authenticateToken, requirePromptEngineer, asyn
     const { campaignId } = req.params;
 
     // First, get the campaign to verify it exists and get the organization_id
-    const { data: campaign, error: campaignError } = await campaignService.supabase
+    const { data: campaign, error: campaignError } = await supabase
       .from('campaigns')
       .select(`
         id,
@@ -313,7 +322,7 @@ router.post('/:campaignId/prompt', authenticateToken, requirePromptEngineer, asy
     }
 
     // First, get the campaign to verify it exists and get the organization_id
-    const { data: campaign, error: campaignError } = await campaignService.supabase
+    const { data: campaign, error: campaignError } = await supabase
       .from('campaigns')
       .select(`
         id,
@@ -606,7 +615,7 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
     }
 
     // Get campaign and its organization
-    const { data: campaign, error: campaignError } = await campaignService.supabase
+    const { data: campaign, error: campaignError } = await supabase
       .from('campaigns')
       .select(`
         id,
@@ -666,7 +675,7 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
 
     // Log the test call - Create table if it doesn't exist
     try {
-      const { data: testCallLog, error: logError } = await campaignService.supabase
+      const { data: testCallLog, error: logError } = await supabase
         .from('test_calls')
         .insert({
           campaign_id: campaignId,
