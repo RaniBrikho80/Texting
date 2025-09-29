@@ -200,6 +200,12 @@ class AILeadParsingService {
 Sample data from "${fileName}":
 ${JSON.stringify(sampleData, null, 2)}
 
+MAPPING RULES:
+1. Each source column can only map to ONE target field (no duplicates)
+2. If only a full name column exists (like "Name"), map it to firstName and set lastName to null
+3. Prefer separate firstName/lastName columns when both exist
+4. Use exact column names as they appear in the data
+
 Identify which columns contain:
 - firstName (first name variations)
 - lastName (last name variations) 
@@ -219,7 +225,7 @@ Return a JSON mapping object like this:
     "address": "detected_column_name_or_null"
   },
   "confidence": "high|medium|low",
-  "notes": "any important observations"
+  "notes": "brief factual note about data structure only if needed"
 }`;
 
     try {
@@ -256,12 +262,17 @@ Return a JSON mapping object like this:
       
       console.log(`[AILeadParsingService] Applied AI schema mapping to ${rawData.length} rows, got ${validatedLeads.length} valid leads`);
       
+      // Only show AI notes as warnings when confidence is low or fallback was used
+      const shouldShowNotes = (mappingResult.confidence === 'low') || 
+                              (mappingResult.confidence === 'medium' && mappingResult.notes && 
+                               mappingResult.notes.includes('required'));
+      
       return {
         parsedLeads: validatedLeads,
         metadata: {
           fallbackUsed: false,
           confidence: mappingResult.confidence || 'medium',
-          warnings: mappingResult.notes ? [mappingResult.notes] : [],
+          warnings: shouldShowNotes && mappingResult.notes ? [mappingResult.notes] : [],
           columnMappings: mappingResult.columnMappings,
           processingMethod: 'ai_schema_mapping'
         }
@@ -286,21 +297,92 @@ Return a JSON mapping object like this:
     }
   }
 
+  /**
+   * Split a full name into first and last name components
+   * Handles various formats like "Last, First", "First Last", "First Middle Last", etc.
+   */
+  splitFullName(fullName) {
+    if (!fullName || typeof fullName !== 'string') {
+      return { firstName: '', lastName: '' };
+    }
+    
+    const trimmed = fullName.trim();
+    
+    // Handle "Last, First" format
+    if (trimmed.includes(',')) {
+      const parts = trimmed.split(',').map(part => part.trim());
+      return {
+        firstName: parts[1] || '',
+        lastName: parts[0] || ''
+      };
+    }
+    
+    // Handle space-separated names
+    const nameParts = trimmed.split(/\s+/).filter(part => part.length > 0);
+    
+    if (nameParts.length === 0) {
+      return { firstName: '', lastName: '' };
+    } else if (nameParts.length === 1) {
+      // Single name - assign to firstName
+      return { firstName: nameParts[0], lastName: '' };
+    } else if (nameParts.length === 2) {
+      // First Last
+      return { firstName: nameParts[0], lastName: nameParts[1] };
+    } else {
+      // First Middle... Last
+      return { 
+        firstName: nameParts[0], 
+        lastName: nameParts[nameParts.length - 1] 
+      };
+    }
+  }
+
   applyColumnMappingToDataset(rawData, columnMappings) {
     console.log('[AILeadParsingService] Applying column mappings:', columnMappings);
+    
+    // Detect collision: if firstName and lastName map to the same source column
+    const nameCollision = columnMappings.firstName && 
+                         columnMappings.lastName && 
+                         columnMappings.firstName === columnMappings.lastName;
+    
+    if (nameCollision) {
+      console.log('[AILeadParsingService] Detected name collision - same source for firstName and lastName, will split full name');
+    }
     
     return rawData.map((row, index) => {
       const mappedRow = {};
       
-      // Apply each mapping if the column exists
-      Object.keys(columnMappings).forEach(targetField => {
-        const sourceColumn = columnMappings[targetField];
-        if (sourceColumn && row[sourceColumn] !== undefined) {
-          mappedRow[targetField] = row[sourceColumn];
-        } else {
-          mappedRow[targetField] = '';
-        }
-      });
+      // Handle name collision case
+      if (nameCollision) {
+        const fullNameSource = columnMappings.firstName;
+        const fullNameValue = row[fullNameSource] || '';
+        const { firstName, lastName } = this.splitFullName(fullNameValue);
+        
+        mappedRow.firstName = firstName;
+        mappedRow.lastName = lastName;
+        
+        // Apply all other mappings except firstName and lastName
+        Object.keys(columnMappings).forEach(targetField => {
+          if (targetField !== 'firstName' && targetField !== 'lastName') {
+            const sourceColumn = columnMappings[targetField];
+            if (sourceColumn && row[sourceColumn] !== undefined) {
+              mappedRow[targetField] = row[sourceColumn];
+            } else {
+              mappedRow[targetField] = '';
+            }
+          }
+        });
+      } else {
+        // Normal mapping - no collision
+        Object.keys(columnMappings).forEach(targetField => {
+          const sourceColumn = columnMappings[targetField];
+          if (sourceColumn && row[sourceColumn] !== undefined) {
+            mappedRow[targetField] = row[sourceColumn];
+          } else {
+            mappedRow[targetField] = '';
+          }
+        });
+      }
       
       // Include original row data as notes for fallback
       mappedRow.originalData = JSON.stringify(row);
