@@ -103,7 +103,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
       const formData = new FormData();
       formData.append('leadList', file);
 
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/parse-lead-list`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/parse-lead-list`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,

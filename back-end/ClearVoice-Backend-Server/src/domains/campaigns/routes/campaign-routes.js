@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import multer from 'multer';
 import { authenticateToken, requirePermission } from '../../../shared/middleware/auth.js';
 import CampaignService from '../services/CampaignService.js';
 import CampaignEngine from '../services/CampaignEngine.js';
@@ -7,12 +8,37 @@ import unifiedConcurrencyManager from '../../telephony/services/UnifiedConcurren
 import { logInfo, logError, logDebug } from '../../../shared/logger.js';
 import { storeLeadsInSupabase } from '../../leads/services/leads.js';
 import autodialer, { clearQueueForOrganization } from '../services/autodialer.js';
+import AILeadParsingService from '../../../shared/services/AILeadParsingService.js';
 
 const router = express.Router();
 
 // Initialize services
 const campaignService = new CampaignService();
 const campaignEngine = new CampaignEngine();
+const aiParsingService = new AILeadParsingService();
+
+// Configure multer for file uploads
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 10 * 1024 * 1024 // 10MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    const allowedMimes = [
+      'text/csv',
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'text/tab-separated-values',
+      'text/plain'
+    ];
+    
+    if (allowedMimes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('File type not supported. Please upload CSV, Excel, TSV, or text files.'), false);
+    }
+  }
+});
 
 // Add CORS middleware for campaign routes
 router.use(cors({
@@ -36,6 +62,70 @@ router.use(cors({
     preflightContinue: false,
     optionsSuccessStatus: 204
 }));
+
+// AI-powered lead list parsing endpoint for campaign creation
+router.post('/parse-lead-list', authenticateToken, upload.single('leadList'), async (req, res) => {
+  try {
+    console.log(`[CampaignRoutes] AI lead parsing request from user: ${req.user?.id}`);
+    
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        error: 'No file uploaded',
+        leads: [],
+        metadata: {}
+      });
+    }
+
+    const { buffer, originalname, mimetype } = req.file;
+    
+    // Parse the lead list using AI
+    const parseResult = await aiParsingService.parseLeadList(buffer, originalname, mimetype);
+    
+    // Check if parsing was successful
+    if (!parseResult.success) {
+      console.error(`[CampaignRoutes] AI parsing failed for ${originalname}:`, parseResult.error);
+      return res.status(500).json({
+        success: false,
+        error: parseResult.error,
+        leads: [],
+        metadata: parseResult.metadata || {}
+      });
+    }
+    
+    const totalCount = parseResult.metadata?.totalCount || parseResult.leads?.length || 0;
+    console.log(`[CampaignRoutes] Successfully parsed ${totalCount} leads from ${originalname}`);
+
+    // Return parseResult fields directly at top level (no wrapping in 'data')
+    res.json({
+      success: true,
+      message: `Successfully parsed ${totalCount} leads from ${originalname}`,
+      leads: parseResult.leads,
+      metadata: parseResult.metadata
+    });
+
+  } catch (error) {
+    console.error('[CampaignRoutes] Error parsing lead list:', error);
+    
+    let errorMessage = 'Failed to parse lead list. Please try again.';
+    if (error.message.includes('File size')) {
+      errorMessage = 'File is too large. Please upload a file smaller than 10MB.';
+    } else if (error.message.includes('File type not supported')) {
+      errorMessage = 'Unsupported file type. Please upload CSV, Excel, TSV, or text files only.';
+    } else if (error.message.includes('AI returned invalid')) {
+      errorMessage = 'Unable to parse the file format. Please check that your file contains valid lead data.';
+    } else if (error.message.includes('Failed to parse lead list')) {
+      errorMessage = 'AI parsing service failed. Please try a different file format or check your data.';
+    }
+
+    res.status(500).json({
+      success: false,
+      error: errorMessage,
+      leads: [],
+      metadata: {}
+    });
+  }
+});
 
 // Create a new campaign (admin only)
 router.post('/', authenticateToken, requirePermission('campaigns:create'), async (req, res) => {
