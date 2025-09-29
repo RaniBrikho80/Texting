@@ -26,6 +26,7 @@ export function OrganizationSelect() {
   const [showSkeleton, setShowSkeleton] = useState(false);
   const [isClicked, setIsClicked] = useState(false);
   const navigate = useNavigate();
+  const isPromptEngineer = systemRole === 'prompt_engineer' || systemRole === 'master_admin';
 
   // Mouse tracking for parallax effect
   useEffect(() => {
@@ -420,6 +421,21 @@ export function OrganizationSelect() {
                 >
                   <span className="font-medium hidden sm:block">Client Portal</span>
                   <span className="font-medium sm:hidden">Portal</span>
+                </motion.button>
+              )}
+              
+              {isPromptEngineer && (
+                <motion.button
+                  onClick={() => navigate('/prompt-engineer')}
+                  whileHover={{ scale: 1.05, y: -2 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 bg-green-500/20 hover:bg-green-500/30 
+                           text-green-200 hover:text-white border border-green-400/30 hover:border-green-400/50
+                           rounded-lg sm:rounded-xl backdrop-blur-sm transition-all duration-300
+                           shadow-lg hover:shadow-green-500/25 text-xs sm:text-base"
+                >
+                  <span className="font-medium hidden sm:block">Prompt Engineer</span>
+                  <span className="font-medium sm:hidden">Prompts</span>
                 </motion.button>
               )}
               
