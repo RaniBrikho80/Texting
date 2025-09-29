@@ -7,11 +7,14 @@ ClearVoice is an AI-powered voice communication platform providing automated rec
 Preferred communication style: Simple, everyday language.
 
 ### Database Update Policy
-**CRITICAL**:
+**CRITICAL - AGENT NEVER TOUCHES DATABASE**:
 - **Code Changes**: Fix application code directly using the editing tools
-- **Database Changes**: Never execute database updates directly. Always provide SQL statements for the user to run manually in the Supabase SQL Editor. This ensures proper oversight and control over all database modifications.
+- **Database Changes**: **NEVER execute any database updates, migrations, or `npm run db:push` commands**. Always provide SQL statements for the user to run manually in the Supabase SQL Editor. This ensures proper oversight and control over all database modifications.
+- **Read-Only Operations**: Use the query-supabase.js script ONLY for reading/checking data
+- **Architecture Note**: This project uses direct Supabase client calls (`supabase.from('table')`) rather than Drizzle ORM, so schema.ts is not critical for application functionality.
+- **Strict Policy**: The agent must NEVER push, sync, or modify the database in any way
 
-This separation ensures code improvements happen immediately while database changes maintain proper oversight.
+This separation ensures code improvements happen immediately while database changes maintain proper oversight and prevent accidental data loss.
 
 ### 🚨 CRITICAL DATABASE ACCESS RULES - READ THIS FIRST 🚨
 
