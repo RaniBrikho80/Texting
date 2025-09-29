@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { X, Target, Users, Phone, Clock, Settings, Zap, Bot, Sparkles, Building2, Calendar, Upload, AlertCircle, CheckCircle, Info, Briefcase } from 'lucide-react';
+import React, { useState } from 'react';
+import { X, Target, Phone, Zap, Sparkles, Building2, Calendar, Upload, AlertCircle, CheckCircle, Info } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrganization } from '../lib/context';
 import { TransferModeSettings } from './TransferModeSettings';
@@ -16,8 +16,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   // Campaign Details
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [industry, setIndustry] = useState('');
-  const [campaignType, setCampaignType] = useState('outbound');
   
   // Industry-Specific Fields
   const [targetAudience, setTargetAudience] = useState('');
@@ -32,7 +30,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [callHoursEnd, setCallHoursEnd] = useState('17:00');
   const [maxAttempts, setMaxAttempts] = useState(3);
   const [attemptSpacing, setAttemptSpacing] = useState(60);
-  const [autoFlagThreshold, setAutoFlagThreshold] = useState(3);
+  const [autoFlagThreshold] = useState(3);
   const [timezone, setTimezone] = useState('America/New_York');
   const [transferMode, setTransferMode] = useState<'softphone' | 'phone'>('softphone');
   const [transferNumber, setTransferNumber] = useState('');
@@ -41,82 +39,12 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [industries, setIndustries] = useState<string[]>([]);
-  const [industryTemplates, setIndustryTemplates] = useState<any[]>([]);
-  const [selectedTemplate, setSelectedTemplate] = useState<string>('');
   
   // Lead List Upload
   const [leadListFile, setLeadListFile] = useState<File | null>(null);
   const [leadListUploading, setLeadListUploading] = useState(false);
 
-  // Load industries and templates
-  useEffect(() => {
-    if (isOpen) {
-      loadIndustries();
-    }
-  }, [isOpen]);
 
-  const loadIndustries = async () => {
-    try {
-      const token = localStorage.getItem('jwt_token');
-      if (!token) return;
-
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/industry-templates/industries`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'X-Organization-ID': organization?.id || ''
-        }
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setIndustries(data.industries || []);
-      }
-    } catch (error) {
-      console.error('Error loading industries:', error);
-    }
-  };
-
-  const loadIndustryTemplates = async (selectedIndustry: string) => {
-    try {
-      const token = localStorage.getItem('jwt_token');
-      if (!token) return;
-
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/industry-templates/${selectedIndustry}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'X-Organization-ID': organization?.id || ''
-        }
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setIndustryTemplates(data.templates || []);
-      }
-    } catch (error) {
-      console.error('Error loading industry templates:', error);
-    }
-  };
-
-  const handleIndustryChange = (selectedIndustry: string) => {
-    setIndustry(selectedIndustry);
-    setSelectedTemplate(''); // Reset template selection
-    loadIndustryTemplates(selectedIndustry);
-  };
-
-  const validateScheduling = () => {
-    // For now, campaigns are created as draft and scheduling is handled later
-    // This validation can be added when scheduling fields are implemented
-    return true;
-  };
-
-  // Helper function to get minimum datetime for datetime-local input in local time
-  const getMinDateTime = () => {
-    const now = new Date();
-    const minDate = new Date(now.getTime() + 48 * 60 * 60 * 1000);
-    // Format as YYYY-MM-DDTHH:mm for datetime-local input
-    return minDate.toISOString().slice(0, 16);
-  };
 
   const handleAddDealOffer = () => {
     setDealsOffers([...dealsOffers, '']);
@@ -183,8 +111,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         transfer_mode: transferMode,
         transfer_phone_number: transferMode === 'phone' ? transferNumber.replace(/\D/g, '') : null,
         auto_flag_non_responsive: true,
-        // Include industry template if selected (may need backend schema updates)
-        ...(selectedTemplate && { industry_template_id: selectedTemplate })
       };
 
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns`, {
@@ -323,8 +249,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const resetForm = () => {
     setName('');
     setDescription('');
-    setIndustry('');
-    setCampaignType('outbound');
     setTargetAudience('');
     setDealsOffers(['']);
     setCallScriptRequirements('');
@@ -337,11 +261,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     setCurrentStep(1);
     setError(null);
     setLeadListFile(null);
-  };
-
-  const handleClose = () => {
-    resetForm();
-    onClose();
   };
 
   if (!isOpen) return null;
@@ -372,12 +291,12 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                 <Target className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-white">Create Industry Campaign</h2>
-                <p className="text-sm text-slate-400">Step {currentStep} of 3 - Build your campaign with industry-specific templates</p>
+                <h2 className="text-xl font-bold text-white">Create Campaign</h2>
+                <p className="text-sm text-slate-400">Step {currentStep} of 3 - Build your outbound campaign</p>
               </div>
             </div>
             <button
-              onClick={onClose}
+              onClick={resetForm}
               className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50"
             >
               <X className="w-5 h-5" />
@@ -391,7 +310,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                 { step: 1, label: 'Campaign Details', icon: Building2 },
                 { step: 2, label: 'Scheduling & Leads', icon: Calendar },
                 { step: 3, label: 'Call Configuration', icon: Phone }
-              ].map(({ step, label, icon: Icon }) => (
+              ].map(({ step, label }) => (
                 <div key={step} className="flex items-center gap-2">
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
                     currentStep >= step 
@@ -422,26 +341,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     <h3 className="text-lg font-semibold text-white">Campaign Details</h3>
                   </div>
 
-                  {/* Industry Selection */}
-                  <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-2">
-                      Industry *
-                    </label>
-                    <select
-                      value={industry}
-                      onChange={(e) => handleIndustryChange(e.target.value)}
-                      className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
-                               text-white focus:border-purple-400 focus:outline-none"
-                      required
-                    >
-                      <option value="">Select your industry...</option>
-                      {industries.map((ind) => (
-                        <option key={ind} value={ind}>
-                          {ind.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
 
                   {/* Campaign Name */}
                   <div>
@@ -524,6 +423,29 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       <Zap className="w-4 h-4" />
                       Add another offer
                     </button>
+                    
+                    {/* Industry-based offer suggestions */}
+                    <div className="mt-3 space-y-3">
+                      <p className="text-xs font-medium text-slate-300">Popular offers by industry:</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="bg-slate-800/30 rounded-lg px-3 py-2">
+                          <span className="text-xs text-green-400 font-medium">💼 Legal:</span>
+                          <span className="text-xs text-slate-400 ml-1">Free consultation, No fees unless we win</span>
+                        </div>
+                        <div className="bg-slate-800/30 rounded-lg px-3 py-2">
+                          <span className="text-xs text-blue-400 font-medium">🏠 Real Estate:</span>
+                          <span className="text-xs text-slate-400 ml-1">Free home valuation, No commission on first month</span>
+                        </div>
+                        <div className="bg-slate-800/30 rounded-lg px-3 py-2">
+                          <span className="text-xs text-purple-400 font-medium">🏦 Mortgage:</span>
+                          <span className="text-xs text-slate-400 ml-1">No origination fees, Rate lock guarantee</span>
+                        </div>
+                        <div className="bg-slate-800/30 rounded-lg px-3 py-2">
+                          <span className="text-xs text-orange-400 font-medium">🌿 Cannabis:</span>
+                          <span className="text-xs text-slate-400 ml-1">First-time discount, Free delivery over $50</span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
 
                   {/* Call Script Requirements */}
@@ -539,47 +461,30 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
                                text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none resize-none"
                     />
-                    <p className="text-xs text-slate-400 mt-1">
-                      Our AI will use this along with industry templates to create your campaign script
-                    </p>
-                  </div>
-
-                  {/* Industry Template Selection */}
-                  {industryTemplates.length > 0 && (
-                    <div>
-                      <label className="block text-sm font-medium text-slate-300 mb-2">
-                        Industry Template (Optional)
-                      </label>
-                      <select
-                        value={selectedTemplate}
-                        onChange={(e) => setSelectedTemplate(e.target.value)}
-                        className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
-                                 text-white focus:border-purple-400 focus:outline-none"
-                      >
-                        <option value="">Use general template</option>
-                        {industryTemplates.map((template) => (
-                          <option key={template.id} value={template.id}>
-                            {template.name} - {template.description}
-                          </option>
-                        ))}
-                      </select>
-                      
-                      {selectedTemplate && (
-                        <div className="mt-3 bg-blue-500/10 border border-blue-400/20 rounded-xl p-4">
-                          <div className="flex items-start gap-3">
-                            <Briefcase className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
-                            <div>
-                              <h4 className="text-sm font-medium text-blue-300 mb-2">Template Features</h4>
-                              <p className="text-sm text-blue-200/80">
-                                This template includes specialized prompts for {industry} industry, 
-                                including lead qualification strategies and objection handling techniques.
-                              </p>
-                            </div>
-                          </div>
+                    
+                    {/* Industry-based suggestions */}
+                    <div className="mt-3 space-y-3">
+                      <p className="text-xs font-medium text-slate-300">Industry-specific suggestions:</p>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className="bg-slate-800/50 border border-slate-600/30 rounded-lg p-3">
+                          <h4 className="text-xs font-medium text-green-400 mb-1">💼 Legal Services</h4>
+                          <p className="text-xs text-slate-400">"Mention consultation confidentiality, case evaluation process, no upfront fees"</p>
                         </div>
-                      )}
+                        <div className="bg-slate-800/50 border border-slate-600/30 rounded-lg p-3">
+                          <h4 className="text-xs font-medium text-blue-400 mb-1">🏠 Real Estate</h4>
+                          <p className="text-xs text-slate-400">"Emphasize market knowledge, recent sales, competitive pricing analysis"</p>
+                        </div>
+                        <div className="bg-slate-800/50 border border-slate-600/30 rounded-lg p-3">
+                          <h4 className="text-xs font-medium text-purple-400 mb-1">🏦 Mortgage</h4>
+                          <p className="text-xs text-slate-400">"Highlight rates, pre-approval speed, refinancing options, credit requirements"</p>
+                        </div>
+                        <div className="bg-slate-800/50 border border-slate-600/30 rounded-lg p-3">
+                          <h4 className="text-xs font-medium text-orange-400 mb-1">🌿 Cannabis</h4>
+                          <p className="text-xs text-slate-400">"Focus on compliance, quality, delivery options, medical vs recreational"</p>
+                        </div>
+                      </div>
                     </div>
-                  )}
+                  </div>
                 </div>
               )}
 
@@ -766,7 +671,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
             <div className="flex justify-between items-center">
               <button
                 type="button"
-                onClick={handleClose}
+                onClick={onClose}
                 className="px-6 py-2 text-slate-300 hover:text-white bg-slate-700/50 
                          hover:bg-slate-600/50 border border-slate-600/50 
                          rounded-xl transition-all duration-200"
@@ -791,7 +696,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                   <button
                     type="button"
                     onClick={() => setCurrentStep(currentStep + 1)}
-                    disabled={currentStep === 1 && (!name.trim() || !industry || !targetAudience.trim()) || currentStep === 2 && !leadListFile}
+                    disabled={currentStep === 1 && (!name.trim() || !targetAudience.trim()) || currentStep === 2 && !leadListFile}
                     className="px-6 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 
                              text-white rounded-xl hover:from-purple-700 hover:to-indigo-700 
                              transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
@@ -804,7 +709,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                   <button
                     type="submit"
                     onClick={handleSubmit}
-                    disabled={loading || !name.trim() || !industry || !targetAudience.trim() || 
+                    disabled={loading || !name.trim() || !targetAudience.trim() || 
                              (transferMode === 'phone' && !transferNumber.trim())}
                     className="px-6 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 
                              text-white rounded-xl hover:from-purple-700 hover:to-indigo-700 
