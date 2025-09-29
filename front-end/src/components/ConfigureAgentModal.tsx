@@ -355,7 +355,9 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
               <Building2 className="w-5 h-5 text-slate-400" />
               <div>
                 <h3 className="font-medium text-white">{campaign.name}</h3>
-                <p className="text-sm text-slate-400">{campaign.organization.name} • {campaign.organization.industry}</p>
+                <p className="text-sm text-slate-400">
+                  {campaign.organization?.name || 'Organization'} • {campaign.organization?.industry || 'General'}
+                </p>
               </div>
             </div>
             {campaign.description && (
