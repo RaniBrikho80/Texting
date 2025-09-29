@@ -140,8 +140,14 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
 
       const cleanPhone = phoneNumber.replace(/\D/g, '');
 
+      const apiUrl = `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/test-call`;
+      console.log('[TestAgentModal] Making test call request to:', apiUrl);
+      console.log('[TestAgentModal] VITE_API_BASE_URL:', import.meta.env.VITE_API_BASE_URL);
+      console.log('[TestAgentModal] Campaign ID:', campaign.id);
+      console.log('[TestAgentModal] Phone number:', `+1${cleanPhone}`);
+
       const response = await fetchWithAuth(
-        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/test-call`,
+        apiUrl,
         {
           method: 'POST',
           headers: {
@@ -153,8 +159,12 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
         }
       );
 
+      console.log('[TestAgentModal] Response status:', response.status);
+      console.log('[TestAgentModal] Response ok:', response.ok);
+
       if (response.ok) {
         const data = await response.json();
+        console.log('[TestAgentModal] Response data:', data);
         if (data.success) {
           setCallResult({
             call_id: data.call_id,
