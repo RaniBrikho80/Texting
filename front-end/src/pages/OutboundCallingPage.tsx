@@ -262,16 +262,15 @@ export function OutboundCallingPage({ onDeviceRegistrationChange, initialHeartbe
               
               {/* New Campaign Button */}
               <motion.button
-                disabled
                 onClick={() => setShowCreateCampaignModal(true)}
                 className="inline-flex items-center gap-3 px-6 py-3.5
-                         bg-slate-600/50 
-                         text-slate-400 font-semibold rounded-2xl
-                         shadow-lg
+                         bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700
+                         text-white font-semibold rounded-2xl
+                         shadow-lg hover:shadow-xl
                          transition-all duration-200
-                         focus:outline-none
-                         border border-slate-600/30 cursor-not-allowed"
-                title="Campaign creation is temporarily disabled"
+                         focus:outline-none focus:ring-2 focus:ring-emerald-500/50
+                         border border-white/10 cursor-pointer"
+                title="Create a new campaign"
               >
                 <Plus className="w-5 h-5" />
                 New Campaign
@@ -322,16 +321,15 @@ export function OutboundCallingPage({ onDeviceRegistrationChange, initialHeartbe
                 </div>
                 
                 <motion.button
-                  disabled
                   onClick={() => setIsManualDialOpen(true)}
                   className="inline-flex items-center justify-center gap-3 px-5 md:px-8 py-3 md:py-4
-                           bg-slate-600/50 
-                           text-slate-400 font-semibold rounded-2xl text-base md:text-lg
-                           shadow-md
+                           bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700
+                           text-white font-semibold rounded-2xl text-base md:text-lg
+                           shadow-md hover:shadow-lg
                            transition-all duration-200
-                           focus:outline-none
-                           max-w-xs border border-slate-600/30 h-10 md:h-11 cursor-not-allowed"
-                  title="Manual dialing is temporarily disabled"
+                           focus:outline-none focus:ring-2 focus:ring-blue-500/50
+                           max-w-xs border border-white/10 h-10 md:h-11 cursor-pointer"
+                  title="Start a manual call to any lead"
                 >
                   <Phone className="w-5 h-5" />
                   Manual Dial

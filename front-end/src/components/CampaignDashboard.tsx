@@ -710,13 +710,12 @@ export function CampaignDashboard() {
             {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <motion.button
-                disabled
                 onClick={() => setShowCreateModal(true)}
-                className="inline-flex items-center gap-3 px-8 py-4 bg-slate-600/50 
-                         text-slate-400 rounded-2xl 
-                         transition-all duration-200 shadow-lg
-                         text-lg font-semibold border border-slate-600/30 cursor-not-allowed"
-                title="Campaign creation is temporarily disabled"
+                className="inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-emerald-600 to-blue-600 
+                         text-white rounded-2xl hover:from-emerald-700 hover:to-blue-700
+                         transition-all duration-200 shadow-lg hover:shadow-xl
+                         text-lg font-semibold border border-white/10 cursor-pointer"
+                title="Create your first campaign"
               >
                 <Rocket className="w-6 h-6" />
                 Create Your First Campaign
@@ -724,12 +723,12 @@ export function CampaignDashboard() {
               </motion.button>
               
               <motion.button
-                disabled
-                className="inline-flex items-center gap-2 px-6 py-3 bg-slate-600/30 backdrop-blur-sm
-                         text-slate-500 rounded-xl 
-                         transition-all duration-200 border border-slate-600/30
-                         font-medium cursor-not-allowed"
-                title="Help feature is temporarily disabled"
+                onClick={() => window.open('/help/campaigns', '_blank')}
+                className="inline-flex items-center gap-2 px-6 py-3 bg-white/10 backdrop-blur-sm
+                         text-white rounded-xl hover:bg-white/20
+                         transition-all duration-200 border border-white/20
+                         font-medium cursor-pointer"
+                title="Get help with creating campaigns"
               >
                 <MessageCircle className="w-5 h-5" />
                 Need Help Getting Started?

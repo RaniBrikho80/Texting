@@ -104,7 +104,9 @@ import {
   adminOrganizationsRouter, 
   adminBillingRouter, 
   adminAnalyticsRouter, 
-  adminAuditRouter 
+  adminAuditRouter,
+  adminCampaignsRouter,
+  adminUsersRouter 
 } from './src/domains/admin/index.js';
 const { VoiceResponse } = twilio.twiml;
 
@@ -256,6 +258,8 @@ const organizationIdMiddleware = async (req, res, next) => {
         '/api/v1/admin/billing',     // Master admin billing management
         '/api/v1/admin/analytics',   // Master admin analytics
         '/api/v1/admin/audit',       // Master admin audit logs
+        '/api/v1/admin/campaigns',   // Master admin campaign management
+        '/api/v1/admin/users',       // Master admin user management
         '/api/v1/master/prompts',    // Master admin prompt management
         '/api/v1/master/reporting/system-summary', // Master admin system-wide reporting
         '/api/v1/chat/sessions',        // Chat session management - uses own auth system for lead generation
@@ -934,6 +938,8 @@ app.use('/api/v1/admin/master-organizations', authenticateToken, adminOrganizati
 app.use('/api/v1/admin/billing', authenticateToken, adminBillingRouter);
 app.use('/api/v1/admin/analytics', authenticateToken, adminAnalyticsRouter);
 app.use('/api/v1/admin/audit', authenticateToken, adminAuditRouter);
+app.use('/api/v1/admin/campaigns', authenticateToken, adminCampaignsRouter);
+app.use('/api/v1/admin/users', authenticateToken, adminUsersRouter);
 
 // Add reporting routes
 app.use('/api/v1/master/reporting', authenticateToken, reportingRouter); // Master Admin reporting
