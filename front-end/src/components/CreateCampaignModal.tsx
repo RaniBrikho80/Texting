@@ -40,9 +40,12 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
-  // Lead List Upload
+  // Lead List Upload with AI Parsing
   const [leadListFile, setLeadListFile] = useState<File | null>(null);
   const [leadListUploading, setLeadListUploading] = useState(false);
+  const [parsedLeads, setParsedLeads] = useState<any[]>([]);
+  const [parseResults, setParseResults] = useState<any>(null);
+  const [isParsingAI, setIsParsingAI] = useState(false);
 
 
 
@@ -62,23 +65,79 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     setDealsOffers(updated);
   };
 
-  const handleLeadListUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLeadListUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      // Validate file type - CSV only for now
-      if (!file.name.toLowerCase().endsWith('.csv') && file.type !== 'text/csv') {
-        setError('Please upload a CSV file only');
+      // Validate file type - now supports multiple formats
+      const supportedExtensions = ['.csv', '.xlsx', '.xls', '.tsv', '.txt'];
+      const fileExtension = file.name.toLowerCase().split('.').pop();
+      if (!supportedExtensions.includes(`.${fileExtension}`)) {
+        setError('Please upload CSV, Excel, TSV, or text files only');
         return;
       }
       
-      // Validate file size (max 5MB)
-      if (file.size > 5 * 1024 * 1024) {
-        setError('File size must be less than 5MB');
+      // Validate file size (max 10MB)
+      if (file.size > 10 * 1024 * 1024) {
+        setError('File size must be less than 10MB');
         return;
       }
       
       setLeadListFile(file);
       setError(null);
+      
+      // Automatically parse with AI when file is selected
+      await parseLeadListWithAI(file);
+    }
+  };
+
+  const parseLeadListWithAI = async (file: File) => {
+    setIsParsingAI(true);
+    setError(null);
+    
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token) {
+        throw new Error('Authentication required');
+      }
+
+      const formData = new FormData();
+      formData.append('leadList', file);
+
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/parse-lead-list`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+        body: formData
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to parse lead list');
+      }
+
+      const result = await response.json();
+      
+      if (result.success && result.leads) {
+        setParsedLeads(result.leads);
+        setParseResults(result.metadata);
+        setError(null);
+        
+        // Show warnings if any
+        if (result.metadata?.warnings?.length > 0) {
+          console.warn('[CreateCampaignModal] AI parsing warnings:', result.metadata.warnings);
+        }
+      } else {
+        throw new Error(result.error || 'Invalid response from AI parsing service');
+      }
+      
+    } catch (error) {
+      console.error('Error parsing lead list with AI:', error);
+      setError(`AI Parsing failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      setParsedLeads([]);
+      setParseResults(null);
+    } finally {
+      setIsParsingAI(false);
     }
   };
 
@@ -130,9 +189,9 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
 
       const result = await response.json();
       
-      // Upload lead list if provided
-      if (leadListFile && result.campaign?.id) {
-        await uploadLeadList(result.campaign.id);
+      // Upload lead list if provided and parsed
+      if (parsedLeads.length > 0 && result.campaign?.id) {
+        await uploadParsedLeads(result.campaign.id);
       }
 
       onSuccess();
@@ -145,83 +204,30 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     }
   };
 
-  const parseCSVFile = (file: File): Promise<any[]> => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const text = e.target?.result as string;
-          const lines = text.split('\n');
-          const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
-          
-          const leads = lines.slice(1)
-            .filter(line => line.trim())
-            .map(line => {
-              const values = line.split(',').map(v => v.trim());
-              const lead: any = {};
-              
-              headers.forEach((header, index) => {
-                if (values[index]) {
-                  // Map common CSV headers to expected lead fields
-                  switch (header) {
-                    case 'name':
-                    case 'full_name':
-                    case 'fullname':
-                      lead.name = values[index];
-                      break;
-                    case 'phone':
-                    case 'phone_number':
-                    case 'telephone':
-                      lead.phone_number = values[index].replace(/\D/g, '');
-                      break;
-                    case 'email':
-                    case 'email_address':
-                      lead.email = values[index];
-                      break;
-                    case 'company':
-                    case 'company_name':
-                      lead.company = values[index];
-                      break;
-                    default:
-                      lead[header] = values[index];
-                  }
-                }
-              });
-              
-              return lead;
-            })
-            .filter(lead => lead.phone_number); // Only include leads with phone numbers
-          
-          resolve(leads);
-        } catch (error) {
-          reject(new Error('Failed to parse CSV file'));
-        }
-      };
-      reader.onerror = () => reject(new Error('Failed to read file'));
-      reader.readAsText(file);
-    });
-  };
+  // Remove old CSV parsing - now handled by AI service
 
-  const uploadLeadList = async (campaignId: string) => {
-    if (!leadListFile) return;
+  const uploadParsedLeads = async (campaignId: string) => {
+    if (parsedLeads.length === 0) return;
     
     setLeadListUploading(true);
     try {
       const token = localStorage.getItem('jwt_token');
       
-      // Parse the file into leads array
-      let leads: any[] = [];
-      if (leadListFile.name.toLowerCase().endsWith('.csv')) {
-        leads = await parseCSVFile(leadListFile);
-      } else {
-        throw new Error('Excel files not yet supported. Please use CSV format.');
+      // Transform AI-parsed leads to backend format
+      const formattedLeads = parsedLeads.map(lead => ({
+        name: `${lead.firstName} ${lead.lastName}`.trim() || '',
+        phone_number: lead.phoneNumber || '',
+        email: lead.emailAddress || '',
+        company: lead.companyName || '',
+        address: lead.address || '',
+        notes: lead.notes || ''
+      })).filter(lead => lead.phone_number); // Only include leads with phone numbers
+      
+      if (formattedLeads.length === 0) {
+        throw new Error('No valid leads found with phone numbers.');
       }
       
-      if (leads.length === 0) {
-        throw new Error('No valid leads found in file. Make sure it has phone numbers.');
-      }
-      
-      // Send leads as JSON to backend
+      // Send formatted leads as JSON to backend
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaignId}/leads`, {
         method: 'POST',
         headers: {
@@ -229,7 +235,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
           'X-Organization-ID': organization?.id || '',
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ leads })
+        body: JSON.stringify({ leads: formattedLeads })
       });
       
       if (!response.ok) {
@@ -237,9 +243,9 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         throw new Error(errorData.message || 'Failed to upload leads');
       }
       
-      console.log(`Successfully uploaded ${leads.length} leads to campaign`);
+      console.log(`Successfully uploaded ${formattedLeads.length} AI-parsed leads to campaign`);
     } catch (error) {
-      console.error('Error uploading lead list:', error);
+      console.error('Error uploading AI-parsed leads:', error);
       setError(`Lead upload failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     } finally {
       setLeadListUploading(false);
@@ -261,6 +267,9 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     setCurrentStep(1);
     setError(null);
     setLeadListFile(null);
+    setParsedLeads([]);
+    setParseResults(null);
+    setIsParsingAI(false);
   };
 
   if (!isOpen) return null;
@@ -512,13 +521,16 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                   </div>
 
 
-                  {/* Lead List Upload */}
+                  {/* Lead List Upload with AI Parsing */}
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <label className="block text-sm font-medium text-slate-300">
                         Lead List *
                       </label>
-                      <span className="text-xs text-emerald-400">AI-Powered Smart Parsing</span>
+                      <span className="text-xs text-emerald-400 flex items-center gap-1">
+                        <Sparkles className="w-3 h-3" />
+                        AI-Powered Smart Parsing
+                      </span>
                     </div>
                     
                     <div className="border-2 border-dashed border-slate-600/50 rounded-xl p-6 text-center">
@@ -528,27 +540,118 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                         onChange={handleLeadListUpload}
                         className="hidden"
                         id="leadListUpload"
+                        disabled={isParsingAI}
                       />
-                      <label htmlFor="leadListUpload" className="cursor-pointer">
+                      <label htmlFor="leadListUpload" className={`cursor-pointer ${isParsingAI ? 'pointer-events-none opacity-50' : ''}`}>
                         <div className="flex flex-col items-center gap-2">
-                          <Upload className="w-8 h-8 text-slate-400" />
+                          {isParsingAI ? (
+                            <div className="flex items-center gap-2">
+                              <div className="w-5 h-5 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
+                              <Sparkles className="w-8 h-8 text-emerald-400 animate-pulse" />
+                            </div>
+                          ) : (
+                            <Upload className="w-8 h-8 text-slate-400" />
+                          )}
                           <p className="text-sm text-slate-300">
-                            {leadListFile ? leadListFile.name : 'Click to upload your lead list'}
+                            {isParsingAI 
+                              ? 'AI is parsing your file...' 
+                              : leadListFile 
+                                ? leadListFile.name 
+                                : 'Click to upload your lead list'
+                            }
                           </p>
-                          <p className="text-xs text-slate-400">
-                            Supports CSV, Excel, TSV, and text files (max 5MB)<br />
-                            AI automatically detects: names, phone numbers, emails, companies<br />
-                            No specific column format required - just upload your list!
-                          </p>
+                          {!isParsingAI && (
+                            <p className="text-xs text-slate-400">
+                              Supports CSV, Excel, TSV, and text files (max 10MB)<br />
+                              AI automatically detects: names, phone numbers, emails, companies<br />
+                              No specific column format required - just upload your list!
+                            </p>
+                          )}
                         </div>
                       </label>
                     </div>
                     
-                    {leadListFile && (
-                      <div className="flex items-center gap-2 p-3 bg-green-500/20 border border-green-400/30 rounded-xl">
-                        <CheckCircle className="w-5 h-5 text-green-400" />
-                        <span className="text-sm text-green-300">
-                          Ready to upload: {leadListFile.name} ({(leadListFile.size / 1024 / 1024).toFixed(1)}MB)
+                    {/* AI Parsing Progress */}
+                    {isParsingAI && (
+                      <div className="flex items-center gap-2 p-3 bg-emerald-500/20 border border-emerald-400/30 rounded-xl">
+                        <div className="w-4 h-4 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
+                        <span className="text-sm text-emerald-300">
+                          AI is intelligently parsing your file and extracting lead information...
+                        </span>
+                      </div>
+                    )}
+                    
+                    {/* Parsing Results */}
+                    {parseResults && parsedLeads.length > 0 && (
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2 p-3 bg-green-500/20 border border-green-400/30 rounded-xl">
+                          <CheckCircle className="w-5 h-5 text-green-400" />
+                          <div className="flex-1">
+                            <span className="text-sm text-green-300">
+                              ✨ AI successfully parsed {parseResults.validLeadCount} valid leads 
+                              {parseResults.invalidLeadCount > 0 && ` (${parseResults.invalidLeadCount} invalid rows skipped)`}
+                            </span>
+                            <div className="flex items-center gap-4 mt-1 text-xs text-green-200/80">
+                              <span>Method: {parseResults.fallbackUsed ? '🔄 Heuristic Fallback' : '🤖 AI Schema Mapping'}</span>
+                              <span>Confidence: {parseResults.confidence?.toUpperCase()}</span>
+                              {parseResults.rawRowCount && (
+                                <span>Processed: {parseResults.rawRowCount} rows</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        
+                        {/* Warnings */}
+                        {parseResults.warnings && parseResults.warnings.length > 0 && (
+                          <div className="flex items-start gap-2 p-3 bg-yellow-500/20 border border-yellow-400/30 rounded-xl">
+                            <AlertCircle className="w-4 h-4 text-yellow-400 flex-shrink-0 mt-0.5" />
+                            <div className="text-xs text-yellow-300">
+                              <div className="font-medium mb-1">Parsing Notes:</div>
+                              {parseResults.warnings.map((warning: string, index: number) => (
+                                <div key={index}>• {warning}</div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        
+                        {/* Lead Preview */}
+                        <div className="bg-slate-800/50 border border-slate-600/30 rounded-xl p-4">
+                          <h4 className="text-sm font-medium text-slate-300 mb-2">Preview of Parsed Leads:</h4>
+                          <div className="space-y-2 max-h-40 overflow-y-auto">
+                            {parsedLeads.slice(0, 5).map((lead, index) => (
+                              <div key={index} className="text-xs bg-slate-700/30 rounded p-2">
+                                <div className="flex justify-between items-start">
+                                  <div>
+                                    <span className="text-white font-medium">
+                                      {lead.firstName} {lead.lastName}
+                                    </span>
+                                    {lead.companyName && (
+                                      <span className="text-slate-400 ml-2">at {lead.companyName}</span>
+                                    )}
+                                  </div>
+                                  <span className="text-emerald-400">{lead.phoneNumber}</span>
+                                </div>
+                                {lead.emailAddress && (
+                                  <div className="text-slate-400 mt-1">{lead.emailAddress}</div>
+                                )}
+                              </div>
+                            ))}
+                            {parsedLeads.length > 5 && (
+                              <div className="text-xs text-slate-400 text-center py-1">
+                                + {parsedLeads.length - 5} more leads
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* File Selected but Not Parsed Yet */}
+                    {leadListFile && !isParsingAI && parsedLeads.length === 0 && (
+                      <div className="flex items-center gap-2 p-3 bg-yellow-500/20 border border-yellow-400/30 rounded-xl">
+                        <AlertCircle className="w-5 h-5 text-yellow-400" />
+                        <span className="text-sm text-yellow-300">
+                          File selected: {leadListFile.name} - AI parsing failed. Please try a different file.
                         </span>
                       </div>
                     )}
@@ -696,7 +799,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                   <button
                     type="button"
                     onClick={() => setCurrentStep(currentStep + 1)}
-                    disabled={currentStep === 1 && (!name.trim() || !targetAudience.trim()) || currentStep === 2 && !leadListFile}
+                    disabled={currentStep === 1 && (!name.trim() || !targetAudience.trim()) || currentStep === 2 && parsedLeads.length === 0}
                     className="px-6 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 
                              text-white rounded-xl hover:from-purple-700 hover:to-indigo-700 
                              transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 

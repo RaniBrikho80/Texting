@@ -13,8 +13,11 @@
   "dependencies": {
     "clsx": "^2.1.1",
     "date-fns": "^2.30.0",
+    "multer": "^2.0.2",
     "openai": "^5.23.1",
+    "papaparse": "^5.5.3",
     "react-big-calendar": "^1.19.4",
-    "tailwind-merge": "^3.3.1"
+    "tailwind-merge": "^3.3.1",
+    "xlsx": "^0.18.5"
   }
 }
