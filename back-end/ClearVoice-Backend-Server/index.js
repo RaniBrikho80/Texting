@@ -241,6 +241,23 @@ app.use(cors({
 app.use(bodyParser.json({ limit: '50mb' }));
 app.use(bodyParser.urlencoded({ extended: true, limit: '50mb' }));  // Required for Twilio webhooks
 
+// Health check endpoint for Cloud Run deployment
+app.get('/', (req, res) => {
+    res.status(200).json({ 
+        status: 'ok', 
+        service: 'ClearVoice Backend',
+        timestamp: new Date().toISOString()
+    });
+});
+
+app.get('/health', (req, res) => {
+    res.status(200).json({ 
+        status: 'healthy', 
+        service: 'ClearVoice Backend',
+        timestamp: new Date().toISOString()
+    });
+});
+
 // Middleware to extract Organization ID
 const organizationIdMiddleware = async (req, res, next) => {
     const organizationIdHeader = req.headers['x-organization-id'];
@@ -6830,7 +6847,7 @@ async function startServer() {
 
     // Start the server
     console.log(`[ServerSetup] Attempting to start server on port ${PORT}...`);
-    server.listen(PORT, () => {
+    server.listen(PORT, '0.0.0.0', () => {
         console.log(`[Server] ClearVoice Backend Server listening on port ${PORT}`);
         console.log(`[Server] Access locally at http://localhost:${PORT}`);
         console.log('Twilio credentials and configuration loaded:', {
