@@ -334,7 +334,7 @@ export function PromptEngineerWorkspace() {
                       <div className="flex items-center gap-6 text-sm">
                         <div className="flex items-center gap-2">
                           <Building2 className="w-4 h-4 text-slate-400" />
-                          <span className="text-slate-300">{selectedCampaign.organization.name}</span>
+                          <span className="text-slate-300">{selectedCampaign.organizations?.name}</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4 text-slate-400" />
