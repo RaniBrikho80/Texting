@@ -4,13 +4,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Shield, Activity, Building2, DollarSign, Settings, 
   Database, Server, Menu, X, Home,
-  Plus, Bell, Search, ChevronDown, BarChart3
+  Plus, Bell, Search, ChevronDown, BarChart3, PhoneCall
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import SystemOverview from './MasterAdmin/Dashboard/SystemOverview';
 import OrganizationsList from './MasterAdmin/Organizations/OrganizationsList';
 import CreateOrganizationWizard from './MasterAdmin/Organizations/CreateOrganizationWizard';
 import ServerAnalytics from './MasterAdmin/Analytics/ServerAnalytics';
+import CampaignManagement from './MasterAdmin/Campaigns/CampaignManagement';
 
 interface SidebarItem {
   id: string;
@@ -18,7 +19,7 @@ interface SidebarItem {
   icon: any;
   description: string;
   color: string;
-  section: 'dashboard' | 'organizations' | 'analytics' | 'system';
+  section: 'dashboard' | 'organizations' | 'campaigns' | 'analytics' | 'system';
 }
 
 const sidebarItems: SidebarItem[] = [
@@ -47,6 +48,15 @@ const sidebarItems: SidebarItem[] = [
     description: 'Add new organization',
     color: 'green',
     section: 'organizations'
+  },
+  // Campaign Management Section
+  {
+    id: 'campaigns',
+    label: 'Campaign Management',
+    icon: PhoneCall,
+    description: 'Assign engineers and track campaigns',
+    color: 'purple',
+    section: 'campaigns'
   },
   // Analytics Section
   {
@@ -141,6 +151,8 @@ const MasterAdminPanel: React.FC = () => {
         return <OrganizationsList onNavigateToCreateOrg={() => setActiveSection('create-org')} />;
       case 'create-org':
         return <CreateOrganizationWizard />;
+      case 'campaigns':
+        return <CampaignManagement />;
       case 'analytics':
         return <ServerAnalytics />;
       case 'billing':
@@ -211,6 +223,22 @@ const MasterAdminPanel: React.FC = () => {
             </div>
           )}
           {getSectionItems('organizations').map((item) => (
+            <SidebarButton
+              key={item.id}
+              item={item}
+              isActive={activeSection === item.id}
+              isCollapsed={isSidebarCollapsed}
+              onClick={() => setActiveSection(item.id)}
+            />
+          ))}
+
+          {/* Campaign Management Section */}
+          {!isSidebarCollapsed && (
+            <div className="px-4 py-2 mt-4">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Campaigns</p>
+            </div>
+          )}
+          {getSectionItems('campaigns').map((item) => (
             <SidebarButton
               key={item.id}
               item={item}
