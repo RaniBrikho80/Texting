@@ -45,6 +45,9 @@ node back-end/ClearVoice-Backend-Server/scripts/query-supabase.js "SELECT COUNT(
 ### Database Development Practices
 **Critical**: Always verify schema and information directly from the actual Supabase database using the query-supabase.js script. When writing code that interacts with the database, first run the query script to confirm table structures, column names, data types, and relationships. The real data is in Supabase, accessed via the backend's Supabase client configuration.
 
+### Security Architecture
+**Role-Based Access Control (RBAC)**: The system implements secure role-based access control with server-side validation. Frontend role checking is for UX only - all security enforcement happens server-side with fresh database lookups to prevent role spoofing attacks. The `requirePromptEngineer` middleware validates both `prompt_engineer` and `master_admin` roles, ensuring unauthorized users cannot access prompt engineer endpoints even if they modify frontend localStorage.
+
 ### Database Schema Updates
 **Important**: All database schema changes must be provided as SQL scripts for the user to run directly in Supabase SQL Editor. Never attempt to update schemas through code or migration tools. Always provide complete SQL scripts with clear instructions.
 

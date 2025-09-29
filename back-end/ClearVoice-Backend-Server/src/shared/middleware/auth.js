@@ -324,6 +324,48 @@ export async function isMasterAdmin(req, res, next) {
 }
 
 /**
+ * Middleware to require Prompt Engineer or Master Administrator privileges
+ * Allows both 'prompt_engineer' and 'master_admin' system roles
+ */
+export async function requirePromptEngineer(req, res, next) {
+  const userId = req.user?.id;
+
+  if (!userId) {
+    console.warn('requirePromptEngineer: No user ID found in request. Ensure authentication middleware runs first.');
+    return res.status(401).json({ error: 'Unauthorized: Authentication required.' });
+  }
+
+  try {
+    const { data: userProfile, error: dbError } = await supabase
+      .from('users')
+      .select('system_role')
+      .eq('id', userId)
+      .single();
+
+    if (dbError) {
+      console.error(`requirePromptEngineer: Database error fetching user ${userId} role:`, dbError.message);
+      return res.status(500).json({ error: 'Internal server error while verifying user role.' });
+    }
+
+    if (!userProfile) {
+      console.warn(`requirePromptEngineer: User profile not found for ID ${userId}.`);
+      return res.status(403).json({ error: 'Forbidden: User profile not found.' });
+    }
+
+    // Allow both prompt_engineer and master_admin roles
+    if (userProfile.system_role === 'prompt_engineer' || userProfile.system_role === 'master_admin') {
+      next(); // User has prompt engineer privileges, proceed to the route handler
+    } else {
+      console.warn(`requirePromptEngineer: User ${userId} with role '${userProfile.system_role}' attempted prompt engineer action.`);
+      return res.status(403).json({ error: 'Forbidden: Insufficient privileges. Prompt engineer or master admin role required.' });
+    }
+  } catch (error) {
+    console.error('requirePromptEngineer: Unexpected error:', error.message);
+    return res.status(500).json({ error: 'Internal server error during authorization.' });
+  }
+}
+
+/**
  * Middleware to check if the authenticated user is a Master Administrator OR a member of the specified organization.
  * Assumes a preceding authentication middleware populates `req.user` with user details, including `id`.
  * Expects `req.params.orgId` to be present for organization membership check.
