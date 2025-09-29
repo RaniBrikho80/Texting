@@ -13,18 +13,24 @@ class RuntimeAssertions {
         this.assertionsPassed = false;
         this.failedAssertions = [];
         this.warnings = [];
-        
-        // Initialize Supabase for database checks
-        this.supabase = createClient(
-            process.env.SUPABASE_URL,
-            process.env.SUPABASE_SERVICE_ROLE_KEY,
-            {
-                auth: {
-                    autoRefreshToken: false,
-                    persistSession: false
+        this._supabase = null;
+    }
+
+    // Lazy-load Supabase client to avoid loading before dotenv
+    get supabase() {
+        if (!this._supabase) {
+            this._supabase = createClient(
+                process.env.SUPABASE_URL,
+                process.env.SUPABASE_SERVICE_ROLE_KEY,
+                {
+                    auth: {
+                        autoRefreshToken: false,
+                        persistSession: false
+                    }
                 }
-            }
-        );
+            );
+        }
+        return this._supabase;
     }
 
     /**

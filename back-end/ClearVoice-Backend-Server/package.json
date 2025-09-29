@@ -4,7 +4,7 @@
     "version": "0.0.1",
     "type": "module",
     "scripts": {
-        "start": "node -r dotenv/config index.js",
+        "start": "NODE_ENV=${NODE_ENV:-development} node --env-file=.env index.js",
         "test:transfers": "node test-transfer-queue.js",
         "get-transfer-numbers": "node scripts/get-transfer-phone-numbers.js",
         "db:push": "drizzle-kit push",
