@@ -115,4 +115,4 @@ externalPort = 8008
 [deployment]
 deploymentTarget = "vm"
 run = ["bash", "-c", "cd back-end/ClearVoice-Backend-Server && npm start"]
-build = ["bash", "-c", "cd back-end/ClearVoice-Backend-Server && npm install"]
+build = ["bash", "-c", "cd back-end/ClearVoice-Backend-Server && npm install && cd ../../front-end && npm install"]
