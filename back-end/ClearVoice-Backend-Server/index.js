@@ -5,10 +5,20 @@ process.stdout.write("[IndexJS_Entry] Script execution started.\n");
 // throw new Error('[IndexJS_ForcedError] This is a deliberate error at the very start of index.js!'); // FORCED ERROR - Commented out for debugging
 import { logCritical, logImportant, logInfo, logDebug, logTrace, logError, logWarn } from './logger.js';
 import dotenv from 'dotenv';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
 try {
     process.stdout.write("INDEX.JS: BEFORE dotenv.config() IN INDEX.JS\n");
-    dotenv.config();
-    process.stdout.write("INDEX.JS: AFTER dotenv.config() IN INDEX.JS - SUCCESS\n");
+    const envPath = join(__dirname, '.env');
+    const result = dotenv.config({ path: envPath });
+    if (result.error) {
+        throw result.error;
+    }
+    process.stdout.write(`INDEX.JS: AFTER dotenv.config() IN INDEX.JS - SUCCESS (loaded from ${envPath})\n`);
     console.log('[IndexJS_ImportStep] dotenv.config() successfully called.');
 } catch (e) {
     process.stdout.write("INDEX.JS: AFTER dotenv.config() IN INDEX.JS - ERROR\n");
