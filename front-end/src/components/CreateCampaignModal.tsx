@@ -516,15 +516,15 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <label className="block text-sm font-medium text-slate-300">
-                        Lead List (Optional)
+                        Lead List *
                       </label>
-                      <span className="text-xs text-slate-400">CSV format only</span>
+                      <span className="text-xs text-emerald-400">AI-Powered Smart Parsing</span>
                     </div>
                     
                     <div className="border-2 border-dashed border-slate-600/50 rounded-xl p-6 text-center">
                       <input
                         type="file"
-                        accept=".csv"
+                        accept=".csv,.xlsx,.xls,.tsv,.txt"
                         onChange={handleLeadListUpload}
                         className="hidden"
                         id="leadListUpload"
@@ -536,9 +536,9 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                             {leadListFile ? leadListFile.name : 'Click to upload your lead list'}
                           </p>
                           <p className="text-xs text-slate-400">
-                            CSV format only (max 5MB)<br />
-                            Required columns: name, phone_number (or phone)<br />
-                            Optional: email, company
+                            Supports CSV, Excel, TSV, and text files (max 5MB)<br />
+                            AI automatically detects: names, phone numbers, emails, companies<br />
+                            No specific column format required - just upload your list!
                           </p>
                         </div>
                       </label>

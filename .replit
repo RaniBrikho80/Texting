@@ -6,7 +6,7 @@ packages = ["postgresql", "supabase-cli", "jq"]
 
 [agent]
 expertMode = true
-integrations = ["javascript_supabase:1.0.0"]
+integrations = ["javascript_supabase:1.0.0", "javascript_openai:1.0.0"]
 
 [workflows]
 runButton = "Project"
