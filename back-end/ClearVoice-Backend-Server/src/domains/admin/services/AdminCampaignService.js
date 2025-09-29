@@ -25,7 +25,7 @@ class AdminCampaignService {
         .from('campaigns')
         .select(`
           *,
-          organizations!inner(id, name, industry),
+          organization:organizations!inner(id, name, industry),
           assigned_engineer:users!campaigns_assigned_prompt_engineer_id_fkey(id, email, full_name)
         `);
 
@@ -46,7 +46,7 @@ class AdminCampaignService {
       // Get count with same filters for accurate pagination
       let countQuery = supabase
         .from('campaigns')
-        .select('id, organizations!inner(id)', { count: 'exact', head: true });
+        .select('id, organization:organizations!inner(id)', { count: 'exact', head: true });
 
       // Apply same filters to count query
       if (status) {
@@ -105,7 +105,7 @@ class AdminCampaignService {
         .from('campaigns')
         .select(`
           *,
-          organizations!inner(id, name, industry)
+          organization:organizations!inner(id, name, industry)
         `)
         .is('assigned_prompt_engineer_id', null)
         .order('created_at', { ascending: false });
