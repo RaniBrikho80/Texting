@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Target, Users, Play, Zap, CheckCircle2, AlertCircle, Upload, Eye } from 'lucide-react';
+import { useState } from 'react';
+import { Target, Users, Play, Zap, CheckCircle2, AlertCircle, Upload, Eye, UserCheck, Settings, Phone, Clock } from 'lucide-react';
 import { useOrganization } from '../lib/context';
+import { useAuth } from '../lib/auth';
 import CampaignLeadsModal from './CampaignLeadsModal';
 
 interface DraftCampaignManagerProps {
@@ -12,16 +13,43 @@ interface DraftCampaignManagerProps {
     leadCount?: number;
     hasLeads?: boolean;
     created_at: string;
+    assigned_prompt_engineer_id?: string | null;
+    assignment_notes?: string | null;
+    setup_progress?: string;
+    agent_configured?: boolean;
+    agent_tested?: boolean;
+    ready_for_launch?: boolean;
   };
   onRefresh: () => void;
 }
 
 export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManagerProps) {
   const { organization } = useOrganization();
+  const { user } = useAuth();
+  const isAdmin = user?.email === 'zoomvoice@clearvoice.ai'; // Admin check pattern from OutboundCallingPage
   const [showLeadsModal, setShowLeadsModal] = useState(false);
   const [isLaunching, setIsLaunching] = useState(false);
+  const [isTestCalling, setIsTestCalling] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  // Helper functions for workflow status
+  const isPromptEngineerAssigned = Boolean(campaign.assigned_prompt_engineer_id);
+  const isAgentConfigured = campaign.agent_configured || false;
+  const isAgentTested = campaign.agent_tested || false;
+  // Fix launch logic with proper boolean handling and nullish coalescing
+  const computedCanLaunch = Boolean(
+    campaign.hasLeads && 
+    (campaign.leadCount ?? 0) > 0 && 
+    isPromptEngineerAssigned && 
+    isAgentConfigured && 
+    isAgentTested
+  );
+  const canLaunch = campaign.ready_for_launch ?? computedCanLaunch;
+  
+  // Role-based access controls
+  const canManageTestCalls = isAdmin;
+  const canLaunchCampaign = isAdmin;
 
   const handleLaunchCampaign = async () => {
     if (!campaign.id || !organization?.id) return;
@@ -66,6 +94,42 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
     }
   };
 
+  const handleTestCall = async () => {
+    if (!campaign.id || !organization?.id) return;
+
+    try {
+      setIsTestCalling(true);
+      setError(null);
+      const token = localStorage.getItem('jwt_token');
+
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaign.id}/test-call`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization.id,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to initiate test call');
+      }
+
+      setSuccess('Test call initiated successfully!');
+      
+      setTimeout(() => {
+        onRefresh();
+      }, 1500);
+    } catch (error) {
+      console.error('Error initiating test call:', error);
+      setError(error instanceof Error ? error.message : 'Failed to initiate test call');
+    } finally {
+      setIsTestCalling(false);
+    }
+  };
+
   return (
     <div className="bg-gradient-to-br from-white via-blue-50/30 to-indigo-50/50 
                   rounded-2xl border-2 border-blue-100/60 p-8 
@@ -97,7 +161,8 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
         <div className="flex items-center gap-4">
           <button
             onClick={handleLaunchCampaign}
-            disabled={isLaunching || !campaign.hasLeads || !campaign.leadCount}
+            disabled={isLaunching || !canLaunch || !campaign.hasLeads || !campaign.leadCount || !canLaunchCampaign}
+            title={!canLaunchCampaign ? "Admin access required to launch campaigns" : undefined}
             className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 
                      text-white rounded-xl hover:from-emerald-600 hover:to-teal-600 
                      transition-all duration-200 disabled:opacity-50 shadow-lg hover:shadow-xl
@@ -156,22 +221,237 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
         </div>
       </div>
 
+      {/* Prompt Engineer Approval Section */}
+      <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-gray-100/50 shadow-sm mb-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className={`w-12 h-12 bg-gradient-to-br rounded-xl flex items-center justify-center shadow-sm ${
+              isPromptEngineerAssigned 
+                ? 'from-green-100 to-green-200' 
+                : 'from-orange-100 to-orange-200'
+            }`}>
+              <UserCheck className={`w-6 h-6 ${
+                isPromptEngineerAssigned ? 'text-green-600' : 'text-orange-600'
+              }`} />
+            </div>
+            <div>
+              <h4 className="text-lg font-semibold text-gray-900">Prompt Engineer Approval</h4>
+              <p className="text-sm text-gray-600">
+                {isPromptEngineerAssigned 
+                  ? 'Campaign assigned to prompt engineer' 
+                  : 'Awaiting prompt engineer assignment'}
+              </p>
+            </div>
+          </div>
+          
+          <div className="flex items-center gap-3">
+            {isPromptEngineerAssigned ? (
+              <div className="flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 rounded-lg">
+                <CheckCircle2 className="w-4 h-4" />
+                <span className="text-sm font-medium">Assigned</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 px-3 py-1 bg-orange-100 text-orange-700 rounded-lg">
+                <Clock className="w-4 h-4" />
+                <span className="text-sm font-medium">Pending</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Agent Configuration Section */}
+      <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-gray-100/50 shadow-sm mb-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className={`w-12 h-12 bg-gradient-to-br rounded-xl flex items-center justify-center shadow-sm ${
+              isAgentConfigured 
+                ? 'from-green-100 to-green-200' 
+                : 'from-gray-100 to-gray-200'
+            }`}>
+              <Settings className={`w-6 h-6 ${
+                isAgentConfigured ? 'text-green-600' : 'text-gray-500'
+              }`} />
+            </div>
+            <div>
+              <h4 className="text-lg font-semibold text-gray-900">Agent Configuration</h4>
+              <p className="text-sm text-gray-600">
+                {isAgentConfigured 
+                  ? 'AI agent configured and ready' 
+                  : isPromptEngineerAssigned ? 'Configuration in progress' : 'Waiting for prompt engineer'}
+              </p>
+            </div>
+          </div>
+          
+          <div className="flex items-center gap-3">
+            {isAgentConfigured ? (
+              <div className="flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 rounded-lg">
+                <CheckCircle2 className="w-4 h-4" />
+                <span className="text-sm font-medium">Configured</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 px-3 py-1 bg-gray-100 text-gray-600 rounded-lg">
+                <Clock className="w-4 h-4" />
+                <span className="text-sm font-medium">Pending</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Test Call Section */}
+      <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-gray-100/50 shadow-sm mb-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className={`w-12 h-12 bg-gradient-to-br rounded-xl flex items-center justify-center shadow-sm ${
+              isAgentTested 
+                ? 'from-green-100 to-green-200' 
+                : isAgentConfigured ? 'from-blue-100 to-blue-200' : 'from-gray-100 to-gray-200'
+            }`}>
+              <Phone className={`w-6 h-6 ${
+                isAgentTested ? 'text-green-600' : isAgentConfigured ? 'text-blue-600' : 'text-gray-500'
+              }`} />
+            </div>
+            <div>
+              <h4 className="text-lg font-semibold text-gray-900">Test Calls</h4>
+              <p className="text-sm text-gray-600">
+                {isAgentTested 
+                  ? 'Test calls completed successfully' 
+                  : isAgentConfigured ? 'Ready for test calls' : 'Agent configuration required'}
+              </p>
+            </div>
+          </div>
+          
+          <div className="flex items-center gap-3">
+            {isAgentTested ? (
+              <div className="flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 rounded-lg">
+                <CheckCircle2 className="w-4 h-4" />
+                <span className="text-sm font-medium">Tested</span>
+              </div>
+            ) : (
+              <button
+                onClick={handleTestCall}
+                disabled={isTestCalling || !isAgentConfigured || !canManageTestCalls}
+                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg 
+                         hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                title={!canManageTestCalls ? "Admin access required for test calls" : undefined}
+              >
+                {isTestCalling ? (
+                  <>
+                    <Zap className="w-4 h-4 animate-pulse" />
+                    Testing...
+                  </>
+                ) : (
+                  <>
+                    <Phone className="w-4 h-4" />
+                    Start Test Call
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* Campaign Progress */}
       <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-gray-100/50">
         <h4 className="text-lg font-semibold text-gray-900 mb-4">Campaign Progress</h4>
         
-        <div className="relative w-full bg-gray-200 rounded-full h-4 overflow-hidden shadow-inner mb-3">
+        <div className="space-y-3 mb-4">
+          {/* Progress Steps */}
+          <div className="flex items-center gap-3">
+            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+              campaign.hasLeads && campaign.leadCount ? 'bg-green-500' : 'bg-gray-300'
+            }`}>
+              {campaign.hasLeads && campaign.leadCount ? (
+                <CheckCircle2 className="w-4 h-4 text-white" />
+              ) : (
+                <div className="w-2 h-2 bg-white rounded-full"></div>
+              )}
+            </div>
+            <span className={`text-sm font-medium ${
+              campaign.hasLeads && campaign.leadCount ? 'text-green-700' : 'text-gray-500'
+            }`}>
+              Leads Uploaded ({campaign.leadCount || 0})
+            </span>
+          </div>
+          
+          <div className="flex items-center gap-3">
+            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+              isPromptEngineerAssigned ? 'bg-green-500' : 'bg-gray-300'
+            }`}>
+              {isPromptEngineerAssigned ? (
+                <CheckCircle2 className="w-4 h-4 text-white" />
+              ) : (
+                <div className="w-2 h-2 bg-white rounded-full"></div>
+              )}
+            </div>
+            <span className={`text-sm font-medium ${
+              isPromptEngineerAssigned ? 'text-green-700' : 'text-gray-500'
+            }`}>
+              Prompt Engineer Assigned
+            </span>
+          </div>
+          
+          <div className="flex items-center gap-3">
+            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+              isAgentConfigured ? 'bg-green-500' : 'bg-gray-300'
+            }`}>
+              {isAgentConfigured ? (
+                <CheckCircle2 className="w-4 h-4 text-white" />
+              ) : (
+                <div className="w-2 h-2 bg-white rounded-full"></div>
+              )}
+            </div>
+            <span className={`text-sm font-medium ${
+              isAgentConfigured ? 'text-green-700' : 'text-gray-500'
+            }`}>
+              Agent Configured
+            </span>
+          </div>
+          
+          <div className="flex items-center gap-3">
+            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+              isAgentTested ? 'bg-green-500' : 'bg-gray-300'
+            }`}>
+              {isAgentTested ? (
+                <CheckCircle2 className="w-4 h-4 text-white" />
+              ) : (
+                <div className="w-2 h-2 bg-white rounded-full"></div>
+              )}
+            </div>
+            <span className={`text-sm font-medium ${
+              isAgentTested ? 'text-green-700' : 'text-gray-500'
+            }`}>
+              Testing Complete
+            </span>
+          </div>
+        </div>
+        
+        <div className="relative w-full bg-gray-200 rounded-full h-3 overflow-hidden shadow-inner mb-3">
           <div 
             className="absolute top-0 left-0 h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 
                      rounded-full transition-all duration-500 ease-out shadow-sm"
-            style={{ width: campaign.hasLeads && campaign.leadCount ? '50%' : '0%' }}
+            style={{ 
+              width: `${
+                (!campaign.hasLeads || !campaign.leadCount) ? '0%' :
+                !isPromptEngineerAssigned ? '25%' :
+                !isAgentConfigured ? '50%' :
+                !isAgentTested ? '75%' : '100%'
+              }` 
+            }}
           />
           <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent rounded-full"></div>
         </div>
         
         <div className="flex justify-between items-center">
           <div className="text-sm font-medium text-gray-700">
-            {campaign.hasLeads && campaign.leadCount ? 'Ready to launch' : 'Upload leads to continue'}
+            {canLaunch ? 'Ready to launch!' :
+             isAgentTested ? 'Campaign setup complete' :
+             isAgentConfigured ? 'Ready for testing' :
+             isPromptEngineerAssigned ? 'Agent configuration in progress' :
+             (campaign.hasLeads && campaign.leadCount) ? 'Awaiting prompt engineer assignment' :
+             'Upload leads to begin'}
           </div>
         </div>
       </div>
