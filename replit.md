@@ -45,6 +45,27 @@ node back-end/ClearVoice-Backend-Server/scripts/query-supabase.js "SELECT COUNT(
 ### Database Development Practices
 **Critical**: Always verify schema and information directly from the actual Supabase database using the query-supabase.js script. When writing code that interacts with the database, first run the query script to confirm table structures, column names, data types, and relationships. The real data is in Supabase, accessed via the backend's Supabase client configuration.
 
+### Notification System Architecture & Limitations
+
+#### Current Implementation (Local Notifications)
+The system includes a comprehensive notification framework with:
+- **NotificationProvider**: React context for managing notification state
+- **createCampaignNotification**: Helper functions for campaign-specific notifications  
+- **Toast Notifications**: User-triggered toasts for assignment success and progress updates
+- **Visual Integration**: NotificationProvider properly wrapped at app root level
+
+#### Current Limitations & Future Enhancements Needed
+**Real-time Notifications**: Current system only shows local toasts triggered by user actions. Multi-user real-time notifications require:
+1. **Server-driven Updates**: Implement WebSocket/SSE or Supabase Realtime subscriptions
+2. **Campaign Event Broadcasting**: Broadcast assignment/progress changes to all relevant users
+3. **Cross-session Synchronization**: Ensure all users see updates without manual refresh
+4. **Notification Center UI**: Build persistent notification center for viewing message history
+
+**Implementation Strategy for Real-time**:
+- Subscribe clients to campaign/notification table changes via Supabase Realtime
+- On campaign assignment/progress events, dispatch to NotificationProvider and refresh affected records
+- Build notification center component with unread counts and message persistence
+
 ### Security Architecture
 **Role-Based Access Control (RBAC)**: The system implements secure role-based access control with server-side validation. Frontend role checking is for UX only - all security enforcement happens server-side with fresh database lookups to prevent role spoofing attacks. The `requirePromptEngineer` middleware validates both `prompt_engineer` and `master_admin` roles, ensuring unauthorized users cannot access prompt engineer endpoints even if they modify frontend localStorage.
 
