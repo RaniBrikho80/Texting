@@ -24,7 +24,7 @@ class AdminUserService {
       let query = supabase
         .from('users')
         .select('id, email, full_name, system_role, status, created_at, last_login')
-        .eq('system_role', 'prompt_engineer');
+        .in('system_role', ['prompt_engineer', 'master_admin']);
 
       // Handle active filtering explicitly
       if (active === true) {
@@ -37,7 +37,7 @@ class AdminUserService {
       const { data, error } = await query.order('created_at', { ascending: false });
 
       if (error) {
-        console.error('Error fetching prompt engineers:', error);
+        console.error('Error fetching assignable engineers:', error);
         throw error;
       }
 
