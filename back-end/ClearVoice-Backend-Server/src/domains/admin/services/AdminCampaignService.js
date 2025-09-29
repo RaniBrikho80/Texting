@@ -129,11 +129,11 @@ class AdminCampaignService {
         .from('users')
         .select('id, email, full_name, system_role')
         .eq('id', promptEngineerId)
-        .eq('system_role', 'prompt_engineer')
+        .in('system_role', ['prompt_engineer', 'master_admin'])
         .single();
 
       if (engineerError || !engineer) {
-        throw new Error('Prompt engineer not found or invalid role');
+        throw new Error('Assignable engineer not found or invalid role');
       }
 
       // Update the campaign with assignment details
