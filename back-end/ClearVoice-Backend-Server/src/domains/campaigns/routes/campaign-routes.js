@@ -1019,4 +1019,132 @@ router.get('/minimum-balance', authenticateToken, async (req, res) => {
     }
 });
 
+// Upload leads to a specific campaign (admin only)
+router.post('/:campaignId/leads', authenticateToken, requirePermission('campaigns:manage'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    if (!campaignId) {
+        return res.status(400).json({ success: false, message: 'Campaign ID is required.' });
+    }
+
+    try {
+        // Validate request body
+        if (!req.body || !req.body.leads) {
+            return res.status(400).json({
+                success: false,
+                message: 'Request body must contain a "leads" array.'
+            });
+        }
+
+        if (!Array.isArray(req.body.leads)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Leads must be an array.'
+            });
+        }
+
+        if (req.body.leads.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'At least one lead is required.'
+            });
+        }
+
+        // Verify that the campaign exists and belongs to this organization
+        const campaign = await campaignService.getCampaign(organization_id, campaignId);
+        
+        if (campaign.status !== 'draft') {
+            const statusMessage = campaign.status === 'completed' || campaign.status === 'cancelled'
+                ? `Cannot upload leads to a ${campaign.status} campaign.`
+                : `Cannot upload leads to a ${campaign.status} campaign.`;
+            
+            return res.status(400).json({
+                success: false,
+                message: `${statusMessage} Lead uploads are only allowed for campaigns in draft status.`
+            });
+        }
+
+        // Transform frontend JSON format to colon-separated format expected by storeLeadsInSupabase
+        // Frontend format: { name, phone_number, email, company, address, notes }
+        // Expected format: "full_name:phone_number:credit_score:email_address:property_address:annual_income"
+        const transformedLeads = req.body.leads.map((lead, index) => {
+            // Validate required fields
+            if (!lead.name || !lead.phone_number) {
+                throw new Error(`Lead at index ${index} is missing required fields: name and phone_number are required.`);
+            }
+
+            // Map frontend fields to expected format
+            const full_name = lead.name.trim();
+            const phone_number = lead.phone_number.trim();
+            const credit_score = 'NO_CREDIT'; // Default since frontend doesn't provide this
+            const email_address = lead.email && lead.email.trim() ? lead.email.trim() : 'NO_EMAIL';
+            const property_address = lead.address && lead.address.trim() ? lead.address.trim() : 'NO_ADDRESS';
+            const annual_income = 'NO_INCOME'; // Default since frontend doesn't provide this
+
+            // Validate phone number format
+            if (!/^\+?\d+$/.test(phone_number)) {
+                throw new Error(`Invalid phone number format at index ${index}: ${phone_number}. Phone numbers should contain only digits and optionally start with +.`);
+            }
+
+            // Return colon-separated format
+            return `${full_name}:${phone_number}:${credit_score}:${email_address}:${property_address}:${annual_income}`;
+        });
+
+        logInfo('CampaignRoutes', `Uploading ${transformedLeads.length} leads to campaign ${campaignId}`, {
+            organization_id,
+            campaign_id: campaignId,
+            lead_count: transformedLeads.length,
+            user_id: req.user?.id
+        });
+
+        // Store leads using the existing function
+        const insertedLeads = await storeLeadsInSupabase(transformedLeads, organization_id, campaignId);
+
+        logInfo('CampaignRoutes', `Successfully uploaded ${insertedLeads.length} leads to campaign ${campaignId}`);
+
+        res.status(201).json({
+            success: true,
+            message: `Successfully uploaded ${insertedLeads.length} leads to campaign "${campaign.name}".`,
+            campaign: {
+                id: campaign.id,
+                name: campaign.name,
+                status: campaign.status
+            },
+            leads: {
+                uploaded: insertedLeads.length,
+                total: transformedLeads.length
+            }
+        });
+
+    } catch (error) {
+        logError('CampaignRoutes', `Error uploading leads to campaign ${campaignId}`, error);
+        
+        if (error.message.includes('not found')) {
+            return res.status(404).json({
+                success: false,
+                message: 'Campaign not found or does not belong to this organization.'
+            });
+        }
+
+        if (error.message.includes('missing required fields') || 
+            error.message.includes('Invalid phone number format')) {
+            return res.status(400).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        res.status(500).json({
+            success: false,
+            message: 'Failed to upload leads to campaign.',
+            error: error.message
+        });
+    }
+});
+
 export default router;
