@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { 
-  PhoneCall, Building2, User, Calendar, Clock, CheckCircle2, 
-  AlertCircle, Play, Pause, XCircle, Settings, Eye, 
-  Users, Target, FileText, Filter, Search, Download,
-  ChevronDown, ChevronUp, UserPlus, MessageSquare, MoreHorizontal,
-  Activity, Zap, Flag
+  PhoneCall, Building2, User, Clock, CheckCircle2, 
+  Play, Pause, XCircle, Settings, Eye, 
+  FileText, Search, Download,
+  UserPlus, MessageSquare, MoreHorizontal,
+  Zap, Flag
 } from 'lucide-react';
 import { useAuth } from '../../../lib/auth';
 
@@ -51,7 +51,7 @@ const statusConfig = {
 };
 
 const CampaignManagement: React.FC = () => {
-  const { token, user } = useAuth();
+  const { user } = useAuth();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [engineers, setEngineers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,14 +63,17 @@ const CampaignManagement: React.FC = () => {
 
   // Fetch campaigns and engineers
   useEffect(() => {
-    if (token) {
+    if (user) {
       fetchCampaigns();
       fetchEngineers();
     }
-  }, [token]);
+  }, [user]);
 
   const fetchCampaigns = async () => {
     try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token) return;
+
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/all`, {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -91,6 +94,9 @@ const CampaignManagement: React.FC = () => {
 
   const fetchEngineers = async () => {
     try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token) return;
+
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/users/engineers`, {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -110,6 +116,9 @@ const CampaignManagement: React.FC = () => {
   const assignEngineer = async (campaignId: string, engineerId: string, notes: string) => {
     setAssignmentLoading(true);
     try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token) return;
+
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaignId}/assign`, {
         method: 'POST',
         headers: {
@@ -134,24 +143,8 @@ const CampaignManagement: React.FC = () => {
     }
   };
 
-  const updateCampaignStatus = async (campaignId: string, newStatus: string) => {
-    try {
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaignId}/status`, {
-        method: 'PATCH',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ status: newStatus })
-      });
-
-      if (response.ok) {
-        await fetchCampaigns();
-      }
-    } catch (error) {
-      console.error('Failed to update campaign status:', error);
-    }
-  };
+  // Status update function (can be implemented later)
+  // const updateCampaignStatus = async (campaignId: string, newStatus: string) => { ... };
 
   // Filter campaigns based on search and status
   const filteredCampaigns = campaigns.filter(campaign => {
@@ -164,13 +157,8 @@ const CampaignManagement: React.FC = () => {
     return matchesSearch && matchesStatus;
   });
 
-  // Group campaigns by status
-  const campaignsByStatus = filteredCampaigns.reduce((acc, campaign) => {
-    const status = campaign.status || 'draft';
-    if (!acc[status]) acc[status] = [];
-    acc[status].push(campaign);
-    return acc;
-  }, {} as Record<string, Campaign[]>);
+  // Group campaigns by status (can be used for advanced filtering)
+  // const campaignsByStatus = ...
 
   const getStatusIcon = (status: string) => {
     const config = statusConfig[status as keyof typeof statusConfig] || statusConfig.draft;
@@ -283,7 +271,7 @@ const CampaignManagement: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-slate-800/50">
               {filteredCampaigns.map((campaign) => {
-                const statusConfig = statusConfig[campaign.status as keyof typeof statusConfig] || statusConfig.draft;
+                const currentStatusConfig = statusConfig[campaign.status as keyof typeof statusConfig] || statusConfig.draft;
                 const progress = getProgressPercent(campaign);
                 
                 return (
@@ -311,9 +299,9 @@ const CampaignManagement: React.FC = () => {
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full bg-${statusConfig.color}-500/20 text-${statusConfig.color}-300 text-sm`}>
+                      <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full bg-${currentStatusConfig.color}-500/20 text-${currentStatusConfig.color}-300 text-sm`}>
                         {getStatusIcon(campaign.status)}
-                        {statusConfig.label}
+                        {currentStatusConfig.label}
                       </div>
                     </td>
                     <td className="px-6 py-4">
