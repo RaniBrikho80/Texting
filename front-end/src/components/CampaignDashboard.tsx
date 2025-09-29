@@ -149,8 +149,9 @@ export function CampaignDashboard() {
           const draftData = draftResponse.data;
           console.log('[CampaignDashboard] Draft campaign data:', draftData);
           
-          if (draftData && draftData.id) {
-            draftCampaign = draftData;
+          // Handle the actual response structure: { success: true, draftCampaigns: [...] }
+          if (draftData && draftData.success && draftData.draftCampaigns && draftData.draftCampaigns.length > 0) {
+            draftCampaign = draftData.draftCampaigns[0]; // Get the first (and typically only) draft campaign
           }
         }
       } else {
