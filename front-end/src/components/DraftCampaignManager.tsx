@@ -171,9 +171,11 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
   };
 
   return (
-    <div className="bg-gradient-to-br from-white via-blue-50/30 to-indigo-50/50 
-                  rounded-2xl border-2 border-blue-100/60 p-8 
-                  shadow-[0_8px_32px_rgba(59,130,246,0.12)]">
+    <div className="bg-slate-800/50 backdrop-blur-xl 
+                  rounded-2xl border border-slate-700/50 p-8 
+                  shadow-[0_12px_40px_rgba(0,0,0,0.4)]
+                  hover:shadow-[0_16px_48px_rgba(0,0,0,0.5)]
+                  transition-all duration-300">
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-6">
           <div className="relative">
@@ -189,12 +191,12 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
           </div>
           <div>
             <div className="flex items-center gap-3">
-              <h3 className="text-2xl font-bold text-gray-900 mb-1">{campaign.name}</h3>
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold border bg-amber-100 text-amber-800 border-amber-200">
+              <h3 className="text-2xl font-bold text-white group-hover:text-blue-100 transition-colors mb-1">{campaign.name}</h3>
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold border bg-amber-400/20 text-amber-300 border-amber-400/30">
                 Draft
               </span>
             </div>
-            <p className="text-gray-600 font-medium mt-2">{campaign.description}</p>
+            <p className="text-slate-400 font-medium mt-2 group-hover:text-slate-300 transition-colors">{campaign.description}</p>
           </div>
         </div>
         
@@ -203,8 +205,8 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
             <button
               onClick={() => setShowDeleteConfirmation(true)}
               disabled={isDeleting}
-              className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg 
-                       hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex items-center gap-2 px-4 py-2 bg-red-500/20 text-red-300 rounded-lg 
+                       hover:bg-red-500/30 border border-red-500/30 hover:border-red-400 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
               title="Delete campaign"
             >
               <Trash2 className="w-4 h-4" />
@@ -216,10 +218,11 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
             onClick={handleLaunchCampaign}
             disabled={isLaunching || !canLaunch || !campaign.hasLeads || !campaign.leadCount || !canLaunchCampaign}
             title={!canLaunchCampaign ? "Admin access required to launch campaigns" : undefined}
-            className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 
-                     text-white rounded-xl hover:from-emerald-600 hover:to-teal-600 
+            className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-emerald-500/80 to-teal-500/80 
+                     text-white rounded-xl hover:from-emerald-400 hover:to-teal-400 
+                     border border-emerald-400/30 hover:border-emerald-300
                      transition-all duration-200 disabled:opacity-50 shadow-lg hover:shadow-xl
-                     transform hover:-translate-y-0.5"
+                     transform hover:-translate-y-0.5 backdrop-blur-sm"
           >
             {isLaunching ? (
               <>
@@ -237,16 +240,16 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
       </div>
 
       {/* Lead Management Section */}
-      <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-gray-100/50 shadow-sm mb-6">
+      <div className="bg-slate-700/30 backdrop-blur-sm rounded-2xl p-6 border border-slate-600/50 shadow-lg mb-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-blue-100 to-blue-200 
-                         rounded-xl flex items-center justify-center shadow-sm">
-              <Users className="w-6 h-6 text-blue-600" />
+            <div className="w-12 h-12 bg-gradient-to-br from-blue-500/20 to-blue-600/30 
+                         rounded-xl flex items-center justify-center shadow-sm border border-blue-400/30">
+              <Users className="w-6 h-6 text-blue-300" />
             </div>
             <div>
-              <h4 className="text-lg font-semibold text-gray-900">Lead Management</h4>
-              <p className="text-sm text-gray-600">
+              <h4 className="text-lg font-semibold text-white">Lead Management</h4>
+              <p className="text-sm text-slate-300">
                 {campaign.hasLeads && campaign.leadCount ? `${campaign.leadCount} leads uploaded` : 'No leads uploaded yet'}
               </p>
             </div>
@@ -255,8 +258,8 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
           <div className="flex items-center gap-3">
             <button
               onClick={() => setShowLeadsModal(true)}
-              className="flex items-center gap-2 px-4 py-2 text-blue-700 bg-blue-50
-                       hover:bg-blue-100 rounded-lg transition-colors"
+              className="flex items-center gap-2 px-4 py-2 text-blue-300 bg-blue-500/20
+                       hover:bg-blue-500/30 border border-blue-400/30 hover:border-blue-300 rounded-lg transition-all duration-200"
             >
               {campaign.hasLeads && campaign.leadCount ? (
                 <>
@@ -275,21 +278,21 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
       </div>
 
       {/* Prompt Engineer Approval Section */}
-      <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-gray-100/50 shadow-sm mb-6">
+      <div className="bg-slate-700/30 backdrop-blur-sm rounded-2xl p-6 border border-slate-600/50 shadow-lg mb-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div className={`w-12 h-12 bg-gradient-to-br rounded-xl flex items-center justify-center shadow-sm ${
               isPromptEngineerAssigned 
-                ? 'from-green-100 to-green-200' 
-                : 'from-orange-100 to-orange-200'
+                ? 'from-green-500/20 to-green-600/30 border border-green-400/30' 
+                : 'from-orange-500/20 to-orange-600/30 border border-orange-400/30'
             }`}>
               <UserCheck className={`w-6 h-6 ${
-                isPromptEngineerAssigned ? 'text-green-600' : 'text-orange-600'
+                isPromptEngineerAssigned ? 'text-green-300' : 'text-orange-300'
               }`} />
             </div>
             <div>
-              <h4 className="text-lg font-semibold text-gray-900">Prompt Engineer Approval</h4>
-              <p className="text-sm text-gray-600">
+              <h4 className="text-lg font-semibold text-white">Prompt Engineer Approval</h4>
+              <p className="text-sm text-slate-300">
                 {isPromptEngineerAssigned 
                   ? 'Campaign assigned to prompt engineer' 
                   : 'Awaiting prompt engineer assignment'}
@@ -299,12 +302,12 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
           
           <div className="flex items-center gap-3">
             {isPromptEngineerAssigned ? (
-              <div className="flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 rounded-lg">
+              <div className="flex items-center gap-2 px-3 py-1 bg-green-500/20 text-green-300 border border-green-400/30 rounded-lg">
                 <CheckCircle2 className="w-4 h-4" />
                 <span className="text-sm font-medium">Assigned</span>
               </div>
             ) : (
-              <div className="flex items-center gap-2 px-3 py-1 bg-orange-100 text-orange-700 rounded-lg">
+              <div className="flex items-center gap-2 px-3 py-1 bg-orange-500/20 text-orange-300 border border-orange-400/30 rounded-lg">
                 <Clock className="w-4 h-4" />
                 <span className="text-sm font-medium">Pending</span>
               </div>
@@ -314,21 +317,21 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
       </div>
 
       {/* Agent Configuration Section */}
-      <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-gray-100/50 shadow-sm mb-6">
+      <div className="bg-slate-700/30 backdrop-blur-sm rounded-2xl p-6 border border-slate-600/50 shadow-lg mb-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div className={`w-12 h-12 bg-gradient-to-br rounded-xl flex items-center justify-center shadow-sm ${
               isAgentConfigured 
-                ? 'from-green-100 to-green-200' 
-                : 'from-gray-100 to-gray-200'
+                ? 'from-green-500/20 to-green-600/30 border border-green-400/30' 
+                : 'from-slate-500/20 to-slate-600/30 border border-slate-400/30'
             }`}>
               <Settings className={`w-6 h-6 ${
-                isAgentConfigured ? 'text-green-600' : 'text-gray-500'
+                isAgentConfigured ? 'text-green-300' : 'text-slate-400'
               }`} />
             </div>
             <div>
-              <h4 className="text-lg font-semibold text-gray-900">Agent Configuration</h4>
-              <p className="text-sm text-gray-600">
+              <h4 className="text-lg font-semibold text-white">Agent Configuration</h4>
+              <p className="text-sm text-slate-300">
                 {isAgentConfigured 
                   ? 'AI agent configured and ready' 
                   : isPromptEngineerAssigned ? 'Configuration in progress' : 'Waiting for prompt engineer'}
@@ -338,12 +341,12 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
           
           <div className="flex items-center gap-3">
             {isAgentConfigured ? (
-              <div className="flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 rounded-lg">
+              <div className="flex items-center gap-2 px-3 py-1 bg-green-500/20 text-green-300 border border-green-400/30 rounded-lg">
                 <CheckCircle2 className="w-4 h-4" />
                 <span className="text-sm font-medium">Configured</span>
               </div>
             ) : (
-              <div className="flex items-center gap-2 px-3 py-1 bg-gray-100 text-gray-600 rounded-lg">
+              <div className="flex items-center gap-2 px-3 py-1 bg-slate-500/20 text-slate-400 border border-slate-400/30 rounded-lg">
                 <Clock className="w-4 h-4" />
                 <span className="text-sm font-medium">Pending</span>
               </div>
@@ -353,21 +356,21 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
       </div>
 
       {/* Test Call Section */}
-      <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-gray-100/50 shadow-sm mb-6">
+      <div className="bg-slate-700/30 backdrop-blur-sm rounded-2xl p-6 border border-slate-600/50 shadow-lg mb-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div className={`w-12 h-12 bg-gradient-to-br rounded-xl flex items-center justify-center shadow-sm ${
               isAgentTested 
-                ? 'from-green-100 to-green-200' 
-                : isAgentConfigured ? 'from-blue-100 to-blue-200' : 'from-gray-100 to-gray-200'
+                ? 'from-green-500/20 to-green-600/30 border border-green-400/30' 
+                : isAgentConfigured ? 'from-blue-500/20 to-blue-600/30 border border-blue-400/30' : 'from-slate-500/20 to-slate-600/30 border border-slate-400/30'
             }`}>
               <Phone className={`w-6 h-6 ${
-                isAgentTested ? 'text-green-600' : isAgentConfigured ? 'text-blue-600' : 'text-gray-500'
+                isAgentTested ? 'text-green-300' : isAgentConfigured ? 'text-blue-300' : 'text-slate-400'
               }`} />
             </div>
             <div>
-              <h4 className="text-lg font-semibold text-gray-900">Test Calls</h4>
-              <p className="text-sm text-gray-600">
+              <h4 className="text-lg font-semibold text-white">Test Calls</h4>
+              <p className="text-sm text-slate-300">
                 {isAgentTested 
                   ? 'Test calls completed successfully' 
                   : isAgentConfigured ? 'Ready for test calls' : 'Agent configuration required'}
@@ -377,7 +380,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
           
           <div className="flex items-center gap-3">
             {isAgentTested ? (
-              <div className="flex items-center gap-2 px-3 py-1 bg-green-100 text-green-700 rounded-lg">
+              <div className="flex items-center gap-2 px-3 py-1 bg-green-500/20 text-green-300 border border-green-400/30 rounded-lg">
                 <CheckCircle2 className="w-4 h-4" />
                 <span className="text-sm font-medium">Tested</span>
               </div>
@@ -385,8 +388,8 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
               <button
                 onClick={handleTestCall}
                 disabled={isTestCalling || !isAgentConfigured || !canManageTestCalls}
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg 
-                         hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-2 px-4 py-2 bg-blue-500/20 text-blue-300 rounded-lg 
+                         hover:bg-blue-500/30 border border-blue-400/30 hover:border-blue-300 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                 title={!canManageTestCalls ? "Admin access required for test calls" : undefined}
               >
                 {isTestCalling ? (
@@ -407,14 +410,14 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
       </div>
 
       {/* Campaign Progress */}
-      <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 border border-gray-100/50">
-        <h4 className="text-lg font-semibold text-gray-900 mb-4">Campaign Progress</h4>
+      <div className="bg-slate-700/30 backdrop-blur-sm rounded-2xl p-6 border border-slate-600/50">
+        <h4 className="text-lg font-semibold text-white mb-4">Campaign Progress</h4>
         
         <div className="space-y-3 mb-4">
           {/* Progress Steps */}
           <div className="flex items-center gap-3">
             <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-              campaign.hasLeads && campaign.leadCount ? 'bg-green-500' : 'bg-gray-300'
+              campaign.hasLeads && campaign.leadCount ? 'bg-green-500' : 'bg-slate-500/30'
             }`}>
               {campaign.hasLeads && campaign.leadCount ? (
                 <CheckCircle2 className="w-4 h-4 text-white" />
@@ -423,7 +426,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
               )}
             </div>
             <span className={`text-sm font-medium ${
-              campaign.hasLeads && campaign.leadCount ? 'text-green-700' : 'text-gray-500'
+              campaign.hasLeads && campaign.leadCount ? 'text-green-300' : 'text-slate-400'
             }`}>
               Leads Uploaded ({campaign.leadCount || 0})
             </span>
@@ -431,7 +434,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
           
           <div className="flex items-center gap-3">
             <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-              isPromptEngineerAssigned ? 'bg-green-500' : 'bg-gray-300'
+              isPromptEngineerAssigned ? 'bg-green-500' : 'bg-slate-500/30'
             }`}>
               {isPromptEngineerAssigned ? (
                 <CheckCircle2 className="w-4 h-4 text-white" />
@@ -440,7 +443,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
               )}
             </div>
             <span className={`text-sm font-medium ${
-              isPromptEngineerAssigned ? 'text-green-700' : 'text-gray-500'
+              isPromptEngineerAssigned ? 'text-green-300' : 'text-slate-400'
             }`}>
               Prompt Engineer Assigned
             </span>
@@ -448,7 +451,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
           
           <div className="flex items-center gap-3">
             <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-              isAgentConfigured ? 'bg-green-500' : 'bg-gray-300'
+              isAgentConfigured ? 'bg-green-500' : 'bg-slate-500/30'
             }`}>
               {isAgentConfigured ? (
                 <CheckCircle2 className="w-4 h-4 text-white" />
@@ -457,7 +460,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
               )}
             </div>
             <span className={`text-sm font-medium ${
-              isAgentConfigured ? 'text-green-700' : 'text-gray-500'
+              isAgentConfigured ? 'text-green-300' : 'text-slate-400'
             }`}>
               Agent Configured
             </span>
@@ -465,7 +468,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
           
           <div className="flex items-center gap-3">
             <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-              isAgentTested ? 'bg-green-500' : 'bg-gray-300'
+              isAgentTested ? 'bg-green-500' : 'bg-slate-500/30'
             }`}>
               {isAgentTested ? (
                 <CheckCircle2 className="w-4 h-4 text-white" />
@@ -474,14 +477,14 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
               )}
             </div>
             <span className={`text-sm font-medium ${
-              isAgentTested ? 'text-green-700' : 'text-gray-500'
+              isAgentTested ? 'text-green-300' : 'text-slate-400'
             }`}>
               Testing Complete
             </span>
           </div>
         </div>
         
-        <div className="relative w-full bg-gray-200 rounded-full h-3 overflow-hidden shadow-inner mb-3">
+        <div className="relative w-full bg-slate-600/30 rounded-full h-3 overflow-hidden shadow-inner mb-3 border border-slate-600/50">
           <div 
             className="absolute top-0 left-0 h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 
                      rounded-full transition-all duration-500 ease-out shadow-sm"
@@ -498,7 +501,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
         </div>
         
         <div className="flex justify-between items-center">
-          <div className="text-sm font-medium text-gray-700">
+          <div className="text-sm font-medium text-slate-300">
             {canLaunch ? 'Ready to launch!' :
              isAgentTested ? 'Campaign setup complete' :
              isAgentConfigured ? 'Ready for testing' :
@@ -511,14 +514,14 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
 
       {/* Error/Success Messages */}
       {error && (
-        <div className="mt-6 flex items-center gap-3 p-4 bg-red-50 text-red-700 rounded-xl border border-red-200">
+        <div className="mt-6 flex items-center gap-3 p-4 bg-red-500/20 text-red-300 rounded-xl border border-red-400/30">
           <AlertCircle className="w-5 h-5 flex-shrink-0" />
           <p className="text-sm font-medium">{error}</p>
         </div>
       )}
       
       {success && (
-        <div className="mt-6 flex items-center gap-3 p-4 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-200">
+        <div className="mt-6 flex items-center gap-3 p-4 bg-emerald-500/20 text-emerald-300 rounded-xl border border-emerald-400/30">
           <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
           <p className="text-sm font-medium">{success}</p>
         </div>
@@ -533,19 +536,19 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
 
       {/* Delete Confirmation Modal */}
       {showDeleteConfirmation && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl p-6 w-full max-w-md mx-4">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="bg-slate-800 backdrop-blur-xl rounded-xl p-6 w-full max-w-md mx-4 border border-slate-700/50 shadow-2xl">
             <div className="flex items-center gap-4 mb-4">
-              <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
-                <AlertCircle className="w-6 h-6 text-red-600" />
+              <div className="w-12 h-12 bg-red-500/20 rounded-full flex items-center justify-center border border-red-400/30">
+                <AlertCircle className="w-6 h-6 text-red-300" />
               </div>
               <div>
-                <h3 className="text-lg font-semibold text-gray-900">Delete Campaign</h3>
-                <p className="text-sm text-gray-600">This action cannot be undone</p>
+                <h3 className="text-lg font-semibold text-white">Delete Campaign</h3>
+                <p className="text-sm text-slate-400">This action cannot be undone</p>
               </div>
             </div>
             
-            <p className="text-gray-700 mb-6">
+            <p className="text-slate-300 mb-6">
               Are you sure you want to delete the campaign "<strong>{campaign.name}</strong>"? 
               All associated leads and data will be permanently removed.
             </p>
@@ -554,16 +557,16 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
               <button
                 onClick={() => setShowDeleteConfirmation(false)}
                 disabled={isDeleting}
-                className="flex-1 px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 
-                         transition-colors disabled:opacity-50"
+                className="flex-1 px-4 py-2 text-slate-300 bg-slate-600/30 rounded-lg hover:bg-slate-600/50 
+                         border border-slate-600/50 hover:border-slate-500 transition-all duration-200 disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 onClick={handleDeleteCampaign}
                 disabled={isDeleting}
-                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 
-                         transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                className="flex-1 px-4 py-2 bg-red-500/80 text-white rounded-lg hover:bg-red-500 
+                         border border-red-400/30 hover:border-red-300 transition-all duration-200 disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {isDeleting ? (
                   <>
