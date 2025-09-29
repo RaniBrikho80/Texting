@@ -63,11 +63,27 @@ const getOverallProgress = (campaign: Campaign) => {
   return (completedStages / readinessStages.length) * 100;
 };
 
-const getProgressColor = (progress: number) => {
-  if (progress === 100) return 'emerald';
-  if (progress >= 75) return 'blue';
-  if (progress >= 50) return 'yellow';
-  return 'red';
+const getProgressColorClasses = (progress: number) => {
+  if (progress === 100) return {
+    text: 'text-emerald-500',
+    ring: 'text-emerald-500',
+    gradient: 'bg-gradient-to-r from-emerald-500 to-emerald-400'
+  };
+  if (progress >= 75) return {
+    text: 'text-blue-500',
+    ring: 'text-blue-500',
+    gradient: 'bg-gradient-to-r from-blue-500 to-blue-400'
+  };
+  if (progress >= 50) return {
+    text: 'text-yellow-500',
+    ring: 'text-yellow-500',
+    gradient: 'bg-gradient-to-r from-yellow-500 to-yellow-400'
+  };
+  return {
+    text: 'text-red-500',
+    ring: 'text-red-500',
+    gradient: 'bg-gradient-to-r from-red-500 to-red-400'
+  };
 };
 
 const getUrgencyLevel = (campaign: Campaign) => {
@@ -108,7 +124,7 @@ export const CampaignReadinessTracker: React.FC<CampaignReadinessTrackerProps> =
   compact = false 
 }) => {
   const progress = getOverallProgress(campaign);
-  const progressColor = getProgressColor(progress);
+  const progressColorClasses = getProgressColorClasses(progress);
   const urgency = getUrgencyLevel(campaign);
 
   if (compact) {
@@ -137,7 +153,7 @@ export const CampaignReadinessTracker: React.FC<CampaignReadinessTrackerProps> =
               initial={{ strokeDashoffset: 2 * Math.PI * 12 }}
               animate={{ strokeDashoffset: 2 * Math.PI * 12 * (1 - progress / 100) }}
               transition={{ duration: 1, ease: "easeOut" }}
-              className={`text-${progressColor}-500`}
+              className={progressColorClasses.ring}
             />
           </svg>
           <div className="absolute inset-0 flex items-center justify-center">
@@ -211,7 +227,7 @@ export const CampaignReadinessTracker: React.FC<CampaignReadinessTrackerProps> =
             initial={{ width: 0 }}
             animate={{ width: `${progress}%` }}
             transition={{ duration: 1, ease: "easeOut" }}
-            className={`h-3 rounded-full bg-gradient-to-r from-${progressColor}-500 to-${progressColor}-400`}
+            className={`h-3 rounded-full ${progressColorClasses.gradient}`}
           />
         </div>
       </div>
