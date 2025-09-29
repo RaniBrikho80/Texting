@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Target, Users, Play, Zap, CheckCircle2, AlertCircle, Upload, Eye, UserCheck, Settings, Phone, Clock } from 'lucide-react';
+import { Target, Users, Play, Zap, CheckCircle2, AlertCircle, Upload, Eye, UserCheck, Settings, Phone, Clock, Trash2 } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
 import CampaignLeadsModal from './CampaignLeadsModal';
@@ -30,6 +30,8 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
   const [showLeadsModal, setShowLeadsModal] = useState(false);
   const [isLaunching, setIsLaunching] = useState(false);
   const [isTestCalling, setIsTestCalling] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -50,6 +52,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
   // Role-based access controls
   const canManageTestCalls = isAdmin;
   const canLaunchCampaign = isAdmin;
+  const canDeleteCampaign = isAdmin;
 
   const handleLaunchCampaign = async () => {
     if (!campaign.id || !organization?.id) return;
@@ -130,6 +133,43 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
     }
   };
 
+  const handleDeleteCampaign = async () => {
+    if (!campaign.id || !organization?.id) return;
+
+    try {
+      setIsDeleting(true);
+      setError(null);
+      const token = localStorage.getItem('jwt_token');
+
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaign.id}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization.id,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to delete campaign');
+      }
+
+      setSuccess('Campaign deleted successfully!');
+      setShowDeleteConfirmation(false);
+      
+      // Refresh the campaign list
+      onRefresh();
+    } catch (error) {
+      setError(error.message || 'Failed to delete campaign');
+      setTimeout(() => setError(null), 5000);
+      setShowDeleteConfirmation(false);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <div className="bg-gradient-to-br from-white via-blue-50/30 to-indigo-50/50 
                   rounded-2xl border-2 border-blue-100/60 p-8 
@@ -159,6 +199,19 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
         </div>
         
         <div className="flex items-center gap-4">
+          {canDeleteCampaign && (
+            <button
+              onClick={() => setShowDeleteConfirmation(true)}
+              disabled={isDeleting}
+              className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg 
+                       hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              title="Delete campaign"
+            >
+              <Trash2 className="w-4 h-4" />
+              Delete
+            </button>
+          )}
+          
           <button
             onClick={handleLaunchCampaign}
             disabled={isLaunching || !canLaunch || !campaign.hasLeads || !campaign.leadCount || !canLaunchCampaign}
@@ -477,6 +530,57 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
         campaign={campaign}
         onSuccess={onRefresh}
       />
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirmation && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 w-full max-w-md mx-4">
+            <div className="flex items-center gap-4 mb-4">
+              <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                <AlertCircle className="w-6 h-6 text-red-600" />
+              </div>
+              <div>
+                <h3 className="text-lg font-semibold text-gray-900">Delete Campaign</h3>
+                <p className="text-sm text-gray-600">This action cannot be undone</p>
+              </div>
+            </div>
+            
+            <p className="text-gray-700 mb-6">
+              Are you sure you want to delete the campaign "<strong>{campaign.name}</strong>"? 
+              All associated leads and data will be permanently removed.
+            </p>
+            
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowDeleteConfirmation(false)}
+                disabled={isDeleting}
+                className="flex-1 px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 
+                         transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDeleteCampaign}
+                disabled={isDeleting}
+                className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 
+                         transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {isDeleting ? (
+                  <>
+                    <Zap className="w-4 h-4 animate-pulse" />
+                    Deleting...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4" />
+                    Delete Campaign
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
