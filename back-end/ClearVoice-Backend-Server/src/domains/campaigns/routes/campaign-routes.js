@@ -853,56 +853,6 @@ router.get('/:campaignId/leads', authenticateToken, requirePermission('campaigns
     }
 });
 
-// Upload leads to a campaign (admin only)
-router.post('/:campaignId/leads', authenticateToken, requirePermission('campaigns:manage_leads'), async (req, res) => {
-    const organization_id = req.organization_id;
-    const { campaignId } = req.params;
-
-    if (!organization_id) {
-        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
-    }
-
-    if (!req.body.leads || !Array.isArray(req.body.leads)) {
-        return res.status(400).json({ success: false, message: 'leads array is required in request body.' });
-    }
-
-    try {
-        // Verify campaign exists and belongs to organization
-        const campaign = await campaignService.getCampaign(organization_id, campaignId);
-        
-        if (campaign.status !== 'draft') {
-            const statusMessage = campaign.status === 'completed' || campaign.status === 'cancelled'
-                ? `Cannot upload leads to a ${campaign.status} campaign.`
-                : `Cannot upload leads to a ${campaign.status} campaign.`;
-            
-            return res.status(400).json({
-                success: false,
-                message: `${statusMessage} Lead uploads are only allowed for campaigns in draft status. Once launched, leads cannot be modified.`
-            });
-        }
-
-        // Use the existing lead upload logic from leads.js
-        const data = await storeLeadsInSupabase(req.body.leads, organization_id, campaignId);
-        
-        res.json({
-            success: true,
-            inserted: data,
-            campaign: {
-                id: campaign.id,
-                name: campaign.name,
-                status: campaign.status
-            }
-        });
-    } catch (error) {
-        logError('CampaignRoutes', `Error uploading leads to campaign ${campaignId}`, error);
-        res.status(500).json({
-            success: false,
-            message: 'Failed to upload leads',
-            error: error.message
-        });
-    }
-});
-
 // Get next leads to call (admin only)
 router.get('/:campaignId/next-leads', authenticateToken, requirePermission('campaigns:read_leads'), async (req, res) => {
     const organization_id = req.organization_id;
