@@ -96,7 +96,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     
     try {
       const token = localStorage.getItem('jwt_token');
-      if (!token) {
+      if (!token || !organization?.id) {
         throw new Error('Authentication required');
       }
 
@@ -107,6 +107,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization.id,
         },
         body: formData
       });
