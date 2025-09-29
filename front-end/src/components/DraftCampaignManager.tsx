@@ -3,6 +3,7 @@ import { Target, Users, Play, Zap, CheckCircle2, AlertCircle, Upload, Eye, UserC
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
 import CampaignLeadsModal from './CampaignLeadsModal';
+import { TestAgentModal } from './TestAgentModal';
 
 interface DraftCampaignManagerProps {
   campaign: {
@@ -28,8 +29,8 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
   const { user } = useAuth();
   const isAdmin = user?.email === 'zoomvoice@clearvoice.ai'; // Admin check pattern from OutboundCallingPage
   const [showLeadsModal, setShowLeadsModal] = useState(false);
+  const [showTestModal, setShowTestModal] = useState(false);
   const [isLaunching, setIsLaunching] = useState(false);
-  const [isTestCalling, setIsTestCalling] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -97,40 +98,18 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
     }
   };
 
-  const handleTestCall = async () => {
-    if (!campaign.id || !organization?.id) return;
+  const handleTestCall = () => {
+    // Open the test modal to collect phone number and initiate call
+    setShowTestModal(true);
+  };
 
-    try {
-      setIsTestCalling(true);
-      setError(null);
-      const token = localStorage.getItem('jwt_token');
-
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaign.id}/test-call`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'X-Organization-ID': organization.id,
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        }
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to initiate test call');
-      }
-
-      setSuccess('Test call initiated successfully!');
-      
-      setTimeout(() => {
-        onRefresh();
-      }, 1500);
-    } catch (error) {
-      console.error('Error initiating test call:', error);
-      setError(error instanceof Error ? error.message : 'Failed to initiate test call');
-    } finally {
-      setIsTestCalling(false);
-    }
+  const handleTestCallSuccess = () => {
+    // Called when test call is successfully completed
+    setShowTestModal(false);
+    setSuccess('Test call completed successfully!');
+    setTimeout(() => {
+      onRefresh();
+    }, 1500);
   };
 
   const handleDeleteCampaign = async () => {
@@ -162,7 +141,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
       // Refresh the campaign list
       onRefresh();
     } catch (error) {
-      setError(error.message || 'Failed to delete campaign');
+      setError(error instanceof Error ? error.message : 'Failed to delete campaign');
       setTimeout(() => setError(null), 5000);
       setShowDeleteConfirmation(false);
     } finally {
@@ -387,12 +366,12 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
             ) : (
               <button
                 onClick={handleTestCall}
-                disabled={isTestCalling || !isAgentConfigured || !canManageTestCalls}
+                disabled={!isAgentConfigured || !canManageTestCalls}
                 className="flex items-center gap-2 px-4 py-2 bg-blue-500/20 text-blue-300 rounded-lg 
                          hover:bg-blue-500/30 border border-blue-400/30 hover:border-blue-300 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                 title={!canManageTestCalls ? "Admin access required for test calls" : undefined}
               >
-                {isTestCalling ? (
+                {false ? (
                   <>
                     <Zap className="w-4 h-4 animate-pulse" />
                     Testing...
@@ -584,6 +563,30 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
           </div>
         </div>
       )}
+
+      {/* Campaign Leads Modal */}
+      <CampaignLeadsModal
+        isOpen={showLeadsModal}
+        onClose={() => setShowLeadsModal(false)}
+        campaign={campaign}
+        onSuccess={onRefresh}
+      />
+
+      {/* Test Agent Modal */}
+      <TestAgentModal
+        isOpen={showTestModal}
+        onClose={() => setShowTestModal(false)}
+        campaign={{
+          id: campaign.id,
+          name: campaign.name,
+          description: campaign.description,
+          organization: organization || { id: '', name: '', industry: '' },
+          agent_configured: campaign.agent_configured || false,
+          agent_tested: campaign.agent_tested || false,
+          ready_for_launch: campaign.ready_for_launch || false
+        }}
+        onSuccess={handleTestCallSuccess}
+      />
     </div>
   );
 }
