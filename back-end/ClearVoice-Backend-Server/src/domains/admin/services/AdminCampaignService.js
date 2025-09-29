@@ -196,6 +196,31 @@ class AdminCampaignService {
 
   async updateCampaignProgress(campaignId, progressUpdates, updatedByUserId) {
     try {
+      // First fetch the current campaign state for validation
+      const { data: currentCampaign, error: fetchError } = await supabase
+        .from('campaigns')
+        .select('agent_configured, agent_tested, ready_for_launch, setup_progress')
+        .eq('id', campaignId)
+        .single();
+
+      if (fetchError) {
+        console.error('Error fetching current campaign state:', fetchError);
+        throw fetchError;
+      }
+
+      // Validate progress order - prevent out-of-order completion
+      if (progressUpdates.agent_tested && !currentCampaign.agent_configured && !progressUpdates.agent_configured) {
+        throw new Error('Cannot mark agent as tested before it is configured');
+      }
+
+      if (progressUpdates.ready_for_launch && (!currentCampaign.agent_tested && !progressUpdates.agent_tested)) {
+        throw new Error('Cannot mark campaign as ready for launch before agent is tested');
+      }
+
+      if (progressUpdates.ready_for_launch && (!currentCampaign.agent_configured && !progressUpdates.agent_configured)) {
+        throw new Error('Cannot mark campaign as ready for launch before agent is configured');
+      }
+
       const updates = {
         updated_at: new Date().toISOString()
       };
@@ -217,15 +242,24 @@ class AdminCampaignService {
 
       if (progressUpdates.ready_for_launch !== undefined) {
         updates.ready_for_launch = progressUpdates.ready_for_launch;
+        if (progressUpdates.ready_for_launch) {
+          updates.launch_ready_at = new Date().toISOString();
+        }
       }
 
-      // Update setup_progress based on completed steps
-      if (progressUpdates.agent_configured && progressUpdates.agent_tested && progressUpdates.ready_for_launch) {
+      // Update setup_progress based on all completed steps (current + new updates)
+      const finalConfigured = progressUpdates.agent_configured !== undefined ? progressUpdates.agent_configured : currentCampaign.agent_configured;
+      const finalTested = progressUpdates.agent_tested !== undefined ? progressUpdates.agent_tested : currentCampaign.agent_tested;
+      const finalReadyForLaunch = progressUpdates.ready_for_launch !== undefined ? progressUpdates.ready_for_launch : currentCampaign.ready_for_launch;
+
+      if (finalConfigured && finalTested && finalReadyForLaunch) {
         updates.setup_progress = 'ready';
-      } else if (progressUpdates.agent_tested) {
+      } else if (finalTested) {
         updates.setup_progress = 'tested';
-      } else if (progressUpdates.agent_configured) {
+      } else if (finalConfigured) {
         updates.setup_progress = 'configured';
+      } else {
+        updates.setup_progress = 'assigned';
       }
 
       const { data, error } = await supabase
