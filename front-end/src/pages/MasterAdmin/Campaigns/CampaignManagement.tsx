@@ -5,9 +5,11 @@ import {
   Play, Pause, XCircle, Settings, Eye, 
   FileText, Search, Download,
   UserPlus, MessageSquare, MoreHorizontal,
-  Zap, Flag
+  Zap, Flag, Bell, AlertCircle, Filter
 } from 'lucide-react';
 import { useAuth } from '../../../lib/auth';
+import { CampaignReadinessTracker } from '../../../components/CampaignReadinessTracker';
+import { useNotifications, createCampaignNotification } from '../../../components/NotificationSystem';
 
 interface Campaign {
   id: string;
@@ -52,6 +54,7 @@ const statusConfig = {
 
 const CampaignManagement: React.FC = () => {
   const { user } = useAuth();
+  const { addNotification } = useNotifications();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [engineers, setEngineers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
@@ -60,6 +63,8 @@ const CampaignManagement: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [assignmentLoading, setAssignmentLoading] = useState(false);
+  const [readinessFilter, setReadinessFilter] = useState('all'); // all, pending, ready, overdue
+  const [showNotificationCenter, setShowNotificationCenter] = useState(false);
 
   // Fetch campaigns and engineers
   useEffect(() => {
@@ -132,9 +137,26 @@ const CampaignManagement: React.FC = () => {
       });
 
       if (response.ok) {
+        // Show success notification
+        const engineerName = engineers.find(e => e.id === engineerId)?.full_name || 'Unknown';
+        addNotification(createCampaignNotification.assigned(
+          selectedCampaign ? {
+            id: selectedCampaign.id,
+            name: selectedCampaign.name,
+            organization_name: selectedCampaign.organization_name
+          } : undefined,
+          engineerName
+        ));
+        
         await fetchCampaigns();
         setShowAssignModal(false);
         setSelectedCampaign(null);
+      } else {
+        addNotification({
+          type: 'error',
+          title: 'Assignment Failed',
+          message: 'Failed to assign prompt engineer to campaign'
+        });
       }
     } catch (error) {
       console.error('Failed to assign engineer:', error);
@@ -146,7 +168,24 @@ const CampaignManagement: React.FC = () => {
   // Status update function (can be implemented later)
   // const updateCampaignStatus = async (campaignId: string, newStatus: string) => { ... };
 
-  // Filter campaigns based on search and status
+  // Get campaign readiness status
+  const getCampaignReadinessStatus = (campaign: Campaign) => {
+    if (!campaign.assigned_prompt_engineer_id) return 'unassigned';
+    if (campaign.ready_for_launch) return 'ready';
+    if (campaign.agent_tested) return 'tested';
+    if (campaign.agent_configured) return 'configured';
+    
+    // Check if overdue
+    const assignedDate = campaign.assigned_at ? new Date(campaign.assigned_at) : null;
+    if (assignedDate) {
+      const daysSinceAssigned = (Date.now() - assignedDate.getTime()) / (1000 * 60 * 60 * 24);
+      if (daysSinceAssigned > 3) return 'overdue';
+    }
+    
+    return 'pending';
+  };
+
+  // Filter campaigns based on search, status, and readiness
   const filteredCampaigns = campaigns.filter(campaign => {
     const matchesSearch = campaign.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          campaign.organization_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -154,8 +193,22 @@ const CampaignManagement: React.FC = () => {
     
     const matchesStatus = statusFilter === 'all' || campaign.status === statusFilter;
     
-    return matchesSearch && matchesStatus;
+    const readinessStatus = getCampaignReadinessStatus(campaign);
+    const matchesReadiness = readinessFilter === 'all' || 
+      (readinessFilter === 'pending' && ['pending', 'configured', 'tested'].includes(readinessStatus)) ||
+      (readinessFilter === 'ready' && readinessStatus === 'ready') ||
+      (readinessFilter === 'overdue' && readinessStatus === 'overdue');
+    
+    return matchesSearch && matchesStatus && matchesReadiness;
   });
+
+  // Get campaign statistics for the dashboard
+  const campaignStats = {
+    total: campaigns.length,
+    assigned: campaigns.filter(c => c.assigned_prompt_engineer_id).length,
+    ready: campaigns.filter(c => c.ready_for_launch).length,
+    overdue: campaigns.filter(c => getCampaignReadinessStatus(c) === 'overdue').length
+  };
 
   // Group campaigns by status (can be used for advanced filtering)
   // const campaignsByStatus = ...
@@ -252,6 +305,17 @@ const CampaignManagement: React.FC = () => {
             <option key={key} value={key}>{config.label}</option>
           ))}
         </select>
+        
+        <select
+          value={readinessFilter}
+          onChange={(e) => setReadinessFilter(e.target.value)}
+          className="px-4 py-3 bg-slate-800/50 border border-slate-700/50 rounded-xl text-white focus:outline-none focus:border-purple-500 transition-colors"
+        >
+          <option value="all">All Readiness</option>
+          <option value="pending">Pending Setup</option>
+          <option value="ready">Ready to Launch</option>
+          <option value="overdue">Overdue</option>
+        </select>
       </div>
 
       {/* Campaign List */}
@@ -328,27 +392,10 @@ const CampaignManagement: React.FC = () => {
                       )}
                     </td>
                     <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="flex-1 bg-slate-700/50 rounded-full h-2">
-                          <div 
-                            className={`h-2 rounded-full bg-gradient-to-r from-purple-500 to-blue-500`}
-                            style={{ width: `${progress}%` }}
-                          />
-                        </div>
-                        <span className="text-xs text-slate-400 w-10">{progress}%</span>
-                      </div>
-                      <div className="flex items-center gap-1 mt-2">
-                        {[
-                          { key: 'assigned', value: !!campaign.assigned_prompt_engineer_id, icon: User },
-                          { key: 'configured', value: campaign.agent_configured, icon: Settings },
-                          { key: 'tested', value: campaign.agent_tested, icon: CheckCircle2 },
-                          { key: 'ready', value: campaign.ready_for_launch, icon: Flag }
-                        ].map(({ key, value, icon: Icon }) => (
-                          <div key={key} className={`p-1 rounded ${value ? 'text-green-400' : 'text-slate-600'}`}>
-                            <Icon className="w-3 h-3" />
-                          </div>
-                        ))}
-                      </div>
+                      <CampaignReadinessTracker 
+                        campaign={campaign}
+                        compact={true}
+                      />
                     </td>
                     <td className="px-6 py-4">
                       <div className="text-sm text-white">{new Date(campaign.created_at).toLocaleDateString()}</div>

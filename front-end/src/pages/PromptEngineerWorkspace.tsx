@@ -17,6 +17,7 @@ import {
   Save,
   RefreshCw
 } from 'lucide-react';
+import { useNotifications, createCampaignNotification } from '../components/NotificationSystem';
 
 interface Campaign {
   id: string;
@@ -41,6 +42,7 @@ interface Campaign {
 export function PromptEngineerWorkspace() {
   const { user, systemRole } = useAuth();
   const navigate = useNavigate();
+  const { addNotification } = useNotifications();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCampaign, setSelectedCampaign] = useState<Campaign | null>(null);
@@ -102,6 +104,21 @@ export function PromptEngineerWorkspace() {
 
       if (!response.ok) {
         throw new Error('Failed to update campaign progress');
+      }
+
+      // Show appropriate notification based on what was updated
+      const campaignInfo = selectedCampaign ? {
+        id: selectedCampaign.id,
+        name: selectedCampaign.name,
+        organization_name: selectedCampaign.organization.name
+      } : undefined;
+
+      if (progress.agent_configured) {
+        addNotification(createCampaignNotification.configured(campaignInfo));
+      } else if (progress.agent_tested) {
+        addNotification(createCampaignNotification.tested(campaignInfo));
+      } else if (progress.ready_for_launch) {
+        addNotification(createCampaignNotification.readyForLaunch(campaignInfo));
       }
 
       // Refresh campaigns list

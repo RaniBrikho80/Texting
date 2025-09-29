@@ -43,11 +43,11 @@ const rbacService = new RBACService();
 export async function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
   if (!DISABLE_AUTH_LOGS) {
-    console.log('[AuthMiddleware] authenticateToken: Received Authorization Header:', authHeader);
+    console.log('[AuthMiddleware] authenticateToken: Received Authorization Header:', authHeader ? 'Bearer [REDACTED]' : 'None');
   }
   const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
   if (!DISABLE_AUTH_LOGS) {
-    console.log('[AuthMiddleware] authenticateToken: Extracted Token:', token);
+    console.log('[AuthMiddleware] authenticateToken: Token extracted and ready for validation');
   }
 
   if (!token) {

@@ -33,6 +33,7 @@ import { Settings } from './components/portal/Settings';
 import OrganizationsList from './pages/MasterAdmin/Organizations/OrganizationsList.tsx';
 import CreateOrganizationWizard from './pages/MasterAdmin/Organizations/CreateOrganizationWizard.tsx';
 import { PromptEngineerWorkspace } from './pages/PromptEngineerWorkspace.tsx';
+import { NotificationProvider } from './components/NotificationSystem.tsx';
 import './index.css';
 import './styles/design-system.css';
 
@@ -41,7 +42,8 @@ createRoot(document.getElementById('root')!).render(
     <Router>
       <AuthProvider>
         <OrganizationProvider>
-          <AnimatePresence mode="wait" initial={false}>
+          <NotificationProvider>
+            <AnimatePresence mode="wait" initial={false}>
             <Routes>
               <Route path="/login" element={<Login />} />
               
@@ -85,6 +87,7 @@ createRoot(document.getElementById('root')!).render(
               />
             </Routes>
           </AnimatePresence>
+          </NotificationProvider>
         </OrganizationProvider>
       </AuthProvider>
     </Router>
