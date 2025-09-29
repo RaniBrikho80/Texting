@@ -7,28 +7,26 @@ import { logCritical, logImportant, logInfo, logDebug, logTrace, logError, logWa
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
+import { existsSync } from 'fs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-try {
-    process.stdout.write("INDEX.JS: BEFORE dotenv.config() IN INDEX.JS\n");
-    const envPath = join(__dirname, '.env');
+// Load .env file if it exists (optional for Cloud Run deployment)
+const envPath = join(__dirname, '.env');
+if (existsSync(envPath)) {
+    process.stdout.write("INDEX.JS: Loading .env file...\n");
     const result = dotenv.config({ path: envPath });
     if (result.error) {
-        throw result.error;
+        console.warn('[IndexJS] Warning: .env file found but failed to load:', result.error.message);
+    } else {
+        process.stdout.write(`INDEX.JS: .env loaded successfully from ${envPath}\n`);
+        console.log('[IndexJS_ImportStep] dotenv.config() successfully called.');
     }
-    process.stdout.write(`INDEX.JS: AFTER dotenv.config() IN INDEX.JS - SUCCESS (loaded from ${envPath})\n`);
-    console.log('[IndexJS_ImportStep] dotenv.config() successfully called.');
-} catch (e) {
-    process.stdout.write("INDEX.JS: AFTER dotenv.config() IN INDEX.JS - ERROR\n");
-    console.error('[IndexJS_ImportStep] ERROR during dotenv.config():', e);
-    process.exit(1); // Exit if dotenv fails, as it's critical
+} else {
+    process.stdout.write("INDEX.JS: No .env file found - using environment variables from runtime\n");
+    console.log('[IndexJS_ImportStep] Skipping .env file (not found) - Cloud Run will provide environment variables');
 }
-
-// Initialize environment safety checks before anything else
-import { initializeEnvironmentSafety } from './src/startup/env-safety.js';
-await initializeEnvironmentSafety();
 
 import express from 'express';
 import CampaignLogger from './utils/CampaignLogger.js';
@@ -65,6 +63,7 @@ import areaCodeRoutes from './src/domains/telephony/routes/area-code-routes.js';
 import { getReportingSummary, reportingRouter } from './src/domains/analytics/services/reporting.js'; // Import reportingRouter
 import { initializeSchedulerProcessor } from './src/domains/telephony/services/scheduler-processor.js';
 import DIDDailyResetService from './src/domains/telephony/services/DIDDailyResetService.js';
+import { initializeEnvironmentSafety } from './src/startup/env-safety.js';
 import organizationRoutes from './src/domains/organizations/routes/organization-routes.js';
 import { masterAdminPromptsRouter } from './src/domains/organizations/services/prompts.js';
 import { authenticateToken, requirePermission, requireAnyPermission } from './src/shared/middleware/auth.js'; // Keeping
@@ -6848,65 +6847,59 @@ async function startServer() {
     // Start the server
     console.log(`[ServerSetup] Attempting to start server on port ${PORT}...`);
     server.listen(PORT, '0.0.0.0', () => {
-        console.log(`[Server] ClearVoice Backend Server listening on port ${PORT}`);
-        console.log(`[Server] Access locally at http://localhost:${PORT}`);
-        console.log('Twilio credentials and configuration loaded:', {
-        accountSid: TWILIO_MASTER_ACCOUNT_SID ? 'Present' : 'Missing',
-        authToken: TWILIO_MASTER_AUTH_TOKEN ? 'Present' : 'Missing',
-        apiKey: TWILIO_MASTER_API_KEY ? 'Present' : 'Missing',
-        apiSecret: TWILIO_MASTER_API_SECRET ? 'Present' : 'Missing',
-        twimlAppSid: TWILIO_TWIML_APP_SID ? 'Present' : 'Missing',
-        maxConcurrentCalls: MAX_CONCURRENT_CALLS
-    });
-
-    // Initialize and start TwilioSyncService
-    console.log('[Server] Starting TwilioSyncService...');
-    const twilioSyncService = new TwilioSyncService();
-    twilioSyncService.start();
-    
-    // Store reference for potential shutdown handling
-    global.twilioSyncService = twilioSyncService;
-
-    // Auto-provision DIDs and check coverage on startup
-    // Note: If these operations are critical for startup, an error here might prevent full startup.
-    // For debugging, consider if these should block or run in background.
-    // If checkDIDCoverage or autoProvisionDIDs are async, they need .then().catch() or await in an async iife
-    try {
-        // First check current coverage (DISABLED - requires organization_id for multi-tenant)
-        // console.log('\n=== Initial Coverage Check ===');
-        // checkDIDCoverage(); // If async, this won't be awaited here
-
-        // Auto-provision missing DIDs (DISABLED)
-        // console.log('\n=== Starting Auto-Provisioning ===');
-        // autoProvisionDIDs(); // If async, this won't be awaited here
+        console.log(`[Server] ClearVoice Backend Server listening on 0.0.0.0:${PORT}`);
+        console.log(`[Server] Server is ready to accept connections`);
         
-        // Check coverage again after provisioning (DISABLED)
-        // if (provisioningResults.successful > 0) { // provisioningResults would be undefined
-        //     console.log('\n=== Updated Coverage After Provisioning ===');
-        //     checkDIDCoverage(); // If async, this won't be awaited here
-        // }
-    } catch (error) {
-        console.error('Error during startup DID operations (sync part):', error);
-    }
+        // Defer heavy initialization to run after server is listening
+        // This ensures health checks pass immediately while services initialize in background
+        setImmediate(async () => {
+            console.log('[Server] Starting background service initialization...');
+            
+            // Initialize environment safety checks (non-blocking)
+            try {
+                await initializeEnvironmentSafety();
+            } catch (envError) {
+                console.error('[Server] Warning: Environment safety initialization failed:', envError.message);
+            }
+            
+            console.log('[Server] Twilio credentials status:', {
+                accountSid: TWILIO_MASTER_ACCOUNT_SID ? 'Present' : 'Missing',
+                authToken: TWILIO_MASTER_AUTH_TOKEN ? 'Present' : 'Missing',
+                apiKey: TWILIO_MASTER_API_KEY ? 'Present' : 'Missing',
+                apiSecret: TWILIO_MASTER_API_SECRET ? 'Present' : 'Missing',
+                twimlAppSid: TWILIO_TWIML_APP_SID ? 'Present' : 'Missing',
+                maxConcurrentCalls: MAX_CONCURRENT_CALLS
+            });
 
-    // Initialize and start the AI Scheduler Processor
-    try {
-        initializeSchedulerProcessor();
-    } catch (schedulerError) {
-        console.error('Error initializing AI Scheduler Processor:', schedulerError);
-    }
+            // Initialize and start TwilioSyncService
+            try {
+                console.log('[Server] Starting TwilioSyncService...');
+                const twilioSyncService = new TwilioSyncService();
+                twilioSyncService.start();
+                global.twilioSyncService = twilioSyncService;
+            } catch (syncError) {
+                console.error('[Server] Warning: TwilioSyncService failed to start:', syncError.message);
+            }
 
-    // Initialize and start the DID Daily Reset Service
-    try {
-        const didResetService = new DIDDailyResetService();
-        didResetService.start();
-        console.log('✅ DID Daily Reset Service started successfully');
-        
-        // Store reference for potential cleanup on shutdown
-        global.didResetService = didResetService;
-    } catch (resetError) {
-        console.error('Error initializing DID Daily Reset Service:', resetError);
-    }
+            // Initialize and start the AI Scheduler Processor
+            try {
+                initializeSchedulerProcessor();
+            } catch (schedulerError) {
+                console.error('[Server] Warning: AI Scheduler Processor failed to start:', schedulerError.message);
+            }
+
+            // Initialize and start the DID Daily Reset Service
+            try {
+                const didResetService = new DIDDailyResetService();
+                didResetService.start();
+                console.log('[Server] ✅ DID Daily Reset Service started successfully');
+                global.didResetService = didResetService;
+            } catch (resetError) {
+                console.error('[Server] Warning: DID Daily Reset Service failed to start:', resetError.message);
+            }
+            
+            console.log('[Server] Background service initialization complete');
+        });
     });
 
     server.on('error', (error) => {
