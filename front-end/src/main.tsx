@@ -32,6 +32,7 @@ import { Analytics } from './components/portal/Analytics';
 import { Settings } from './components/portal/Settings';
 import OrganizationsList from './pages/MasterAdmin/Organizations/OrganizationsList.tsx';
 import CreateOrganizationWizard from './pages/MasterAdmin/Organizations/CreateOrganizationWizard.tsx';
+import { PromptEngineerWorkspace } from './pages/PromptEngineerWorkspace.tsx';
 import './index.css';
 import './styles/design-system.css';
 
@@ -52,6 +53,7 @@ createRoot(document.getElementById('root')!).render(
                     <SubscriptionGate onSubscriptionComplete={() => window.location.reload()}>
                       <Routes>
                         <Route path="/select-org" element={<OrganizationSelect />} />
+                        <Route path="/prompt-engineer" element={<PromptEngineerWorkspace />} />
                         <Route path="/" element={<Navigate to="/transfers" replace />} />
                         <Route path="/transfers" element={<UserDashboard />} />
                         <Route path="/agent" element={<Agent />} />
