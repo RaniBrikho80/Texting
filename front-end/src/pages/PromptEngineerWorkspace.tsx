@@ -1,12 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { 
   ArrowLeft, 
   Settings, 
   CheckCircle2, 
-  Clock, 
   User, 
   Building2, 
   Phone, 
@@ -14,10 +13,11 @@ import {
   Calendar,
   AlertCircle,
   PlayCircle,
-  Save,
   RefreshCw
 } from 'lucide-react';
 import { useNotifications, createCampaignNotification } from '../components/NotificationSystem';
+import { ConfigureAgentModal } from '../components/ConfigureAgentModal';
+import { TestAgentModal } from '../components/TestAgentModal';
 
 interface Campaign {
   id: string;
@@ -47,6 +47,9 @@ export function PromptEngineerWorkspace() {
   const [loading, setLoading] = useState(true);
   const [selectedCampaign, setSelectedCampaign] = useState<Campaign | null>(null);
   const [updating, setUpdating] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [showConfigureModal, setShowConfigureModal] = useState(false);
+  const [showTestModal, setShowTestModal] = useState(false);
 
   // Check if user has prompt engineer access
   const hasAccess = systemRole === 'prompt_engineer' || systemRole === 'master_admin';
@@ -133,6 +136,104 @@ export function PromptEngineerWorkspace() {
       }
     } catch (error) {
       console.error('Failed to update campaign progress:', error);
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleConfigureAgent = () => {
+    if (selectedCampaign) {
+      setShowConfigureModal(true);
+    }
+  };
+
+  const handleTestAgent = () => {
+    if (selectedCampaign) {
+      setShowTestModal(true);
+    }
+  };
+
+  const refreshCampaigns = async () => {
+    try {
+      setRefreshing(true);
+      await fetchAssignedCampaigns();
+      // Update selected campaign with fresh data if one is selected
+      if (selectedCampaign) {
+        const updatedCampaign = campaigns.find(c => c.id === selectedCampaign.id);
+        if (updatedCampaign) {
+          setSelectedCampaign(updatedCampaign);
+        }
+      }
+    } catch (error) {
+      console.error('Failed to refresh campaigns:', error);
+      addNotification({
+        type: 'error',
+        title: 'Refresh Failed',
+        message: 'Failed to refresh campaign data',
+        duration: 3000
+      });
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const handleModalSuccess = () => {
+    // Refresh campaigns data after successful save
+    refreshCampaigns();
+    
+    // Close modals
+    setShowConfigureModal(false);
+    setShowTestModal(false);
+  };
+
+  const handleMarkReadyForLaunch = async () => {
+    if (!selectedCampaign) return;
+
+    try {
+      setUpdating(true);
+      const token = localStorage.getItem('jwt_token');
+      
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${selectedCampaign.id}/progress`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ready_for_launch: true
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to mark campaign as ready for launch');
+      }
+
+      const data = await response.json();
+
+      // Show success notification
+      addNotification({
+        type: 'success',
+        title: 'Campaign Ready for Launch',
+        message: `${selectedCampaign.name} has been marked as ready for launch`,
+        duration: 5000,
+        campaign: {
+          id: selectedCampaign.id,
+          name: selectedCampaign.name,
+          organization_name: selectedCampaign.organization.name
+        }
+      });
+
+      // Refresh campaigns list
+      await refreshCampaigns();
+    } catch (error) {
+      console.error('Failed to mark campaign as ready for launch:', error);
+      addNotification({
+        type: 'error',
+        title: 'Update Failed',
+        message: error instanceof Error ? error.message : 'Failed to mark campaign as ready for launch',
+        duration: 5000
+      });
     } finally {
       setUpdating(false);
     }
@@ -227,12 +328,17 @@ export function PromptEngineerWorkspace() {
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-lg font-semibold text-white">Assigned Campaigns</h2>
               <motion.button
-                onClick={fetchAssignedCampaigns}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="p-2 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 hover:text-white rounded-lg transition-all duration-200"
+                onClick={refreshCampaigns}
+                disabled={refreshing}
+                whileHover={{ scale: refreshing ? 1 : 1.05 }}
+                whileTap={{ scale: refreshing ? 1 : 0.95 }}
+                className={`p-2 rounded-lg transition-all duration-200 ${
+                  refreshing 
+                    ? 'bg-slate-600/30 text-slate-400 cursor-not-allowed'
+                    : 'bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 hover:text-white'
+                }`}
               >
-                <RefreshCw className="w-4 h-4" />
+                <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
               </motion.button>
             </div>
 
@@ -266,7 +372,7 @@ export function PromptEngineerWorkspace() {
                         <h3 className="font-medium text-white mb-1">{campaign.name}</h3>
                         <div className="flex items-center gap-2 text-sm text-slate-400">
                           <Building2 className="w-4 h-4" />
-                          <span>{campaign.organizations?.name || 'Unknown Organization'}</span>
+                          <span>{campaign.organization?.name || 'Unknown Organization'}</span>
                         </div>
                       </div>
                       <span className={`px-2 py-1 text-xs font-medium rounded-lg border ${getStatusColor(campaign.status)}`}>
@@ -334,7 +440,7 @@ export function PromptEngineerWorkspace() {
                       <div className="flex items-center gap-6 text-sm">
                         <div className="flex items-center gap-2">
                           <Building2 className="w-4 h-4 text-slate-400" />
-                          <span className="text-slate-300">{selectedCampaign.organizations?.name || 'Unknown Organization'}</span>
+                          <span className="text-slate-300">{selectedCampaign.organization?.name || 'Unknown Organization'}</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4 text-slate-400" />
@@ -408,20 +514,42 @@ export function PromptEngineerWorkspace() {
                         </div>
                         
                         <motion.button
-                          onClick={() => updateCampaignProgress(selectedCampaign.id, { [key]: !completed })}
-                          disabled={updating}
+                          onClick={() => {
+                            if (key === 'agent_configured') {
+                              if (completed) {
+                                updateCampaignProgress(selectedCampaign.id, { [key]: !completed });
+                              } else {
+                                handleConfigureAgent();
+                              }
+                            } else if (key === 'agent_tested') {
+                              if (completed) {
+                                updateCampaignProgress(selectedCampaign.id, { [key]: !completed });
+                              } else {
+                                handleTestAgent();
+                              }
+                            } else if (key === 'ready_for_launch') {
+                              if (completed) {
+                                updateCampaignProgress(selectedCampaign.id, { [key]: !completed });
+                              } else {
+                                handleMarkReadyForLaunch();
+                              }
+                            }
+                          }}
+                          disabled={updating || (key === 'agent_tested' && !selectedCampaign?.agent_configured) || (key === 'ready_for_launch' && (!selectedCampaign?.agent_configured || !selectedCampaign?.agent_tested))}
                           whileHover={{ scale: 1.05 }}
                           whileTap={{ scale: 0.95 }}
-                          className={`px-4 py-2 rounded-lg font-medium transition-all duration-200 disabled:opacity-50 ${
+                          className={`px-4 py-2 rounded-lg font-medium transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
                             completed
                               ? 'bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-400/30'
-                              : 'bg-green-500/20 hover:bg-green-500/30 text-green-300 border border-green-400/30'
+                              : (updating || (key === 'agent_tested' && !selectedCampaign?.agent_configured) || (key === 'ready_for_launch' && (!selectedCampaign?.agent_configured || !selectedCampaign?.agent_tested)))
+                                ? 'bg-slate-600/30 text-slate-500 border border-slate-500/30 cursor-not-allowed'
+                                : 'bg-green-500/20 hover:bg-green-500/30 text-green-300 border border-green-400/30'
                           }`}
                         >
                           {updating ? (
                             <RefreshCw className="w-4 h-4 animate-spin" />
                           ) : (
-                            completed ? 'Mark Incomplete' : 'Mark Complete'
+                            completed ? 'Mark Incomplete' : (key === 'agent_configured' ? 'Configure' : key === 'agent_tested' ? 'Test' : 'Mark Complete')
                           )}
                         </motion.button>
                       </div>
@@ -432,6 +560,7 @@ export function PromptEngineerWorkspace() {
                 {/* Action Buttons */}
                 <div className="flex items-center gap-4">
                   <motion.button
+                    onClick={handleConfigureAgent}
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg 
@@ -442,9 +571,12 @@ export function PromptEngineerWorkspace() {
                   </motion.button>
                   
                   <motion.button
+                    onClick={handleTestAgent}
+                    disabled={!selectedCampaign?.agent_configured}
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
-                    className="px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg 
+                    className="px-6 py-3 bg-green-600 hover:bg-green-700 disabled:bg-slate-600 
+                             disabled:cursor-not-allowed text-white font-medium rounded-lg 
                              transition-all duration-200 flex items-center gap-2"
                   >
                     <PlayCircle className="w-4 h-4" />
@@ -468,6 +600,22 @@ export function PromptEngineerWorkspace() {
           )}
         </div>
       </div>
+
+      {/* Configure Agent Modal */}
+      <ConfigureAgentModal
+        isOpen={showConfigureModal}
+        onClose={() => setShowConfigureModal(false)}
+        campaign={selectedCampaign}
+        onSuccess={handleModalSuccess}
+      />
+
+      {/* Test Agent Modal */}
+      <TestAgentModal
+        isOpen={showTestModal}
+        onClose={() => setShowTestModal(false)}
+        campaign={selectedCampaign}
+        onSuccess={handleModalSuccess}
+      />
     </div>
   );
 }

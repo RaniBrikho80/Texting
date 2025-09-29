@@ -1,0 +1,698 @@
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  X, 
+  Settings, 
+  Save, 
+  Eye, 
+  Copy, 
+  RefreshCw, 
+  AlertCircle,
+  Loader2,
+  FileText,
+  Building2,
+  Sparkles,
+  Code
+} from 'lucide-react';
+import { fetchWithAuth } from '../lib/fetchWithAuth';
+import { useNotifications } from './NotificationSystem';
+
+interface Campaign {
+  id: string;
+  name: string;
+  description: string;
+  organization: {
+    id: string;
+    name: string;
+    industry: string;
+  };
+}
+
+interface PromptData {
+  id?: string;
+  prompt_name: string;
+  prompt_content: string;
+  prompt_type: string;
+  agent_type: string;
+  template_variables: Record<string, any>;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+interface IndustryTemplate {
+  id: string;
+  name: string;
+  category: string;
+  prompt_content: string;
+  template_variables: Record<string, any>;
+  description: string;
+}
+
+interface ConfigureAgentModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  campaign: Campaign | null;
+  onSuccess: () => void;
+}
+
+export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: ConfigureAgentModalProps) {
+  const { addNotification } = useNotifications();
+
+  // State management
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'editor' | 'templates' | 'variables' | 'preview'>('editor');
+  
+  // Prompt data
+  const [promptContent, setPromptContent] = useState('');
+  const [originalPrompt, setOriginalPrompt] = useState<PromptData | null>(null);
+  const [templateVariables, setTemplateVariables] = useState<Record<string, any>>({});
+  const [promptType, setPromptType] = useState('outbound');
+  const [agentType, setAgentType] = useState('sales');
+  
+  // Industry templates
+  const [industryTemplates, setIndustryTemplates] = useState<IndustryTemplate[]>([]);
+  const [selectedTemplate, setSelectedTemplate] = useState<string>('');
+  const [templatesLoading, setTemplatesLoading] = useState(false);
+  
+  // Preview mode
+  const [previewContent, setPreviewContent] = useState('');
+
+  // Load existing prompt and templates when modal opens
+  useEffect(() => {
+    if (isOpen && campaign) {
+      loadCampaignPrompt();
+      loadIndustryTemplates();
+    }
+  }, [isOpen, campaign]);
+
+  // Update preview when content or variables change
+  useEffect(() => {
+    updatePreview();
+  }, [promptContent, templateVariables]);
+
+  const loadCampaignPrompt = async () => {
+    if (!campaign) return;
+    
+    try {
+      setLoading(true);
+      setError(null);
+      
+      const response = await fetchWithAuth(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/prompt`
+      );
+      
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success && data.prompt) {
+          const prompt = data.prompt;
+          setOriginalPrompt(prompt);
+          setPromptContent(prompt.prompt_content || '');
+          setTemplateVariables(prompt.template_variables || {});
+          setPromptType(prompt.prompt_type || 'outbound');
+          setAgentType(prompt.agent_type || 'sales');
+        } else {
+          // No existing prompt - set defaults
+          setPromptContent('');
+          setTemplateVariables({
+            company_name: campaign.organization.name,
+            campaign_name: campaign.name,
+            industry: campaign.organization.industry
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error loading campaign prompt:', error);
+      setError('Failed to load existing prompt');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadIndustryTemplates = async () => {
+    if (!campaign?.organization.industry) return;
+    
+    try {
+      setTemplatesLoading(true);
+      
+      // Use the organizations industry templates endpoint since the specific prompt-templates endpoint doesn't exist
+      const response = await fetchWithAuth(
+        `${import.meta.env.VITE_API_BASE_URL}/api/organizations/industry-templates?category=${encodeURIComponent(campaign.organization.industry)}`
+      );
+      
+      if (response.ok) {
+        const data = await response.json();
+        setIndustryTemplates(data.data || []);
+      }
+    } catch (error) {
+      console.error('Error loading industry templates:', error);
+      // Don't show error for templates - it's optional
+    } finally {
+      setTemplatesLoading(false);
+    }
+  };
+
+  const updatePreview = () => {
+    let preview = promptContent;
+    
+    // Replace template variables in the preview
+    Object.entries(templateVariables).forEach(([key, value]) => {
+      const regex = new RegExp(`\\{\\{${key}\\}\\}`, 'g');
+      preview = preview.replace(regex, String(value || `{{${key}}}`));
+    });
+    
+    setPreviewContent(preview);
+  };
+
+  const applyTemplate = (template: IndustryTemplate) => {
+    setPromptContent(template.prompt_content);
+    setTemplateVariables({
+      ...templateVariables,
+      ...template.template_variables,
+      // Keep campaign-specific variables
+      company_name: campaign?.organization.name || '',
+      campaign_name: campaign?.name || '',
+      industry: campaign?.organization.industry || ''
+    });
+    setSelectedTemplate(template.id);
+    setActiveTab('editor');
+    
+    addNotification({
+      type: 'success',
+      title: 'Template Applied',
+      message: `Applied template: ${template.name}`,
+      duration: 3000
+    });
+  };
+
+  const handleVariableChange = (key: string, value: string) => {
+    setTemplateVariables(prev => ({
+      ...prev,
+      [key]: value
+    }));
+  };
+
+  const addNewVariable = () => {
+    const key = prompt('Enter variable name (without curly braces):');
+    if (key && key.trim()) {
+      const cleanKey = key.trim().replace(/[{}]/g, '');
+      setTemplateVariables(prev => ({
+        ...prev,
+        [cleanKey]: ''
+      }));
+    }
+  };
+
+  const removeVariable = (key: string) => {
+    setTemplateVariables(prev => {
+      const updated = { ...prev };
+      delete updated[key];
+      return updated;
+    });
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    addNotification({
+      type: 'success',
+      title: 'Copied',
+      message: 'Content copied to clipboard',
+      duration: 2000
+    });
+  };
+
+  const handleSave = async () => {
+    if (!campaign || !promptContent.trim()) {
+      setError('Prompt content is required');
+      return;
+    }
+
+    try {
+      setSaving(true);
+      setError(null);
+
+      const response = await fetchWithAuth(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/prompt`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            prompt_content: promptContent,
+            prompt_type: promptType,
+            agent_type: agentType,
+            template_variables: templateVariables
+          })
+        }
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success) {
+          addNotification({
+            type: 'success',
+            title: 'Agent Configured',
+            message: 'Campaign prompt has been saved successfully',
+            duration: 5000,
+            campaign: {
+              id: campaign.id,
+              name: campaign.name,
+              organization_name: campaign.organization.name
+            }
+          });
+          
+          // Call onSuccess to refresh parent component
+          onSuccess();
+          onClose();
+        } else {
+          throw new Error(data.error || 'Failed to save prompt');
+        }
+      } else {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to save prompt');
+      }
+    } catch (error) {
+      console.error('Error saving prompt:', error);
+      setError(error instanceof Error ? error.message : 'Failed to save prompt');
+      addNotification({
+        type: 'error',
+        title: 'Save Failed',
+        message: error instanceof Error ? error.message : 'Failed to save prompt',
+        duration: 5000
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const resetForm = () => {
+    if (originalPrompt) {
+      setPromptContent(originalPrompt.prompt_content);
+      setTemplateVariables(originalPrompt.template_variables || {});
+      setPromptType(originalPrompt.prompt_type);
+      setAgentType(originalPrompt.agent_type);
+    } else {
+      setPromptContent('');
+      setTemplateVariables({
+        company_name: campaign?.organization.name || '',
+        campaign_name: campaign?.name || '',
+        industry: campaign?.organization.industry || ''
+      });
+    }
+    setSelectedTemplate('');
+    setError(null);
+  };
+
+  if (!isOpen || !campaign) return null;
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+        onClick={onClose}
+      >
+        <motion.div
+          initial={{ scale: 0.95, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ scale: 0.95, opacity: 0 }}
+          className="bg-slate-900/95 backdrop-blur-xl rounded-2xl border border-slate-700/50
+                     w-full max-w-6xl max-h-[90vh] overflow-hidden
+                     shadow-[0_32px_80px_rgba(0,0,0,0.4)] flex flex-col"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Header */}
+          <div className="flex items-center justify-between p-6 border-b border-slate-700/50 bg-slate-800/50 flex-shrink-0">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-indigo-600 
+                           rounded-xl flex items-center justify-center shadow-lg">
+                <Settings className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-white">Configure Agent</h2>
+                <p className="text-slate-400">Set up AI agent prompt for campaign</p>
+              </div>
+            </div>
+            
+            <motion.button
+              onClick={onClose}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className="p-2 hover:bg-slate-700/50 text-slate-400 hover:text-white rounded-lg transition-all duration-200"
+            >
+              <X className="w-5 h-5" />
+            </motion.button>
+          </div>
+
+          {/* Campaign Context */}
+          <div className="p-6 bg-slate-800/30 border-b border-slate-700/30 flex-shrink-0">
+            <div className="flex items-center gap-4">
+              <Building2 className="w-5 h-5 text-slate-400" />
+              <div>
+                <h3 className="font-medium text-white">{campaign.name}</h3>
+                <p className="text-sm text-slate-400">{campaign.organization.name} • {campaign.organization.industry}</p>
+              </div>
+            </div>
+            {campaign.description && (
+              <p className="text-sm text-slate-300 mt-2">{campaign.description}</p>
+            )}
+          </div>
+
+          {/* Tab Navigation */}
+          <div className="flex border-b border-slate-700/30 bg-slate-800/20 flex-shrink-0">
+            {[
+              { id: 'editor', label: 'Editor', icon: FileText },
+              { id: 'templates', label: 'Templates', icon: Sparkles },
+              { id: 'variables', label: 'Variables', icon: Code },
+              { id: 'preview', label: 'Preview', icon: Eye }
+            ].map(({ id, label, icon: Icon }) => (
+              <motion.button
+                key={id}
+                onClick={() => setActiveTab(id as any)}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className={`flex items-center gap-2 px-4 py-3 font-medium transition-all duration-200 ${
+                  activeTab === id
+                    ? 'text-white border-b-2 border-purple-500 bg-slate-700/30'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700/20'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                {label}
+              </motion.button>
+            ))}
+          </div>
+
+          {/* Content Area */}
+          <div className="flex-1 overflow-hidden flex flex-col">
+            {loading ? (
+              <div className="flex-1 flex items-center justify-center">
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="flex items-center gap-3 text-white"
+                >
+                  <Loader2 className="w-6 h-6 animate-spin" />
+                  <span>Loading prompt configuration...</span>
+                </motion.div>
+              </div>
+            ) : (
+              <>
+                {/* Error Display */}
+                {error && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="m-4 p-4 bg-red-500/10 border border-red-400/30 rounded-lg flex items-center gap-3"
+                  >
+                    <AlertCircle className="w-5 h-5 text-red-400" />
+                    <span className="text-red-300">{error}</span>
+                    <button
+                      onClick={() => setError(null)}
+                      className="ml-auto p-1 hover:bg-red-500/20 rounded"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </motion.div>
+                )}
+
+                {/* Tab Content */}
+                <div className="flex-1 overflow-auto p-6">
+                  {activeTab === 'editor' && (
+                    <motion.div
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      className="space-y-4"
+                    >
+                      {/* Prompt Type and Agent Type */}
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-slate-300 mb-2">
+                            Prompt Type
+                          </label>
+                          <select
+                            value={promptType}
+                            onChange={(e) => setPromptType(e.target.value)}
+                            className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                          >
+                            <option value="outbound">Outbound</option>
+                            <option value="inbound">Inbound</option>
+                          </select>
+                        </div>
+                        
+                        <div>
+                          <label className="block text-sm font-medium text-slate-300 mb-2">
+                            Agent Type
+                          </label>
+                          <select
+                            value={agentType}
+                            onChange={(e) => setAgentType(e.target.value)}
+                            className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                          >
+                            <option value="sales">Sales</option>
+                            <option value="support">Support</option>
+                            <option value="receptionist">Receptionist</option>
+                            <option value="follow_up">Follow Up</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Main Editor */}
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <label className="block text-sm font-medium text-slate-300">
+                            Prompt Content
+                          </label>
+                          <button
+                            onClick={() => copyToClipboard(promptContent)}
+                            className="text-xs text-slate-400 hover:text-white flex items-center gap-1"
+                          >
+                            <Copy className="w-3 h-3" />
+                            Copy
+                          </button>
+                        </div>
+                        <textarea
+                          value={promptContent}
+                          onChange={(e) => setPromptContent(e.target.value)}
+                          placeholder="Enter your AI agent prompt here. Use {{variable_name}} for template variables..."
+                          rows={16}
+                          className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white placeholder-slate-500 
+                                   focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none font-mono text-sm"
+                        />
+                      </div>
+                    </motion.div>
+                  )}
+
+                  {activeTab === 'templates' && (
+                    <motion.div
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      className="space-y-4"
+                    >
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-semibold text-white">
+                          Industry Templates
+                        </h3>
+                        {templatesLoading && (
+                          <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+                        )}
+                      </div>
+
+                      {industryTemplates.length === 0 && !templatesLoading ? (
+                        <div className="text-center py-12 text-slate-400">
+                          <Sparkles className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                          <p>No templates available for {campaign.organization.industry}</p>
+                        </div>
+                      ) : (
+                        <div className="grid gap-4">
+                          {industryTemplates.map((template) => (
+                            <motion.div
+                              key={template.id}
+                              initial={{ opacity: 0, y: 10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              className={`p-4 rounded-lg border cursor-pointer transition-all duration-200 ${
+                                selectedTemplate === template.id
+                                  ? 'bg-purple-500/10 border-purple-400/30'
+                                  : 'bg-slate-800/50 border-slate-700/50 hover:bg-slate-700/50'
+                              }`}
+                              onClick={() => applyTemplate(template)}
+                            >
+                              <div className="flex items-start justify-between">
+                                <div className="flex-1">
+                                  <h4 className="font-medium text-white mb-1">{template.name}</h4>
+                                  <p className="text-sm text-slate-400 mb-2">{template.description}</p>
+                                  <div className="text-xs text-slate-500 font-mono bg-slate-900/50 rounded p-2 max-h-20 overflow-y-auto">
+                                    {template.prompt_content.substring(0, 200)}
+                                    {template.prompt_content.length > 200 && '...'}
+                                  </div>
+                                </div>
+                                <motion.button
+                                  whileHover={{ scale: 1.05 }}
+                                  whileTap={{ scale: 0.95 }}
+                                  className="ml-4 px-3 py-1 bg-purple-500/20 text-purple-300 rounded text-sm hover:bg-purple-500/30"
+                                >
+                                  Apply
+                                </motion.button>
+                              </div>
+                            </motion.div>
+                          ))}
+                        </div>
+                      )}
+                    </motion.div>
+                  )}
+
+                  {activeTab === 'variables' && (
+                    <motion.div
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      className="space-y-4"
+                    >
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-semibold text-white">Template Variables</h3>
+                        <motion.button
+                          onClick={addNewVariable}
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          className="px-3 py-1 bg-purple-500/20 text-purple-300 rounded text-sm hover:bg-purple-500/30"
+                        >
+                          Add Variable
+                        </motion.button>
+                      </div>
+
+                      <div className="space-y-3">
+                        {Object.entries(templateVariables).map(([key, value]) => (
+                          <motion.div
+                            key={key}
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="flex items-center gap-3 p-3 bg-slate-800/50 rounded-lg border border-slate-700/50"
+                          >
+                            <div className="flex-shrink-0 w-32">
+                              <code className="text-sm text-purple-300">{'{{' + key + '}}'}</code>
+                            </div>
+                            <input
+                              type="text"
+                              value={value}
+                              onChange={(e) => handleVariableChange(key, e.target.value)}
+                              placeholder="Enter value..."
+                              className="flex-1 bg-slate-700 border border-slate-600 rounded px-3 py-1 text-white placeholder-slate-400 focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            />
+                            <motion.button
+                              onClick={() => removeVariable(key)}
+                              whileHover={{ scale: 1.05 }}
+                              whileTap={{ scale: 0.95 }}
+                              className="p-1 text-red-400 hover:bg-red-500/20 rounded"
+                            >
+                              <X className="w-4 h-4" />
+                            </motion.button>
+                          </motion.div>
+                        ))}
+                      </div>
+
+                      {Object.keys(templateVariables).length === 0 && (
+                        <div className="text-center py-8 text-slate-400">
+                          <Code className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                          <p>No template variables defined</p>
+                          <p className="text-sm">Add variables to customize your prompt</p>
+                        </div>
+                      )}
+                    </motion.div>
+                  )}
+
+                  {activeTab === 'preview' && (
+                    <motion.div
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      className="space-y-4"
+                    >
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-semibold text-white">Preview</h3>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => copyToClipboard(previewContent)}
+                            className="px-3 py-1 bg-slate-700/50 text-slate-300 rounded text-sm hover:bg-slate-600/50 flex items-center gap-1"
+                          >
+                            <Copy className="w-3 h-3" />
+                            Copy
+                          </button>
+                          <button
+                            onClick={updatePreview}
+                            className="px-3 py-1 bg-purple-500/20 text-purple-300 rounded text-sm hover:bg-purple-500/30 flex items-center gap-1"
+                          >
+                            <RefreshCw className="w-3 h-3" />
+                            Refresh
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="bg-slate-800/50 border border-slate-700/50 rounded-lg p-4">
+                        <div className="text-sm text-slate-400 mb-2">Final prompt with variables replaced:</div>
+                        <div className="bg-slate-900/50 rounded p-4 text-white font-mono text-sm whitespace-pre-wrap max-h-96 overflow-y-auto">
+                          {previewContent || (
+                            <span className="text-slate-500">No content to preview</span>
+                          )}
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Footer */}
+          <div className="flex items-center justify-between p-6 border-t border-slate-700/50 bg-slate-800/30 flex-shrink-0">
+            <div className="flex gap-2">
+              <motion.button
+                onClick={resetForm}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="px-4 py-2 text-slate-400 hover:text-white hover:bg-slate-700/50 rounded-lg transition-all duration-200"
+              >
+                Reset
+              </motion.button>
+            </div>
+
+            <div className="flex gap-3">
+              <motion.button
+                onClick={onClose}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="px-4 py-2 text-slate-300 hover:text-white hover:bg-slate-700/50 rounded-lg transition-all duration-200"
+              >
+                Cancel
+              </motion.button>
+              <motion.button
+                onClick={handleSave}
+                disabled={saving || !promptContent.trim()}
+                whileHover={{ scale: saving ? 1 : 1.02 }}
+                whileTap={{ scale: saving ? 1 : 0.98 }}
+                className="px-6 py-2 bg-gradient-to-r from-purple-500 to-indigo-600 text-white rounded-lg 
+                         font-medium shadow-lg hover:from-purple-600 hover:to-indigo-700 
+                         disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200
+                         flex items-center gap-2"
+              >
+                {saving ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-4 h-4" />
+                    Save Configuration
+                  </>
+                )}
+              </motion.button>
+            </div>
+          </div>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
+  );
+}

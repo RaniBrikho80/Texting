@@ -3,6 +3,8 @@ import multer from 'multer';
 import { authenticateToken, requireMasterAdmin, requirePromptEngineer } from '../../../shared/middleware/auth.js';
 import AdminCampaignService from '../services/AdminCampaignService.js';
 import AILeadParsingService from '../../../shared/services/AILeadParsingService.js';
+import promptManagementService from '../../organizations/services/PromptManagementService.js';
+import { INDUSTRY_TEMPLATES } from '../../../../config/industryTemplates.js';
 
 const router = express.Router();
 const campaignService = new AdminCampaignService();
@@ -229,6 +231,473 @@ router.post('/parse-lead-list', authenticateToken, upload.single('leadList'), as
       success: false,
       error: errorMessage,
       details: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+});
+
+// ==================== PROMPT MANAGEMENT ENDPOINTS ====================
+
+// GET /api/v1/admin/campaigns/:campaignId/prompt - Retrieve current prompt for a campaign
+router.get('/:campaignId/prompt', authenticateToken, requirePromptEngineer, async (req, res) => {
+  try {
+    const { campaignId } = req.params;
+
+    // First, get the campaign to verify it exists and get the organization_id
+    const { data: campaign, error: campaignError } = await campaignService.supabase
+      .from('campaigns')
+      .select(`
+        id,
+        organization_id,
+        name,
+        description,
+        organizations!inner(id, name, industry)
+      `)
+      .eq('id', campaignId)
+      .single();
+
+    if (campaignError || !campaign) {
+      return res.status(404).json({
+        success: false,
+        error: 'Campaign not found'
+      });
+    }
+
+    // Get the active prompt for this campaign (using the campaign name as prompt_name)
+    const prompt = await promptManagementService.getActivePrompt(campaign.organization_id, `campaign_${campaignId}`);
+
+    res.json({
+      success: true,
+      prompt: prompt ? {
+        id: prompt.id,
+        prompt_name: prompt.prompt_name,
+        prompt_content: prompt.prompt_content || prompt.prompt, // Handle both field names
+        prompt_type: prompt.prompt_type,
+        agent_type: prompt.agent_type,
+        template_variables: prompt.template_variables,
+        is_active: prompt.is_active,
+        created_at: prompt.created_at,
+        updated_at: prompt.updated_at
+      } : null,
+      campaign: {
+        id: campaign.id,
+        name: campaign.name,
+        description: campaign.description,
+        organization: campaign.organizations
+      }
+    });
+  } catch (error) {
+    console.error('Error retrieving campaign prompt:', error);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to retrieve campaign prompt' 
+    });
+  }
+});
+
+// POST /api/v1/admin/campaigns/:campaignId/prompt - Create/update prompt for a campaign
+router.post('/:campaignId/prompt', authenticateToken, requirePromptEngineer, async (req, res) => {
+  try {
+    const { campaignId } = req.params;
+    const { 
+      prompt_content, 
+      prompt_type = 'outbound', 
+      agent_type = 'sales',
+      template_variables = {} 
+    } = req.body;
+
+    if (!prompt_content) {
+      return res.status(400).json({
+        success: false,
+        error: 'prompt_content is required'
+      });
+    }
+
+    // First, get the campaign to verify it exists and get the organization_id
+    const { data: campaign, error: campaignError } = await campaignService.supabase
+      .from('campaigns')
+      .select(`
+        id,
+        organization_id,
+        name,
+        organizations!inner(id, name, industry)
+      `)
+      .eq('id', campaignId)
+      .single();
+
+    if (campaignError || !campaign) {
+      return res.status(404).json({
+        success: false,
+        error: 'Campaign not found'
+      });
+    }
+
+    const promptName = `campaign_${campaignId}`;
+
+    // Check if prompt already exists
+    const existingPrompt = await promptManagementService.getPrompt(campaign.organization_id, promptName);
+
+    let promptResult;
+    
+    if (existingPrompt) {
+      // Update existing prompt
+      promptResult = await promptManagementService.updatePrompt(
+        campaign.organization_id,
+        promptName,
+        {
+          prompt_content,
+          prompt_type,
+          agent_type,
+          template_variables,
+          is_active: true
+        }
+      );
+    } else {
+      // Create new prompt
+      promptResult = await promptManagementService.createPrompt({
+        organization_id: campaign.organization_id,
+        prompt_name: promptName,
+        prompt_content,
+        prompt_type,
+        agent_type,
+        template_variables,
+        is_active: true
+      });
+    }
+
+    // Update campaign progress - mark agent as configured when prompt is saved
+    await campaignService.updateCampaignProgress(
+      campaignId,
+      { agent_configured: true },
+      req.user.id
+    );
+
+    res.json({
+      success: true,
+      message: existingPrompt ? 'Prompt updated successfully' : 'Prompt created successfully',
+      prompt: {
+        id: promptResult.id,
+        prompt_name: promptResult.prompt_name,
+        prompt_content: promptResult.prompt_content || promptResult.prompt,
+        prompt_type: promptResult.prompt_type,
+        agent_type: promptResult.agent_type,
+        template_variables: promptResult.template_variables,
+        is_active: promptResult.is_active,
+        created_at: promptResult.created_at,
+        updated_at: promptResult.updated_at
+      },
+      campaign: {
+        id: campaign.id,
+        name: campaign.name,
+        organization: campaign.organizations
+      }
+    });
+  } catch (error) {
+    console.error('Error saving campaign prompt:', error);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to save campaign prompt' 
+    });
+  }
+});
+
+// PATCH /api/v1/admin/campaigns/:campaignId/progress - Update campaign progress flags
+router.patch('/:campaignId/progress', authenticateToken, requirePromptEngineer, async (req, res) => {
+  try {
+    const { campaignId } = req.params;
+    const { agent_configured, agent_tested, ready_for_launch } = req.body;
+
+    // Validate that at least one progress field is provided
+    if (agent_configured === undefined && agent_tested === undefined && ready_for_launch === undefined) {
+      return res.status(400).json({
+        success: false,
+        error: 'At least one progress field (agent_configured, agent_tested, ready_for_launch) is required'
+      });
+    }
+
+    const result = await campaignService.updateCampaignProgress(
+      campaignId, 
+      { agent_configured, agent_tested, ready_for_launch },
+      req.user.id
+    );
+
+    res.json({
+      success: true,
+      message: 'Campaign progress updated successfully',
+      campaign: {
+        id: result.id,
+        name: result.name,
+        agent_configured: result.agent_configured,
+        agent_tested: result.agent_tested,
+        ready_for_launch: result.ready_for_launch,
+        setup_progress: result.setup_progress,
+        configuration_completed_at: result.configuration_completed_at,
+        testing_completed_at: result.testing_completed_at,
+        updated_at: result.updated_at,
+        organization: result.organizations
+      }
+    });
+  } catch (error) {
+    console.error('Error updating campaign progress:', error);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to update campaign progress' 
+    });
+  }
+});
+
+// GET /api/v1/admin/prompt-templates/:industry - Get industry-specific prompt templates
+router.get('/prompt-templates/:industry', authenticateToken, requirePromptEngineer, async (req, res) => {
+  try {
+    const { industry } = req.params;
+
+    // Check if the industry template exists
+    const template = INDUSTRY_TEMPLATES[industry];
+    
+    if (!template) {
+      const availableIndustries = Object.keys(INDUSTRY_TEMPLATES);
+      return res.status(404).json({
+        success: false,
+        error: `Industry template '${industry}' not found`,
+        available_industries: availableIndustries
+      });
+    }
+
+    // Structure the response to provide useful template data
+    const templateData = {
+      industry: industry,
+      name: template.name,
+      personality: template.personality,
+      greetings: template.greetings,
+      common_faqs: template.commonFAQs || [],
+      transfer_rules: template.transferRules || [],
+      compliance: template.compliance || {},
+      ui_hints: template.uiHints || {},
+      // Generate a base prompt template that can be customized
+      base_prompt_template: generateBasePromptTemplate(template),
+      template_variables: extractTemplateVariables(template)
+    };
+
+    res.json({
+      success: true,
+      template: templateData,
+      available_industries: Object.keys(INDUSTRY_TEMPLATES)
+    });
+  } catch (error) {
+    console.error('Error retrieving industry template:', error);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to retrieve industry template' 
+    });
+  }
+});
+
+// Helper function to generate a base prompt template from industry config
+function generateBasePromptTemplate(template) {
+  const { personality, greetings, commonFAQs, transferRules, compliance } = template;
+  
+  let promptTemplate = `You are an AI assistant for [COMPANY_NAME], specializing in ${template.name.toLowerCase()} services.\n\n`;
+  
+  // Add personality traits
+  if (personality) {
+    promptTemplate += `PERSONALITY TRAITS:\n`;
+    promptTemplate += `- Tone: ${personality.tone}\n`;
+    promptTemplate += `- Formality: ${personality.formality}\n`;
+    promptTemplate += `- Enthusiasm: ${personality.enthusiasm}\n`;
+    promptTemplate += `- Helpfulness: ${personality.helpfulness}\n`;
+    promptTemplate += `- Patience: ${personality.patience}\n\n`;
+  }
+  
+  // Add primary greeting
+  if (greetings?.primary) {
+    promptTemplate += `GREETING:\n${greetings.primary}\n\n`;
+  }
+  
+  // Add common FAQs
+  if (commonFAQs && commonFAQs.length > 0) {
+    promptTemplate += `COMMON QUESTIONS TO HANDLE:\n`;
+    commonFAQs.slice(0, 5).forEach((faq, index) => {
+      promptTemplate += `${index + 1}. ${faq.question}\n   Answer: ${faq.answer}\n\n`;
+    });
+  }
+  
+  // Add transfer rules
+  if (transferRules && transferRules.length > 0) {
+    promptTemplate += `TRANSFER SCENARIOS:\n`;
+    transferRules.slice(0, 3).forEach((rule, index) => {
+      promptTemplate += `- ${rule.trigger}: ${rule.greeting}\n`;
+    });
+    promptTemplate += `\n`;
+  }
+  
+  // Add compliance notes
+  if (compliance && Object.keys(compliance).length > 0) {
+    promptTemplate += `COMPLIANCE REQUIREMENTS:\n`;
+    Object.entries(compliance).forEach(([key, value]) => {
+      promptTemplate += `- ${key}: ${value}\n`;
+    });
+    promptTemplate += `\n`;
+  }
+  
+  promptTemplate += `INSTRUCTIONS:\n`;
+  promptTemplate += `- Always be helpful and professional\n`;
+  promptTemplate += `- Follow the personality traits outlined above\n`;
+  promptTemplate += `- Use the provided greetings and responses as a guide\n`;
+  promptTemplate += `- Transfer calls when appropriate based on the scenarios listed\n`;
+  promptTemplate += `- Ensure compliance with all requirements\n`;
+  promptTemplate += `- Customize this template for the specific campaign needs\n`;
+  
+  return promptTemplate;
+}
+
+// Helper function to extract template variables from industry config
+function extractTemplateVariables(template) {
+  const variables = new Set();
+  
+  // Extract variables from greetings
+  if (template.greetings) {
+    Object.values(template.greetings).forEach(greeting => {
+      const matches = greeting.match(/\[([^\]]+)\]/g);
+      if (matches) {
+        matches.forEach(match => {
+          variables.add(match.slice(1, -1)); // Remove brackets
+        });
+      }
+    });
+  }
+  
+  // Extract variables from FAQs
+  if (template.commonFAQs) {
+    template.commonFAQs.forEach(faq => {
+      const matches = faq.answer.match(/\[([^\]]+)\]/g);
+      if (matches) {
+        matches.forEach(match => {
+          variables.add(match.slice(1, -1));
+        });
+      }
+    });
+  }
+  
+  // Add common variables
+  variables.add('COMPANY_NAME');
+  variables.add('AGENT_NAME');
+  variables.add('BUSINESS_HOURS');
+  
+  // Add industry-specific suggested fields
+  if (template.uiHints?.suggestedFields) {
+    template.uiHints.suggestedFields.forEach(field => {
+      variables.add(field.toUpperCase());
+    });
+  }
+  
+  return Array.from(variables).sort();
+}
+
+// Test call endpoint for prompt engineers
+router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, async (req, res) => {
+  try {
+    const { campaignId } = req.params;
+    const { phone_number } = req.body;
+
+    if (!phone_number) {
+      return res.status(400).json({
+        success: false,
+        error: 'phone_number is required'
+      });
+    }
+
+    // Get campaign and its organization
+    const { data: campaign, error: campaignError } = await campaignService.supabase
+      .from('campaigns')
+      .select(`
+        id,
+        name,
+        description,
+        organization_id,
+        organizations!inner(id, name, industry)
+      `)
+      .eq('id', campaignId)
+      .single();
+
+    if (campaignError || !campaign) {
+      return res.status(404).json({
+        success: false,
+        error: 'Campaign not found'
+      });
+    }
+
+    // Get the campaign's configured prompt
+    const prompt = await promptManagementService.getActivePrompt(campaign.organization_id, `campaign_${campaignId}`);
+    
+    if (!prompt) {
+      return res.status(400).json({
+        success: false,
+        error: 'Campaign prompt must be configured before testing'
+      });
+    }
+
+    // Import ultravox service dynamically
+    const { createUltravoxCall } = await import('../../telephony/services/ultravox.js');
+
+    // Create test call configuration
+    const testCallDetails = {
+      call_type: 'manual', // Use manual call type for test calls
+      organization_id: campaign.organization_id,
+      called_number: phone_number,
+      prompt_content: prompt.prompt_content || prompt.prompt,
+      lead: {
+        id: 'test_lead',
+        full_name: 'Test Lead',
+        phone_number: phone_number,
+        organization_id: campaign.organization_id
+      },
+      agent: {
+        agent_id: 'test_agent',
+        agent_name: 'Test Agent',
+        agent_role: 'sales',
+        organization_id: campaign.organization_id,
+        voice: 'Conversationalist-English'
+      }
+    };
+
+    console.log(`[TestCall] Initiating test call for campaign ${campaignId} to ${phone_number}`);
+
+    // Create the Ultravox call
+    const callResult = await createUltravoxCall(testCallDetails);
+
+    // Log the test call - Create table if it doesn't exist
+    try {
+      const { data: testCallLog, error: logError } = await campaignService.supabase
+        .from('test_calls')
+        .insert({
+          campaign_id: campaignId,
+          phone_number: phone_number,
+          call_id: callResult.callId,
+          status: 'initiated',
+          created_by: req.user.id,
+          created_at: new Date().toISOString()
+        })
+        .select()
+        .single();
+
+      if (logError) {
+        console.error('Error logging test call (table may not exist):', logError);
+      }
+    } catch (logError) {
+      console.error('Error logging test call:', logError);
+    }
+
+    res.json({
+      success: true,
+      message: 'Test call initiated successfully',
+      call_id: callResult.callId,
+      join_url: callResult.joinUrl
+    });
+
+  } catch (error) {
+    console.error('Error initiating test call:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message || 'Failed to initiate test call'
     });
   }
 });
