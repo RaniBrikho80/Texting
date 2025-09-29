@@ -42,7 +42,25 @@ const upload = multer({
 
 // Add CORS middleware for campaign routes
 router.use(cors({
-    origin: ['https://brilliant-bublanina-ad8817.netlify.app', 'https://clearaivoice.com'],
+    origin: function (origin, callback) {
+        // Allow requests with no origin (like mobile apps or curl requests)
+        if (!origin) return callback(null, true);
+        
+        // Allow production domains
+        const allowedOrigins = [
+            'https://brilliant-bublanina-ad8817.netlify.app', 
+            'https://clearaivoice.com'
+        ];
+        
+        // Allow development environments (localhost and Replit domains)
+        if (origin.includes('localhost') || 
+            origin.includes('replit.dev') || 
+            allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+        
+        return callback(new Error('Not allowed by CORS'));
+    },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: [
         'Content-Type',
