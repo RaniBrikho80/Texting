@@ -266,7 +266,7 @@ export function PromptEngineerWorkspace() {
                         <h3 className="font-medium text-white mb-1">{campaign.name}</h3>
                         <div className="flex items-center gap-2 text-sm text-slate-400">
                           <Building2 className="w-4 h-4" />
-                          <span>{campaign.organization.name}</span>
+                          <span>{campaign.organizations?.name || 'Unknown Organization'}</span>
                         </div>
                       </div>
                       <span className={`px-2 py-1 text-xs font-medium rounded-lg border ${getStatusColor(campaign.status)}`}>
@@ -334,7 +334,7 @@ export function PromptEngineerWorkspace() {
                       <div className="flex items-center gap-6 text-sm">
                         <div className="flex items-center gap-2">
                           <Building2 className="w-4 h-4 text-slate-400" />
-                          <span className="text-slate-300">{selectedCampaign.organizations?.name}</span>
+                          <span className="text-slate-300">{selectedCampaign.organizations?.name || 'Unknown Organization'}</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4 text-slate-400" />
