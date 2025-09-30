@@ -113,6 +113,12 @@ Supabase (PostgreSQL) serves as the primary database, implementing comprehensive
   - State management that properly resets between calls to prevent audio playback bugs
   - Integration with existing CallHistoryService backend infrastructure
   - **Database ID Type Handling**: CallHistoryService.getCallDetails() and CallTranscriptService.getCallTranscript() implement smart ID type detection to avoid PostgREST type casting errors. When callId is numeric (bigint database ID), queries only the `id` field. When callId is UUID format (ultravox_call_id or call_sid), queries only string/UUID fields. This prevents "invalid input syntax for type bigint" errors when mixing ID types in OR clauses.
+  - **Transcript/Summary Separation (2025-09-30)**: Implemented proper separation of AI-generated summaries and full conversation transcripts:
+    - **calls.summary**: Stores short AI-generated call summary from Ultravox webhook (`shortSummary` field)
+    - **calls.transcript**: Stores complete conversation text in "User: [text]\nAgent: [text]" format
+    - **Ultravox Integration**: `getUltravoxCallTranscript()` fetches all messages via paginated Ultravox API (max 100 pages) and assembles complete conversation
+    - **Webhook Processing**: ultravox-call-completion webhook stores summary immediately and only updates transcript when non-empty fetch succeeds, preserving existing data on transient failures
+    - **Data Resilience**: Prevents overwriting good transcript data with null/empty values from failed API calls
 
 ## External Dependencies
 
