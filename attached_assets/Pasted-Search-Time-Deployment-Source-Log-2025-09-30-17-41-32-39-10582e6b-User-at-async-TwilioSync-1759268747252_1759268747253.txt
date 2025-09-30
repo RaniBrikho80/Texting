@@ -1,0 +1,213 @@
+Search
+Time
+Deployment
+Source
+Log
+2025-09-30 17:41:32.39
+10582e6b
+User
+' at async TwilioSyncService.performSync (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/telephony/services/TwilioSyncService.js:127:21)',
+2025-09-30 17:42:17.09
+10582e6b
+User
+' at node:internal/deps/undici/undici:13510:13\n' +
+2025-09-30 17:42:17.09
+10582e6b
+User
+' at async getTwilioClientForOrganization (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/telephony/services/dids.js:47:56)\n' +
+2025-09-30 17:42:17.09
+10582e6b
+User
+' at async TwilioSyncService.syncOrganizationNumbers (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/telephony/services/TwilioSyncService.js:155:30)\n' +
+2025-09-30 17:42:17.09
+10582e6b
+User
+' at async TwilioSyncService.performSync (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/telephony/services/TwilioSyncService.js:127:21)',
+2025-09-30 17:42:17.09
+10582e6b
+User
+hint: '',
+2025-09-30 17:42:17.09
+10582e6b
+User
+code: ''
+2025-09-30 17:42:17.09
+10582e6b
+User
+}
+2025-09-30 17:42:17.19
+10582e6b
+User
+❌ Error syncing Zoom Mortgage: Twilio credentials not configured for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88.
+2025-09-30 17:42:19.09
+10582e6b
+User
+Error fetching Twilio credentials for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88: {
+2025-09-30 17:42:19.09
+10582e6b
+User
+message: 'TypeError: fetch failed',
+2025-09-30 17:42:19.09
+10582e6b
+User
+details: 'TypeError: fetch failed\n' +
+2025-09-30 17:42:19.09
+10582e6b
+User
+' at node:internal/deps/undici/undici:13510:13\n' +
+2025-09-30 17:42:19.09
+10582e6b
+User
+' at async getTwilioClientForOrganization (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/telephony/services/dids.js:47:56)\n' +
+2025-09-30 17:42:19.09
+10582e6b
+User
+' at async TwilioSyncService.syncOrganizationNumbers (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/telephony/services/TwilioSyncService.js:155:30)\n' +
+2025-09-30 17:42:19.09
+10582e6b
+User
+' at async TwilioSyncService.performSync (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/telephony/services/TwilioSyncService.js:127:21)',
+2025-09-30 17:42:19.09
+10582e6b
+User
+hint: '',
+2025-09-30 17:42:19.09
+10582e6b
+User
+code: ''
+2025-09-30 17:42:19.09
+10582e6b
+User
+}
+2025-09-30 17:42:19.09
+10582e6b
+User
+❌ Error syncing Zoom Mortgage: Twilio credentials not configured for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88.
+2025-09-30 17:42:19.89
+10582e6b
+User
+[2025-09-30T21:42:19.796Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+2025-09-30 17:42:22.49
+10582e6b
+User
+❌ Error syncing Hyde Cannabis: Twilio API error: timeout of 30000ms exceeded
+2025-09-30 17:42:22.49
+10582e6b
+User
+❌ Error syncing Lithia Motors: Twilio API error: timeout of 30000ms exceeded
+2025-09-30 17:42:22.49
+10582e6b
+User
+❌ Error syncing Joyology: Twilio API error: timeout of 30000ms exceeded
+2025-09-30 17:42:23.29
+10582e6b
+User
+❌ Error syncing Zoom Mortgage: Twilio API error: timeout of 30000ms exceeded
+2025-09-30 17:42:23.39
+10582e6b
+User
+❌ Error syncing Hyde Cannabis: Twilio API error: timeout of 30000ms exceeded
+2025-09-30 17:42:23.49
+10582e6b
+User
+🔄 [2025-09-30T21:42:23.494Z] Starting Twilio sync #1...
+2025-09-30 17:42:26.83
+10582e6b
+User
+❌ Error updating +14235646920: TypeError: fetch failed
+2025-09-30 17:42:26.83
+10582e6b
+User
+❌ Error updating +19895028636: TypeError: fetch failed
+2025-09-30 17:42:26.83
+10582e6b
+User
+❌ Error updating +18124088864: TypeError: fetch failed
+2025-09-30 17:42:26.83
+10582e6b
+User
+❌ Error updating +15865196991: TypeError: fetch failed
+2025-09-30 17:42:26.83
+10582e6b
+User
+Error fetching Twilio credentials for organization 256fca45-7655-4a7c-8ea8-1516aa6dea19: {
+2025-09-30 17:42:26.83
+10582e6b
+User
+message: 'TypeError: fetch failed',
+2025-09-30 17:42:26.83
+10582e6b
+User
+details: 'TypeError: fetch failed\n' +
+2025-09-30 17:42:26.83
+10582e6b
+User
+' at node:internal/deps/undici/undici:13510:13\n' +
+2025-09-30 17:42:26.83
+10582e6b
+User
+' at async getTwilioClientForOrganization (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/telephony/services/dids.js:47:56)\n' +
+2025-09-30 17:42:26.83
+10582e6b
+User
+' at async TwilioSyncService.syncOrganizationNumbers (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/telephony/services/TwilioSyncService.js:155:30)\n' +
+2025-09-30 17:42:26.83
+10582e6b
+User
+' at async TwilioSyncService.performSync (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/telephony/services/TwilioSyncService.js:127:21)',
+2025-09-30 17:42:26.83
+10582e6b
+User
+hint: '',
+2025-09-30 17:42:26.83
+10582e6b
+User
+code: ''
+2025-09-30 17:42:26.83
+10582e6b
+User
+}
+2025-09-30 17:42:26.83
+10582e6b
+User
+❌ Error syncing United Health Care: Twilio credentials not configured for organization 256fca45-7655-4a7c-8ea8-1516aa6dea19.
+2025-09-30 17:42:26.84
+10582e6b
+User
+Error fetching Twilio credentials for organization dd7eea2e-4413-4751-961e-f11fcc904900: {
+2025-09-30 17:42:26.84
+10582e6b
+User
+message: 'TypeError: fetch failed',
+2025-09-30 17:42:26.84
+10582e6b
+User
+details: 'TypeError: fetch failed\n' +
+2025-09-30 17:42:26.84
+10582e6b
+User
+' at node:internal/deps/undici/undici:13510:13\n' +
+2025-09-30 17:42:26.84
+10582e6b
+User
+' at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+2025-09-30 17:42:26.84
+10582e6b
+User
+' at async getTwilioClientForOrganization (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/telephony/services/dids.js:47:56)\n' +
+2025-09-30 17:42:26.84
+10582e6b
+User
+' at async TwilioSyncService.syncOrganizationNumbers (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/telephony/services/TwilioSyncService.js:155:30)\n' +
+2025-09-30 17:42:26.84
+10582e6b
+User
+' at async TwilioSyncService.performSync (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/telephony/services/TwilioSyncService.js:127:21)',
+2025-09-30 17:42:26.84
+10582e6b
+User
+hint: '',
+2025-09-30 17:42:26.84
+10582e6b
+User
+code: ''
