@@ -1,0 +1,213 @@
+Search
+Time
+Deployment
+Source
+Log
+2025-09-30 17:16:01.16
+4bb23879
+User
+'x-b3-sampled': '1',
+2025-09-30 17:16:01.16
+4bb23879
+User
+greeting_variation_enabled: 'true',
+2025-09-30 17:16:01.16
+4bb23879
+User
+'ultravox.twilio.stream_sid': 'MZ911e3d781819dc3baa6685bbb2156bc5',
+2025-09-30 17:16:01.16
+4bb23879
+User
+prompt_organization_id_used: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+2025-09-30 17:16:01.16
+4bb23879
+User
+'ultravox.twilio.account_sid': 'AC6946d5505ae2f2ab54c8f1e0c1f04a83'
+2025-09-30 17:16:01.16
+4bb23879
+User
+},
+2025-09-30 17:16:01.16
+4bb23879
+User
+initialState: {},
+2025-09-30 17:16:01.16
+4bb23879
+User
+requestContext: {},
+2025-09-30 17:16:01.16
+4bb23879
+User
+dataConnectionConfig: null
+2025-09-30 17:16:01.16
+4bb23879
+User
+}
+2025-09-30 17:16:01.16
+4bb23879
+User
+}
+2025-09-30 17:16:18.13
+4bb23879
+User
+🔄 [2025-09-30T21:16:17.533Z] Starting Twilio sync #1...
+2025-09-30 17:16:32.54
+4bb23879
+User
+'x-forwarded-for': '34.34.233.168, 34.117.33.233, 35.191.75.60,34.42.86.89',
+2025-09-30 17:16:32.54
+4bb23879
+User
+'x-forwarded-host': 'lojiq-rbrikho.replit.app',
+2025-09-30 17:16:32.54
+4bb23879
+User
+'x-forwarded-proto': 'https',
+2025-09-30 17:16:32.54
+4bb23879
+User
+'x-replit-user-bio': '',
+2025-09-30 17:16:32.54
+4bb23879
+User
+'x-replit-user-id': '',
+2025-09-30 17:16:32.54
+4bb23879
+User
+'x-replit-user-name': '',
+2025-09-30 17:16:32.54
+4bb23879
+User
+'x-replit-user-profile-image': '',
+2025-09-30 17:16:32.54
+4bb23879
+User
+'x-replit-user-roles': '',
+2025-09-30 17:16:32.54
+4bb23879
+User
+'x-replit-user-teams': '',
+2025-09-30 17:16:32.54
+4bb23879
+User
+'x-replit-user-url': '',
+2025-09-30 17:16:32.54
+4bb23879
+User
+'x-ultravox-webhook-signature': '1cfc6bfeeaaca4a03e3ce1c6be599ce4820aaf7cea336fba20505d9e5a0a1f82',
+2025-09-30 17:16:32.54
+4bb23879
+User
+'x-ultravox-webhook-timestamp': '2025-09-30T21:16:32.410349+00:00'
+2025-09-30 17:16:32.54
+4bb23879
+User
+}
+2025-09-30 17:16:32.54
+4bb23879
+User
+[UltravoxWebhook] Body: {
+2025-09-30 17:16:32.54
+4bb23879
+User
+event: 'call.ended',
+2025-09-30 17:16:32.54
+4bb23879
+User
+call: {
+2025-09-30 17:16:32.54
+4bb23879
+User
+callId: '3c51e781-3b63-4e92-8176-577b8c5f0101',
+2025-09-30 17:16:32.54
+4bb23879
+User
+clientVersion: 'phone(api_v1)',
+2025-09-30 17:16:32.54
+4bb23879
+User
+created: '2025-09-30T21:14:45.423963Z',
+2025-09-30 17:16:32.54
+4bb23879
+User
+joined: '2025-09-30T21:14:45.753384Z',
+2025-09-30 17:16:32.54
+4bb23879
+User
+ended: '2025-09-30T21:14:59.864108Z',
+2025-09-30 17:16:32.54
+4bb23879
+User
+endReason: 'hangup',
+2025-09-30 17:16:32.54
+4bb23879
+User
+billedDuration: '18s',
+2025-09-30 17:16:32.54
+4bb23879
+User
+firstSpeaker: 'FIRST_SPEAKER_AGENT',
+2025-09-30 17:16:32.54
+4bb23879
+User
+firstSpeakerSettings: { agent: {} },
+2025-09-30 17:16:32.54
+4bb23879
+User
+inactivityMessages: [],
+2025-09-30 17:16:32.54
+4bb23879
+User
+initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+2025-09-30 17:16:32.54
+4bb23879
+User
+joinTimeout: '30s',
+2025-09-30 17:16:32.54
+4bb23879
+User
+joinUrl: null,
+2025-09-30 17:16:32.54
+4bb23879
+User
+languageHint: null,
+2025-09-30 17:16:32.54
+4bb23879
+User
+maxDuration: '3600s',
+2025-09-30 17:16:32.54
+4bb23879
+User
+medium: { twilio: {} },
+2025-09-30 17:16:32.54
+4bb23879
+User
+model: 'fixie-ai/ultravox',
+2025-09-30 17:16:32.54
+4bb23879
+User
+recordingEnabled: true,
+2025-09-30 17:16:32.54
+4bb23879
+User
+systemPrompt: 'You are DevReceptionist, a professional receptionist for lojiq Development Team. \r\n' +
+2025-09-30 17:16:32.54
+4bb23879
+User
+'\r\n' +
+2025-09-30 17:16:32.54
+4bb23879
+User
+'Your primary responsibilities:\r\n' +
+2025-09-30 17:16:32.54
+4bb23879
+User
+'1. Answer incoming calls professionally and warmly\r\n' +
+2025-09-30 17:16:32.54
+4bb23879
+User
+'2. Direct callers to the appropriate department or person\r\n' +
+2025-09-30 17:16:32.54
+4bb23879
+User
+'3. Take accurate messages when needed\r\n' +
