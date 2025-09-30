@@ -3,6 +3,7 @@ import { X, Target, Phone, Zap, Sparkles, Building2, Calendar, Upload, AlertCirc
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrganization } from '../lib/context';
 import { TransferModeSettings } from './TransferModeSettings';
+import { VoiceSelect } from './VoiceSelect';
 
 interface CreateCampaignModalProps {
   isOpen: boolean;
@@ -34,6 +35,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [timezone, setTimezone] = useState('America/New_York');
   const [transferMode, setTransferMode] = useState<'softphone' | 'phone'>('softphone');
   const [transferNumber, setTransferNumber] = useState('');
+  const [voiceConfig, setVoiceConfig] = useState<{ voice_id: string; voice_name: string } | null>(null);
   
   // Form State
   const [currentStep, setCurrentStep] = useState(1);
@@ -171,6 +173,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         transfer_mode: transferMode,
         transfer_phone_number: transferMode === 'phone' ? transferNumber.replace(/\D/g, '') : null,
         auto_flag_non_responsive: true,
+        voice_config: voiceConfig,
       };
 
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns`, {
@@ -265,6 +268,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     setAttemptSpacing(60);
     setTransferMode('softphone');
     setTransferNumber('');
+    setVoiceConfig(null);
     setCurrentStep(1);
     setError(null);
     setLeadListFile(null);
@@ -737,6 +741,21 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     onTransferModeChange={setTransferMode}
                     onTransferNumberChange={setTransferNumber}
                   />
+
+                  {/* Voice Selection */}
+                  <div>
+                    <label className="block text-sm font-medium text-slate-300 mb-2">
+                      AI Voice (Optional)
+                    </label>
+                    <VoiceSelect
+                      value={voiceConfig}
+                      onChange={setVoiceConfig}
+                      className="w-full"
+                    />
+                    <p className="text-xs text-slate-400 mt-2">
+                      Choose the voice for your AI agent. If not selected, the default voice will be used.
+                    </p>
+                  </div>
 
                   {/* Timezone Selection */}
                   <div>
