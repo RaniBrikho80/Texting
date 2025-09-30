@@ -53,8 +53,8 @@ class CampaignMessagingService {
         .from('campaign_messages')
         .select(`
           *,
-          sender:users!campaign_messages_sender_id_fkey(id, email, first_name, last_name),
-          recipient:users!campaign_messages_recipient_id_fkey(id, email, first_name, last_name)
+          sender:users!campaign_messages_sender_id_fkey(id, email, full_name),
+          recipient:users!campaign_messages_recipient_id_fkey(id, email, full_name)
         `)
         .eq('campaign_id', campaignId)
         .order('created_at', { ascending: true });
@@ -150,8 +150,8 @@ class CampaignMessagingService {
         })
         .select(`
           *,
-          sender:users!campaign_messages_sender_id_fkey(id, email, first_name, last_name),
-          recipient:users!campaign_messages_recipient_id_fkey(id, email, first_name, last_name)
+          sender:users!campaign_messages_sender_id_fkey(id, email, full_name),
+          recipient:users!campaign_messages_recipient_id_fkey(id, email, full_name)
         `)
         .single();
 
