@@ -681,10 +681,16 @@ class CallHistoryService {
                 };
             } else if (call.ultravox_call_id) {
                 try {
-                    const transcriptData = await this.transcriptService.getCallTranscript(
+                    // Add timeout to prevent hanging on transcript fetch (max 5 seconds)
+                    const transcriptPromise = this.transcriptService.getCallTranscript(
                         call.ultravox_call_id,
                         organizationId
                     );
+                    const timeoutPromise = new Promise((_, reject) => 
+                        setTimeout(() => reject(new Error('Transcript fetch timeout')), 5000)
+                    );
+                    
+                    const transcriptData = await Promise.race([transcriptPromise, timeoutPromise]);
                     if (transcriptData && transcriptData.transcript) {
                         enhanced.full_transcript = {
                             content: transcriptData.transcript,
@@ -694,7 +700,9 @@ class CallHistoryService {
                         };
                     }
                 } catch (transcriptError) {
-                    logWarn('CallHistoryService', `Could not get transcript for call ${call.id}:`, transcriptError);
+                    logWarn('CallHistoryService', `Could not get transcript for call ${call.id}:`, transcriptError.message || transcriptError);
+                    // Set transcript as unavailable instead of hanging
+                    enhanced.full_transcript = null;
                 }
             }
         }
