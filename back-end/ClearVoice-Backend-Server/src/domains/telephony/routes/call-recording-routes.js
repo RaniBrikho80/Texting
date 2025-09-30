@@ -7,9 +7,16 @@ import UniversalCallValidationService from '../../billing/services/UniversalCall
 import { getUltravoxCallDetails } from '../services/ultravox.js';
 import { logInfo, logError, logWarn } from '../../../shared/logger.js';
 import { billingLog } from '../../../shared/logging-config.js';
+import { createClient } from '@supabase/supabase-js';
 
 const router = express.Router();
 const callRecordingService = new CallRecordingService();
+
+// Initialize Supabase client for database updates
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_ANON_KEY
+);
 
 // Validation middleware
 const handleValidationErrors = (req, res, next) => {
@@ -292,9 +299,31 @@ async function processCompletedUltravoxCall(callId, webhookData) {
     // 3. Determine service type from call metadata
     const serviceType = determineServiceType(callDetails);
     
-    // 4. Prepare call data for validation
-    // Note: Full transcripts are now fetched and stored via ultravox-call-completion webhook
-    // callDetails.transcript may contain shortSummary - use shortSummary field instead
+    // 4. Fetch full conversation transcript from Ultravox API
+    // IMPORTANT: callDetails.transcript contains the AI summary, not the conversation
+    // We need to fetch the actual messages to get the real transcript
+    let fullTranscript = '';
+    let transcriptMessageCount = 0;
+    let transcriptPagesFetched = 0;
+    const aiSummary = callDetails.transcript || ''; // This is actually the summary
+    
+    try {
+      const { getUltravoxCallTranscript } = await import('../services/ultravox.js');
+      const transcriptData = await getUltravoxCallTranscript(callId);
+      fullTranscript = transcriptData.transcript;
+      transcriptMessageCount = transcriptData.messageCount;
+      transcriptPagesFetched = transcriptData.pagesFetched;
+      
+      logInfo('CallRecordingRoutes', 
+        `Fetched transcript for call ${callId}: ${transcriptMessageCount} messages ` +
+        `across ${transcriptPagesFetched} pages, ${fullTranscript.length} characters`
+      );
+    } catch (transcriptError) {
+      logError('CallRecordingRoutes', `Failed to fetch transcript from Ultravox API: ${transcriptError.message}`);
+      // Continue processing even if transcript fetch fails
+    }
+    
+    // 5. Prepare call data for validation
     const callData = {
       call_id: null, // Will be set after database call record is found/created
       ultravox_call_id: callId,
@@ -302,8 +331,8 @@ async function processCompletedUltravoxCall(callId, webhookData) {
       call_start_time: callDetails.created || new Date().toISOString(),
       call_end_time: callDetails.ended || new Date().toISOString(),
       call_duration: calculateCallDuration(callDetails),
-      summary: callDetails.shortSummary || '', // Store summary separately from transcript
-      transcript: '', // Don't use callDetails.transcript here - webhook handles full transcript fetching
+      summary: aiSummary, // AI-generated summary from Ultravox
+      transcript: fullTranscript, // Actual conversation transcript
       caller_phone_number: extractCallerNumber(callDetails),
       called_phone_number: extractCalledNumber(callDetails),
       ai_agent_id: callDetails.metadata?.agentId,
@@ -312,11 +341,40 @@ async function processCompletedUltravoxCall(callId, webhookData) {
       metadata: {
         ...callDetails.metadata,
         ultravox_status: callDetails.status,
-        webhook_received_at: new Date().toISOString()
+        webhook_received_at: new Date().toISOString(),
+        transcript_message_count: transcriptMessageCount,
+        transcript_pages_fetched: transcriptPagesFetched
       }
     };
 
-    // 5. Process call validation and billing
+    // 6. Update calls table with summary and transcript
+    // IMPORTANT: This is where we store the AI summary and conversation transcript
+    try {
+      const { error: updateError } = await supabase
+        .from('calls')
+        .update({
+          summary: aiSummary,  // AI-generated summary
+          transcript: fullTranscript,  // Full conversation transcript
+          updated_at: new Date().toISOString()
+        })
+        .eq('ultravox_call_id', callId)
+        .eq('organization_id', organizationId);
+
+      if (updateError) {
+        logError('CallRecordingRoutes', `Failed to update summary/transcript for call ${callId}:`, updateError);
+      } else {
+        billingLog('💾 Updated call record with summary and transcript', {
+          callId,
+          summaryLength: aiSummary.length,
+          transcriptLength: fullTranscript.length
+        });
+      }
+    } catch (dbError) {
+      logError('CallRecordingRoutes', `Database error updating call ${callId}:`, dbError);
+      // Continue processing even if database update fails
+    }
+
+    // 7. Process call validation and billing
     const validationResult = await UniversalCallValidationService.validateAndProcessCall(
       callData,
       serviceType
@@ -327,10 +385,12 @@ async function processCompletedUltravoxCall(callId, webhookData) {
       organizationId,
       serviceType,
       isLegitimate: validationResult.validationResult?.isLegitimate,
-      billingStatus: validationResult.billingResult?.status
+      billingStatus: validationResult.billingResult?.status,
+      transcriptLength: fullTranscript.length,
+      summaryLength: aiSummary.length
     });
 
-    // 6. Process call recording (existing functionality)
+    // 8. Process call recording (existing functionality)
     try {
       await callRecordingService.processCallRecording(callId, organizationId);
       billingLog('📹 Call recording processed', { callId });
@@ -343,7 +403,9 @@ async function processCompletedUltravoxCall(callId, webhookData) {
       organizationId,
       serviceType,
       validationSuccess: validationResult.success,
-      billingStatus: validationResult.billingResult?.status
+      billingStatus: validationResult.billingResult?.status,
+      hasSummary: !!aiSummary,
+      hasTranscript: !!fullTranscript
     });
 
   } catch (error) {
