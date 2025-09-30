@@ -97,16 +97,32 @@ class CampaignMessagingService {
       }
 
       // Validate sender has access
+      // Check if sender is assigned prompt engineer first
+      const isAssignedEngineer = senderId === campaign.assigned_prompt_engineer_id;
+      
+      // Get sender's system role
       const { data: sender } = await supabase
         .from('users')
-        .select('organization_id, system_role')
+        .select('system_role')
         .eq('id', senderId)
         .single();
 
-      const isAuthorized = 
-        sender.organization_id === campaign.organization_id ||
-        senderId === campaign.assigned_prompt_engineer_id ||
-        sender.system_role === 'master_admin';
+      const isMasterAdmin = sender?.system_role === 'master_admin' || sender?.system_role === 'prompt_engineer';
+
+      // Check if sender is organization member (only if not already authorized)
+      let isOrgMember = false;
+      if (!isAssignedEngineer && !isMasterAdmin) {
+        const { data: userRole } = await supabase
+          .from('user_roles')
+          .select('organization_id')
+          .eq('user_id', senderId)
+          .eq('organization_id', campaign.organization_id)
+          .single();
+        
+        isOrgMember = !!userRole;
+      }
+
+      const isAuthorized = isAssignedEngineer || isMasterAdmin || isOrgMember;
 
       if (!isAuthorized) {
         throw new Error('Unauthorized to send messages in this campaign');
@@ -126,7 +142,6 @@ class CampaignMessagingService {
         .from('campaign_messages')
         .insert({
           campaign_id: campaignId,
-          organization_id: campaign.organization_id,
           sender_id: senderId,
           sender_role: senderRole,
           recipient_id: recipientId,

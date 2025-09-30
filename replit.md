@@ -69,6 +69,18 @@ The system includes a comprehensive notification framework with:
 ### Security Architecture
 **Role-Based Access Control (RBAC)**: The system implements secure role-based access control with server-side validation. Frontend role checking is for UX only - all security enforcement happens server-side with fresh database lookups to prevent role spoofing attacks. The `requirePromptEngineer` middleware validates both `prompt_engineer` and `master_admin` roles, ensuring unauthorized users cannot access prompt engineer endpoints even if they modify frontend localStorage.
 
+**Authorization Pattern for Cross-Organization Access**: Users do not have `organization_id` in the users table. User-to-organization relationships are managed through the `user_roles` table. Campaign authorization follows this pattern:
+1. **Check assigned_prompt_engineer_id**: Prompt engineers can work across organizations via campaign assignment
+2. **Check system_role**: Master admins and prompt engineers have system-wide access
+3. **Check organization membership**: Query the `user_roles` table (not `users.organization_id`) for organization-specific access
+
+This pattern is implemented in:
+- Campaign routes (approve, request-changes, voice-config endpoints)
+- CampaignMessagingService.sendMessage
+- All campaign-related authorization checks
+
+**Critical**: Never use `users.organization_id` for authorization - it doesn't exist. Always use the three-tier check pattern above.
+
 ### Database Schema Updates
 **Important**: All database schema changes must be provided as SQL scripts for the user to run directly in Supabase SQL Editor. Never attempt to update schemas through code or migration tools. Always provide complete SQL scripts with clear instructions.
 
