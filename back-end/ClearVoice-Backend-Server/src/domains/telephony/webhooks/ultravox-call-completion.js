@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logDebug, logWarn } from '../../../../logger.js';
 import { getUltravoxCallTranscript } from '../services/ultravox.js';
+import crypto from 'crypto';
 
 const supabase = createClient(
     process.env.SUPABASE_URL,
@@ -336,7 +337,6 @@ export function verifyUltravoxWebhookSignature(req, res, next) {
 
     // Verify signature (implement based on Ultravox documentation)
     // This is a placeholder - actual implementation depends on Ultravox's signature method
-    const crypto = require('crypto');
     const expectedSignature = crypto
         .createHmac('sha256', webhookSecret)
         .update(JSON.stringify(req.body))

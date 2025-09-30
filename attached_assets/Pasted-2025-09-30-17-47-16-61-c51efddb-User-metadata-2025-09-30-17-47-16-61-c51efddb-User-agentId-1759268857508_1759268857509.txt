@@ -1,0 +1,132 @@
+2025-09-30 17:47:16.61
+c51efddb
+User
+metadata: {
+2025-09-30 17:47:16.61
+c51efddb
+User
+agentId: 'c0825ab5-1f2a-4bd6-862a-cd5edcc41164',
+2025-09-30 17:47:16.61
+c51efddb
+User
+callType: 'inbound',
+2025-09-30 17:47:16.61
+c51efddb
+User
+fullName: 'Valued Customer',
+2025-09-30 17:47:16.61
+c51efddb
+User
+agent_role: 'RECEPTIONIST',
+2025-09-30 17:47:16.61
+c51efddb
+User
+phoneNumber: '+15868734576',
+2025-09-30 17:47:16.61
+c51efddb
+User
+transfer_mode: 'softphone',
+2025-09-30 17:47:16.61
+c51efddb
+User
+contextual_data: '{"timestamp":"2025-09-30T21:39:09.459Z","providers":{"business":{"isOpen":false,"businessHours":{},"afterHoursAction":"voicemail","nextBusinessDay":null,"isHoliday":false,"holiday":null,"businessName":"lojiq Development Team","industryType":"general","openingTime":null,"timeUntilOpen":"unknown"},"time":{"utc":"2025-09-30T21:39:09.504Z","local":"2025-09-30T17:39:09.000Z","timezone":"America/New_York","date":"2025-09-30","time":"17:39:09","dayOfWeek":"Tuesday","dayOfWeekShort":"Tue","month":"September","year":2025,"hour":17,"minute":39,"period":"evening","isWeekend":false,"isWeekday":true},"seasonal":{"currentSeason":"fall","seasonalEvents":["Labor Day","Fall season beginning"],"upcomingHolidays":[{"date":"2025-10-13","name":"Columbus Day"},{"date":"2025-11-11","name":"Veterans Day"},{"date":"2025-11-27","name":"Thanksgiving Day"}]},"call":{"duration":0,"callerNumber":"+15868734576","isFirstTimeCalller":true,"previousInteractions":0,"lastCallDate":null},"organization":{"organizationId":"2285e5ba-7b4a-4c2b-8661-a4336924eec6","businessName":"lojiq Development Team","industryType":"general","receptionistName":"DevReceptionist","voicePersona":"professional","formalityLevel":5,"smallTalkMode":"balanced","complianceSettings":{"record_calls":true,"announce_recording":true},"emergencyKeywords":["emergency","urgent","911"],"emergencyTransferNumber":null},"location":{"timezone":"America/New_York","region":"Eastern US","state":"NY","country":"United States"}},"summary":{"greeting":"Good evening, thank you for calling lojiq Development Team. We are currently closed","keyFacts":["Business is currently closed"],"recommendations":["Consider offering callback or voicemail options"]}}',
+2025-09-30 17:47:16.61
+c51efddb
+User
+organization_id: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+2025-09-30 17:47:16.61
+c51efddb
+User
+prompt_name_used: 'RECEPTIONIST_INBOUND_PROMPT',
+2025-09-30 17:47:16.61
+c51efddb
+User
+db_organization_id: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+2025-09-30 17:47:16.61
+c51efddb
+User
+business_hours_check: 'true',
+2025-09-30 17:47:16.61
+c51efddb
+User
+explicit_prompt_used: 'false',
+2025-09-30 17:47:16.61
+c51efddb
+User
+receptionist_version: '1.0',
+2025-09-30 17:47:16.61
+c51efddb
+User
+receptionist_features: 'true',
+2025-09-30 17:47:16.61
+c51efddb
+User
+prompt_agent_type_used: 'RECEPTIONIST',
+2025-09-30 17:47:16.61
+c51efddb
+User
+smart_transfer_enabled: 'true',
+2025-09-30 17:47:16.61
+c51efddb
+User
+'ultravox.twilio.call_sid': 'CA24e479b39960eb19af3a22e64d4f001e',
+2025-09-30 17:47:16.61
+c51efddb
+User
+context_awareness_enabled: 'true',
+2025-09-30 17:47:16.61
+c51efddb
+User
+greeting_variation_enabled: 'true',
+2025-09-30 17:47:16.61
+c51efddb
+User
+'ultravox.twilio.stream_sid': 'MZb3602783ee7a1a51386df4090fcc590a',
+2025-09-30 17:47:16.61
+c51efddb
+User
+prompt_organization_id_used: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+2025-09-30 17:47:16.61
+c51efddb
+User
+'ultravox.twilio.account_sid': 'AC6946d5505ae2f2ab54c8f1e0c1f04a83'
+2025-09-30 17:47:16.61
+c51efddb
+User
+},
+2025-09-30 17:47:16.61
+c51efddb
+User
+initialState: {},
+2025-09-30 17:47:16.61
+c51efddb
+User
+requestContext: {},
+2025-09-30 17:47:16.61
+c51efddb
+User
+dataConnectionConfig: null
+2025-09-30 17:47:16.61
+c51efddb
+User
+}
+2025-09-30 17:47:16.61
+c51efddb
+User
+}
+2025-09-30 17:47:16.61
+c51efddb
+User
+ReferenceError: require is not defined
+2025-09-30 17:47:16.61
+c51efddb
+User
+at verifyUltravoxWebhookSignature (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/telephony/webhooks/ultravox-call-completion.js:339:20)
+2025-09-30 17:47:16.61
+c51efddb
+User
+at Layer.handle [as handle_request] (/home/runner/workspace/back-end/ClearVoice-Backend-Server/node_modules/express/lib/router/layer.js:95:5)
+2025-09-30 17:47:16.61
+c51efddb
+User
+at next (/home/runner/
