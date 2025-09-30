@@ -1,0 +1,239 @@
+import { createClient } from '@supabase/supabase-js';
+
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY,
+  {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false
+    }
+  }
+);
+
+class CampaignMessagingService {
+  /**
+   * Get messages for a campaign
+   * @param {string} campaignId - Campaign ID
+   * @param {string} userId - User ID (for authorization check)
+   * @param {string} since - Optional ISO timestamp to get messages since
+   * @returns {Promise<Array>} Messages
+   */
+  async getMessages(campaignId, userId, since = null) {
+    try {
+      // First verify user has access to this campaign
+      const { data: campaign, error: campaignError } = await supabase
+        .from('campaigns')
+        .select('organization_id, assigned_prompt_engineer_id, created_by')
+        .eq('id', campaignId)
+        .single();
+
+      if (campaignError || !campaign) {
+        throw new Error('Campaign not found');
+      }
+
+      // Check if user is authorized (creator, assigned engineer, or org member)
+      const { data: user } = await supabase
+        .from('users')
+        .select('organization_id, system_role')
+        .eq('id', userId)
+        .single();
+
+      const isAuthorized = 
+        user.organization_id === campaign.organization_id ||
+        userId === campaign.assigned_prompt_engineer_id ||
+        user.system_role === 'master_admin';
+
+      if (!isAuthorized) {
+        throw new Error('Unauthorized access to campaign messages');
+      }
+
+      // Build query
+      let query = supabase
+        .from('campaign_messages')
+        .select(`
+          *,
+          sender:users!campaign_messages_sender_id_fkey(id, email, first_name, last_name),
+          recipient:users!campaign_messages_recipient_id_fkey(id, email, first_name, last_name)
+        `)
+        .eq('campaign_id', campaignId)
+        .order('created_at', { ascending: true });
+
+      if (since) {
+        query = query.gt('created_at', since);
+      }
+
+      const { data: messages, error } = await query;
+
+      if (error) throw error;
+
+      return messages || [];
+    } catch (error) {
+      console.error('Error fetching campaign messages:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Send a message in a campaign
+   * @param {string} campaignId - Campaign ID
+   * @param {string} senderId - Sender user ID
+   * @param {string} recipientId - Recipient user ID
+   * @param {string} senderRole - Role of sender (customer, prompt_engineer, master_admin)
+   * @param {string} body - Message body
+   * @returns {Promise<Object>} Created message
+   */
+  async sendMessage(campaignId, senderId, recipientId, senderRole, body) {
+    try {
+      // Verify campaign exists and get organization
+      const { data: campaign, error: campaignError } = await supabase
+        .from('campaigns')
+        .select('organization_id, assigned_prompt_engineer_id, created_by')
+        .eq('id', campaignId)
+        .single();
+
+      if (campaignError || !campaign) {
+        throw new Error('Campaign not found');
+      }
+
+      // Validate sender has access
+      const { data: sender } = await supabase
+        .from('users')
+        .select('organization_id, system_role')
+        .eq('id', senderId)
+        .single();
+
+      const isAuthorized = 
+        sender.organization_id === campaign.organization_id ||
+        senderId === campaign.assigned_prompt_engineer_id ||
+        sender.system_role === 'master_admin';
+
+      if (!isAuthorized) {
+        throw new Error('Unauthorized to send messages in this campaign');
+      }
+
+      // Validate body
+      if (!body || body.trim().length === 0) {
+        throw new Error('Message body cannot be empty');
+      }
+
+      if (body.length > 5000) {
+        throw new Error('Message body too long (max 5000 characters)');
+      }
+
+      // Insert message
+      const { data: message, error } = await supabase
+        .from('campaign_messages')
+        .insert({
+          campaign_id: campaignId,
+          organization_id: campaign.organization_id,
+          sender_id: senderId,
+          sender_role: senderRole,
+          recipient_id: recipientId,
+          body: body.trim()
+        })
+        .select(`
+          *,
+          sender:users!campaign_messages_sender_id_fkey(id, email, first_name, last_name),
+          recipient:users!campaign_messages_recipient_id_fkey(id, email, first_name, last_name)
+        `)
+        .single();
+
+      if (error) throw error;
+
+      return message;
+    } catch (error) {
+      console.error('Error sending campaign message:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Mark messages as read
+   * @param {string} campaignId - Campaign ID
+   * @param {string} userId - User ID marking messages as read
+   * @returns {Promise<Object>} Update result
+   */
+  async markAsRead(campaignId, userId) {
+    try {
+      // Update all unread messages where user is recipient
+      const { data, error } = await supabase
+        .from('campaign_messages')
+        .update({ read_at: new Date().toISOString() })
+        .eq('campaign_id', campaignId)
+        .eq('recipient_id', userId)
+        .is('read_at', null)
+        .select();
+
+      if (error) throw error;
+
+      return {
+        success: true,
+        markedCount: data?.length || 0
+      };
+    } catch (error) {
+      console.error('Error marking messages as read:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get unread message count for a user across all campaigns
+   * @param {string} userId - User ID
+   * @returns {Promise<Object>} Unread counts by campaign
+   */
+  async getUnreadCounts(userId) {
+    try {
+      const { data, error } = await supabase
+        .from('campaign_messages')
+        .select('campaign_id')
+        .eq('recipient_id', userId)
+        .is('read_at', null);
+
+      if (error) throw error;
+
+      // Count by campaign
+      const counts = {};
+      (data || []).forEach(msg => {
+        counts[msg.campaign_id] = (counts[msg.campaign_id] || 0) + 1;
+      });
+
+      return counts;
+    } catch (error) {
+      console.error('Error fetching unread counts:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get conversation participants for a campaign
+   * @param {string} campaignId - Campaign ID
+   * @returns {Promise<Object>} Customer and engineer info
+   */
+  async getConversationParticipants(campaignId) {
+    try {
+      const { data: campaign, error } = await supabase
+        .from('campaigns')
+        .select(`
+          created_by,
+          assigned_prompt_engineer_id,
+          creator:users!campaigns_created_by_fkey(id, email, first_name, last_name),
+          engineer:users!campaigns_assigned_prompt_engineer_id_fkey(id, email, first_name, last_name)
+        `)
+        .eq('id', campaignId)
+        .single();
+
+      if (error) throw error;
+
+      return {
+        customer: campaign.creator,
+        engineer: campaign.engineer
+      };
+    } catch (error) {
+      console.error('Error fetching conversation participants:', error);
+      throw error;
+    }
+  }
+}
+
+export default new CampaignMessagingService();

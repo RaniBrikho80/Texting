@@ -6779,6 +6779,9 @@ const io = new SocketIOServer(server, {
     path: '/api/v1/socket.io/'
 });
 
+// Attach io to app so routes can access it
+app.io = io;
+
 // Socket.IO authentication middleware
 io.use(async (socket, next) => {
     try {
@@ -6859,6 +6862,26 @@ io.on('connection', (socket) => {
 
     // Handle the Socket.IO connection with user context
     chatWebSocketHandler.handleConnection(socket, socket.user);
+
+    // Join user-specific room for notifications (if authenticated)
+    if (socket.user && socket.user.id && !socket.user.isAnonymous) {
+        socket.join(`user:${socket.user.id}`);
+        console.log(`[Socket.IO] User ${socket.user.id} joined personal notification room`);
+    }
+
+    // Handle campaign room joins for messaging
+    socket.on('join-campaign', (campaignId) => {
+        if (socket.user && socket.user.id && !socket.user.isAnonymous) {
+            socket.join(`campaign:${campaignId}`);
+            console.log(`[Socket.IO] User ${socket.user.id} joined campaign room: ${campaignId}`);
+        }
+    });
+
+    // Handle campaign room leaves
+    socket.on('leave-campaign', (campaignId) => {
+        socket.leave(`campaign:${campaignId}`);
+        console.log(`[Socket.IO] User ${socket.user?.id || 'anonymous'} left campaign room: ${campaignId}`);
+    });
 
     socket.on('disconnect', (reason) => {
         console.log('[Socket.IO] Client disconnected:', {

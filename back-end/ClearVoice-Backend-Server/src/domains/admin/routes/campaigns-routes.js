@@ -8,6 +8,7 @@ import promptManagementService from '../../organizations/services/PromptManageme
 import { INDUSTRY_TEMPLATES } from '../../../../config/industryTemplates.js';
 import { getTwilioClientForOrganization, getMatchingDID } from '../../telephony/services/dids.js';
 import callTracker from '../../telephony/services/transfers.js';
+import campaignMessagingService from '../../campaigns/services/CampaignMessagingService.js';
 
 const router = express.Router();
 const campaignService = new AdminCampaignService();
@@ -616,7 +617,7 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
       });
     }
 
-    // Get campaign and its organization
+    // Get campaign and its organization including voice_config
     const { data: campaign, error: campaignError } = await supabase
       .from('campaigns')
       .select(`
@@ -624,6 +625,7 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
         name,
         description,
         organization_id,
+        voice_config,
         organizations!inner(id, name, industry)
       `)
       .eq('id', campaignId)
@@ -649,6 +651,12 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
     // Import ultravox service dynamically
     const { createUltravoxCall } = await import('../../telephony/services/ultravox.js');
 
+    // Get voice from campaign config or use default
+    const voiceConfig = campaign.voice_config || {};
+    const agentVoice = voiceConfig.voice_id || voiceConfig.voice_name || 'Conversationalist-English';
+
+    console.log(`[TestCall] Using voice configuration:`, voiceConfig);
+
     // Create test call configuration
     const testCallDetails = {
       call_type: 'manual', // Use manual call type for test calls
@@ -666,7 +674,7 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
         agent_name: 'Test Agent',
         agent_role: 'sales',
         organization_id: campaign.organization_id,
-        voice: 'Conversationalist-English'
+        voice: agentVoice
       }
     };
 
@@ -789,6 +797,464 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
     res.status(500).json({
       success: false,
       error: error.message || 'Failed to initiate test call'
+    });
+  }
+});
+
+// ============================================================================
+// VOICE CONFIGURATION ENDPOINTS
+// ============================================================================
+
+// Get campaign voice configuration
+router.get('/:campaignId/voice-config', authenticateToken, async (req, res) => {
+  try {
+    const { campaignId } = req.params;
+
+    const { data: campaign, error } = await supabase
+      .from('campaigns')
+      .select('voice_config, organization_id')
+      .eq('id', campaignId)
+      .single();
+
+    if (error || !campaign) {
+      return res.status(404).json({
+        success: false,
+        error: 'Campaign not found'
+      });
+    }
+
+    // Verify user has access to this campaign
+    const { data: user } = await supabase
+      .from('users')
+      .select('organization_id, system_role')
+      .eq('id', req.user.id)
+      .single();
+
+    const hasAccess = 
+      user.organization_id === campaign.organization_id ||
+      user.system_role === 'master_admin' ||
+      user.system_role === 'prompt_engineer';
+
+    if (!hasAccess) {
+      return res.status(403).json({
+        success: false,
+        error: 'Access denied'
+      });
+    }
+
+    res.json({
+      success: true,
+      voice_config: campaign.voice_config || {}
+    });
+
+  } catch (error) {
+    console.error('Error fetching voice config:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch voice configuration'
+    });
+  }
+});
+
+// Update campaign voice configuration
+router.patch('/:campaignId/voice-config', authenticateToken, async (req, res) => {
+  try {
+    const { campaignId } = req.params;
+    const { voice_config } = req.body;
+
+    if (!voice_config) {
+      return res.status(400).json({
+        success: false,
+        error: 'voice_config is required'
+      });
+    }
+
+    // Verify campaign exists and user has access
+    const { data: campaign, error: campaignError } = await supabase
+      .from('campaigns')
+      .select('organization_id, assigned_prompt_engineer_id')
+      .eq('id', campaignId)
+      .single();
+
+    if (campaignError || !campaign) {
+      return res.status(404).json({
+        success: false,
+        error: 'Campaign not found'
+      });
+    }
+
+    // Check authorization
+    const { data: user } = await supabase
+      .from('users')
+      .select('organization_id, system_role')
+      .eq('id', req.user.id)
+      .single();
+
+    const hasAccess = 
+      user.organization_id === campaign.organization_id ||
+      req.user.id === campaign.assigned_prompt_engineer_id ||
+      user.system_role === 'master_admin';
+
+    if (!hasAccess) {
+      return res.status(403).json({
+        success: false,
+        error: 'Access denied'
+      });
+    }
+
+    // Update voice config
+    const { data: updated, error: updateError } = await supabase
+      .from('campaigns')
+      .update({ 
+        voice_config,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', campaignId)
+      .select()
+      .single();
+
+    if (updateError) throw updateError;
+
+    res.json({
+      success: true,
+      message: 'Voice configuration updated successfully',
+      voice_config: updated.voice_config
+    });
+
+  } catch (error) {
+    console.error('Error updating voice config:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to update voice configuration'
+    });
+  }
+});
+
+// ============================================================================
+// MESSAGING ENDPOINTS
+// ============================================================================
+
+// Get messages for a campaign
+router.get('/:campaignId/messages', authenticateToken, async (req, res) => {
+  try {
+    const { campaignId } = req.params;
+    const { since } = req.query;
+
+    const messages = await campaignMessagingService.getMessages(
+      campaignId,
+      req.user.id,
+      since
+    );
+
+    res.json({
+      success: true,
+      messages
+    });
+
+  } catch (error) {
+    console.error('Error fetching messages:', error);
+    res.status(error.message.includes('Unauthorized') ? 403 : 500).json({
+      success: false,
+      error: error.message || 'Failed to fetch messages'
+    });
+  }
+});
+
+// Send a message
+router.post('/:campaignId/messages', authenticateToken, async (req, res) => {
+  try {
+    const { campaignId } = req.params;
+    const { body, recipient_id } = req.body;
+
+    if (!body || !recipient_id) {
+      return res.status(400).json({
+        success: false,
+        error: 'body and recipient_id are required'
+      });
+    }
+
+    // Determine sender role
+    const { data: user } = await supabase
+      .from('users')
+      .select('system_role')
+      .eq('id', req.user.id)
+      .single();
+
+    let senderRole = 'customer';
+    if (user.system_role === 'prompt_engineer') senderRole = 'prompt_engineer';
+    if (user.system_role === 'master_admin') senderRole = 'master_admin';
+
+    const message = await campaignMessagingService.sendMessage(
+      campaignId,
+      req.user.id,
+      recipient_id,
+      senderRole,
+      body
+    );
+
+    // Emit Socket.IO event for real-time delivery
+    if (req.app.io) {
+      req.app.io.to(`campaign:${campaignId}`).emit('message:new', message);
+      req.app.io.to(`user:${recipient_id}`).emit('notification:message', {
+        campaign_id: campaignId,
+        message_id: message.id,
+        sender: message.sender
+      });
+    }
+
+    res.json({
+      success: true,
+      message
+    });
+
+  } catch (error) {
+    console.error('Error sending message:', error);
+    res.status(error.message.includes('Unauthorized') ? 403 : 500).json({
+      success: false,
+      error: error.message || 'Failed to send message'
+    });
+  }
+});
+
+// Mark messages as read
+router.patch('/:campaignId/messages/read', authenticateToken, async (req, res) => {
+  try {
+    const { campaignId } = req.params;
+
+    const result = await campaignMessagingService.markAsRead(
+      campaignId,
+      req.user.id
+    );
+
+    // Emit Socket.IO event to update read status
+    if (req.app.io) {
+      req.app.io.to(`campaign:${campaignId}`).emit('message:read', {
+        campaign_id: campaignId,
+        user_id: req.user.id,
+        marked_count: result.markedCount
+      });
+    }
+
+    res.json(result);
+
+  } catch (error) {
+    console.error('Error marking messages as read:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to mark messages as read'
+    });
+  }
+});
+
+// Get unread message counts
+router.get('/messages/unread-counts', authenticateToken, async (req, res) => {
+  try {
+    const counts = await campaignMessagingService.getUnreadCounts(req.user.id);
+
+    res.json({
+      success: true,
+      counts
+    });
+
+  } catch (error) {
+    console.error('Error fetching unread counts:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch unread counts'
+    });
+  }
+});
+
+// Get conversation participants
+router.get('/:campaignId/participants', authenticateToken, async (req, res) => {
+  try {
+    const { campaignId } = req.params;
+
+    const participants = await campaignMessagingService.getConversationParticipants(campaignId);
+
+    res.json({
+      success: true,
+      participants
+    });
+
+  } catch (error) {
+    console.error('Error fetching participants:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch conversation participants'
+    });
+  }
+});
+
+// ============================================================================
+// APPROVAL WORKFLOW ENDPOINTS
+// ============================================================================
+
+// Approve campaign agent (marks as tested and ready for launch)
+router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
+  try {
+    const { campaignId } = req.params;
+
+    // Get campaign and verify access
+    const { data: campaign, error: campaignError } = await supabase
+      .from('campaigns')
+      .select('organization_id, name')
+      .eq('id', campaignId)
+      .single();
+
+    if (campaignError || !campaign) {
+      return res.status(404).json({
+        success: false,
+        error: 'Campaign not found'
+      });
+    }
+
+    // Verify user belongs to organization
+    const { data: user } = await supabase
+      .from('users')
+      .select('organization_id')
+      .eq('id', req.user.id)
+      .single();
+
+    if (user.organization_id !== campaign.organization_id) {
+      return res.status(403).json({
+        success: false,
+        error: 'Access denied'
+      });
+    }
+
+    // Update campaign status
+    const { data: updated, error: updateError } = await supabase
+      .from('campaigns')
+      .update({
+        agent_tested: true,
+        ready_for_launch: true,
+        testing_completed_at: new Date().toISOString(),
+        setup_progress: 'ready',
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', campaignId)
+      .select()
+      .single();
+
+    if (updateError) throw updateError;
+
+    console.log(`[Approval] Campaign ${campaign.name} (${campaignId}) approved by user ${req.user.id}`);
+
+    // Emit Socket.IO event
+    if (req.app.io) {
+      req.app.io.to(`campaign:${campaignId}`).emit('campaign:approved', {
+        campaign_id: campaignId,
+        approved_by: req.user.id
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Campaign agent approved successfully',
+      campaign: updated
+    });
+
+  } catch (error) {
+    console.error('Error approving campaign:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to approve campaign'
+    });
+  }
+});
+
+// Request changes to campaign agent
+router.post('/:campaignId/request-changes', authenticateToken, async (req, res) => {
+  try {
+    const { campaignId } = req.params;
+    const { message } = req.body;
+
+    // Get campaign and verify access
+    const { data: campaign, error: campaignError } = await supabase
+      .from('campaigns')
+      .select('organization_id, assigned_prompt_engineer_id, name')
+      .eq('id', campaignId)
+      .single();
+
+    if (campaignError || !campaign) {
+      return res.status(404).json({
+        success: false,
+        error: 'Campaign not found'
+      });
+    }
+
+    // Verify user belongs to organization
+    const { data: user } = await supabase
+      .from('users')
+      .select('organization_id')
+      .eq('id', req.user.id)
+      .single();
+
+    if (user.organization_id !== campaign.organization_id) {
+      return res.status(403).json({
+        success: false,
+        error: 'Access denied'
+      });
+    }
+
+    // Update campaign status
+    const { data: updated, error: updateError } = await supabase
+      .from('campaigns')
+      .update({
+        agent_tested: false,
+        ready_for_launch: false,
+        setup_progress: 'in_review',
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', campaignId)
+      .select()
+      .single();
+
+    if (updateError) throw updateError;
+
+    // Send initial message to prompt engineer if provided
+    if (message && campaign.assigned_prompt_engineer_id) {
+      const sentMessage = await campaignMessagingService.sendMessage(
+        campaignId,
+        req.user.id,
+        campaign.assigned_prompt_engineer_id,
+        'customer',
+        message
+      );
+
+      // Emit Socket.IO events
+      if (req.app.io) {
+        req.app.io.to(`campaign:${campaignId}`).emit('message:new', sentMessage);
+        req.app.io.to(`user:${campaign.assigned_prompt_engineer_id}`).emit('notification:message', {
+          campaign_id: campaignId,
+          message_id: sentMessage.id,
+          sender: sentMessage.sender
+        });
+      }
+    }
+
+    console.log(`[RequestChanges] Campaign ${campaign.name} (${campaignId}) changes requested by user ${req.user.id}`);
+
+    // Emit Socket.IO event
+    if (req.app.io) {
+      req.app.io.to(`campaign:${campaignId}`).emit('campaign:changes_requested', {
+        campaign_id: campaignId,
+        requested_by: req.user.id
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Changes requested successfully',
+      campaign: updated
+    });
+
+  } catch (error) {
+    console.error('Error requesting changes:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to request changes'
     });
   }
 });
