@@ -218,6 +218,109 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
         </div>
       </div>
 
+      {/* Campaign Progress */}
+      <div className="bg-slate-700/30 backdrop-blur-sm rounded-2xl p-6 border border-slate-600/50 shadow-lg mb-6">
+        <h4 className="text-lg font-semibold text-white mb-4">Campaign Progress</h4>
+        
+        <div className="space-y-3 mb-4">
+          {/* Progress Steps */}
+          <div className="flex items-center gap-3">
+            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+              campaign.hasLeads && campaign.leadCount ? 'bg-green-500' : 'bg-slate-500/30'
+            }`}>
+              {campaign.hasLeads && campaign.leadCount ? (
+                <CheckCircle2 className="w-4 h-4 text-white" />
+              ) : (
+                <div className="w-2 h-2 bg-white rounded-full"></div>
+              )}
+            </div>
+            <span className={`text-sm font-medium ${
+              campaign.hasLeads && campaign.leadCount ? 'text-green-300' : 'text-slate-400'
+            }`}>
+              Leads Uploaded ({campaign.leadCount || 0})
+            </span>
+          </div>
+          
+          <div className="flex items-center gap-3">
+            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+              isPromptEngineerAssigned ? 'bg-green-500' : 'bg-slate-500/30'
+            }`}>
+              {isPromptEngineerAssigned ? (
+                <CheckCircle2 className="w-4 h-4 text-white" />
+              ) : (
+                <div className="w-2 h-2 bg-white rounded-full"></div>
+              )}
+            </div>
+            <span className={`text-sm font-medium ${
+              isPromptEngineerAssigned ? 'text-green-300' : 'text-slate-400'
+            }`}>
+              Prompt Engineer Assigned
+            </span>
+          </div>
+          
+          <div className="flex items-center gap-3">
+            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+              isAgentConfigured ? 'bg-green-500' : 'bg-slate-500/30'
+            }`}>
+              {isAgentConfigured ? (
+                <CheckCircle2 className="w-4 h-4 text-white" />
+              ) : (
+                <div className="w-2 h-2 bg-white rounded-full"></div>
+              )}
+            </div>
+            <span className={`text-sm font-medium ${
+              isAgentConfigured ? 'text-green-300' : 'text-slate-400'
+            }`}>
+              Agent Configured
+            </span>
+          </div>
+          
+          <div className="flex items-center gap-3">
+            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
+              isAgentTested ? 'bg-green-500' : 'bg-slate-500/30'
+            }`}>
+              {isAgentTested ? (
+                <CheckCircle2 className="w-4 h-4 text-white" />
+              ) : (
+                <div className="w-2 h-2 bg-white rounded-full"></div>
+              )}
+            </div>
+            <span className={`text-sm font-medium ${
+              isAgentTested ? 'text-green-300' : 'text-slate-400'
+            }`}>
+              Testing Complete
+            </span>
+          </div>
+        </div>
+        
+        <div className="relative w-full bg-slate-600/30 rounded-full h-3 overflow-hidden shadow-inner mb-3 border border-slate-600/50">
+          <div 
+            className="absolute top-0 left-0 h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 
+                     rounded-full transition-all duration-500 ease-out shadow-sm"
+            style={{ 
+              width: `${
+                (!campaign.hasLeads || !campaign.leadCount) ? '0%' :
+                !isPromptEngineerAssigned ? '25%' :
+                !isAgentConfigured ? '50%' :
+                !isAgentTested ? '75%' : '100%'
+              }` 
+            }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent rounded-full"></div>
+        </div>
+        
+        <div className="flex justify-between items-center">
+          <div className="text-sm font-medium text-slate-300">
+            {canLaunch ? 'Ready to launch!' :
+             isAgentTested ? 'Campaign setup complete' :
+             isAgentConfigured ? 'Ready for testing' :
+             isPromptEngineerAssigned ? 'Agent configuration in progress' :
+             (campaign.hasLeads && campaign.leadCount) ? 'Awaiting prompt engineer assignment' :
+             'Upload leads to begin'}
+          </div>
+        </div>
+      </div>
+
       {/* Lead Management Section */}
       <div className="bg-slate-700/30 backdrop-blur-sm rounded-2xl p-6 border border-slate-600/50 shadow-lg mb-6">
         <div className="flex items-center justify-between">
@@ -384,109 +487,6 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
                 )}
               </button>
             )}
-          </div>
-        </div>
-      </div>
-
-      {/* Campaign Progress */}
-      <div className="bg-slate-700/30 backdrop-blur-sm rounded-2xl p-6 border border-slate-600/50">
-        <h4 className="text-lg font-semibold text-white mb-4">Campaign Progress</h4>
-        
-        <div className="space-y-3 mb-4">
-          {/* Progress Steps */}
-          <div className="flex items-center gap-3">
-            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-              campaign.hasLeads && campaign.leadCount ? 'bg-green-500' : 'bg-slate-500/30'
-            }`}>
-              {campaign.hasLeads && campaign.leadCount ? (
-                <CheckCircle2 className="w-4 h-4 text-white" />
-              ) : (
-                <div className="w-2 h-2 bg-white rounded-full"></div>
-              )}
-            </div>
-            <span className={`text-sm font-medium ${
-              campaign.hasLeads && campaign.leadCount ? 'text-green-300' : 'text-slate-400'
-            }`}>
-              Leads Uploaded ({campaign.leadCount || 0})
-            </span>
-          </div>
-          
-          <div className="flex items-center gap-3">
-            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-              isPromptEngineerAssigned ? 'bg-green-500' : 'bg-slate-500/30'
-            }`}>
-              {isPromptEngineerAssigned ? (
-                <CheckCircle2 className="w-4 h-4 text-white" />
-              ) : (
-                <div className="w-2 h-2 bg-white rounded-full"></div>
-              )}
-            </div>
-            <span className={`text-sm font-medium ${
-              isPromptEngineerAssigned ? 'text-green-300' : 'text-slate-400'
-            }`}>
-              Prompt Engineer Assigned
-            </span>
-          </div>
-          
-          <div className="flex items-center gap-3">
-            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-              isAgentConfigured ? 'bg-green-500' : 'bg-slate-500/30'
-            }`}>
-              {isAgentConfigured ? (
-                <CheckCircle2 className="w-4 h-4 text-white" />
-              ) : (
-                <div className="w-2 h-2 bg-white rounded-full"></div>
-              )}
-            </div>
-            <span className={`text-sm font-medium ${
-              isAgentConfigured ? 'text-green-300' : 'text-slate-400'
-            }`}>
-              Agent Configured
-            </span>
-          </div>
-          
-          <div className="flex items-center gap-3">
-            <div className={`w-6 h-6 rounded-full flex items-center justify-center ${
-              isAgentTested ? 'bg-green-500' : 'bg-slate-500/30'
-            }`}>
-              {isAgentTested ? (
-                <CheckCircle2 className="w-4 h-4 text-white" />
-              ) : (
-                <div className="w-2 h-2 bg-white rounded-full"></div>
-              )}
-            </div>
-            <span className={`text-sm font-medium ${
-              isAgentTested ? 'text-green-300' : 'text-slate-400'
-            }`}>
-              Testing Complete
-            </span>
-          </div>
-        </div>
-        
-        <div className="relative w-full bg-slate-600/30 rounded-full h-3 overflow-hidden shadow-inner mb-3 border border-slate-600/50">
-          <div 
-            className="absolute top-0 left-0 h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 
-                     rounded-full transition-all duration-500 ease-out shadow-sm"
-            style={{ 
-              width: `${
-                (!campaign.hasLeads || !campaign.leadCount) ? '0%' :
-                !isPromptEngineerAssigned ? '25%' :
-                !isAgentConfigured ? '50%' :
-                !isAgentTested ? '75%' : '100%'
-              }` 
-            }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent rounded-full"></div>
-        </div>
-        
-        <div className="flex justify-between items-center">
-          <div className="text-sm font-medium text-slate-300">
-            {canLaunch ? 'Ready to launch!' :
-             isAgentTested ? 'Campaign setup complete' :
-             isAgentConfigured ? 'Ready for testing' :
-             isPromptEngineerAssigned ? 'Agent configuration in progress' :
-             (campaign.hasLeads && campaign.leadCount) ? 'Awaiting prompt engineer assignment' :
-             'Upload leads to begin'}
           </div>
         </div>
       </div>
