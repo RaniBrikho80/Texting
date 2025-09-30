@@ -826,14 +826,26 @@ router.get('/:campaignId/voice-config', authenticateToken, async (req, res) => {
     // Verify user has access to this campaign
     const { data: user } = await supabase
       .from('users')
-      .select('organization_id, system_role')
+      .select('system_role')
       .eq('id', req.user.id)
       .single();
 
-    const hasAccess = 
-      user.organization_id === campaign.organization_id ||
-      user.system_role === 'master_admin' ||
-      user.system_role === 'prompt_engineer';
+    const isMasterAdmin = user?.system_role === 'master_admin' || user?.system_role === 'prompt_engineer';
+
+    // Check organization membership via user_roles table if not already authorized
+    let isOrgMember = false;
+    if (!isMasterAdmin) {
+      const { data: userRole } = await supabase
+        .from('user_roles')
+        .select('organization_id')
+        .eq('user_id', req.user.id)
+        .eq('organization_id', campaign.organization_id)
+        .single();
+      
+      isOrgMember = !!userRole;
+    }
+
+    const hasAccess = isMasterAdmin || isOrgMember;
 
     if (!hasAccess) {
       return res.status(403).json({
@@ -884,16 +896,30 @@ router.patch('/:campaignId/voice-config', authenticateToken, async (req, res) =>
     }
 
     // Check authorization
+    const isAssignedEngineer = req.user.id === campaign.assigned_prompt_engineer_id;
+    
     const { data: user } = await supabase
       .from('users')
-      .select('organization_id, system_role')
+      .select('system_role')
       .eq('id', req.user.id)
       .single();
 
-    const hasAccess = 
-      user.organization_id === campaign.organization_id ||
-      req.user.id === campaign.assigned_prompt_engineer_id ||
-      user.system_role === 'master_admin';
+    const isMasterAdmin = user?.system_role === 'master_admin' || user?.system_role === 'prompt_engineer';
+
+    // Check organization membership via user_roles table if not already authorized
+    let isOrgMember = false;
+    if (!isAssignedEngineer && !isMasterAdmin) {
+      const { data: userRole } = await supabase
+        .from('user_roles')
+        .select('organization_id')
+        .eq('user_id', req.user.id)
+        .eq('organization_id', campaign.organization_id)
+        .single();
+      
+      isOrgMember = !!userRole;
+    }
+
+    const hasAccess = isAssignedEngineer || isMasterAdmin || isOrgMember;
 
     if (!hasAccess) {
       return res.status(403).json({
