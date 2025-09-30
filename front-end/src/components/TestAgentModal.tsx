@@ -13,7 +13,10 @@ import {
   FileText,
   Clock,
   Volume2,
-  RefreshCw
+  RefreshCw,
+  ThumbsUp,
+  MessageSquare,
+  ExternalLink
 } from 'lucide-react';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { useNotifications } from './NotificationSystem';
@@ -58,6 +61,9 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
   const [error, setError] = useState<string | null>(null);
   const [promptPreview, setPromptPreview] = useState('');
   const [loadingPrompt, setLoadingPrompt] = useState(false);
+  const [isApproving, setIsApproving] = useState(false);
+  const [isRequestingChanges, setIsRequestingChanges] = useState(false);
+  const [changeMessage, setChangeMessage] = useState('');
 
   // Reset state when modal opens/closes
   useEffect(() => {
@@ -67,6 +73,9 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
       setCallResult(null);
       setError(null);
       setPromptPreview('');
+      setChangeMessage('');
+      setIsApproving(false);
+      setIsRequestingChanges(false);
     } else if (campaign) {
       loadPromptPreview();
     }
@@ -141,10 +150,6 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
       const cleanPhone = phoneNumber.replace(/\D/g, '');
 
       const apiUrl = `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/test-call`;
-      console.log('[TestAgentModal] Making test call request to:', apiUrl);
-      console.log('[TestAgentModal] VITE_API_BASE_URL:', import.meta.env.VITE_API_BASE_URL);
-      console.log('[TestAgentModal] Campaign ID:', campaign.id);
-      console.log('[TestAgentModal] Phone number:', `+1${cleanPhone}`);
 
       const response = await fetchWithAuth(
         apiUrl,
@@ -159,44 +164,21 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
         }
       );
 
-      console.log('[TestAgentModal] Response status:', response.status);
-      console.log('[TestAgentModal] Response ok:', response.ok);
-
       if (response.ok) {
         const data = await response.json();
-        console.log('[TestAgentModal] Response data:', data);
         if (data.success) {
           setCallResult({
             call_id: data.call_id,
             join_url: data.join_url,
             status: 'initiated'
           });
-
-          // Simulate call progression (in a real app, this would come from webhooks)
-          setTimeout(() => {
-            setCallResult(prev => prev ? { ...prev, status: 'connecting' } : null);
-          }, 1000);
-
-          setTimeout(() => {
-            setCallResult(prev => prev ? { ...prev, status: 'in_progress' } : null);
-          }, 3000);
-
-          // Auto-complete after a reasonable time for demonstration
-          setTimeout(() => {
-            setCallResult(prev => prev ? { 
-              ...prev, 
-              status: 'completed',
-              duration: 45,
-              transcript_snippet: 'Hello, this is a test call. The agent responded appropriately...'
-            } : null);
-            setIsCallInProgress(false);
-          }, 8000);
+          setIsCallInProgress(false);
 
           addNotification({
             type: 'success',
             title: 'Test Call Initiated',
-            message: `Test call started to ${phoneNumber}`,
-            duration: 3000
+            message: `Test call started to ${phoneNumber}. Use the join URL to listen and evaluate.`,
+            duration: 5000
           });
         } else {
           throw new Error(data.error || 'Failed to initiate test call');
@@ -219,45 +201,96 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
     }
   };
 
-  const markTestComplete = async () => {
+  const handleApprove = async () => {
     if (!campaign) return;
 
     try {
+      setIsApproving(true);
+      setError(null);
+
       const response = await fetchWithAuth(
-        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/progress`,
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/approve`,
         {
-          method: 'PATCH',
+          method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            agent_tested: true
-          })
+          }
         }
       );
 
       if (response.ok) {
         addNotification({
           type: 'success',
-          title: 'Agent Testing Complete',
-          message: `${campaign.name} has been marked as tested`,
-          duration: 3000
+          title: 'Campaign Approved',
+          message: `${campaign.name} has been approved and marked as ready for launch`,
+          duration: 5000
         });
         
         onSuccess();
         onClose();
       } else {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to update campaign progress');
+        throw new Error(errorData.error || 'Failed to approve campaign');
       }
     } catch (error) {
-      console.error('Error marking test complete:', error);
+      console.error('Error approving campaign:', error);
+      setError(error instanceof Error ? error.message : 'Failed to approve campaign');
       addNotification({
         type: 'error',
-        title: 'Update Failed',
-        message: 'Failed to mark testing as complete',
+        title: 'Approval Failed',
+        message: error instanceof Error ? error.message : 'Failed to approve campaign',
         duration: 5000
       });
+    } finally {
+      setIsApproving(false);
+    }
+  };
+
+  const handleRequestChanges = async () => {
+    if (!campaign) return;
+
+    try {
+      setIsRequestingChanges(true);
+      setError(null);
+
+      const response = await fetchWithAuth(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/request-changes`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            message: changeMessage || 'Changes requested after test call evaluation'
+          })
+        }
+      );
+
+      if (response.ok) {
+        addNotification({
+          type: 'info',
+          title: 'Changes Requested',
+          message: `Change request sent for ${campaign.name}`,
+          duration: 5000
+        });
+        
+        onSuccess();
+        onClose();
+      } else {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to request changes');
+      }
+    } catch (error) {
+      console.error('Error requesting changes:', error);
+      setError(error instanceof Error ? error.message : 'Failed to request changes');
+      addNotification({
+        type: 'error',
+        title: 'Request Failed',
+        message: error instanceof Error ? error.message : 'Failed to request changes',
+        duration: 5000
+      });
+    } finally {
+      setIsRequestingChanges(false);
     }
   };
 
@@ -427,33 +460,35 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
                 animate={{ opacity: 1, y: 0 }}
                 className="bg-slate-700/30 rounded-xl p-4 space-y-4"
               >
-                <div className="flex items-center gap-3">
-                  {getStatusIcon(callResult.status)}
-                  <div>
-                    <h4 className="font-medium text-white">{getStatusText(callResult.status)}</h4>
-                    <p className="text-sm text-slate-400">Call ID: {callResult.call_id}</p>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    {getStatusIcon(callResult.status)}
+                    <div>
+                      <h4 className="font-medium text-white">{getStatusText(callResult.status)}</h4>
+                      <p className="text-sm text-slate-400">Call ID: {callResult.call_id}</p>
+                    </div>
                   </div>
+                  
+                  {callResult.join_url && (
+                    <a
+                      href={callResult.join_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 
+                               text-white rounded-lg text-sm font-medium transition-colors"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      <span>Join & Listen</span>
+                    </a>
+                  )}
                 </div>
 
-                {callResult.status === 'completed' && (
-                  <div className="space-y-3">
-                    {callResult.duration && (
-                      <div className="flex items-center gap-2 text-sm">
-                        <Clock className="w-4 h-4 text-slate-400" />
-                        <span className="text-slate-300">Duration: {callResult.duration}s</span>
-                      </div>
-                    )}
-                    
-                    {callResult.transcript_snippet && (
-                      <div>
-                        <p className="text-sm font-medium text-slate-300 mb-2">Call Summary:</p>
-                        <div className="bg-slate-800/50 rounded-lg p-3 text-sm text-slate-300">
-                          {callResult.transcript_snippet}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
+                <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-3">
+                  <p className="text-sm text-blue-300">
+                    <strong>Next Step:</strong> Use the "Join & Listen" button to experience the call. 
+                    Then approve or request changes based on your evaluation.
+                  </p>
+                </div>
 
                 {callResult.status === 'failed' && callResult.error_message && (
                   <div className="flex items-center gap-2 text-sm text-red-400">
@@ -465,9 +500,9 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
             )}
 
             {/* Action Buttons */}
-            <div className="flex items-center gap-3 pt-4">
+            <div className="space-y-3 pt-4">
               {!callResult && (
-                <>
+                <div className="flex items-center gap-3">
                   <button
                     onClick={initiateTestCall}
                     disabled={isCallInProgress || !phoneNumber.trim() || !campaign.agent_configured}
@@ -497,36 +532,88 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
                   >
                     Cancel
                   </button>
-                </>
+                </div>
               )}
 
-              {callResult?.status === 'completed' && (
+              {callResult?.status === 'initiated' && (
                 <>
-                  <button
-                    onClick={markTestComplete}
-                    className="flex items-center gap-2 px-6 py-3 bg-green-600 hover:bg-green-700 
-                             text-white rounded-xl font-medium transition-all duration-200 flex-1"
-                  >
-                    <CheckCircle2 className="w-5 h-5" />
-                    <span>Mark Agent Testing Complete</span>
-                  </button>
-                  
+                  {/* Optional message for request changes */}
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-slate-300">
+                      Optional: Add a note for requested changes
+                    </label>
+                    <textarea
+                      value={changeMessage}
+                      onChange={(e) => setChangeMessage(e.target.value)}
+                      placeholder="Describe what needs to be changed..."
+                      rows={3}
+                      className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600 rounded-xl 
+                               text-white placeholder-slate-400 focus:outline-none focus:ring-2 
+                               focus:ring-blue-500/50 focus:border-blue-500/50 resize-none"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={handleApprove}
+                      disabled={isApproving || isRequestingChanges}
+                      className="flex items-center gap-2 px-6 py-3 bg-green-600 hover:bg-green-700 
+                               disabled:bg-slate-600 disabled:cursor-not-allowed text-white 
+                               rounded-xl font-medium transition-all duration-200 flex-1"
+                    >
+                      {isApproving ? (
+                        <>
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                          <span>Approving...</span>
+                        </>
+                      ) : (
+                        <>
+                          <ThumbsUp className="w-5 h-5" />
+                          <span>Approve & Launch</span>
+                        </>
+                      )}
+                    </button>
+                    
+                    <button
+                      onClick={handleRequestChanges}
+                      disabled={isApproving || isRequestingChanges}
+                      className="flex items-center gap-2 px-6 py-3 bg-orange-600 hover:bg-orange-700 
+                               disabled:bg-slate-600 disabled:cursor-not-allowed text-white 
+                               rounded-xl font-medium transition-all duration-200 flex-1"
+                    >
+                      {isRequestingChanges ? (
+                        <>
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                          <span>Requesting...</span>
+                        </>
+                      ) : (
+                        <>
+                          <MessageSquare className="w-5 h-5" />
+                          <span>Request Changes</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
                   <button
                     onClick={() => {
                       setCallResult(null);
                       setPhoneNumber('');
+                      setChangeMessage('');
                     }}
-                    className="flex items-center gap-2 px-6 py-3 bg-slate-600 hover:bg-slate-500 
-                             text-white rounded-xl font-medium transition-all duration-200"
+                    disabled={isApproving || isRequestingChanges}
+                    className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-slate-600 hover:bg-slate-500 
+                             disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-medium 
+                             transition-all duration-200"
                   >
                     <RefreshCw className="w-5 h-5" />
-                    <span>Test Again</span>
+                    <span>Test Again with Different Number</span>
                   </button>
                 </>
               )}
 
               {callResult?.status === 'failed' && (
-                <>
+                <div className="flex items-center gap-3">
                   <button
                     onClick={() => {
                       setCallResult(null);
@@ -546,7 +633,7 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
                   >
                     Close
                   </button>
-                </>
+                </div>
               )}
             </div>
           </div>
