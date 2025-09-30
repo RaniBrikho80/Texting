@@ -1110,15 +1110,22 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
     }
 
     // Verify user has access (assigned prompt engineer, organization member, or master admin)
-    const { data: user } = await supabase
-      .from('users')
-      .select('organization_id')
-      .eq('id', req.user.id)
-      .single();
-
     const isAssignedEngineer = campaign.assigned_prompt_engineer_id === req.user.id;
-    const isOrgMember = user.organization_id === campaign.organization_id;
-    const isMasterAdmin = req.user.system_role === 'master_admin';
+    const isMasterAdmin = req.user.system_role === 'master_admin' || req.user.system_role === 'prompt_engineer';
+
+    // Only check organization membership if not already approved as assigned engineer or master admin
+    let isOrgMember = false;
+    if (!isAssignedEngineer && !isMasterAdmin) {
+      const { data: user, error: userError } = await supabase
+        .from('users')
+        .select('organization_id')
+        .eq('id', req.user.id)
+        .single();
+
+      if (!userError && user) {
+        isOrgMember = user.organization_id === campaign.organization_id;
+      }
+    }
 
     if (!isAssignedEngineer && !isOrgMember && !isMasterAdmin) {
       return res.status(403).json({
@@ -1189,15 +1196,22 @@ router.post('/:campaignId/request-changes', authenticateToken, async (req, res) 
     }
 
     // Verify user has access (assigned prompt engineer, organization member, or master admin)
-    const { data: user } = await supabase
-      .from('users')
-      .select('organization_id')
-      .eq('id', req.user.id)
-      .single();
-
     const isAssignedEngineer = campaign.assigned_prompt_engineer_id === req.user.id;
-    const isOrgMember = user.organization_id === campaign.organization_id;
-    const isMasterAdmin = req.user.system_role === 'master_admin';
+    const isMasterAdmin = req.user.system_role === 'master_admin' || req.user.system_role === 'prompt_engineer';
+
+    // Only check organization membership if not already approved as assigned engineer or master admin
+    let isOrgMember = false;
+    if (!isAssignedEngineer && !isMasterAdmin) {
+      const { data: user, error: userError } = await supabase
+        .from('users')
+        .select('organization_id')
+        .eq('id', req.user.id)
+        .single();
+
+      if (!userError && user) {
+        isOrgMember = user.organization_id === campaign.organization_id;
+      }
+    }
 
     if (!isAssignedEngineer && !isOrgMember && !isMasterAdmin) {
       return res.status(403).json({
