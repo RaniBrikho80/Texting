@@ -293,6 +293,8 @@ async function processCompletedUltravoxCall(callId, webhookData) {
     const serviceType = determineServiceType(callDetails);
     
     // 4. Prepare call data for validation
+    // Note: Full transcripts are now fetched and stored via ultravox-call-completion webhook
+    // callDetails.transcript may contain shortSummary - use shortSummary field instead
     const callData = {
       call_id: null, // Will be set after database call record is found/created
       ultravox_call_id: callId,
@@ -300,7 +302,8 @@ async function processCompletedUltravoxCall(callId, webhookData) {
       call_start_time: callDetails.created || new Date().toISOString(),
       call_end_time: callDetails.ended || new Date().toISOString(),
       call_duration: calculateCallDuration(callDetails),
-      transcript: callDetails.transcript || '',
+      summary: callDetails.shortSummary || '', // Store summary separately from transcript
+      transcript: '', // Don't use callDetails.transcript here - webhook handles full transcript fetching
       caller_phone_number: extractCallerNumber(callDetails),
       called_phone_number: extractCalledNumber(callDetails),
       ai_agent_id: callDetails.metadata?.agentId,
