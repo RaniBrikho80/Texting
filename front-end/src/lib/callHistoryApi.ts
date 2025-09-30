@@ -67,14 +67,12 @@ export interface CallHistoryFilters {
 }
 
 class CallHistoryApi {
-  private baseUrl = '/api/telephony/call-history';
+  private baseUrl = '/api/v1/telephony/call-history';
 
   async getCallHistory(
     organizationId: string,
     filters: CallHistoryFilters = {}
   ): Promise<CallHistoryResponse> {
-    const token = localStorage.getItem('jwt_token');
-    
     const params = new URLSearchParams();
     Object.entries(filters).forEach(([key, value]) => {
       if (value !== undefined && value !== null) {
@@ -85,7 +83,6 @@ class CallHistoryApi {
     const response = await axios.get<CallHistoryResponse>(this.baseUrl, {
       params,
       headers: {
-        Authorization: `Bearer ${token}`,
         'X-Organization-ID': organizationId,
       },
     });
@@ -97,13 +94,10 @@ class CallHistoryApi {
     organizationId: string,
     callId: string
   ): Promise<CallDetailsResponse> {
-    const token = localStorage.getItem('jwt_token');
-
     const response = await axios.get<CallDetailsResponse>(
       `${this.baseUrl}/${callId}`,
       {
         headers: {
-          Authorization: `Bearer ${token}`,
           'X-Organization-ID': organizationId,
         },
       }
@@ -116,13 +110,10 @@ class CallHistoryApi {
     organizationId: string,
     callId: string
   ): Promise<{ success: boolean; data: { url: string; expiresIn: number } }> {
-    const token = localStorage.getItem('jwt_token');
-
     const response = await axios.get(
       `${this.baseUrl}/${callId}/recording`,
       {
         headers: {
-          Authorization: `Bearer ${token}`,
           'X-Organization-ID': organizationId,
         },
       }
