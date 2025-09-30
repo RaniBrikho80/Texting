@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Volume2, Check, ChevronDown, User, Sparkles } from 'lucide-react';
-import { fetchWithAuth } from '../utils/api';
+import { fetchWithAuth } from '../lib/fetchWithAuth';
 
 interface Voice {
   id: string;
@@ -33,8 +33,12 @@ export function VoiceSelect({ value, onChange, className = '', disabled = false 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const selectedVoiceId = value?.voice_id || value?.voice_name;
-  const selectedVoice = voices.find(v => v.voice_id === selectedVoiceId || v.id === selectedVoiceId);
+  const selectedVoiceId = value?.voice_id;
+  const selectedVoiceName = value?.voice_name;
+  const selectedVoice = voices.find(v => 
+    (selectedVoiceId && (v.voice_id === selectedVoiceId || v.id === selectedVoiceId)) ||
+    (selectedVoiceName && v.name === selectedVoiceName)
+  );
 
   useEffect(() => {
     loadVoices();
@@ -44,7 +48,7 @@ export function VoiceSelect({ value, onChange, className = '', disabled = false 
     try {
       setLoading(true);
       setError(null);
-      const response = await fetchWithAuth('/api/v1/voices');
+      const response = await fetchWithAuth(`${import.meta.env.VITE_API_BASE_URL}/api/v1/voices`);
       
       if (response.ok) {
         const data = await response.json();
