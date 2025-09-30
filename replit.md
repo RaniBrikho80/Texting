@@ -105,6 +105,13 @@ Supabase (PostgreSQL) serves as the primary database, implementing comprehensive
 - **Calendar Integration System**: Enterprise-grade implementation with Google Calendar and Microsoft Outlook integrations (OAuth, event sync, conflict detection). Features a Universal Calendar Manager with lazy loading and dynamic imports. Includes robust security (CSRF, HMAC-SHA256, AES-256-GCM).
 - **Scheduler Tab**: Enhanced UI with react-big-calendar, providing List and Calendar views with dark theme support. Integrates with API using `fetchWithAuth`.
 - **Universal Phone Book System**: Supports all AI agent types, including receptionists and campaign agents. Features enhanced `PhoneBookService.createPhoneBookForAgent` with validation for entries and categories, and secure organization validation to prevent data leakage. Includes comprehensive security enhancements for user-specific transfer capabilities, preventing cross-organization data linkage and ensuring secure transfer mode switching.
+- **AI Receptionist Call History**: Complete per-receptionist call history viewing system. Users can view detailed call records directly from each receptionist card in the ReceptionistManager. Features include:
+  - Per-receptionist call filtering with date range, status filters, and phone number search
+  - Sortable table with pagination for large call volumes
+  - Detailed call drawer with recording playback, call summaries, and transcript placeholders
+  - Audio player with full controls (play/pause, seek, volume, speed adjustment)
+  - State management that properly resets between calls to prevent audio playback bugs
+  - Integration with existing CallHistoryService backend infrastructure
 
 ## External Dependencies
 
