@@ -121,6 +121,10 @@ class CallHistoryService {
             if (campaignId) {
                 query = query.eq('campaign_id', campaignId);
             }
+            if (agentId) {
+                // Filter by AI agent ID stored in metadata JSONB column
+                query = query.eq('metadata->>ai_agent_id', agentId);
+            }
             if (hasRecording === true) {
                 query = query.not('recording_url', 'is', null);
             } else if (hasRecording === false) {
@@ -194,8 +198,9 @@ class CallHistoryService {
             logDebug('CallHistoryService', `Getting call details for ${callId}`);
 
             // Support multiple ID formats: database ID, call_sid, ultravox_call_id
-            // Build query based on callId type to avoid type casting errors
+            // Build query based on callId type to avoid PostgREST type casting errors
             const isNumericId = /^\d+$/.test(String(callId));
+            
             let query = this.supabase
                 .from('calls')
                 .select(`
@@ -205,13 +210,13 @@ class CallHistoryService {
                 `);
             
             if (isNumericId) {
-                // Numeric ID: check id field
+                // Numeric ID: check id field only
                 query = query
                     .eq('organization_id', organizationId)
                     .eq('id', callId);
             } else {
                 // UUID/string ID: check ultravox_call_id and call_sid only (not numeric id field)
-                query = query.or(`and(call_sid.eq.${callId},organization_id.eq.${organizationId}),and(ultravox_call_id.eq.${callId},organization_id.eq.${organizationId})`);
+                query = query.or(`and(ultravox_call_id.eq.${callId},organization_id.eq.${organizationId}),and(call_sid.eq.${callId},organization_id.eq.${organizationId})`);
             }
             
             const { data: call, error } = await query.single();
