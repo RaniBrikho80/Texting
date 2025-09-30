@@ -21,6 +21,7 @@ import {
   Bot,
   Target,
   Voicemail,
+  History,
 } from "lucide-react";
 import { useOrganization } from "../lib/context";
 import axios from "../lib/axiosConfig";
@@ -28,6 +29,7 @@ import { ReceptionistCreationWizard } from "./ReceptionistCreationWizard";
 import { ReceptionistConfigurationModal } from "./ReceptionistConfigurationModal";
 import { ReceptionistAnalytics } from "./ReceptionistAnalytics";
 import { VoicemailModal } from "./VoicemailModal";
+import { ReceptionistCallHistoryModal } from "./ReceptionistCallHistoryModal";
 import aiReceptionistIcon from "../assets/ai-receptionist-icon.png";
 
 interface Voice {
@@ -79,6 +81,9 @@ export function ReceptionistManager() {
   const [voicemailReceptionist, setVoicemailReceptionist] =
     useState<ReceptionistConfig | null>(null);
   const [showVoicemail, setShowVoicemail] = useState(false);
+  const [callHistoryReceptionist, setCallHistoryReceptionist] =
+    useState<ReceptionistConfig | null>(null);
+  const [showCallHistory, setShowCallHistory] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
   const formatPhoneNumber = (phone: string) => {
@@ -1057,6 +1062,27 @@ export function ReceptionistManager() {
 
                       <motion.button
                         onClick={() => {
+                          setCallHistoryReceptionist(receptionist);
+                          setShowCallHistory(true);
+                        }}
+                        whileHover={{ scale: 1.02, y: -1 }}
+                        whileTap={{ scale: 0.98 }}
+                        className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-cyan-400 bg-cyan-500/20 
+                                 hover:bg-cyan-500/30 border border-cyan-400/50 rounded-lg sm:rounded-xl transition-all duration-200
+                                 shadow-lg hover:shadow-xl text-xs sm:text-sm font-medium"
+                      >
+                        <motion.div
+                          whileHover={{ rotate: -15 }}
+                          transition={{ type: "spring", stiffness: 300 }}
+                        >
+                          <History className="w-4 h-4" />
+                        </motion.div>
+                        <span className="hidden sm:inline">Call History</span>
+                        <span className="sm:hidden">History</span>
+                      </motion.button>
+
+                      <motion.button
+                        onClick={() => {
                           setVoicemailReceptionist(receptionist);
                           setShowVoicemail(true);
                         }}
@@ -1287,6 +1313,21 @@ export function ReceptionistManager() {
                 setVoicemailReceptionist(null);
               }}
               receptionist={voicemailReceptionist}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Call History Modal */}
+        <AnimatePresence>
+          {showCallHistory && callHistoryReceptionist && (
+            <ReceptionistCallHistoryModal
+              isOpen={showCallHistory}
+              onClose={() => {
+                setShowCallHistory(false);
+                setCallHistoryReceptionist(null);
+              }}
+              receptionistId={callHistoryReceptionist.id}
+              receptionistName={callHistoryReceptionist.name}
             />
           )}
         </AnimatePresence>
