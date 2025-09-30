@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { useNotifications } from './NotificationSystem';
+import { VoiceSelect } from './VoiceSelect';
 
 interface Campaign {
   id: string;
@@ -71,6 +72,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
   const [templateVariables, setTemplateVariables] = useState<Record<string, any>>({});
   const [promptType, setPromptType] = useState('outbound');
   const [agentType, setAgentType] = useState('sales');
+  const [voiceConfig, setVoiceConfig] = useState<{ voice_id: string; voice_name: string } | null>(null);
   
   // Industry templates
   const [industryTemplates, setIndustryTemplates] = useState<IndustryTemplate[]>([]);
@@ -84,6 +86,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
   useEffect(() => {
     if (isOpen && campaign) {
       loadCampaignPrompt();
+      loadCampaignVoiceConfig();
       loadIndustryTemplates();
     }
   }, [isOpen, campaign]);
@@ -128,6 +131,26 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
       setError('Failed to load existing prompt');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadCampaignVoiceConfig = async () => {
+    if (!campaign) return;
+    
+    try {
+      const response = await fetchWithAuth(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/voice-config`
+      );
+      
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success && data.voice_config) {
+          setVoiceConfig(data.voice_config);
+        }
+      }
+    } catch (error) {
+      console.error('Error loading voice config:', error);
+      // Don't show error - voice config is optional
     }
   };
 
@@ -233,6 +256,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
       setSaving(true);
       setError(null);
 
+      // Save prompt
       const response = await fetchWithAuth(
         `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/prompt`,
         {
@@ -248,6 +272,29 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
           })
         }
       );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to save prompt');
+      }
+
+      // Save voice config if selected
+      if (voiceConfig) {
+        const voiceResponse = await fetchWithAuth(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/voice-config`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ voice_config: voiceConfig })
+          }
+        );
+
+        if (!voiceResponse.ok) {
+          console.error('Failed to save voice config, but prompt was saved');
+        }
+      }
 
       if (response.ok) {
         const data = await response.json();
@@ -302,6 +349,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
         industry: campaign?.organization.industry || ''
       });
     }
+    setVoiceConfig(null);
     setSelectedTemplate('');
     setError(null);
   };
@@ -462,6 +510,21 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
                             <option value="follow_up">Follow Up</option>
                           </select>
                         </div>
+                      </div>
+
+                      {/* Voice Selection */}
+                      <div>
+                        <label className="block text-sm font-medium text-slate-300 mb-2">
+                          AI Voice (Optional)
+                        </label>
+                        <VoiceSelect
+                          value={voiceConfig}
+                          onChange={setVoiceConfig}
+                          className="w-full"
+                        />
+                        <p className="text-xs text-slate-400 mt-2">
+                          Choose the voice for your AI agent. If not selected, the default voice will be used.
+                        </p>
                       </div>
 
                       {/* Main Editor */}
