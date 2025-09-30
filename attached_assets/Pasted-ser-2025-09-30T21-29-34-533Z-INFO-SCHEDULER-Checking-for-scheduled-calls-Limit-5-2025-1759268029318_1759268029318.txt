@@ -1,0 +1,146 @@
+ser
+[2025-09-30T21:29:34.533Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+2025-09-30 17:29:35.89
+10582e6b
+User
+[2025-09-30T21:29:35.894Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+2025-09-30 17:29:37.89
+10582e6b
+User
+[2025-09-30T21:29:37.894Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+2025-09-30 17:29:38.99
+10582e6b
+User
+📋 Found 22 organizations with Twilio credentials
+2025-09-30 17:29:41.91
+10582e6b
+User
+[CORS] Origin: no-origin
+2025-09-30 17:29:41.91
+10582e6b
+User
+[CORS] Allowing request with no origin
+2025-09-30 17:29:42.13
+10582e6b
+User
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+2025-09-30 17:29:42.13
+10582e6b
+User
+effectiveCallSid: 'CA4f8081dbcaf91957475453b14b2be8fb',
+2025-09-30 17:29:42.13
+10582e6b
+User
+ConferenceSid: undefined,
+2025-09-30 17:29:42.13
+10582e6b
+User
+To: '+15865766129',
+2025-09-30 17:29:42.13
+10582e6b
+User
+From: '+15868734576'
+2025-09-30 17:29:42.13
+10582e6b
+User
+}
+2025-09-30 17:29:42.13
+10582e6b
+User
+Call Status Webhook: Could not determine organization_id for CallSid CA4f8081dbcaf91957475453b14b2be8fb.
+2025-09-30 17:29:42.15
+10582e6b
+User
+[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call CA4f8081dbcaf91957475453b14b2be8fb: {
+2025-09-30 17:29:42.15
+10582e6b
+User
+callId: 307003,
+2025-09-30 17:29:42.15
+10582e6b
+User
+previousStatus: 'in-progress',
+2025-09-30 17:29:42.15
+10582e6b
+User
+newStatus: 'completed',
+2025-09-30 17:29:42.15
+10582e6b
+User
+answeredBy: null,
+2025-09-30 17:29:42.15
+10582e6b
+User
+duration: '13',
+2025-09-30 17:29:42.15
+10582e6b
+User
+organizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+2025-09-30 17:29:42.15
+10582e6b
+User
+classification: 'OTHER'
+2025-09-30 17:29:42.15
+10582e6b
+User
+}
+2025-09-30 17:29:42.59
+10582e6b
+User
+🔄 [2025-09-30T21:29:42.494Z] Starting Twilio sync #1...
+2025-09-30 17:29:45.27
+10582e6b
+User
+[CORS] Origin: no-origin
+2025-09-30 17:29:45.27
+10582e6b
+User
+[CORS] Allowing request with no origin
+2025-09-30 17:29:45.27
+10582e6b
+User
+[2025-09-30T21:29:45.276Z] 🔵 INFO [UltravoxWebhookRouter] Received POST request to /call-completion
+2025-09-30 17:29:45.27
+10582e6b
+User
+[UltravoxWebhook] Headers: {
+2025-09-30 17:29:45.27
+10582e6b
+User
+host: 'lojiq-rbrikho.replit.app',
+2025-09-30 17:29:45.27
+10582e6b
+User
+'user-agent': 'python-httpx/0.28.1',
+2025-09-30 17:29:45.27
+10582e6b
+User
+'content-length': '5466',
+2025-09-30 17:29:45.27
+10582e6b
+User
+accept: '*/*',
+2025-09-30 17:29:45.27
+10582e6b
+User
+'accept-encoding': 'gzip, deflate',
+2025-09-30 17:29:45.27
+10582e6b
+User
+'content-type': 'application/json',
+2025-09-30 17:29:45.27
+10582e6b
+User
+'server-timing': 'depproxy;dur=1759267785229, pid1req;dur=1759267785267',
+2025-09-30 17:29:45.27
+10582e6b
+User
+traceparent: '00-6b1624c272838ab5f0361f734cd9e90b-47092e78d792ccf1-00',
+2025-09-30 17:29:45.27
+10582e6b
+User
+via: '1.1 google',
+2025-09-30 17:29:45.27
+10582e6b
+User
+'x-b3-sampled': '1',
