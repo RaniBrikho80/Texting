@@ -482,9 +482,20 @@ class CallHistoryService {
      */
     async getCallEvents(callId, organizationId) {
         try {
-            // First verify the call belongs to the organization
-            const call = await this.getCallDetails(callId, organizationId);
-            if (!call) {
+            // Query the call directly without calling getCallDetails to avoid circular dependency
+            // (getCallDetails calls enhanceCallWithFullDetails which calls this method)
+            const isNumericId = /^\d+$/.test(String(callId));
+            let callQuery = this.supabase.from('calls').select('*');
+            
+            if (isNumericId) {
+                callQuery = callQuery.eq('organization_id', organizationId).eq('id', callId);
+            } else {
+                callQuery = callQuery.or(`and(ultravox_call_id.eq.${callId},organization_id.eq.${organizationId}),and(call_sid.eq.${callId},organization_id.eq.${organizationId})`);
+            }
+            
+            const { data: call, error: callError } = await callQuery.single();
+            
+            if (callError || !call) {
                 return { success: false, error: 'Call not found' };
             }
 
@@ -522,7 +533,7 @@ class CallHistoryService {
             try {
                 // Determine data availability
                 const hasRecording = !!(call.recording_url || call.ultravox_call_id);
-                const hasTranscript = !!(call.transcript || call.ultravox_call_id);
+                const hasTranscript = !!call.transcript; // Only true if transcript exists in database
                 const hasPhoneBookUsage = !!call.phone_book_entry_used;
                 
                 // Get related entities info
