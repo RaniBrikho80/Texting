@@ -113,6 +113,6 @@ localPort = 46059
 externalPort = 8008
 
 [deployment]
-deploymentTarget = "vm"
+deploymentTarget = "autoscale"
 run = ["npm", "run", "start:production", "--prefix", "back-end/ClearVoice-Backend-Server"]
 build = ["npm", "install", "--prefix", "back-end/ClearVoice-Backend-Server"]
