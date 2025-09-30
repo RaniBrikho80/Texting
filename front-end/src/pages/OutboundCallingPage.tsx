@@ -10,8 +10,10 @@ import { ManualDialModal } from '../components/ManualDialModal';
 import { CreateCampaignModal } from '../components/CreateCampaignModal';
 import ActiveCallsDisplay from '../components/ActiveCallsDisplay';
 import { ActiveCallsDetailedViewModal } from '../components/ActiveCallsDetailedViewModal';
+import { MessagingPanel } from '../components/MessagingPanel';
 import { Lead, CallLead, CallParameters } from '../types';
 import { useOrganization } from '../lib/context';
+import { fetchWithAuth } from '../lib/fetchWithAuth';
 
 interface OutboundCallingPageProps {
   onDeviceRegistrationChange?: (isRegistered: boolean) => void;
@@ -44,6 +46,11 @@ export function OutboundCallingPage({ onDeviceRegistrationChange, initialHeartbe
   const [fullActiveCallsList, setFullActiveCallsList] = useState<any[]>([]);
   const [showDetailedActiveCalls, setShowDetailedActiveCalls] = useState(false);
   const [showCreateCampaignModal, setShowCreateCampaignModal] = useState(false);
+
+  // State for draft campaign and messaging
+  const [draftCampaign, setDraftCampaign] = useState<{ id: string; name: string } | null>(null);
+  const [messageCount, setMessageCount] = useState<number>(0);
+  const [campaignsRefreshTrigger, setCampaignsRefreshTrigger] = useState<number>(0);
 
   const { user, signOut } = useAuth();
   const { organization } = useOrganization();
@@ -175,6 +182,68 @@ export function OutboundCallingPage({ onDeviceRegistrationChange, initialHeartbe
     setShowDetailedActiveCalls(true);
   };
 
+  // Fetch draft campaign and message count
+  useEffect(() => {
+    const fetchDraftCampaignAndMessages = async () => {
+      if (!organization?.id) return;
+
+      try {
+        console.log('[OutboundCallingPage] Fetching draft campaign for organization:', organization.id);
+
+        // Fetch draft campaign
+        const campaignResponse = await fetchWithAuth(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns?status=draft&organizationId=${organization.id}`
+        );
+
+        if (campaignResponse.ok) {
+          const campaignData = await campaignResponse.json();
+          console.log('[OutboundCallingPage] Draft campaign response:', campaignData);
+
+          // Handle both possible response formats
+          const draftCampaigns = campaignData.draftCampaigns || campaignData.campaigns || [];
+          
+          if (campaignData.success && draftCampaigns.length > 0) {
+            const draft = draftCampaigns[0];
+            setDraftCampaign({ id: draft.id, name: draft.name });
+
+            // Fetch message count for the draft campaign
+            console.log('[OutboundCallingPage] Fetching messages for campaign:', draft.id);
+            
+            const messagesResponse = await fetchWithAuth(
+              `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${draft.id}/messages`
+            );
+
+            if (messagesResponse.ok) {
+              const messagesData = await messagesResponse.json();
+              console.log('[OutboundCallingPage] Messages response:', messagesData);
+              
+              if (messagesData.success && messagesData.messages) {
+                setMessageCount(messagesData.messages.length);
+              } else {
+                setMessageCount(0);
+              }
+            } else {
+              console.error('[OutboundCallingPage] Failed to fetch messages');
+              setMessageCount(0);
+            }
+          } else {
+            console.log('[OutboundCallingPage] No draft campaign found');
+            setDraftCampaign(null);
+            setMessageCount(0);
+          }
+        } else {
+          console.error('[OutboundCallingPage] Failed to fetch draft campaign');
+        }
+      } catch (error) {
+        console.error('[OutboundCallingPage] Error fetching draft campaign and messages:', error);
+        setDraftCampaign(null);
+        setMessageCount(0);
+      }
+    };
+
+    fetchDraftCampaignAndMessages();
+  }, [organization?.id, campaignsRefreshTrigger]);
+
   return (
     <motion.div
       variants={pageVariants}
@@ -284,6 +353,30 @@ export function OutboundCallingPage({ onDeviceRegistrationChange, initialHeartbe
                 organizationId={organization?.id}
               />
             </div>
+            
+            {/* Messaging Panel - Only show when draft campaign exists AND has messages */}
+            {draftCampaign && messageCount > 0 && user?.id && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                className="mt-4 md:mt-6"
+              >
+                <div className="bg-gradient-to-br from-slate-800/50 via-purple-900/20 to-indigo-900/30 
+                              rounded-2xl border border-white/10 overflow-hidden
+                              shadow-lg hover:shadow-xl
+                              transition-shadow duration-200 backdrop-blur-xl"
+                     style={{ height: '600px' }}
+                >
+                  <MessagingPanel
+                    campaignId={draftCampaign.id}
+                    campaignName={draftCampaign.name}
+                    currentUserId={user.id}
+                    currentUserRole="user"
+                  />
+                </div>
+              </motion.div>
+            )}
             
             {/* Campaign Dashboard */}
             <div className="mt-3 md:mt-4">
