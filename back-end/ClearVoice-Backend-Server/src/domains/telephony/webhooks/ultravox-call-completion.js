@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
-import { logInfo, logError, logDebug } from '../../../../logger.js';
+import { logInfo, logError, logDebug, logWarn } from '../../../../logger.js';
+import { getUltravoxCallTranscript } from '../services/ultravox.js';
 
 const supabase = createClient(
     process.env.SUPABASE_URL,
@@ -23,6 +24,7 @@ export async function handleUltravoxCallCompletion(req, res) {
             start_time: callStartTime,
             end_time: callEndTime,
             transcript,
+            shortSummary,
             status,
             metadata = {}
         } = req.body;
@@ -136,25 +138,78 @@ export async function handleUltravoxCallCompletion(req, res) {
             }
         }
 
-        // Store transcript if provided
-        if (transcript && transcript.length > 0) {
+        // Fetch full transcript from Ultravox API and update calls table
+        let fullTranscript = '';
+        let transcriptMessageCount = 0;
+        let transcriptPagesFetched = 0;
+        let transcriptFetchSuccess = false;
+        
+        try {
+            const transcriptData = await getUltravoxCallTranscript(ultravoxCallId);
+            fullTranscript = transcriptData.transcript;
+            transcriptMessageCount = transcriptData.messageCount;
+            transcriptPagesFetched = transcriptData.pagesFetched;
+            transcriptFetchSuccess = true;
+            
+            logInfo('UltravoxWebhook', 
+                `Fetched transcript for call ${ultravoxCallId}: ${transcriptMessageCount} messages ` +
+                `across ${transcriptPagesFetched} pages, ${fullTranscript.length} characters`
+            );
+        } catch (transcriptError) {
+            logError('UltravoxWebhook', `Failed to fetch transcript from Ultravox API: ${transcriptError.message}`);
+            // Continue processing even if transcript fetch fails
+        }
+        
+        // Update calls table with summary and transcript (only update transcript if we successfully fetched one)
+        const callUpdateData = {
+            summary: shortSummary || null,
+            updated_at: new Date().toISOString()
+        };
+        
+        // Only update transcript if we successfully fetched a non-empty one
+        // This prevents overwriting existing data with null/empty values
+        if (transcriptFetchSuccess && fullTranscript && fullTranscript.length > 0) {
+            callUpdateData.transcript = fullTranscript;
+        }
+        
+        const { error: callUpdateError } = await supabase
+            .from('calls')
+            .update(callUpdateData)
+            .eq('ultravox_call_id', ultravoxCallId)
+            .eq('organization_id', organizationId);
+        
+        if (callUpdateError) {
+            logError('UltravoxWebhook', `Failed to update calls table with summary and transcript: ${callUpdateError.message}`);
+        } else {
+            const transcriptInfo = transcriptFetchSuccess && fullTranscript 
+                ? `transcript (${fullTranscript.length} chars from ${transcriptPagesFetched} pages)` 
+                : 'no transcript update';
+            logInfo('UltravoxWebhook', 
+                `Updated call ${ultravoxCallId} with summary (${shortSummary?.length || 0} chars) and ${transcriptInfo}`
+            );
+        }
+        
+        // Store transcript in call_transcripts table for backup/archival if we got one
+        if (fullTranscript && fullTranscript.length > 0) {
             const { error: transcriptError } = await supabase
                 .from('call_transcripts')
                 .insert({
                     organization_id: organizationId,
                     call_id: ultravoxCallId,
-                    transcript_text: transcript,
+                    transcript_text: fullTranscript,
                     call_duration_seconds: durationSeconds,
                     metadata: {
                         ultravox_call_id: ultravoxCallId,
                         twilio_call_sid: twilioCallSid,
                         phone_number,
-                        status
+                        status,
+                        message_count: transcriptMessageCount
                     }
                 });
 
             if (transcriptError) {
-                logError('UltravoxWebhook', `Failed to store transcript: ${transcriptError.message}`);
+                logWarn('UltravoxWebhook', `Failed to store transcript in call_transcripts: ${transcriptError.message}`);
+                // This is non-critical since we already stored it in calls table
             }
         }
 

@@ -373,6 +373,113 @@ export async function getUltravoxCallDetails(callId, organization_id) { // organ
 }
 
 /**
+ * Fetch call messages from Ultravox and assemble them into a formatted transcript
+ * Handles pagination to fetch all messages across multiple pages
+ * @param {string} callId - The Ultravox call ID
+ * @param {string} [mode='last_stage'] - Message mode: 'last_stage' or 'in_call'
+ * @returns {Promise<{transcript: string, messageCount: number, pagesFetched: number}>} - Formatted transcript, message count, and pages fetched
+ */
+export async function getUltravoxCallTranscript(callId, mode = 'last_stage') {
+    debugLog(`[INFO] getUltravoxCallTranscript called for callId: ${callId}, mode: ${mode}`);
+    
+    const allMessages = [];
+    let currentUrl = `${ULTRAVOX_API_URL}/${callId}/messages?mode=${mode}`;
+    let pagesFetched = 0;
+    const maxPages = 100; // Safety limit to prevent infinite loops
+    
+    try {
+        // Fetch all pages of messages
+        while (currentUrl && pagesFetched < maxPages) {
+            const pageData = await fetchMessagesPage(currentUrl);
+            
+            if (pageData.results && pageData.results.length > 0) {
+                allMessages.push(...pageData.results);
+            }
+            
+            pagesFetched++;
+            currentUrl = pageData.next; // Move to next page if exists
+            
+            debugLog(`[INFO] Fetched page ${pagesFetched} for call ${callId}: ${pageData.results?.length || 0} messages, next: ${!!currentUrl}`);
+        }
+        
+        if (pagesFetched >= maxPages && currentUrl) {
+            logWarn('UltravoxTranscript', `Reached max pages (${maxPages}) for call ${callId}, may have missed messages`);
+        }
+        
+        if (allMessages.length === 0) {
+            logWarn('UltravoxTranscript', `No messages found for call ${callId} after ${pagesFetched} pages`);
+            return { transcript: '', messageCount: 0, pagesFetched };
+        }
+        
+        // Assemble transcript from all messages
+        const transcriptLines = allMessages
+            .filter(msg => msg.text && msg.text.trim().length > 0) // Only include messages with text
+            .map(msg => {
+                const speaker = msg.role === 'user' ? 'User' : 'Agent';
+                const text = msg.text.trim();
+                return `${speaker}: ${text}`;
+            });
+        
+        const transcript = transcriptLines.join('\n\n');
+        
+        logInfo('UltravoxTranscript', `Assembled transcript for call ${callId}: ${allMessages.length} messages across ${pagesFetched} pages, ${transcript.length} characters`);
+        
+        return {
+            transcript,
+            messageCount: allMessages.length,
+            pagesFetched
+        };
+        
+    } catch (error) {
+        logError('UltravoxTranscript', `Failed to fetch transcript for call ${callId}: ${error.message}`);
+        throw error;
+    }
+}
+
+/**
+ * Fetch a single page of messages from Ultravox API
+ * @private
+ * @param {string} url - Full URL to fetch (including pagination cursor if applicable)
+ * @returns {Promise<{results: Array, next: string|null}>} - Page results and next page URL
+ */
+function fetchMessagesPage(url) {
+    return new Promise((resolve, reject) => {
+        const request = https.request(url, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-API-Key': ULTRAVOX_API_KEY
+            }
+        }, (response) => {
+            let data = '';
+            response.on('data', (chunk) => { data += chunk; });
+            response.on('end', () => {
+                if (response.statusCode !== 200) {
+                    const errorMsg = `Ultravox messages page fetch failed: ${response.statusCode} - ${data.substring(0, 500)}`;
+                    return reject(new Error(errorMsg));
+                }
+                
+                try {
+                    const parsed = JSON.parse(data);
+                    resolve({
+                        results: parsed.results || [],
+                        next: parsed.next || null
+                    });
+                } catch (err) {
+                    reject(new Error(`Failed to parse Ultravox messages page response: ${err.message}`));
+                }
+            });
+        });
+        
+        request.on('error', (error) => {
+            reject(new Error(`Ultravox messages page request failed: ${error.message}`));
+        });
+        
+        request.end();
+    });
+}
+
+/**
  * Creates an Ultravox AI call session with dynamic prompt and configuration selection.
  * @param {object} callDetails - Details for the call.
  * @param {string} callDetails.call_type - Type of call ('inbound', 'scheduled', 'manual', 'autodialer', etc.).
