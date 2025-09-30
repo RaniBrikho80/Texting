@@ -1,0 +1,218 @@
+
+/transfers
+
+151m
+ • 
+3 hours ago
+14m
+ • 
+15 minutes ago
+Search
+Time
+Deployment
+Source
+Log
+2025-09-30 17:38:43.37
+c51efddb
+User
+}
+2025-09-30 17:38:43.74
+c51efddb
+User
+isActive: false,
+2025-09-30 17:38:43.74
+c51efddb
+User
+dialingRate: 1,
+2025-09-30 17:38:43.74
+c51efddb
+User
+maxConcurrentCalls: 5,
+2025-09-30 17:38:43.74
+c51efddb
+User
+didCount: 1
+2025-09-30 17:38:43.74
+c51efddb
+User
+}
+2025-09-30 17:38:43.74
+c51efddb
+User
+}
+2025-09-30 17:38:43.74
+c51efddb
+User
+[2025-09-30T21:38:43.744Z] 🔵 INFO [Autodialer] Initializing config for organization_id: ff19349c-cae5-4493-bd2a-91f9c32279fc
+2025-09-30 17:38:43.81
+c51efddb
+User
+[2025-09-30T21:38:43.813Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: ff19349c-cae5-4493-bd2a-91f9c32279fc {
+2025-09-30 17:38:43.81
+c51efddb
+User
+settings: {
+2025-09-30 17:38:43.81
+c51efddb
+User
+isActive: false,
+2025-09-30 17:38:43.81
+c51efddb
+User
+dialingRate: 1,
+2025-09-30 17:38:43.81
+c51efddb
+User
+maxConcurrentCalls: 5,
+2025-09-30 17:38:43.81
+c51efddb
+User
+didCount: 1
+2025-09-30 17:38:43.81
+c51efddb
+User
+}
+2025-09-30 17:38:43.81
+c51efddb
+User
+}
+2025-09-30 17:38:43.81
+c51efddb
+User
+[2025-09-30T21:38:43.813Z] 🔵 INFO [Autodialer] Initializing config for organization_id: b20ddd3f-758d-4618-8c3a-454ecbaf5c53
+2025-09-30 17:38:43.87
+c51efddb
+User
+[2025-09-30T21:38:43.877Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: b20ddd3f-758d-4618-8c3a-454ecbaf5c53 {
+2025-09-30 17:38:43.87
+c51efddb
+User
+settings: {
+2025-09-30 17:38:43.87
+c51efddb
+User
+isActive: false,
+2025-09-30 17:38:43.87
+c51efddb
+User
+dialingRate: 1,
+2025-09-30 17:38:43.87
+c51efddb
+User
+maxConcurrentCalls: 5,
+2025-09-30 17:38:43.87
+c51efddb
+User
+didCount: 1
+2025-09-30 17:38:43.87
+c51efddb
+User
+}
+2025-09-30 17:38:43.87
+c51efddb
+User
+}
+2025-09-30 17:38:43.87
+c51efddb
+User
+[2025-09-30T21:38:43.878Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 7eb99b5c-8f72-4a53-b923-3c964eabfe0a
+2025-09-30 17:38:43.89
+10582e6b
+User
+🔄 [2025-09-30T21:38:43.894Z] Starting Twilio sync #1...
+2025-09-30 17:38:43.93
+c51efddb
+User
+[2025-09-30T21:38:43.932Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 7eb99b5c-8f72-4a53-b923-3c964eabfe0a {
+2025-09-30 17:38:43.93
+c51efddb
+User
+settings: {
+2025-09-30 17:38:43.93
+c51efddb
+User
+isActive: false,
+2025-09-30 17:38:43.93
+c51efddb
+User
+dialingRate: 1,
+2025-09-30 17:38:43.93
+c51efddb
+User
+maxConcurrentCalls: 5,
+2025-09-30 17:38:43.93
+c51efddb
+User
+didCount: 1
+2025-09-30 17:38:43.93
+c51efddb
+User
+}
+2025-09-30 17:38:43.93
+c51efddb
+User
+}
+2025-09-30 17:38:43.93
+c51efddb
+User
+[2025-09-30T21:38:43.933Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 87541d02-387d-428e-a54e-6ba6f17d1ab2
+2025-09-30 17:38:43.99
+c51efddb
+User
+[2025-09-30T21:38:43.990Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 87541d02-387d-428e-a54e-6ba6f17d1ab2 {
+2025-09-30 17:38:43.99
+c51efddb
+User
+settings: {
+2025-09-30 17:38:43.99
+c51efddb
+User
+dialingRate: 1,
+2025-09-30 17:38:43.99
+c51efddb
+User
+maxConcurrentCalls: 5,
+2025-09-30 17:38:43.99
+c51efddb
+User
+didCount: 1
+2025-09-30 17:38:43.99
+c51efddb
+User
+}
+2025-09-30 17:38:43.99
+c51efddb
+User
+[2025-09-30T21:38:43.990Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+2025-09-30 17:38:44.05
+c51efddb
+User
+[2025-09-30T21:38:44.058Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 39f2c6df-be0a-4bd3-af25-0ea3683bafde {
+2025-09-30 17:38:44.05
+c51efddb
+User
+settings: {
+2025-09-30 17:38:44.05
+c51efddb
+User
+isActive: false,
+2025-09-30 17:38:44.05
+c51efddb
+User
+dialingRate: 1,
+2025-09-30 17:38:44.05
+c51efddb
+User
+maxConcurrentCalls: 5,
+2025-09-30 17:38:44.05
+c51efddb
+User
+}
+2025-09-30 17:38:44.05
+c51efddb
+User
+}
+2025-09-30 17:38:44.99
+10582e6b
+User
+📋 Found 22 organizations with Twilio credentials
