@@ -267,11 +267,16 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
       );
 
       if (response.ok) {
+        const responseData = await response.json();
+        const chatActive = responseData.chatAlreadyActive;
+        
         addNotification({
-          type: 'info',
-          title: 'Changes Requested',
-          message: `Change request sent for ${campaign.name}`,
-          duration: 5000
+          type: chatActive ? 'warning' : 'info',
+          title: chatActive ? 'Chat Session Active' : 'Chat Session Started',
+          message: chatActive 
+            ? 'You have an active chat session. Please continue the conversation in the chat panel below.'
+            : `Chat started with prompt engineer for ${campaign.name}`,
+          duration: 6000
         });
         
         onSuccess();
