@@ -1098,7 +1098,7 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
     // Get campaign and verify access
     const { data: campaign, error: campaignError } = await supabase
       .from('campaigns')
-      .select('organization_id, name')
+      .select('organization_id, name, assigned_prompt_engineer_id')
       .eq('id', campaignId)
       .single();
 
@@ -1109,14 +1109,18 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
       });
     }
 
-    // Verify user belongs to organization
+    // Verify user has access (assigned prompt engineer, organization member, or master admin)
     const { data: user } = await supabase
       .from('users')
       .select('organization_id')
       .eq('id', req.user.id)
       .single();
 
-    if (user.organization_id !== campaign.organization_id) {
+    const isAssignedEngineer = campaign.assigned_prompt_engineer_id === req.user.id;
+    const isOrgMember = user.organization_id === campaign.organization_id;
+    const isMasterAdmin = req.user.system_role === 'master_admin';
+
+    if (!isAssignedEngineer && !isOrgMember && !isMasterAdmin) {
       return res.status(403).json({
         success: false,
         error: 'Access denied'
@@ -1184,14 +1188,18 @@ router.post('/:campaignId/request-changes', authenticateToken, async (req, res) 
       });
     }
 
-    // Verify user belongs to organization
+    // Verify user has access (assigned prompt engineer, organization member, or master admin)
     const { data: user } = await supabase
       .from('users')
       .select('organization_id')
       .eq('id', req.user.id)
       .single();
 
-    if (user.organization_id !== campaign.organization_id) {
+    const isAssignedEngineer = campaign.assigned_prompt_engineer_id === req.user.id;
+    const isOrgMember = user.organization_id === campaign.organization_id;
+    const isMasterAdmin = req.user.system_role === 'master_admin';
+
+    if (!isAssignedEngineer && !isOrgMember && !isMasterAdmin) {
       return res.status(403).json({
         success: false,
         error: 'Access denied'
