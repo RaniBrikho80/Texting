@@ -32,17 +32,35 @@ class CampaignMessagingService {
         throw new Error('Campaign not found');
       }
 
-      // Check if user is authorized (creator, assigned engineer, or org member)
+      // Check if user is authorized using three-tier pattern:
+      // 1. Check if assigned prompt engineer
+      // 2. Check system_role (master_admin/prompt_engineer)
+      // 3. Check organization membership via user_roles table
+      
+      // Get user's system role
       const { data: user } = await supabase
         .from('users')
-        .select('organization_id, system_role')
+        .select('system_role')
         .eq('id', userId)
         .single();
 
-      const isAuthorized = 
-        user.organization_id === campaign.organization_id ||
-        userId === campaign.assigned_prompt_engineer_id ||
-        user.system_role === 'master_admin';
+      // Check 1: Assigned prompt engineer
+      const isAssignedEngineer = userId === campaign.assigned_prompt_engineer_id;
+      
+      // Check 2: System role (master_admin or prompt_engineer)
+      const hasSystemRole = user?.system_role === 'master_admin' || user?.system_role === 'prompt_engineer';
+      
+      // Check 3: Organization membership via user_roles table
+      const { data: userRole } = await supabase
+        .from('user_roles')
+        .select('organization_id')
+        .eq('user_id', userId)
+        .eq('organization_id', campaign.organization_id)
+        .single();
+      
+      const hasOrgMembership = !!userRole;
+
+      const isAuthorized = isAssignedEngineer || hasSystemRole || hasOrgMembership;
 
       if (!isAuthorized) {
         throw new Error('Unauthorized access to campaign messages');
