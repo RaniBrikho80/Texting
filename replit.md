@@ -112,6 +112,7 @@ Supabase (PostgreSQL) serves as the primary database, implementing comprehensive
   - Audio player with full controls (play/pause, seek, volume, speed adjustment)
   - State management that properly resets between calls to prevent audio playback bugs
   - Integration with existing CallHistoryService backend infrastructure
+  - **Database ID Type Handling**: CallHistoryService.getCallDetails() and CallTranscriptService.getCallTranscript() implement smart ID type detection to avoid PostgREST type casting errors. When callId is numeric (bigint database ID), queries only the `id` field. When callId is UUID format (ultravox_call_id or call_sid), queries only string/UUID fields. This prevents "invalid input syntax for type bigint" errors when mixing ID types in OR clauses.
 
 ## External Dependencies
 
