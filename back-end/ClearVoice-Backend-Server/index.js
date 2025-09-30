@@ -321,21 +321,46 @@ const organizationIdMiddleware = async (req, res, next) => {
 
 app.use(organizationIdMiddleware); // Apply globally. Ensure this is before your routes.
 
-// TwiML App handler for outbound calls (test calls, autodialer)
-// This endpoint is called by Twilio when using applicationSid for outbound calls
+// Universal TwiML handler for both inbound and outbound calls using TwiML App
+// This endpoint is called by Twilio when using applicationSid
+// - For OUTBOUND calls (test calls, autodialer): looks up CallSid in callTracker
+// - For INBOUND calls (receptionist): delegates to /ai-agents/incoming endpoint
 app.post('/api/v1/twiml/outbound', async (req, res) => {
-    const { CallSid } = req.body;
+    const { CallSid, Direction, To, From } = req.body;
     
     try {
-        console.log(`[TwiMLOutbound] Received request for CallSid: ${CallSid}`);
+        console.log(`[TwiMLHandler] Received ${Direction} call request`, {
+            CallSid,
+            Direction,
+            To,
+            From,
+            timestamp: new Date().toISOString()
+        });
         
-        // Look up the call in Supabase to get the joinUrl from metadata
-        // getActiveCalls without org filter returns all active calls
+        // Determine if this is an inbound or outbound call
+        const isInbound = Direction === 'inbound';
+        
+        if (isInbound) {
+            // For inbound calls, delegate to the existing ai-agents incoming handler
+            console.log(`[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming`);
+            // Forward the request to the existing incoming endpoint
+            // We'll need to import and use the handler directly
+            // For now, redirect to let the incoming endpoint handle it
+            const response = new VoiceResponse();
+            response.redirect({
+                method: 'POST'
+            }, `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/ai-agents/incoming`);
+            return res.type('text/xml').send(response.toString());
+        }
+        
+        // For OUTBOUND calls, look up the call in Supabase to get the joinUrl from metadata
+        console.log(`[TwiMLHandler] Outbound call detected for CallSid: ${CallSid}`);
+        
         const allCalls = await callTracker.getActiveCalls();
         const callData = allCalls.find(call => call.call_sid === CallSid);
         
         if (!callData) {
-            console.error(`[TwiMLOutbound] No call found for CallSid ${CallSid}`);
+            console.error(`[TwiMLHandler] No call found for CallSid ${CallSid}`);
             const response = new VoiceResponse();
             response.say('We are unable to connect your call at this time. Please try again later.');
             response.hangup();
@@ -346,14 +371,14 @@ app.post('/api/v1/twiml/outbound', async (req, res) => {
         const joinUrl = callData.metadata?.joinUrl;
         
         if (!joinUrl) {
-            console.error(`[TwiMLOutbound] No joinUrl in metadata for CallSid ${CallSid}`);
+            console.error(`[TwiMLHandler] No joinUrl in metadata for CallSid ${CallSid}`);
             const response = new VoiceResponse();
             response.say('We are unable to connect your call at this time. Please try again later.');
             response.hangup();
             return res.type('text/xml').send(response.toString());
         }
         
-        console.log(`[TwiMLOutbound] Found joinUrl for CallSid ${CallSid}: ${joinUrl}`);
+        console.log(`[TwiMLHandler] Found joinUrl for outbound CallSid ${CallSid}: ${joinUrl}`);
         
         // Return TwiML with Connect verb to join the Ultravox session
         const response = new VoiceResponse();
@@ -367,11 +392,11 @@ app.post('/api/v1/twiml/outbound', async (req, res) => {
             statusCallbackMethod: 'POST'
         });
         
-        console.log(`[TwiMLOutbound] Returning TwiML for CallSid ${CallSid}`);
+        console.log(`[TwiMLHandler] Returning TwiML for outbound CallSid ${CallSid}`);
         return res.type('text/xml').send(response.toString());
         
     } catch (error) {
-        console.error(`[TwiMLOutbound] Error processing request for CallSid ${CallSid}:`, error);
+        console.error(`[TwiMLHandler] Error processing request for CallSid ${CallSid}:`, error);
         // Return error TwiML
         const response = new VoiceResponse();
         response.say('An error occurred. Please try again later.');
