@@ -1191,12 +1191,11 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
 router.post('/:campaignId/request-changes', authenticateToken, async (req, res) => {
   try {
     const { campaignId } = req.params;
-    const { message } = req.body;
 
     // Get campaign and verify access
     const { data: campaign, error: campaignError } = await supabase
       .from('campaigns')
-      .select('organization_id, assigned_prompt_engineer_id, name')
+      .select('organization_id, assigned_prompt_engineer_id, name, created_by')
       .eq('id', campaignId)
       .single();
 
@@ -1207,16 +1206,45 @@ router.post('/:campaignId/request-changes', authenticateToken, async (req, res) 
       });
     }
 
-    // Verify user has access (assigned prompt engineer or master admin)
+    // Verify user has access using three-tier pattern:
+    // 1. Campaign creator
+    // 2. Assigned prompt engineer
+    // 3. System role (master_admin/prompt_engineer)
+    const isCampaignCreator = campaign.created_by === req.user.id;
     const isAssignedEngineer = campaign.assigned_prompt_engineer_id === req.user.id;
-    const isMasterAdmin = req.user.system_role === 'master_admin' || req.user.system_role === 'prompt_engineer';
+    const hasSystemRole = req.user.system_role === 'master_admin' || req.user.system_role === 'prompt_engineer';
 
-    if (!isAssignedEngineer && !isMasterAdmin) {
+    // Also check organization membership
+    const { data: userRole } = await supabase
+      .from('user_roles')
+      .select('organization_id')
+      .eq('user_id', req.user.id)
+      .eq('organization_id', campaign.organization_id)
+      .single();
+
+    const hasOrgMembership = !!userRole;
+
+    const isAuthorized = isCampaignCreator || isAssignedEngineer || hasSystemRole || hasOrgMembership;
+
+    if (!isAuthorized) {
       return res.status(403).json({
         success: false,
-        error: 'Access denied: Only assigned prompt engineers or admins can perform this action'
+        error: 'Access denied: You do not have permission to request changes for this campaign'
       });
     }
+
+    // Check if messages already exist for this campaign
+    const { data: existingMessages, error: messagesError } = await supabase
+      .from('campaign_messages')
+      .select('id')
+      .eq('campaign_id', campaignId)
+      .limit(1);
+
+    if (messagesError) {
+      console.error('Error checking existing messages:', messagesError);
+    }
+
+    const chatAlreadyActive = existingMessages && existingMessages.length > 0;
 
     // Update campaign status
     const { data: updated, error: updateError } = await supabase
@@ -1233,14 +1261,14 @@ router.post('/:campaignId/request-changes', authenticateToken, async (req, res) 
 
     if (updateError) throw updateError;
 
-    // Send initial message to prompt engineer if provided
-    if (message && campaign.assigned_prompt_engineer_id) {
+    // Only send initial message if chat doesn't already exist
+    if (!chatAlreadyActive && campaign.assigned_prompt_engineer_id) {
       const sentMessage = await campaignMessagingService.sendMessage(
         campaignId,
         req.user.id,
         campaign.assigned_prompt_engineer_id,
         'customer',
-        message
+        'Hi, I need assistance with modifying my AI Agent.'
       );
 
       // Emit Socket.IO events
@@ -1252,6 +1280,10 @@ router.post('/:campaignId/request-changes', authenticateToken, async (req, res) 
           sender: sentMessage.sender
         });
       }
+
+      console.log(`[RequestChanges] Initial chat message sent for campaign ${campaign.name} (${campaignId})`);
+    } else if (chatAlreadyActive) {
+      console.log(`[RequestChanges] Chat already active for campaign ${campaign.name} (${campaignId}), skipping initial message`);
     }
 
     console.log(`[RequestChanges] Campaign ${campaign.name} (${campaignId}) changes requested by user ${req.user.id}`);
@@ -1266,8 +1298,11 @@ router.post('/:campaignId/request-changes', authenticateToken, async (req, res) 
 
     res.json({
       success: true,
-      message: 'Changes requested successfully',
-      campaign: updated
+      message: chatAlreadyActive 
+        ? 'Changes requested - chat session is active' 
+        : 'Chat session started successfully',
+      campaign: updated,
+      chatAlreadyActive: chatAlreadyActive
     });
 
   } catch (error) {
