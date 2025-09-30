@@ -142,6 +142,7 @@ class CampaignMessagingService {
         .from('campaign_messages')
         .insert({
           campaign_id: campaignId,
+          organization_id: campaign.organization_id,
           sender_id: senderId,
           sender_role: senderRole,
           recipient_id: recipientId,
