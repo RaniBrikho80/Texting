@@ -268,7 +268,7 @@ const organizationIdMiddleware = async (req, res, next) => {
         '/api/v1/call-status',          // Twilio webhook, org ID derived from CallSid/To
         '/api/v1/stream-status',        // Twilio webhook, org ID derived from CallSid/To
         '/api/v1/connect-action',       // Twilio webhook, org ID derived from CallSid/To
-        '/api/v1/twiml/outbound',       // TwiML App voice webhook for outbound calls, org ID derived from callTracker
+        '/api/v1/voice',                // TwiML App voice webhook for inbound/outbound calls, org ID derived from callTracker or phone number
         '/voice',                    // Twilio voice webhook, org ID derived from CallSid/To
         '/twilio-events',            // Twilio conference events, org ID derived from ConferenceSid or related CallSid
         '/api/v1/amd-status',           // Twilio AMD webhook, org ID derived from CallSid/To
@@ -325,7 +325,7 @@ app.use(organizationIdMiddleware); // Apply globally. Ensure this is before your
 // This endpoint is called by Twilio when using applicationSid
 // - For OUTBOUND calls (test calls, autodialer): looks up CallSid in callTracker
 // - For INBOUND calls (receptionist): delegates to /ai-agents/incoming endpoint
-app.post('/api/v1/twiml/outbound', async (req, res) => {
+app.post('/api/v1/voice', async (req, res) => {
     const { CallSid, Direction, To, From } = req.body;
     
     try {
