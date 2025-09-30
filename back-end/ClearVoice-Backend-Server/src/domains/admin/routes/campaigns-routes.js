@@ -6,6 +6,8 @@ import AdminCampaignService from '../services/AdminCampaignService.js';
 import AILeadParsingService from '../../../shared/services/AILeadParsingService.js';
 import promptManagementService from '../../organizations/services/PromptManagementService.js';
 import { INDUSTRY_TEMPLATES } from '../../../../config/industryTemplates.js';
+import { getTwilioClientForOrganization, getMatchingDID } from '../../telephony/services/dids.js';
+import callTracker from '../../telephony/services/transfers.js';
 
 const router = express.Router();
 const campaignService = new AdminCampaignService();
@@ -672,6 +674,86 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
 
     // Create the Ultravox call
     const callResult = await createUltravoxCall(testCallDetails);
+
+    // Now make the actual Twilio call to connect to Ultravox (same as autodialer does)
+    try {
+      // Get a DID for this organization
+      const fromDID = await getMatchingDID(phone_number, campaign.organization_id);
+      
+      if (!fromDID) {
+        throw new Error('No suitable DID found for this organization. Please configure phone numbers in the system.');
+      }
+
+      // Get organization's TwiML App SID
+      const { data: orgData, error: orgError } = await supabase
+        .from('organizations')
+        .select('twilio_twiml_app_sid')
+        .eq('id', campaign.organization_id)
+        .single();
+
+      if (orgError || !orgData?.twilio_twiml_app_sid) {
+        throw new Error('Organization TwiML App SID not configured. Please contact support.');
+      }
+
+      // Get Twilio client for this organization
+      const twilioClient = await getTwilioClientForOrganization(campaign.organization_id);
+      
+      if (!twilioClient) {
+        throw new Error('Twilio client not available for this organization.');
+      }
+
+      // Place the actual Twilio call (this connects to Ultravox via TwiML App)
+      // NOTE: When using applicationSid, Twilio uses the TwiML App's configured Voice URL
+      // The TwiML handler will look up the joinUrl from callTracker using the CallSid
+      const callOptions = {
+        to: phone_number,
+        from: fromDID,
+        applicationSid: orgData.twilio_twiml_app_sid,
+        statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/call-status`,
+        statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed'],
+        machineDetection: 'Enable',
+        asyncAmd: 'false',
+        machineDetectionTimeout: 4000,
+        machineDetectionSpeechThreshold: 1200,
+        machineDetectionSilenceTimeout: 2000
+      };
+
+      console.log(`[TestCall] Placing Twilio call from ${fromDID} to ${phone_number}`);
+      const twilioCall = await twilioClient.calls.create(callOptions);
+      console.log(`[TestCall] Twilio call placed successfully. CallSid: ${twilioCall.sid}`);
+
+      // Store the mapping of CallSid -> joinUrl so the TwiML handler can look it up
+      const testLead = {
+        id: 'test_lead',
+        phone_number: phone_number,
+        full_name: 'Test Lead',
+        organization_id: campaign.organization_id,
+        _campaign_id: campaignId,
+        _campaign_name: campaign.name
+      };
+
+      const transferSettings = {
+        transfer_mode: 'softphone',
+        transfer_number: null
+      };
+
+      await callTracker.addCall(
+        twilioCall.sid,
+        phone_number,
+        callResult.joinUrl,
+        testLead,
+        callResult.callId,
+        campaign.organization_id,
+        transferSettings
+      );
+
+      console.log(`[TestCall] Call mapping stored in callTracker for CallSid: ${twilioCall.sid}`);
+
+    } catch (twilioError) {
+      console.error('[TestCall] Error placing Twilio call:', twilioError);
+      // Continue to log the test call even if Twilio call fails
+      // The frontend will show the error via the call status webhook
+    }
 
     // Log the test call - Create table if it doesn't exist
     try {

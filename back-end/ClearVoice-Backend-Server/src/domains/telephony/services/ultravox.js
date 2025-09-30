@@ -688,22 +688,6 @@ export async function createUltravoxCall(callDetails) {
     }
     campaignLog('Using Ultravox configuration:', { model: config.model, voice: config.voice, temp: config.temperature, firstSpeaker: config.firstSpeaker, toolsCount: config.selectedTools?.length });
 
-    // --- 3.5. Configure Phone Number for Outbound Calls ---
-    const phoneToCall = callDetails.called_number || lead?.phone_number || lead?.lead_phone;
-    if (phoneToCall) {
-        // Merge phone number into existing medium config to preserve other settings
-        config.medium = {
-            ...config.medium,
-            twilio: {
-                ...config.medium?.twilio,
-                phoneNumber: phoneToCall
-            }
-        };
-        campaignLog('📞 Configured outbound call to:', phoneToCall);
-    } else {
-        logWarn('⚠️ No phone number provided for outbound call - call may not connect');
-    }
-
     // --- 4. Populate Prompt Placeholders ---
     let populatedPrompt = systemPromptTemplate;
     const agentName = effectiveAgent?.agent_name || 'Zoom Mortgage Assistant'; // Use agent's name or a default
