@@ -1,0 +1,180 @@
+2025-09-30 17:54:10.45
+90a05ce2
+User
+temperature: 0.3,
+2025-09-30 17:54:10.45
+90a05ce2
+User
+timeExceededMessage: null,
+2025-09-30 17:54:10.45
+90a05ce2
+User
+voice: 'e6fce4ac-da54-43e9-8fb2-66de86f72a5b',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+transcriptOptional: true,
+2025-09-30 17:54:10.45
+90a05ce2
+User
+vadSettings: null,
+2025-09-30 17:54:10.45
+90a05ce2
+User
+shortSummary: "The caller inquired about the receptionist's day, but the call ended without a specific purpose or resolution.",
+2025-09-30 17:54:10.45
+90a05ce2
+User
+summary: 'The caller asked how the receptionist was doing, and the receptionist responded politely, inquiring about the purpose of the call. However, the call ended abruptly without the caller stating their reason for calling or receiving any assistance. The receptionist followed standard protocol, attempting to direct the call to the appropriate department or person. The call concluded without any further action or resolution.',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+agent: null,
+2025-09-30 17:54:10.45
+90a05ce2
+User
+agentId: null,
+2025-09-30 17:54:10.45
+90a05ce2
+User
+experimentalSettings: { dynamicEndpointing: true },
+2025-09-30 17:54:10.45
+90a05ce2
+User
+metadata: {
+2025-09-30 17:54:10.45
+90a05ce2
+User
+agentId: 'c0825ab5-1f2a-4bd6-862a-cd5edcc41164',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+callType: 'inbound',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+fullName: 'Valued Customer',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+agent_role: 'RECEPTIONIST',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+phoneNumber: '+15868734576',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+transfer_mode: 'softphone',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+contextual_data: '{"timestamp":"2025-09-30T21:52:15.493Z","providers":{"call":{"duration":0,"callerNumber":"+15868734576","isFirstTimeCalller":true,"previousInteractions":0,"lastCallDate":null},"business":{"isOpen":false,"businessHours":{},"afterHoursAction":"voicemail","nextBusinessDay":null,"isHoliday":false,"holiday":null,"businessName":"lojiq Development Team","industryType":"general","openingTime":null,"timeUntilOpen":"unknown"},"time":{"utc":"2025-09-30T21:52:15.546Z","local":"2025-09-30T17:52:15.000Z","timezone":"America/New_York","date":"2025-09-30","time":"17:52:15","dayOfWeek":"Tuesday","dayOfWeekShort":"Tue","month":"September","year":2025,"hour":17,"minute":52,"period":"evening","isWeekend":false,"isWeekday":true},"location":{"timezone":"America/New_York","region":"Eastern US","state":"NY","country":"United States"},"organization":{"organizationId":"2285e5ba-7b4a-4c2b-8661-a4336924eec6","businessName":"lojiq Development Team","industryType":"general","receptionistName":"DevReceptionist","voicePersona":"professional","formalityLevel":5,"smallTalkMode":"balanced","complianceSettings":{"record_calls":true,"announce_recording":true},"emergencyKeywords":["emergency","urgent","911"],"emergencyTransferNumber":null},"seasonal":{"currentSeason":"fall","seasonalEvents":["Labor Day","Fall season beginning"],"upcomingHolidays":[{"date":"2025-10-13","name":"Columbus Day"},{"date":"2025-11-11","name":"Veterans Day"},{"date":"2025-11-27","name":"Thanksgiving Day"}]}},"summary":{"greeting":"Good evening, thank you for calling lojiq Development Team. We are currently closed","keyFacts":["Business is currently closed"],"recommendations":["Consider offering callback or voicemail options"]}}',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+organization_id: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+prompt_name_used: 'RECEPTIONIST_INBOUND_PROMPT',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+db_organization_id: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+business_hours_check: 'true',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+explicit_prompt_used: 'false',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+receptionist_version: '1.0',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+receptionist_features: 'true',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+prompt_agent_type_used: 'RECEPTIONIST',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+smart_transfer_enabled: 'true',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+'ultravox.twilio.call_sid': 'CA8163760afa4b12d75c987e56d1375b94',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+context_awareness_enabled: 'true',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+greeting_variation_enabled: 'true',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+'ultravox.twilio.stream_sid': 'MZfdfe3d2d873b2ecd7fdab55b70056761',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+prompt_organization_id_used: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+2025-09-30 17:54:10.45
+90a05ce2
+User
+'ultravox.twilio.account_sid': 'AC6946d5505ae2f2ab54c8f1e0c1f04a83'
+2025-09-30 17:54:10.45
+90a05ce2
+User
+},
+2025-09-30 17:54:10.45
+90a05ce2
+User
+initialState: {},
+2025-09-30 17:54:10.45
+90a05ce2
+User
+requestContext: {},
+2025-09-30 17:54:10.45
+90a05ce2
+User
+dataConnectionConfig: null
+2025-09-30 17:54:10.45
+90a05ce2
+User
+}
+2025-09-30 17:54:10.45
+90a05ce2
+User
+}
+2025-09-30 17:54:10.45
+90a05ce2
+User
+[2025-09-30T21:54:10.458Z] 🟠 IMPORTANT [UltravoxWebhook] Invalid webhook signature
+2025-09-30 17:54:11.92
+c51efddb
+User
+🔄 [2025-09-30T21:54:11.926Z] Starting Twilio sync #1...
+2025-09-30 17:54:12.72
+c51efddb
+User
+📋 Found 22 organizations with Twilio credentials
+2025-09-30 17:54:11.92
+c51efddb
+User
+🔄 [2025-09-30T21:54:11.926Z] Starting Twilio sync #1...
+2025-09-30 17:54:12.72
+c51efddb
+User
+📋 Found 22 organizations with Twilio credentials
+2025-09-30 17:54:21.50
+90a05ce2
+User
+🔄 [2025-09-30T21:54:21.005Z] Starting Twilio sync #1...
