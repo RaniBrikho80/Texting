@@ -583,6 +583,8 @@ class CallHistoryService {
                     status: call.status,
                     answered_by: call.answered_by,
                     disposition: call.disposition,
+                    summary: call.summary,
+                    transcript: call.transcript,
 
                     // Transfer information
                     transfer_info: {
