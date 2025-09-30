@@ -44,12 +44,23 @@ class CallTranscriptService {
             }
 
             // Get the call record with transcript from database
-            // Query with organization filter combined in OR clause for proper filtering
-            const { data: callRecord, error: callError } = await this.supabase
+            // Build query based on callId type (numeric ID vs UUID string)
+            const isNumericId = /^\d+$/.test(String(callId));
+            let query = this.supabase
                 .from('calls')
-                .select('id, ultravox_call_id, created_at, duration, to_number, status, organization_id, transcript, call_sid')
-                .or(`and(id.eq.${callId},organization_id.eq.${organizationId}),and(ultravox_call_id.eq.${callId},organization_id.eq.${organizationId}),and(call_sid.eq.${callId},organization_id.eq.${organizationId})`)
-                .single();
+                .select('id, ultravox_call_id, created_at, duration, to_number, status, organization_id, transcript, call_sid');
+            
+            if (isNumericId) {
+                // Numeric ID: check id field
+                query = query
+                    .eq('organization_id', organizationId)
+                    .eq('id', callId);
+            } else {
+                // UUID/string ID: check ultravox_call_id and call_sid only (not numeric id field)
+                query = query.or(`and(ultravox_call_id.eq.${callId},organization_id.eq.${organizationId}),and(call_sid.eq.${callId},organization_id.eq.${organizationId})`);
+            }
+            
+            const { data: callRecord, error: callError } = await query.single();
 
             if (callError || !callRecord) {
                 logWarn('CallTranscriptService', `Call not found or access denied: ${callId}`);

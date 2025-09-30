@@ -194,16 +194,27 @@ class CallHistoryService {
             logDebug('CallHistoryService', `Getting call details for ${callId}`);
 
             // Support multiple ID formats: database ID, call_sid, ultravox_call_id
-            const { data: call, error } = await this.supabase
+            // Build query based on callId type to avoid type casting errors
+            const isNumericId = /^\d+$/.test(String(callId));
+            let query = this.supabase
                 .from('calls')
                 .select(`
                     *,
                     campaigns(id, name, description, status),
                     leads(id, full_name, phone_number, email_address, status)
-                `)
-                .eq('organization_id', organizationId)
-                .or(`id.eq.${callId},call_sid.eq.${callId},ultravox_call_id.eq.${callId}`)
-                .single();
+                `);
+            
+            if (isNumericId) {
+                // Numeric ID: check id field
+                query = query
+                    .eq('organization_id', organizationId)
+                    .eq('id', callId);
+            } else {
+                // UUID/string ID: check ultravox_call_id and call_sid only (not numeric id field)
+                query = query.or(`and(call_sid.eq.${callId},organization_id.eq.${organizationId}),and(ultravox_call_id.eq.${callId},organization_id.eq.${organizationId})`);
+            }
+            
+            const { data: call, error } = await query.single();
 
             if (error) {
                 if (error.code === 'PGRST116') {
