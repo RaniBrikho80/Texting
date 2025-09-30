@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Target, Users, Play, Zap, CheckCircle2, AlertCircle, Upload, Eye, UserCheck, Settings, Phone, Clock, Trash2 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
+import { fetchWithAuth } from '../lib/fetchWithAuth';
 import CampaignLeadsModal from './CampaignLeadsModal';
 import { TestAgentModal } from './TestAgentModal';
+import { MessagingPanel } from './MessagingPanel';
 
 interface DraftCampaignManagerProps {
   campaign: {
@@ -35,6 +38,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [messageCount, setMessageCount] = useState<number>(0);
 
   // Helper functions for workflow status
   const isPromptEngineerAssigned = Boolean(campaign.assigned_prompt_engineer_id);
@@ -111,6 +115,36 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
       onRefresh();
     }, 1500);
   };
+
+  // Fetch message count for this campaign
+  useEffect(() => {
+    const fetchMessages = async () => {
+      if (!campaign?.id) return;
+
+      try {
+        const messagesResponse = await fetchWithAuth(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/messages`
+        );
+
+        if (messagesResponse.ok) {
+          const messagesData = await messagesResponse.json();
+          
+          if (messagesData.success && messagesData.messages) {
+            setMessageCount(messagesData.messages.length);
+          } else {
+            setMessageCount(0);
+          }
+        } else {
+          setMessageCount(0);
+        }
+      } catch (error) {
+        console.error('[DraftCampaignManager] Error fetching messages:', error);
+        setMessageCount(0);
+      }
+    };
+
+    fetchMessages();
+  }, [campaign?.id]);
 
   const handleDeleteCampaign = async () => {
     if (!campaign.id || !organization?.id) return;
@@ -490,6 +524,30 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
           </div>
         </div>
       </div>
+
+      {/* Messaging Panel - Only show when messages exist */}
+      {messageCount > 0 && user?.id && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          className="mb-6"
+        >
+          <div className="bg-gradient-to-br from-slate-700/50 via-purple-900/20 to-indigo-900/30 
+                        rounded-2xl border border-slate-600/50 overflow-hidden
+                        shadow-lg hover:shadow-xl
+                        transition-shadow duration-200 backdrop-blur-xl"
+               style={{ height: '600px' }}
+          >
+            <MessagingPanel
+              campaignId={campaign.id}
+              campaignName={campaign.name}
+              currentUserId={user.id}
+              currentUserRole="user"
+            />
+          </div>
+        </motion.div>
+      )}
 
       {/* Error/Success Messages */}
       {error && (
