@@ -687,11 +687,11 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
       // Get organization's TwiML App SID
       const { data: orgData, error: orgError } = await supabase
         .from('organizations')
-        .select('twilio_twiml_app_sid')
+        .select('twiml_app_sid')
         .eq('id', campaign.organization_id)
         .single();
 
-      if (orgError || !orgData?.twilio_twiml_app_sid) {
+      if (orgError || !orgData?.twiml_app_sid) {
         throw new Error('Organization TwiML App SID not configured. Please contact support.');
       }
 
@@ -708,7 +708,7 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
       const callOptions = {
         to: phone_number,
         from: fromDID,
-        applicationSid: orgData.twilio_twiml_app_sid,
+        applicationSid: orgData.twiml_app_sid,
         statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/call-status`,
         statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed'],
         machineDetection: 'Enable',
