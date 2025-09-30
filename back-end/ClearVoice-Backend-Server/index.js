@@ -268,6 +268,7 @@ const organizationIdMiddleware = async (req, res, next) => {
         '/api/v1/call-status',          // Twilio webhook, org ID derived from CallSid/To
         '/api/v1/stream-status',        // Twilio webhook, org ID derived from CallSid/To
         '/api/v1/connect-action',       // Twilio webhook, org ID derived from CallSid/To
+        '/api/v1/twiml/outbound',       // TwiML App voice webhook for outbound calls, org ID derived from callTracker
         '/voice',                    // Twilio voice webhook, org ID derived from CallSid/To
         '/twilio-events',            // Twilio conference events, org ID derived from ConferenceSid or related CallSid
         '/api/v1/amd-status',           // Twilio AMD webhook, org ID derived from CallSid/To
@@ -320,6 +321,64 @@ const organizationIdMiddleware = async (req, res, next) => {
 
 app.use(organizationIdMiddleware); // Apply globally. Ensure this is before your routes.
 
+// TwiML App handler for outbound calls (test calls, autodialer)
+// This endpoint is called by Twilio when using applicationSid for outbound calls
+app.post('/api/v1/twiml/outbound', async (req, res) => {
+    const { CallSid } = req.body;
+    
+    try {
+        console.log(`[TwiMLOutbound] Received request for CallSid: ${CallSid}`);
+        
+        // Look up the call in Supabase to get the joinUrl from metadata
+        // getActiveCalls without org filter returns all active calls
+        const allCalls = await callTracker.getActiveCalls();
+        const callData = allCalls.find(call => call.call_sid === CallSid);
+        
+        if (!callData) {
+            console.error(`[TwiMLOutbound] No call found for CallSid ${CallSid}`);
+            const response = new VoiceResponse();
+            response.say('We are unable to connect your call at this time. Please try again later.');
+            response.hangup();
+            return res.type('text/xml').send(response.toString());
+        }
+        
+        // Get joinUrl from metadata
+        const joinUrl = callData.metadata?.joinUrl;
+        
+        if (!joinUrl) {
+            console.error(`[TwiMLOutbound] No joinUrl in metadata for CallSid ${CallSid}`);
+            const response = new VoiceResponse();
+            response.say('We are unable to connect your call at this time. Please try again later.');
+            response.hangup();
+            return res.type('text/xml').send(response.toString());
+        }
+        
+        console.log(`[TwiMLOutbound] Found joinUrl for CallSid ${CallSid}: ${joinUrl}`);
+        
+        // Return TwiML with Connect verb to join the Ultravox session
+        const response = new VoiceResponse();
+        const connect = response.connect({
+            action: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/connect-action`
+        });
+        connect.stream({
+            url: joinUrl,
+            track: 'inbound_track',
+            statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/stream-status`,
+            statusCallbackMethod: 'POST'
+        });
+        
+        console.log(`[TwiMLOutbound] Returning TwiML for CallSid ${CallSid}`);
+        return res.type('text/xml').send(response.toString());
+        
+    } catch (error) {
+        console.error(`[TwiMLOutbound] Error processing request for CallSid ${CallSid}:`, error);
+        // Return error TwiML
+        const response = new VoiceResponse();
+        response.say('An error occurred. Please try again later.');
+        response.hangup();
+        return res.type('text/xml').send(response.toString());
+    }
+});
 
 // Reporting summary endpoint
 // Reporting summary endpoint (corrected to /api/v1/reporting/summary)
