@@ -18,6 +18,7 @@ import {
 import { useNotifications, createCampaignNotification } from '../components/NotificationSystem';
 import { ConfigureAgentModal } from '../components/ConfigureAgentModal';
 import { TestAgentModal } from '../components/TestAgentModal';
+import { MessagingPanel } from '../components/MessagingPanel';
 
 interface Campaign {
   id: string;
@@ -582,6 +583,16 @@ export function PromptEngineerWorkspace() {
                     <PlayCircle className="w-4 h-4" />
                     Test Agent
                   </motion.button>
+                </div>
+
+                {/* Messaging Panel */}
+                <div className="bg-slate-800/50 backdrop-blur-sm rounded-xl border border-slate-700/50 h-[600px]">
+                  <MessagingPanel
+                    campaignId={selectedCampaign.id}
+                    campaignName={selectedCampaign.name}
+                    currentUserId={user?.id || ''}
+                    currentUserRole="prompt_engineer"
+                  />
                 </div>
               </motion.div>
             </div>
