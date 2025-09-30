@@ -44,11 +44,11 @@ class CallTranscriptService {
             }
 
             // Get the call record with transcript from database
+            // Query with organization filter combined in OR clause for proper filtering
             const { data: callRecord, error: callError } = await this.supabase
                 .from('calls')
                 .select('id, ultravox_call_id, created_at, duration, to_number, status, organization_id, transcript, call_sid')
-                .eq('organization_id', organizationId)
-                .or(`id.eq.${callId},ultravox_call_id.eq.${callId},call_sid.eq.${callId}`)
+                .or(`and(id.eq.${callId},organization_id.eq.${organizationId}),and(ultravox_call_id.eq.${callId},organization_id.eq.${organizationId}),and(call_sid.eq.${callId},organization_id.eq.${organizationId})`)
                 .single();
 
             if (callError || !callRecord) {
