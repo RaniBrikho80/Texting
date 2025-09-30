@@ -24,6 +24,7 @@ export interface CallHistoryRecord {
 }
 
 export interface CallDetails extends CallHistoryRecord {
+  summary: string | null;
   transcript: string | null;
   call_metadata: Record<string, any>;
 }
