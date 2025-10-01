@@ -93,6 +93,7 @@ class CallHistoryService {
                     machine_detection_duration,
                     phone_book_entry_used,
                     phone_book_search_query,
+                    summary,
                     transcript,
                     metadata,
                     analyzed_at,
