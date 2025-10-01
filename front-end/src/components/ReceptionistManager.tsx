@@ -1078,7 +1078,6 @@ export function ReceptionistManager() {
                           <History className="w-4 h-4" />
                         </motion.div>
                         <span className="hidden sm:inline">Call History</span>
-                        <span className="sm:hidden">History</span>
                       </motion.button>
 
                       <motion.button
