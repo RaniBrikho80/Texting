@@ -476,7 +476,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                           }}
                           className="rounded-lg"
                         >
-                          <Icon className={`${sizeVariant.iconClass} text-purple-400`} />
+                          <Icon className={sizeVariant.iconClass} />
                         </motion.div>
                       ) : (
                         <Icon className={sizeVariant.iconClass} />
@@ -937,7 +937,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                           }}
                           className="rounded-lg"
                         >
-                          <Icon className={`${sizeVariant.iconClass} text-purple-400`} />
+                          <Icon className={sizeVariant.iconClass} />
                         </motion.div>
                       </div>
                     ) : (
