@@ -74,7 +74,8 @@ const allNavItems = [
         label: 'Outbound',
         icon: PhoneCall,
         description: 'Campaign management & dialing',
-        featureKey: null
+        featureKey: null,
+        disabled: true
       },
       {
         path: '/agentic-calling/inbound',
@@ -545,24 +546,38 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                         const isChildActiveState = isChildActive(child.path);
                         const ChildIcon = child.icon;
                         
-                        return (
-                          <motion.div
-                            key={child.path}
-                            whileHover={{ scale: 1.02, x: 4 }}
-                            whileTap={{ scale: 0.98 }}
-                            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                          >
-                            <Link
-                              to={child.path}
-                              onClick={(e) => {
+                        const NavElement = child.disabled ? 'div' : Link;
+                        const navProps = child.disabled 
+                          ? {
+                              'aria-disabled': 'true' as const,
+                              role: 'button' as const,
+                              tabIndex: -1,
+                              title: 'Outbound calling is currently disabled'
+                            }
+                          : {
+                              to: child.path,
+                              onClick: (e: React.MouseEvent) => {
                                 handleNavClick(child.path, e);
                                 if (isMobile) {
                                   setExpandedParents(prev => ({ ...prev, [item.label]: false }));
                                 }
-                              }}
-                              className={`group relative flex items-center ${sizeVariant.gap} ${sizeVariant.childPadding} rounded-xl 
+                              }
+                            };
+                        
+                        return (
+                          <motion.div
+                            key={child.path}
+                            whileHover={child.disabled ? {} : { scale: 1.02, x: 4 }}
+                            whileTap={child.disabled ? {} : { scale: 0.98 }}
+                            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                          >
+                            <NavElement
+                              {...navProps}
+                              className={`${child.disabled ? '' : 'group'} relative flex items-center ${sizeVariant.gap} ${sizeVariant.childPadding} rounded-xl 
                                         transition-all duration-300 overflow-hidden ${
-                                isChildActiveState 
+                                child.disabled 
+                                  ? 'text-slate-600 cursor-not-allowed opacity-50 border border-transparent'
+                                  : isChildActiveState 
                                   ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg shadow-blue-500/25 border border-blue-400/50' 
                                   : 'text-slate-400 hover:text-white hover:bg-slate-700/50 hover:border-slate-600/50 border border-transparent'
                               }`}
@@ -653,14 +668,16 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                               )}
 
                               {/* Child Hover shine effect */}
-                              <motion.div
-                                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent 
-                                         rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                                initial={{ x: '-100%' }}
-                                whileHover={{ x: '100%' }}
-                                transition={{ duration: 0.6, ease: "easeInOut" }}
-                              />
-                            </Link>
+                              {!child.disabled && (
+                                <motion.div
+                                  className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent 
+                                           rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+                                  initial={{ x: '-100%' }}
+                                  whileHover={{ x: '100%' }}
+                                  transition={{ duration: 0.6, ease: "easeInOut" }}
+                                />
+                              )}
+                            </NavElement>
                           </motion.div>
                         );
                       })}
@@ -696,21 +713,35 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                               const isChildActiveState = isChildActive(child.path);
                               const ChildIcon = child.icon;
                               
+                              const DesktopNavElement = child.disabled ? 'div' : Link;
+                              const desktopNavProps = child.disabled 
+                                ? {
+                                    'aria-disabled': 'true' as const,
+                                    role: 'button' as const,
+                                    tabIndex: -1,
+                                    title: 'Outbound calling is currently disabled'
+                                  }
+                                : {
+                                    to: child.path,
+                                    onClick: (e: React.MouseEvent) => {
+                                      handleNavClick(child.path, e);
+                                      setHoveredParent(null);
+                                    }
+                                  };
+                              
                               return (
                                 <motion.div
                                   key={child.path}
-                                  whileHover={{ x: 4 }}
+                                  whileHover={child.disabled ? {} : { x: 4 }}
                                   transition={{ duration: 0.2 }}
                                 >
-                                  <Link
-                                    to={child.path}
-                                    onClick={(e) => {
-                                      handleNavClick(child.path, e);
-                                      setHoveredParent(null);
-                                    }}
-                                    className={`group relative flex items-center ${sizeVariant.gap} ${sizeVariant.childPadding} 
+                                  <DesktopNavElement
+                                    {...desktopNavProps}
+                                    className={`${child.disabled ? '' : 'group'} relative flex items-center ${sizeVariant.gap} ${sizeVariant.childPadding} 
                                               transition-all duration-300 overflow-hidden ${
-                                      isChildActiveState 
+                                      child.disabled
+                                        ? 'text-slate-600 cursor-not-allowed opacity-50'
+                                        : isChildActiveState 
                                         ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg' 
                                         : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
                                     }`}
@@ -846,14 +877,16 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                                     )}
 
                                     {/* Child Hover shine effect */}
-                                    <motion.div
-                                      className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent 
-                                               rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                                      initial={{ x: '-100%' }}
-                                      whileHover={{ x: '100%' }}
-                                      transition={{ duration: 0.6, ease: "easeInOut" }}
-                                    />
-                                  </Link>
+                                    {!child.disabled && (
+                                      <motion.div
+                                        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent 
+                                                 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+                                        initial={{ x: '-100%' }}
+                                        whileHover={{ x: '100%' }}
+                                        transition={{ duration: 0.6, ease: "easeInOut" }}
+                                      />
+                                    )}
+                                  </DesktopNavElement>
                                 </motion.div>
                               );
                             })}
