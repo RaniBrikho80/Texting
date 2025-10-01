@@ -384,17 +384,74 @@ export function CallDetailsDrawer({ isOpen, onClose, callId }: CallDetailsDrawer
                   )}
 
                   {activeTab === 'transcript' && (
-                    <div className="bg-slate-800/50 rounded-xl p-6 border border-slate-700">
-                      <div className="text-center py-12">
-                        <MessageSquare className="w-16 h-16 text-slate-600 mx-auto mb-4" />
-                        <h3 className="text-xl font-semibold text-white mb-2">
-                          Word-by-Word Transcripts Coming Soon
-                        </h3>
-                        <p className="text-slate-400 max-w-md mx-auto">
-                          Full conversation transcripts with timestamps will be available in a future update.
-                          For now, you can view the AI-generated summary in the Summary tab.
-                        </p>
-                      </div>
+                    <div className="space-y-3">
+                      {(() => {
+                        // Parse and validate transcript
+                        const transcriptText = callDetails.transcript?.trim();
+                        if (!transcriptText) {
+                          return (
+                            <div className="bg-slate-800/50 rounded-xl p-6 border border-slate-700">
+                              <div className="text-center py-12">
+                                <MessageSquare className="w-16 h-16 text-slate-600 mx-auto mb-4" />
+                                <h3 className="text-xl font-semibold text-white mb-2">
+                                  No Transcript Available
+                                </h3>
+                                <p className="text-slate-400 max-w-md mx-auto">
+                                  The conversation transcript for this call is not available.
+                                  You can view the AI-generated summary in the Summary tab.
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        // Split transcript into messages, handling various line break formats
+                        const messages = transcriptText
+                          .split(/\r?\n\s*\n/)
+                          .map(msg => msg.trim())
+                          .filter(Boolean);
+
+                        if (messages.length === 0) {
+                          return (
+                            <div className="bg-slate-800/50 rounded-xl p-6 border border-slate-700">
+                              <div className="text-center py-12">
+                                <MessageSquare className="w-16 h-16 text-slate-600 mx-auto mb-4" />
+                                <h3 className="text-xl font-semibold text-white mb-2">
+                                  No Transcript Available
+                                </h3>
+                                <p className="text-slate-400 max-w-md mx-auto">
+                                  The conversation transcript for this call is not available.
+                                  You can view the AI-generated summary in the Summary tab.
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        return messages.map((message, index) => {
+                          const isUser = /^User:/i.test(message);
+                          const isAgent = /^Agent:/i.test(message);
+                          
+                          // Skip messages without proper prefix
+                          if (!isUser && !isAgent) return null;
+                          
+                          const text = message.replace(/^(User|Agent):\s*/i, '');
+                          
+                          return (
+                            <div key={index} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+                              <div className={`max-w-[70%] rounded-2xl px-4 py-2.5 shadow-sm ${
+                                isUser 
+                                  ? 'bg-blue-600 text-white rounded-br-sm' 
+                                  : 'bg-slate-700 text-slate-100 rounded-bl-sm'
+                              }`}>
+                                <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
+                                  {text}
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        });
+                      })()}
                     </div>
                   )}
                 </div>
