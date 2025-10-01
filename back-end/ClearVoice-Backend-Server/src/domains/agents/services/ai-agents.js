@@ -568,6 +568,70 @@ router.get('/', authenticateToken, requirePermission('ai_agents:view'), async (r
       }
     }
 
+    // Calculate KPIs for each agent from calls table using database aggregation
+    const agentIds = agents.map(a => a.agent_id);
+    if (agentIds.length > 0) {
+      // Get start of day in UTC (should ideally use organization timezone, but UTC is consistent)
+      const startOfDayUTC = new Date();
+      startOfDayUTC.setUTCHours(0, 0, 0, 0);
+      const startOfDayISO = startOfDayUTC.toISOString();
+
+      // Initialize KPI map with default values for all agents
+      const kpiMap = {};
+      agentIds.forEach(agentId => {
+        kpiMap[agentId] = {
+          calls_today: 0,
+          total_calls: 0,
+          avg_duration: null
+        };
+      });
+
+      // Fetch aggregated call statistics for each agent
+      // Note: We need to query for each agent separately since Supabase doesn't support GROUP BY on JSONB fields
+      for (const agentId of agentIds) {
+        // Get total calls and duration for this agent
+        const { data: totalData, error: totalError } = await supabase
+          .from('calls')
+          .select('id, duration')
+          .eq('organization_id', organization_id)
+          .contains('metadata', { ai_agent_id: agentId });
+
+        if (!totalError && totalData && totalData.length > 0) {
+          kpiMap[agentId].total_calls = totalData.length;
+          
+          // Calculate average duration (ensure duration is a number and in seconds)
+          const totalDuration = totalData.reduce((sum, call) => {
+            const duration = Number(call.duration) || 0;
+            return sum + duration;
+          }, 0);
+          
+          kpiMap[agentId].avg_duration = totalData.length > 0 
+            ? Math.round(totalDuration / totalData.length) 
+            : null;
+        }
+
+        // Get today's calls for this agent
+        const { data: todayData, error: todayError } = await supabase
+          .from('calls')
+          .select('id')
+          .eq('organization_id', organization_id)
+          .contains('metadata', { ai_agent_id: agentId })
+          .gte('created_at', startOfDayISO);
+
+        if (!todayError && todayData) {
+          kpiMap[agentId].calls_today = todayData.length;
+        }
+      }
+
+      // Add KPIs to agents
+      agents.forEach(agent => {
+        const kpis = kpiMap[agent.agent_id];
+        agent.calls_today = kpis.calls_today;
+        agent.total_calls = kpis.total_calls;
+        agent.avg_duration = kpis.avg_duration;
+      });
+    }
+
     return res.json({ status: 'success', agents });
   } catch (err) {
     console.error('Error fetching agents:', err);

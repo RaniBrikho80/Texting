@@ -195,9 +195,9 @@ export function ReceptionistManager() {
           status: agent.status || "active",
           created_at: agent.created_at,
           updated_at: agent.updated_at || agent.created_at,
-          calls_today: null, // No data available from API
-          avg_duration: null, // No data available from API
-          total_calls: null, // No data available from API
+          calls_today: agent.calls_today ?? 0,
+          avg_duration: agent.avg_duration ?? null,
+          total_calls: agent.total_calls ?? 0,
           business_hours: agent.business_hours || {
             monday: { open: "09:00", close: "17:00", closed: false },
             tuesday: { open: "09:00", close: "17:00", closed: false },
@@ -669,7 +669,8 @@ export function ReceptionistManager() {
                         (sum, r) => sum + (r.avg_duration || 0),
                         0,
                       ) / receptionists.length;
-                    return `${Math.round(avgDuration / 60)}m`;
+                    const minutes = Math.round(avgDuration / 60);
+                    return minutes > 0 ? `${minutes}m` : "< 1m";
                   }
                   return "Learning";
                 })(),
@@ -1183,7 +1184,10 @@ export function ReceptionistManager() {
                             animate={{ scale: 1, opacity: 1 }}
                             transition={{ duration: 0.3, ease: "easeOut" }}
                           >
-                            {Math.round(receptionist.avg_duration / 60)}m
+                            {(() => {
+                              const minutes = Math.round(receptionist.avg_duration / 60);
+                              return minutes > 0 ? `${minutes}m` : "< 1m";
+                            })()}
                           </motion.span>
                         ) : (
                           <motion.div
