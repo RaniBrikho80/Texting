@@ -235,7 +235,7 @@ class RecentActivityService {
             const { data: transfers, error } = await this.supabase
                 .from('call_transfers')
                 .select(`
-                    id, call_id, from_number, to_number, transfer_type,
+                    id, call_sid, from_number, to_number, transfer_type,
                     status, created_at, completed_at, notes, metadata
                 `)
                 .eq('organization_id', organizationId)
@@ -467,7 +467,7 @@ class RecentActivityService {
             description: this.formatExplicitTransferDescription(transfer),
             details: {
                 transfer_id: transfer.id,
-                call_id: transfer.call_id,
+                call_sid: transfer.call_sid,
                 from_number: transfer.from_number,
                 to_number: transfer.to_number,
                 transfer_type: transfer.transfer_type,
