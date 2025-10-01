@@ -555,7 +555,7 @@ class CallHistoryService {
                 if (call.lead_id) {
                     const { data: lead } = await this.supabase
                         .from('leads')
-                        .select('id, full_name, phone_number, email_address, status')
+                        .select('id, full_name, phone_number, email_address')
                         .eq('id', call.lead_id)
                         .single();
                     leadInfo = lead;
@@ -613,8 +613,7 @@ class CallHistoryService {
                         id: leadInfo.id,
                         full_name: leadInfo.full_name,
                         phone_number: leadInfo.phone_number,
-                        email_address: leadInfo.email_address,
-                        status: leadInfo.status
+                        email_address: leadInfo.email_address
                     } : null,
 
                     // Phone book information
