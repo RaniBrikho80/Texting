@@ -99,7 +99,7 @@ export function ReceptionistCallHistoryModal({
         filters.endDate = dateRange.end;
       }
 
-      const response = await callHistoryApi.getCallHistory(filters);
+      const response = await callHistoryApi.getCallHistory(organization.id, filters);
       
       setCalls(response.data.calls);
       setTotalPages(response.data.pagination.totalPages);
