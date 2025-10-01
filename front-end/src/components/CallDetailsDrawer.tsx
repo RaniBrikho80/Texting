@@ -162,7 +162,7 @@ export function CallDetailsDrawer({ isOpen, onClose, callId }: CallDetailsDrawer
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[120]"
           />
 
           {/* Drawer */}
@@ -171,7 +171,7 @@ export function CallDetailsDrawer({ isOpen, onClose, callId }: CallDetailsDrawer
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-            className="fixed right-0 top-0 bottom-0 w-full max-w-2xl bg-slate-900 border-l border-slate-700 z-50 overflow-hidden flex flex-col"
+            className="fixed right-0 top-0 bottom-0 w-full max-w-2xl bg-slate-900 border-l border-slate-700 z-[130] overflow-hidden flex flex-col"
           >
             {/* Header */}
             <div className="bg-slate-800/50 border-b border-slate-700 p-6">
