@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logDebug, logWarn } from '../../../../logger.js';
 import { getUltravoxCallTranscript } from '../services/ultravox.js';
+import CallRecordingService from '../services/CallRecordingService.js';
 import crypto from 'crypto';
 
 const supabase = createClient(
@@ -213,6 +214,16 @@ export async function handleUltravoxCallCompletion(req, res) {
             logInfo('UltravoxWebhook', 
                 `Updated call ${ultravoxCallId} with summary (${shortSummary?.length || 0} chars) and ${transcriptInfo}`
             );
+        }
+        
+        // Process call recording - fetch from Ultravox and upload to Supabase Storage
+        try {
+            const callRecordingService = new CallRecordingService();
+            await callRecordingService.processCallRecording(ultravoxCallId, organizationId);
+            logInfo('UltravoxWebhook', `Successfully processed recording for call ${ultravoxCallId}`);
+        } catch (recordingError) {
+            logWarn('UltravoxWebhook', `Failed to process recording for call ${ultravoxCallId}: ${recordingError.message}`);
+            // Don't fail the entire webhook if recording processing fails
         }
         
         // Store transcript in call_transcripts table for backup/archival if we got one
