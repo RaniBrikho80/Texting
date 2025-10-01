@@ -181,7 +181,7 @@ export function ReceptionistCallHistoryModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="fixed inset-0 sm:inset-4 md:inset-8 lg:inset-12 bg-slate-900 rounded-none sm:rounded-2xl border-0 sm:border border-slate-700 z-50 overflow-hidden flex flex-col"
+            className="fixed inset-x-0 sm:inset-x-4 md:inset-x-8 lg:inset-x-12 top-4 bottom-4 sm:top-8 sm:bottom-8 bg-slate-900 rounded-2xl border border-slate-700 z-50 overflow-hidden flex flex-col max-h-[calc(100vh-2rem)] sm:max-h-[calc(100vh-4rem)]"
           >
             {/* Header */}
             <div className="bg-slate-800/50 border-b border-slate-700 p-6">
