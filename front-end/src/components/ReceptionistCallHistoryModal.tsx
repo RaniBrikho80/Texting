@@ -344,13 +344,13 @@ export function ReceptionistCallHistoryModal({
                             </td>
                             <td className="px-6 py-4 text-sm text-slate-300">
                               <div className="flex items-center gap-2">
-                                {call.has_transcript ? (
+                                {call.summary ? (
                                   <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                                 ) : (
                                   <XCircle className="w-4 h-4 text-slate-600" />
                                 )}
-                                <span className={call.has_transcript ? 'text-slate-300' : 'text-slate-500'}>
-                                  {call.has_transcript ? 'Available' : 'Not available'}
+                                <span className={call.summary ? 'text-slate-300' : 'text-slate-500'}>
+                                  {call.summary ? 'Available' : 'Not available'}
                                 </span>
                               </div>
                             </td>

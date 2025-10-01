@@ -16,7 +16,7 @@ export interface CallHistoryRecord {
   campaign_confidence: number | null;
   recording_url: string | null;
   recording_duration: number | null;
-  has_transcript: boolean;
+  summary: string | null;
   agent_id: string | null;
   agent_name: string | null;
   campaign_id: string | null;
