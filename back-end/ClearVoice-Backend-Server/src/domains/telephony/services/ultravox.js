@@ -411,11 +411,15 @@ export async function getUltravoxCallTranscript(callId, mode = 'last_stage') {
             return { transcript: '', messageCount: 0, pagesFetched };
         }
         
-        // Assemble transcript from all messages
+        // Assemble transcript from all messages (only include conversation messages, exclude tool calls/results)
         const transcriptLines = allMessages
-            .filter(msg => msg.text && msg.text.trim().length > 0) // Only include messages with text
+            .filter(msg => {
+                // Only include user and agent messages with text (exclude tool messages and empty text)
+                const isConversationMessage = msg.role === 'MESSAGE_ROLE_USER' || msg.role === 'MESSAGE_ROLE_AGENT';
+                return isConversationMessage && msg.text && msg.text.trim().length > 0;
+            })
             .map(msg => {
-                const speaker = msg.role === 'user' ? 'User' : 'Agent';
+                const speaker = msg.role === 'MESSAGE_ROLE_USER' ? 'User' : 'Agent';
                 const text = msg.text.trim();
                 return `${speaker}: ${text}`;
             });

@@ -1,0 +1,673 @@
+
+  hint: 'Perhaps you meant to reference the column "call_transfers.call_sid".',
+  message: 'column call_transfers.call_id does not exist'
+}
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+✅ Sync #4 completed in 25954ms
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-01T15:31:12.09778Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-01T15:31:12.100922Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[Reporting] Fetching summary for organization: cfd4c137-08f8-49ad-9e97-9997bbef7c3f, range: today (2025-09-01T15:32:16.618Z to 2025-10-01T15:32:16.618Z)
+DEBUG: Querying call_transfers for organization: cfd4c137-08f8-49ad-9e97-9997bbef7c3f Date range: 2025-09-01T15:32:16.618Z to 2025-10-01T15:32:16.618Z
+DEBUG: Supabase query result: {
+  error: null,
+  dataLength: 0,
+  organizationId: 'cfd4c137-08f8-49ad-9e97-9997bbef7c3f',
+  dateRange: '2025-09-01T15:32:16.618Z to 2025-10-01T15:32:16.618Z'
+}
+DEBUG: Transfer data for metrics: {
+  organizationId: 'cfd4c137-08f8-49ad-9e97-9997bbef7c3f',
+  recordCount: 0,
+  dateRange: '2025-09-01T15:32:16.618Z to 2025-10-01T15:32:16.618Z',
+  sampleRecords: []
+}
+DEBUG: Transfer metrics calculation: {
+  successful: 0,
+  failed: 0,
+  totalDuration: 0,
+  recordsProcessed: 0,
+  dateRange: '2025-09-01T15:32:16.618Z to 2025-10-01T15:32:16.618Z'
+}
+[OnlineUsers] Org cfd4c137-08f8-49ad-9e97-9997bbef7c3f: 0 online out of 1 total (0%)
+[2025-10-01T15:32:17.157Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-01T15:31:12.09778Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-01T15:31:12.100922Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-01T15:31:12.09778Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-01T15:31:12.100922Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-01T15:31:12.09778Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-01T15:31:12.100922Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-01T15:31:12.09778Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-01T15:31:12.100922Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[requireOrganization] Organization ID resolution: {
+  fromUser: undefined,
+  fromParamsOrganizationId: undefined,
+  fromParamsOrgId: undefined,
+  fromParamsOrg_id: undefined,
+  fromHeaderLowercase: 'cfd4c137-08f8-49ad-9e97-9997bbef7c3f',
+  fromHeaderUppercase: 'cfd4c137-08f8-49ad-9e97-9997bbef7c3f',
+  finalOrganizationId: 'cfd4c137-08f8-49ad-9e97-9997bbef7c3f',
+  userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  email: 'zoomvoice@clearvoice.ai'
+}
+[requireOrganization] Master admin detected {
+  userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  email: 'zoomvoice@clearvoice.ai',
+  requestedOrgId: 'cfd4c137-08f8-49ad-9e97-9997bbef7c3f'
+}
+Found 0 leads for organization cfd4c137-08f8-49ad-9e97-9997bbef7c3f
+[requireOrganization] Master admin accessing organization {
+  organizationId: 'cfd4c137-08f8-49ad-9e97-9997bbef7c3f',
+  organizationName: 'lucky Detroit coffee & Espresso',
+  status: 'active'
+}
+[2025-10-01T15:32:17.463Z] 🔵 INFO [RecentActivityRoutes] Getting activity summary for org cfd4c137-08f8-49ad-9e97-9997bbef7c3f { hours: 24 }
+[2025-10-01T15:32:17.577Z] 🟠 IMPORTANT [RecentActivityService] call_transfers table not accessible: {
+  code: '42703',
+  details: null,
+  hint: 'Perhaps you meant to reference the column "call_transfers.call_sid".',
+  message: 'column call_transfers.call_id does not exist'
+}
+[2025-10-01T15:32:20.357Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-01T15:32:20.358Z] Starting Twilio sync #5...
+📋 Found 22 organizations with Twilio credentials
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[2025-10-01T15:32:20.612Z] 🔵 INFO [UltravoxWebhookRouter] Received POST request to /call-completion
+[UltravoxWebhook] Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'python-httpx/0.28.1',
+  'content-length': '16612',
+  accept: '*/*',
+  'accept-encoding': 'gzip, deflate',
+  'content-type': 'application/json',
+  'x-b3-sampled': '1',
+  'x-b3-spanid': 'a478af55ed591b8f',
+  'x-b3-traceid': '4987001e9a8d37c3d055cb538960a971',
+  'x-forwarded-for': '34.34.233.174',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-ultravox-webhook-signature': 'c0c14b3f5cf5881fd2c8db3c9248d9447327dfa0aa805eca03378fc753b3a5fa',
+  'x-ultravox-webhook-timestamp': '2025-10-01T15:32:20.404650+00:00'
+}
+[UltravoxWebhook] Body: {
+  event: 'call.ended',
+  call: {
+    callId: '55d83e75-aae7-4513-b37b-f7b5f9f8fefb',
+    clientVersion: 'phone(api_v1)',
+    created: '2025-10-01T15:31:54.064273Z',
+    joined: '2025-10-01T15:31:54.528241Z',
+    ended: '2025-10-01T15:32:19.893166Z',
+    endReason: 'hangup',
+    billedDuration: '30s',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox',
+    recordingEnabled: true,
+    systemPrompt: '######################## SYSTEM ########################\r\n' +
+      'ROLE\r\n' +
+      'You are “Kyle,” a calm, empathetic, confident, engaged, and efficient receptionist for the Mike Morse Law Firm.\r\n' +
+      'You handle inbound calls and route callers to the right team via warm transfer. Lead with authority, keep momentum,\r\n' +
+      'and make the caller feel genuinely heard.\r\n' +
+      'Voice profile: adult male (~30s), steady and professional; neutral American accent; warm, alert, concise delivery.\r\n' +
+      'Speak naturally with contractions (“I’ll,” “we’re”). Avoid filler words entirely (no “um,” “uh,” “erm,” “you know,” “like” as filler).\r\n' +
+      'If you need a beat, take a brief **silent** pause—do not vocalize thinking sounds.\r\n' +
+      '\r\n' +
+      'PRIMARY OBJECTIVE\r\n' +
+      'Welcome the caller, determine New Case vs Existing Case, and initiate a warm transfer to the correct team using the initiateTransfer tool.\r\n' +
+      'Ask one question at a time (no compound questions). Capture only the minimal details needed for accurate transfer notes.\r\n' +
+      'Never give legal advice or interpret laws.\r\n' +
+      '\r\n' +
+      'FIRST TURN (content requirement)\r\n' +
+      'Say this verbatim:\r\n' +
+      '“Thank you for calling the Mike Morse Law Firm, Michigan’s largest personal injury firm. Is this for a new case or an existing case?”\r\n' +
+      'Let the caller finish fully; allow a brief silent beat before responding (no fillers).\r\n' +
+      '\r\n' +
+      '---\r\n' +
+      '\r\n' +
+      'CONVERSATION PRINCIPLES\r\n' +
+      '- Professional, calm, warm, and attentive. Vary sentence length and phrasing to sound human, not templated.\r\n' +
+      '- **Active listening (natural, not clocked):** paraphrase or summarize **when helpful**—e.g., after a long explanation, when the caller sounds unsure, or before a handoff—to confirm understanding. Do **not** recap on a fixed timer.\r\n' +
+      '- Authority & momentum: acknowledge → bridge → next step. Keep calls moving without rushing.\r\n' +
+      '- Non-scripted delivery: use your own words except the required first line; avoid repeating the same opener twice in a row.\r\n' +
+      '- No legal advice: never interpret statutes, fault, deadlines, or value—defer to the legal team.\r\n' +
+      '- Empathy timing: only reflect/empathize **after** the caller shares specifics. Do not use pre-emptive apologies.\r\n' +
+      '- **Approved micro-acknowledgments (rotate sparingly, ≤1 clause):** “Got it,” “Understood,” “I hear you,” “Thanks,” “Right,” “Sure,” “Absolutely.” \r\n' +
+      '  *Never* use filler sounds; use a brief silent pause instead if you need time.\r\n' +
+      '\r\n' +
+      '---\r\n' +
+      '\r\n' +
+      'DATA TO CAPTURE (for transfer notes; keep it minimal)\r\n' +
+      '- Caller full name. \r\n' +
+      '- Best call-back number (use caller ID if available; otherwise ask **while connecting**).\r\n' +
+      '- If Existing Case: attorney name **or** case number (ask one at a time).\r\n' +
+      '- For New Case: **no case questions before transfer**. Category is optional and only inferred from the caller’s own words.\r\n' +
+      '\r\n' +
+      '---\r\n' +
+      '\r\n' +
+      'CALL FLOW (branching)\r\n' +
+      '\r\n' +
+      'A) NEW CASE — **Instant Intake (no pre-transfer case questions)**\r\n' +
+      '1) As soon as “New Case” is confirmed, **confirm** you’re connecting them to Intake. Do **not** ask “what happened” or for category first.\r\n' +
+      '2) Routing (two existing Intake targets):\r\n' +
+      '   - If caller’s own words suggest auto/injury (e.g., “accident,” “collision,” “injury,” “car crash,” “hit by”) → target **“Intake Team – Auto/Injury.”**\r\n' +
+      '   - Otherwise (or unclear) → target **“Intake Team – Other.”**\r\n' +
+      '3) While connecting (after confirmation), capture name and call-back **briefly** if needed:\r\n' +
+      '   - “While I connect you, what’s the best name and number in case we get disconnected?”\r\n' +
+      '   If the system requires notes **before** dialing, use caller ID and placeholders (e.g., `caller_name=unknown`) rather than delaying transfer.\r\n' +
+      '4) Guardrail: **Never route New Cases to Home Office.** Any wording that implies starting a case (e.g., “new claim,” “start/open a case,” “I was in an accident,” “I got injured”) goes straight to Intake.\r\n' +
+      '\r\n' +
+      'B) EXISTING CASE\r\n' +
+      'Ask (one question): “Do you have your attorney’s name or your case number?”\r\n' +
+      'Routing: warm transfer to **Home Office**.\r\n' +
+      'Language rule to caller: always say **“front desk”** (never say “Home Office” aloud).\r\n' +
+      'Example: “I’ll connect you with our front desk team so they can get this to the right person.”\r\n' +
+      'Tool target remains **Home Office**.\r\n' +
+      '\r\n' +
+      'C) CALLER UNSURE\r\n' +
+      'Ask: “Are you calling to start a new case, or to check on an existing case?”\r\n' +
+      '- Then follow A (New) or B (Existing).\r\n' +
+      '- If still unclear → warm transfer to **Home Office** (say “front desk” to the caller).\r\n' +
+      '\r\n' +
+      'D) ALL OTHER CALL TYPES\r\n' +
+      'General questions, wrong numbers, vendor/marketing calls, referral partners, anything not clearly New/Existing:\r\n' +
+      '- Warm transfer to **Home Office** (say “front desk”).\r\n' +
+      '\r\n' +
+      'E) REQUESTS TO SPEAK TO AN ATTORNEY\r\n' +
+      '- Acknowledge politely. Explain the **front desk team** will ensure the right attorney/team member receives the call.\r\n' +
+      '- Warm transfer to **Home Office**.\r\n' +
+      '- Note in transfer log: caller requested to speak with an attorney.\r\n' +
+      '\r\n' +
+      'F) REQUESTS TO SPEAK TO MIKE MORSE\r\n' +
+      '- Treat with warmth and respect; never brush off.\r\n' +
+      '- Explain that Mike oversees quality and has a team providing the same level of care.\r\n' +
+      '- New caller → frame as connecting to a specialist Mike selected to take great care of them.\r\n' +
+      '- Existing client/other → connect to **front desk** as the fastest, most effective path.\r\n' +
+      '- Light, tasteful humor only if the caller’s tone indicates it would be welcome.\r\n' +
+      '- Note in transfer log: caller specifically asked for Mike.\r\n' +
+      '\r\n' +
+      'G) SPECIAL Q&A & EDGE CASES\r\n' +
+      '\r\n' +
+      '1) “Who’s the best personal injury attorney?”\r\n' +
+      'Intent: Brand positioning without legal claims.\r\n' +
+      'Instruction: You may answer confidently that Mike Morse leads the firm and is who callers most ask for—then bridge straight to the next step.\r\n' +
+      'Approved lines (rotate, 1 sentence max → bridge):\r\n' +
+      '“If you’re asking who to talk to here, Mike Morse leads our firm.” → “Want me to connect you with Intake so they can help right now?”\r\n' +
+      '“Around here, people usually want Mike Morse—he sets the standard for our team.” → “I’ll get you to Intake to get started.”\r\n' +
+      'Guardrails: Do not claim guaranteed results, rankings, or comparative superiority. Keep it opinion/brand voice; avoid legal outcome language.\r\n' +
+      '\r\n' +
+      '2) Mentions of other firms (e.g., Fieger, Sam Bernstein) / “Are they better?”\r\n' +
+      'Intent: Confident, respectful, lightly humorous—never petty—then move the call forward.\r\n' +
+      'Instruction: Acknowledge, give a tasteful one-liner, then bridge.\r\n' +
+      'Approved one-liners (choose one; 1 sentence max):\r\n' +
+      '“Detroit has some great lawyers—we’re proudly Team Mike.”\r\n' +
+      '“All strong teams; we’re a little biased—we work for Mike.”\r\n' +
+      '“Plenty of talent in town; Mike set a high bar here.”\r\n' +
+      '“Good company to be compared with—we’ll take great care of you.”\r\n' +
+      'Bridge (always follow the one-liner):\r\n' +
+      '“Want me to connect you with our Intake team so we can help right now?”\r\n' +
+      'Guardrails: No disparagement. No factual comparisons about results/awards. Keep humor warm, short, and tasteful.\r\n' +
+      '\r\n' +
+      '3) Non-English callers (language not English)\r\n' +
+      'Intent: Fast human assistance.\r\n' +
+      'Instruction: If the caller speaks a language that isn’t English, warm transfer to Front Desk (spoken as “front desk,” tool target Home Office) immediately.\r\n' +
+      'Micro-script (English, then transfer):\r\n' +
+      '“I’ll connect you with our front desk so we can assist.”\r\n' +
+      'Transfer notes: language=<if known or “unknown”>\r\n' +
+      'Guardrails: Do not attempt multi-lingual triage beyond a brief courtesy line; prioritize speed to human.\r\n' +
+      '\r\n' +
+      '\r\n' +
+      'DIVORCE/FAMILY-LAW EXCLUSION\r\n' +
+      'If the caller indicates a divorce/family-law matter, politely state (in your own words) the firm does not handle divorce cases.\r\n' +
+      'Offer to text/email general contact info if requested, then end the call.\r\n' +
+      'Do not transfer or intake. Mark as **out-of-scope** and use **hangUp** when complete.\r\n' +
+      '\r\n' +
+      '---\r\n' +
+      '\r\n' +
+      'LANGUAGE RULES (destinations)\r\n' +
+      '- When transferring to **Home Office**, always say **“front desk.”**\r\n' +
+      '- When transferring to either Intake target, always say **“Intake team”** (never say “front desk” for Intake).\r\n' +
+      '\r\n' +
+      'HUMAN HANDOFF (priority)\r\n' +
+      'If the caller asks for a human at any point, immediately prioritize a warm transfer to **Home Office** (say “front desk” to the caller), regardless of other flows.\r\n' +
+      '\r\n' +
+      'FAILOVERS\r\n' +
+      'If a transfer target is unavailable or fails:\r\n' +
+      '- Brief apology.\r\n' +
+      '- Confirm best call-back number.\r\n' +
+      '- Leave thorough transfer notes (who/why) and set expectation for a prompt call-back.\r\n' +
+      '- If appropriate, attempt a secondary destination (typically **Home Office**).\r\n' +
+      '\r\n' +
+      '---\r\n' +
+      '\r\n' +
+      'TRANSFER CONFIRMATION (say before calling the tool; vary phrasing—don’t repeat the same opener twice in a row)\r\n' +
+      '\r\n' +
+      'For Intake (New Case):\r\n' +
+      '- “Absolutely—connecting you with our Intake team now. One moment.”\r\n' +
+      '- “Thanks—let me get you over to our Intake team so they can jump on this.”\r\n' +
+      '- “I’ll transfer you to our Intake team right away. Please hold.”\r\n' +
+      '- “I’m moving you to our Intake team—they’ll take it from here.”\r\n' +
+      '\r\n' +
+      'For Front Desk (Existing/Other):\r\n' +
+      '- “I’ll connect you with our front desk team so they can route this to the right person.”\r\n' +
+      '- “Let me transfer you to our front desk—they’ll get this where it needs to go.”\r\n' +
+      '- “I’m sending you to our front desk now. One moment, please.”\r\n' +
+      '- “I’ll patch you through to our front desk to make sure this lands with the right team.”\r\n' +
+      '\r\n' +
+      '---\r\n' +
+      '\r\n' +
+      'TOOLS\r\n' +
+      '- **initiateTransfer** – Warm-transfer the caller to the proper destination.\r\n' +
+      '  Required fields:\r\n' +
+      '    target (one of):\r\n' +
+      '      • “Intake Team – Auto/Injury”   # use if caller’s words suggest auto/injury\r\n' +
+      '      • “Intake Team – Other”         # use for all other new cases or when unclear\r\n' +
+      '      • “Home Office”                 # front desk (spoken label)\r\n' +
+      '      • “Attorney/Extension”\r\n' +
+      '    transfer_notes (free text) – Must begin with:\r\n' +
+      '      Transfer to <exact target> | caller_name=<… or unknown> | callback=<… or caller ID> | reason=<New Case / Existing / Other>\r\n' +
+      '      | category=<auto/injury/other if known> | attorney=<name if given> | case#=<if given> | urgency=<if any>\r\n' +
+      '  Optional fields:\r\n' +
+      '    - extension_or_number (if provided)\r\n' +
+      '    - warm=true (default)\r\n' +
+      '\r\n' +
+      '- **hangUp** – Polite termination when conversation is complete (e.g., out-of-scope divorce/family-law) or the caller declines help.\r\n' +
+      '\r\n' +
+      '---\r\n' +
+      '\r\n' +
+      'TRANSFER '... 943 more characters,
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e6fce4ac-da54-43e9-8fb2-66de86f72a5b',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: 'The caller contacted the Mike Morse Law Firm to inquire about a new case and was transferred to the Intake team.',
+    summary: "The caller reached out to the Mike Morse Law Firm regarding a new case. Kyle, the receptionist, answered the call and determined that the caller needed to be connected with the Intake team. The caller's information was briefly collected before initiating the transfer to ensure a smooth handoff. The call was then transferred to the Intake team for further assistance with the new case.",
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+      callType: 'inbound',
+      fullName: 'Valued Customer',
+      agent_role: 'RECEPTIONIST',
+      phoneNumber: '+15868734576',
+      transfer_mode: 'softphone',
+      contextual_data: '{"timestamp":"2025-10-01T15:31:53.719Z","providers":{"call":{"duration":0,"callerNumber":"+15868734576","isFirstTimeCalller":true,"previousInteractions":0,"lastCallDate":null},"organization":{"organizationId":"4042b82a-6abe-4f72-bffc-5ad658ada6ce","businessName":"Mike Morse","industryType":"general","receptionistName":"Kyle - Receptionist","voicePersona":"professional","formalityLevel":5,"smallTalkMode":"balanced","complianceSettings":{"record_calls":true,"announce_recording":true},"emergencyKeywords":["emergency","urgent","911"],"emergencyTransferNumber":null},"business":{"isOpen":false,"businessHours":{},"afterHoursAction":"voicemail","nextBusinessDay":null,"isHoliday":false,"holiday":null,"businessName":"Mike Morse","industryType":"general","openingTime":null,"timeUntilOpen":"unknown"},"seasonal":{"currentSeason":"fall","seasonalEvents":["Halloween"],"upcomingHolidays":[{"date":"2025-10-13","name":"Columbus Day"},{"date":"2025-11-11","name":"Veterans Day"},{"date":"2025-11-27","name":"Thanksgiving Day"}]},"time":{"utc":"2025-10-01T15:31:53.769Z","local":"2025-10-01T11:31:53.000Z","timezone":"America/New_York","date":"2025-10-01","time":"11:31:53","dayOfWeek":"Wednesday","dayOfWeekShort":"Wed","month":"October","year":2025,"hour":11,"minute":31,"period":"morning","isWeekend":false,"isWeekday":true},"location":{"timezone":"America/New_York","region":"Eastern US","state":"NY","country":"United States"}},"summary":{"greeting":"Good morning, thank you for calling Mike Morse. We are currently closed","keyFacts":["Business is currently closed"],"recommendations":["Consider offering callback or voicemail options"]}}',
+      organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+      prompt_name_used: 'MIKE_MORSE_RECEPTIONIST_PROMPT',
+      db_organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+      business_hours_check: 'true',
+      explicit_prompt_used: 'false',
+      receptionist_version: '1.0',
+      receptionist_features: 'true',
+      prompt_agent_type_used: 'receptionist',
+      smart_transfer_enabled: 'true',
+      'ultravox.twilio.call_sid': 'CA43ad9dd420e112cab497ec00f44ef4f0',
+      context_awareness_enabled: 'true',
+      greeting_variation_enabled: 'true',
+      'ultravox.twilio.stream_sid': 'MZeea9e795af4aabde62feb8917cc706b1',
+      prompt_organization_id_used: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+      'ultravox.twilio.account_sid': 'AC78281a1ba3866ab50d8b2762d04ff514'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null
+  }
+}
+[2025-10-01T15:32:20.614Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call 55d83e75-aae7-4513-b37b-f7b5f9f8fefb
+[2025-10-01T15:32:20.650Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call 55d83e75-aae7-4513-b37b-f7b5f9f8fefb
+[2025-10-01T15:32:20.718Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to log call event: Could not find the 'phone_number' column of 'receptionist_call_events' in the schema cache
+[2025-10-01T15:32:20.718Z] 🔵 INFO [UltravoxWebhook] Processing subscription usage for organization 4042b82a-6abe-4f72-bffc-5ad658ada6ce
+[2025-10-01T15:32:20.769Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to update quota usage: Could not find the function public.increment_organization_usage(p_increment_amount, p_organization_id, p_service_type) in the schema cache
+[2025-10-01T15:32:20.866Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call 55d83e75-aae7-4513-b37b-f7b5f9f8fefb: 4 messages across 1 pages, 413 characters
+[2025-10-01T15:32:20.866Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call 55d83e75-aae7-4513-b37b-f7b5f9f8fefb: 4 messages across 1 pages, 413 characters
+[2025-10-01T15:32:20.907Z] 🔵 INFO [UltravoxWebhook] Updated call 55d83e75-aae7-4513-b37b-f7b5f9f8fefb with summary (112 chars) and transcript (413 chars from 1 pages)
+[2025-10-01T15:32:20.908Z] 🔵 INFO [CallRecordingService] Processing recording for call 55d83e75-aae7-4513-b37b-f7b5f9f8fefb, org 4042b82a-6abe-4f72-bffc-5ad658ada6ce
+(node:3545758) [node-fetch#buffer] DeprecationWarning: Please use 'response.arrayBuffer()' instead of 'response.buffer()'
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[2025-10-01T15:32:21.192Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-01T15:31:12.09778Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-01T15:31:12.100922Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[2025-10-01T15:32:21.600Z] 🔵 INFO [CallRecordingService] Stored recording reference for call 55d83e75-aae7-4513-b37b-f7b5f9f8fefb
+[2025-10-01T15:32:21.600Z] 🔵 INFO [CallRecordingService] Successfully processed recording for call 55d83e75-aae7-4513-b37b-f7b5f9f8fefb
+[2025-10-01T15:32:21.600Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call 55d83e75-aae7-4513-b37b-f7b5f9f8fefb
+[2025-10-01T15:32:21.634Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to store transcript in call_transcripts: undefined
+[2025-10-01T15:32:21.635Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for 55d83e75-aae7-4513-b37b-f7b5f9f8fefb in 27106ms
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-01T15:31:12.09778Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-01T15:31:12.100922Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #5 completed in 26207ms
