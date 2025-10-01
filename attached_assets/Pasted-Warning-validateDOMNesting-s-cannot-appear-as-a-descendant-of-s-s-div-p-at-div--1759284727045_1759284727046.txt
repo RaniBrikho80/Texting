@@ -1,0 +1,38 @@
+Warning: validateDOMNesting(...): %s cannot appear as a descendant of <%s>.%s <div> p 
+    at div
+    at p
+    at MotionComponent (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/framer-motion.js?v=9cf89a03:945:40)
+    at div
+    at div
+    at div
+    at div
+    at div
+    at div
+    at MotionComponent (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/framer-motion.js?v=9cf89a03:945:40)
+    at div
+    at MotionComponent (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/framer-motion.js?v=9cf89a03:945:40)
+    at div
+    at div
+    at ReceptionistManager (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/src/components/ReceptionistManager.tsx:46:28)
+    at AIReceptionists
+    at div
+    at div
+    at main
+    at div
+    at DashboardLayout (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/src/components/DashboardLayout.tsx:26:35)
+    at div
+    at MotionComponent (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/framer-motion.js?v=9cf89a03:945:40)
+    at InboundCallingPage
+    at RenderedRoute (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=9cf89a03:4088:5)
+    at Routes (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=9cf89a03:4558:5)
+    at SubscriptionGate (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/src/components/subscription/SubscriptionGate.tsx:25:36)
+    at ProtectedRoute (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/src/components/ProtectedRoute.tsx:23:34)
+    at RenderedRoute (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=9cf89a03:4088:5)
+    at Routes (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=9cf89a03:4558:5)
+    at PresenceChild (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/framer-motion.js?v=9cf89a03:121:24)
+    at AnimatePresence (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/framer-motion.js?v=9cf89a03:210:26)
+    at NotificationProvider (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/src/components/NotificationSystem.tsx:43:40)
+    at OrganizationProvider (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/src/components/OrganizationProvider.tsx:23:40)
+    at AuthProvider (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/src/components/AuthProvider.tsx:24:32)
+    at Router (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=9cf89a03:4501:15)
+    at BrowserRouter (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=9cf89a03:5247:5)
