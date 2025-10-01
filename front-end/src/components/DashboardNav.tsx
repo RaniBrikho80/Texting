@@ -74,7 +74,8 @@ const allNavItems = [
         label: 'Outbound',
         icon: PhoneCall,
         description: 'Campaign management & dialing',
-        featureKey: null
+        featureKey: null,
+        disabled: true
       },
       {
         path: '/agentic-calling/inbound',
