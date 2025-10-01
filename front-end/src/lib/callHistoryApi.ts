@@ -110,7 +110,7 @@ class CallHistoryApi {
   async getRecordingUrl(
     organizationId: string,
     callId: string
-  ): Promise<{ success: boolean; data: { url: string; expiresIn: number } }> {
+  ): Promise<{ success: boolean; recording_url: string; expires_at: string }> {
     const response = await axios.get(
       `${this.baseUrl}/${callId}/recording`,
       {
