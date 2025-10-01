@@ -55,28 +55,37 @@ export function CallDetailsDrawer({ isOpen, onClose, callId }: CallDetailsDrawer
   }, [isOpen, callId, organization?.id]);
 
   const fetchCallDetails = async () => {
-    if (!organization?.id) return;
+    if (!organization?.id) {
+      console.error('[CallDetailsDrawer] No organization ID available');
+      return;
+    }
 
     try {
       setLoading(true);
       setError(null);
 
+      console.log('[CallDetailsDrawer] Fetching call details', { organizationId: organization.id, callId });
       const response = await callHistoryApi.getCallDetails(organization.id, callId);
+      console.log('[CallDetailsDrawer] Call details response:', response);
       setCallDetails(response.data);
 
       // Fetch recording URL if available
       if (response.data.recording_url) {
+        console.log('[CallDetailsDrawer] Fetching recording URL');
         const recordingResponse = await callHistoryApi.getRecordingUrl(
           organization.id,
           callId
         );
+        console.log('[CallDetailsDrawer] Recording URL response:', recordingResponse);
         setRecordingUrl(recordingResponse.data.url);
       } else {
+        console.log('[CallDetailsDrawer] No recording URL available');
         // Explicitly clear recording URL if not available
         setRecordingUrl(null);
       }
     } catch (err: any) {
-      console.error('Error fetching call details:', err);
+      console.error('[CallDetailsDrawer] Error fetching call details:', err);
+      console.error('[CallDetailsDrawer] Error response:', err.response);
       setError(err.response?.data?.error || 'Failed to load call details');
     } finally {
       setLoading(false);
