@@ -585,6 +585,7 @@ class CallHistoryService {
                     disposition: call.disposition,
                     summary: call.summary,
                     transcript: call.transcript,
+                    recording_url: call.recording_url,
 
                     // Transfer information
                     transfer_info: {
