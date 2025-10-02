@@ -365,7 +365,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       type="text"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g., Q1 Lead Generation Campaign"
+                      placeholder="e.g., Spring Outreach Campaign"
                       className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
                                text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none"
                       required
