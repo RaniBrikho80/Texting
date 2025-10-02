@@ -101,12 +101,14 @@ export function MessagingPanel({
           );
         });
 
-        // Mark as read if it's not from the current user's role
-        // In prompt engineer interface: don't mark as read if from prompt_engineer or master_admin
-        // In organization interface: don't mark as read if from user role
-        const isFromCurrentUser = currentUserRole === 'prompt_engineer'
-          ? (message.sender_role === 'prompt_engineer' || message.sender_role === 'master_admin')
-          : message.sender_role === currentUserRole;
+        // Mark as read if it's not from the current user
+        // Primary check: sender_id matches current user
+        // Fallback: role-based matching
+        const isFromCurrentUser = message.sender_id === currentUserId || (
+          currentUserRole === 'prompt_engineer'
+            ? (message.sender_role === 'prompt_engineer' || message.sender_role === 'master_admin')
+            : message.sender_role === currentUserRole
+        );
         
         if (!isFromCurrentUser) {
           markMessageAsRead(message.id);
@@ -173,15 +175,17 @@ export function MessagingPanel({
             setError(data.error || 'Unable to send messages at this time');
           }
           
-          // Mark unread messages as read (only messages from other role)
-          // In prompt engineer interface: mark as read if NOT from prompt_engineer or master_admin
-          // In organization interface: mark as read if NOT from user role
+          // Mark unread messages as read (only messages from other users)
+          // Primary check: sender_id matches current user
+          // Fallback: role-based matching
           const unreadMessages = (data.messages || []).filter((m: Message) => {
             if (m.is_read) return false;
             
-            const isFromCurrentUser = currentUserRole === 'prompt_engineer'
-              ? (m.sender_role === 'prompt_engineer' || m.sender_role === 'master_admin')
-              : m.sender_role === currentUserRole;
+            const isFromCurrentUser = m.sender_id === currentUserId || (
+              currentUserRole === 'prompt_engineer'
+                ? (m.sender_role === 'prompt_engineer' || m.sender_role === 'master_admin')
+                : m.sender_role === currentUserRole
+            );
             
             return !isFromCurrentUser;
           });
@@ -311,12 +315,14 @@ export function MessagingPanel({
   };
 
   const getMessageStatus = (message: Message) => {
-    // Only show status for messages from the current user's role
-    // In prompt engineer interface: show status if from prompt_engineer or master_admin
-    // In organization interface: show status if from user role
-    const isFromCurrentUser = currentUserRole === 'prompt_engineer'
-      ? (message.sender_role === 'prompt_engineer' || message.sender_role === 'master_admin')
-      : message.sender_role === currentUserRole;
+    // Only show status for messages from the current user
+    // Primary check: sender_id matches current user
+    // Fallback: role-based matching
+    const isFromCurrentUser = message.sender_id === currentUserId || (
+      currentUserRole === 'prompt_engineer'
+        ? (message.sender_role === 'prompt_engineer' || message.sender_role === 'master_admin')
+        : message.sender_role === currentUserRole
+    );
     
     if (!isFromCurrentUser) return null;
     
@@ -367,12 +373,14 @@ export function MessagingPanel({
         ) : (
           <AnimatePresence>
             {messages.map((message) => {
-              // Determine if this message is from the current user based on role matching
-              // In prompt engineer interface: messages from prompt_engineer OR master_admin are "mine"
-              // In organization interface: messages from user role are "mine"
-              const isCurrentUser = currentUserRole === 'prompt_engineer'
-                ? (message.sender_role === 'prompt_engineer' || message.sender_role === 'master_admin')
-                : message.sender_role === currentUserRole;
+              // Determine if this message is from the current user
+              // Primary check: sender_id matches current user (for testing with same account)
+              // Fallback: role-based matching (for different users messaging each other)
+              const isCurrentUser = message.sender_id === currentUserId || (
+                currentUserRole === 'prompt_engineer'
+                  ? (message.sender_role === 'prompt_engineer' || message.sender_role === 'master_admin')
+                  : message.sender_role === currentUserRole
+              );
               
               return (
                 <motion.div
