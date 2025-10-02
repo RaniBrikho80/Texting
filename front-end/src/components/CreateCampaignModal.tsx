@@ -37,6 +37,11 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [transferNumber, setTransferNumber] = useState('');
   const [voiceConfig, setVoiceConfig] = useState<{ voice_id: string; voice_name: string } | null>(null);
   
+  // Scheduled Launch Features
+  const [scheduledLaunchDate, setScheduledLaunchDate] = useState('');
+  const [scheduledLaunchTime, setScheduledLaunchTime] = useState('');
+  const [autoStartEnabled, setAutoStartEnabled] = useState(false);
+  
   // Form State
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -160,8 +165,20 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         throw new Error('Phone number is required when transfer mode is set to phone');
       }
 
+      // Validate scheduled launch date (must be at least 36 hours in advance)
+      let scheduledLaunchDateTime = null;
+      if (scheduledLaunchDate && scheduledLaunchTime) {
+        scheduledLaunchDateTime = new Date(`${scheduledLaunchDate}T${scheduledLaunchTime}`);
+        const now = new Date();
+        const hoursUntilLaunch = (scheduledLaunchDateTime.getTime() - now.getTime()) / (1000 * 60 * 60);
+        
+        if (hoursUntilLaunch < 36) {
+          throw new Error('Scheduled launch date must be at least 36 hours in advance');
+        }
+      }
+
       // Only include fields supported by CampaignService.createCampaign
-      const campaignData = {
+      const campaignData: any = {
         name,
         description,
         max_attempts: maxAttempts,
@@ -175,6 +192,12 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         auto_flag_non_responsive: true,
         voice_config: voiceConfig,
       };
+
+      // Add scheduled launch fields if provided
+      if (scheduledLaunchDateTime) {
+        campaignData.scheduled_launch_date = scheduledLaunchDateTime.toISOString();
+        campaignData.auto_start_enabled = autoStartEnabled;
+      }
 
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns`, {
         method: 'POST',
@@ -269,6 +292,9 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     setTransferMode('softphone');
     setTransferNumber('');
     setVoiceConfig(null);
+    setScheduledLaunchDate('');
+    setScheduledLaunchTime('');
+    setAutoStartEnabled(false);
     setCurrentStep(1);
     setError(null);
     setLeadListFile(null);
@@ -660,6 +686,84 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                         </span>
                       </div>
                     )}
+                  </div>
+
+                  {/* Scheduled Launch Date (Optional) */}
+                  <div className="space-y-3 border-t border-slate-700/50 pt-6">
+                    <div className="flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-purple-400" />
+                      <label className="block text-sm font-medium text-slate-300">
+                        Scheduled Launch Date (Optional)
+                      </label>
+                    </div>
+                    
+                    <div className="bg-purple-500/10 border border-purple-400/20 rounded-xl p-4">
+                      <div className="flex items-start gap-3 mb-4">
+                        <Info className="w-5 h-5 text-purple-400 flex-shrink-0 mt-0.5" />
+                        <div>
+                          <p className="text-sm text-purple-200/80">
+                            Schedule when this campaign should be ready to launch. Must be at least 36 hours in advance. 
+                            Leave blank to launch manually after approval.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-medium text-slate-400 mb-2">
+                            Launch Date
+                          </label>
+                          <input
+                            type="date"
+                            value={scheduledLaunchDate}
+                            onChange={(e) => setScheduledLaunchDate(e.target.value)}
+                            min={new Date(Date.now() + 36 * 60 * 60 * 1000).toISOString().split('T')[0]}
+                            className="w-full px-3 py-2 bg-slate-800/50 border border-slate-600/50 
+                                     text-white rounded-lg focus:ring-2 focus:ring-purple-500/50 
+                                     focus:border-purple-500/50 transition-all"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-slate-400 mb-2">
+                            Launch Time
+                          </label>
+                          <input
+                            type="time"
+                            value={scheduledLaunchTime}
+                            onChange={(e) => setScheduledLaunchTime(e.target.value)}
+                            disabled={!scheduledLaunchDate}
+                            className="w-full px-3 py-2 bg-slate-800/50 border border-slate-600/50 
+                                     text-white rounded-lg focus:ring-2 focus:ring-purple-500/50 
+                                     focus:border-purple-500/50 transition-all disabled:opacity-50"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Auto-Start Checkbox */}
+                      {scheduledLaunchDate && scheduledLaunchTime && (
+                        <div className="mt-4 p-3 bg-slate-800/50 border border-slate-600/30 rounded-lg">
+                          <label className="flex items-start gap-3 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={autoStartEnabled}
+                              onChange={(e) => setAutoStartEnabled(e.target.checked)}
+                              className="mt-1 w-4 h-4 text-purple-600 bg-slate-700 border-slate-600 
+                                       rounded focus:ring-purple-500 focus:ring-2"
+                            />
+                            <div className="flex-1">
+                              <span className="text-sm font-medium text-slate-200">
+                                Auto-start on launch date
+                              </span>
+                              <p className="text-xs text-slate-400 mt-1">
+                                Automatically transition campaign from draft to active on the scheduled date 
+                                (requires test call approval)
+                              </p>
+                            </div>
+                          </label>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               )}
