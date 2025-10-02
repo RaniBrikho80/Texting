@@ -11,12 +11,10 @@ import {
   Building2,
   User,
   FileText,
-  Clock,
   Volume2,
   RefreshCw,
   ThumbsUp,
-  MessageSquare,
-  ExternalLink
+  MessageSquare
 } from 'lucide-react';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { useNotifications } from './NotificationSystem';
@@ -467,43 +465,12 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
                 animate={{ opacity: 1, y: 0 }}
                 className="bg-slate-700/30 rounded-xl p-4 space-y-4"
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    {getStatusIcon(callResult.status)}
-                    <div>
-                      <h4 className="font-medium text-white">{getStatusText(callResult.status)}</h4>
-                      <p className="text-sm text-slate-400">Call ID: {callResult.call_id}</p>
-                    </div>
+                <div className="flex items-center gap-3">
+                  {getStatusIcon(callResult.status)}
+                  <div>
+                    <h4 className="font-medium text-white">{getStatusText(callResult.status)}</h4>
+                    <p className="text-sm text-slate-400">Call ID: {callResult.call_id}</p>
                   </div>
-                  
-                  {callResult.join_url && (
-                    <a
-                      href={callResult.join_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 
-                               text-white rounded-lg text-sm font-medium transition-colors"
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                      <span>Join & Listen</span>
-                    </a>
-                  )}
-                </div>
-
-                <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-3">
-                  <p className="text-sm text-blue-300">
-                    {campaign.agent_tested ? (
-                      <>
-                        <strong>Next Step:</strong> Use the "Join & Listen" button to experience the call. 
-                        Use the messaging panel below to communicate feedback to the prompt engineer.
-                      </>
-                    ) : (
-                      <>
-                        <strong>Next Step:</strong> Use the "Join & Listen" button to experience the call. 
-                        Then approve or request changes based on your evaluation.
-                      </>
-                    )}
-                  </p>
                 </div>
 
                 {callResult.status === 'failed' && callResult.error_message && (
