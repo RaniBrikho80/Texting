@@ -350,7 +350,7 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign, stats }: Cam
         initial="hidden"
         animate="visible"
         exit="exit"
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 overflow-hidden"
+        className="fixed top-0 right-0 bottom-0 left-0 md:left-72 bg-black/60 backdrop-blur-sm z-50 overflow-hidden"
         style={{
           background: `
             radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
@@ -386,7 +386,7 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign, stats }: Cam
           ))}
         </div>
 
-        <div className="flex items-start justify-center p-4 pt-16 overflow-y-auto h-full">
+        <div className="flex items-start justify-center p-4 pt-8 overflow-y-auto h-full">
           <motion.div
             variants={modalVariants}
             initial="hidden"
