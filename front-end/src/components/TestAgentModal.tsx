@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   X, 
@@ -446,13 +447,13 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
 
   if (!isOpen || !campaign) return null;
 
-  return (
+  const modalContent = (
     <AnimatePresence>
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+        className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
         onClick={(e) => {
           if (e.target === e.currentTarget && !isCallInProgress) {
             onClose();
@@ -743,4 +744,6 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
       </motion.div>
     </AnimatePresence>
   );
+
+  return createPortal(modalContent, document.body);
 }
