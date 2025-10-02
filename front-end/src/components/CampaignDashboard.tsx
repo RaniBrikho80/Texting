@@ -434,40 +434,43 @@ export function CampaignDashboard() {
             
             <div className="flex items-center gap-4">
               <motion.button
-                disabled
                 onClick={() => setShowAnalyticsModal(true)} 
+                whileHover={{ scale: 1.02, y: -1 }}
+                whileTap={{ scale: 0.98 }}
                 transition={{ duration: 0.12 }}
-                className="flex items-center gap-2 px-5 py-3 text-slate-500 bg-slate-600/30 
-                         border-2 border-slate-600/30 
-                         rounded-xl transition-all duration-120 shadow-sm
-                         backdrop-blur-sm cursor-not-allowed"
-                title="Analytics feature is temporarily disabled"
+                className="flex items-center gap-2 px-5 py-3 text-white bg-blue-600/90 
+                         border-2 border-blue-500/50 hover:bg-blue-500 hover:border-blue-400
+                         rounded-xl transition-all duration-200 shadow-sm hover:shadow-lg
+                         backdrop-blur-sm"
+                title="View campaign analytics and insights"
               >
                 <BarChart3 className="w-5 h-5" />
                 Analytics
               </motion.button>
               <motion.button
-                disabled
                 onClick={() => setShowLeadsModal(true)}
+                whileHover={{ scale: 1.02, y: -1 }}
+                whileTap={{ scale: 0.98 }}
                 transition={{ duration: 0.12 }}
-                className="flex items-center gap-2 px-5 py-3 text-slate-500 bg-slate-600/30 
-                         border-2 border-slate-600/30 
-                         rounded-xl transition-all duration-120 shadow-sm
-                         backdrop-blur-sm cursor-not-allowed"
-                title="Leads feature is temporarily disabled"
+                className="flex items-center gap-2 px-5 py-3 text-white bg-emerald-600/90 
+                         border-2 border-emerald-500/50 hover:bg-emerald-500 hover:border-emerald-400
+                         rounded-xl transition-all duration-200 shadow-sm hover:shadow-lg
+                         backdrop-blur-sm"
+                title="Manage campaign leads"
               >
                 <Users className="w-5 h-5" />
                 Leads
               </motion.button>
               <motion.button
-                disabled
                 onClick={() => setShowSettingsModal(true)}
+                whileHover={{ scale: 1.02, y: -1 }}
+                whileTap={{ scale: 0.98 }}
                 transition={{ duration: 0.12 }}
-                className="flex items-center gap-2 px-5 py-3 text-slate-500 bg-slate-600/30 
-                         border-2 border-slate-600/30 
-                         rounded-xl transition-all duration-120 shadow-sm
-                         backdrop-blur-sm cursor-not-allowed"
-                title="Settings feature is temporarily disabled"
+                className="flex items-center gap-2 px-5 py-3 text-white bg-slate-600/90 
+                         border-2 border-slate-500/50 hover:bg-slate-500 hover:border-slate-400
+                         rounded-xl transition-all duration-200 shadow-sm hover:shadow-lg
+                         backdrop-blur-sm"
+                title="Configure campaign settings"
               >
                 <Settings className="w-5 h-5" />
                 Settings
@@ -475,13 +478,14 @@ export function CampaignDashboard() {
               
               {activeCampaign.status === 'active' ? (
                 <motion.button
-                  disabled
                   onClick={() => handleCampaignAction('pause', activeCampaign.id)}
+                  whileHover={{ scale: 1.02, y: -1 }}
+                  whileTap={{ scale: 0.98 }}
                   transition={{ duration: 0.12 }}
-                  className="flex items-center gap-2 px-5 py-3 bg-slate-600/50 
-                           text-slate-400 rounded-xl 
-                           transition-all duration-120 opacity-50 shadow-lg cursor-not-allowed"
-                  title="Pause feature is temporarily disabled"
+                  className="flex items-center gap-2 px-5 py-3 bg-amber-600/90 
+                           text-white hover:bg-amber-500 border-2 border-amber-500/50 hover:border-amber-400
+                           rounded-xl transition-all duration-200 shadow-sm hover:shadow-lg"
+                  title="Pause campaign"
                 >
                   {actionLoading === 'pause' ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
@@ -492,13 +496,14 @@ export function CampaignDashboard() {
                 </motion.button>
               ) : activeCampaign.status === 'paused' ? (
                 <motion.button
-                  disabled
                   onClick={() => handleCampaignAction('resume', activeCampaign.id)}
+                  whileHover={{ scale: 1.02, y: -1 }}
+                  whileTap={{ scale: 0.98 }}
                   transition={{ duration: 0.12 }}
-                  className="flex items-center gap-2 px-5 py-3 bg-slate-600/50 
-                           text-slate-400 rounded-xl 
-                           transition-all duration-120 opacity-50 shadow-lg cursor-not-allowed"
-                  title="Resume feature is temporarily disabled"
+                  className="flex items-center gap-2 px-5 py-3 bg-green-600/90 
+                           text-white hover:bg-green-500 border-2 border-green-500/50 hover:border-green-400
+                           rounded-xl transition-all duration-200 shadow-sm hover:shadow-lg"
+                  title="Resume campaign"
                 >
                   {actionLoading === 'resume' ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
@@ -510,13 +515,14 @@ export function CampaignDashboard() {
               ) : null}
               
               <motion.button
-                disabled
                 onClick={() => handleStopCampaign(activeCampaign.id)}
+                whileHover={{ scale: 1.02, y: -1 }}
+                whileTap={{ scale: 0.98 }}
                 transition={{ duration: 0.12 }}
-                className="flex items-center gap-2 px-5 py-3 bg-slate-600/50 
-                         text-slate-400 rounded-xl 
-                         transition-all duration-120 opacity-50 shadow-lg cursor-not-allowed"
-                title="Stop feature is temporarily disabled"
+                className="flex items-center gap-2 px-5 py-3 bg-red-600/90 
+                         text-white hover:bg-red-500 border-2 border-red-500/50 hover:border-red-400
+                         rounded-xl transition-all duration-200 shadow-sm hover:shadow-lg"
+                title="Stop campaign permanently"
               >
                 {actionLoading === 'complete' ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
@@ -572,20 +578,20 @@ export function CampaignDashboard() {
           {(campaignProgress || campaignStats) && (
             <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 text-white relative overflow-hidden">
               <div className="flex items-center justify-between mb-4 relative">
-                <span className="text-lg font-semibold text-gray-800">
+                <span className="text-lg font-semibold text-white">
                   Campaign Progress
                 </span>
                 {progressLoading && (
-                  <Loader2 className="w-4 h-4 text-blue-500/50 animate-spin absolute right-0 top-1/2 -translate-y-1/2" />
+                  <Loader2 className="w-4 h-4 text-blue-400 animate-spin absolute right-0 top-1/2 -translate-y-1/2" />
                 )}
-                <span className="text-sm font-medium text-gray-600">
+                <span className="text-sm font-medium text-slate-200">
                   {campaignProgress 
                     ? `${campaignProgress.leadsAttempted} / ${campaignProgress.totalLeads} leads`
                     : `${campaignStats?.leads_called || 0} / ${campaignStats?.total_leads || 0} leads`
                   }
                 </span>
               </div>
-              <div className="relative w-full bg-gray-200 rounded-full h-4 overflow-hidden shadow-inner progress-bar">
+              <div className="relative w-full bg-slate-700/50 rounded-full h-4 overflow-hidden shadow-inner progress-bar">
                 <motion.div
                   className={`absolute top-0 left-0 h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 
                            rounded-full transition-all duration-500 ease-out shadow-sm ${
@@ -609,14 +615,14 @@ export function CampaignDashboard() {
                 <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent rounded-full"></div>
               </div>
               <div className="flex justify-between items-center mt-3">
-                <div className="text-sm font-medium text-gray-700">
+                <div className="text-sm font-medium text-slate-100">
                   {campaignProgress 
                     ? `${campaignProgress.completionPercentage.toFixed(1)}% complete`
                     : `${(campaignStats?.completion_percentage || 0).toFixed(1)}% complete`
                   }
                 </div>
                 {campaignProgress && ( 
-                  <div className="text-sm text-gray-500">
+                  <div className="text-sm text-slate-300">
                     {campaignProgress.leadsRemaining} leads remaining
                   </div>
                 )}

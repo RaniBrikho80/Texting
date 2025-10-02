@@ -172,7 +172,7 @@ export function KpiCard({
            {formatDisplayValue(parseFloat(currentDisplayValue))}
             {suffix}
           </motion.span>
-          <div className="text-slate-400 font-medium text-sm mt-1 opacity-60">
+          <div className="text-slate-200 font-medium text-sm mt-1">
             {label}
           </div>
         </div>
