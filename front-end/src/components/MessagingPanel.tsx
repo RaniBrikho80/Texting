@@ -101,8 +101,8 @@ export function MessagingPanel({
           );
         });
 
-        // Mark as read if it's for the current user
-        if (message.sender_id !== currentUserId) {
+        // Mark as read if it's not from the current user's role
+        if (message.sender_role !== currentUserRole) {
           markMessageAsRead(message.id);
         }
 
@@ -150,7 +150,9 @@ export function MessagingPanel({
 
       if (response.ok) {
         const data = await response.json();
-        if (data.success) {
+        
+        // Handle both success and failure cases from backend
+        if (data.success || data.messages) {
           // Sort messages by created_at ascending
           const sortedMessages = (data.messages || []).sort((a: Message, b: Message) => 
             new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
@@ -160,19 +162,25 @@ export function MessagingPanel({
           // Set recipient ID from backend response
           if (data.recipient_id) {
             setRecipientId(data.recipient_id);
+          } else {
+            // No recipient available (e.g., no prompt engineer assigned)
+            setError(data.error || 'Unable to send messages at this time');
           }
           
-          // Mark unread messages as read
-          const unreadMessages = data.messages.filter(
-            (m: Message) => !m.is_read && m.sender_id !== currentUserId
+          // Mark unread messages as read (only messages from other role)
+          const unreadMessages = (data.messages || []).filter(
+            (m: Message) => !m.is_read && m.sender_role !== currentUserRole
           );
           
           for (const msg of unreadMessages) {
             await markMessageAsRead(msg.id);
           }
+        } else {
+          throw new Error(data.error || 'Failed to load messages');
         }
       } else {
-        throw new Error('Failed to load messages');
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to load messages');
       }
     } catch (error) {
       console.error('Error loading messages:', error);
@@ -289,7 +297,8 @@ export function MessagingPanel({
   };
 
   const getMessageStatus = (message: Message) => {
-    if (message.sender_id !== currentUserId) return null;
+    // Only show status for messages from the current user's role
+    if (message.sender_role !== currentUserRole) return null;
     
     return message.is_read ? (
       <CheckCheck className="w-4 h-4 text-blue-400" />
@@ -338,7 +347,10 @@ export function MessagingPanel({
         ) : (
           <AnimatePresence>
             {messages.map((message) => {
-              const isCurrentUser = message.sender_id === currentUserId;
+              // Determine if this message is from the current user based on role matching
+              // In prompt engineer interface: messages from prompt_engineer role are "mine"
+              // In organization interface: messages from user role are "mine"
+              const isCurrentUser = message.sender_role === currentUserRole;
               
               return (
                 <motion.div
@@ -411,7 +423,7 @@ export function MessagingPanel({
           
           <button
             type="submit"
-            disabled={sending || !newMessage.trim()}
+            disabled={sending || !newMessage.trim() || !recipientId}
             className="px-6 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-600 
                      disabled:cursor-not-allowed text-white rounded-xl font-medium 
                      transition-all duration-200 flex items-center gap-2"
