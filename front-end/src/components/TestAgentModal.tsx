@@ -145,7 +145,7 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
 
   const pollCallStatus = async (callId: string) => {
     try {
-      const url = `${import.meta.env.VITE_API_BASE_URL}/api/telephony/call-history/${callId}`;
+      const url = `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/call-history/${callId}`;
       console.log('[POLL] Checking status for call:', callId, 'URL:', url);
       // Note: fetchWithAuth automatically adds X-Organization-ID from localStorage
       const response = await fetchWithAuth(url);
