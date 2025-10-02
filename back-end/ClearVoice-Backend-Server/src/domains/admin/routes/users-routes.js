@@ -13,13 +13,57 @@ router.get('/engineers', authenticateToken, requireMasterAdmin, async (req, res)
     
     res.json({
       success: true,
-      users: engineers
+      engineers: engineers
     });
   } catch (error) {
     console.error('Error fetching prompt engineers:', error);
     res.status(500).json({ 
       success: false,
       error: 'Failed to fetch prompt engineers' 
+    });
+  }
+});
+
+// Create a new prompt engineer account
+router.post('/engineers', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { email, full_name, password } = req.body;
+
+    if (!email || !full_name || !password) {
+      return res.status(400).json({
+        success: false,
+        error: 'Email, full name, and password are required'
+      });
+    }
+
+    const engineer = await userService.createPromptEngineer({ email, full_name, password });
+
+    res.status(201).json({
+      success: true,
+      message: 'Prompt engineer account created successfully',
+      engineer
+    });
+  } catch (error) {
+    console.error('Error creating prompt engineer:', error);
+    
+    // Handle specific error cases
+    if (error.message.includes('already exists')) {
+      return res.status(409).json({
+        success: false,
+        error: error.message
+      });
+    }
+    
+    if (error.message.includes('at least 6 characters')) {
+      return res.status(400).json({
+        success: false,
+        error: error.message
+      });
+    }
+
+    res.status(500).json({ 
+      success: false,
+      error: error.message || 'Failed to create prompt engineer account' 
     });
   }
 });

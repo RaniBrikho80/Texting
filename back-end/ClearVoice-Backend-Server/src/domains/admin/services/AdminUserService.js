@@ -106,6 +106,69 @@ class AdminUserService {
       throw error;
     }
   }
+
+  async createPromptEngineer({ email, full_name, password }) {
+    try {
+      // Validate input
+      if (!email || !full_name || !password) {
+        throw new Error('Email, full name, and password are required');
+      }
+
+      if (password.length < 6) {
+        throw new Error('Password must be at least 6 characters long');
+      }
+
+      // Check if user with this email already exists
+      const { data: existingUser } = await supabase
+        .from('users')
+        .select('id')
+        .eq('email', email)
+        .single();
+
+      if (existingUser) {
+        throw new Error('A user with this email already exists');
+      }
+
+      // Create user in Supabase Auth using admin API
+      const { data: authData, error: authError } = await supabase.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true, // Auto-confirm the email
+        user_metadata: {
+          full_name
+        }
+      });
+
+      if (authError) {
+        console.error('Error creating auth user:', authError);
+        throw new Error(`Failed to create auth user: ${authError.message}`);
+      }
+
+      // Update the user record with system role
+      const { data: userData, error: updateError } = await supabase
+        .from('users')
+        .update({
+          full_name,
+          system_role: 'prompt_engineer',
+          status: 'active'
+        })
+        .eq('id', authData.user.id)
+        .select('id, email, full_name, system_role, status, created_at')
+        .single();
+
+      if (updateError) {
+        console.error('Error updating user record:', updateError);
+        // Attempt to clean up the auth user
+        await supabase.auth.admin.deleteUser(authData.user.id);
+        throw new Error(`Failed to update user record: ${updateError.message}`);
+      }
+
+      return userData;
+    } catch (error) {
+      console.error('Error in createPromptEngineer:', error);
+      throw error;
+    }
+  }
 }
 
 export default AdminUserService;
