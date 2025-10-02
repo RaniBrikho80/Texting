@@ -261,14 +261,14 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
       if (response.ok) {
         const data = await response.json();
         if (data.success) {
+          // Don't set initial status - let polling handle all status updates to avoid flicker
           setCallResult({
             call_id: data.call_id,
-            join_url: data.join_url,
-            status: 'initiated'
+            join_url: data.join_url
           });
           setIsCallInProgress(false);
 
-          // Start polling for call status updates
+          // Start polling immediately for call status updates
           startPolling(data.call_id);
 
           addNotification({
