@@ -798,7 +798,7 @@ export default function CampaignLeadsModal({
           initial="hidden"
           animate="visible"
           exit="exit"
-          className="fixed inset-4 bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50 
+          className="fixed top-4 right-4 bottom-4 left-4 md:left-[calc(18rem+1rem)] bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50 
                    shadow-[0_32px_80px_rgba(0,0,0,0.4)] z-[52] flex flex-col overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
