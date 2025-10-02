@@ -377,50 +377,52 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
           </div>
 
           <div className="p-6 space-y-6">
-            {/* Campaign Context */}
-            <div className="bg-slate-700/30 rounded-xl p-4 space-y-3">
-              <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                <Building2 className="w-5 h-5 text-blue-400" />
-                Campaign Context
-              </h3>
-              
-              <div className="space-y-2">
-                <div className="flex items-center gap-2">
-                  <User className="w-4 h-4 text-slate-400" />
-                  <span className="text-slate-300">{campaign.organization.name}</span>
-                  <span className="text-xs px-2 py-1 bg-slate-600 rounded-full text-slate-300">
-                    {campaign.organization.industry}
-                  </span>
-                </div>
+            {/* Campaign Context - Only show for first test */}
+            {!campaign.agent_tested && (
+              <div className="bg-slate-700/30 rounded-xl p-4 space-y-3">
+                <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                  <Building2 className="w-5 h-5 text-blue-400" />
+                  Campaign Context
+                </h3>
                 
-                <div className="flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-slate-400" />
-                  <span className="text-slate-300">{campaign.name}</span>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <User className="w-4 h-4 text-slate-400" />
+                    <span className="text-slate-300">{campaign.organization.name}</span>
+                    <span className="text-xs px-2 py-1 bg-slate-600 rounded-full text-slate-300">
+                      {campaign.organization.industry}
+                    </span>
+                  </div>
+                  
+                  <div className="flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-slate-400" />
+                    <span className="text-slate-300">{campaign.name}</span>
+                  </div>
                 </div>
-              </div>
 
-              {/* Prompt Preview */}
-              <div className="mt-4">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium text-slate-300">Configured Prompt Preview</span>
-                  {loadingPrompt && <Loader2 className="w-4 h-4 animate-spin text-slate-400" />}
-                </div>
-                <div className="bg-slate-800/50 rounded-lg p-3 text-sm text-slate-300 max-h-32 overflow-y-auto">
-                  {promptPreview ? (
-                    <div className="whitespace-pre-wrap">
-                      {promptPreview.length > 200 
-                        ? `${promptPreview.substring(0, 200)}...` 
-                        : promptPreview
-                      }
-                    </div>
-                  ) : (
-                    <div className="text-slate-500 italic">
-                      {loadingPrompt ? 'Loading prompt...' : 'No prompt configured'}
-                    </div>
-                  )}
+                {/* Prompt Preview */}
+                <div className="mt-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-sm font-medium text-slate-300">Configured Prompt Preview</span>
+                    {loadingPrompt && <Loader2 className="w-4 h-4 animate-spin text-slate-400" />}
+                  </div>
+                  <div className="bg-slate-800/50 rounded-lg p-3 text-sm text-slate-300 max-h-32 overflow-y-auto">
+                    {promptPreview ? (
+                      <div className="whitespace-pre-wrap">
+                        {promptPreview.length > 200 
+                          ? `${promptPreview.substring(0, 200)}...` 
+                          : promptPreview
+                        }
+                      </div>
+                    ) : (
+                      <div className="text-slate-500 italic">
+                        {loadingPrompt ? 'Loading prompt...' : 'No prompt configured'}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Phone Number Input */}
             <div className="space-y-3">
@@ -490,8 +492,17 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
 
                 <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-3">
                   <p className="text-sm text-blue-300">
-                    <strong>Next Step:</strong> Use the "Join & Listen" button to experience the call. 
-                    Then approve or request changes based on your evaluation.
+                    {campaign.agent_tested ? (
+                      <>
+                        <strong>Next Step:</strong> Use the "Join & Listen" button to experience the call. 
+                        Use the messaging panel below to communicate feedback to the prompt engineer.
+                      </>
+                    ) : (
+                      <>
+                        <strong>Next Step:</strong> Use the "Join & Listen" button to experience the call. 
+                        Then approve or request changes based on your evaluation.
+                      </>
+                    )}
                   </p>
                 </div>
 
@@ -542,64 +553,70 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
 
               {callResult?.status === 'initiated' && (
                 <>
-                  {/* Optional message for request changes */}
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium text-slate-300">
-                      Optional: Add a note for requested changes
-                    </label>
-                    <textarea
-                      value={changeMessage}
-                      onChange={(e) => setChangeMessage(e.target.value)}
-                      placeholder="Describe what needs to be changed..."
-                      rows={3}
-                      className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600 rounded-xl 
-                               text-white placeholder-slate-400 focus:outline-none focus:ring-2 
-                               focus:ring-blue-500/50 focus:border-blue-500/50 resize-none"
-                    />
-                  </div>
+                  {/* Approval workflow - Only for first test */}
+                  {!campaign.agent_tested ? (
+                    <>
+                      {/* Optional message for request changes */}
+                      <div className="space-y-2">
+                        <label className="block text-sm font-medium text-slate-300">
+                          Optional: Add a note for requested changes
+                        </label>
+                        <textarea
+                          value={changeMessage}
+                          onChange={(e) => setChangeMessage(e.target.value)}
+                          placeholder="Describe what needs to be changed..."
+                          rows={3}
+                          className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600 rounded-xl 
+                                   text-white placeholder-slate-400 focus:outline-none focus:ring-2 
+                                   focus:ring-blue-500/50 focus:border-blue-500/50 resize-none"
+                        />
+                      </div>
 
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={handleApprove}
-                      disabled={isApproving || isRequestingChanges}
-                      className="flex items-center gap-2 px-6 py-3 bg-green-600 hover:bg-green-700 
-                               disabled:bg-slate-600 disabled:cursor-not-allowed text-white 
-                               rounded-xl font-medium transition-all duration-200 flex-1"
-                    >
-                      {isApproving ? (
-                        <>
-                          <Loader2 className="w-5 h-5 animate-spin" />
-                          <span>Approving...</span>
-                        </>
-                      ) : (
-                        <>
-                          <ThumbsUp className="w-5 h-5" />
-                          <span>Approve & Launch</span>
-                        </>
-                      )}
-                    </button>
-                    
-                    <button
-                      onClick={handleRequestChanges}
-                      disabled={isApproving || isRequestingChanges}
-                      className="flex items-center gap-2 px-6 py-3 bg-orange-600 hover:bg-orange-700 
-                               disabled:bg-slate-600 disabled:cursor-not-allowed text-white 
-                               rounded-xl font-medium transition-all duration-200 flex-1"
-                    >
-                      {isRequestingChanges ? (
-                        <>
-                          <Loader2 className="w-5 h-5 animate-spin" />
-                          <span>Requesting...</span>
-                        </>
-                      ) : (
-                        <>
-                          <MessageSquare className="w-5 h-5" />
-                          <span>Request Changes</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={handleApprove}
+                          disabled={isApproving || isRequestingChanges}
+                          className="flex items-center gap-2 px-6 py-3 bg-green-600 hover:bg-green-700 
+                                   disabled:bg-slate-600 disabled:cursor-not-allowed text-white 
+                                   rounded-xl font-medium transition-all duration-200 flex-1"
+                        >
+                          {isApproving ? (
+                            <>
+                              <Loader2 className="w-5 h-5 animate-spin" />
+                              <span>Approving...</span>
+                            </>
+                          ) : (
+                            <>
+                              <ThumbsUp className="w-5 h-5" />
+                              <span>Approve & Launch</span>
+                            </>
+                          )}
+                        </button>
+                        
+                        <button
+                          onClick={handleRequestChanges}
+                          disabled={isApproving || isRequestingChanges}
+                          className="flex items-center gap-2 px-6 py-3 bg-orange-600 hover:bg-orange-700 
+                                   disabled:bg-slate-600 disabled:cursor-not-allowed text-white 
+                                   rounded-xl font-medium transition-all duration-200 flex-1"
+                        >
+                          {isRequestingChanges ? (
+                            <>
+                              <Loader2 className="w-5 h-5 animate-spin" />
+                              <span>Requesting...</span>
+                            </>
+                          ) : (
+                            <>
+                              <MessageSquare className="w-5 h-5" />
+                              <span>Request Changes</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </>
+                  ) : null}
 
+                  {/* Test Again button - Always show */}
                   <button
                     onClick={() => {
                       setCallResult(null);
