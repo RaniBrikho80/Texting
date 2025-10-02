@@ -144,22 +144,13 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
   };
 
   const pollCallStatus = async (callId: string) => {
-    if (!campaign?.organization?.id) {
-      console.error('Cannot poll call status: missing organization ID');
-      return;
-    }
-    
     try {
       console.log('[POLL] Checking status for call:', callId);
+      // Note: fetchWithAuth automatically adds X-Organization-ID from localStorage
       const response = await fetchWithAuth(
-        `${import.meta.env.VITE_API_BASE_URL}/api/telephony/call-history/${callId}`,
-        {
-          headers: {
-            'x-organization-id': campaign.organization.id
-          }
-        }
+        `${import.meta.env.VITE_API_BASE_URL}/api/telephony/call-history/${callId}`
       );
-
+      
       if (response.ok) {
         const data = await response.json();
         if (data.success && data.data) {
