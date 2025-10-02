@@ -144,9 +144,20 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
   };
 
   const pollCallStatus = async (callId: string) => {
+    if (!campaign?.organization?.id) {
+      console.error('Cannot poll call status: missing organization ID');
+      return;
+    }
+    
     try {
+      console.log('[POLL] Checking status for call:', callId);
       const response = await fetchWithAuth(
-        `${import.meta.env.VITE_API_BASE_URL}/api/telephony/call-history/${callId}`
+        `${import.meta.env.VITE_API_BASE_URL}/api/telephony/call-history/${callId}`,
+        {
+          headers: {
+            'x-organization-id': campaign.organization.id
+          }
+        }
       );
 
       if (response.ok) {
@@ -166,6 +177,12 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
           } else if (callData.status === 'initiated' || callData.status === 'ringing') {
             uiStatus = 'connecting';
           }
+
+          console.log('[POLL] Status update:', {
+            backendStatus: callData.status,
+            uiStatus,
+            callId
+          });
 
           // Update call result with new status
           setCallResult(prev => prev ? {
