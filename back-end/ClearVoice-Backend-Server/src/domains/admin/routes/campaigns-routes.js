@@ -1037,12 +1037,19 @@ router.get('/:campaignId/messages', authenticateToken, async (req, res) => {
 router.post('/:campaignId/messages', authenticateToken, async (req, res) => {
   try {
     const { campaignId } = req.params;
-    const { body, recipient_id } = req.body;
+    const { body, recipient_id, sender_interface } = req.body;
 
     if (!body || !recipient_id) {
       return res.status(400).json({
         success: false,
         error: 'body and recipient_id are required'
+      });
+    }
+
+    if (!sender_interface || !['organization', 'prompt_engineer'].includes(sender_interface)) {
+      return res.status(400).json({
+        success: false,
+        error: 'sender_interface is required and must be "organization" or "prompt_engineer"'
       });
     }
 
@@ -1062,7 +1069,8 @@ router.post('/:campaignId/messages', authenticateToken, async (req, res) => {
       req.user.id,
       recipient_id,
       senderRole,
-      body
+      body,
+      sender_interface
     );
 
     // Map 'body' field to 'message' for frontend compatibility

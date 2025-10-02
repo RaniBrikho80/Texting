@@ -19,6 +19,7 @@ interface Message {
   sender_id: string;
   sender_name: string;
   sender_role: 'prompt_engineer' | 'user' | 'master_admin' | 'customer';
+  sender_interface: 'organization' | 'prompt_engineer';
   message: string;
   is_read: boolean;
   created_at: string;
@@ -101,16 +102,12 @@ export function MessagingPanel({
           );
         });
 
-        // Mark as read if it's not from the current user
-        // Primary check: sender_id matches current user
-        // Fallback: role-based matching
-        const isFromCurrentUser = message.sender_id === currentUserId || (
-          currentUserRole === 'prompt_engineer'
-            ? (message.sender_role === 'prompt_engineer' || message.sender_role === 'master_admin')
-            : message.sender_role === currentUserRole
-        );
+        // Mark as read if it's not from the current interface
+        // Messages from the same interface (organization<->organization or prompt_engineer<->prompt_engineer) are "mine"
+        const currentInterface = currentUserRole === 'prompt_engineer' ? 'prompt_engineer' : 'organization';
+        const isFromCurrentInterface = message.sender_interface === currentInterface;
         
-        if (!isFromCurrentUser) {
+        if (!isFromCurrentInterface) {
           markMessageAsRead(message.id);
         }
 
@@ -175,19 +172,14 @@ export function MessagingPanel({
             setError(data.error || 'Unable to send messages at this time');
           }
           
-          // Mark unread messages as read (only messages from other users)
-          // Primary check: sender_id matches current user
-          // Fallback: role-based matching
+          // Mark unread messages as read (only messages from other interface)
+          const currentInterface = currentUserRole === 'prompt_engineer' ? 'prompt_engineer' : 'organization';
           const unreadMessages = (data.messages || []).filter((m: Message) => {
             if (m.is_read) return false;
             
-            const isFromCurrentUser = m.sender_id === currentUserId || (
-              currentUserRole === 'prompt_engineer'
-                ? (m.sender_role === 'prompt_engineer' || m.sender_role === 'master_admin')
-                : m.sender_role === currentUserRole
-            );
+            const isFromCurrentInterface = m.sender_interface === currentInterface;
             
-            return !isFromCurrentUser;
+            return !isFromCurrentInterface;
           });
           
           for (const msg of unreadMessages) {
@@ -241,6 +233,9 @@ export function MessagingPanel({
       setSending(true);
       setError(null);
 
+      // Determine which interface is sending the message
+      const senderInterface = currentUserRole === 'prompt_engineer' ? 'prompt_engineer' : 'organization';
+
       const response = await fetchWithAuth(
         `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaignId}/messages`,
         {
@@ -250,7 +245,8 @@ export function MessagingPanel({
           },
           body: JSON.stringify({
             body: newMessage.trim(),
-            recipient_id: recipientId
+            recipient_id: recipientId,
+            sender_interface: senderInterface
           })
         }
       );
@@ -315,16 +311,11 @@ export function MessagingPanel({
   };
 
   const getMessageStatus = (message: Message) => {
-    // Only show status for messages from the current user
-    // Primary check: sender_id matches current user
-    // Fallback: role-based matching
-    const isFromCurrentUser = message.sender_id === currentUserId || (
-      currentUserRole === 'prompt_engineer'
-        ? (message.sender_role === 'prompt_engineer' || message.sender_role === 'master_admin')
-        : message.sender_role === currentUserRole
-    );
+    // Only show status for messages from the current interface
+    const currentInterface = currentUserRole === 'prompt_engineer' ? 'prompt_engineer' : 'organization';
+    const isFromCurrentInterface = message.sender_interface === currentInterface;
     
-    if (!isFromCurrentUser) return null;
+    if (!isFromCurrentInterface) return null;
     
     return message.is_read ? (
       <CheckCheck className="w-4 h-4 text-blue-400" />
@@ -373,14 +364,10 @@ export function MessagingPanel({
         ) : (
           <AnimatePresence>
             {messages.map((message) => {
-              // Determine if this message is from the current user
-              // Primary check: sender_id matches current user (for testing with same account)
-              // Fallback: role-based matching (for different users messaging each other)
-              const isCurrentUser = message.sender_id === currentUserId || (
-                currentUserRole === 'prompt_engineer'
-                  ? (message.sender_role === 'prompt_engineer' || message.sender_role === 'master_admin')
-                  : message.sender_role === currentUserRole
-              );
+              // Determine if this message is from the current interface
+              // Messages from the same interface (organization<->organization or prompt_engineer<->prompt_engineer) are "mine"
+              const currentInterface = currentUserRole === 'prompt_engineer' ? 'prompt_engineer' : 'organization';
+              const isCurrentUser = message.sender_interface === currentInterface;
               
               return (
                 <motion.div
