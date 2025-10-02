@@ -966,6 +966,20 @@ router.get('/:campaignId/messages', authenticateToken, async (req, res) => {
     const { campaignId } = req.params;
     const { since } = req.query;
 
+    // Get campaign details to include recipient info
+    const { data: campaign, error: campaignError } = await supabase
+      .from('campaigns')
+      .select('assigned_prompt_engineer_id, created_by')
+      .eq('id', campaignId)
+      .single();
+
+    if (campaignError || !campaign) {
+      return res.status(404).json({
+        success: false,
+        error: 'Campaign not found'
+      });
+    }
+
     const messages = await campaignMessagingService.getMessages(
       campaignId,
       req.user.id,
@@ -981,9 +995,33 @@ router.get('/:campaignId/messages', authenticateToken, async (req, res) => {
       is_read: !!msg.read_at
     }));
 
+    // Determine recipient based on current user
+    // Get user's system role
+    const { data: user } = await supabase
+      .from('users')
+      .select('system_role')
+      .eq('id', req.user.id)
+      .single();
+
+    const isPromptEngineer = user?.system_role === 'prompt_engineer' || user?.system_role === 'master_admin';
+    const recipientId = isPromptEngineer ? campaign.created_by : campaign.assigned_prompt_engineer_id;
+
+    // Check if recipient exists
+    if (!recipientId) {
+      return res.status(400).json({
+        success: false,
+        error: isPromptEngineer 
+          ? 'Campaign creator not found' 
+          : 'No prompt engineer assigned to this campaign yet. Please wait for a prompt engineer to be assigned before sending messages.',
+        messages: mappedMessages,
+        recipient_id: null
+      });
+    }
+
     res.json({
       success: true,
-      messages: mappedMessages
+      messages: mappedMessages,
+      recipient_id: recipientId
     });
 
   } catch (error) {
