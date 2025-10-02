@@ -214,10 +214,10 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
     // Poll immediately
     pollCallStatus(callId);
 
-    // Then poll every 2 seconds
+    // Then poll every 1 second for fast status updates
     pollingIntervalRef.current = setInterval(() => {
       pollCallStatus(callId);
-    }, 2000);
+    }, 1000);
   };
 
   const initiateTestCall = async () => {
@@ -261,10 +261,11 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
       if (response.ok) {
         const data = await response.json();
         if (data.success) {
-          // Don't set initial status - let polling handle all status updates to avoid flicker
+          // Set initial status to 'connecting' for immediate UI feedback
           setCallResult({
             call_id: data.call_id,
-            join_url: data.join_url
+            join_url: data.join_url,
+            status: 'connecting'
           });
           setIsCallInProgress(false);
 
