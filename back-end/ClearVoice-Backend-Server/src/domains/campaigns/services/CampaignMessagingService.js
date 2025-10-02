@@ -99,9 +99,10 @@ class CampaignMessagingService {
    * @param {string} recipientId - Recipient user ID
    * @param {string} senderRole - Role of sender (customer, prompt_engineer, master_admin)
    * @param {string} body - Message body
+   * @param {string} senderInterface - Interface that sent message (organization, prompt_engineer)
    * @returns {Promise<Object>} Created message
    */
-  async sendMessage(campaignId, senderId, recipientId, senderRole, body) {
+  async sendMessage(campaignId, senderId, recipientId, senderRole, body, senderInterface) {
     try {
       // Verify campaign exists and get organization
       const { data: campaign, error: campaignError } = await supabase
@@ -155,6 +156,11 @@ class CampaignMessagingService {
         throw new Error('Message body too long (max 5000 characters)');
       }
 
+      // Validate sender_interface
+      if (!senderInterface || !['organization', 'prompt_engineer'].includes(senderInterface)) {
+        throw new Error('Invalid sender_interface. Must be "organization" or "prompt_engineer"');
+      }
+
       // Insert message
       const { data: message, error } = await supabase
         .from('campaign_messages')
@@ -163,6 +169,7 @@ class CampaignMessagingService {
           organization_id: campaign.organization_id,
           sender_id: senderId,
           sender_role: senderRole,
+          sender_interface: senderInterface,
           recipient_id: recipientId,
           body: body.trim()
         })
