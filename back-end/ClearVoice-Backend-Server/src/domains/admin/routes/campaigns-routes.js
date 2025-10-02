@@ -972,9 +972,18 @@ router.get('/:campaignId/messages', authenticateToken, async (req, res) => {
       since
     );
 
+    // Map 'body' field to 'message' for frontend compatibility
+    const mappedMessages = messages.map(msg => ({
+      ...msg,
+      message: msg.body,
+      sender_name: msg.sender?.full_name || msg.sender?.email || 'Unknown',
+      sender_role: msg.sender_role === 'customer' ? 'user' : msg.sender_role,
+      is_read: !!msg.read_at
+    }));
+
     res.json({
       success: true,
-      messages
+      messages: mappedMessages
     });
 
   } catch (error) {
@@ -1018,9 +1027,18 @@ router.post('/:campaignId/messages', authenticateToken, async (req, res) => {
       body
     );
 
+    // Map 'body' field to 'message' for frontend compatibility
+    const mappedMessage = {
+      ...message,
+      message: message.body,
+      sender_name: message.sender?.full_name || message.sender?.email || 'Unknown',
+      sender_role: message.sender_role === 'customer' ? 'user' : message.sender_role,
+      is_read: !!message.read_at
+    };
+
     // Emit Socket.IO event for real-time delivery
     if (req.app.io) {
-      req.app.io.to(`campaign:${campaignId}`).emit('message:new', message);
+      req.app.io.to(`campaign:${campaignId}`).emit('campaign:message', mappedMessage);
       req.app.io.to(`user:${recipient_id}`).emit('notification:message', {
         campaign_id: campaignId,
         message_id: message.id,
@@ -1030,7 +1048,7 @@ router.post('/:campaignId/messages', authenticateToken, async (req, res) => {
 
     res.json({
       success: true,
-      message
+      message: mappedMessage
     });
 
   } catch (error) {
