@@ -145,13 +145,21 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
 
   const pollCallStatus = async (callId: string) => {
     try {
-      console.log('[POLL] Checking status for call:', callId);
+      const url = `${import.meta.env.VITE_API_BASE_URL}/api/telephony/call-history/${callId}`;
+      console.log('[POLL] Checking status for call:', callId, 'URL:', url);
       // Note: fetchWithAuth automatically adds X-Organization-ID from localStorage
-      const response = await fetchWithAuth(
-        `${import.meta.env.VITE_API_BASE_URL}/api/telephony/call-history/${callId}`
-      );
+      const response = await fetchWithAuth(url);
+      
+      console.log('[POLL] Response status:', response.status, response.statusText, 'Content-Type:', response.headers.get('content-type'));
       
       if (response.ok) {
+        const contentType = response.headers.get('content-type');
+        if (!contentType || !contentType.includes('application/json')) {
+          console.error('[POLL] Unexpected content type:', contentType);
+          const text = await response.text();
+          console.error('[POLL] Response body (first 200 chars):', text.substring(0, 200));
+          return;
+        }
         const data = await response.json();
         if (data.success && data.data) {
           const callData = data.data;
