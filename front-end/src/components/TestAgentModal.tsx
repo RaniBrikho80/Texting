@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   X, 
@@ -63,6 +63,19 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
   const [isRequestingChanges, setIsRequestingChanges] = useState(false);
   const [changeMessage, setChangeMessage] = useState('');
 
+  // Polling reference
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Stop polling when modal closes
+  useEffect(() => {
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+        pollingIntervalRef.current = null;
+      }
+    };
+  }, []);
+
   // Reset state when modal opens/closes
   useEffect(() => {
     if (!isOpen) {
@@ -74,6 +87,12 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
       setChangeMessage('');
       setIsApproving(false);
       setIsRequestingChanges(false);
+      
+      // Stop polling when modal closes
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+        pollingIntervalRef.current = null;
+      }
     } else if (campaign) {
       loadPromptPreview();
     }
@@ -124,6 +143,67 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
     return cleaned.length === 10 && cleaned[0] !== '0' && cleaned[0] !== '1';
   };
 
+  const pollCallStatus = async (callId: string) => {
+    try {
+      const response = await fetchWithAuth(
+        `${import.meta.env.VITE_API_BASE_URL}/api/telephony/call-history/${callId}`
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success && data.data) {
+          const callData = data.data;
+          
+          // Map backend status to our UI status
+          let uiStatus: 'initiated' | 'connecting' | 'in_progress' | 'completed' | 'failed' = 'initiated';
+          
+          if (callData.status === 'completed') {
+            uiStatus = 'completed';
+          } else if (callData.status === 'failed' || callData.status === 'busy' || callData.status === 'no-answer') {
+            uiStatus = 'failed';
+          } else if (callData.status === 'in-progress') {
+            uiStatus = 'in_progress';
+          } else if (callData.status === 'initiated' || callData.status === 'ringing') {
+            uiStatus = 'connecting';
+          }
+
+          // Update call result with new status
+          setCallResult(prev => prev ? {
+            ...prev,
+            status: uiStatus,
+            duration: callData.duration,
+            error_message: callData.failure_reason
+          } : null);
+
+          // Stop polling if we've reached a terminal state
+          if (uiStatus === 'completed' || uiStatus === 'failed') {
+            if (pollingIntervalRef.current) {
+              clearInterval(pollingIntervalRef.current);
+              pollingIntervalRef.current = null;
+            }
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error polling call status:', error);
+    }
+  };
+
+  const startPolling = (callId: string) => {
+    // Clear any existing polling interval
+    if (pollingIntervalRef.current) {
+      clearInterval(pollingIntervalRef.current);
+    }
+
+    // Poll immediately
+    pollCallStatus(callId);
+
+    // Then poll every 2 seconds
+    pollingIntervalRef.current = setInterval(() => {
+      pollCallStatus(callId);
+    }, 2000);
+  };
+
   const initiateTestCall = async () => {
     if (!campaign || !phoneNumber.trim()) {
       setError('Phone number is required');
@@ -172,10 +252,13 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
           });
           setIsCallInProgress(false);
 
+          // Start polling for call status updates
+          startPolling(data.call_id);
+
           addNotification({
             type: 'success',
             title: 'Test Call Initiated',
-            message: `Test call started to ${phoneNumber}. Use the join URL to listen and evaluate.`,
+            message: `Test call started to ${phoneNumber}.`,
             duration: 5000
           });
         } else {
