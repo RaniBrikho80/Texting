@@ -1,0 +1,98 @@
+[DashboardLayout] Admin button visibility check: 
+Object {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: "zoomvoice@clearvoice.ai", organizationName: "lojiq Development Team", …}
+[DashboardLayout] Admin button visibility check: 
+Object {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: "zoomvoice@clearvoice.ai", organizationName: "lojiq Development Team", …}
+[DashboardNav] Checking Developer tab visibility: 
+Object {isDevelopmentOnly: true, organizationName: "lojiq Development Team", is_development_org: true, shouldShow: true}
+[📝 NAVIGATION ITEMS RENDERING] 
+Object {totalItems: 4, items: Array(4)}
+[DashboardNav] Checking Developer tab visibility: 
+Object {isDevelopmentOnly: true, organizationName: "lojiq Development Team", is_development_org: true, shouldShow: true}
+[📝 NAVIGATION ITEMS RENDERING] 
+Object {totalItems: 4, items: Array(4)}
+[DashboardLayout] Admin button visibility check: 
+Object {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: "zoomvoice@clearvoice.ai", organizationName: "lojiq Development Team", …}
+[DashboardLayout] Admin button visibility check: 
+Object {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: "zoomvoice@clearvoice.ai", organizationName: "lojiq Development Team", …}
+[DashboardNav] Checking Developer tab visibility: 
+Object {isDevelopmentOnly: true, organizationName: "lojiq Development Team", is_development_org: true, shouldShow: true}
+[📝 NAVIGATION ITEMS RENDERING] 
+Object {totalItems: 4, items: Array(4)}
+[DashboardNav] Checking Developer tab visibility: 
+Object {isDevelopmentOnly: true, organizationName: "lojiq Development Team", is_development_org: true, shouldShow: true}
+[📝 NAVIGATION ITEMS RENDERING] 
+Object {totalItems: 4, items: Array(4)}
+[DashboardLayout] Admin button visibility check: 
+Object {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: "zoomvoice@clearvoice.ai", organizationName: "lojiq Development Team", …}
+[DashboardLayout] Admin button visibility check: 
+Object {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: "zoomvoice@clearvoice.ai", organizationName: "lojiq Development Team", …}
+[DashboardNav] Checking Developer tab visibility: 
+Object {isDevelopmentOnly: true, organizationName: "lojiq Development Team", is_development_org: true, shouldShow: true}
+[📝 NAVIGATION ITEMS RENDERING] 
+Object {totalItems: 4, items: Array(4)}
+[DashboardNav] Checking Developer tab visibility: 
+Object {isDevelopmentOnly: true, organizationName: "lojiq Development Team", is_development_org: true, shouldShow: true}
+[📝 NAVIGATION ITEMS RENDERING] 
+Object {totalItems: 4, items: Array(4)}
+[DashboardLayout] Admin button visibility check: 
+Object {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: "zoomvoice@clearvoice.ai", organizationName: "lojiq Development Team", …}
+[DashboardLayout] Admin button visibility check: 
+Object {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: "zoomvoice@clearvoice.ai", organizationName: "lojiq Development Team", …}
+[DashboardNav] Checking Developer tab visibility: 
+Object {isDevelopmentOnly: true, organizationName: "lojiq Development Team", is_development_org: true, shouldShow: true}
+[📝 NAVIGATION ITEMS RENDERING] 
+Object {totalItems: 4, items: Array(4)}
+[DashboardNav] Checking Developer tab visibility: 
+Object {isDevelopmentOnly: true, organizationName: "lojiq Development Team", is_development_org: true, shouldShow: true}
+[📝 NAVIGATION ITEMS RENDERING] 
+Object {totalItems: 4, items: Array(4)}
+[DashboardLayout] Admin button visibility check: 
+Object {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: "zoomvoice@clearvoice.ai", organizationName: "lojiq Development Team", …}
+[DashboardLayout] Admin button visibility check: 
+Object {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: "zoomvoice@clearvoice.ai", organizationName: "lojiq Development Team", …}
+[DashboardNav] Checking Developer tab visibility: 
+Object {isDevelopmentOnly: true, organizationName: "lojiq Development Team", is_development_org: true, shouldShow: true}
+[📝 NAVIGATION ITEMS RENDERING] 
+Object {totalItems: 4, items: Array(4)}
+[DashboardNav] Checking Developer tab visibility: 
+Object {isDevelopmentOnly: true, organizationName: "lojiq Development Team", is_development_org: true, shouldShow: true}
+[📝 NAVIGATION ITEMS RENDERING] 
+Object {totalItems: 4, items: Array(4)}
+[DashboardLayout] Admin button visibility check: 
+Object {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: "zoomvoice@clearvoice.ai", organizationName: "lojiq Development Team", …}
+[DashboardLayout] Admin button visibility check: 
+Object {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: "zoomvoice@clearvoice.ai", organizationName: "lojiq Development Team", …}
+[DashboardNav] Checking Developer tab visibility: 
+Object {isDevelopmentOnly: true, organizationName: "lojiq Development Team", is_development_org: true, shouldShow: true}
+[📝 NAVIGATION ITEMS RENDERING] 
+Object {totalItems: 4, items: Array(4)}
+[DashboardNav] Checking Developer tab visibility: 
+Object {isDevelopmentOnly: true, organizationName: "lojiq Development Team", is_development_org: true, shouldShow: true}
+[📝 NAVIGATION ITEMS RENDERING] 
+Object {totalItems: 4, items: Array(4)}
+[DashboardLayout] Admin button visibility check: 
+Object {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: "zoomvoice@clearvoice.ai", organizationName: "lojiq Development Team", …}
+[DashboardLayout] Admin button visibility check: 
+Object {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: "zoomvoice@clearvoice.ai", organizationName: "lojiq Development Team", …}
+[DashboardNav] Checking Developer tab visibility: 
+Object {isDevelopmentOnly: true, organizationName: "lojiq Development Team", is_development_org: true, shouldShow: true}
+[📝 NAVIGATION ITEMS RENDERING] 
+Object {totalItems: 4, items: Array(4)}
+[DashboardNav] Checking Developer tab visibility: 
+Object {isDevelopmentOnly: true, organizationName: "lojiq Development Team", is_development_org: true, shouldShow: true}
+[📝 NAVIGATION ITEMS RENDERING] 
+Object {totalItems: 4, items: Array(4)}
+[DashboardLayout] Admin button visibility check: 
+Object {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: "zoomvoice@clearvoice.ai", organizationName: "lojiq Development Team", …}
+[DashboardLayout] Admin button visibility check: 
+Object {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: "zoomvoice@clearvoice.ai", organizationName: "lojiq Development Team", …}
+[DashboardNav] Checking Developer tab visibility: 
+Object {isDevelopmentOnly: true, organizationName: "lojiq Development Team", is_development_org: true, shouldShow: true}
+[📝 NAVIGATION ITEMS RENDERING] 
+Object {totalItems: 4, items: Array(4)}
+[DashboardNav] Checking Developer tab visibility: 
+Object {isDevelopmentOnly: true, organizationName: "lojiq Development Team", is_development_org: true, shouldShow: true}
+[📝 NAVIGATION ITEMS RENDERING] 
+Object {totalItems: 4, items: Array(4)}
+[DashboardLayout] Admin button visibility check: 
+Object {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: "zoomvoice@clearvoice.ai", organizationName: "lojiq Development Team", …}
