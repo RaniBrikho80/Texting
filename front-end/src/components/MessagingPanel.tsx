@@ -125,38 +125,7 @@ export function MessagingPanel({
     };
   }, [campaignId, currentUserId]);
 
-  // Fetch campaign details to determine recipient
-  useEffect(() => {
-    const fetchCampaignDetails = async () => {
-      try {
-        const response = await fetchWithAuth(
-          `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaignId}`
-        );
-        
-        if (response.ok) {
-          const data = await response.json();
-          if (data.success && data.campaign) {
-            const campaign = data.campaign;
-            
-            // Determine recipient based on current user role
-            if (currentUserRole === 'prompt_engineer') {
-              // If current user is prompt engineer, recipient is campaign creator
-              setRecipientId(campaign.created_by);
-            } else {
-              // If current user is organization user, recipient is assigned prompt engineer
-              setRecipientId(campaign.assigned_prompt_engineer_id);
-            }
-          }
-        }
-      } catch (error) {
-        console.error('Error fetching campaign details:', error);
-      }
-    };
-
-    fetchCampaignDetails();
-  }, [campaignId, currentUserRole]);
-
-  // Load messages
+  // Load messages (includes recipient info from backend)
   useEffect(() => {
     loadMessages();
   }, [campaignId]);
@@ -187,6 +156,11 @@ export function MessagingPanel({
             new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
           );
           setMessages(sortedMessages);
+          
+          // Set recipient ID from backend response
+          if (data.recipient_id) {
+            setRecipientId(data.recipient_id);
+          }
           
           // Mark unread messages as read
           const unreadMessages = data.messages.filter(
