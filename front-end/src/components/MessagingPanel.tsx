@@ -185,6 +185,9 @@ export function MessagingPanel({
           for (const msg of unreadMessages) {
             await markMessageAsRead(msg.id);
           }
+          
+          // Scroll to bottom after loading messages
+          setTimeout(() => scrollToBottom(), 100);
         } else {
           throw new Error(data.error || 'Failed to load messages');
         }
