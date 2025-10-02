@@ -66,6 +66,19 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
   // Polling reference
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Prevent body scroll when modal is open
+  useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isOpen]);
+
   // Stop polling when modal closes
   useEffect(() => {
     return () => {
