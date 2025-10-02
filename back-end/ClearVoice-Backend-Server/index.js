@@ -63,6 +63,7 @@ import areaCodeRoutes from './src/domains/telephony/routes/area-code-routes.js';
 import { getReportingSummary, reportingRouter } from './src/domains/analytics/services/reporting.js'; // Import reportingRouter
 import { initializeSchedulerProcessor } from './src/domains/telephony/services/scheduler-processor.js';
 import DIDDailyResetService from './src/domains/telephony/services/DIDDailyResetService.js';
+import { initializeCampaignAutoLaunch } from './src/domains/campaigns/services/CampaignAutoLaunchService.js';
 import { initializeEnvironmentSafety } from './src/startup/env-safety.js';
 import organizationRoutes from './src/domains/organizations/routes/organization-routes.js';
 import { masterAdminPromptsRouter } from './src/domains/organizations/services/prompts.js';
@@ -7003,6 +7004,14 @@ async function startServer() {
                 global.didResetService = didResetService;
             } catch (resetError) {
                 console.error('[Server] Warning: DID Daily Reset Service failed to start:', resetError.message);
+            }
+
+            // Initialize and start the Campaign Auto-Launch Service
+            try {
+                initializeCampaignAutoLaunch();
+                console.log('[Server] ✅ Campaign Auto-Launch Service started successfully');
+            } catch (autoLaunchError) {
+                console.error('[Server] Warning: Campaign Auto-Launch Service failed to start:', autoLaunchError.message);
             }
             
             console.log('[Server] Background service initialization complete');
