@@ -45,6 +45,7 @@ export function MessagingPanel({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [socket, setSocket] = useState<Socket | null>(null);
+  const [recipientId, setRecipientId] = useState<string | null>(null);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messageInputRef = useRef<HTMLTextAreaElement>(null);
@@ -124,6 +125,37 @@ export function MessagingPanel({
     };
   }, [campaignId, currentUserId]);
 
+  // Fetch campaign details to determine recipient
+  useEffect(() => {
+    const fetchCampaignDetails = async () => {
+      try {
+        const response = await fetchWithAuth(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaignId}`
+        );
+        
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.campaign) {
+            const campaign = data.campaign;
+            
+            // Determine recipient based on current user role
+            if (currentUserRole === 'prompt_engineer') {
+              // If current user is prompt engineer, recipient is campaign creator
+              setRecipientId(campaign.created_by);
+            } else {
+              // If current user is organization user, recipient is assigned prompt engineer
+              setRecipientId(campaign.assigned_prompt_engineer_id);
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching campaign details:', error);
+      }
+    };
+
+    fetchCampaignDetails();
+  }, [campaignId, currentUserRole]);
+
   // Load messages
   useEffect(() => {
     loadMessages();
@@ -194,6 +226,17 @@ export function MessagingPanel({
     
     if (!newMessage.trim() || sending) return;
 
+    if (!recipientId) {
+      setError('Unable to send message: recipient not found');
+      addNotification({
+        type: 'error',
+        title: 'Failed to Send',
+        message: 'Unable to send message: recipient not found',
+        duration: 5000
+      });
+      return;
+    }
+
     try {
       setSending(true);
       setError(null);
@@ -206,7 +249,8 @@ export function MessagingPanel({
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            message: newMessage.trim()
+            body: newMessage.trim(),
+            recipient_id: recipientId
           })
         }
       );
