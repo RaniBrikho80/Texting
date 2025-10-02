@@ -789,7 +789,7 @@ export default function CampaignLeadsModal({
           initial="hidden"
           animate="visible"
           exit="exit"
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[51]"
+          className="fixed top-0 right-0 bottom-0 left-0 md:left-72 bg-black/60 backdrop-blur-sm z-[51]"
           onClick={onClose}
         />
         
