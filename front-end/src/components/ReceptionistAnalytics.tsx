@@ -1142,7 +1142,7 @@ export const ReceptionistAnalytics: React.FC<ReceptionistAnalyticsProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Enhanced Header */}
-        <div className="p-8 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm relative overflow-hidden">
+        <div className="flex-shrink-0 p-8 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm relative overflow-hidden">
           {/* Animated background elements */}
           <div className="absolute inset-0 overflow-hidden">
             {Array.from({ length: 6 }).map((_, i) => (
@@ -1285,7 +1285,7 @@ export const ReceptionistAnalytics: React.FC<ReceptionistAnalyticsProps> = ({
         </div>
 
         {/* Content */}
-        <div className="overflow-y-auto p-8 bg-slate-800/20" style={{ maxHeight: 'calc(90vh - 200px)' }}>
+        <div className="flex-1 min-h-0 overflow-y-auto p-8 bg-slate-800/20">
           {loading ? (
             <div className="flex items-center justify-center h-64">
               <motion.div
