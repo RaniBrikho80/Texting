@@ -77,6 +77,44 @@ export function ReceptionistConfigurationModal({
     }
   }, [isOpen, receptionist]);
 
+  // Fetch phone book data when modal opens
+  useEffect(() => {
+    const fetchPhoneBookData = async () => {
+      if (!isOpen || !receptionist?.id || !organization?.id) return;
+
+      try {
+        const token = localStorage.getItem('jwt_token');
+        const response = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/${receptionist.id}/phone-book/entries`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'X-Organization-ID': organization.id
+            }
+          }
+        );
+
+        if (response.ok) {
+          const result = await response.json();
+          if (result.success && result.data) {
+            const entries = result.data.entries || result.data;
+            const categories = new Set(entries.map((e: any) => e.category_id)).size;
+            
+            setPhoneBookData({
+              totalEntries: entries.length,
+              categories: categories,
+              entries: entries
+            });
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching phone book data:', error);
+      }
+    };
+
+    fetchPhoneBookData();
+  }, [isOpen, receptionist?.id, organization?.id]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -162,9 +200,39 @@ export function ReceptionistConfigurationModal({
     }
   };
 
-  const handlePhoneBookSave = (data: { totalEntries: number; categories: number; entries: any[] }) => {
+  const handlePhoneBookSave = async (data: { totalEntries: number; categories: number; entries: any[] }) => {
     setPhoneBookData(data);
     setShowPhoneBookModal(false);
+    
+    // Refetch phone book data to get the latest entries
+    try {
+      const token = localStorage.getItem('jwt_token');
+      const response = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/${receptionist.id}/phone-book/entries`,
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-Organization-ID': organization?.id || ''
+          }
+        }
+      );
+
+      if (response.ok) {
+        const result = await response.json();
+        if (result.success && result.data) {
+          const entries = result.data.entries || result.data;
+          const categories = new Set(entries.map((e: any) => e.category_id)).size;
+          
+          setPhoneBookData({
+            totalEntries: entries.length,
+            categories: categories,
+            entries: entries
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error refetching phone book data:', error);
+    }
   };
 
   const tabs = [
