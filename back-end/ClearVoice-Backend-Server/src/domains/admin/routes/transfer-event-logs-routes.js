@@ -2,7 +2,7 @@ import express from 'express';
 import { query, validationResult } from 'express-validator';
 import TransferEventLogsService from '../../telephony/services/TransferEventLogsService.js';
 import { authenticateToken } from '../../../shared/middleware/auth.js';
-import { requireMasterAdmin } from '../../../shared/middleware/requireMasterAdmin.js';
+import { requireSystemAdmin } from '../../../shared/middleware/rbac.js';
 import { logInfo, logError } from '../../../shared/logger.js';
 
 const router = express.Router();
@@ -14,7 +14,7 @@ const router = express.Router();
  */
 router.get('/',
     authenticateToken,
-    requireMasterAdmin,
+    requireSystemAdmin,
     [
         query('organization_id').optional().isUUID().withMessage('Organization ID must be a valid UUID'),
         query('status').optional().isIn(['initiated', 'resolved', 'executed', 'failed', 'timeout']).withMessage('Invalid status'),
@@ -69,10 +69,12 @@ router.get('/',
                 });
             }
 
+            // Return format expected by frontend
             res.json({
-                success: true,
-                data: result.data,
-                pagination: result.pagination
+                events: result.data || [],
+                total: result.pagination?.total || 0,
+                page: result.pagination?.page || 1,
+                limit: result.pagination?.limit || 50
             });
 
         } catch (error) {
@@ -92,9 +94,9 @@ router.get('/',
  */
 router.get('/stats',
     authenticateToken,
-    requireMasterAdmin,
+    requireSystemAdmin,
     [
-        query('organization_id').isUUID().withMessage('Organization ID is required and must be valid'),
+        query('organization_id').optional().isUUID().withMessage('Organization ID must be a valid UUID'),
         query('start_date').optional().isISO8601().withMessage('start_date must be ISO 8601 date'),
         query('end_date').optional().isISO8601().withMessage('end_date must be ISO 8601 date')
     ],
@@ -105,7 +107,7 @@ router.get('/stats',
                 return res.status(400).json({ errors: errors.array() });
             }
 
-            const organizationId = req.query.organization_id;
+            const organizationId = req.query.organization_id || null;
             const timeRange = {
                 startDate: req.query.start_date,
                 endDate: req.query.end_date
@@ -126,9 +128,9 @@ router.get('/stats',
                 });
             }
 
+            // Return stats in format expected by frontend
             res.json({
-                success: true,
-                data: result.data
+                stats: result.data
             });
 
         } catch (error) {
@@ -148,35 +150,34 @@ router.get('/stats',
  */
 router.get('/:eventId',
     authenticateToken,
-    requireMasterAdmin,
+    requireSystemAdmin,
     async (req, res) => {
         try {
             const { eventId } = req.params;
 
-            const result = await TransferEventLogsService.queryTransferEvents({
-                limit: 1,
-                offset: 0
+            logInfo('TransferEventLogsRoutes', 'Getting single transfer event', {
+                userId: req.user.id,
+                eventId
             });
 
+            const result = await TransferEventLogsService.getTransferEvent(eventId);
+
             if (!result.success) {
+                if (result.error === 'Transfer event not found') {
+                    return res.status(404).json({
+                        success: false,
+                        error: result.error
+                    });
+                }
                 return res.status(500).json({
                     success: false,
                     error: result.error
                 });
             }
 
-            const event = result.data.find(e => e.id === eventId);
-
-            if (!event) {
-                return res.status(404).json({
-                    success: false,
-                    error: 'Transfer event not found'
-                });
-            }
-
             res.json({
                 success: true,
-                data: event
+                event: result.data
             });
 
         } catch (error) {
