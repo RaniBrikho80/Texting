@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Settings, Save, Loader2, AlertCircle, CheckCircle2, Phone, User, Mic, Clock, Shield, MessageSquare, Route, Zap, Star, Bot, Trash2, ToggleLeft as Toggle, Users } from 'lucide-react';
+import { X, Settings, Save, Loader2, AlertCircle, CheckCircle2, Phone, User, Mic, Clock, Shield, MessageSquare, Route, Zap, Star, Bot, Trash2, ToggleLeft as Toggle, Users, BookOpen, Edit2 } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import VIPNumbersManager from './VIPNumbersManager';
+import { PhoneBookModal } from './PhoneBookModal';
 
 interface Voice {
   id: string;
@@ -64,6 +65,8 @@ export function ReceptionistConfigurationModal({
   const [smartRoutingEnabled, setSmartRoutingEnabled] = useState(true);
   const [callRecordingEnabled, setCallRecordingEnabled] = useState(true);
   const [activeTab, setActiveTab] = useState<'general' | 'features' | 'routing' | 'vip' | 'voicemail'>('general');
+  const [showPhoneBookModal, setShowPhoneBookModal] = useState(false);
+  const [phoneBookData, setPhoneBookData] = useState<{ totalEntries: number; categories: number; entries: any[] } | null>(null);
 
   useEffect(() => {
     if (isOpen && receptionist) {
@@ -157,6 +160,11 @@ export function ReceptionistConfigurationModal({
     } finally {
       setLoading(false);
     }
+  };
+
+  const handlePhoneBookSave = (data: { totalEntries: number; categories: number; entries: any[] }) => {
+    setPhoneBookData(data);
+    setShowPhoneBookModal(false);
   };
 
   const tabs = [
@@ -608,6 +616,64 @@ export function ReceptionistConfigurationModal({
                       </button>
                     </div>
                   </div>
+
+                  {/* Phone Book */}
+                  <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50">
+                    <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
+                      <div className="w-8 h-8 bg-gradient-to-r from-indigo-400 to-purple-500 rounded-lg 
+                                   flex items-center justify-center shadow-lg">
+                        <BookOpen className="w-5 h-5 text-white" />
+                      </div>
+                      Phone Book
+                    </h3>
+                    
+                    <div className="bg-slate-700/30 rounded-xl p-6 border border-slate-600/50">
+                      {phoneBookData && phoneBookData.totalEntries > 0 ? (
+                        <div>
+                          <div className="flex items-center justify-between mb-4">
+                            <div>
+                              <div className="flex items-center gap-3 mb-2">
+                                <Phone className="w-5 h-5 text-indigo-400" />
+                                <span className="text-white font-medium">
+                                  {phoneBookData.totalEntries} {phoneBookData.totalEntries === 1 ? 'Contact' : 'Contacts'} Configured
+                                </span>
+                              </div>
+                              <p className="text-slate-400 text-sm">
+                                Manage transfer contacts across {phoneBookData.categories} {phoneBookData.categories === 1 ? 'category' : 'categories'}
+                              </p>
+                            </div>
+                            <motion.button
+                              onClick={() => setShowPhoneBookModal(true)}
+                              whileHover={{ scale: 1.05 }}
+                              whileTap={{ scale: 0.95 }}
+                              className="p-2 text-indigo-400 hover:text-indigo-300 rounded-lg hover:bg-indigo-500/20
+                                       transition-all duration-200"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </motion.button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="text-center py-4">
+                          <Phone className="w-12 h-12 text-slate-500 mx-auto mb-3" />
+                          <p className="text-slate-400 text-sm mb-4">
+                            No phone book contacts configured yet
+                          </p>
+                          <motion.button
+                            onClick={() => setShowPhoneBookModal(true)}
+                            whileHover={{ scale: 1.02 }}
+                            whileTap={{ scale: 0.98 }}
+                            className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white 
+                                     rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all duration-200
+                                     shadow-lg hover:shadow-xl font-medium inline-flex items-center gap-2"
+                          >
+                            <BookOpen className="w-4 h-4" />
+                            Manage Phone Book
+                          </motion.button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -706,5 +772,20 @@ export function ReceptionistConfigurationModal({
     </motion.div>
   );
 
-  return createPortal(modalContent, document.body);
+  const portalContent = (
+    <>
+      {modalContent}
+      
+      {/* Phone Book Modal */}
+      <PhoneBookModal
+        isOpen={showPhoneBookModal}
+        onClose={() => setShowPhoneBookModal(false)}
+        organizationId={organization?.id || ''}
+        onSave={handlePhoneBookSave}
+        initialData={phoneBookData}
+      />
+    </>
+  );
+
+  return createPortal(portalContent, document.body);
 }
