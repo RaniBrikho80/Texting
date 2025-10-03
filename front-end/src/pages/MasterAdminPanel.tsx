@@ -203,7 +203,7 @@ const MasterAdminPanel: React.FC = () => {
       <motion.aside
         initial={{ x: -300 }}
         animate={{ x: 0 }}
-        className={`fixed top-0 left-0 h-full bg-slate-900/95 backdrop-blur-xl border-r border-slate-800 z-40 transition-all duration-300 flex flex-col ${
+        className={`fixed top-0 left-0 h-screen bg-slate-900/95 backdrop-blur-xl border-r border-slate-800 z-40 transition-all duration-300 flex flex-col ${
           isSidebarCollapsed ? 'w-20' : 'w-72'
         } hidden lg:block`}
       >
