@@ -60,21 +60,46 @@ router.get('/receptionists/:receptionistId/phone-book/categories',
   async (req, res) => {
     const startTime = Date.now();
     try {
-      const receptionistId = req.params.receptionistId;
+      const receptionistAgentId = req.params.receptionistId;
       const organizationId = req.organization.id;
 
       phoneBookLog('Fetching phone book categories via API', {
-        receptionistId,
+        receptionistAgentId,
         organizationId,
         userId: req.user.id,
         endpoint: 'GET /categories'
       });
 
-      const categories = await phoneBookService.getCategories(organizationId, receptionistId);
+      const { createClient } = await import('@supabase/supabase-js');
+      const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+      
+      const { data: receptionistConfig, error: configError } = await supabase
+        .from('receptionist_configs')
+        .select('id')
+        .eq('agent_id', receptionistAgentId)
+        .eq('organization_id', organizationId)
+        .single();
+
+      if (configError || !receptionistConfig) {
+        logger.error('Error fetching receptionist config:', {
+          error: configError?.message,
+          receptionistAgentId,
+          organizationId
+        });
+        return res.status(404).json({
+          success: false,
+          error: 'Receptionist configuration not found'
+        });
+      }
+
+      const receptionistConfigId = receptionistConfig.id;
+
+      const categories = await phoneBookService.getCategories(organizationId, receptionistConfigId);
       const duration = Date.now() - startTime;
 
       phoneBookPerfLog('GET_CATEGORIES', duration, {
-        receptionistId,
+        receptionistAgentId,
+        receptionistConfigId,
         organizationId,
         categoriesReturned: categories.length
       });
@@ -312,7 +337,7 @@ router.get('/receptionists/:receptionistId/phone-book/entries',
   validateRequest,
   async (req, res) => {
     try {
-      const receptionistId = req.params.receptionistId;
+      const receptionistAgentId = req.params.receptionistId;
       const organizationId = req.organization.id;
       
       const pagination = {
@@ -322,22 +347,49 @@ router.get('/receptionists/:receptionistId/phone-book/entries',
         sortOrder: req.query.sort_order || 'asc'
       };
 
+      logger.info('Fetching phone book entries for receptionist', {
+        receptionistAgentId,
+        organizationId,
+        userId: req.user.id
+      });
+
+      const { createClient } = await import('@supabase/supabase-js');
+      const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+      
+      const { data: receptionistConfig, error: configError } = await supabase
+        .from('receptionist_configs')
+        .select('id')
+        .eq('agent_id', receptionistAgentId)
+        .eq('organization_id', organizationId)
+        .single();
+
+      if (configError || !receptionistConfig) {
+        logger.error('Error fetching receptionist config:', {
+          error: configError?.message,
+          receptionistAgentId,
+          organizationId
+        });
+        return res.status(404).json({
+          success: false,
+          error: 'Receptionist configuration not found'
+        });
+      }
+
+      const receptionistConfigId = receptionistConfig.id;
+      logger.info('Resolved receptionist config ID:', {
+        receptionistAgentId,
+        receptionistConfigId,
+        organizationId
+      });
+
       const filters = {
-        receptionistConfigId: receptionistId,
+        receptionistConfigId: receptionistConfigId,
         categoryId: req.query.category_id,
         searchQuery: req.query.search,
         emergencyOnly: req.query.is_emergency === 'true',
         limit: pagination.limit,
         offset: (pagination.page - 1) * pagination.limit
       };
-
-      logger.info('Fetching phone book entries', {
-        receptionistId,
-        organizationId,
-        filters,
-        pagination,
-        userId: req.user.id
-      });
 
       const result = await phoneBookService.getEntries(organizationId, filters);
 
