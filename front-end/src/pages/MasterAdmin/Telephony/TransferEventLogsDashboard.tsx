@@ -34,7 +34,7 @@ interface TransferEvent {
 
 interface TransferStats {
   total: number;
-  byStatus: Record<string, number>;
+  statusBreakdown: Record<string, number>;
   avgTimings: {
     phoneBookLookup: number;
     receptionistLookup: number;
@@ -42,6 +42,7 @@ interface TransferStats {
     total: number;
   };
   byOrganization: Array<{ organization_id: string; organization_name: string; count: number }>;
+  matchTypeBreakdown: Record<string, number>;
 }
 
 const TransferEventLogsDashboard: React.FC = () => {
@@ -53,9 +54,13 @@ const TransferEventLogsDashboard: React.FC = () => {
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [organizationFilter, setOrganizationFilter] = useState<string>('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [showFilters, setShowFilters] = useState(false);
+  
+  // Organizations list
+  const [organizations, setOrganizations] = useState<Array<{ id: string; name: string }>>([]);
   
   // Selected event for detailed view
   const [selectedEvent, setSelectedEvent] = useState<TransferEvent | null>(null);
@@ -69,8 +74,24 @@ const TransferEventLogsDashboard: React.FC = () => {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
   useEffect(() => {
+    loadOrganizations();
+  }, []);
+
+  useEffect(() => {
     loadData();
-  }, [currentPage, sortField, sortOrder, statusFilter, dateFrom, dateTo, searchQuery]);
+  }, [currentPage, sortField, sortOrder, statusFilter, organizationFilter, dateFrom, dateTo, searchQuery]);
+
+  const loadOrganizations = async () => {
+    try {
+      const response = await fetchWithAuth('/api/v1/organizations/me');
+      if (response.ok) {
+        const data = await response.json();
+        setOrganizations(data || []);
+      }
+    } catch (err) {
+      console.error('Failed to load organizations:', err);
+    }
+  };
 
   const loadData = async () => {
     try {
@@ -80,6 +101,7 @@ const TransferEventLogsDashboard: React.FC = () => {
       // Build query params
       const params = new URLSearchParams();
       if (statusFilter !== 'all') params.append('status', statusFilter);
+      if (organizationFilter !== 'all') params.append('organization_id', organizationFilter);
       if (dateFrom) params.append('date_from', dateFrom);
       if (dateTo) params.append('date_to', dateTo);
       if (searchQuery) params.append('search', searchQuery);
@@ -88,10 +110,16 @@ const TransferEventLogsDashboard: React.FC = () => {
       params.append('sort_by', sortField);
       params.append('sort_order', sortOrder);
       
+      // Build stats params
+      const statsParams = new URLSearchParams();
+      if (organizationFilter !== 'all') statsParams.append('organization_id', organizationFilter);
+      if (dateFrom) statsParams.append('start_date', dateFrom);
+      if (dateTo) statsParams.append('end_date', dateTo);
+      
       // Load events and stats in parallel
       const [eventsResponse, statsResponse] = await Promise.all([
         fetchWithAuth(`/api/v1/admin/transfer-event-logs?${params.toString()}`),
-        fetchWithAuth('/api/v1/admin/transfer-event-logs/stats')
+        fetchWithAuth(`/api/v1/admin/transfer-event-logs/stats?${statsParams.toString()}`)
       ]);
       
       if (!eventsResponse.ok || !statsResponse.ok) {
@@ -254,6 +282,21 @@ const TransferEventLogsDashboard: React.FC = () => {
                   <option value="executed">Executed</option>
                   <option value="completed">Completed</option>
                   <option value="failed">Failed</option>
+                </select>
+              </div>
+
+              {/* Organization Filter */}
+              <div>
+                <label className="block text-sm text-slate-400 mb-2">Organization</label>
+                <select
+                  value={organizationFilter}
+                  onChange={(e) => setOrganizationFilter(e.target.value)}
+                  className="w-full px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-purple-500"
+                >
+                  <option value="all">All Organizations</option>
+                  {organizations.map(org => (
+                    <option key={org.id} value={org.id}>{org.name}</option>
+                  ))}
                 </select>
               </div>
 
