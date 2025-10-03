@@ -184,19 +184,19 @@ const TransferEventLogsDashboard: React.FC = () => {
           />
           <StatsCard
             title="Success Rate"
-            value={`${stats.byStatus.executed ? Math.round((stats.byStatus.executed / stats.total) * 100) : 0}%`}
+            value={`${stats.statusBreakdown?.executed ? Math.round((stats.statusBreakdown.executed / stats.total) * 100) : 0}%`}
             icon={CheckCircle}
             color="green"
           />
           <StatsCard
             title="Failed Transfers"
-            value={stats.byStatus.failed || 0}
+            value={stats.statusBreakdown?.failed || 0}
             icon={XCircle}
             color="red"
           />
           <StatsCard
             title="Avg Response Time"
-            value={formatDuration(stats.avgTimings.total)}
+            value={formatDuration(stats.avgTimings?.total || 0)}
             icon={Clock}
             color="blue"
           />
