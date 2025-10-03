@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   X, BarChart3, Phone, Clock, Users, TrendingUp, Download, Calendar, 
@@ -1122,12 +1123,12 @@ export const ReceptionistAnalytics: React.FC<ReceptionistAnalyticsProps> = ({
 
   if (!isOpen) return null;
 
-  return (
+  const modalContent = (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 overflow-y-auto p-4 pl-64 min-h-screen flex items-start justify-center pt-16"
+      className="fixed left-[228px] top-0 right-0 bottom-0 bg-black/60 backdrop-blur-sm z-50 overflow-y-auto p-4 flex items-start justify-center pt-16"
       onClick={onClose}
     >
       <motion.div
@@ -1611,6 +1612,8 @@ export const ReceptionistAnalytics: React.FC<ReceptionistAnalyticsProps> = ({
       </motion.div>
     </motion.div>
   );
+
+  return createPortal(modalContent, document.body);
 };
 
 // Export the component as default

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Voicemail, Play, Pause, Download, Calendar, Clock, Phone, User, Trash2, CheckCircle, RefreshCcw, Loader2, VolumeX, Volume2 } from 'lucide-react';
 import { useOrganization } from '../lib/context';
@@ -218,20 +219,20 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
 
   if (!isOpen) return null;
 
-  return (
+  const modalContent = (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 sm:pl-64"
+      className="fixed left-[228px] top-0 right-0 bottom-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <motion.div
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
-        className="bg-slate-900/95 backdrop-blur-xl rounded-xl sm:rounded-3xl border border-slate-700/50
-                 w-full max-w-full sm:max-w-5xl h-[90vh] sm:h-[85vh] flex flex-col
+        className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
+                 w-full max-w-5xl h-[85vh] flex flex-col
                  shadow-[0_32px_80px_rgba(0,0,0,0.4)]"
         onClick={(e) => e.stopPropagation()}
       >
@@ -479,4 +480,6 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
       </motion.div>
     </motion.div>
   );
+
+  return createPortal(modalContent, document.body);
 }
