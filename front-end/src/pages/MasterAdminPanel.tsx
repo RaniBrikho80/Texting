@@ -320,6 +320,22 @@ const MasterAdminPanel: React.FC = () => {
               onClick={() => setActiveSection(item.id)}
             />
           ))}
+
+          {/* Telephony Section */}
+          {!isSidebarCollapsed && (
+            <div className="px-4 py-2 mt-4">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Telephony</p>
+            </div>
+          )}
+          {getSectionItems('telephony').map((item) => (
+            <SidebarButton
+              key={item.id}
+              item={item}
+              isActive={activeSection === item.id}
+              isCollapsed={isSidebarCollapsed}
+              onClick={() => setActiveSection(item.id)}
+            />
+          ))}
         </div>
 
         {/* Collapse Button */}
