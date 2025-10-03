@@ -224,7 +224,7 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto flex items-center p-4 lg:ml-80"
+      className="fixed inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto flex items-center p-4 lg:ml-80 z-[100]"
       onClick={onClose}
     >
       <motion.div
@@ -232,7 +232,7 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
         className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
-                 w-full h-[85vh] flex flex-col
+                 w-full h-[85vh] flex flex-col z-[110]
                  shadow-[0_32px_80px_rgba(0,0,0,0.4)]"
         style={{ maxWidth: '100%' }}
         onClick={(e) => e.stopPropagation()}

@@ -86,7 +86,7 @@ export function ActiveCallsDetailedViewModal({
         initial="hidden"
         animate="visible"
         exit="exit"
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto flex items-center p-4 z-50 lg:ml-80"
+        className="fixed inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto flex items-center p-4 z-[100] lg:ml-80"
         onClick={onClose}
       >
         <motion.div
@@ -95,7 +95,7 @@ export function ActiveCallsDetailedViewModal({
           animate="visible"
           exit="exit"
           className="bg-white rounded-3xl shadow-[0_32px_80px_rgba(0,0,0,0.2)] 
-                   w-full max-h-[95vh]
+                   w-full max-h-[95vh] z-[110]
                    border-2 border-gray-100/80 relative flex flex-col"
           style={{ maxWidth: '100%' }}
           onClick={(e) => e.stopPropagation()}
