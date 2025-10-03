@@ -1285,7 +1285,7 @@ export const ReceptionistAnalytics: React.FC<ReceptionistAnalyticsProps> = ({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-8 bg-slate-800/20">
+        <div className="overflow-y-auto p-8 bg-slate-800/20" style={{ maxHeight: 'calc(90vh - 200px)' }}>
           {loading ? (
             <div className="flex items-center justify-center h-64">
               <motion.div
