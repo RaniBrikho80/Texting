@@ -517,6 +517,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           {children}
         </div>
       </main>
+      
+      {/* Portal container for modals - positioned after sidebar */}
+      <div id="dashboard-portal" className="fixed top-0 right-0 bottom-0 left-80 lg:left-80 left-0 pointer-events-none z-[100]" />
     </div>
   );
 }
