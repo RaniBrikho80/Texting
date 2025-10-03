@@ -289,8 +289,12 @@ class TransferEventLogsService {
 
             let query = this.supabase
                 .from('call_transfer_events')
-                .select('*')
-                .eq('organization_id', organizationId);
+                .select('*');
+
+            // Only filter by organization if provided (null means all organizations for master admin)
+            if (organizationId) {
+                query = query.eq('organization_id', organizationId);
+            }
 
             if (startDate) {
                 query = query.gte('created_at', startDate);
