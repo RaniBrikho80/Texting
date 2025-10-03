@@ -879,13 +879,18 @@ class PhoneBookService {
      * Main lookup method for transfer integration
      * Uses AI-powered matching to intelligently find contacts
      * Returns null if no match (allowing fallback to other transfer methods)
+     * NOW ENHANCED: Returns detailed matching metadata for logging
      *
      * @param {string} query - Search query (name, department, title, etc.)
      * @param {string} organizationId - Organization ID
      * @param {string} receptionistId - Receptionist ID
-     * @returns {Promise<Object|null>} Contact details or null if no match
+     * @returns {Promise<Object|null>} Contact details with match metadata or null if no match
      */
     async resolveTransferTarget(query, organizationId, receptionistId) {
+        const startTime = Date.now();
+        const timings = {};
+        let allCandidates = [];
+        
         try {
             logDebug('PhoneBookService', 'Resolving transfer target with AI matching', { query, organizationId, receptionistId });
 
@@ -894,56 +899,145 @@ class PhoneBookService {
             }
 
             // Check if phone book is enabled for this receptionist
+            const enabledCheckStart = Date.now();
             const isEnabled = await this.isPhoneBookEnabled(organizationId, receptionistId);
+            timings.phoneBookEnabledCheck = Date.now() - enabledCheckStart;
+            
             if (!isEnabled) {
                 logDebug('PhoneBookService', 'Phone book not enabled for receptionist', { receptionistId });
                 return null;
             }
 
             // NEW: Check for Zoom channel resolution first
+            const zoomCheckStart = Date.now();
             const zoomChannelResult = await this.getZoomChannelInfo(organizationId, query, receptionistId);
+            timings.zoomChannelCheck = Date.now() - zoomCheckStart;
+            
             if (zoomChannelResult) {
                 logInfo('PhoneBookService', 'Resolved to Zoom channel', {
                     query,
                     channelName: zoomChannelResult.zoomChannelName,
                     channelType: zoomChannelResult.transferMode
                 });
-                return zoomChannelResult;
+                return {
+                    ...zoomChannelResult,
+                    _matchMetadata: {
+                        matchType: 'zoom_channel',
+                        query,
+                        confidence: 100,
+                        allCandidates: [],
+                        timings,
+                        totalDuration: Date.now() - startTime
+                    }
+                };
             }
 
             // Try AI-powered intelligent matching first
+            const aiMatchStart = Date.now();
             let result = await this.findAIMatch(organizationId, query, { receptionistConfigId: receptionistId });
+            timings.aiMatch = Date.now() - aiMatchStart;
 
             if (result.success && result.data) {
                 const contact = result.data;
+                
+                // Collect all candidates if available
+                if (result.allCandidates) {
+                    allCandidates = result.allCandidates;
+                }
+                
                 await this.logTransferAttempt(contact.id, null, true, query, organizationId, {
                     matchType: 'ai_powered',
                     confidence: result.confidence
                 });
-                return this._formatContactForTransfer(contact);
+                
+                const formattedContact = this._formatContactForTransfer(contact);
+                return {
+                    ...formattedContact,
+                    _matchMetadata: {
+                        matchType: 'ai_powered',
+                        query,
+                        confidence: result.confidence,
+                        reasoning: result.reasoning,
+                        matchedContactId: contact.id,
+                        matchedContactName: contact.name,
+                        allCandidates,
+                        ambiguousMatchesCount: allCandidates.filter(c => c.confidence >= 70).length - 1,
+                        timings,
+                        totalDuration: Date.now() - startTime
+                    }
+                };
             }
 
             // Fallback to exact match
+            const exactMatchStart = Date.now();
             result = await this.findByExactMatch(organizationId, {
                 name: query,
                 receptionistConfigId: receptionistId
             });
+            timings.exactMatch = Date.now() - exactMatchStart;
 
             if (result.success && result.data && result.data.length > 0) {
                 const contact = result.data[0];
+                
+                // Store all exact matches as candidates
+                allCandidates = result.data.map(c => ({
+                    contactId: c.id,
+                    name: c.name,
+                    phoneNumber: c.phone_number,
+                    department: c.department,
+                    matchType: 'exact',
+                    confidence: 100
+                }));
+                
                 await this.logTransferAttempt(contact.id, null, true, query, organizationId, { matchType: 'exact' });
-                return this._formatContactForTransfer(contact);
+                
+                const formattedContact = this._formatContactForTransfer(contact);
+                return {
+                    ...formattedContact,
+                    _matchMetadata: {
+                        matchType: 'exact',
+                        query,
+                        confidence: 100,
+                        matchedContactId: contact.id,
+                        matchedContactName: contact.name,
+                        allCandidates,
+                        ambiguousMatchesCount: allCandidates.length - 1,
+                        timings,
+                        totalDuration: Date.now() - startTime
+                    }
+                };
             }
 
             // Fallback to emergency keyword match
+            const emergencyCheckStart = Date.now();
             result = await this.getEmergencyContacts(organizationId, receptionistId);
+            timings.emergencyKeywordCheck = Date.now() - emergencyCheckStart;
+            
             if (result.success && result.data && result.data.length > 0) {
                 for (const contact of result.data) {
                     if (contact.emergency_keywords && contact.emergency_keywords.length > 0) {
                         const keywords = contact.emergency_keywords.map(k => k.toLowerCase());
-                        if (keywords.some(keyword => query.toLowerCase().includes(keyword))) {
+                        const matchedKeyword = keywords.find(keyword => query.toLowerCase().includes(keyword));
+                        
+                        if (matchedKeyword) {
                             await this.logTransferAttempt(contact.id, null, true, query, organizationId, { matchType: 'emergency' });
-                            return this._formatContactForTransfer(contact);
+                            
+                            const formattedContact = this._formatContactForTransfer(contact);
+                            return {
+                                ...formattedContact,
+                                _matchMetadata: {
+                                    matchType: 'emergency',
+                                    query,
+                                    confidence: 95,
+                                    matchedKeyword,
+                                    matchedContactId: contact.id,
+                                    matchedContactName: contact.name,
+                                    allCandidates: [],
+                                    ambiguousMatchesCount: 0,
+                                    timings,
+                                    totalDuration: Date.now() - startTime
+                                }
+                            };
                         }
                     }
                 }
@@ -951,11 +1045,13 @@ class PhoneBookService {
 
             // FALLBACK: If no specific match found, route to highest priority phone book entry
             logDebug('PhoneBookService', 'No specific match found, attempting fallback to default contact', { query });
+            const fallbackCheckStart = Date.now();
             const fallbackResult = await this.getEntries(organizationId, {
                 receptionistConfigId: receptionistId,
                 activeOnly: true,
                 limit: 1 // Get the highest priority contact
             });
+            timings.fallbackCheck = Date.now() - fallbackCheckStart;
 
             if (fallbackResult.success && fallbackResult.data && fallbackResult.data.length > 0) {
                 const fallbackContact = fallbackResult.data[0];
@@ -971,7 +1067,22 @@ class PhoneBookService {
                     reasoning: 'No specific match found, routing to highest priority contact'
                 });
                 
-                return this._formatContactForTransfer(fallbackContact);
+                const formattedContact = this._formatContactForTransfer(fallbackContact);
+                return {
+                    ...formattedContact,
+                    _matchMetadata: {
+                        matchType: 'fallback_default',
+                        query,
+                        confidence: 50,
+                        reasoning: 'No specific match found, routed to highest priority contact',
+                        matchedContactId: fallbackContact.id,
+                        matchedContactName: fallbackContact.name,
+                        allCandidates: [],
+                        ambiguousMatchesCount: 0,
+                        timings,
+                        totalDuration: Date.now() - startTime
+                    }
+                };
             }
 
             logDebug('PhoneBookService', 'No contacts available for fallback', { query });
