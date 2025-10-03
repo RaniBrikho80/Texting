@@ -86,7 +86,7 @@ export function ActiveCallsDetailedViewModal({
         initial="hidden"
         animate="visible"
         exit="exit"
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto flex items-center p-4 z-50"
+        className="fixed inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto flex items-center p-4 z-50 lg:ml-80"
         onClick={onClose}
       >
         <motion.div
@@ -498,6 +498,5 @@ export function ActiveCallsDetailedViewModal({
     </AnimatePresence>
   );
 
-  const portalContainer = document.getElementById('dashboard-portal') || document.body;
-  return createPortal(modalContent, portalContainer);
+  return createPortal(modalContent, document.body);
 }

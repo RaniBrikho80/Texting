@@ -224,7 +224,7 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto flex items-center p-4"
+      className="fixed inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto flex items-center p-4 lg:ml-80"
       onClick={onClose}
     >
       <motion.div
@@ -482,6 +482,5 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
     </motion.div>
   );
 
-  const portalContainer = document.getElementById('dashboard-portal') || document.body;
-  return createPortal(modalContent, portalContainer);
+  return createPortal(modalContent, document.body);
 }

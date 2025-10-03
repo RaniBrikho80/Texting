@@ -173,7 +173,7 @@ export function ReceptionistCallHistoryModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm pointer-events-auto z-[100]"
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm pointer-events-auto z-[100] lg:ml-80"
           />
 
           {/* Modal */}
@@ -182,7 +182,7 @@ export function ReceptionistCallHistoryModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="fixed left-4 right-4 top-8 bottom-8 bg-slate-900 rounded-2xl border border-slate-700 z-[110] overflow-hidden flex flex-col pointer-events-auto"
+            className="fixed left-4 right-4 top-8 bottom-8 bg-slate-900 rounded-2xl border border-slate-700 z-[110] overflow-hidden flex flex-col pointer-events-auto lg:ml-80"
           >
             {/* Header */}
             <div className="bg-slate-800/50 border-b border-slate-700 p-6">
@@ -417,6 +417,5 @@ export function ReceptionistCallHistoryModal({
     </AnimatePresence>
   );
 
-  const portalContainer = document.getElementById('dashboard-portal') || document.body;
-  return createPortal(modalContent, portalContainer);
+  return createPortal(modalContent, document.body);
 }
