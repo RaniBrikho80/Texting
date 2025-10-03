@@ -86,7 +86,7 @@ export function ActiveCallsDetailedViewModal({
         initial="hidden"
         animate="visible"
         exit="exit"
-        className="fixed left-[228px] top-0 right-0 bottom-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+        className="fixed left-[228px] top-0 right-0 bottom-0 bg-black/60 backdrop-blur-sm flex items-center p-4 z-50"
         onClick={onClose}
       >
         <motion.div
