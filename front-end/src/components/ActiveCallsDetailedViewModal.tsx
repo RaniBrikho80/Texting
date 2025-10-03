@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { X, Phone, Clock, Users, RefreshCcw, User, PhoneCall, Timer, Zap, Activity } from 'lucide-react';
 import { ActiveCall, statusDisplayMap, statusColorMap, CallStatus } from '../types';
 import { formatPhoneNumber, formatDuration } from '../utils/format';
@@ -78,14 +79,14 @@ export function ActiveCallsDetailedViewModal({
     }
   };
 
-  return (
+  const modalContent = (
     <AnimatePresence>
       <motion.div 
         variants={overlayVariants}
         initial="hidden"
         animate="visible"
         exit="exit"
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50"
+        className="fixed left-[228px] top-0 right-0 bottom-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50"
         onClick={onClose}
       >
         <motion.div
@@ -495,4 +496,6 @@ export function ActiveCallsDetailedViewModal({
       </motion.div>
     </AnimatePresence>
   );
+
+  return createPortal(modalContent, document.body);
 }
