@@ -172,7 +172,7 @@ export function ReceptionistConfigurationModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center"
+      className="fixed left-[228px] top-0 right-0 bottom-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
       onClick={onClose}
     >
       <motion.div
@@ -180,9 +180,8 @@ export function ReceptionistConfigurationModal({
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
         className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
-                 w-full h-[90vh] flex flex-col ml-60 mr-4
+                 w-full max-w-7xl h-[90vh] flex flex-col
                  shadow-[0_32px_80px_rgba(0,0,0,0.4)]"
-        style={{ maxWidth: 'calc(100vw - 280px)' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
