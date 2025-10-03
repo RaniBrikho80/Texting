@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Settings, Save, Loader2, AlertCircle, CheckCircle2, Phone, User, Mic, Clock, Shield, MessageSquare, Route, Zap, Star, Bot, Trash2, ToggleLeft as Toggle, Users } from 'lucide-react';
 import { useOrganization } from '../lib/context';
@@ -167,7 +168,7 @@ export function ReceptionistConfigurationModal({
 
   if (!isOpen) return null;
 
-  return (
+  const modalContent = (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -703,4 +704,6 @@ export function ReceptionistConfigurationModal({
       </motion.div>
     </motion.div>
   );
+
+  return createPortal(modalContent, document.body);
 }
