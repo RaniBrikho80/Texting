@@ -182,7 +182,7 @@ export function ReceptionistCallHistoryModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="fixed left-[244px] right-8 top-8 bottom-8 bg-slate-900 rounded-2xl border border-slate-700 z-[110] overflow-hidden flex flex-col max-h-[calc(100vh-4rem)]"
+            className="fixed left-[244px] right-4 top-8 bottom-8 bg-slate-900 rounded-2xl border border-slate-700 z-[110] overflow-hidden flex flex-col"
           >
             {/* Header */}
             <div className="bg-slate-800/50 border-b border-slate-700 p-6">
