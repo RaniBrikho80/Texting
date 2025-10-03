@@ -5,7 +5,7 @@ import {
   Shield, Activity, Building2, DollarSign, Settings, 
   Database, Server, Menu, X, Home,
   Plus, Bell, Search, ChevronDown, BarChart3, PhoneCall,
-  Users
+  Users, PhoneForwarded
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import SystemOverview from './MasterAdmin/Dashboard/SystemOverview';
@@ -14,6 +14,7 @@ import CreateOrganizationWizard from './MasterAdmin/Organizations/CreateOrganiza
 import ServerAnalytics from './MasterAdmin/Analytics/ServerAnalytics';
 import CampaignManagement from './MasterAdmin/Campaigns/CampaignManagement';
 import PromptEngineersManager from './MasterAdmin/Users/PromptEngineersManager';
+import TransferEventLogsDashboard from './MasterAdmin/Telephony/TransferEventLogsDashboard';
 
 interface SidebarItem {
   id: string;
@@ -21,7 +22,7 @@ interface SidebarItem {
   icon: any;
   description: string;
   color: string;
-  section: 'dashboard' | 'organizations' | 'campaigns' | 'analytics' | 'system' | 'users';
+  section: 'dashboard' | 'organizations' | 'campaigns' | 'analytics' | 'system' | 'users' | 'telephony';
 }
 
 const sidebarItems: SidebarItem[] = [
@@ -110,6 +111,15 @@ const sidebarItems: SidebarItem[] = [
     description: 'Global configuration',
     color: 'slate',
     section: 'system'
+  },
+  // Telephony Section
+  {
+    id: 'transfer-logs',
+    label: 'Transfer Event Logs',
+    icon: PhoneForwarded,
+    description: 'Monitor call transfers',
+    color: 'violet',
+    section: 'telephony'
   }
 ];
 
@@ -176,6 +186,8 @@ const MasterAdminPanel: React.FC = () => {
         return <ServerStatus />;
       case 'settings':
         return <SystemSettings />;
+      case 'transfer-logs':
+        return <TransferEventLogsDashboard />;
       default:
         return <SystemOverview />;
     }

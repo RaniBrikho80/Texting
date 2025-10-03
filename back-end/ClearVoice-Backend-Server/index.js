@@ -97,6 +97,7 @@ import vipNumbersRoutes from './src/domains/telephony/routes/vip-numbers.js';
 import zoomRoutes from './src/domains/telephony/routes/zoom-routes.js';
 import PhoneBookService from './src/domains/telephony/services/PhoneBookService.js';
 import CallRecordingService from './src/domains/telephony/services/CallRecordingService.js';
+import TransferEventLogsService from './src/domains/telephony/services/TransferEventLogsService.js';
 import { transcriptRoutes, dailyActivityRoutes, recentActivityRoutes } from './src/domains/analytics/index.js';
 import portalLeadRoutes from './src/domains/portal/routes/portal-lead-routes.js';
 import portalSmsRoutes from './src/domains/portal/routes/portal-sms-routes.js';
@@ -2668,6 +2669,14 @@ app.post('/api/v1/update-interest', async (req, res) => {
 
 // Transfer initiation endpoint
 app.post('/api/v1/initiate-transfer', async (req, res) => {
+    // Initialize transfer event logging
+    const transferEventStart = Date.now();
+    const timings = {};
+    let transferEventId = null;
+    let phoneBookMatch = null;
+    let receptionistConfigId = null;
+    let aiAgentId = null;
+    
     try {
         // Extract callId and fields from request body - including new target and transfer_notes fields
         const { callId: requestedCallId, reason, notes, target, transfer_notes, organization_id: provided_org_id, transfer_mode, transfer_number } = req.body;
@@ -2882,7 +2891,7 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                         
                         if (!callError && callRecord) {
                             // Get ai_agent_id from metadata
-                            const aiAgentId = callRecord.metadata?.ai_agent_id || callRecord.metadata?.leadData?.ai_agent_id;
+                            aiAgentId = callRecord.metadata?.ai_agent_id || callRecord.metadata?.leadData?.ai_agent_id;
                             
                             console.log('🔍 PHONE BOOK: Found call record for phone book lookup:', {
                                 callSid: callRecord.call_sid,
@@ -2895,7 +2904,6 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                             
                             // Check if this call has a receptionist AI agent
                             let isReceptionistCall = false;
-                            let receptionistConfigId = null;
                             
                             if (aiAgentId) {
                                 const { data: aiAgent, error: agentError } = await supabaseServiceRole
@@ -2959,11 +2967,13 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                                 });
                                 
                                 try {
-                                    const phoneBookMatch = await PhoneBookService.resolveTransferTarget(
+                                    const phoneBookStart = Date.now();
+                                    phoneBookMatch = await PhoneBookService.resolveTransferTarget(
                                         phoneBookQuery,
                                         organization_id,
                                         receptionistConfigId
                                     );
+                                    timings.phoneBookLookup = Date.now() - phoneBookStart;
                                     
                                     if (phoneBookMatch) {
                                         transferMode = 'phone';
@@ -3058,6 +3068,31 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                     phoneNumber: transferResult.phoneNumber,
                     timestamp: new Date().toISOString()
                 });
+                
+                // Log transfer event for analysis and debugging
+                timings.total = Date.now() - transferEventStart;
+                await TransferEventLogsService.logTransferEvent({
+                    organizationId: organization_id,
+                    callSid: validCallIdPattern.test(callId) ? callId : null,
+                    ultravoxCallId: validUuidPattern.test(callId) ? callId : null,
+                    aiAgentId,
+                    receptionistConfigId,
+                    transferReason: reason,
+                    transferTarget: target,
+                    transferNotes: transfer_notes || notes || reason,
+                    phoneBookQuery: phoneBookQuery || null,
+                    phoneBookMatch,
+                    transferMode,
+                    transferNumber,
+                    status: 'executed',
+                    timings,
+                    requestIp: req.ip,
+                    userAgent: req.get('user-agent'),
+                    metadata: {
+                        transferId: transferResult.transferId,
+                        queuePosition: transferResult.queuePosition
+                    }
+                }).catch(err => console.error('Failed to log transfer event:', err));
                 
                 return res.json({
                     success: true,
@@ -3212,7 +3247,7 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                 
                 if (!callError && callRecord) {
                     // Get ai_agent_id from metadata instead of direct column
-                    const aiAgentId = callRecord.metadata?.ai_agent_id || callRecord.metadata?.leadData?.ai_agent_id;
+                    aiAgentId = callRecord.metadata?.ai_agent_id || callRecord.metadata?.leadData?.ai_agent_id;
                     
                     console.log('🔍 PHONE BOOK: Found call record for phone book lookup (duplicate section):', {
                         callSid: callRecord.call_sid,
@@ -3224,7 +3259,6 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                     
                     // Check if this call has a receptionist AI agent
                     let isReceptionistCall = false;
-                    let receptionistConfigId = null;
                     
                     if (aiAgentId) {
                         const { data: aiAgent, error: agentError } = await supabaseServiceRole
@@ -3441,6 +3475,31 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
             timestamp: new Date().toISOString()
         });
 
+        // Log transfer event for analysis and debugging
+        timings.total = Date.now() - transferEventStart;
+        await TransferEventLogsService.logTransferEvent({
+            organizationId: organization_id,
+            callSid: callId,
+            ultravoxCallId: null,
+            aiAgentId,
+            receptionistConfigId,
+            transferReason: reason,
+            transferTarget: target,
+            transferNotes: transfer_notes || notes || reason,
+            phoneBookQuery: phoneBookQuery || null,
+            phoneBookMatch,
+            transferMode,
+            transferNumber,
+            status: 'executed',
+            timings,
+            requestIp: req.ip,
+            userAgent: req.get('user-agent'),
+            metadata: {
+                transferId: transferResult.transferId,
+                queuePosition: transferResult.queuePosition
+            }
+        }).catch(err => console.error('Failed to log transfer event:', err));
+
         res.json({
             success: true,
             transferId: transferResult.transferId,
@@ -3455,6 +3514,33 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
             callId: req.body?.callId,
             timestamp: new Date().toISOString()
         });
+        
+        // Log failed transfer event
+        timings.total = Date.now() - transferEventStart;
+        const { callId: requestedCallId, reason, notes, target, transfer_notes, organization_id: provided_org_id, transfer_mode, transfer_number } = req.body;
+        await TransferEventLogsService.logTransferEvent({
+            organizationId: provided_org_id,
+            callSid: requestedCallId && /^CA[a-f0-9]{32}$/.test(requestedCallId) ? requestedCallId : null,
+            ultravoxCallId: requestedCallId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestedCallId) ? requestedCallId : null,
+            aiAgentId,
+            receptionistConfigId,
+            transferReason: reason,
+            transferTarget: target,
+            transferNotes: transfer_notes || notes || reason,
+            phoneBookQuery: target || reason,
+            phoneBookMatch,
+            transferMode: transfer_mode,
+            transferNumber: transfer_number,
+            status: 'failed',
+            timings,
+            error: {
+                message: error.message,
+                code: error.code,
+                stack: error.stack
+            },
+            requestIp: req.ip,
+            userAgent: req.get('user-agent')
+        }).catch(err => console.error('Failed to log transfer error event:', err));
         
         // Send a more specific error message to help with debugging
         if (!req.body?.callId) {
