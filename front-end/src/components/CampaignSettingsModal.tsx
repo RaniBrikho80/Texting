@@ -245,7 +245,7 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
           initial="hidden"
           animate="visible"
           exit="exit"
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          className="fixed top-0 right-0 bottom-0 left-0 md:left-72 bg-black/60 backdrop-blur-sm z-50"
           style={{
             background: `
               radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
@@ -286,9 +286,8 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
-                     w-full max-w-4xl max-h-[95vh] overflow-hidden
-                     shadow-[0_32px_80px_rgba(0,0,0,0.4)]"
+            className="fixed top-4 right-4 bottom-4 left-4 md:left-[calc(18rem+1rem)] bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
+                     overflow-hidden shadow-[0_32px_80px_rgba(0,0,0,0.4)] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Enhanced Header with animations */}
