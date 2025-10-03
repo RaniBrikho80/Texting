@@ -224,7 +224,7 @@ export function VoicemailModal({ isOpen, onClose, receptionist }: VoicemailModal
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed left-[228px] top-0 right-0 bottom-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+      className="fixed left-[228px] top-0 right-0 bottom-0 bg-black/60 backdrop-blur-sm z-50 flex items-center p-4"
       onClick={onClose}
     >
       <motion.div
