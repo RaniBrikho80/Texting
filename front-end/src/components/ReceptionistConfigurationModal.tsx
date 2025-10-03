@@ -181,9 +181,9 @@ export function ReceptionistConfigurationModal({
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
         className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
-                 w-full h-[90vh] flex flex-col
+                 w-full h-[90vh] flex flex-col ml-0
                  shadow-[0_32px_80px_rgba(0,0,0,0.4)]"
-        style={{ maxWidth: 'min(80rem, 100%)' }}
+        style={{ maxWidth: '100%' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

@@ -1136,9 +1136,9 @@ export const ReceptionistAnalytics: React.FC<ReceptionistAnalyticsProps> = ({
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
         className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
-                 w-full max-h-[calc(100vh-4rem)] overflow-hidden
+                 w-full max-h-[calc(100vh-4rem)] overflow-hidden ml-0
                  shadow-[0_32px_80px_rgba(0,0,0,0.4)] flex flex-col my-8"
-        style={{ maxWidth: 'min(80rem, 100%)' }}
+        style={{ maxWidth: '100%' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Enhanced Header */}
