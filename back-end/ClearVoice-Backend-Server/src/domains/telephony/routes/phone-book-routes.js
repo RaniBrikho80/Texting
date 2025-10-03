@@ -315,17 +315,20 @@ router.get('/receptionists/:receptionistId/phone-book/entries',
       const receptionistId = req.params.receptionistId;
       const organizationId = req.organization.id;
       
-      const filters = {};
-      if (req.query.category_id) filters.categoryId = req.query.category_id;
-      if (req.query.department) filters.department = req.query.department;
-      if (req.query.search) filters.search = req.query.search;
-      if (req.query.is_emergency !== undefined) filters.isEmergency = req.query.is_emergency === 'true';
-
       const pagination = {
         page: parseInt(req.query.page) || 1,
         limit: parseInt(req.query.limit) || 20,
         sortBy: req.query.sort_by || 'name',
         sortOrder: req.query.sort_order || 'asc'
+      };
+
+      const filters = {
+        receptionistConfigId: receptionistId,
+        categoryId: req.query.category_id,
+        searchQuery: req.query.search,
+        emergencyOnly: req.query.is_emergency === 'true',
+        limit: pagination.limit,
+        offset: (pagination.page - 1) * pagination.limit
       };
 
       logger.info('Fetching phone book entries', {
@@ -336,12 +339,16 @@ router.get('/receptionists/:receptionistId/phone-book/entries',
         userId: req.user.id
       });
 
-      const result = await phoneBookService.getEntries(organizationId, receptionistId, filters, pagination);
+      const result = await phoneBookService.getEntries(organizationId, filters);
 
       res.json({
         success: true,
-        data: result.entries,
-        pagination: result.pagination
+        data: result.data || [],
+        pagination: {
+          page: pagination.page,
+          limit: pagination.limit,
+          total: result.data?.length || 0
+        }
       });
     } catch (error) {
       logger.error('Error fetching phone book entries:', {
