@@ -1128,7 +1128,7 @@ export const ReceptionistAnalytics: React.FC<ReceptionistAnalyticsProps> = ({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto flex items-center justify-center p-4 lg:ml-80 z-[100]"
+      className="fixed inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto flex items-start justify-center p-4 py-8 lg:ml-80 z-[100] overflow-y-auto"
       onClick={onClose}
     >
       <motion.div
