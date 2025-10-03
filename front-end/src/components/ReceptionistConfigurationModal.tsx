@@ -89,7 +89,7 @@ export function ReceptionistConfigurationModal({
       }
 
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/ai-agents/${receptionist.id}`, {
-        method: 'PUT',
+        method: 'PATCH',
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization.id,
