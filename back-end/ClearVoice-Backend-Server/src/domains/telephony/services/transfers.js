@@ -2804,6 +2804,7 @@ class CallTracker {
                         agent_id: agentId,
                         transfer_timestamp: new Date().toISOString(),
                         transfer_status: 'initiated',
+                        transfer_notes: transferNotes,
                         disposition: null,
                         organization_id
                     });
