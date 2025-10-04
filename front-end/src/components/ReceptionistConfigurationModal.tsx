@@ -94,18 +94,28 @@ export function ReceptionistConfigurationModal({
           }
         );
 
+        console.log('[PhoneBook] Response status:', response.status);
+        
         if (response.ok) {
           const result = await response.json();
+          console.log('[PhoneBook] Full response:', result);
+          console.log('[PhoneBook] result.data type:', typeof result.data, 'isArray:', Array.isArray(result.data));
+          
           if (result.success && result.data) {
-            const entries = result.data.entries || result.data;
-            const categories = new Set(entries.map((e: any) => e.category_id)).size;
+            const entries = Array.isArray(result.data) ? result.data : (result.data.entries || []);
+            console.log('[PhoneBook] Entries:', entries);
+            
+            const categories = new Set(entries.map((e: any) => e.category_id).filter(Boolean)).size;
             
             setPhoneBookData({
               totalEntries: entries.length,
               categories: categories,
               entries: entries
             });
+            console.log('[PhoneBook] Set phone book data:', { totalEntries: entries.length, categories });
           }
+        } else {
+          console.error('[PhoneBook] Response not OK:', response.status, response.statusText);
         }
       } catch (error) {
         console.error('Error fetching phone book data:', error);
