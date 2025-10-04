@@ -2830,8 +2830,8 @@ class CallTracker {
                     status: 'initiated',
                     initiated_at: new Date().toISOString(),
                     organization_id,
-                    lead_id: call.lead_id || null,
-                    campaign_id: call.campaign_id || null
+                    lead_id: call.lead_id || null
+                    // campaign_id removed - column doesn't exist in transfer_history table
                 };
 
                 const { error: historyError } = await supabase
