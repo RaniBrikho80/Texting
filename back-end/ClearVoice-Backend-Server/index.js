@@ -2667,6 +2667,10 @@ app.post('/api/v1/update-interest', async (req, res) => {
     }
 });
 
+// Transfer deduplication tracker: prevents duplicate transfers for the same call
+const transferDeduplicationCache = new Map();
+const TRANSFER_DEDUP_WINDOW_MS = 10000; // 10 second window to prevent duplicate transfers
+
 // Transfer initiation endpoint
 app.post('/api/v1/initiate-transfer', async (req, res) => {
     // Initialize transfer event logging
@@ -2694,6 +2698,38 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
             timestamp: new Date().toISOString(),
             requestBody: req.body
         });
+        
+        // DEDUPLICATION CHECK: Prevent duplicate transfers for the same call
+        const dedupKey = `${requestedCallId}_${target}`;
+        const lastTransferTime = transferDeduplicationCache.get(dedupKey);
+        const now = Date.now();
+        
+        if (lastTransferTime && (now - lastTransferTime) < TRANSFER_DEDUP_WINDOW_MS) {
+            const timeSinceLastTransfer = now - lastTransferTime;
+            console.log('🛑 DUPLICATE TRANSFER BLOCKED:', {
+                callId: requestedCallId,
+                target,
+                timeSinceLastTransfer: `${timeSinceLastTransfer}ms`,
+                dedupWindow: `${TRANSFER_DEDUP_WINDOW_MS}ms`,
+                message: 'Transfer already in progress for this call and target'
+            });
+            
+            return res.status(409).json({ 
+                error: 'Transfer already in progress',
+                message: `This call is already being transferred to ${target || 'the requested destination'}. Please wait.`,
+                timeSinceLastTransfer: timeSinceLastTransfer
+            });
+        }
+        
+        // Record this transfer attempt
+        transferDeduplicationCache.set(dedupKey, now);
+        
+        // Clean up old entries from cache (prevent memory leak)
+        for (const [key, timestamp] of transferDeduplicationCache.entries()) {
+            if (now - timestamp > TRANSFER_DEDUP_WINDOW_MS) {
+                transferDeduplicationCache.delete(key);
+            }
+        }
 
         // Log current active calls for debugging
         const trackerCalls = Array.from(callTracker.activeCalls.keys());
