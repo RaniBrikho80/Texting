@@ -253,8 +253,7 @@ INSERT INTO phone_book_entries (
   ('4042b82a-6abe-4f72-bffc-5ad658ada6ce', 'faa1b126-b0c2-4c4c-b5ba-35981fd7a95c', 'a8eed662-80c8-4649-b431-9f403433d913', 'John Georgatos', 'Executive', '+12484554313', 'phone', 5, true, NOW(), NOW()),
   ('4042b82a-6abe-4f72-bffc-5ad658ada6ce', 'faa1b126-b0c2-4c4c-b5ba-35981fd7a95c', 'a8eed662-80c8-4649-b431-9f403433d913', 'John Nachazel', 'Executive', '+12482819170', 'phone', 5, true, NOW(), NOW()),
   ('4042b82a-6abe-4f72-bffc-5ad658ada6ce', 'faa1b126-b0c2-4c4c-b5ba-35981fd7a95c', 'a8eed662-80c8-4649-b431-9f403433d913', 'Justin Lee', 'Executive', '+12482094869', 'phone', 5, true, NOW(), NOW()),
-  ('4042b82a-6abe-4f72-bffc-5ad658ada6ce', 'faa1b126-b0c2-4c4c-b5ba-35981fd7a95c', 'a8eed662-80c8-4649-b431-9f403433d913', 'Marc Mendelson', 'Executive', '+12488970555', 'phone', 5, true, NOW(), NOW())
-ON CONFLICT (receptionist_config_id, name) DO NOTHING;
+  ('4042b82a-6abe-4f72-bffc-5ad658ada6ce', 'faa1b126-b0c2-4c4c-b5ba-35981fd7a95c', 'a8eed662-80c8-4649-b431-9f403433d913', 'Marc Mendelson', 'Executive', '+12488970555', 'phone', 5, true, NOW(), NOW());
 
 -- Verify the insert
 SELECT COUNT(*) as total_entries 
