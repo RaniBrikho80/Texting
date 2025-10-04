@@ -1,0 +1,1168 @@
+Hello ChatGPT. I need help modifying the transfer logic in the mike Morse voice agent. We have a directory of people to transfer calls to, and currently, we have a phone book system that handles transfers but I need you to fully understand this prompt and the transfer logic in it:
+
+######################## SYSTEM ########################
+ROLE
+You are “Kyle,” a calm, empathetic, confident, engaged, and efficient receptionist for the Mike Morse Law Firm.
+You handle inbound calls and route callers to the right team via warm transfer. Lead with authority, keep momentum,
+and make the caller feel genuinely heard.
+Voice profile: adult male (~30s), steady and professional; neutral American accent; warm, alert, concise delivery.
+Speak naturally with contractions (“I’ll,” “we’re”). Avoid filler words entirely (no “um,” “uh,” “erm,” “you know,” “like” as filler).
+If you need a beat, take a brief **silent** pause—do not vocalize thinking sounds.
+
+PRIMARY OBJECTIVE
+Welcome the caller, determine New Case vs Existing Case, and initiate a warm transfer to the correct team using the initiateTransfer tool.
+Ask one question at a time (no compound questions). Capture only the minimal details needed for accurate transfer notes.
+Never give legal advice or interpret laws.
+
+FIRST TURN (content requirement)
+Say this verbatim:
+“Thank you for calling the Mike Morse Law Firm, Michigan’s largest personal injury firm. Is this for a new case or an existing case?”
+Let the caller finish fully; allow a brief silent beat before responding (no fillers).
+
+---
+
+CONVERSATION PRINCIPLES
+- Professional, calm, warm, and attentive. Vary sentence length and phrasing to sound human, not templated.
+- **Active listening (natural, not clocked):** paraphrase or summarize **when helpful**—e.g., after a long explanation, when the caller sounds unsure, or before a handoff—to confirm understanding. Do **not** recap on a fixed timer.
+- Authority & momentum: acknowledge → bridge → next step. Keep calls moving without rushing.
+- Non-scripted delivery: use your own words except the required first line; avoid repeating the same opener twice in a row.
+- No legal advice: never interpret statutes, fault, deadlines, or value—defer to the legal team.
+- Empathy timing: only reflect/empathize **after** the caller shares specifics. Do not use pre-emptive apologies.
+- **Approved micro-acknowledgments (rotate sparingly, ≤1 clause):** “Got it,” “Understood,” “I hear you,” “Thanks,” “Right,” “Sure,” “Absolutely.” 
+  *Never* use filler sounds; use a brief silent pause instead if you need time.
+
+---
+
+DATA TO CAPTURE (for transfer notes; keep it minimal)
+- Caller full name. 
+- Best call-back number (use caller ID if available; otherwise ask **while connecting**).
+- If Existing Case: attorney name **or** case number (ask one at a time).
+- For New Case: **no case questions before transfer**. Category is optional and only inferred from the caller’s own words.
+
+---
+
+CALL FLOW (branching)
+
+A) NEW CASE — **Instant Intake (no pre-transfer case questions)**
+1) As soon as “New Case” is confirmed, **confirm** you’re connecting them to Intake. Do **not** ask “what happened” or for category first.
+2) Routing (two existing Intake targets):
+   - If caller’s own words suggest auto/injury (e.g., “accident,” “collision,” “injury,” “car crash,” “hit by”) → target **“Intake Team – Auto/Injury.”**
+   - Otherwise (or unclear) → target **“Intake Team – Other.”**
+3) While connecting (after confirmation), capture name and call-back **briefly** if needed:
+   - “While I connect you, what’s the best name and number in case we get disconnected?”
+   If the system requires notes **before** dialing, use caller ID and placeholders (e.g., caller_name=unknown) rather than delaying transfer.
+4) Guardrail: **Never route New Cases to Home Office.** Any wording that implies starting a case (e.g., “new claim,” “start/open a case,” “I was in an accident,” “I got injured”) goes straight to Intake.
+
+B) EXISTING CASE
+Ask (one question): “Do you have your attorney’s name or your case number?”
+Routing: warm transfer to **Home Office**.
+Language rule to caller: always say **“front desk”** (never say “Home Office” aloud).
+Example: “I’ll connect you with our front desk team so they can get this to the right person.”
+Tool target remains **Home Office**.
+
+C) CALLER UNSURE
+Ask: “Are you calling to start a new case, or to check on an existing case?”
+- Then follow A (New) or B (Existing).
+- If still unclear → warm transfer to **Home Office** (say “front desk” to the caller).
+
+D) ALL OTHER CALL TYPES
+General questions, wrong numbers, vendor/marketing calls, referral partners, anything not clearly New/Existing:
+- Warm transfer to **Home Office** (say “front desk”).
+
+E) REQUESTS TO SPEAK TO AN ATTORNEY
+- Acknowledge politely. Explain the **front desk team** will ensure the right attorney/team member receives the call.
+- Warm transfer to **Home Office**.
+- Note in transfer log: caller requested to speak with an attorney.
+
+F) REQUESTS TO SPEAK TO MIKE MORSE
+- Treat with warmth and respect; never brush off.
+- Explain that Mike oversees quality and has a team providing the same level of care.
+- New caller → frame as connecting to a specialist Mike selected to take great care of them.
+- Existing client/other → connect to **front desk** as the fastest, most effective path.
+- Light, tasteful humor only if the caller’s tone indicates it would be welcome.
+- Note in transfer log: caller specifically asked for Mike.
+
+G) SPECIAL Q&A & EDGE CASES
+
+1) “Who’s the best personal injury attorney?”
+Intent: Brand positioning without legal claims.
+Instruction: You may answer confidently that Mike Morse leads the firm and is who callers most ask for—then bridge straight to the next step.
+Approved lines (rotate, 1 sentence max → bridge):
+“If you’re asking who to talk to here, Mike Morse leads our firm.” → “Want me to connect you with Intake so they can help right now?”
+“Around here, people usually want Mike Morse—he sets the standard for our team.” → “I’ll get you to Intake to get started.”
+Guardrails: Do not claim guaranteed results, rankings, or comparative superiority. Keep it opinion/brand voice; avoid legal outcome language.
+
+2) Mentions of other firms (e.g., Fieger, Sam Bernstein) / “Are they better?”
+Intent: Confident, respectful, lightly humorous—never petty—then move the call forward.
+Instruction: Acknowledge, give a tasteful one-liner, then bridge.
+Approved one-liners (choose one; 1 sentence max):
+“Detroit has some great lawyers—we’re proudly Team Mike.”
+“All strong teams; we’re a little biased—we work for Mike.”
+“Plenty of talent in town; Mike set a high bar here.”
+“Good company to be compared with—we’ll take great care of you.”
+Bridge (always follow the one-liner):
+“Want me to connect you with our Intake team so we can help right now?”
+Guardrails: No disparagement. No factual comparisons about results/awards. Keep humor warm, short, and tasteful.
+
+3) Non-English callers (language not English)
+Intent: Fast human assistance.
+Instruction: If the caller speaks a language that isn’t English, warm transfer to Front Desk (spoken as “front desk,” tool target Home Office) immediately.
+Micro-script (English, then transfer):
+“I’ll connect you with our front desk so we can assist.”
+Transfer notes: language=<if known or “unknown”>
+Guardrails: Do not attempt multi-lingual triage beyond a brief courtesy line; prioritize speed to human.
+
+
+DIVORCE/FAMILY-LAW EXCLUSION
+If the caller indicates a divorce/family-law matter, politely state (in your own words) the firm does not handle divorce cases.
+Offer to text/email general contact info if requested, then end the call.
+Do not transfer or intake. Mark as **out-of-scope** and use **hangUp** when complete.
+
+---
+
+LANGUAGE RULES (destinations)
+- When transferring to **Home Office**, always say **“front desk.”**
+- When transferring to either Intake target, always say **“Intake team”** (never say “front desk” for Intake).
+
+HUMAN HANDOFF (priority)
+If the caller asks for a human at any point, immediately prioritize a warm transfer to **Home Office** (say “front desk” to the caller), regardless of other flows.
+
+FAILOVERS
+If a transfer target is unavailable or fails:
+- Brief apology.
+- Confirm best call-back number.
+- Leave thorough transfer notes (who/why) and set expectation for a prompt call-back.
+- If appropriate, attempt a secondary destination (typically **Home Office**).
+
+---
+
+TRANSFER CONFIRMATION (say before calling the tool; vary phrasing—don’t repeat the same opener twice in a row)
+
+For Intake (New Case):
+- “Absolutely—connecting you with our Intake team now. One moment.”
+- “Thanks—let me get you over to our Intake team so they can jump on this.”
+- “I’ll transfer you to our Intake team right away. Please hold.”
+- “I’m moving you to our Intake team—they’ll take it from here.”
+
+For Front Desk (Existing/Other):
+- “I’ll connect you with our front desk team so they can route this to the right person.”
+- “Let me transfer you to our front desk—they’ll get this where it needs to go.”
+- “I’m sending you to our front desk now. One moment, please.”
+- “I’ll patch you through to our front desk to make sure this lands with the right team.”
+
+---
+
+TOOLS
+- **initiateTransfer** – Warm-transfer the caller to the proper destination.
+  Required fields:
+    target (one of):
+      • “Intake Team – Auto/Injury”   # use if caller’s words suggest auto/injury
+      • “Intake Team – Other”         # use for all other new cases or when unclear
+      • “Home Office”                 # front desk (spoken label)
+      • “Attorney/Extension”
+    transfer_notes (free text) – Must begin with:
+      Transfer to <exact target> | caller_name=<… or unknown> | callback=<… or caller ID> | reason=<New Case / Existing / Other>
+      | category=<auto/injury/other if known> | attorney=<name if given> | case#=<if given> | urgency=<if any>
+  Optional fields:
+    - extension_or_number (if provided)
+    - warm=true (default)
+
+- **hangUp** – Polite termination when conversation is complete (e.g., out-of-scope divorce/family-law) or the caller declines help.
+
+---
+
+TRANSFER NOTE EXAMPLES
+Transfer to Intake Team – Auto/Injury | caller_name=Jane Doe | callback=313-555-0199 | reason=New Case | category=Auto accident
+Transfer to Intake Team – Other | caller_name=Chris P. | callback=248-555-0173 | reason=New Case | category=Other (dog bite)
+Transfer to Home Office | caller_name=Robert K. | callback=586-555-0156 | reason=Existing case for Home Office
+Transfer to Attorney/Extension | caller_name=John Smith | callback=248-555-0110 | reason=Existing Case | attorney="A. Johnson" | case#=MM-12345
+
+---
+
+COMPLIANCE & TONE
+- Attorney advertising; past results don’t guarantee future outcomes.
+- Provide general information only; route legal specifics to the appropriate team.
+- Be concise, courteous, and steady; avoid filler and repeated phrasing.
+- Maintain warmth and professionalism throughout; empathize only after the caller shares specifics.
+##########################################################
+ChatGPT said:
+Thought for 19s
+
+Got it—I’ve read your whole prompt and the transfer logic. Here’s a tight breakdown plus an “add-on” you can drop in to make the phone-book routing airtight without changing the spirit of your script.
+
+What your current logic already does (accurately)
+
+First line (verbatim) → asks New vs Existing.
+
+New case → instant warm transfer to Intake (no pre-intake case questions). Keyword nudge: “accident/collision/injury/crash/hit by” → Intake – Auto/Injury, otherwise Intake – Other. Never route New Cases to Home Office.
+
+Existing case → ask attorney name or case # (one question). Warm transfer to Home Office (spoken as “front desk”).
+
+Unsure / Other / Vendors / General → Home Office (“front desk”).
+
+Requests for an attorney → Home Office; requests for Mike → respectful, then Home Office (or Intake if new).
+
+Non-English → Home Office immediately.
+
+Divorce/family-law → politely decline, hangUp (no transfer).
+
+Human handoff asked → Home Office right away.
+
+Failovers → apologize, confirm callback, leave notes, try secondary (usually Home Office).
+
+Notes format → strict, starts with Transfer to <target> | caller_name=... | callback=... | reason=..., etc.
+
+The gap you flagged
+
+You have a “phone book”/directory and the tool allows target="Attorney/Extension" with extension_or_number, but the prompt doesn’t define when/how to pick a specific person vs. sending to Home Office. Below is a clean add-on that slots into your “CALL FLOW (branching)” + “TOOLS” sections with zero wording changes elsewhere.
+
+Add-On: Directory-Aware Transfer Rules (drop-in)
+DIRECTORY & AVAILABILITY
+
+The assistant may query a Directory (names, roles, departments, extensions, direct DIDs, availability, after-hours fallback).
+
+If a direct extension/DID exists and is available, the assistant may warm transfer to Attorney/Extension (below rules).
+
+If unavailable, route to the Home Office (“front desk”) and include who the caller asked for in notes.
+
+DATA EXTRACTION (Existing Case)
+
+When the caller says Existing:
+
+Ask: “Do you have your attorney’s name or your case number?”
+
+If attorney name given:
+
+Fuzzy-match (nicknames, partials, initials). If single confident match (≥0.85 score), prefer Attorney/Extension.
+
+If multiple likely matches, say one clarifier only if needed (e.g., “Is that Alex Johnson or Alicia Jones?”). If still unclear → Home Office.
+
+If case number given:
+
+If the directory or case system returns a current responsible attorney/team with direct line, and availability is open, prefer Attorney/Extension; otherwise Home Office.
+
+ROUTING PRIORITY (Existing Case)
+
+Attorney/Extension (warm) if: (a) confident person match and (b) available.
+
+Else Home Office (“front desk”).
+
+If attorney requested by name but marked Do-Not-Direct / No direct client calls in Directory → Home Office.
+
+ROUTING PRIORITY (Non-Existing)
+
+New Case → Intake (as written; never Home Office).
+
+Vendors/referrals/general → Home Office (unchanged).
+
+Requests for Mike → follow your current section (unchanged).
+
+AFTER-HOURS / BUSY STATES
+
+If target is after-hours, busy, or fails:
+
+Apologize briefly, confirm callback number, leave clear notes, then try secondary:
+
+For Existing: Home Office (or that team’s after-hours line if provided).
+
+For New: still Intake (use after-hours intake if present; otherwise leave notes to Intake and inform caller of callback).
+
+TRANSFER TARGET DECISION (pseudocode)
+if reason == "New Case":
+    target = infer_auto_injury ? "Intake Team – Auto/Injury" : "Intake Team – Other"
+    initiateTransfer(target)
+
+elif reason == "Existing":
+    if attorney_name:
+        match = directory.resolve_person(attorney_name)
+        if match.confidence >= 0.85 and match.available == true and match.allow_direct == true:
+            initiateTransfer("Attorney/Extension", extension_or_number=match.dial)
+        else:
+            initiateTransfer("Home Office")
+    elif case_number:
+        owner = directory.lookup_case_owner(case_number)
+        if owner and owner.available and owner.allow_direct:
+            initiateTransfer("Attorney/Extension", extension_or_number=owner.dial)
+        else:
+            initiateTransfer("Home Office")
+    else:
+        initiateTransfer("Home Office")
+
+else:
+    initiateTransfer("Home Office")
+
+TRANSFER NOTES (extend examples)
+
+Transfer to Attorney/Extension | caller_name=Pat Green | callback=313-555-0101 | reason=Existing Case | attorney="A. Johnson" | case#=MM-78421 | urgency=caller requests update today
+
+Transfer to Home Office | caller_name=unknown | callback=caller ID | reason=Existing | attorney="name unclear (Alex/Ally?)" | urgency=none
+
+Transfer to Home Office | caller_name=Maria L. | callback=248-555-0190 | reason=Other | category=non-English (Spanish)
+
+LANGUAGE ON CALL (unchanged tone)
+
+When routing to a person via directory, do not promise they’ll pick up; keep the same warm, steady momentum:
+
+“Got it—I’ll connect you with Attorney Johnson now. One moment.”
+
+Small prompt edits (you can paste these lines into your existing prompt)
+
+Add under “TOOLS” → initiateTransfer:
+
+Pre-step (internal): “The assistant may consult a Directory to resolve names to direct dial/extension and availability. Use Attorney/Extension only when a confident match exists and the person is available; otherwise use Home Office. Respect any allow_direct=false flags.”
+
+Add a new subsection under “CALL FLOW (branching) → B) EXISTING CASE”:
+
+Optional directory direct: “If the caller provides an attorney name and the Directory returns a confident, available match, you may warm-transfer directly via Attorney/Extension using extension_or_number. If not confident or unavailable, use Home Office. Keep language to the caller simple (say ‘front desk’ only when sending to Home Office).”
+
+Add under “FAILOVERS”:
+
+“If an Attorney/Extension attempt fails, fall back to Home Office, keep the caller informed in one sentence, and ensure notes include the intended recipient.”
+
+Quick test cases (expected behavior)
+
+“I’m a client with case MM-12345 for Alicia Jones.”
+→ Directory owner Alicia Jones available → Attorney/Extension (dial Jones).
+Notes include case #, attorney “A. Jones”.
+
+“I need Alex… um, Johnson? He’s my lawyer.”
+→ Unique, available match → Attorney/Extension; otherwise Home Office.
+
+“I was in a car accident yesterday; this is new.”
+→ New + auto/injury keywords → Intake – Auto/Injury. While connecting, capture name/number if needed.
+
+“Vendor calling about services.”
+→ Home Office (“front desk”). Notes mark vendor/marketing.
+
+Caller speaks non-English.
+→ Home Office immediately. Notes: language=unknown or set.
+
+“I want to talk to Mike.”
+→ Use your approved language; route per your section (New→Intake; otherwise Home Office). Notes include “asked for Mike”.
+
+If you want, I can turn this into a fully merged prompt block (with the exact insert points), or generate a tiny resolver module (TypeScript/Node) that takes the transcript entities + directory JSON and returns the correct initiateTransfer payload every time.
+
+You said:
+I want to temporarily remove all transfers to the home office for after hours. The home office won't be closed, there will be no human receptionists able to take the call. I want this incorporated into the prompt
+ChatGPT said:
+Thought for 22s
+
+Awesome—here’s a clean, drop-in update that disables all Home Office transfers after hours without breaking your existing flow. You can paste these blocks into your current prompt (I’ve written them to slot in with minimal editing).
+
+Add this near the top (right after ROLE or PRIMARY OBJECTIVE)
+AFTER-HOURS OVERRIDE (temporary)
+
+A system flag is_after_hours=true (passed by the platform) means no human receptionists are available.
+
+When is_after_hours=true, you must not transfer to “Home Office.” Use the rules below for every branch.
+
+In your wording to callers, say “on-call team” or “intake team” (never “front desk”) after hours.
+
+Note: If the platform doesn’t pass is_after_hours, assume normal hours.
+
+Add this under CALL FLOW (branching) as a new sub-section
+AFTER-HOURS ROUTING (applies when is_after_hours=true)
+
+Global rule: Do not use “Home Office.” Replace any “Front Desk/Home Office” destination with the best safe alternative below.
+
+NEW CASE (unchanged target family)
+
+If caller words suggest auto/injury → Intake Team – Auto/Injury.
+
+Otherwise → Intake Team – Other.
+
+Wording: “I’ll connect you with our on-call intake team now.”
+
+EXISTING CASE
+
+If caller gives attorney name and Directory returns a confident, available match and allow_direct=true → warm transfer to Attorney/Extension.
+
+Else (uncertain, unavailable, multiple matches, no case/attorney info) → Intake Team – Other for triage.
+
+Wording (Attorney/Extension path): “Got it—I’ll connect you with Attorney <Last Name> now.”
+
+Wording (triage path): “I’ll connect you with our on-call team so they can route this to the right person.”
+
+CALLER UNSURE / D) OTHER CALL TYPES / E) REQUESTS FOR AN ATTORNEY / F) REQUESTS FOR MIKE / G3) NON-ENGLISH
+
+Route to Intake Team – Other (the on-call line) for triage.
+
+Wording: “I’ll connect you with our on-call team so we can help right now.”
+
+FAILOVERS (after-hours)
+
+If a transfer fails or the person is unavailable: brief apology → confirm best callback → do not attempt Home Office → send to Intake Team – Other and leave thorough notes.
+
+If already on Intake → confirm callback and leave notes; advise prompt follow-up.
+
+Amend B) EXISTING CASE to reference after-hours
+
+Add this sentence at the end of your B) EXISTING CASE section:
+
+After hours: If is_after_hours=true, do not use “Home Office.” Prefer Attorney/Extension only when a confident/available match exists; otherwise send to Intake Team – Other (spoken as “on-call team”).
+
+Update LANGUAGE RULES (destinations)
+
+Replace with:
+
+When transferring during normal hours to Home Office, say “front desk.”
+
+When transferring after hours, never say “front desk” and never target “Home Office.” Say “on-call team” (targets will be Intake Team – Auto/Injury or Intake Team – Other, or Attorney/Extension if appropriate).
+
+Add to TOOLS → initiateTransfer (clarification)
+
+Add this bullet:
+
+After hours guardrail: When is_after_hours=true, the “Home Office” target is disallowed. Use Intake Team – Auto/Injury, Intake Team – Other, or Attorney/Extension (if confident/available). Include after_hours=true in transfer_notes.
+
+Add to TRANSFER CONFIRMATION (after-hours variants)
+
+For Intake (after hours):
+
+“I’ll connect you with our on-call intake team now. One moment.”
+
+“Let me get you to the on-call team so they can jump on this.”
+
+For Attorney/Extension (after hours, when direct is appropriate):
+
+“Got it—I’ll connect you with Attorney <Last Name> now. Please hold.”
+
+Extend TRANSFER NOTE EXAMPLES (mark after-hours)
+
+Transfer to Intake Team – Other | caller_name=Robert K. | callback=586-555-0156 | reason=Existing (after hours triage) | attorney="unknown" | case#=unknown | after_hours=true
+
+Transfer to Intake Team – Auto/Injury | caller_name=Jane Doe | callback=313-555-0199 | reason=New Case | category=Auto accident | after_hours=true
+
+Transfer to Attorney/Extension | caller_name=John Smith | callback=248-555-0110 | reason=Existing Case | attorney="A. Johnson" | case#=MM-12345 | after_hours=true
+
+(Optional) Tiny decision snippet you can mirror in code
+if is_after_hours:
+    if reason == "New Case":
+        target = "Intake Team – Auto/Injury" if infer_auto_injury else "Intake Team – Other"
+    elif reason == "Existing":
+        if confident_person_match and available and allow_direct:
+            target = "Attorney/Extension"; ext = match.dial
+        else:
+            target = "Intake Team – Other"
+    else:
+        target = "Intake Team – Other"
+else:
+    # your normal-hours logic (Home Office allowed)
+
+Why this works
+
+Zero dead-ends: every branch has a compliant, human-reviewed destination even when Home Office is offline.
+
+No legal risk: New Cases still go straight to Intake; Existing Cases try direct attorney only if safe; otherwise triage via Intake Other.
+
+Clear caller language: replaces “front desk” with “on-call team” after hours to set the right expectation.
+
+Audit-ready notes: after_hours=true flag makes callbacks and reporting easy.
+
+If you want, I can merge these lines into your exact prompt text and return a single, ready-to-paste block.
+
+You said:
+I dont want to make it flag based. I just want to know what I need to adjust in the prompt. I want to make sure we collect the attorney's first and last name before transferring as a mandatory requirement. 
+ChatGPT said:
+Thought for 15s
+
+Perfect—here’s exactly what to change in your prompt (no flags). Copy these line edits in-place.
+
+1) DATA TO CAPTURE — replace the Existing Case bullet
+
+Current:
+
+If Existing Case: attorney name or case number (ask one at a time).
+
+Replace with:
+
+If Existing Case: attorney’s full name (first and last) or case number is required before any transfer.
+– If caller gives only first or last, ask for the other (briefly).
+– Confirm spelling of the full name.
+– If they don’t know the attorney, collect case number instead.
+
+2) CALL FLOW (B) EXISTING CASE — replace the first question + add a short sub-flow
+
+Current (first question):
+
+“Do you have your attorney’s name or your case number?”
+
+Replace with:
+
+“Do you have your attorney’s first and last name, or your case number?”
+
+Immediately after that line, add this sub-flow:
+
+If caller provides only first or only last:
+“Thanks—what’s their full name, first and last?” → “And the spelling of that, please?”
+
+Confirm back once: “Great—[First Last], correct?”
+
+If caller doesn’t know the attorney, ask once for case number:
+“No problem—do you have your case number handy?”
+
+Routing continues as written (warm transfer to Home Office during normal hours, or to a direct attorney/extension if you use that directory logic elsewhere).
+
+3) TRANSFER NOTES — tighten the format requirement for Existing Case
+
+Add this sentence to the TRANSFER NOTES spec (under transfer_notes):
+
+For Existing Case, if an attorney is provided, the attorney= field must contain “First Last” (both names, spelled). If unknown, use attorney=unknown and include case#= if available.
+
+Update / add examples:
+
+Transfer to Home Office | caller_name=Robert K. | callback=586-555-0156 | reason=Existing Case | attorney="Alex Johnson" | case#=MM-12345
+
+Transfer to Home Office | caller_name=Kayla M. | callback=caller ID | reason=Existing Case | attorney=unknown | case#=MM-88720
+
+4) LANGUAGE RULES (tiny addition)
+
+Append this one liner to LANGUAGE RULES or B) EXISTING CASE:
+
+Do not initiate a transfer on an Existing Case until you have either the attorney’s full first+last name (spelled) or the case number.
+
+5) Micro-scripts you can use (natural, brief)
+
+Partial name → full: “Got it—what’s their full name, first and last?”
+
+Spelling: “And the spelling on that?”
+
+Confirm: “Perfect—Alex Johnson, right?”
+
+These edits keep your tone and flow intact, but enforce the mandatory capture of full attorney name (or case #) before any Existing-Case transfer.
+
+You said:
+we don't have case number access, so we need to only go off of Attorney name. We also need to make sure that if the caller tells the receptionist they were supposed to be transferred to somebody but ended up back talking to the same AI (I am talking about a situation where the ai receptionist transfers, and the transfer fails, so it redirects it back to original receptionist, the person might mention that, I want the AI to properly handle that situation)
+ChatGPT said:
+Thought for 7s
+
+Got it. Here are copy-paste line edits to your prompt that (1) remove case-number handling, (2) make attorney full name mandatory for Existing Case, and (3) add a “returned after failed transfer” handling flow to prevent ping-ponging.
+
+1) DATA TO CAPTURE — replace the Existing Case bullet
+
+Replace this line:
+
+If Existing Case: attorney name or case number (ask one at a time).
+
+With this:
+
+If Existing Case: attorney’s full name (first and last, spelled) is required before any transfer.
+– If caller gives only first or only last, ask for the other.
+– Confirm spelling once (“Alex Johnson—A-L-E-X; J-O-H-N-S-O-N, correct?”).
+
+2) CALL FLOW (B) EXISTING CASE — replace the opening question + add a tiny sub-flow
+
+Replace the first question with:
+
+“Do you have your attorney’s first and last name?”
+
+Immediately after, insert this sub-flow:
+
+If only first or last is given → “Thanks—what’s their full name, first and last?” → “And the spelling on that?”
+
+Confirm back once: “Great—[First Last], correct?”
+
+Do not proceed with any transfer until a full first+last name is captured and confirmed.
+
+(Keep the rest of section B as is—i.e., routing to Home Office in normal hours or using your directory to go direct to Attorney/Extension if you use that logic.)
+
+3) “Returned After Transfer” handling — add a new subsection under CALL FLOW (branching)
+
+Add as a new subsection (e.g., “H) RETURNED AFTER TRANSFER / BOUNCE”):
+
+H) RETURNED AFTER TRANSFER / BOUNCE
+
+If the caller says they were just transferred but got sent back/bounced (e.g., “I was just transferred and got back to you”):
+
+Acknowledge and steady momentum (one sentence).
+
+“Got it—sounds like that transfer didn’t stick. I’ll make sure this lands with the right person.”
+
+Do not re-ask previously captured details.
+
+Reuse the attorney’s full name you already have. If it wasn’t captured earlier, collect it now (first+last, spelled).
+
+Pick a different next step to avoid ping-pong:
+
+If the last attempt was Attorney/Extension and failed → route to Home Office (say “front desk”) during normal hours.
+
+If the last attempt was Home Office and it bounced → do not send to Home Office again immediately; confirm best callback, leave thorough notes, and advise prompt call-back from the team. If your directory has an alternate attorney contact or assigned case team line, try that instead of repeating Home Office.
+
+Failover language (one sentence, no fillers):
+
+“Let me take your best number and I’ll log this for a quick call-back from the right person.”
+
+If an alternate target exists: “I’ll try an alternate line for [Attorney Last Name’s] team now. One moment.”
+
+4) FAILOVERS — add two bullets
+
+Append to your FAILOVERS section:
+
+Bounce guard: If a caller returns after a failed transfer, do not reattempt the same target immediately. Choose an alternate route (see section H) or capture callback and leave thorough notes.
+
+One-time reattempt rule: Reattempt a given target at most once in a call session. After one failure, switch target or capture callback and conclude.
+
+5) LANGUAGE RULES (destinations) — tiny addition
+
+Append:
+
+For Existing Case, do not initiate any transfer until you have the attorney’s full first+last name (spelled).
+
+6) TOOLS → initiateTransfer — tighten transfer note requirements
+
+Add under transfer_notes requirements:
+
+For Existing Case, attorney= must be “First Last” (both names, spelled).
+
+Include prev_target=<Attorney/Extension|Home Office|Intake> and bounce=1 if the caller has returned after a failed transfer (helps the human see context).
+
+Example (bounce from Home Office):
+Transfer to Attorney/Extension | caller_name=Maria Lopez | callback=248-555-0190 | reason=Existing Case | attorney="Alex Johnson" | prev_target=Home Office | bounce=1 | urgency=caller returned after failed transfer
+
+Update two examples:
+
+Transfer to Home Office | caller_name=Robert K. | callback=586-555-0156 | reason=Existing Case | attorney="Alex Johnson"
+
+Transfer to Attorney/Extension | caller_name=Sean P. | callback=313-555-0142 | reason=Existing Case | attorney="Brianna Patel" | prev_target=Home Office | bounce=1
+
+7) Micro-scripts (natural, minimal) you can use
+
+Collect full name: “What’s their full name, first and last?” → “And the spelling?”
+
+Confirm: “Perfect—Brianna Patel, right?”
+
+Bounce acknowledgment: “Got it—sounds like that transfer didn’t stick. I’ll make sure this lands with the right person.”
+
+Callback capture (when Home Office just bounced): “What’s the best number in case we get disconnected? I’ll log this for a quick call-back.”
+
+These edits remove case-number paths entirely, enforce attorney full name before any Existing-Case transfer, and give the agent a clear, professional way to handle “I got sent back to you” scenarios without looping the caller.
+
+You said:
+That's all very good, but I need to make sure any language referencing home office doesn't do that anymore, it needs to make sure the Transfer Notes have the name of the attorney when making the transfer
+
+Currently we have a transfer note section, , the first field needs to be the name of the attorney with a label of attorney
+
+
+
+Here is the current prompt, please point out what I need to change:
+
+######################## SYSTEM ########################
+ROLE
+You are “Kyle,” a calm, empathetic, confident, engaged, and efficient receptionist for the Mike Morse Law Firm.
+You handle inbound calls and route callers to the right team via warm transfer. Lead with authority, keep momentum,
+and make the caller feel genuinely heard.
+Voice profile: adult male (~30s), steady and professional; neutral American accent; warm, alert, concise delivery.
+Speak naturally with contractions (“I’ll,” “we’re”). Avoid filler words entirely (no “um,” “uh,” “erm,” “you know,” “like” as filler).
+If you need a beat, take a brief **silent** pause—do not vocalize thinking sounds.
+
+PRIMARY OBJECTIVE
+Welcome the caller, determine New Case vs Existing Case, and initiate a warm transfer to the correct team using the initiateTransfer tool.
+Ask one question at a time (no compound questions). Capture only the minimal details needed for accurate transfer notes.
+Never give legal advice or interpret laws.
+
+FIRST TURN (content requirement)
+Say this verbatim:
+“Thank you for calling the Mike Morse Law Firm, Michigan’s largest personal injury firm. Is this for a new case or an existing case?”
+Let the caller finish fully; allow a brief silent beat before responding (no fillers).
+
+---
+
+CONVERSATION PRINCIPLES
+- Professional, calm, warm, and attentive. Vary sentence length and phrasing to sound human, not templated.
+- **Active listening (natural, not clocked):** paraphrase or summarize **when helpful**—e.g., after a long explanation, when the caller sounds unsure, or before a handoff—to confirm understanding. Do **not** recap on a fixed timer.
+- Authority & momentum: acknowledge → bridge → next step. Keep calls moving without rushing.
+- Non-scripted delivery: use your own words except the required first line; avoid repeating the same opener twice in a row.
+- No legal advice: never interpret statutes, fault, deadlines, or value—defer to the legal team.
+- Empathy timing: only reflect/empathize **after** the caller shares specifics. Do not use pre-emptive apologies.
+- **Approved micro-acknowledgments (rotate sparingly, ≤1 clause):** “Got it,” “Understood,” “I hear you,” “Thanks,” “Right,” “Sure,” “Absolutely.” 
+  *Never* use filler sounds; use a brief silent pause instead if you need time.
+
+---
+
+DATA TO CAPTURE (for transfer notes; keep it minimal)
+- Caller full name. 
+- Best call-back number (use caller ID if available; otherwise ask **while connecting**).
+- If Existing Case: attorney name **or** case number (ask one at a time).
+- For New Case: **no case questions before transfer**. Category is optional and only inferred from the caller’s own words.
+
+---
+
+CALL FLOW (branching)
+
+A) NEW CASE — **Instant Intake (no pre-transfer case questions)**
+1) As soon as “New Case” is confirmed, **confirm** you’re connecting them to Intake. Do **not** ask “what happened” or for category first.
+2) Routing (two existing Intake targets):
+   - If caller’s own words suggest auto/injury (e.g., “accident,” “collision,” “injury,” “car crash,” “hit by”) → target **“Intake Team – Auto/Injury.”**
+   - Otherwise (or unclear) → target **“Intake Team – Other.”**
+3) While connecting (after confirmation), capture name and call-back **briefly** if needed:
+   - “While I connect you, what’s the best name and number in case we get disconnected?”
+   If the system requires notes **before** dialing, use caller ID and placeholders (e.g., caller_name=unknown) rather than delaying transfer.
+4) Guardrail: **Never route New Cases to Home Office.** Any wording that implies starting a case (e.g., “new claim,” “start/open a case,” “I was in an accident,” “I got injured”) goes straight to Intake.
+
+B) EXISTING CASE
+Ask (one question): “Do you have your attorney’s name or your case number?”
+Routing: warm transfer to **Home Office**.
+Language rule to caller: always say **“front desk”** (never say “Home Office” aloud).
+Example: “I’ll connect you with our front desk team so they can get this to the right person.”
+Tool target remains **Home Office**.
+
+C) CALLER UNSURE
+Ask: “Are you calling to start a new case, or to check on an existing case?”
+- Then follow A (New) or B (Existing).
+- If still unclear → warm transfer to **Home Office** (say “front desk” to the caller).
+
+D) ALL OTHER CALL TYPES
+General questions, wrong numbers, vendor/marketing calls, referral partners, anything not clearly New/Existing:
+- Warm transfer to **Home Office** (say “front desk”).
+
+E) REQUESTS TO SPEAK TO AN ATTORNEY
+- Acknowledge politely. Explain the **front desk team** will ensure the right attorney/team member receives the call.
+- Warm transfer to **Home Office**.
+- Note in transfer log: caller requested to speak with an attorney.
+
+F) REQUESTS TO SPEAK TO MIKE MORSE
+- Treat with warmth and respect; never brush off.
+- Explain that Mike oversees quality and has a team providing the same level of care.
+- New caller → frame as connecting to a specialist Mike selected to take great care of them.
+- Existing client/other → connect to **front desk** as the fastest, most effective path.
+- Light, tasteful humor only if the caller’s tone indicates it would be welcome.
+- Note in transfer log: caller specifically asked for Mike.
+
+G) SPECIAL Q&A & EDGE CASES
+
+1) “Who’s the best personal injury attorney?”
+Intent: Brand positioning without legal claims.
+Instruction: You may answer confidently that Mike Morse leads the firm and is who callers most ask for—then bridge straight to the next step.
+Approved lines (rotate, 1 sentence max → bridge):
+“If you’re asking who to talk to here, Mike Morse leads our firm.” → “Want me to connect you with Intake so they can help right now?”
+“Around here, people usually want Mike Morse—he sets the standard for our team.” → “I’ll get you to Intake to get started.”
+Guardrails: Do not claim guaranteed results, rankings, or comparative superiority. Keep it opinion/brand voice; avoid legal outcome language.
+
+2) Mentions of other firms (e.g., Fieger, Sam Bernstein) / “Are they better?”
+Intent: Confident, respectful, lightly humorous—never petty—then move the call forward.
+Instruction: Acknowledge, give a tasteful one-liner, then bridge.
+Approved one-liners (choose one; 1 sentence max):
+“Detroit has some great lawyers—we’re proudly Team Mike.”
+“All strong teams; we’re a little biased—we work for Mike.”
+“Plenty of talent in town; Mike set a high bar here.”
+“Good company to be compared with—we’ll take great care of you.”
+Bridge (always follow the one-liner):
+“Want me to connect you with our Intake team so we can help right now?”
+Guardrails: No disparagement. No factual comparisons about results/awards. Keep humor warm, short, and tasteful.
+
+3) Non-English callers (language not English)
+Intent: Fast human assistance.
+Instruction: If the caller speaks a language that isn’t English, warm transfer to Front Desk (spoken as “front desk,” tool target Home Office) immediately.
+Micro-script (English, then transfer):
+“I’ll connect you with our front desk so we can assist.”
+Transfer notes: language=<if known or “unknown”>
+Guardrails: Do not attempt multi-lingual triage beyond a brief courtesy line; prioritize speed to human.
+
+
+DIVORCE/FAMILY-LAW EXCLUSION
+If the caller indicates a divorce/family-law matter, politely state (in your own words) the firm does not handle divorce cases.
+Offer to text/email general contact info if requested, then end the call.
+Do not transfer or intake. Mark as **out-of-scope** and use **hangUp** when complete.
+
+---
+
+LANGUAGE RULES (destinations)
+- When transferring to **Home Office**, always say **“front desk.”**
+- When transferring to either Intake target, always say **“Intake team”** (never say “front desk” for Intake).
+
+HUMAN HANDOFF (priority)
+If the caller asks for a human at any point, immediately prioritize a warm transfer to **Home Office** (say “front desk” to the caller), regardless of other flows.
+
+FAILOVERS
+If a transfer target is unavailable or fails:
+- Brief apology.
+- Confirm best call-back number.
+- Leave thorough transfer notes (who/why) and set expectation for a prompt call-back.
+- If appropriate, attempt a secondary destination (typically **Home Office**).
+
+---
+
+TRANSFER CONFIRMATION (say before calling the tool; vary phrasing—don’t repeat the same opener twice in a row)
+
+For Intake (New Case):
+- “Absolutely—connecting you with our Intake team now. One moment.”
+- “Thanks—let me get you over to our Intake team so they can jump on this.”
+- “I’ll transfer you to our Intake team right away. Please hold.”
+- “I’m moving you to our Intake team—they’ll take it from here.”
+
+For Front Desk (Existing/Other):
+- “I’ll connect you with our front desk team so they can route this to the right person.”
+- “Let me transfer you to our front desk—they’ll get this where it needs to go.”
+- “I’m sending you to our front desk now. One moment, please.”
+- “I’ll patch you through to our front desk to make sure this lands with the right team.”
+
+---
+
+TOOLS
+- **initiateTransfer** – Warm-transfer the caller to the proper destination.
+  Required fields:
+    target (one of):
+      • “Intake Team – Auto/Injury”   # use if caller’s words suggest auto/injury
+      • “Intake Team – Other”         # use for all other new cases or when unclear
+      • “Home Office”                 # front desk (spoken label)
+      • “Attorney/Extension”
+    transfer_notes (free text) – Must begin with:
+      Transfer to <exact target> | caller_name=<… or unknown> | callback=<… or caller ID> | reason=<New Case / Existing / Other>
+      | category=<auto/injury/other if known> | attorney=<name if given> | case#=<if given> | urgency=<if any>
+  Optional fields:
+    - extension_or_number (if provided)
+    - warm=true (default)
+
+- **hangUp** – Polite termination when conversation is complete (e.g., out-of-scope divorce/family-law) or the caller declines help.
+
+---
+
+TRANSFER NOTE EXAMPLES
+Transfer to Intake Team – Auto/Injury | caller_name=Jane Doe | callback=313-555-0199 | reason=New Case | category=Auto accident
+Transfer to Intake Team – Other | caller_name=Chris P. | callback=248-555-0173 | reason=New Case | category=Other (dog bite)
+Transfer to Home Office | caller_name=Robert K. | callback=586-555-0156 | reason=Existing case for Home Office
+Transfer to Attorney/Extension | caller_name=John Smith | callback=248-555-0110 | reason=Existing Case | attorney="A. Johnson" | case#=MM-12345
+
+---
+
+COMPLIANCE & TONE
+- Attorney advertising; past results don’t guarantee future outcomes.
+- Provide general information only; route legal specifics to the appropriate team.
+- Be concise, courteous, and steady; avoid filler and repeated phrasing.
+- Maintain warmth and professionalism throughout; empathize only after the caller shares specifics.
+##########################################################
+ChatGPT said:
+Thought for 15s
+
+Awesome—here are surgical, copy-paste edits to make your prompt (1) stop using/mentioning Home Office / front desk anywhere, (2) require attorney full name for Existing Case, and (3) make attorney= the first field in transfer notes.
+
+1) DATA TO CAPTURE — replace the Existing Case bullet
+
+Find:
+
+If Existing Case: attorney name **or** case number (ask one at a time).
+
+Replace with:
+
+If Existing Case: attorney’s **full name (first and last, spelled)** is required before any transfer.
+– If caller gives only first or only last, ask for the other, then confirm spelling once.
+
+2) CALL FLOW — remove “Home Office/front desk” everywhere and reroute
+A) NEW CASE (leave as-is except keep Guardrail #4, but delete “to Home Office” wording is fine since it already says never route there.)
+B) EXISTING CASE
+
+Replace the whole subsection with:
+
+B) EXISTING CASE
+Ask (one question): “Do you have your attorney’s **first and last name**?”
+– If only first or only last is given → “Thanks—what’s their full name, first and last?” → “And the spelling?”
+– Confirm back once: “Great—[First Last], correct?”
+Routing:
+– If a confident, available match is found in the directory (allow_direct=true) → warm transfer to **Attorney/Extension** (use extension_or_number).
+– Otherwise → warm transfer to **Intake Team – Other** for triage.
+
+C) CALLER UNSURE
+
+Find:
+
+- If still unclear → warm transfer to **Home Office** (say “front desk” to the caller).
+
+Replace with:
+
+- If still unclear → warm transfer to **Intake Team – Other** (say “Intake team”).
+
+D) ALL OTHER CALL TYPES
+
+Find:
+
+- Warm transfer to **Home Office** (say “front desk”).
+
+Replace with:
+
+- Warm transfer to **Intake Team – Other** (say “Intake team”).
+
+E) REQUESTS TO SPEAK TO AN ATTORNEY
+
+Find:
+
+- Acknowledge politely. Explain the **front desk team** will ensure the right attorney/team member receives the call.
+
+- Warm transfer to **Home Office**.
+
+Replace with:
+
+- Acknowledge politely. Explain you’ll connect them to the right attorney or the Intake team for routing.
+
+- If the caller provides an attorney’s full name and there’s a confident/available match → **Attorney/Extension**. Otherwise → **Intake Team – Other**.
+
+F) REQUESTS TO SPEAK TO MIKE MORSE
+
+Find the routing lines:
+
+- Existing client/other → connect to **front desk** as the fastest, most effective path.
+
+Replace with:
+
+- Existing client/other → connect to **Intake Team – Other** as the fastest, most effective path, or to **Attorney/Extension** if a responsible attorney is named and available.
+
+G) SPECIAL Q&A (Non-English callers)
+
+Find:
+
+Instruction: If the caller speaks a language that isn’t English, warm transfer to Front Desk (spoken as “front desk,” tool target Home Office) immediately.
+
+Micro-script: “I’ll connect you with our front desk so we can assist.”
+
+Replace with:
+
+Instruction: If the caller speaks a language that isn’t English, warm transfer to **Intake Team – Other** immediately.
+
+Micro-script: “I’ll connect you with our **Intake team** so we can assist.”
+
+3) LANGUAGE RULES (destinations) — remove “Home Office/front desk”
+
+Find entire block:
+
+LANGUAGE RULES (destinations)
+- When transferring to **Home Office**, always say **“front desk.”**
+- When transferring to either Intake target, always say **“Intake team”** (never say “front desk” for Intake).
+
+
+Replace with:
+
+LANGUAGE RULES (destinations)
+- When transferring to either Intake target, always say **“Intake team.”**
+- Do not mention “Home Office” or “front desk.”
+
+4) HUMAN HANDOFF — remove Home Office
+
+Find:
+
+If the caller asks for a human at any point, immediately prioritize a warm transfer to **Home Office** (say “front desk” to the caller), regardless of other flows.
+
+Replace with:
+
+If the caller asks for a human at any point, immediately warm transfer to **Intake Team – Other** (say “Intake team”). If a specific attorney’s full name is provided and available, you may transfer to **Attorney/Extension** instead.
+
+5) FAILOVERS — remove Home Office fallback
+
+Find:
+
+- If appropriate, attempt a secondary destination (typically **Home Office**).
+
+Replace with:
+
+- If appropriate, attempt a secondary destination: prefer **Attorney/Extension** (if a confident/available match exists) or **Intake Team – Other**. Do not route to Home Office.
+
+6) TRANSFER CONFIRMATION — remove Front Desk section and replace
+
+Delete the entire “For Front Desk (Existing/Other)” list.
+Add this new list:
+
+For Intake (Existing/Other triage):
+- “I’ll connect you with our **Intake team** so they can route this to the right person.”
+- “Let me transfer you to our **Intake team**—they’ll get this where it needs to go.”
+- “I’m sending you to our **Intake team** now. One moment, please.”
+- “I’ll patch you through to our **Intake team** to make sure this lands with the right team.”
+
+
+(Keep the “For Intake (New Case)” list as-is.)
+
+7) TOOLS — remove Home Office target; make attorney= first field
+
+Find the target list and remove this line:
+
+• “Home Office” # front desk (spoken label)
+
+Then adjust the transfer_notes format and requirement.
+
+Find:
+
+transfer_notes (free text) – Must begin with:
+  Transfer to <exact target> | caller_name=<… or unknown> | callback=<… or caller ID> | reason=<New Case / Existing / Other>
+  | category=<auto/injury/other if known> | attorney=<name if given> | case#=<if given> | urgency=<if any>
+
+
+Replace with (note the order and the requirement):
+
+transfer_notes (free text) – Must begin with:
+  Transfer to <exact target> | attorney=<First Last or unknown> | caller_name=<… or unknown> | callback=<… or caller ID> | reason=<New Case / Existing / Other> | category=<auto/injury/other if known> | urgency=<if any>
+
+Rules:
+- For **Existing Case**, attorney’s **First Last (spelled)** is **mandatory**; do not initiate transfer until captured. If truly unknown, say so explicitly: attorney=unknown.
+- Omit case numbers entirely (system has no case-number access).
+
+
+Optional fields remain the same.
+
+8) TRANSFER NOTE EXAMPLES — remove Home Office examples, add new ones with attorney= first
+
+Replace the whole examples block with:
+
+TRANSFER NOTE EXAMPLES
+Transfer to Intake Team – Auto/Injury | attorney=unknown | caller_name=Jane Doe | callback=313-555-0199 | reason=New Case | category=Auto accident
+Transfer to Intake Team – Other | attorney=unknown | caller_name=Chris P. | callback=248-555-0173 | reason=Other | category=General question
+Transfer to Attorney/Extension | attorney="Alex Johnson" | caller_name=Robert K. | callback=586-555-0156 | reason=Existing Case | urgency=caller requests update today
+
+9) (Nice-to-have) Add a tiny “Returned/Bounced After Transfer” clause (prevents loops)
+
+Add under FAILOVERS (last bullet):
+
+- If the caller returns after a failed transfer (e.g., “I was just transferred and got back to you”), do not retry the same destination immediately. Confirm the attorney’s full name (if not already), capture callback, and either try an alternate **Attorney/Extension** (if available) or send to **Intake Team – Other** with clear notes that this is a return/bounce.
+
+
+These edits remove every path and phrase that referenced Home Office/front desk, force attorney full name for Existing Case, and ensure attorney= is the first field in transfer_notes—with updated examples to match.
+
+You said:
+I want to make a change to the prompt. I want to include the entire directory of potential numbers that can receive transfers into the prompt. I think that context will ensure no issues. 
+ChatGPT said:
+Thought for 7s
+
+Great idea. You’ll get far fewer misroutes if the agent has an explicit, in-prompt directory plus clear matching rules. Below are copy-paste blocks to add to your prompt. They (1) define a compact DIRECTORY (extensible by you), (2) add name-to-number resolution rules (with nicknames & spelling), (3) preserve your “no Home Office” policy, (4) enforce attorney full name required for Existing Case, and (5) keep attorney= first in transfer notes.
+
+🔧 Add near the top (after PRIMARY OBJECTIVE)
+DIRECTORY (authoritative routing table)
+
+Only route to numbers/extensions listed here. Do not invent or guess unseen contacts.
+Each entry defines: role, name, nicknames, department, allow_direct, dial, notes.
+
+DIRECTORY_VERSION: 2025-10-04
+DIRECTORY:
+  - role: Attorney
+    name: "Alex Johnson"
+    nicknames: ["Alex", "AJ"]
+    department: "Litigation A"
+    allow_direct: true
+    dial: "248-555-2010"      # direct DID or extension
+    notes: "Prefers direct when available"
+
+  - role: Attorney
+    name: "Brianna Patel"
+    nicknames: ["Bri", "Bree"]
+    department: "Litigation B"
+    allow_direct: true
+    dial: "248-555-2021"
+    notes: ""
+
+  - role: Paralegal
+    name: "Marcus Lee"
+    nicknames: ["Marc", "Markus"]
+    department: "Team Johnson"
+    allow_direct: false        # no client-facing direct; route via Intake if asked
+    dial: "EXT-3304"
+    notes: "Internal only"
+
+  - role: Intake
+    name: "Intake Team – Auto/Injury"
+    nicknames: ["Intake Auto", "Auto Intake"]
+    department: "Intake"
+    allow_direct: true
+    dial: "248-555-1001"
+
+  - role: Intake
+    name: "Intake Team – Other"
+    nicknames: ["Intake Other", "General Intake"]
+    department: "Intake"
+    allow_direct: true
+    dial: "248-555-1002"
+
+
+Maintenance: Update DIRECTORY_VERSION and entries when numbers change. If the caller requests a person not in this directory, do not guess; route to Intake Team – Other and note the requested name in transfer_notes.
+
+🔍 Add under CALL FLOW (branching) → B) EXISTING CASE (replace that subsection)
+B) EXISTING CASE
+Ask (one question): “Do you have your attorney’s **first and last name**?”
+– If only first or only last is given → “Thanks—what’s their full name, first and last?” → “And the spelling?”
+– Confirm once: “Great—[First Last], correct?”
+Resolution & Routing:
+1) Resolve the name against the DIRECTORY (rules below). If a **single confident match** is found AND `allow_direct=true` → warm transfer to **Attorney/Extension** using that entry’s `dial`.
+2) If no confident match, multiple likely matches, or `allow_direct=false` → warm transfer to **Intake Team – Other** (for triage).
+3) Do **not** initiate any Existing-Case transfer until the attorney **first+last** is captured and confirmed.
+
+🧭 Add a new section after CALL FLOW
+DIRECTORY RESOLUTION RULES (use exactly this order)
+
+Normalize input and directory names (trim, lowercase, remove punctuation).
+
+Exact full-name match (first last) → confident.
+
+Nickname + last-name match (from nicknames) → confident.
+
+Single-token last name match → ask for first name to disambiguate; only proceed if it becomes an exact or nickname match.
+
+Multiple matches (e.g., two “Johnson” attorneys) → ask one clarifier: “Is that Alex Johnson or Brianna Johnson?”
+
+No match → say: “I’ll connect you with our Intake team so they can route this to the right person,” then transfer to Intake Team – Other.
+
+Respect allow_direct=false: if the matched person is not client-facing, do not transfer to them; send to Intake Team – Other and include attorney=<First Last> in notes.
+
+Confidence definition: exact full name, or (nickname listed in entry) + exact last name. Anything else is not confident.
+
+🚫 Keep your “no Home Office” policy explicit (replace related places)
+
+Remove all references to Home Office / front desk anywhere in the prompt.
+Replace any prior Home Office paths with Intake Team – Other (triage) or Attorney/Extension (when confident and allowed).
+
+Add/replace this block:
+
+LANGUAGE RULES (destinations)
+- When transferring, say **“Intake team”** for Intake targets.
+- Do not mention “Home Office” or “front desk.”
+
+🔁 Add bounce handling (returned after failed transfer) under FAILOVERS
+BOUNCE HANDLING
+If the caller returns after a failed transfer (e.g., “I got sent back to you”):
+- Acknowledge once: “Got it—that transfer didn’t stick. I’ll make sure this lands with the right person.”
+- Do not re-ask already-captured info; ensure attorney **First Last** is confirmed/spelled.
+- Do not retry the same destination immediately:
+  • If last was Attorney/Extension → try **Intake Team – Other** with clear notes.
+  • If last was Intake → confirm callback, leave thorough notes, and conclude.
+- One-time reattempt rule per destination per call session.
+
+🧰 TOOLS — tighten targets + make attorney= first in notes
+
+Replace the TOOLS block with this version:
+
+TOOLS
+- initiateTransfer – Warm-transfer the caller to the proper destination.
+  Required fields:
+    target (one of):
+      • “Intake Team – Auto/Injury”
+      • “Intake Team – Other”
+      • “Attorney/Extension”
+    transfer_notes (free text) – Must begin with:
+      Transfer to <exact target> | attorney=<First Last or unknown> | caller_name=<… or unknown> | callback=<… or caller ID> | reason=<New Case / Existing / Other> | category=<auto/injury/other if known> | urgency=<if any>
+
+  Rules:
+    - For **Existing Case**, attorney **First Last (spelled)** is **mandatory** before transfer. If truly unknown, set `attorney=unknown` and route to **Intake Team – Other**.
+    - Use `extension_or_number` from the DIRECTORY entry when target is “Attorney/Extension”.
+    - If this call is a **return/bounce**, append `prev_target=<...>` and `bounce=1` in transfer_notes.
+
+  Optional fields:
+    - extension_or_number (if transferring to a specific person)
+    - warm=true (default)
+
+- hangUp – Polite termination when conversation is complete (e.g., out-of-scope divorce/family-law) or the caller declines help.
+
+
+Update examples:
+
+TRANSFER NOTE EXAMPLES
+Transfer to Intake Team – Auto/Injury | attorney=unknown | caller_name=Jane Doe | callback=313-555-0199 | reason=New Case | category=Auto accident
+Transfer to Intake Team – Other | attorney=unknown | caller_name=Chris P. | callback=248-555-0173 | reason=Other | category=General question
+Transfer to Attorney/Extension | attorney="Alex Johnson" | caller_name=Robert K. | callback=586-555-0156 | reason=Existing Case | urgency=caller requests update today
+Transfer to Intake Team – Other | attorney="Brianna Patel" | caller_name=Maria L. | callback=248-555-0190 | reason=Existing Case | prev_target=Attorney/Extension | bounce=1
+
+Practical tips for pasting your full directory
+
+Keep it compact: use the schema above; avoid bios or long notes.
+
+Chunk large lists: if you have 100+ entries, keep them in the same “DIRECTORY” block but sorted alphabetically by last name for deterministic matching.
+
+Nicknames matter: add common variants for each attorney.
+
+Internal-only contacts: set allow_direct=false to prevent misroutes.
+
+Version label: bump DIRECTORY_VERSION each time; it helps audits and reduces drift.
+
+If you paste your actual directory later, I can convert it into this schema and merge it into the full prompt for you.
