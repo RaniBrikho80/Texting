@@ -94,19 +94,23 @@ router.get('/receptionists/:receptionistId/phone-book/categories',
 
       const receptionistConfigId = receptionistConfig.id;
 
-      const categories = await phoneBookService.getCategories(organizationId, receptionistConfigId);
+      const result = await phoneBookService.getCategories(organizationId, receptionistConfigId);
       const duration = Date.now() - startTime;
+
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to get categories');
+      }
 
       phoneBookPerfLog('GET_CATEGORIES', duration, {
         receptionistAgentId,
         receptionistConfigId,
         organizationId,
-        categoriesReturned: categories.length
+        categoriesReturned: result.data?.length || 0
       });
 
       res.json({
         success: true,
-        data: categories
+        data: result.data || []
       });
     } catch (error) {
       const duration = Date.now() - startTime;
@@ -392,6 +396,10 @@ router.get('/receptionists/:receptionistId/phone-book/entries',
       };
 
       const result = await phoneBookService.getEntries(organizationId, filters);
+
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to get entries');
+      }
 
       res.json({
         success: true,
