@@ -264,7 +264,7 @@ export function ReceptionistConfigurationModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex-shrink-0 p-4 sm:p-6 lg:p-8 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm relative overflow-hidden">
+        <div className="flex-shrink-0 p-3 sm:p-6 lg:p-8 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm relative overflow-hidden">
           <div className="absolute inset-0 overflow-hidden">
             {Array.from({ length: 6 }).map((_, i) => (
               <motion.div
@@ -372,7 +372,7 @@ export function ReceptionistConfigurationModal({
 
         {/* Tab Navigation */}
         <div className="flex-shrink-0 border-b border-slate-700/50 bg-slate-800/20 backdrop-blur-sm overflow-x-auto">
-          <nav className="flex px-2 sm:px-4 lg:px-8 min-w-max sm:min-w-0">
+          <nav className="flex px-1 sm:px-4 lg:px-8 min-w-max sm:min-w-0">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -383,7 +383,7 @@ export function ReceptionistConfigurationModal({
                   onClick={() => setActiveTab(tab.id as any)}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className={`flex items-center gap-2 sm:gap-3 px-3 sm:px-6 lg:px-8 py-3 sm:py-4 lg:py-6 border-b-2 font-semibold text-xs sm:text-sm lg:text-base transition-all duration-300 whitespace-nowrap ${
+                  className={`flex items-center gap-2 sm:gap-3 px-3 sm:px-6 lg:px-8 py-2 sm:py-4 lg:py-6 border-b-2 font-semibold text-xs sm:text-sm lg:text-base transition-all duration-300 whitespace-nowrap ${
                     isActive
                       ? 'border-cyan-400 text-cyan-400 bg-cyan-500/10'
                       : 'border-transparent text-slate-400 hover:text-white hover:bg-slate-700/30'
@@ -399,7 +399,7 @@ export function ReceptionistConfigurationModal({
         </div>
 
         {/* Tab Content */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-slate-800/20" style={{ minHeight: 0 }}>
+        <div className="flex-1 overflow-y-auto p-3 sm:p-6 lg:p-8 bg-slate-800/20" style={{ minHeight: 0 }}>
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -760,7 +760,7 @@ export function ReceptionistConfigurationModal({
         </div>
 
         {/* Footer */}
-        <div className="flex-shrink-0 p-4 sm:p-6 lg:p-8 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
+        <div className="flex-shrink-0 p-3 sm:p-6 lg:p-8 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
           <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 sm:gap-0">
             <motion.button
               onClick={handleDelete}
