@@ -1048,7 +1048,7 @@ export function ReceptionistManager() {
                     </div>
 
                     {/* Enhanced Action Buttons */}
-                    <div className="grid grid-cols-2 sm:flex items-center gap-2 sm:gap-4">
+                    <div className="grid grid-cols-3 sm:flex items-center gap-2 sm:gap-4">
                       <motion.button
                         onClick={() => handleConfigureReceptionist(receptionist)}
                         whileHover={{ scale: 1.02, y: -1 }}
