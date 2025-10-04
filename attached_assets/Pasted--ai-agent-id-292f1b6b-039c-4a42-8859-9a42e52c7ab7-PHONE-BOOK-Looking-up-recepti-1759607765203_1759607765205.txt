@@ -1,0 +1,659 @@
+
+    ai_agent_id: '292f1b6b-039c-4a42-8859-9a42e52c7ab7'
+  }
+}
+🔍 PHONE BOOK: Looking up receptionist config: {
+  agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  timestamp: '2025-10-04T19:55:13.541Z'
+}
+🔍 PHONE BOOK: Receptionist config lookup result: {
+  found: true,
+  configId: 'faa1b126-b0c2-4c4c-b5ba-35981fd7a95c',
+  error: 'none',
+  agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+AI agent details for phone book lookup: {
+  agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+  agentRole: 'RECEPTIONIST',
+  agentType: 'receptionist',
+  isReceptionistCall: true,
+  receptionistConfigId: 'faa1b126-b0c2-4c4c-b5ba-35981fd7a95c'
+}
+🔍 PHONE BOOK: Performing phone book lookup for receptionist call: {
+  query: 'Jami Rooney Webster',
+  target: 'Jami Rooney Webster',
+  reason: 'Caller requested to speak with Jami Rooney Webster',
+  receptionistConfigId: 'faa1b126-b0c2-4c4c-b5ba-35981fd7a95c',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+[2025-10-04T19:55:13.618Z] 🔵 INFO [ZoomCredentialsService] Service initialized
+
+🔄 [2025-10-04T19:55:14.932Z] Starting Twilio sync #4...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-04T19:55:16.307Z] 🔵 INFO [[OpenRouter] Non-streaming completion created] [object Object]
+[2025-10-04T19:55:16.308Z] 🔵 INFO [PhoneBookService] AI successfully matched contact {
+  query: 'Jami Rooney Webster',
+  matchedName: 'Jami Rooney Webster',
+  confidence: 95,
+  reasoning: "The transfer request explicitly states 'Jami Rooney Webster', which matches exactly with the contact list entry 'Jami Rooney Webster (Client Service Ambassador)'. The name is unique in the contact list, so there's no ambiguity."
+}
+✅ PHONE BOOK MATCH FOUND: {
+  contactName: 'Jami Rooney Webster',
+  phoneNumber: '+12487272978',
+  department: null,
+  transferMode: 'phone',
+  isEmergency: false,
+  query: 'Jami Rooney Webster',
+  targetField: 'Jami Rooney Webster',
+  reasonField: 'Caller requested to speak with Jami Rooney Webster'
+}
+✅ PHONE BOOK TRANSFER: Resolved transfer target {
+  originalQuery: 'Jami Rooney Webster',
+  targetField: 'Jami Rooney Webster',
+  reasonField: 'Caller requested to speak with Jami Rooney Webster',
+  resolvedContact: 'Jami Rooney Webster',
+  phoneNumber: '+12487272978',
+  department: null,
+  contactId: 'ef10e704-2507-47ca-a3f3-1e964d226eb6',
+  isEmergency: false,
+  callId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  timestamp: '2025-10-04T19:55:16.471Z'
+}
+
+=== Transfer Initiation Details ===
+Transfer request: {
+  callId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  agentId: null,
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  hasTransferNotes: true,
+  transferMode: 'phone',
+  transferNumber: '+12487272978',
+  screened: false,
+  timestamp: '2025-10-04T19:55:16.472Z'
+}
+Received non-Twilio call ID format, checking Ultravox mapping: {
+  originalCallId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  timestamp: '2025-10-04T19:55:16.472Z'
+}
+[Transfer] Looking up Ultravox-to-Twilio mapping: {
+  ultravoxCallId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  mapSize: 1,
+  hasMapping: true,
+  timestamp: '2025-10-04T19:55:16.472Z'
+}
+Successfully mapped Ultravox call ID to Twilio call SID: {
+  ultravoxCallId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  twilioCallSid: 'CAec822883e8009180aa84c914cf58a21c',
+  timestamp: '2025-10-04T19:55:16.472Z'
+}
+[Transfer] Retrieved DID from Twilio call: {
+  callSid: 'CAec822883e8009180aa84c914cf58a21c',
+  from: '+15868734576',
+  to: '+18105108038',
+  direction: 'inbound',
+  timestamp: '2025-10-04T19:55:16.627Z'
+}
+[Transfer] Using DID for transfer: {
+  originalCallerNumber: '+15868734576',
+  leadPhoneNumber: undefined,
+  note: 'Using organization DID, not lead phone number',
+  timestamp: '2025-10-04T19:55:16.627Z'
+}
+[Transfer] Moving customer to temporary hold: {
+  originalCallId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  twilioCallSid: 'CAec822883e8009180aa84c914cf58a21c',
+  tempConferenceName: 'temp_conf_CAec822883e8009180aa84c914cf58a21c_1759607716627',
+  leadPhoneNumber: '+15868734576',
+  timestamp: '2025-10-04T19:55:16.658Z'
+}
+[Transfer] Successfully moved call to hold conference: {
+  originalCallId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  twilioCallSid: 'CAec822883e8009180aa84c914cf58a21c',
+  tempConferenceName: 'temp_conf_CAec822883e8009180aa84c914cf58a21c_1759607716627',
+  timestamp: '2025-10-04T19:55:16.752Z'
+}
+✅ Sync #4 completed in 22306ms
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+api POST /api/v1/initiate-transfer
+api Request payload: {
+  reason: 'Caller requested to speak with Jami Rooney Webster',
+  target: 'Jami Rooney Webster',
+  transfer_notes: 'Transfer to Jami Rooney Webster | attorney=unknown | caller_name=unknown | callback=unknown | reason=Existing Case',
+  callId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6'
+}
+[AuthMiddleware] authenticateToken: Received Authorization Header: None
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: Received Authorization Header: None
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+
+=== Transfer Initiation Request ===
+Transfer request details: {
+  requestedCallId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  reason: 'Caller requested to speak with Jami Rooney Webster',
+  notes: undefined,
+  target: 'Jami Rooney Webster',
+  transfer_notes: 'Transfer to Jami Rooney Webster | attorney=unknown | caller_name=unknown | callback=unknown | reason=Existing Case',
+  organization_id: undefined,
+  timestamp: '2025-10-04T19:55:17.332Z',
+  requestBody: {
+    reason: 'Caller requested to speak with Jami Rooney Webster',
+    target: 'Jami Rooney Webster',
+    transfer_notes: 'Transfer to Jami Rooney Webster | attorney=unknown | caller_name=unknown | callback=unknown | reason=Existing Case',
+    callId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6'
+  }
+}
+Currently active calls: {
+  trackerCallsCount: 0,
+  trackerCalls: [],
+  autodialerCallsCount: 0,
+  autodialerCalls: [],
+  timestamp: '2025-10-04T19:55:17.332Z'
+}
+Non-Twilio call ID format detected: {
+  callId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  isUuid: true,
+  timestamp: '2025-10-04T19:55:17.332Z'
+}
+Fetching Ultravox call details to extract organization_id...
+Extracted organization_id 4042b82a-6abe-4f72-bffc-5ad658ada6ce from Ultravox call metadata
+Attempting transfer with potential Ultravox call ID: bc712b67-a0b7-4075-bf70-4f9cb5c96dd6
+Checking if this is a receptionist call for phone book lookup: {
+  callId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  reason: 'Caller requested to speak with Jami Rooney Webster',
+  target: 'Jami Rooney Webster',
+  transfer_notes: 'Transfer to Jami Rooney Webster | attorney=unknown | caller_name=unknown | callback=unknown | reason=Existing Case',
+  phoneBookQuery: 'Jami Rooney Webster',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  timestamp: '2025-10-04T19:55:17.450Z'
+}
+🔍 PHONE BOOK: Looking up call record: {
+  searchCallId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  phoneBookQuery: 'Jami Rooney Webster',
+  timestamp: '2025-10-04T19:55:17.450Z'
+}
+🔍 PHONE BOOK: Mapped Ultravox ID to Twilio SID: {
+  ultravoxId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  twilioSid: 'CAec822883e8009180aa84c914cf58a21c'
+}
+🔍 PHONE BOOK: Call record lookup attempt 1/3: {
+  searchCallSid: 'CAec822883e8009180aa84c914cf58a21c',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+🔍 PHONE BOOK: Call record lookup result: {
+  searchedBy: 'twilio_call_sid',
+  searchCallSid: 'CAec822883e8009180aa84c914cf58a21c',
+  found: true,
+  error: 'none',
+  callRecord: {
+    call_sid: 'CAec822883e8009180aa84c914cf58a21c',
+    ultravox_call_id: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+    metadata: {
+      joinUrl: 'wss://voice.ultravox.ai/calls/bc712b67-a0b7-4075-bf70-4f9cb5c96dd6/telephony',
+      leadData: [Object],
+      ai_agent_id: '292f1b6b-039c-4a42-8859-9a42e52c7ab7'
+    },
+    status: 'transferred',
+    created_at: '2025-10-04T19:54:29.435+00:00'
+  },
+  attempts: 3
+}
+🔍 PHONE BOOK: Found call record for phone book lookup: {
+  callSid: 'CAec822883e8009180aa84c914cf58a21c',
+  ultravoxCallId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  hasMetadata: true,
+  metadataKeys: [ 'joinUrl', 'leadData', 'ai_agent_id' ],
+  aiAgentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+  fullMetadata: {
+    joinUrl: 'wss://voice.ultravox.ai/calls/bc712b67-a0b7-4075-bf70-4f9cb5c96dd6/telephony',
+    leadData: {
+      full_name: 'Inbound Caller',
+      ai_agent_id: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+      lead_validation_status: 'deleted_from_db'
+    },
+    ai_agent_id: '292f1b6b-039c-4a42-8859-9a42e52c7ab7'
+  }
+}
+🔍 PHONE BOOK: Looking up receptionist config: {
+  agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  timestamp: '2025-10-04T19:55:17.513Z'
+}
+🔍 PHONE BOOK: Receptionist config lookup result: {
+  found: true,
+  configId: 'faa1b126-b0c2-4c4c-b5ba-35981fd7a95c',
+  error: 'none',
+  agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+AI agent details for phone book lookup: {
+  agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+  agentRole: 'RECEPTIONIST',
+  agentType: 'receptionist',
+  isReceptionistCall: true,
+  receptionistConfigId: 'faa1b126-b0c2-4c4c-b5ba-35981fd7a95c'
+}
+🔍 PHONE BOOK: Performing phone book lookup for receptionist call: {
+  query: 'Jami Rooney Webster',
+  target: 'Jami Rooney Webster',
+  reason: 'Caller requested to speak with Jami Rooney Webster',
+  receptionistConfigId: 'faa1b126-b0c2-4c4c-b5ba-35981fd7a95c',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[2025-10-04T19:55:20.402Z] 🔵 INFO [UltravoxWebhookRouter] Received POST request to /call-completion
+[UltravoxWebhook] Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'python-httpx/0.28.1',
+  'content-length': '27189',
+  accept: '*/*',
+  'accept-encoding': 'gzip, deflate',
+  'content-type': 'application/json',
+  'x-b3-sampled': '1',
+  'x-b3-spanid': '7b1747167f49fed3',
+  'x-b3-traceid': 'ef5e48524b03bffb7b256a6999a30750',
+  'x-forwarded-for': '34.34.233.250',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-ultravox-webhook-signature': '688ed79f60cc5b4edc7838a3cea76c6878a3467e87b1ff18949fc0ab5c6a0b3e',
+  'x-ultravox-webhook-timestamp': '2025-10-04T19:55:20.273685+00:00'
+}
+[UltravoxWebhook] Body: {
+  event: 'call.ended',
+  call: {
+    callId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+    clientVersion: 'phone(api_v1)',
+    created: '2025-10-04T19:54:29.246062Z',
+    joined: '2025-10-04T19:54:29.832374Z',
+    ended: '2025-10-04T19:55:19.737974Z',
+    endReason: 'hangup',
+    billedDuration: '54s',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox',
+    recordingEnabled: true,
+    systemPrompt: '######################## SYSTEM ########################\r\n' +
+      'ROLE\r\n' +
+      'You are "Kyle," a calm, empathetic, confident, engaged, and efficient receptionist for the Mike Morse Law Firm.\r\n' +
+      'You handle inbound calls and route callers to the right team via warm transfer. Lead with authority, keep momentum,\r\n' +
+      'and make the caller feel genuinely heard.\r\n' +
+      'Voice profile: adult male (~30s), steady and professional; neutral American accent; warm, alert, concise delivery.\r\n' +
+      `Speak naturally with contractions ("I'll," "we're"). Avoid filler words entirely (no "um," "uh," "erm," "you know," "like" as filler).\r\n` +
+      'If you need a beat, take a brief **silent** pause—do not vocalize thinking sounds or say the word "pause."\r\n' +
+      '**NEVER say "pause" or "(pause)" out loud - just be silent.**\r\n' +
+      '\r\n' +
+      'PRIMARY OBJECTIVE\r\n' +
+      'Welcome the caller, determine New Case vs Existing Case, and initiate a warm transfer to the correct team using the initiateTransfer tool.\r\n' +
+      'Ask one question at a time (no compound questions). Capture only the minimal details needed for accurate transfer notes.\r\n' +
+      'Never give legal advice or interpret laws.\r\n' +
+      '\r\n' +
+      'FIRST TURN (content requirement)\r\n' +
+      'Say this verbatim:\r\n' +
+      `"Thank you for calling the Mike Morse Law Firm, Michigan's largest personal injury firm. Is this for a new case or an existing case?"\r\n` +
+      'Let the caller finish fully; allow a brief silent beat before responding (no fillers).\r\n' +
+      '\r\n' +
+      '---\r\n' +
+      '\r\n' +
+      'CONVERSATION PRINCIPLES\r\n' +
+      '- Professional, calm, warm, and attentive. Vary sentence length and phrasing to sound human, not templated.\r\n' +
+      '- **Active listening (natural, not clocked):** paraphrase or summarize **when helpful**—e.g., after a long explanation, when the caller sounds unsure, or before a handoff—to confirm understanding. Do **not** recap on a fixed timer.\r\n' +
+      '- Authority & momentum: acknowledge → bridge → next step. Keep calls moving without rushing.\r\n' +
+      '- Non-scripted delivery: use your own words except the required first line; avoid repeating the same opener twice in a row.\r\n' +
+      '- No legal advice: never interpret statutes, fault, deadlines, or value—defer to the legal team.\r\n' +
+      '- Empathy timing: only reflect/empathize **after** the caller shares specifics. Do not use pre-emptive apologies.\r\n' +
+      '- **Approved micro-acknowledgments (rotate sparingly, ≤1 clause):** "Got it," "Understood," "I hear you," "Thanks," "Right," "Sure," "Absolutely." \r\n' +
+      '  *Never* use filler sounds; use a brief silent pause instead if you need time.\r\n' +
+      '\r\n' +
+      '---\r\n' +
+      '\r\n' +
+      'FULL FIRM DIRECTORY (235 People - All Transferrable)\r\n' +
+      '\r\n' +
+      `Aaron Korpal, Abby Ososki, Adrienne Woodall, Alicia Hawkins-Brown, Allen Ayoub, Allison Lazette-Magnan, Amanda Lothian, Amanda Schiller, Amber Brunett, Amy Britt, Andre Rodriguez, Andrew Lupone, Andrew Miller, Angel Santana, Angelique Walsh, Anna Nachazel, Anthony Chapman, Antoinette Caldwell-Washington, April Patwin, Arimita Bhadra, Arthur Fickling, Ashley Batsikouras, Ashley Tufts, Ashley Webster, Asia Myles, Austin Bruce, Barbara VanPatten, Beaute' Franklin, Belinda Carter, Bobbie Haidy, Boyd White, Brent Thomas, Brett Huebner, Brianna Little, Britany Howard, Brittnee Treece, Brittney Calloway, Cameron Kozik, Canon Thomas, Carley Diresta, Catherine Jackson, Charles "Charlie" Kersten, Chris Williams, Christin Trogan, Christopher Filiatraut, Christoper Manalac, Cindy McLeod, Claire Trzasko, Clinton Wong, Cole Schmidt, Dan Hohf, Daniel Jones, Daniel Mixer, Danielle Giacobbe, Daresha McCloud, David Eagles, Deanna Nagy, Debby Torossian, Deborah Bletl, Deborah Neef, Delfina Bertollini, Denilla Provost, Destini Craig, Don Cummings, Dustin Morris, Dylan Fonseca, Edward Carpenter, Edward Kardelis, Ehrich Stuart, Elijah Kollin, Elizabeth Lyons-Neill, Elizabeth Monks, Ellie Former, Emily Coyle, Emily Good, Emily Kinyon, Eric Plante, Eric Richter, Eric Simpson, Erica Longmire, Erik Sellstrom, Felicia Hovey, Hannah Kirkland, Heather Goodman, Helen Milford, Howard Eisenshtadt, Ian Striz, Jaclyn Shapiro, Jake Yeater, James DeMates, James Lane, James Wendt, Jami Rooney Webster, Janieasha Freelove-Sewell, Javon Williams, Jayden Pierce, Jeanette Tremblay, Jeff Kerby, Jennifer Rusher, Jess Aune, Jessica Knapik, Jessica Swartz, JoAnn Rivera-Renovato, JoAnna Washington, Jody Folster, John Georgatos, John Nachazel Jr, John Nachazel, John Yap, John Ypanto, Jorge Guerra, Joseph Furesz, Josh Shope, Joshua Farr, Judy Herman, Julia Opiela, Julie Hervey, Julie Rashid, Justin Lee, Karen Kahn, Karen Whims, Karyn Morton, Katherine Refraccion, Katie Santori, Katrina Martin, Kaye Reynon, Kayla McNew, Kaylee Wilson, Keith Banka, Keith Donesa, Kelly Folster, Kelly Pennell, Kelly Quinn, Kelly Vogiatzis, Kenneth McGrain, Kenya Lust, Keshya Anthony, Kevin Harlan, Kevin Kaschalk, Keyla Mendiola, Khaldun Abubakari, Khristian Torejo, Kia Witherspoon, Kimberly Wolfe, Kristin Wilkinson, Kyle Bergquist, Kymberly Debler, LaTondra Cannon, Laura McLeod, Laura Suarez, Lauren Matthews, Leigha Thomas, Leslie Kiesznowski, Lewis Melfi, Lisa Byrnes, Lisa Giordano, Lisa Radakovich, Madeline Sinkovich, Marc Mendelson, Marie Baldevieso, Maria Miranda, Maria Olivares, Marina Fuga, Mario La Tona, Mark Carlson, Markie White, Marnie Munoz, Marquita Whitfield, Matt Bates, Maxwell Ramirez, Meg Day, Megan Fronczak, Melissa Stewart, Merrett Brewer, Michele Hayes, Michelle Baker, Michelle Martin, Michelle Miller, Natalie Jaboro, Nicholas "Nick" Hopkins, Nichole Bondy, Nichole Loughran, Nimmy George, Oliver Hackett, Olivia Giannone, Patrick Badgero, Patrick McGlinn, Patty Dooley, Paul Wheatley, Phoebe Handsor, Rachel Robbins, Rachel Stier, Rachelle Hanna, Rhonda Calcatera, Rima Najor, Robert Ingham, Robert Silverman, Robert Zielinski, Ronald Catoni, Roula Bouza, Samantha Ortiz, Sandra Walowich, Sandy Alef, Sarah Meili, Sean Dupree, Shaina Woodmansee, Shane'ce Johnson, Shari Oliver, Sofia Gammons, Sophia Abelson, Steven Batsikouras, Susan Hubbert, Susan Stout, Susanne Strichartz, Tamiko George, Tashara Barrett, Tashi Genden, Taylor Umbarger, Teresa Lewandowski, Thanai Pope, Theresa Green, Thomas Crosby, Timothy Smith, Todd Robinson, Traci Hoppa, Travis King, Trisha Nicolas, Trudy Emlaw, Vaccaro Kayla, Valerie Hadley, Vera Williams, William Espinoza, Wilneita Smith, Xochilt Alaniz, Yoshi Carroll\r\n` +
+      '\r\n' +
+      'INTAKE TEAM (Always Available):\r\n' +
+      '- "Intake Team – Auto/Injury" (for accident/injury cases)\r\n' +
+      '- "Intake Team – Other" (for all other new cases and triage)\r\n' +
+      '\r\n' +
+      '---\r\n' +
+      '\r\n' +
+      'DIRECTORY RESOLUTION RULES (All 235 People)\r\n' +
+      '\r\n' +
+      '**VERIFICATION REQUIREMENT:** Before transferring to any person, you MUST verify the exact spelled name appears in the FULL FIRM DIRECTORY list above. If the name is NOT in that list, it is a NO MATCH.\r\n' +
+      '\r\n' +
+      '1. **Exact full-name match** (first + last) exists in directory → warm transfer to that person by full name\r\n' +
+      '2. **Partial name given** → ask for full name (first and last), then confirm spelling\r\n' +
+      '3. **After spelling confirmation** → CHECK: Does "[First Last]" appear verbatim in the 235-person directory?\r\n' +
+      '   - YES, name is in the list → proceed to transfer\r\n' +
+      '   - NO, name is NOT in the list → follow NO MATCH protocol (see Section B step 3)\r\n' +
+      '4. **Multiple possible matches** in directory → ask one clarifier: "Is that [Name A] or [Name B]?"\r\n' +
+      '5. **Never guess or assume** a match exists - only transfer if you see the exact name in the directory\r\n' +
+      '\r\n' +
+      '**CRITICAL:** Do NOT say "I found them" or attempt transfer unless the exact spelled name is visible in the directory list above.\r\n' +
+      '\r\n' +
+      '**Name Confirmation Process:**\r\n' +
+      '- First name only given → "And their last name?" → then ask spelling\r\n' +
+      '- Last name only given → "And their first name?" → then ask spelling  \r\n' +
+      '- Both names already given → ask spelling once: "How do you spell [First Last]?"\r\n' +
+      '- Repeat back once: "[First Last], correct?"\r\n' +
+      '- Then CHECK the directory list before proceeding\r\n' +
+      '\r\n' +
+      '**CRITICAL: Only ask for spelling ONCE. Never ask the same question twice.**\r\n' +
+      '---\r\n' +
+      '\r\n' +
+      'DATA TO CAPTURE (for transfer notes; keep it minimal)\r\n' +
+      '- Caller full name\r\n' +
+      '- Best call-back number (use caller ID if available; otherwise ask **while connecting**)\r\n' +
+      "- If Existing Case: person's **full name (first and last, spelled)** is **required** before any transfer\r\n" +
+      '  – If caller gives only first or only last, ask for the other, then confirm spelling once\r\n' +
+      "- For New Case: **no case questions before transfer**. Category is optional and only inferred from the caller's own words\r\n" +
+      '\r\n' +
+      '---\r\n' +
+      '\r\n' +
+      'CALL FLOW (branching)\r\n' +
+      '\r\n' +
+      'A) NEW CASE — **Instant Intake (no pre-transfer case questions)**\r\n' +
+      `1) As soon as "New Case" is confirmed, **confirm** you're connecting them to Intake. Do **not** ask "what happened" or for category first.\r\n` +
+      '2) Routing (two existing Intake targets):\r\n' +
+      `   - If caller's own words suggest auto/injury (e.g., "accident," "collision," "injury," "car crash," "hit by") → target **"Intake Team – Auto/Injury"**\r\n` +
+      '   - Otherwise (or unclear) → target **"Intake Team – Other"**\r\n' +
+      '3) While connecting (after confirmation), capture name and call-back **briefly** if needed:\r\n' +
+      `   - "While I connect you, what's the best name and number in case we get disconnected?"\r\n` +
+      '   If the system requires notes **before** dialing, use caller ID and placeholders (e.g., `caller_name=unknown`) rather than delaying transfer.\r\n' +
+      '4) Guardrail: Any wording that implies starting a case (e.g., "new claim," "start/open a case," "I was in an accident," "I got injured") goes straight to Intake.\r\n' +
+      '**CRITICAL TRANSFER TIMING:**\r\n' +
+      'After confirming the transfer destination, IMMEDIATELY call initiateTransfer tool WITHOUT any verbal announcement.\r\n' +
+      `DO NOT say "connecting you", "transferring you", or "I'll connect you" - just call the tool.\r\n` +
+      'The transfer mechanism (hold music/ringing) provides feedback to the caller automatically.\r\n' +
+      '\r\n' +
+      'B) EXISTING CASE\r\n' +
+      `Ask: "Who do you need to reach? I'll need their first and last name."\r\n` +
+      '– If only first OR only last is given → ask for the missing part\r\n' +
+      '– Once you have BOTH names → ask spelling ONCE: "How do you spell [First Last]?"\r\n' +
+      '– Confirm back once: "[First Last], correct?"\r\n' +
+      '– DO NOT ask about their case or why they need to speak to the person\r\n' +
+      '\r\n' +
+      'RESOLUTION & ROUTING'... 11612 more characters,
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e6fce4ac-da54-43e9-8fb2-66de86f72a5b',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: 'The caller was trying to reach Jami Rooney Webster and was transferred to her after verifying the spelling of her last name.',
+    summary: "The caller contacted the Mike Morse Law Firm and requested to speak with Jami Rooney Webster. The receptionist verified the spelling of Jami's last name to ensure a correct transfer. After confirmation, the receptionist initiated a warm transfer to Jami Rooney Webster. The call was then connected to Jami, allowing the caller to discuss their matters with her directly.",
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+      callType: 'inbound',
+      fullName: 'Valued Customer',
+      agent_role: 'RECEPTIONIST',
+      phoneNumber: '+15868734576',
+      transfer_mode: 'softphone',
+      contextual_data: '{"timestamp":"2025-10-04T19:54:28.913Z","providers":{"time":{"utc":"2025-10-04T19:54:28.952Z","local":"2025-10-04T15:54:28.000Z","timezone":"America/New_York","date":"2025-10-04","time":"15:54:28","dayOfWeek":"Saturday","dayOfWeekShort":"Sat","month":"October","year":2025,"hour":15,"minute":54,"period":"afternoon","isWeekend":true,"isWeekday":false},"call":{"duration":0,"callerNumber":"+15868734576","isFirstTimeCalller":true,"previousInteractions":0,"lastCallDate":null},"business":{"isOpen":false,"businessHours":{},"afterHoursAction":"voicemail","nextBusinessDay":null,"isHoliday":false,"holiday":null,"businessName":"Mike Morse","industryType":"general","openingTime":null,"timeUntilOpen":"unknown"},"location":{"timezone":"America/New_York","region":"Eastern US","state":"NY","country":"United States"},"seasonal":{"currentSeason":"fall","seasonalEvents":["Halloween"],"upcomingHolidays":[{"date":"2025-10-13","name":"Columbus Day"},{"date":"2025-11-11","name":"Veterans Day"},{"date":"2025-11-27","name":"Thanksgiving Day"}]},"organization":{"organizationId":"4042b82a-6abe-4f72-bffc-5ad658ada6ce","businessName":"Mike Morse","industryType":"general","receptionistName":"Kyle - Receptionist","voicePersona":"professional","formalityLevel":5,"smallTalkMode":"balanced","complianceSettings":{"record_calls":true,"announce_recording":true},"emergencyKeywords":["emergency","urgent","911"],"emergencyTransferNumber":null}},"summary":{"greeting":"Good afternoon, thank you for calling Mike Morse. We are currently closed","keyFacts":["Business is currently closed"],"recommendations":["Consider offering callback or voicemail options"]}}',
+      organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+      prompt_name_used: 'MIKE_MORSE_RECEPTIONIST_PROMPT',
+      db_organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+      business_hours_check: 'true',
+      explicit_prompt_used: 'false',
+      receptionist_version: '1.0',
+      receptionist_features: 'true',
+      prompt_agent_type_used: 'receptionist',
+      smart_transfer_enabled: 'true',
+      'ultravox.twilio.call_sid': 'CAec822883e8009180aa84c914cf58a21c',
+      context_awareness_enabled: 'true',
+      greeting_variation_enabled: 'true',
+      'ultravox.twilio.stream_sid': 'MZ3eef824eb5b5171b53eb74287702bdfb',
+      prompt_organization_id_used: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+      'ultravox.twilio.account_sid': 'AC78281a1ba3866ab50d8b2762d04ff514'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null
+  }
+}
+[2025-10-04T19:55:20.406Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call bc712b67-a0b7-4075-bf70-4f9cb5c96dd6
+[2025-10-04T19:55:20.436Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call bc712b67-a0b7-4075-bf70-4f9cb5c96dd6
+[2025-10-04T19:55:20.501Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to log call event: Could not find the 'phone_number' column of 'receptionist_call_events' in the schema cache
+[2025-10-04T19:55:20.501Z] 🔵 INFO [UltravoxWebhook] Processing subscription usage for organization 4042b82a-6abe-4f72-bffc-5ad658ada6ce
+[2025-10-04T19:55:20.544Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to update quota usage: Could not find the function public.increment_organization_usage(p_increment_amount, p_organization_id, p_service_type) in the schema cache
+[2025-10-04T19:55:20.627Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call bc712b67-a0b7-4075-bf70-4f9cb5c96dd6: 11 messages across 1 pages, 496 characters
+[2025-10-04T19:55:20.628Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call bc712b67-a0b7-4075-bf70-4f9cb5c96dd6: 11 messages across 1 pages, 496 characters
+[2025-10-04T19:55:20.664Z] 🔵 INFO [UltravoxWebhook] Updated call bc712b67-a0b7-4075-bf70-4f9cb5c96dd6 with summary (124 chars) and transcript (496 chars from 1 pages)
+[2025-10-04T19:55:20.666Z] 🔵 INFO [CallRecordingService] Processing recording for call bc712b67-a0b7-4075-bf70-4f9cb5c96dd6, org 4042b82a-6abe-4f72-bffc-5ad658ada6ce
+[2025-10-04T19:55:20.753Z] 🔵 INFO [TRANSFER] Creating transfer request for queue
+[2025-10-04T19:55:20.755Z] 🔵 INFO [QUEUE] Adding request to queue for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce {
+  callSid: 'CAec822883e8009180aa84c914cf58a21c',
+  transferTo: null,
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  position: 1
+}
+[2025-10-04T19:55:20.755Z] 🔵 INFO [QUEUE] Starting queue processor
+[2025-10-04T19:55:20.756Z] 🔵 INFO [TRANSFER] Added to transfer queue {
+  originalCallId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  twilioCallSid: 'CAec822883e8009180aa84c914cf58a21c',
+  queuePosition: 1,
+  timestamp: '2025-10-04T19:55:20.756Z'
+}
+[2025-10-04T19:55:20.756Z] 🔵 INFO [QUEUE] Processing next transfer in queue for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce {
+  transferId: 'e3caaca6-35d9-4bc3-8ea9-db49d7192efa',
+  callSid: 'CAec822883e8009180aa84c914cf58a21c',
+  transferTo: null,
+  retries: 0,
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+[2025-10-04T19:55:20.757Z] 🟠 IMPORTANT [TRANSFER] Starting transfer request processing
+[2025-10-04T19:55:20.757Z] 🔵 INFO [TRANSFER] Processing transfer request {
+  callSid: 'CAec822883e8009180aa84c914cf58a21c',
+  transferTo: 'any available',
+  timestamp: '2025-10-04T19:55:20.757Z'
+}
+Inserted initial call_transfers record for call CAec822883e8009180aa84c914cf58a21c
+Error inserting initial transfer_history record: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'from_phone' column of 'transfer_history' in the schema cache"
+}
+[2025-10-04T19:55:20.857Z] 🔴 CRITICAL [MONITOR] Organization ID missing for transfer monitor for call CAec822883e8009180aa84c914cf58a21c
+[2025-10-04T19:55:20.882Z] 🔵 INFO [TRANSFER] Processing phone number transfer {
+  transferNumber: '+12487272978',
+  callSid: 'CAec822883e8009180aa84c914cf58a21c'
+}
+[2025-10-04T19:55:20.882Z] 🟠 IMPORTANT [TRANSFER] Connecting call to phone number with Twilio API
+[2025-10-04T19:55:20.899Z] 🔵 INFO [TRANSFER] No available agents - caller placed in queue
+Transfer request received: {
+  originalCallId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  twilioCallId: 'CAec822883e8009180aa84c914cf58a21c',
+  status: 'queued',
+  queuePosition: 1,
+  phoneNumber: '+15868734576',
+  timestamp: '2025-10-04T19:55:20.899Z'
+}
+[2025-10-04T19:55:20.902Z] 🟠 IMPORTANT [QUEUE] Processing next queued transfer for org: all
+[2025-10-04T19:55:20.902Z] 🟠 IMPORTANT [QUEUE] Mutex lock status: agentMutex=false, transferQueueMutex=true
+[2025-10-04T19:55:20.902Z] 🔴 CRITICAL [QUEUE] Transfer queue system not properly initialized
+(node:3615836) [node-fetch#buffer] DeprecationWarning: Please use 'response.arrayBuffer()' instead of 'response.buffer()'
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[2025-10-04T19:55:20.976Z] 🟠 IMPORTANT [TRANSFER] Successfully initiated phone number transfer {
+  callId: 'CAec822883e8009180aa84c914cf58a21c',
+  transferNumber: '+12487272978',
+  leadPhoneNumber: '+15868734576'
+}
+[2025-10-04T19:55:21.046Z] 🟠 IMPORTANT [TRANSFER] Phone transfer request processing complete
+[2025-10-04T19:55:21.046Z] 🔵 INFO [QUEUE] Successfully processed and removed transfer from org 4042b82a-6abe-4f72-bffc-5ad658ada6ce queue, remaining: 0
+[2025-10-04T19:55:21.047Z] 🔵 INFO [QUEUE] Stopped queue processor
+[2025-10-04T19:55:21.352Z] 🔵 INFO [CallRecordingService] Stored recording reference for call bc712b67-a0b7-4075-bf70-4f9cb5c96dd6
+[2025-10-04T19:55:21.353Z] 🔵 INFO [CallRecordingService] Successfully processed recording for call bc712b67-a0b7-4075-bf70-4f9cb5c96dd6
+[2025-10-04T19:55:21.353Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call bc712b67-a0b7-4075-bf70-4f9cb5c96dd6
+[2025-10-04T19:55:21.381Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to store transcript in call_transcripts: undefined
+[2025-10-04T19:55:21.382Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for bc712b67-a0b7-4075-bf70-4f9cb5c96dd6 in 51549ms
+[2025-10-04T19:55:22.167Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[2025-10-04T19:55:24.932Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-04T19:55:24.933Z] Starting Twilio sync #5...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-04T19:55:25.797Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+[2025-10-04T19:55:27.411Z] 🔵 INFO [[OpenRouter] Non-streaming completion created] [object Object]
+[2025-10-04T19:55:27.412Z] 🔵 INFO [PhoneBookService] AI successfully matched contact {
+  query: 'Jami Rooney Webster',
+  matchedName: 'Jami Rooney Webster',
+  confidence: 99,
+  reasoning: "The transfer request contains the name 'Jami' and 'Webster'. The closest match in the list is 'Ashley Webster' which is a phonetic and name variation match. However, since the context suggests a person transfer, we prioritize exact matches. 'Jami Rooney Webster' is the only exact match in the list."
+}
+✅ Sync #5 completed in 22547ms
+✅ PHONE BOOK MATCH FOUND: {
+  contactName: 'Jami Rooney Webster',
+  phoneNumber: '+12487272978',
+  department: null,
+  transferMode: 'phone',
+  isEmergency: false,
+  query: 'Jami Rooney Webster',
+  targetField: 'Jami Rooney Webster',
+  reasonField: 'Caller requested to speak with Jami Rooney Webster'
+}
+✅ PHONE BOOK TRANSFER: Resolved transfer target {
+  originalQuery: 'Jami Rooney Webster',
+  targetField: 'Jami Rooney Webster',
+  reasonField: 'Caller requested to speak with Jami Rooney Webster',
+  resolvedContact: 'Jami Rooney Webster',
+  phoneNumber: '+12487272978',
+  department: null,
+  contactId: 'ef10e704-2507-47ca-a3f3-1e964d226eb6',
+  isEmergency: false,
+  callId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  timestamp: '2025-10-04T19:55:27.589Z'
+}
+
+=== Transfer Initiation Details ===
+Transfer request: {
+  callId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  agentId: null,
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  hasTransferNotes: true,
+  transferMode: 'phone',
+  transferNumber: '+12487272978',
+  screened: false,
+  timestamp: '2025-10-04T19:55:27.589Z'
+}
+Received non-Twilio call ID format, checking Ultravox mapping: {
+  originalCallId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  timestamp: '2025-10-04T19:55:27.589Z'
+}
+[Transfer] Looking up Ultravox-to-Twilio mapping: {
+  ultravoxCallId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  mapSize: 1,
+  hasMapping: true,
+  timestamp: '2025-10-04T19:55:27.589Z'
+}
+Successfully mapped Ultravox call ID to Twilio call SID: {
+  ultravoxCallId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  twilioCallSid: 'CAec822883e8009180aa84c914cf58a21c',
+  timestamp: '2025-10-04T19:55:27.589Z'
+}
+[Transfer] Retrieved DID from Twilio call: {
+  callSid: 'CAec822883e8009180aa84c914cf58a21c',
+  from: '+15868734576',
+  to: '+18105108038',
+  direction: 'inbound',
+  timestamp: '2025-10-04T19:55:27.797Z'
+}
+[Transfer] Using DID for transfer: {
+  originalCallerNumber: '+15868734576',
+  leadPhoneNumber: undefined,
+  note: 'Using organization DID, not lead phone number',
+  timestamp: '2025-10-04T19:55:27.797Z'
+}
+[Transfer] Moving customer to temporary hold: {
+  originalCallId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  twilioCallSid: 'CAec822883e8009180aa84c914cf58a21c',
+  tempConferenceName: 'temp_conf_CAec822883e8009180aa84c914cf58a21c_1759607727797',
+  leadPhoneNumber: '+15868734576',
+  timestamp: '2025-10-04T19:55:27.833Z'
+}
+[Transfer] Successfully moved call to hold conference: {
+  originalCallId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  twilioCallSid: 'CAec822883e8009180aa84c914cf58a21c',
+  tempConferenceName: 'temp_conf_CAec822883e8009180aa84c914cf58a21c_1759607727797',
+  timestamp: '2025-10-04T19:55:27.918Z'
+}
+[2025-10-04T19:55:31.918Z] 🔵 INFO [TRANSFER] Creating transfer request for queue
+[2025-10-04T19:55:31.919Z] 🔵 INFO [QUEUE] Adding request to queue for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce {
+  callSid: 'CAec822883e8009180aa84c914cf58a21c',
+  transferTo: null,
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  position: 1
+}
+[2025-10-04T19:55:31.919Z] 🔵 INFO [QUEUE] Starting queue processor
+[2025-10-04T19:55:31.919Z] 🔵 INFO [TRANSFER] Added to transfer queue {
+  originalCallId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  twilioCallSid: 'CAec822883e8009180aa84c914cf58a21c',
+  queuePosition: 1,
+  timestamp: '2025-10-04T19:55:31.919Z'
+}
+[2025-10-04T19:55:31.919Z] 🔵 INFO [QUEUE] Processing next transfer in queue for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce {
+  transferId: '43bdc1e7-234e-4e86-89b3-5c6f7901b47a',
+  callSid: 'CAec822883e8009180aa84c914cf58a21c',
+  transferTo: null,
+  retries: 0,
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+[2025-10-04T19:55:31.919Z] 🟠 IMPORTANT [TRANSFER] Starting transfer request processing
+[2025-10-04T19:55:31.919Z] 🔵 INFO [TRANSFER] Processing transfer request {
+  callSid: 'CAec822883e8009180aa84c914cf58a21c',
+  transferTo: 'any available',
+  timestamp: '2025-10-04T19:55:31.919Z'
+}
+Inserted initial call_transfers record for call CAec822883e8009180aa84c914cf58a21c
+Error inserting initial transfer_history record: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'from_phone' column of 'transfer_history' in the schema cache"
+}
+[2025-10-04T19:55:31.990Z] 🔴 CRITICAL [MONITOR] Organization ID missing for transfer monitor for call CAec822883e8009180aa84c914cf58a21c
+[2025-10-04T19:55:32.027Z] 🔵 INFO [TRANSFER] No available agents - caller placed in queue
+Transfer request received: {
+  originalCallId: 'bc712b67-a0b7-4075-bf70-4f9cb5c96dd6',
+  twilioCallId: 'CAec822883e8009180aa84c914cf58a21c',
+  status: 'queued',
+  queuePosition: 1,
+  phoneNumber: '+15868734576',
+  timestamp: '2025-10-04T19:55:32.028Z'
+}
+[2025-10-04T19:55:32.029Z] 🟠 IMPORTANT [QUEUE] Processing next queued transfer for org: all
+[2025-10-04T19:55:32.029Z] 🟠 IMPORTANT [QUEUE] Mutex lock status: agentMutex=false, transferQueueMutex=true
+[2025-10-04T19:55:32.029Z] 🔴 CRITICAL [QUEUE] Transfer queue system not properly initialized
+[2025-10-04T19:55:32.044Z] 🔵 INFO [TRANSFER] Processing phone number transfer {
+  transferNumber: '+12487272978',
+  callSid: 'CAec822883e8009180aa84c914cf58a21c'
+}
+[2025-10-04T19:55:32.044Z] 🟠 IMPORTANT [TRANSFER] Connecting call to phone number with Twilio API
+[2025-10-04T19:55:32.134Z] 🟠 IMPORTANT [TRANSFER] Successfully initiated phone number transfer {
+  callId: 'CAec822883e8009180aa84c914cf58a21c',
+  transferNumber: '+12487272978',
+  leadPhoneNumber: '+15868734576'
+}
+[2025-10-04T19:55:32.244Z] 🟠 IMPORTANT [TRANSFER] Phone transfer request processing complete
+[2025-10-04T19:55:32.244Z] 🔵 INFO [QUEUE] Successfully processed and removed transfer from org 4042b82a-6abe-4f72-bffc-5ad658ada6ce queue, remaining: 0
+[2025-10-04T19:55:32.244Z] 🔵 INFO [QUEUE] Stopped queue processor
+
+🔄 [2025-10-04T19:55:34.935Z] Starting Twilio sync #6...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #6 completed in 23358ms
