@@ -182,34 +182,34 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, onSave, initia
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[120] flex items-center justify-center p-4"
+        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[120] flex items-center justify-center p-0 sm:p-4"
         onClick={onClose}
       >
         <motion.div
           initial={{ scale: 0.95, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.95, opacity: 0 }}
-          className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
-                   w-full max-w-6xl max-h-[90vh] overflow-hidden z-[130]
+          className="bg-slate-900/95 backdrop-blur-xl rounded-none sm:rounded-3xl border-0 sm:border border-slate-700/50
+                   w-full h-full sm:h-auto max-w-6xl sm:max-h-[90vh] overflow-hidden z-[130] flex flex-col
                    shadow-[0_32px_80px_rgba(0,0,0,0.4)]"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="p-8 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-6">
+          <div className="flex-shrink-0 p-4 sm:p-6 lg:p-8 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
+            <div className="flex items-start sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3 sm:gap-4 lg:gap-6 flex-1 min-w-0">
                 <motion.div 
                   initial={{ scale: 0, rotate: -180 }}
                   animate={{ scale: 1, rotate: 0 }}
                   transition={{ delay: 0.2, duration: 0.5, type: "spring", stiffness: 200, damping: 15 }}
-                  className="relative"
+                  className="relative flex-shrink-0"
                 >
-                  <div className="w-20 h-20 bg-gradient-to-br from-purple-500 via-indigo-600 to-blue-600 
-                               rounded-3xl flex items-center justify-center
+                  <div className="w-12 h-12 sm:w-16 sm:h-16 lg:w-20 lg:h-20 bg-gradient-to-br from-purple-500 via-indigo-600 to-blue-600 
+                               rounded-2xl sm:rounded-3xl flex items-center justify-center
                                shadow-[0_16px_40px_rgba(79,70,229,0.3)]
                                hover:shadow-[0_20px_48px_rgba(79,70,229,0.4)]
                                transition-all duration-300 border-2 border-white/20">
-                    <Phone className="w-10 h-10 text-white" />
+                    <Phone className="w-6 h-6 sm:w-8 sm:h-8 lg:w-10 lg:h-10 text-white" />
                   </div>
                   <motion.div
                     animate={{
@@ -221,18 +221,18 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, onSave, initia
                       repeat: Infinity,
                       repeatDelay: 3
                     }}
-                    className="absolute -top-2 -right-2 w-8 h-8 bg-gradient-to-r from-cyan-400 to-blue-500 
+                    className="absolute -top-1 -right-1 sm:-top-2 sm:-right-2 w-6 h-6 sm:w-8 sm:h-8 bg-gradient-to-r from-cyan-400 to-blue-500 
                              rounded-full flex items-center justify-center shadow-lg"
                   >
-                    <Users className="w-4 h-4 text-white" />
+                    <Users className="w-3 h-3 sm:w-4 sm:h-4 text-white" />
                   </motion.div>
                 </motion.div>
-                <div>
+                <div className="flex-1 min-w-0">
                   <motion.h2 
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.2, duration: 0.4 }}
-                    className="text-4xl font-bold mb-2 leading-tight"
+                    className="text-xl sm:text-2xl lg:text-4xl font-bold mb-0.5 sm:mb-1 lg:mb-2 leading-tight truncate"
                     style={{
                       background: `linear-gradient(135deg, 
                         #ffffff 0%, 
@@ -246,19 +246,19 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, onSave, initia
                       backgroundClip: 'text'
                     }}
                   >
-                    Phone Book Management
+                    Phone Book
                   </motion.h2>
                   <motion.p 
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.3, duration: 0.4 }}
-                    className="text-lg text-blue-100/80 font-light leading-relaxed"
+                    className="hidden sm:block text-sm sm:text-base lg:text-lg text-blue-100/80 font-light leading-relaxed"
                   >
                     Manage contacts for intelligent call routing and transfers
                   </motion.p>
                 </div>
               </div>
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 flex-shrink-0">
                 <motion.button
                   onClick={(e) => {
                     e.stopPropagation();
@@ -266,47 +266,47 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, onSave, initia
                   }}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 
-                           text-white rounded-xl hover:from-emerald-700 hover:to-teal-700 
+                  className="flex items-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2.5 lg:px-6 lg:py-3 text-sm sm:text-base bg-gradient-to-r from-emerald-600 to-teal-600 
+                           text-white rounded-lg sm:rounded-xl hover:from-emerald-700 hover:to-teal-700 
                            transition-all duration-200 shadow-lg hover:shadow-xl font-medium"
                 >
-                  <Plus className="w-5 h-5" />
-                  Add Contact
+                  <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span className="hidden sm:inline">Add Contact</span>
                 </motion.button>
                 <motion.button
                   onClick={onClose}
                   whileHover={{ scale: 1.05, rotate: 90 }}
                   whileTap={{ scale: 0.95 }}
-                  className="p-4 text-slate-300 hover:text-white rounded-xl hover:bg-slate-700/50
+                  className="p-2 sm:p-3 lg:p-4 text-slate-300 hover:text-white rounded-lg sm:rounded-xl hover:bg-slate-700/50
                            transition-all duration-200 shadow-lg hover:shadow-xl"
                 >
-                  <X className="w-7 h-7" />
+                  <X className="w-5 h-5 sm:w-6 sm:h-6 lg:w-7 lg:h-7" />
                 </motion.button>
               </div>
             </div>
           </div>
 
           {/* Search and Filter Bar */}
-          <div className="p-8 border-b border-slate-700/50 bg-slate-800/20">
-            <div className="flex flex-col md:flex-row gap-4">
+          <div className="flex-shrink-0 p-4 sm:p-6 lg:p-8 border-b border-slate-700/50 bg-slate-800/20">
+            <div className="flex flex-col gap-3 sm:gap-4">
               <div className="flex-1 relative">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Search contacts by name, phone, email, or department..."
+                  placeholder="Search contacts..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-12 pr-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                  className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-2.5 sm:py-3 text-sm sm:text-base bg-slate-700/50 border border-slate-600/50 rounded-lg sm:rounded-xl
                            text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none
                            transition-all duration-300 shadow-sm hover:bg-slate-700/70"
                 />
               </div>
               
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-3 sm:gap-4">
                 <select
                   value={selectedCategory}
                   onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                  className="flex-1 sm:flex-initial px-3 sm:px-4 py-2.5 sm:py-3 text-sm sm:text-base bg-slate-700/50 border border-slate-600/50 rounded-lg sm:rounded-xl
                            text-white focus:border-purple-400 focus:outline-none
                            transition-all duration-300"
                 >
@@ -318,15 +318,15 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, onSave, initia
                   ))}
                 </select>
                 
-                <div className="text-sm text-slate-400">
-                  {filteredEntries.length} of {entries.length} contacts
+                <div className="text-xs sm:text-sm text-slate-400 whitespace-nowrap">
+                  {filteredEntries.length} of {entries.length}
                 </div>
               </div>
             </div>
           </div>
 
           {/* Content */}
-          <div className="flex-1 overflow-y-auto p-8" style={{ maxHeight: 'calc(90vh - 300px)' }}>
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
             {loading ? (
               <div className="flex items-center justify-center h-64">
                 <div className="text-center">
@@ -361,27 +361,27 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, onSave, initia
           </div>
 
           {/* Footer */}
-          <div className="p-8 border-t border-slate-700/50 bg-slate-800/30">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-6 text-slate-400">
+          <div className="flex-shrink-0 p-4 sm:p-6 lg:p-8 border-t border-slate-700/50 bg-slate-800/30">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-6 text-slate-400">
                 <div className="flex items-center gap-2">
                   <Users className="w-4 h-4" />
-                  <span className="text-sm font-medium">{localEntries.length} total contacts</span>
+                  <span className="text-xs sm:text-sm font-medium">{localEntries.length} contacts</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Building2 className="w-4 h-4" />
-                  <span className="text-sm font-medium">{localCategories.length} categories</span>
+                  <span className="text-xs sm:text-sm font-medium">{localCategories.length} categories</span>
                 </div>
               </div>
               
-              <div className="flex gap-4">
+              <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">
                 <motion.button
                   onClick={onClose}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className="px-6 py-3 text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-600/50 
+                  className="px-4 sm:px-5 lg:px-6 py-2.5 sm:py-3 text-sm sm:text-base text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-600/50 
                            border border-slate-600/50 hover:border-slate-500/50 
-                           rounded-xl transition-all duration-200 font-medium"
+                           rounded-lg sm:rounded-xl transition-all duration-200 font-medium text-center"
                 >
                   Cancel
                 </motion.button>
@@ -390,9 +390,9 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, onSave, initia
                   onClick={handleSave}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className="px-8 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 
-                           text-white rounded-xl hover:from-purple-700 hover:to-indigo-700 
-                           transition-all duration-200 shadow-lg hover:shadow-xl font-semibold"
+                  className="px-6 sm:px-7 lg:px-8 py-2.5 sm:py-3 text-sm sm:text-base bg-gradient-to-r from-purple-600 to-indigo-600 
+                           text-white rounded-lg sm:rounded-xl hover:from-purple-700 hover:to-indigo-700 
+                           transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-center"
                 >
                   Save Changes
                 </motion.button>
@@ -447,7 +447,7 @@ function PhoneBookEntryList({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       {entries.map((entry, index) => {
         const category = getCategoryById(entry.category_id);
         
@@ -457,66 +457,66 @@ function PhoneBookEntryList({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.05, duration: 0.3 }}
-            className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50
+            className="bg-slate-800/50 backdrop-blur-xl rounded-xl sm:rounded-2xl p-4 sm:p-5 lg:p-6 border border-slate-700/50
                      hover:border-slate-600/50 transition-all duration-300 group"
           >
-            <div className="flex items-start justify-between">
-              <div className="flex items-start gap-4 flex-1">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3 sm:gap-4 flex-1 min-w-0">
                 <div 
-                  className="w-12 h-12 rounded-xl flex items-center justify-center shadow-lg"
+                  className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl flex items-center justify-center shadow-lg flex-shrink-0"
                   style={{ backgroundColor: `${category?.color}30`, border: `2px solid ${category?.color}40` }}
                 >
-                  <User className="w-6 h-6" style={{ color: category?.color }} />
+                  <User className="w-5 h-5 sm:w-6 sm:h-6" style={{ color: category?.color }} />
                 </div>
                 
-                <div className="flex-1 space-y-3">
+                <div className="flex-1 space-y-2 sm:space-y-3 min-w-0">
                   <div>
-                    <h3 className="text-lg font-bold text-white">{entry.name}</h3>
-                    <div className="flex items-center gap-3 mt-1">
+                    <h3 className="text-base sm:text-lg font-bold text-white truncate">{entry.name}</h3>
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-1">
                       <span 
-                        className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium text-white"
+                        className="inline-flex items-center px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-xs font-medium text-white"
                         style={{ backgroundColor: category?.color }}
                       >
                         {category?.name}
                       </span>
                       {entry.department && (
-                        <span className="text-slate-400 text-sm">{entry.department}</span>
+                        <span className="text-slate-400 text-xs sm:text-sm truncate">{entry.department}</span>
                       )}
                     </div>
                   </div>
                   
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="flex items-center gap-2">
-                      <Phone className="w-4 h-4 text-slate-400" />
-                      <span className="font-mono text-white">{formatPhoneNumber(entry.phone_number)}</span>
+                  <div className="grid grid-cols-1 gap-2 sm:gap-3">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Phone className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                      <span className="font-mono text-sm sm:text-base text-white truncate">{formatPhoneNumber(entry.phone_number)}</span>
                       {entry.extension && (
-                        <span className="text-slate-400">ext. {entry.extension}</span>
+                        <span className="text-slate-400 text-xs sm:text-sm flex-shrink-0">ext. {entry.extension}</span>
                       )}
                     </div>
                     
                     {entry.email && (
-                      <div className="flex items-center gap-2">
-                        <Mail className="w-4 h-4 text-slate-400" />
-                        <span className="text-slate-300">{entry.email}</span>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Mail className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                        <span className="text-slate-300 text-xs sm:text-sm truncate">{entry.email}</span>
                       </div>
                     )}
                     
                     {entry.notes && (
-                      <div className="flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-slate-400" />
-                        <span className="text-slate-300 text-sm truncate">{entry.notes}</span>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <FileText className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                        <span className="text-slate-300 text-xs sm:text-sm truncate">{entry.notes}</span>
                       </div>
                     )}
                   </div>
                 </div>
               </div>
               
-              <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="flex sm:opacity-0 sm:group-hover:opacity-100 items-center gap-1 sm:gap-2 transition-opacity flex-shrink-0">
                 <motion.button
                   onClick={() => onEdit(entry)}
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
-                  className="p-2 text-blue-400 hover:text-blue-300 rounded-lg hover:bg-blue-500/20"
+                  className="p-1.5 sm:p-2 text-blue-400 hover:text-blue-300 rounded-lg hover:bg-blue-500/20"
                 >
                   <Edit2 className="w-4 h-4" />
                 </motion.button>
@@ -524,7 +524,7 @@ function PhoneBookEntryList({
                   onClick={() => onDelete(entry.id)}
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
-                  className="p-2 text-red-400 hover:text-red-300 rounded-lg hover:bg-red-500/20"
+                  className="p-1.5 sm:p-2 text-red-400 hover:text-red-300 rounded-lg hover:bg-red-500/20"
                 >
                   <Trash2 className="w-4 h-4" />
                 </motion.button>
