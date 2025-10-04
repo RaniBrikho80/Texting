@@ -1149,8 +1149,12 @@ CRITICAL INSTRUCTIONS:
 5. Look for keywords that match phone book entry search_keywords or departments
 6. Only match individual names when explicitly requesting "transfer me to [person name]"
 7. Consider phonetic similarities for individual names only when clearly requesting a person
-8. Return the index of the best match with a confidence score (0-100)
-9. Only return a match if you're at least 70% confident
+8. **IMPORTANT**: Common name variations should score 95%+ confidence:
+   - Bobby/Bobbie, Mike/Michael, Chris/Christopher, Steve/Stephen, Jim/James
+   - Beth/Elizabeth, Liz/Elizabeth, Tony/Anthony, Bill/William, etc.
+   - These are the SAME PERSON with different spellings - treat as near-exact matches
+9. Return the index of the best match with a confidence score (0-100)
+10. Only return a match if you're at least 70% confident
 
 EXAMPLES:
 - "New Case - Auto Accident - Randy - 586-873-4576" → Should match "Intake Team" (focus on "auto accident", ignore "Randy" as caller name)
