@@ -250,21 +250,21 @@ export function ReceptionistConfigurationModal({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto flex items-center p-4 lg:ml-80 z-[100]"
+      className="fixed inset-0 bg-black/60 backdrop-blur-sm pointer-events-auto flex items-center p-0 sm:p-4 lg:ml-80 z-[100]"
       onClick={onClose}
     >
       <motion.div
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
-        className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
-                 w-full h-[90vh] flex flex-col z-[110]
+        className="bg-slate-900/95 backdrop-blur-xl rounded-none sm:rounded-3xl border-0 sm:border border-slate-700/50
+                 w-full h-full sm:h-[90vh] flex flex-col z-[110]
                  shadow-[0_32px_80px_rgba(0,0,0,0.4)]"
         style={{ maxWidth: '100%' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex-shrink-0 p-8 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm relative overflow-hidden">
+        <div className="flex-shrink-0 p-4 sm:p-6 lg:p-8 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm relative overflow-hidden">
           <div className="absolute inset-0 overflow-hidden">
             {Array.from({ length: 6 }).map((_, i) => (
               <motion.div
@@ -294,19 +294,19 @@ export function ReceptionistConfigurationModal({
           </div>
           
           <div className="flex items-center justify-between relative z-10">
-            <div className="flex items-center gap-6">
+            <div className="flex items-center gap-3 sm:gap-4 lg:gap-6">
               <motion.div 
                 initial={{ scale: 0, rotate: -180 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ delay: 0.2, duration: 0.5, type: "spring", stiffness: 200, damping: 15 }}
-                className="relative"
+                className="relative flex-shrink-0"
               >
-                <div className="w-20 h-20 bg-gradient-to-br from-indigo-500 via-purple-600 to-blue-600 
-                             rounded-3xl flex items-center justify-center
+                <div className="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 bg-gradient-to-br from-indigo-500 via-purple-600 to-blue-600 
+                             rounded-2xl sm:rounded-3xl flex items-center justify-center
                              shadow-[0_16px_40px_rgba(79,70,229,0.3)]
                              hover:shadow-[0_20px_48px_rgba(79,70,229,0.4)]
                              transition-all duration-300 border-2 border-white/20">
-                  <Settings className="w-10 h-10 text-white" />
+                  <Settings className="w-7 h-7 sm:w-8 sm:h-8 lg:w-10 lg:h-10 text-white" />
                 </div>
                 <motion.div
                   animate={{
@@ -318,18 +318,18 @@ export function ReceptionistConfigurationModal({
                     repeat: Infinity,
                     repeatDelay: 3
                   }}
-                  className="absolute -top-2 -right-2 w-8 h-8 bg-gradient-to-r from-cyan-400 to-blue-500 
+                  className="absolute -top-1 -right-1 sm:-top-2 sm:-right-2 w-6 h-6 sm:w-8 sm:h-8 bg-gradient-to-r from-cyan-400 to-blue-500 
                            rounded-full flex items-center justify-center shadow-lg"
                 >
-                  <Bot className="w-4 h-4 text-white" />
+                  <Bot className="w-3 h-3 sm:w-4 sm:h-4 text-white" />
                 </motion.div>
               </motion.div>
-              <div>
+              <div className="min-w-0 flex-1">
                 <motion.h2 
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.2, duration: 0.4 }}
-                  className="text-4xl font-bold mb-2 leading-tight"
+                  className="text-xl sm:text-2xl lg:text-4xl font-bold mb-1 sm:mb-2 leading-tight truncate"
                   style={{
                     background: `linear-gradient(135deg, 
                       #ffffff 0%, 
@@ -349,7 +349,7 @@ export function ReceptionistConfigurationModal({
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.3, duration: 0.4 }}
-                  className="text-lg text-blue-100/80 font-light leading-relaxed"
+                  className="text-xs sm:text-sm lg:text-lg text-blue-100/80 font-light leading-relaxed hidden sm:block"
                 >
                   Manage settings and behavior for your AI receptionist
                 </motion.p>
@@ -362,17 +362,17 @@ export function ReceptionistConfigurationModal({
               whileHover={{ scale: 1.05, rotate: 90 }}
               whileTap={{ scale: 0.95 }}
               onClick={onClose}
-              className="p-4 text-slate-300 hover:text-white rounded-xl hover:bg-slate-700/50
-                       transition-all duration-200 shadow-lg hover:shadow-xl"
+              className="p-2 sm:p-3 lg:p-4 text-slate-300 hover:text-white rounded-xl hover:bg-slate-700/50
+                       transition-all duration-200 shadow-lg hover:shadow-xl flex-shrink-0"
             >
-              <X className="w-7 h-7" />
+              <X className="w-5 h-5 sm:w-6 sm:h-6 lg:w-7 lg:h-7" />
             </motion.button>
           </div>
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex-shrink-0 border-b border-slate-700/50 bg-slate-800/20 backdrop-blur-sm">
-          <nav className="flex px-8">
+        <div className="flex-shrink-0 border-b border-slate-700/50 bg-slate-800/20 backdrop-blur-sm overflow-x-auto">
+          <nav className="flex px-2 sm:px-4 lg:px-8 min-w-max sm:min-w-0">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -383,14 +383,15 @@ export function ReceptionistConfigurationModal({
                   onClick={() => setActiveTab(tab.id as any)}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  className={`flex items-center gap-3 px-8 py-6 border-b-2 font-semibold text-base transition-all duration-300 ${
+                  className={`flex items-center gap-2 sm:gap-3 px-3 sm:px-6 lg:px-8 py-3 sm:py-4 lg:py-6 border-b-2 font-semibold text-xs sm:text-sm lg:text-base transition-all duration-300 whitespace-nowrap ${
                     isActive
                       ? 'border-cyan-400 text-cyan-400 bg-cyan-500/10'
                       : 'border-transparent text-slate-400 hover:text-white hover:bg-slate-700/30'
                   }`}
                 >
-                  <Icon className="w-5 h-5" />
-                  <span>{tab.label}</span>
+                  <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span className="hidden sm:inline">{tab.label}</span>
+                  <span className="sm:hidden">{tab.label.split(' ')[0]}</span>
                 </motion.button>
               );
             })}
@@ -398,7 +399,7 @@ export function ReceptionistConfigurationModal({
         </div>
 
         {/* Tab Content */}
-        <div className="flex-1 overflow-y-auto p-8 bg-slate-800/20" style={{ minHeight: 0 }}>
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-slate-800/20" style={{ minHeight: 0 }}>
           <AnimatePresence mode="wait">
             <motion.div
               key={activeTab}
@@ -408,49 +409,49 @@ export function ReceptionistConfigurationModal({
               transition={{ duration: 0.3 }}
             >
               {activeTab === 'general' && (
-                <div className="space-y-8">
+                <div className="space-y-4 sm:space-y-6 lg:space-y-8">
                   {/* Basic Information */}
-                  <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50">
-                    <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
-                      <div className="w-8 h-8 bg-gradient-to-r from-cyan-400 to-blue-500 rounded-lg 
+                  <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl sm:rounded-2xl p-4 sm:p-6 lg:p-8 border border-slate-700/50">
+                    <h3 className="text-base sm:text-lg lg:text-xl font-bold text-white mb-4 sm:mb-5 lg:mb-6 flex items-center gap-2 sm:gap-3">
+                      <div className="w-7 h-7 sm:w-8 sm:h-8 bg-gradient-to-r from-cyan-400 to-blue-500 rounded-lg 
                                    flex items-center justify-center shadow-lg">
-                        <User className="w-5 h-5 text-white" />
+                        <User className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                       </div>
                       Basic Information
                     </h3>
                     
-                    <div className="space-y-6">
+                    <div className="space-y-4 sm:space-y-5 lg:space-y-6">
                       <div>
-                        <label className="block text-sm font-semibold text-slate-300 mb-3">
+                        <label className="block text-xs sm:text-sm font-semibold text-slate-300 mb-2 sm:mb-3">
                           Receptionist Name
                         </label>
                         <input
                           type="text"
                           value={name}
                           onChange={(e) => setName(e.target.value)}
-                          className="w-full px-6 py-4 rounded-xl border border-slate-600/50 
+                          className="w-full px-3 py-2.5 sm:px-4 sm:py-3 lg:px-6 lg:py-4 rounded-lg sm:rounded-xl border border-slate-600/50 
                                    focus:ring-2 focus:ring-cyan-400/20 focus:border-cyan-400
-                                   bg-slate-700/50 backdrop-blur-sm text-white text-base font-medium
+                                   bg-slate-700/50 backdrop-blur-sm text-white text-sm sm:text-base font-medium
                                    shadow-sm hover:border-slate-500/60 transition-all duration-200"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-sm font-semibold text-slate-300 mb-3">
+                        <label className="block text-xs sm:text-sm font-semibold text-slate-300 mb-2 sm:mb-3">
                           Status
                         </label>
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-2 sm:gap-3 lg:gap-4">
                           <motion.button
                             onClick={() => setStatus('active')}
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
-                            className={`flex items-center gap-3 px-6 py-3 rounded-xl border-2 transition-all duration-200 ${
+                            className={`flex items-center gap-2 sm:gap-3 px-3 py-2 sm:px-4 sm:py-2.5 lg:px-6 lg:py-3 rounded-lg sm:rounded-xl border-2 transition-all duration-200 text-sm sm:text-base ${
                               status === 'active'
                                 ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300'
                                 : 'border-slate-600/50 bg-slate-700/30 text-slate-300 hover:border-slate-500/60'
                             }`}
                           >
-                            <div className={`w-3 h-3 rounded-full ${
+                            <div className={`w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full ${
                               status === 'active' ? 'bg-emerald-400' : 'bg-slate-500'
                             }`} />
                             <span className="font-medium">Active</span>
@@ -460,13 +461,13 @@ export function ReceptionistConfigurationModal({
                             onClick={() => setStatus('inactive')}
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
-                            className={`flex items-center gap-3 px-6 py-3 rounded-xl border-2 transition-all duration-200 ${
+                            className={`flex items-center gap-2 sm:gap-3 px-3 py-2 sm:px-4 sm:py-2.5 lg:px-6 lg:py-3 rounded-lg sm:rounded-xl border-2 transition-all duration-200 text-sm sm:text-base ${
                               status === 'inactive'
                                 ? 'border-red-400 bg-red-500/20 text-red-300'
                                 : 'border-slate-600/50 bg-slate-700/30 text-slate-300 hover:border-slate-500/60'
                             }`}
                           >
-                            <div className={`w-3 h-3 rounded-full ${
+                            <div className={`w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full ${
                               status === 'inactive' ? 'bg-red-400' : 'bg-slate-500'
                             }`} />
                             <span className="font-medium">Inactive</span>
@@ -477,7 +478,7 @@ export function ReceptionistConfigurationModal({
                   </div>
 
                   {/* Voice Information */}
-                  <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50">
+                  <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl sm:rounded-2xl p-4 sm:p-6 lg:p-8 border border-slate-700/50">
                     <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
                       <div className="w-8 h-8 bg-gradient-to-r from-purple-400 to-indigo-500 rounded-lg 
                                    flex items-center justify-center shadow-lg">
@@ -759,29 +760,29 @@ export function ReceptionistConfigurationModal({
         </div>
 
         {/* Footer */}
-        <div className="flex-shrink-0 p-8 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
-          <div className="flex justify-between items-center">
+        <div className="flex-shrink-0 p-4 sm:p-6 lg:p-8 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
+          <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 sm:gap-0">
             <motion.button
               onClick={handleDelete}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              className="flex items-center gap-2 px-6 py-3 text-red-300 bg-red-500/20 
+              className="flex items-center justify-center gap-2 px-4 sm:px-5 lg:px-6 py-2.5 sm:py-3 text-sm sm:text-base text-red-300 bg-red-500/20 
                        hover:bg-red-500/30 border border-red-400/50 hover:border-red-400/70 
-                       rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl font-medium"
+                       rounded-lg sm:rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl font-medium"
             >
-              <Trash2 className="w-5 h-5" />
+              <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
               Delete Receptionist
             </motion.button>
             
-            <div className="flex gap-4">
+            <div className="flex flex-col sm:flex-row gap-2 sm:gap-4 flex-1 sm:flex-initial">
               <motion.button
                 type="button"
                 onClick={onClose}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="px-6 py-3 text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-600/50 
+                className="px-4 sm:px-5 lg:px-6 py-2.5 sm:py-3 text-sm sm:text-base text-slate-300 hover:text-white bg-slate-700/50 hover:bg-slate-600/50 
                          border border-slate-600/50 hover:border-slate-500/50 
-                         rounded-xl transition-all duration-200 font-medium
+                         rounded-lg sm:rounded-xl transition-all duration-200 font-medium
                          shadow-lg hover:shadow-xl backdrop-blur-sm"
               >
                 Cancel
@@ -792,24 +793,24 @@ export function ReceptionistConfigurationModal({
                 disabled={loading}
                 whileHover={{ scale: loading ? 1 : 1.02 }}
                 whileTap={{ scale: loading ? 1 : 0.98 }}
-                className="px-8 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 
-                         text-white rounded-xl hover:from-cyan-600 hover:to-blue-700 
+                className="px-6 sm:px-7 lg:px-8 py-2.5 sm:py-3 text-sm sm:text-base bg-gradient-to-r from-cyan-500 to-blue-600 
+                         text-white rounded-lg sm:rounded-xl hover:from-cyan-600 hover:to-blue-700 
                          transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
-                         flex items-center gap-3 shadow-lg hover:shadow-xl font-semibold"
+                         flex items-center justify-center gap-2 sm:gap-3 shadow-lg hover:shadow-xl font-semibold"
               >
                 {loading ? (
                   <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
+                    <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
                     Saving...
                   </>
                 ) : success ? (
                   <>
-                    <CheckCircle2 className="w-5 h-5" />
+                    <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5" />
                     Saved!
                   </>
                 ) : (
                   <>
-                    <Save className="w-5 h-5" />
+                    <Save className="w-4 h-4 sm:w-5 sm:h-5" />
                     Save Changes
                   </>
                 )}
