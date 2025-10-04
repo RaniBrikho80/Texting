@@ -3176,7 +3176,7 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
         
         let transferMode = transfer_mode || null; // Don't default yet, allow phone book lookup first
         let transferNumber = transfer_number || null;
-        let phoneBookMatch = null;
+        phoneBookMatch = null; // Reset the phoneBookMatch variable declared at top of function
         
         // Enhanced logging for transfer mode determination (moved after phoneBookMatch declaration)
         const logTransferSettings = () => {
