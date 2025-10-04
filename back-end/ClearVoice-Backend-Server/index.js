@@ -2885,10 +2885,11 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                             });
                         }
                         
-                        // Retry mechanism for database timing issues
+                        // Fast retry mechanism with 200ms total timeout (Ultravox requires <2.5s response)
                         let callRecord = null;
                         let callError = null;
-                        const maxRetries = 3;
+                        const maxRetries = 2;  // Reduced from 3
+                        const retryDelay = 100;  // 100ms instead of 1000ms
                         
                         for (let attempt = 1; attempt <= maxRetries; attempt++) {
                             console.log(`🔍 PHONE BOOK: Call record lookup attempt ${attempt}/${maxRetries}:`, {
@@ -2911,9 +2912,9 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                                 break;
                             }
                             
-                            // Wait 1 second before retrying
-                            console.log(`🔍 PHONE BOOK: Call record not found on attempt ${attempt}, retrying in 1s...`);
-                            await new Promise(resolve => setTimeout(resolve, 1000));
+                            // Fast retry: only 100ms wait (total retry time: 200ms vs old 3000ms)
+                            console.log(`🔍 PHONE BOOK: Call record not found on attempt ${attempt}, retrying in ${retryDelay}ms...`);
+                            await new Promise(resolve => setTimeout(resolve, retryDelay));
                         }
                         
                         console.log('🔍 PHONE BOOK: Call record lookup result:', {
