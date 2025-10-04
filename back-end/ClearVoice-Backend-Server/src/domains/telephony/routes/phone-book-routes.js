@@ -395,11 +395,28 @@ router.get('/receptionists/:receptionistId/phone-book/entries',
         offset: (pagination.page - 1) * pagination.limit
       };
 
+      logger.info('Calling PhoneBookService.getEntries with filters:', {
+        organizationId,
+        filters,
+        receptionistConfigId
+      });
+
       const result = await phoneBookService.getEntries(organizationId, filters);
+
+      logger.info('PhoneBookService.getEntries result:', {
+        success: result.success,
+        dataLength: result.data?.length || 0,
+        error: result.error || 'none'
+      });
 
       if (!result.success) {
         throw new Error(result.error || 'Failed to get entries');
       }
+
+      logger.info('Sending response:', {
+        success: true,
+        dataCount: result.data?.length || 0
+      });
 
       res.json({
         success: true,
