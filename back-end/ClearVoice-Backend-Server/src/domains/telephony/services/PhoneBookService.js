@@ -1209,7 +1209,7 @@ Please analyze this transfer request and find the best matching contact. Return 
 
             // Call OpenRouter AI service
             const aiResponse = await OpenRouterService.createChatCompletion(messages, {
-                model: 'mistralai/mistral-7b-instruct', // Lightweight, fast model
+                model: 'mistralai/mistral-7b-instruct:nitro', // Lightweight, fast model with automatic fastest-provider routing
                 temperature: 0.1, // Low temperature for consistent results
                 maxTokens: 200
             });
