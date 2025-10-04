@@ -29,6 +29,10 @@ class PhoneBookService {
         this.categoryCache = new Map();
         this.settingsCache = new Map();
         
+        // Lookup cache for AI-powered matching (30-second TTL to avoid stale data)
+        this.lookupCache = new Map();
+        this.LOOKUP_CACHE_TTL = 30000; // 30 seconds
+        
         logInfo('PhoneBookService', 'Service initialized');
     }
 
@@ -898,6 +902,21 @@ class PhoneBookService {
                 return null;
             }
 
+            // CHECK CACHE FIRST (30-second TTL to avoid stale data and repeated AI calls)
+            const cacheKey = `${organizationId}:${receptionistId}:${query.toLowerCase().trim()}`;
+            const cached = this.lookupCache.get(cacheKey);
+            
+            if (cached && (Date.now() - cached.timestamp) < this.LOOKUP_CACHE_TTL) {
+                logDebug('PhoneBookService', '✅ CACHE HIT: Returning cached lookup result', {
+                    cacheKey,
+                    age: Date.now() - cached.timestamp,
+                    result: cached.result?.name || 'null'
+                });
+                return cached.result;
+            }
+            
+            logDebug('PhoneBookService', '❌ CACHE MISS: Performing fresh lookup', { cacheKey });
+
             // Check if phone book is enabled for this receptionist
             const enabledCheckStart = Date.now();
             const isEnabled = await this.isPhoneBookEnabled(organizationId, receptionistId);
@@ -951,7 +970,7 @@ class PhoneBookService {
                 });
                 
                 const formattedContact = this._formatContactForTransfer(contact);
-                return {
+                const matchResult = {
                     ...formattedContact,
                     _matchMetadata: {
                         matchType: 'ai_powered',
@@ -966,6 +985,11 @@ class PhoneBookService {
                         totalDuration: Date.now() - startTime
                     }
                 };
+                
+                // Cache the successful lookup result (30-second TTL)
+                this.lookupCache.set(cacheKey, { result: matchResult, timestamp: Date.now() });
+                
+                return matchResult;
             }
 
             // Fallback to exact match
