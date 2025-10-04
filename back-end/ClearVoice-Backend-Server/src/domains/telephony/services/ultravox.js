@@ -114,7 +114,7 @@ export const baseCallConfig = {
         {
             temporaryTool: {
                 modelToolName: "initiateTransfer",
-                description: "Transfers call to a human. Use this if a caller is upset or if there are questions you cannot answer.",
+                description: "Execute warm transfer immediately to connect caller to the specified person or team. Call this tool INSTANTLY when transfer destination is confirmed - do not announce the transfer verbally, do not say 'connecting you' or 'one moment', just call the tool silently. The transfer mechanism provides feedback to the caller automatically.",
                 automaticParameters: [
                     {
                         name: "callId",
