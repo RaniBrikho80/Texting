@@ -1125,7 +1125,7 @@ class PhoneBookService {
             const contacts = contactsResult.data;
             logDebug('PhoneBookService', `Found ${contacts.length} contacts for AI analysis`);
 
-            // Prepare contact list for AI analysis
+            // Prepare contact list for AI analysis (with both index and name for fallback)
             const contactList = contacts.map((contact, index) => ({
                 index,
                 name: contact.name,
@@ -1153,31 +1153,33 @@ CRITICAL INSTRUCTIONS:
    - Bobby/Bobbie, Mike/Michael, Chris/Christopher, Steve/Stephen, Jim/James
    - Beth/Elizabeth, Liz/Elizabeth, Tony/Anthony, Bill/William, etc.
    - These are the SAME PERSON with different spellings - treat as near-exact matches
-9. Return the index of the best match with a confidence score (0-100)
+9. **CRITICAL**: Return the EXACT FULL NAME from the contact list, not an index number
 10. Only return a match if you're at least 70% confident
 
 EXAMPLES:
-- "New Case - Auto Accident - Randy - 586-873-4576" → Should match "Intake Team" (focus on "auto accident", ignore "Randy" as caller name)
+- "New Case - Auto Accident - Randy - 586-873-4576" → Should match "Intake Team - Auto/Injury" (focus on "auto accident", ignore "Randy" as caller name)
 - "Transfer me to Rani Brikho" → Should match "Rani Brikho" (explicit person request)
-- "I'm John, need billing help" → Should match billing department (ignore "John" as caller name)
+- "I'm John, need billing help" → Should match billing department contact (ignore "John" as caller name)
 
 RESPONSE FORMAT (JSON only):
 {
   "match": {
-    "index": <number or null>,
+    "name": "<EXACT full name from contact list or null>",
     "confidence": <number 0-100>,
     "reasoning": "<brief explanation>"
   }
-}`
+}
+
+IMPORTANT: The "name" field MUST be the exact full name as it appears in the contact list, or null if no match.`
                 },
                 {
                     role: 'user',
                     content: `TRANSFER REQUEST: "${query}"
 
 AVAILABLE CONTACTS:
-${contactList.map(c => `${c.index}: ${c.name}${c.title ? ` (${c.title})` : ''}${c.department ? ` - ${c.department}` : ''}`).join('\n')}
+${contactList.map(c => `- ${c.name}${c.title ? ` (${c.title})` : ''}${c.department ? ` - ${c.department}` : ''}`).join('\n')}
 
-Please analyze this transfer request and find the best matching contact. Consider phonetic similarities, name variations, and context.`
+Please analyze this transfer request and find the best matching contact. Return the EXACT full name from the list above. Consider phonetic similarities, name variations, and context.`
                 }
             ];
 
@@ -1210,18 +1212,21 @@ Please analyze this transfer request and find the best matching contact. Conside
             }
 
             const match = aiResult.match;
-            if (!match || match.index === null || match.confidence < 70) {
+            if (!match || !match.name || match.confidence < 70) {
                 logDebug('PhoneBookService', 'AI found no confident match', { match });
                 return { success: false, error: 'No confident match found' };
             }
 
-            // Validate the matched contact index
-            if (match.index < 0 || match.index >= contacts.length) {
-                logError('PhoneBookService', 'AI returned invalid contact index', { index: match.index, totalContacts: contacts.length });
-                return { success: false, error: 'Invalid contact index' };
+            // Find the contact by exact name match
+            const matchedContact = contacts.find(c => c.name === match.name);
+            
+            if (!matchedContact) {
+                logError('PhoneBookService', 'AI returned name not in contact list', { 
+                    returnedName: match.name, 
+                    availableContacts: contacts.map(c => c.name).join(', ') 
+                });
+                return { success: false, error: 'AI returned invalid contact name' };
             }
-
-            const matchedContact = contacts[match.index];
             
             logInfo('PhoneBookService', 'AI successfully matched contact', {
                 query,
