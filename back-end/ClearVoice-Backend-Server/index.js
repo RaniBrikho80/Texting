@@ -3008,7 +3008,8 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                                     phoneBookMatch = await PhoneBookService.resolveTransferTarget(
                                         phoneBookQuery,
                                         organization_id,
-                                        receptionistConfigId
+                                        receptionistConfigId,
+                                        transfer_notes // Pass transfer notes for human_request filtering
                                     );
                                     timings.phoneBookLookup = Date.now() - phoneBookStart;
                                     
@@ -3362,7 +3363,8 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                             phoneBookMatch = await PhoneBookService.resolveTransferTarget(
                                 phoneBookQuery,
                                 organization_id,
-                                receptionistConfigId
+                                receptionistConfigId,
+                                transfer_notes // Pass transfer notes for human_request filtering
                             );
                             
                             if (phoneBookMatch) {
