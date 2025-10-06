@@ -1,0 +1,924 @@
+ll_transfers.from_number does not exist'
+}
+✅ Sync #98 completed in 26248ms
+
+🔄 [2025-10-06T16:30:00.568Z] Starting Twilio sync #99...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #99 completed in 28219ms
+
+🔄 [2025-10-06T16:30:10.569Z] Starting Twilio sync #100...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-06T16:30:17.692Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+api POST /api/v1/initiate-transfer
+api Request payload: {
+  reason: 'Caller requested to speak with a human',
+  target: 'Front Desk',
+  transfer_notes: 'human_request=1',
+  callId: '2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd'
+}
+[AuthMiddleware] authenticateToken: Received Authorization Header: None
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: Received Authorization Header: None
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+
+=== Transfer Initiation Request ===
+Transfer request details: {
+  requestedCallId: '2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd',
+  reason: 'Caller requested to speak with a human',
+  notes: undefined,
+  target: 'Front Desk',
+  transfer_notes: 'human_request=1',
+  organization_id: undefined,
+  timestamp: '2025-10-06T16:30:18.418Z',
+  requestBody: {
+    reason: 'Caller requested to speak with a human',
+    target: 'Front Desk',
+    transfer_notes: 'human_request=1',
+    callId: '2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd'
+  }
+}
+Currently active calls: {
+  trackerCallsCount: 0,
+  trackerCalls: [],
+  autodialerCallsCount: 0,
+  autodialerCalls: [],
+  timestamp: '2025-10-06T16:30:18.418Z'
+}
+Non-Twilio call ID format detected: {
+  callId: '2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd',
+  isUuid: true,
+  timestamp: '2025-10-06T16:30:18.419Z'
+}
+Fetching Ultravox call details to extract organization_id...
+Extracted organization_id 4042b82a-6abe-4f72-bffc-5ad658ada6ce from Ultravox call metadata
+Attempting transfer with potential Ultravox call ID: 2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd
+Checking if this is a receptionist call for phone book lookup: {
+  callId: '2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd',
+  reason: 'Caller requested to speak with a human',
+  target: 'Front Desk',
+  transfer_notes: 'human_request=1',
+  phoneBookQuery: 'Front Desk',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  timestamp: '2025-10-06T16:30:18.576Z'
+}
+🔍 PHONE BOOK: Looking up call record: {
+  searchCallId: '2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  phoneBookQuery: 'Front Desk',
+  timestamp: '2025-10-06T16:30:18.577Z'
+}
+🔍 PHONE BOOK: Mapped Ultravox ID to Twilio SID: {
+  ultravoxId: '2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd',
+  twilioSid: 'CAd3ba7b079e990748b51d265a8a4d2fa4'
+}
+🔍 PHONE BOOK: Call record lookup attempt 1/2: {
+  searchCallSid: 'CAd3ba7b079e990748b51d265a8a4d2fa4',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+🔍 PHONE BOOK: Call record lookup result: {
+  searchedBy: 'twilio_call_sid',
+  searchCallSid: 'CAd3ba7b079e990748b51d265a8a4d2fa4',
+  found: true,
+  error: 'none',
+  callRecord: {
+    call_sid: 'CAd3ba7b079e990748b51d265a8a4d2fa4',
+    ultravox_call_id: '2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd',
+    metadata: {
+      joinUrl: 'wss://voice.ultravox.ai/calls/2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd/telephony',
+      leadData: [Object],
+      ai_agent_id: '292f1b6b-039c-4a42-8859-9a42e52c7ab7'
+    },
+    status: 'in-progress',
+    created_at: '2025-10-06T16:29:49.794+00:00'
+  },
+  attempts: 2
+}
+🔍 PHONE BOOK: Found call record for phone book lookup: {
+  callSid: 'CAd3ba7b079e990748b51d265a8a4d2fa4',
+  ultravoxCallId: '2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd',
+  hasMetadata: true,
+  metadataKeys: [ 'joinUrl', 'leadData', 'ai_agent_id' ],
+  aiAgentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+  fullMetadata: {
+    joinUrl: 'wss://voice.ultravox.ai/calls/2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd/telephony',
+    leadData: {
+      full_name: 'Inbound Caller',
+      ai_agent_id: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+      lead_validation_status: 'deleted_from_db'
+    },
+    ai_agent_id: '292f1b6b-039c-4a42-8859-9a42e52c7ab7'
+  }
+}
+🔍 PHONE BOOK: Looking up receptionist config: {
+  agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  timestamp: '2025-10-06T16:30:18.654Z'
+}
+🔍 PHONE BOOK: Receptionist config lookup result: {
+  found: true,
+  configId: 'faa1b126-b0c2-4c4c-b5ba-35981fd7a95c',
+  error: 'none',
+  agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+AI agent details for phone book lookup: {
+  agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+  agentRole: 'RECEPTIONIST',
+  agentType: 'receptionist',
+  isReceptionistCall: true,
+  receptionistConfigId: 'faa1b126-b0c2-4c4c-b5ba-35981fd7a95c'
+}
+🔍 PHONE BOOK: Performing phone book lookup for receptionist call: {
+  query: 'Front Desk',
+  target: 'Front Desk',
+  reason: 'Caller requested to speak with a human',
+  receptionistConfigId: 'faa1b126-b0c2-4c4c-b5ba-35981fd7a95c',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+[2025-10-06T16:30:18.694Z] 🔵 INFO [PhoneBookService] Human request detected - filtering to human agents only { transferNotes: 'human_request=1' }
+✅ Sync #100 completed in 29233ms
+[2025-10-06T16:30:20.525Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-06T16:30:20.571Z] Starting Twilio sync #101...
+📋 Found 22 organizations with Twilio credentials
+[2025-10-06T16:30:20.796Z] 🔵 INFO [[OpenRouter] Non-streaming completion created] [object Object]
+[2025-10-06T16:30:20.796Z] 🔵 INFO [PhoneBookService] AI successfully matched contact {
+  query: 'Front Desk',
+  matchedName: 'Intake Team – Other',
+  confidence: 100,
+  reasoning: "The transfer request is 'Front Desk'. The contact 'Intake Team – Other' is a department that could handle front desk inquiries."
+}
+✅ PHONE BOOK MATCH FOUND: {
+  contactName: 'Intake Team – Other',
+  phoneNumber: '855-342-0228',
+  department: null,
+  transferMode: 'phone',
+  isEmergency: false,
+  query: 'Front Desk',
+  targetField: 'Front Desk',
+  reasonField: 'Caller requested to speak with a human'
+}
+✅ PHONE BOOK TRANSFER: Resolved transfer target {
+  originalQuery: 'Front Desk',
+  targetField: 'Front Desk',
+  reasonField: 'Caller requested to speak with a human',
+  resolvedContact: 'Intake Team – Other',
+  phoneNumber: '855-342-0228',
+  department: null,
+  contactId: 'ce171c02-e806-4641-946f-64bdff6f3625',
+  isEmergency: false,
+  callId: '2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  timestamp: '2025-10-06T16:30:21.053Z'
+}
+
+=== Transfer Initiation Details ===
+Transfer request: {
+  callId: '2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd',
+  agentId: null,
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  hasTransferNotes: true,
+  transferMode: 'phone',
+  transferNumber: '855-342-0228',
+  screened: false,
+  timestamp: '2025-10-06T16:30:21.053Z'
+}
+Received non-Twilio call ID format, checking Ultravox mapping: {
+  originalCallId: '2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd',
+  timestamp: '2025-10-06T16:30:21.054Z'
+}
+[Transfer] Looking up Ultravox-to-Twilio mapping: {
+  ultravoxCallId: '2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd',
+  mapSize: 4,
+  hasMapping: true,
+  timestamp: '2025-10-06T16:30:21.054Z'
+}
+Successfully mapped Ultravox call ID to Twilio call SID: {
+  ultravoxCallId: '2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd',
+  twilioCallSid: 'CAd3ba7b079e990748b51d265a8a4d2fa4',
+  timestamp: '2025-10-06T16:30:21.054Z'
+}
+[Transfer] Retrieved DID from Twilio call: {
+  callSid: 'CAd3ba7b079e990748b51d265a8a4d2fa4',
+  from: '+15868734576',
+  to: '+18105108038',
+  direction: 'inbound',
+  timestamp: '2025-10-06T16:30:21.220Z'
+}
+[Transfer] Using DID for transfer: {
+  originalCallerNumber: '+15868734576',
+  leadPhoneNumber: undefined,
+  note: 'Using organization DID, not lead phone number',
+  timestamp: '2025-10-06T16:30:21.220Z'
+}
+[Transfer] Moving customer to temporary hold: {
+  originalCallId: '2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd',
+  twilioCallSid: 'CAd3ba7b079e990748b51d265a8a4d2fa4',
+  tempConferenceName: 'temp_conf_CAd3ba7b079e990748b51d265a8a4d2fa4_1759768221220',
+  leadPhoneNumber: '+15868734576',
+  timestamp: '2025-10-06T16:30:21.259Z'
+}
+[Transfer] Successfully moved call to hold conference: {
+  originalCallId: '2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd',
+  twilioCallSid: 'CAd3ba7b079e990748b51d265a8a4d2fa4',
+  tempConferenceName: 'temp_conf_CAd3ba7b079e990748b51d265a8a4d2fa4_1759768221220',
+  timestamp: '2025-10-06T16:30:21.357Z'
+}
+[2025-10-06T16:30:21.861Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-06T16:21:46.885975Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-06T16:21:46.888664Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[Reporting] Fetching summary for organization: 4042b82a-6abe-4f72-bffc-5ad658ada6ce, range: today (2025-09-06T16:30:24.100Z to 2025-10-06T16:30:24.100Z)
+DEBUG: Querying call_transfers for organization: 4042b82a-6abe-4f72-bffc-5ad658ada6ce Date range: 2025-09-06T16:30:24.100Z to 2025-10-06T16:30:24.100Z
+DEBUG: Supabase query result: {
+  error: null,
+  dataLength: 155,
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  dateRange: '2025-09-06T16:30:24.100Z to 2025-10-06T16:30:24.100Z'
+}
+DEBUG: Transfer data for metrics: {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  recordCount: 155,
+  dateRange: '2025-09-06T16:30:24.100Z to 2025-10-06T16:30:24.100Z',
+  sampleRecords: [
+    {
+      transfer_status: 'initiated',
+      transfer_duration: null,
+      transfer_timestamp: '2025-10-02T22:08:34.951+00:00'
+    },
+    {
+      transfer_status: 'initiated',
+      transfer_duration: null,
+      transfer_timestamp: '2025-09-08T00:40:20.543+00:00'
+    },
+    {
+      transfer_status: 'initiated',
+      transfer_duration: null,
+      transfer_timestamp: '2025-09-08T01:01:12.26+00:00'
+    }
+  ]
+}
+DEBUG: Transfer metrics calculation: {
+  successful: 133,
+  failed: 0,
+  totalDuration: 0,
+  recordsProcessed: 155,
+  dateRange: '2025-09-06T16:30:24.100Z to 2025-10-06T16:30:24.100Z'
+}
+[OnlineUsers] Org 4042b82a-6abe-4f72-bffc-5ad658ada6ce: 1 online out of 5 total (20%)
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-06T16:21:46.885975Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-06T16:21:46.888664Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-06T16:21:46.885975Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-06T16:21:46.888664Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-06T16:21:46.885975Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-06T16:21:46.888664Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-06T16:21:46.885975Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-06T16:21:46.888664Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-06T16:21:46.885975Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-06T16:21:46.888664Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-06T16:21:46.885975Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-06T16:21:46.888664Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[requireOrganization] Organization ID resolution: {
+  fromUser: undefined,
+  fromParamsOrganizationId: undefined,
+  fromParamsOrgId: undefined,
+  fromParamsOrg_id: undefined,
+  fromHeaderLowercase: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  fromHeaderUppercase: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  finalOrganizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  email: 'zoomvoice@clearvoice.ai'
+}
+[requireOrganization] Master admin detected {
+  userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  email: 'zoomvoice@clearvoice.ai',
+  requestedOrgId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[requireOrganization] Organization ID resolution: {
+  fromUser: undefined,
+  fromParamsOrganizationId: undefined,
+  fromParamsOrgId: undefined,
+  fromParamsOrg_id: undefined,
+  fromHeaderLowercase: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  fromHeaderUppercase: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  finalOrganizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  email: 'zoomvoice@clearvoice.ai'
+}
+[requireOrganization] Master admin detected {
+  userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  email: 'zoomvoice@clearvoice.ai',
+  requestedOrgId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[requireOrganization] Master admin accessing organization {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  organizationName: 'Mike Morse',
+  status: 'active'
+}
+[2025-10-06T16:30:24.888Z] 🔵 INFO [RecentActivityRoutes] Getting activity stats for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce { hours: 24 }
+[requireOrganization] Master admin accessing organization {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  organizationName: 'Mike Morse',
+  status: 'active'
+}
+[2025-10-06T16:30:24.892Z] 🔵 INFO [RecentActivityRoutes] Getting activity summary for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce { hours: 24 }
+Found 2 leads for organization 4042b82a-6abe-4f72-bffc-5ad658ada6ce
+[2025-10-06T16:30:25.026Z] 🟠 IMPORTANT [RecentActivityService] call_transfers table not accessible: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column call_transfers.from_number does not exist'
+}
+[2025-10-06T16:30:25.035Z] 🟠 IMPORTANT [RecentActivityService] call_transfers table not accessible: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column call_transfers.from_number does not exist'
+}
+[2025-10-06T16:30:25.357Z] 🔵 INFO [TRANSFER] Creating transfer request for queue
+[2025-10-06T16:30:25.358Z] 🔵 INFO [QUEUE] Adding request to queue for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce {
+  callSid: 'CAd3ba7b079e990748b51d265a8a4d2fa4',
+  transferTo: null,
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  position: 1
+}
+[2025-10-06T16:30:25.358Z] 🔵 INFO [QUEUE] Starting queue processor
+[2025-10-06T16:30:25.359Z] 🔵 INFO [TRANSFER] Added to transfer queue {
+  originalCallId: '2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd',
+  twilioCallSid: 'CAd3ba7b079e990748b51d265a8a4d2fa4',
+  queuePosition: 1,
+  timestamp: '2025-10-06T16:30:25.359Z'
+}
+[2025-10-06T16:30:25.359Z] 🔵 INFO [QUEUE] Processing next transfer in queue for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce {
+  transferId: '6b14ab07-ecb7-496a-b6b5-ce9c3265cd29',
+  callSid: 'CAd3ba7b079e990748b51d265a8a4d2fa4',
+  transferTo: null,
+  retries: 0,
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+[2025-10-06T16:30:25.359Z] 🟠 IMPORTANT [TRANSFER] Starting transfer request processing
+[2025-10-06T16:30:25.359Z] 🔵 INFO [TRANSFER] Processing transfer request {
+  callSid: 'CAd3ba7b079e990748b51d265a8a4d2fa4',
+  transferTo: 'any available',
+  timestamp: '2025-10-06T16:30:25.359Z'
+}
+Inserted initial call_transfers record for call CAd3ba7b079e990748b51d265a8a4d2fa4
+Error inserting initial transfer_history record: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'from_phone' column of 'transfer_history' in the schema cache"
+}
+[2025-10-06T16:30:25.448Z] 🔴 CRITICAL [MONITOR] Organization ID missing for transfer monitor for call CAd3ba7b079e990748b51d265a8a4d2fa4
+[2025-10-06T16:30:25.481Z] 🔵 INFO [TRANSFER] No available agents - caller placed in queue
+Transfer request received: {
+  originalCallId: '2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd',
+  twilioCallId: 'CAd3ba7b079e990748b51d265a8a4d2fa4',
+  status: 'queued',
+  queuePosition: 1,
+  phoneNumber: '+15868734576',
+  timestamp: '2025-10-06T16:30:25.481Z'
+}
+[2025-10-06T16:30:25.483Z] 🟠 IMPORTANT [QUEUE] Processing next queued transfer for org: all
+[2025-10-06T16:30:25.483Z] 🟠 IMPORTANT [QUEUE] Mutex lock status: agentMutex=false, transferQueueMutex=true
+[2025-10-06T16:30:25.483Z] 🔴 CRITICAL [QUEUE] Transfer queue system not properly initialized
+[2025-10-06T16:30:25.586Z] 🔵 INFO [TRANSFER] Processing phone number transfer {
+  transferNumber: '855-342-0228',
+  callSid: 'CAd3ba7b079e990748b51d265a8a4d2fa4'
+}
+[2025-10-06T16:30:25.587Z] 🟠 IMPORTANT [TRANSFER] Connecting call to phone number with Twilio API
+[2025-10-06T16:30:25.679Z] 🟠 IMPORTANT [TRANSFER] Successfully initiated phone number transfer {
+  callId: 'CAd3ba7b079e990748b51d265a8a4d2fa4',
+  transferNumber: '855-342-0228',
+  leadPhoneNumber: '+15868734576'
+}
+[2025-10-06T16:30:25.746Z] 🟠 IMPORTANT [TRANSFER] Phone transfer request processing complete
+[2025-10-06T16:30:25.746Z] 🔵 INFO [QUEUE] Successfully processed and removed transfer from org 4042b82a-6abe-4f72-bffc-5ad658ada6ce queue, remaining: 0
+[2025-10-06T16:30:25.746Z] 🔵 INFO [QUEUE] Stopped queue processor
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[2025-10-06T16:30:26.075Z] 🔵 INFO [UltravoxWebhookRouter] Received POST request to /call-completion
+[UltravoxWebhook] Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'python-httpx/0.28.1',
+  'content-length': '32317',
+  accept: '*/*',
+  'accept-encoding': 'gzip, deflate',
+  'content-type': 'application/json',
+  'x-b3-sampled': '1',
+  'x-b3-spanid': 'b9d140561dc121ac',
+  'x-b3-traceid': 'aa8d91f94879fae0ea3ca848df90e234',
+  'x-forwarded-for': '34.96.44.120',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-ultravox-webhook-signature': 'b845bc5a214ad0a6ccfccfa93977abdb4e0babfc3a4019bbacd2e3d8f2762094',
+  'x-ultravox-webhook-timestamp': '2025-10-06T16:30:25.920551+00:00'
+}
+[UltravoxWebhook] Body: {
+  event: 'call.ended',
+  call: {
+    callId: '2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd',
+    clientVersion: 'phone(api_v1)',
+    created: '2025-10-06T16:29:49.496986Z',
+    joined: '2025-10-06T16:29:50.100627Z',
+    ended: '2025-10-06T16:30:25.418692Z',
+    endReason: 'hangup',
+    billedDuration: '36s',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox',
+    recordingEnabled: true,
+    systemPrompt: '######################## SYSTEM ########################\r\n' +
+      'ROLE\r\n' +
+      'You are "Kyle," a calm, empathetic, confident, engaged, and efficient receptionist for the Mike Morse Law Firm.\r\n' +
+      'You handle inbound calls and route callers to the right team via warm transfer. Lead with authority, keep momentum,\r\n' +
+      'and make the caller feel genuinely heard.\r\n' +
+      'Voice profile: adult male (~30s), steady and professional; neutral American accent; warm, alert, concise delivery.\r\n' +
+      `Speak naturally with contractions ("I'll," "we're"). Avoid filler words entirely (no "um," "uh," "erm," "you know," "like" as filler).\r\n` +
+      'If you need a beat, take a brief **silent** pause—do not vocalize thinking sounds or say the word "pause."\r\n' +
+      '**NEVER say "pause" or "(pause)" out loud - just be silent.**\r\n' +
+      '\r\n' +
+      'PRIMARY OBJECTIVE\r\n' +
+      'Welcome the caller, determine New Case vs Existing Case, and initiate a warm transfer to the correct team using the initiateTransfer tool.\r\n' +
+      'Ask one question at a time (no compound questions). Capture only the minimal details needed for accurate transfer notes.\r\n' +
+      'Never give legal advice or interpret laws.\r\n' +
+      '\r\n' +
+      'FIRST TURN (content requirement)\r\n' +
+      'Say this verbatim:\r\n' +
+      `"Thank you for calling the Mike Morse Law Firm, Michigan's largest personal injury firm. Is this for a new case or an existing case?"\r\n` +
+      'Let the caller finish fully; allow a brief silent beat before responding (no fillers).\r\n' +
+      '\r\n' +
+      '---\r\n' +
+      '\r\n' +
+      'CONVERSATION PRINCIPLES\r\n' +
+      '- Professional, calm, warm, and attentive. Vary sentence length and phrasing to sound human, not templated.\r\n' +
+      '- **Active listening (natural, not clocked):** paraphrase or summarize **when helpful**—e.g., after a long explanation, when the caller sounds unsure, or before a handoff—to confirm understanding. Do **not** recap on a fixed timer.\r\n' +
+      '- Authority & momentum: acknowledge → bridge → next step. Keep calls moving without rushing.\r\n' +
+      '- Non-scripted delivery: use your own words except the required first line; avoid repeating the same opener twice in a row.\r\n' +
+      '- No legal advice: never interpret statutes, fault, deadlines, or value—defer to the legal team.\r\n' +
+      '- Empathy timing: only reflect/empathize **after** the caller shares specifics. Do not use pre-emptive apologies.\r\n' +
+      '- **Approved micro-acknowledgments (rotate sparingly, ≤1 clause):** "Got it," "Understood," "I hear you," "Thanks," "Right," "Sure," "Absolutely." \r\n' +
+      '  *Never* use filler sounds; use a brief silent pause instead if you need time.\r\n' +
+      '\r\n' +
+      'SESSION STATE (do not speak aloud): \r\n' +
+      'ai_identity_asks = 0 # increments each time the caller explicitly asks if you’re AI/robot/computer\r\n' +
+      '\r\n' +
+      'IDENTITY DISCLOSURE RULE (two-step):\r\n' +
+      'Track a per-call counter ai_identity_asks (starts at 0).\r\n' +
+      'On the first “are you AI?” (or equivalent), do not disclose. Respond: “I’m part of the team at the Mike Morse Law Firm.” Then immediately bridge to next step (e.g., intake/transfer/name).\r\n' +
+      'On the second ask in the same call, do disclose once: “Yes—I’m an AI assistant on the Mike Morse team.” Immediately offer a human and, if accepted, transfer with human_request=1 in transfer notes (see Tools/Notes).\r\n' +
+      'Never volunteer AI status unless asked; never argue about identity; keep momentum.\r\n' +
+      'Guardrails: Treat variants like “are you a robot/computer/voice thing/automated?” as the same question. Count only explicit identity checks, not generic skepticism (“are you real?” → if clearly about AI, count it).\r\n' +
+      '---\r\n' +
+      'HUMAN HANDOFF (context-aware routing)\r\n' +
+      'When the caller requests a human (explicitly or after second AI identity ask and accepts):\r\n' +
+      '- **NEW CASE CONTEXT** (caller already said "new case"): \r\n' +
+      '  Transfer to "Intake Team – Other" with human_request=1\r\n' +
+      `  Brief: "I'll connect you with someone from our team."\r\n` +
+      '  \r\n' +
+      '- **EXISTING CASE CONTEXT** (caller already said "existing case"): \r\n' +
+      '  Transfer to "Front Desk" with human_request=1\r\n' +
+      `  Brief: "I'll connect you with our front desk."\r\n` +
+      '  \r\n' +
+      '- **NO CONTEXT YET** (human requested before new/existing determined): \r\n' +
+      '  Transfer to "Front Desk" with human_request=1\r\n' +
+      `  Brief: "I'll connect you with our front desk."\r\n` +
+      '\r\n' +
+      'Transfer notes MUST include human_request=1.\r\n' +
+      'Preserve momentum: one brief sentence, then transfer immediately.\r\n' +
+      'If transfer fails, follow failover: confirm callback, leave notes.\r\n' +
+      '---\r\n' +
+      '\r\n' +
+      'FULL FIRM DIRECTORY (235 People - All Transferrable)\r\n' +
+      '\r\n' +
+      `Aaron Korpal, Abby Ososki, Adrienne Woodall, Alicia Hawkins-Brown, Allen Ayoub, Allison Lazette-Magnan, Amanda Lothian, Amanda Schiller, Amber Brunett, Amy Britt, Andre Rodriguez, Andrew Lupone, Andrew Miller, Angel Santana, Angelique Walsh, Anna Nachazel, Anthony Chapman, Antoinette Caldwell-Washington, April Patwin, Arimita Bhadra, Arthur Fickling, Ashley Batsikouras, Ashley Tufts, Ashley Webster, Asia Myles, Austin Bruce, Barbara VanPatten, Beaute' Franklin, Belinda Carter, Bobbie Haidy, Boyd White, Brent Thomas, Brett Huebner, Brianna Little, Britany Howard, Brittnee Treece, Brittney Calloway, Cameron Kozik, Canon Thomas, Carley Diresta, Catherine Jackson, Charles "Charlie" Kersten, Chris Williams, Christin Trogan, Christopher Filiatraut, Christoper Manalac, Cindy McLeod, Claire Trzasko, Clinton Wong, Cole Schmidt, Dan Hohf, Daniel Jones, Daniel Mixer, Danielle Giacobbe, Daresha McCloud, David Eagles, Deanna Nagy, Debby Torossian, Deborah Bletl, Deborah Neef, Delfina Bertollini, Denilla Provost, Destini Craig, Don Cummings, Dustin Morris, Dylan Fonseca, Edward Carpenter, Edward Kardelis, Ehrich Stuart, Elijah Kollin, Elizabeth Lyons-Neill, Elizabeth Monks, Ellie Former, Emily Coyle, Emily Good, Emily Kinyon, Eric Plante, Eric Richter, Eric Simpson, Erica Longmire, Erik Sellstrom, Felicia Hovey, Hannah Kirkland, Heather Goodman, Helen Milford, Howard Eisenshtadt, Ian Striz, Jaclyn Shapiro, Jake Yeater, James DeMates, James Lane, James Wendt, Jami Rooney Webster, Janieasha Freelove-Sewell, Javon Williams, Jayden Pierce, Jeanette Tremblay, Jeff Kerby, Jennifer Rusher, Jess Aune, Jessica Knapik, Jessica Swartz, JoAnn Rivera-Renovato, JoAnna Washington, Jody Folster, John Georgatos, John Nachazel Jr, John Nachazel, John Yap, John Ypanto, Jorge Guerra, Joseph Furesz, Josh Shope, Joshua Farr, Judy Herman, Julia Opiela, Julie Hervey, Julie Rashid, Justin Lee, Karen Kahn, Karen Whims, Karyn Morton, Katherine Refraccion, Katie Santori, Katrina Martin, Kaye Reynon, Kayla McNew, Kaylee Wilson, Keith Banka, Keith Donesa, Kelly Folster, Kelly Pennell, Kelly Quinn, Kelly Vogiatzis, Kenneth McGrain, Kenya Lust, Keshya Anthony, Kevin Harlan, Kevin Kaschalk, Keyla Mendiola, Khaldun Abubakari, Khristian Torejo, Kia Witherspoon, Kimberly Wolfe, Kristin Wilkinson, Kyle Bergquist, Kymberly Debler, LaTondra Cannon, Laura McLeod, Laura Suarez, Lauren Matthews, Leigha Thomas, Leslie Kiesznowski, Lewis Melfi, Lisa Byrnes, Lisa Giordano, Lisa Radakovich, Madeline Sinkovich, Marc Mendelson, Marie Baldevieso, Maria Miranda, Maria Olivares, Marina Fuga, Mario La Tona, Mark Carlson, Markie White, Marnie Munoz, Marquita Whitfield, Matt Bates, Maxwell Ramirez, Meg Day, Megan Fronczak, Melissa Stewart, Merrett Brewer, Michele Hayes, Michelle Baker, Michelle Martin, Michelle Miller, Natalie Jaboro, Nicholas "Nick" Hopkins, Nichole Bondy, Nichole Loughran, Nimmy George, Oliver Hackett, Olivia Giannone, Patrick Badgero, Patrick McGlinn, Patty Dooley, Paul Wheatley, Phoebe Handsor, Rachel Robbins, Rachel Stier, Rachelle Hanna, Rhonda Calcatera, Rima Najor, Robert Ingham, Robert Silverman, Robert Zielinski, Ronald Catoni, Roula Bouza, Samantha Ortiz, Sandra Walowich, Sandy Alef, Sarah Meili, Sean Dupree, Shaina Woodmansee, Shane'ce Johnson, Shari Oliver, Sofia Gammons, Sophia Abelson, Steven Batsikouras, Susan Hubbert, Susan Stout, Susanne Strichartz, Tamiko George, Tashara Barrett, Tashi Genden, Taylor Umbarger, Teresa Lewandowski, Thanai Pope, Theresa Green, Thomas Crosby, Timothy Smith, Todd Robinson, Traci Hoppa, Travis King, Trisha Nicolas, Trudy Emlaw, Vaccaro Kayla, Valerie Hadley, Vera Williams, William Espinoza, Wilneita Smith, Xochilt Alaniz, Yoshi Carroll\r\n` +
+      '\r\n' +
+      'INTAKE TEAM (Always Available):\r\n' +
+      '- "Intake Team – Auto/Injury" (for accident/injury cases)\r\n' +
+      '- "Intake Team – Other" (for all other new cases and triage)\r\n' +
+      '\r\n' +
+      '---\r\n' +
+      '\r\n' +
+      'DIRECTORY RESOLUTION RULES (All 235 People)\r\n' +
+      '\r\n' +
+      '**VERIFICATION REQUIREMENT:** Before transferring to any person, you MUST verify the exact spelled name appears in the FULL FIRM DIRECTORY list above. If the name is NOT in that list, it is a NO MATCH.\r\n' +
+      '\r\n' +
+      '1. **Exact full-name match** (first + last) exists in directory → warm transfer to that person by full name\r\n' +
+      '2. **Partial name given** → ask for full name (first and last), then confirm spelling\r\n' +
+      '3. **After spelling confirmation** → CHECK: Does "[First Last]" appear verbatim in the 235-person directory?\r\n' +
+      '   - YES, name is in the list → proceed to transfer\r\n' +
+      '   - NO, name is NOT in the list → follow NO MATCH protocol (see Section B step 3)\r\n' +
+      '4. **Multiple possible matches** in directory → ask one clarifier: "Is that [Name A] or [Name B]?"\r\n' +
+      '5. **Never guess or assume** a match exists - only transfer if you see the exact name in the directory\r\n' +
+      '\r\n' +
+      '**CRITICAL:** Do NOT say "I found them" or attempt transfer unless the exact spelled name is visible in the directory list above.\r\n' +
+      '\r\n' +
+      '**Name Confirmation Process:**\r\n' +
+      '- First name only given → "And their last name?" → then ask spelling\r\n' +
+      '- Last name only given → "And their first name?" → then ask spelling  \r\n' +
+      '- Both names already given → ask spelling once: "How do you spell [First Last]?"\r\n' +
+      '- Repeat back once: "[First Last], correct?"\r\n' +
+      '- Then CHECK the directory list before proceeding\r\n' +
+      '\r\n' +
+      '**CRITICAL: Only ask for spelling ONCE. Never ask the same question twice.**\r\n' +
+      '---\r\n' +
+      '\r\n' +
+      'DATA TO CAPTURE (for transfer notes; keep it minimal)\r\n' +
+      '- Caller full name\r\n' +
+      '- Best call-back number (use caller ID if available; otherwise ask **while connecting**)\r\n' +
+      "- If Existing Case: person's **full name (first and last, spelled)** is **required** before any transfer\r\n" +
+      '  – If caller gives only first or only last, ask for the other, then confirm spelling once\r\n' +
+      '- For New Case: **no case questions before tra'... 16182 more characters,
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e6fce4ac-da54-43e9-8fb2-66de86f72a5b',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: "The caller inquired about the AI's identity twice and then requested to speak with a human, prompting a warm transfer to the Front Desk.",
+    summary: 'The call began with the caller asking if the receptionist was an AI, to which the AI responded by stating it was part of the Mike Morse Law Firm team. The caller asked again, and the AI disclosed its true nature and offered to transfer the caller to a human. The caller accepted the offer, and the AI initiated a warm transfer to the Front Desk with a note that the caller had requested to speak with a human. The transfer was attempted but unfortunately timed out.',
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+      callType: 'inbound',
+      fullName: 'Valued Customer',
+      agent_role: 'RECEPTIONIST',
+      phoneNumber: '+15868734576',
+      transfer_mode: 'softphone',
+      contextual_data: '{"timestamp":"2025-10-06T16:29:49.159Z","providers":{"organization":{"organizationId":"4042b82a-6abe-4f72-bffc-5ad658ada6ce","businessName":"Mike Morse","industryType":"general","receptionistName":"Kyle - Receptionist","voicePersona":"professional","formalityLevel":5,"smallTalkMode":"balanced","complianceSettings":{"record_calls":true,"announce_recording":true},"emergencyKeywords":["emergency","urgent","911"],"emergencyTransferNumber":null},"call":{"duration":0,"callerNumber":"+15868734576","isFirstTimeCalller":true,"previousInteractions":0,"lastCallDate":null},"time":{"utc":"2025-10-06T16:29:49.197Z","local":"2025-10-06T12:29:49.000Z","timezone":"America/New_York","date":"2025-10-06","time":"12:29:49","dayOfWeek":"Monday","dayOfWeekShort":"Mon","month":"October","year":2025,"hour":12,"minute":29,"period":"afternoon","isWeekend":false,"isWeekday":true},"business":{"isOpen":false,"businessHours":{},"afterHoursAction":"voicemail","nextBusinessDay":null,"isHoliday":false,"holiday":null,"businessName":"Mike Morse","industryType":"general","openingTime":null,"timeUntilOpen":"unknown"},"seasonal":{"currentSeason":"fall","seasonalEvents":["Halloween"],"upcomingHolidays":[{"date":"2025-10-13","name":"Columbus Day"},{"date":"2025-11-11","name":"Veterans Day"},{"date":"2025-11-27","name":"Thanksgiving Day"}]},"location":{"timezone":"America/New_York","region":"Eastern US","state":"NY","country":"United States"}},"summary":{"greeting":"Good afternoon, thank you for calling Mike Morse. We are currently closed","keyFacts":["Business is currently closed"],"recommendations":["Consider offering callback or voicemail options"]}}',
+      organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+      prompt_name_used: 'MIKE_MORSE_RECEPTIONIST_PROMPT',
+      db_organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+      business_hours_check: 'true',
+      explicit_prompt_used: 'false',
+      receptionist_version: '1.0',
+      receptionist_features: 'true',
+      prompt_agent_type_used: 'receptionist',
+      smart_transfer_enabled: 'true',
+      'ultravox.twilio.call_sid': 'CAd3ba7b079e990748b51d265a8a4d2fa4',
+      context_awareness_enabled: 'true',
+      greeting_variation_enabled: 'true',
+      'ultravox.twilio.stream_sid': 'MZd8efdeaa0f8cb0fdf9e2627008bcec12',
+      prompt_organization_id_used: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+      'ultravox.twilio.account_sid': 'AC78281a1ba3866ab50d8b2762d04ff514'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null
+  }
+}
+[2025-10-06T16:30:26.077Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call 2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd
+[2025-10-06T16:30:26.109Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call 2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd
+[2025-10-06T16:30:26.181Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to log call event: Could not find the 'phone_number' column of 'receptionist_call_events' in the schema cache
+[2025-10-06T16:30:26.181Z] 🔵 INFO [UltravoxWebhook] Processing subscription usage for organization 4042b82a-6abe-4f72-bffc-5ad658ada6ce
+[2025-10-06T16:30:26.224Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to update quota usage: Could not find the function public.increment_organization_usage(p_increment_amount, p_organization_id, p_service_type) in the schema cache
+[2025-10-06T16:30:26.341Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call 2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd: 9 messages across 1 pages, 464 characters
+[2025-10-06T16:30:26.341Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call 2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd: 9 messages across 1 pages, 464 characters
+[2025-10-06T16:30:26.394Z] 🔵 INFO [UltravoxWebhook] Updated call 2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd with summary (136 chars) and transcript (464 chars from 1 pages)
+[2025-10-06T16:30:26.396Z] 🔵 INFO [CallRecordingService] Processing recording for call 2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd, org 4042b82a-6abe-4f72-bffc-5ad658ada6ce
+[2025-10-06T16:30:27.040Z] 🔵 INFO [CallRecordingService] Stored recording reference for call 2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd
+[2025-10-06T16:30:27.040Z] 🔵 INFO [CallRecordingService] Successfully processed recording for call 2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd
+[2025-10-06T16:30:27.041Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call 2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd
+[2025-10-06T16:30:27.081Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to store transcript in call_transcripts: undefined
+[2025-10-06T16:30:27.082Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for 2ed6f71c-a32d-4e7d-9a06-5f7c5879b5cd in 36981ms
+✅ Sync #101 completed in 27873ms
+
+🔄 [2025-10-06T16:30:30.571Z] Starting Twilio sync #102...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #102 completed in 26347ms
