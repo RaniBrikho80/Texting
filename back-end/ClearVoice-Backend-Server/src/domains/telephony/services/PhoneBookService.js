@@ -744,6 +744,7 @@ class PhoneBookService {
      * @param {string} [filters.searchQuery] - Search query
      * @param {boolean} [filters.emergencyOnly] - Emergency contacts only
      * @param {boolean} [filters.activeOnly] - Active entries only
+     * @param {boolean} [filters.humanOnly] - Filter to only human agents (is_human=true)
      * @param {string[]} [filters.tags] - Filter by tags
      * @param {number} [filters.limit] - Limit results
      * @param {number} [filters.offset] - Offset for pagination
@@ -790,6 +791,10 @@ class PhoneBookService {
 
             if (filters.activeOnly !== false) {
                 query = query.eq('is_active', true);
+            }
+
+            if (filters.humanOnly === true) {
+                query = query.eq('is_human', true);
             }
 
             if (filters.tags && filters.tags.length > 0) {
@@ -884,38 +889,52 @@ class PhoneBookService {
      * Uses AI-powered matching to intelligently find contacts
      * Returns null if no match (allowing fallback to other transfer methods)
      * NOW ENHANCED: Returns detailed matching metadata for logging
+     * NOW SUPPORTS: Human vs AI agent filtering via transferNotes parsing
      *
      * @param {string} query - Search query (name, department, title, etc.)
      * @param {string} organizationId - Organization ID
      * @param {string} receptionistId - Receptionist ID
+     * @param {string} [transferNotes] - Transfer notes containing human_request tag and other metadata
      * @returns {Promise<Object|null>} Contact details with match metadata or null if no match
      */
-    async resolveTransferTarget(query, organizationId, receptionistId) {
+    async resolveTransferTarget(query, organizationId, receptionistId, transferNotes = null) {
         const startTime = Date.now();
         const timings = {};
         let allCandidates = [];
         
         try {
-            logDebug('PhoneBookService', 'Resolving transfer target with AI matching', { query, organizationId, receptionistId });
+            logDebug('PhoneBookService', 'Resolving transfer target with AI matching', { query, organizationId, receptionistId, transferNotes });
 
             if (!query || !organizationId || !receptionistId) {
                 return null;
             }
 
+            // Parse transfer notes for human_request tag
+            let humanOnly = false;
+            if (transferNotes && typeof transferNotes === 'string') {
+                const humanRequestMatch = transferNotes.match(/human_request=(\d+)/);
+                if (humanRequestMatch && humanRequestMatch[1] === '1') {
+                    humanOnly = true;
+                    logInfo('PhoneBookService', 'Human request detected - filtering to human agents only', { transferNotes });
+                }
+            }
+
             // CHECK CACHE FIRST (30-second TTL to avoid stale data and repeated AI calls)
-            const cacheKey = `${organizationId}:${receptionistId}:${query.toLowerCase().trim()}`;
+            // Include humanOnly flag in cache key to separate human vs AI lookups
+            const cacheKey = `${organizationId}:${receptionistId}:${query.toLowerCase().trim()}:human=${humanOnly}`;
             const cached = this.lookupCache.get(cacheKey);
             
             if (cached && (Date.now() - cached.timestamp) < this.LOOKUP_CACHE_TTL) {
                 logDebug('PhoneBookService', '✅ CACHE HIT: Returning cached lookup result', {
                     cacheKey,
                     age: Date.now() - cached.timestamp,
-                    result: cached.result?.name || 'null'
+                    result: cached.result?.name || 'null',
+                    humanOnly
                 });
                 return cached.result;
             }
             
-            logDebug('PhoneBookService', '❌ CACHE MISS: Performing fresh lookup', { cacheKey });
+            logDebug('PhoneBookService', '❌ CACHE MISS: Performing fresh lookup', { cacheKey, humanOnly });
 
             // Check if phone book is enabled for this receptionist
             const enabledCheckStart = Date.now();
@@ -953,7 +972,7 @@ class PhoneBookService {
 
             // Try AI-powered intelligent matching first
             const aiMatchStart = Date.now();
-            let result = await this.findAIMatch(organizationId, query, { receptionistConfigId: receptionistId });
+            let result = await this.findAIMatch(organizationId, query, { receptionistConfigId: receptionistId, humanOnly });
             timings.aiMatch = Date.now() - aiMatchStart;
 
             if (result.success && result.data) {
@@ -996,7 +1015,8 @@ class PhoneBookService {
             const exactMatchStart = Date.now();
             result = await this.findByExactMatch(organizationId, {
                 name: query,
-                receptionistConfigId: receptionistId
+                receptionistConfigId: receptionistId,
+                humanOnly
             });
             timings.exactMatch = Date.now() - exactMatchStart;
 
@@ -1068,11 +1088,12 @@ class PhoneBookService {
             }
 
             // FALLBACK: If no specific match found, route to highest priority phone book entry
-            logDebug('PhoneBookService', 'No specific match found, attempting fallback to default contact', { query });
+            logDebug('PhoneBookService', 'No specific match found, attempting fallback to default contact', { query, humanOnly });
             const fallbackCheckStart = Date.now();
             const fallbackResult = await this.getEntries(organizationId, {
                 receptionistConfigId: receptionistId,
                 activeOnly: true,
+                humanOnly, // Filter by human agents if requested
                 limit: 1 // Get the highest priority contact
             });
             timings.fallbackCheck = Date.now() - fallbackCheckStart;
@@ -1124,7 +1145,7 @@ class PhoneBookService {
      *
      * @param {string} organizationId - Organization ID
      * @param {string} query - Transfer request query
-     * @param {Object} options - Options including receptionistConfigId
+     * @param {Object} options - Options including receptionistConfigId and humanOnly filter
      * @returns {Promise<Object>} Result with matched contact and confidence
      */
     async findAIMatch(organizationId, query, options = {}) {
@@ -1138,7 +1159,8 @@ class PhoneBookService {
             // Get all available contacts for this receptionist
             const contactsResult = await this.getEntries(organizationId, {
                 receptionistConfigId: options.receptionistConfigId,
-                activeOnly: true
+                activeOnly: true,
+                humanOnly: options.humanOnly // Filter by human agents if requested
             });
 
             if (!contactsResult.success || !contactsResult.data || contactsResult.data.length === 0) {
@@ -1323,6 +1345,7 @@ Please analyze this transfer request and find the best matching contact. Return 
      * @param {string} [searchTerms.phoneNumber] - Exact phone number match
      * @param {string} [searchTerms.email] - Exact email match
      * @param {string} [searchTerms.receptionistConfigId] - Receptionist config ID
+     * @param {boolean} [searchTerms.humanOnly] - Filter to only human agents (is_human=true)
      * @returns {Promise<Object>} Result object with success status and entries
      */
     async findByExactMatch(organizationId, searchTerms) {
@@ -1349,6 +1372,10 @@ Please analyze this transfer request and find the best matching contact. Return 
 
             if (searchTerms.receptionistConfigId) {
                 query = query.eq('receptionist_config_id', searchTerms.receptionistConfigId);
+            }
+
+            if (searchTerms.humanOnly === true) {
+                query = query.eq('is_human', true);
             }
 
             if (searchTerms.name) {
