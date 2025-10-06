@@ -789,6 +789,21 @@ export function CampaignDashboard() {
               >
                 <Rocket className="w-16 h-16 text-white" />
               </div>
+              <motion.div
+                animate={{
+                  scale: [1, 1.2, 1],
+                  rotate: [0, 10, -10, 0],
+                }}
+                transition={{
+                  duration: 2,
+                  repeat: Infinity,
+                  repeatDelay: 3,
+                }}
+                className="absolute -top-2 -right-2 w-8 h-8 bg-gradient-to-r from-amber-400 to-orange-500 
+                         rounded-full flex items-center justify-center shadow-lg"
+              >
+                <Star className="w-4 h-4 text-white" />
+              </motion.div>
             </motion.div>
 
             <h3 className="text-4xl font-bold text-white mb-6 tracking-tight">

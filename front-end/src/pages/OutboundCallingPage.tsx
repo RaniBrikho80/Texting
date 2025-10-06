@@ -239,7 +239,11 @@ export function OutboundCallingPage({ onDeviceRegistrationChange, initialHeartbe
                            hover:shadow-[0_12px_24px_rgba(107,78,255,0.4)]
                            transition-all duration-300"
                 >
-                  <Zap className="w-6 h-6 text-white" />
+                  <img 
+                    src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/lightning-bolt-icon.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbGlnaHRuaW5nLWJvbHQtaWNvbi5wbmciLCJpYXQiOjE3NTk3ODcwNDIsImV4cCI6MzM2ODEyMzA0Mn0.HcFRjstTTgilkYsZ8f30tQzlJWSZ-cZ2agCQhuhS_a8"
+                    alt="Lightning Bolt Icon"
+                    className="w-6 h-6"
+                  />
                 </motion.div>
                 
                 <div>
