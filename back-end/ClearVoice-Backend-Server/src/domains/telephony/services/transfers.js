@@ -2734,10 +2734,10 @@ class CallTracker {
                 await orgClient.calls(twilioCallSid).update({
                     twiml: `
                         <Response>
-                            <Say>Please hold while we connect you with an agent.</Say>
+                            <Say>Please hold while we connect your call.</Say>
                             <Dial>
                                 <Conference 
-                                    waitUrl="http://twimlets.com/holdmusic?Bucket=com.twilio.music.electronica"
+                                    waitUrl="http://twimlets.com/holdmusic?Bucket=com.twilio.music.classical"
                                     waitMethod="GET"
                                     beep="false"
                                     startConferenceOnEnter="true"
