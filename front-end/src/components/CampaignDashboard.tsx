@@ -685,30 +685,33 @@ export function CampaignDashboard() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
               <div className="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10
                             hover:bg-white/10 transition-all duration-300">
-                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 
-                             rounded-xl flex items-center justify-center mb-4 mx-auto">
-                  <Zap className="w-6 h-6 text-white" />
-                </div>
+                <img 
+                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/AI-Powered-Dialing-OutboundPage.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvQUktUG93ZXJlZC1EaWFsaW5nLU91dGJvdW5kUGFnZS5wbmciLCJpYXQiOjE3NTk3Nzk3NDQsImV4cCI6MzM2ODExNTc0NH0.GI1UeTGk2qRG_nCK88GKOQjMJzLhw32gVO_jhK931Kw" 
+                  alt="AI-Powered Dialing"
+                  className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
+                />
                 <h4 className="text-lg font-semibold text-white mb-2">AI-Powered Dialing</h4>
                 <p className="text-white/70 text-sm">Intelligent call routing and automated conversations</p>
               </div>
               
               <div className="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10
                             hover:bg-white/10 transition-all duration-300">
-                <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-teal-600 
-                             rounded-xl flex items-center justify-center mb-4 mx-auto">
-                  <BarChart3 className="w-6 h-6 text-white" />
-                </div>
+                <img 
+                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/Real-Time-Analytics-OutboundPage.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvUmVhbC1UaW1lLUFuYWx5dGljcy1PdXRib3VuZFBhZ2UucG5nIiwiaWF0IjoxNzU5Nzc5ODk4LCJleHAiOjMzNjgxMTU4OTh9.Hvls2AXtPy5nkLaJEEwbq-Cu8DuIYp0pZ8dnLtktmLs" 
+                  alt="Real-time Analytics"
+                  className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
+                />
                 <h4 className="text-lg font-semibold text-white mb-2">Real-time Analytics</h4>
                 <p className="text-white/70 text-sm">Track performance and optimize campaigns instantly</p>
               </div>
               
               <div className="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10
                             hover:bg-white/10 transition-all duration-300">
-                <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-600 
-                             rounded-xl flex items-center justify-center mb-4 mx-auto">
-                  <Target className="w-6 h-6 text-white" />
-                </div>
+                <img 
+                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/Smart-Targeting-OutboundPage.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvU21hcnQtVGFyZ2V0aW5nLU91dGJvdW5kUGFnZS5wbmciLCJpYXQiOjE3NTk3Nzk5NDcsImV4cCI6MzM2ODExNTk0N30.PehHH4ymVDz3NaJYfSK01rRjAFWerOVSbCYFdH6U1pI" 
+                  alt="Smart Targeting"
+                  className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
+                />
                 <h4 className="text-lg font-semibold text-white mb-2">Smart Targeting</h4>
                 <p className="text-white/70 text-sm">Reach the right prospects at the optimal time</p>
               </div>
