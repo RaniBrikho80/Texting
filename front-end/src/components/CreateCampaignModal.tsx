@@ -307,22 +307,26 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
 
   return (
     <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-        onClick={onClose}
-      >
-        <motion.div
-          initial={{ scale: 0.95, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.95, opacity: 0 }}
-          className="bg-slate-900/95 backdrop-blur-xl rounded-2xl border border-slate-700/50
-                   w-full max-w-2xl max-h-[85vh] overflow-hidden
-                   shadow-[0_32px_80px_rgba(0,0,0,0.4)] flex flex-col"
-          onClick={(e) => e.stopPropagation()}
-        >
+      {isOpen && (
+        <>
+          {/* Backdrop */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm pointer-events-auto z-[100] lg:ml-80"
+          />
+
+          {/* Modal */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+            transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+            className="fixed left-4 right-4 top-8 bottom-8 bg-slate-900 rounded-2xl border border-slate-700 z-[110] overflow-hidden flex flex-col pointer-events-auto lg:ml-80"
+            onClick={(e) => e.stopPropagation()}
+          >
           {/* Fixed Header */}
           <div className="flex items-center justify-between p-6 border-b border-slate-700/50 bg-slate-800/50 flex-shrink-0">
             <div className="flex items-center gap-3">
@@ -465,27 +469,29 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     </button>
                     
                     {/* Industry-based offer suggestions */}
-                    <div className="mt-3 space-y-3">
-                      <p className="text-xs font-medium text-slate-300">Popular offers by industry:</p>
-                      <div className="grid grid-cols-2 gap-2">
-                        <div className="bg-slate-800/30 rounded-lg px-3 py-2">
-                          <span className="text-xs text-green-400 font-medium">💼 Legal:</span>
-                          <span className="text-xs text-slate-400 ml-1">Free consultation, No fees unless we win</span>
+                    {(() => {
+                      const industryOffers: Record<string, { icon: string; colorClass: string; name: string; offer: string }> = {
+                        legal: { icon: '💼', colorClass: 'text-green-400', name: 'Legal', offer: 'Free consultation, No fees unless we win' },
+                        real_estate: { icon: '🏠', colorClass: 'text-blue-400', name: 'Real Estate', offer: 'Free home valuation, No commission on first month' },
+                        mortgage: { icon: '🏦', colorClass: 'text-purple-400', name: 'Mortgage', offer: 'No origination fees, Rate lock guarantee' },
+                        cannabis: { icon: '🌿', colorClass: 'text-orange-400', name: 'Cannabis', offer: 'First-time discount, Free delivery over $50' }
+                      };
+                      
+                      const currentIndustry = organization?.industry || 'mortgage';
+                      const currentOffer = industryOffers[currentIndustry];
+                      
+                      if (!currentOffer) return null;
+                      
+                      return (
+                        <div className="mt-3 space-y-3">
+                          <p className="text-xs font-medium text-slate-300">Popular offers for {currentOffer.name}:</p>
+                          <div className="bg-slate-800/30 rounded-lg px-3 py-2">
+                            <span className={`text-xs ${currentOffer.colorClass} font-medium`}>{currentOffer.icon} {currentOffer.name}:</span>
+                            <span className="text-xs text-slate-400 ml-1">{currentOffer.offer}</span>
+                          </div>
                         </div>
-                        <div className="bg-slate-800/30 rounded-lg px-3 py-2">
-                          <span className="text-xs text-blue-400 font-medium">🏠 Real Estate:</span>
-                          <span className="text-xs text-slate-400 ml-1">Free home valuation, No commission on first month</span>
-                        </div>
-                        <div className="bg-slate-800/30 rounded-lg px-3 py-2">
-                          <span className="text-xs text-purple-400 font-medium">🏦 Mortgage:</span>
-                          <span className="text-xs text-slate-400 ml-1">No origination fees, Rate lock guarantee</span>
-                        </div>
-                        <div className="bg-slate-800/30 rounded-lg px-3 py-2">
-                          <span className="text-xs text-orange-400 font-medium">🌿 Cannabis:</span>
-                          <span className="text-xs text-slate-400 ml-1">First-time discount, Free delivery over $50</span>
-                        </div>
-                      </div>
-                    </div>
+                      );
+                    })()}
                   </div>
 
                   {/* Call Script Requirements */}
@@ -503,27 +509,29 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     />
                     
                     {/* Industry-based suggestions */}
-                    <div className="mt-3 space-y-3">
-                      <p className="text-xs font-medium text-slate-300">Industry-specific suggestions:</p>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div className="bg-slate-800/50 border border-slate-600/30 rounded-lg p-3">
-                          <h4 className="text-xs font-medium text-green-400 mb-1">💼 Legal Services</h4>
-                          <p className="text-xs text-slate-400">"Mention consultation confidentiality, case evaluation process, no upfront fees"</p>
+                    {(() => {
+                      const industrySuggestions: Record<string, { icon: string; colorClass: string; name: string; text: string }> = {
+                        legal: { icon: '💼', colorClass: 'text-green-400', name: 'Legal Services', text: 'Mention consultation confidentiality, case evaluation process, no upfront fees' },
+                        real_estate: { icon: '🏠', colorClass: 'text-blue-400', name: 'Real Estate', text: 'Emphasize market knowledge, recent sales, competitive pricing analysis' },
+                        mortgage: { icon: '🏦', colorClass: 'text-purple-400', name: 'Mortgage', text: 'Highlight rates, pre-approval speed, refinancing options, credit requirements' },
+                        cannabis: { icon: '🌿', colorClass: 'text-orange-400', name: 'Cannabis', text: 'Focus on compliance, quality, delivery options, medical vs recreational' }
+                      };
+                      
+                      const currentIndustry = organization?.industry || 'mortgage';
+                      const currentSuggestion = industrySuggestions[currentIndustry];
+                      
+                      if (!currentSuggestion) return null;
+                      
+                      return (
+                        <div className="mt-3 space-y-3">
+                          <p className="text-xs font-medium text-slate-300">Industry-specific suggestions for {currentSuggestion.name}:</p>
+                          <div className="bg-slate-800/50 border border-slate-600/30 rounded-lg p-3">
+                            <h4 className={`text-xs font-medium ${currentSuggestion.colorClass} mb-1`}>{currentSuggestion.icon} {currentSuggestion.name}</h4>
+                            <p className="text-xs text-slate-400">"{currentSuggestion.text}"</p>
+                          </div>
                         </div>
-                        <div className="bg-slate-800/50 border border-slate-600/30 rounded-lg p-3">
-                          <h4 className="text-xs font-medium text-blue-400 mb-1">🏠 Real Estate</h4>
-                          <p className="text-xs text-slate-400">"Emphasize market knowledge, recent sales, competitive pricing analysis"</p>
-                        </div>
-                        <div className="bg-slate-800/50 border border-slate-600/30 rounded-lg p-3">
-                          <h4 className="text-xs font-medium text-purple-400 mb-1">🏦 Mortgage</h4>
-                          <p className="text-xs text-slate-400">"Highlight rates, pre-approval speed, refinancing options, credit requirements"</p>
-                        </div>
-                        <div className="bg-slate-800/50 border border-slate-600/30 rounded-lg p-3">
-                          <h4 className="text-xs font-medium text-orange-400 mb-1">🌿 Cannabis</h4>
-                          <p className="text-xs text-slate-400">"Focus on compliance, quality, delivery options, medical vs recreational"</p>
-                        </div>
-                      </div>
-                    </div>
+                      );
+                    })()}
                   </div>
                 </div>
               )}
@@ -960,7 +968,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
             </div>
           </div>
         </motion.div>
-      </motion.div>
+        </>
+      )}
     </AnimatePresence>
   );
 }
