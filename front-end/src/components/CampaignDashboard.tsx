@@ -1,24 +1,46 @@
-import React, { useState, useEffect } from 'react';
-import { Play, Pause, Square, Plus, BarChart3, Users, Phone, Clock, Settings, TrendingUp, AlertCircle, Loader2, RefreshCcw, Calendar, Zap, Target, X, Rocket, Star, ArrowRight, MessageCircle } from 'lucide-react';
-import { useOrganization } from '../lib/context';
-import axios from '../lib/axiosConfig';
-import { motion } from 'framer-motion';
-import { CreateCampaignModal } from './CreateCampaignModal';
-import { AnimatedStat } from './AnimatedStat';
-import { CampaignTitle } from './CampaignTitle';
-import { KpiCard } from './KpiCard';
-import { CampaignSettingsModal } from './CampaignSettingsModal';
-import { useInterval } from '../hooks/useInterval';
-import { CampaignAnalyticsModal } from './CampaignAnalyticsModal';
-import CampaignLeadsModal from './CampaignLeadsModal';
-import { DraftCampaignManager } from './DraftCampaignManager';
-import { normalizeAnalytics, DEFAULT_ANALYTICS } from '../models/analytics';
+import React, { useState, useEffect } from "react";
+import {
+  Play,
+  Pause,
+  Square,
+  Plus,
+  BarChart3,
+  Users,
+  Phone,
+  Clock,
+  Settings,
+  TrendingUp,
+  AlertCircle,
+  Loader2,
+  RefreshCcw,
+  Calendar,
+  Zap,
+  Target,
+  X,
+  Rocket,
+  Star,
+  ArrowRight,
+  MessageCircle,
+} from "lucide-react";
+import { useOrganization } from "../lib/context";
+import axios from "../lib/axiosConfig";
+import { motion } from "framer-motion";
+import { CreateCampaignModal } from "./CreateCampaignModal";
+import { AnimatedStat } from "./AnimatedStat";
+import { CampaignTitle } from "./CampaignTitle";
+import { KpiCard } from "./KpiCard";
+import { CampaignSettingsModal } from "./CampaignSettingsModal";
+import { useInterval } from "../hooks/useInterval";
+import { CampaignAnalyticsModal } from "./CampaignAnalyticsModal";
+import CampaignLeadsModal from "./CampaignLeadsModal";
+import { DraftCampaignManager } from "./DraftCampaignManager";
+import { normalizeAnalytics, DEFAULT_ANALYTICS } from "../models/analytics";
 
 interface Campaign {
   id: string;
   name: string;
   description: string;
-  status: 'draft' | 'active' | 'paused' | 'completed' | 'cancelled';
+  status: "draft" | "active" | "paused" | "completed" | "cancelled";
   max_attempts: number;
   attempt_spacing_minutes: number;
   dialing_window_start: string;
@@ -52,8 +74,11 @@ export function CampaignDashboard() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [draftCampaign, setDraftCampaign] = useState<Campaign | null>(null);
   const [activeCampaign, setActiveCampaign] = useState<Campaign | null>(null);
-  const [campaignStats, setCampaignStats] = useState<CampaignStats | null>(null);
-  const [campaignProgress, setCampaignProgress] = useState<CampaignProgress | null>(null);
+  const [campaignStats, setCampaignStats] = useState<CampaignStats | null>(
+    null,
+  );
+  const [campaignProgress, setCampaignProgress] =
+    useState<CampaignProgress | null>(null);
   const [progressLoading, setProgressLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -69,12 +94,12 @@ export function CampaignDashboard() {
   useEffect(() => {
     if (organization?.id) {
       fetchCampaigns();
-      
+
       // Set up auto-refresh interval (every 60 seconds)
       const interval = setInterval(() => {
         fetchCampaigns(false);
       }, 60000);
-      
+
       return () => {
         clearInterval(interval);
       };
@@ -82,18 +107,24 @@ export function CampaignDashboard() {
   }, [organization?.id]);
 
   // Use custom interval hook for progress polling
-  useInterval(() => {
-    if (activeCampaign?.id) {
-      fetchCampaignProgress(activeCampaign.id);
-    }
-  }, activeCampaign ? 300 : null); // Poll every 300ms only when there's an active campaign
+  useInterval(
+    () => {
+      if (activeCampaign?.id) {
+        fetchCampaignProgress(activeCampaign.id);
+      }
+    },
+    activeCampaign ? 300 : null,
+  ); // Poll every 300ms only when there's an active campaign
 
   // Use custom interval hook for stats polling
-  useInterval(() => {
-    if (activeCampaign?.id) {
-      fetchCampaignStats(activeCampaign.id);
-    }
-  }, activeCampaign ? 300 : null); // Poll stats every 300ms for real-time updates
+  useInterval(
+    () => {
+      if (activeCampaign?.id) {
+        fetchCampaignStats(activeCampaign.id);
+      }
+    },
+    activeCampaign ? 300 : null,
+  ); // Poll stats every 300ms for real-time updates
 
   useEffect(() => {
     if (activeCampaign) {
@@ -101,7 +132,7 @@ export function CampaignDashboard() {
       fetchCampaignStats(activeCampaign.id);
     }
   }, [activeCampaign]);
-  
+
   const fetchCampaigns = async (showLoadingState = true) => {
     if (!organization?.id) return;
 
@@ -110,83 +141,114 @@ export function CampaignDashboard() {
         setLoading(true);
       }
       setError(null);
-      const token = localStorage.getItem('jwt_token');
+      const token = localStorage.getItem("jwt_token");
 
       if (!token) {
-        throw new Error('No authentication token found');
+        throw new Error("No authentication token found");
       }
 
-      console.log('[CampaignDashboard] Fetching campaigns for org:', organization.id);
+      console.log(
+        "[CampaignDashboard] Fetching campaigns for org:",
+        organization.id,
+      );
 
       // Create headers for all requests
       const headers = {
-        'Authorization': `Bearer ${token}`,
-        'X-Organization-ID': organization.id,
-        'Content-Type': 'application/json'
+        Authorization: `Bearer ${token}`,
+        "X-Organization-ID": organization.id,
+        "Content-Type": "application/json",
       };
 
       // Create all fetch promises to run concurrently
       const fetchPromises = [
         // 1. Fetch draft campaigns
-        axios.get('/api/v1/campaigns/draft/current', { headers }),
-        
+        axios.get("/api/v1/campaigns/draft/current", { headers }),
+
         // 2. Fetch all campaigns
-        axios.get('/api/v1/campaigns', { headers })
+        axios.get("/api/v1/campaigns", { headers }),
       ];
 
       // Execute all requests concurrently
       const results = await Promise.allSettled(fetchPromises);
-      
-      console.log('[CampaignDashboard] All API requests completed:', results.map(r => r.status));
+
+      console.log(
+        "[CampaignDashboard] All API requests completed:",
+        results.map((r) => r.status),
+      );
 
       // Process draft campaign result
       let draftCampaign = null;
-      if (results[0].status === 'fulfilled') {
+      if (results[0].status === "fulfilled") {
         const draftResponse = results[0].value;
-        console.log('[CampaignDashboard] Draft response status:', draftResponse.status, '');
-        
+        console.log(
+          "[CampaignDashboard] Draft response status:",
+          draftResponse.status,
+          "",
+        );
+
         if (draftResponse.data) {
           const draftData = draftResponse.data;
-          console.log('[CampaignDashboard] Draft campaign data:', draftData);
-          
+          console.log("[CampaignDashboard] Draft campaign data:", draftData);
+
           // Handle the actual response structure: { success: true, draftCampaigns: [...] }
-          if (draftData && draftData.success && draftData.draftCampaigns && draftData.draftCampaigns.length > 0) {
+          if (
+            draftData &&
+            draftData.success &&
+            draftData.draftCampaigns &&
+            draftData.draftCampaigns.length > 0
+          ) {
             draftCampaign = draftData.draftCampaigns[0]; // Get the first (and typically only) draft campaign
           }
         }
       } else {
-        console.error('[CampaignDashboard] Failed to fetch draft campaign:', results[0].reason);
+        console.error(
+          "[CampaignDashboard] Failed to fetch draft campaign:",
+          results[0].reason,
+        );
       }
-      
+
       // Process all campaigns result
       let campaignsArray = [];
-      if (results[1].status === 'fulfilled') {
+      if (results[1].status === "fulfilled") {
         const allCampaignsResponse = results[1].value;
-        console.log('[CampaignDashboard] All campaigns response status:', allCampaignsResponse.status, '');
+        console.log(
+          "[CampaignDashboard] All campaigns response status:",
+          allCampaignsResponse.status,
+          "",
+        );
 
         if (allCampaignsResponse.data) {
           const allCampaignsData = allCampaignsResponse.data;
-          console.log('[CampaignDashboard] Parsed data:', allCampaignsData);
-          
+          console.log("[CampaignDashboard] Parsed data:", allCampaignsData);
+
           // Process campaign data
           if (Array.isArray(allCampaignsData)) {
             campaignsArray = allCampaignsData;
-          } else if (allCampaignsData && Array.isArray(allCampaignsData.campaigns)) {
+          } else if (
+            allCampaignsData &&
+            Array.isArray(allCampaignsData.campaigns)
+          ) {
             campaignsArray = allCampaignsData.campaigns;
           } else if (allCampaignsData && Array.isArray(allCampaignsData.data)) {
             campaignsArray = allCampaignsData.data;
           } else {
-            console.warn('[CampaignDashboard] Unexpected data format:', allCampaignsData);
+            console.warn(
+              "[CampaignDashboard] Unexpected data format:",
+              allCampaignsData,
+            );
             campaignsArray = [];
           }
         } else {
-          throw new Error('Failed to fetch campaigns');
+          throw new Error("Failed to fetch campaigns");
         }
       } else {
-        console.error('[CampaignDashboard] Failed to fetch all campaigns:', results[1].reason);
-        throw new Error('Failed to fetch campaigns');
+        console.error(
+          "[CampaignDashboard] Failed to fetch all campaigns:",
+          results[1].reason,
+        );
+        throw new Error("Failed to fetch campaigns");
       }
-      
+
       setCampaigns(campaignsArray);
 
       // Set draft campaign - either from dedicated endpoint or fallback to finding in all campaigns
@@ -194,32 +256,46 @@ export function CampaignDashboard() {
         setDraftCampaign(draftCampaign);
       } else {
         // Fallback: find draft in all campaigns
-        const draft = campaignsArray.find((c: Campaign) => c.status === 'draft');
+        const draft = campaignsArray.find(
+          (c: Campaign) => c.status === "draft",
+        );
         setDraftCampaign(draft || null);
       }
-      
+
       // Find active campaign
-      const active = campaignsArray.find((c: Campaign) => c.status === 'active' || c.status === 'paused');
-      console.log('[CampaignDashboard] Campaigns fetched. Active:', active?.name, 'Draft:', draftCampaign?.name);
+      const active = campaignsArray.find(
+        (c: Campaign) => c.status === "active" || c.status === "paused",
+      );
+      console.log(
+        "[CampaignDashboard] Campaigns fetched. Active:",
+        active?.name,
+        "Draft:",
+        draftCampaign?.name,
+      );
       setActiveCampaign(active || null);
-      
+
       if (active) {
         fetchCampaignStats(active.id);
-        
+
         // Only fetch progress if we don't already have it
         if (!campaignProgress) {
           fetchCampaignProgress(active.id);
         }
       }
     } catch (error) {
-      console.error('Error fetching campaigns:', error);
-      setError(error instanceof Error ? error.message : 'Failed to load campaigns');
+      console.error("Error fetching campaigns:", error);
+      setError(
+        error instanceof Error ? error.message : "Failed to load campaigns",
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  const fetchCampaignProgress = async (campaignId: string, showLoadingState = false) => {
+  const fetchCampaignProgress = async (
+    campaignId: string,
+    showLoadingState = false,
+  ) => {
     if (!organization?.id || !campaignId) return;
 
     // Use a lightweight fetch that doesn't trigger loading states
@@ -227,56 +303,62 @@ export function CampaignDashboard() {
       if (showLoadingState) {
         setProgressLoading(true);
       }
-      const token = localStorage.getItem('jwt_token');
+      const token = localStorage.getItem("jwt_token");
 
       if (!token) {
-        console.error('No authentication token found');
+        console.error("No authentication token found");
         return;
       }
 
-      const response = await axios.get(`/api/v1/campaigns/${campaignId}/progress`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'X-Organization-ID': organization.id,
-          'Content-Type': 'application/json'
-        }
-      });
+      const response = await axios.get(
+        `/api/v1/campaigns/${campaignId}/progress`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "X-Organization-ID": organization.id,
+            "Content-Type": "application/json",
+          },
+        },
+      );
 
       const data = response.data;
-      
+
       if (data.success && data.progress) {
         setCampaignProgress(data.progress);
       }
     } catch (error) {
-      console.error('Error fetching campaign progress:', error);
+      console.error("Error fetching campaign progress:", error);
     } finally {
       setProgressLoading(false);
     }
   };
-  
-  const fetchCampaignStats = async (campaignId?: string, showLoadingState = false) => {
+
+  const fetchCampaignStats = async (
+    campaignId?: string,
+    showLoadingState = false,
+  ) => {
     if (!activeCampaign && !campaignId) return;
 
     try {
       if (showLoadingState) {
         setLoading(true);
       }
-      const token = localStorage.getItem('jwt_token');
+      const token = localStorage.getItem("jwt_token");
       const id = campaignId || activeCampaign?.id;
 
       const response = await axios.get(`/api/v1/campaigns/${id}/stats`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
-          'X-Organization-ID': organization?.id || '',
-          'Content-Type': 'application/json'
-        }
+          Authorization: `Bearer ${token}`,
+          "X-Organization-ID": organization?.id || "",
+          "Content-Type": "application/json",
+        },
       });
 
       const rawStats = response.data;
       const normalizedStats = normalizeAnalytics(rawStats);
       setCampaignStats(normalizedStats);
     } catch (error) {
-      console.error('Error fetching campaign stats:', error);
+      console.error("Error fetching campaign stats:", error);
       setCampaignStats(DEFAULT_ANALYTICS);
     } finally {
       if (showLoadingState) {
@@ -285,18 +367,25 @@ export function CampaignDashboard() {
     }
   };
 
-  const handleCampaignAction = async (action: 'launch' | 'pause' | 'resume' | 'complete', campaignId: string) => {
+  const handleCampaignAction = async (
+    action: "launch" | "pause" | "resume" | "complete",
+    campaignId: string,
+  ) => {
     try {
       setActionLoading(action);
-      const token = localStorage.getItem('jwt_token');
+      const token = localStorage.getItem("jwt_token");
 
-      const response = await axios.post(`/api/v1/campaigns/${campaignId}/${action}`, {}, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'X-Organization-ID': organization?.id || '',
-          'Content-Type': 'application/json'
-        }
-      });
+      const response = await axios.post(
+        `/api/v1/campaigns/${campaignId}/${action}`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "X-Organization-ID": organization?.id || "",
+            "Content-Type": "application/json",
+          },
+        },
+      );
 
       await fetchCampaigns();
     } catch (error) {
@@ -314,33 +403,37 @@ export function CampaignDashboard() {
 
   const confirmStopCampaign = async () => {
     if (campaignToStop) {
-      await handleCampaignAction('complete', campaignToStop);
+      await handleCampaignAction("complete", campaignToStop);
       setShowStopConfirmation(false);
       setCampaignToStop(null);
     }
   };
 
   const handleDeleteCampaign = async (campaignId: string) => {
-    if (!confirm('Are you sure you want to delete this campaign? This action cannot be undone.')) {
+    if (
+      !confirm(
+        "Are you sure you want to delete this campaign? This action cannot be undone.",
+      )
+    ) {
       return;
     }
 
     try {
-      setActionLoading('delete');
-      const token = localStorage.getItem('jwt_token');
+      setActionLoading("delete");
+      const token = localStorage.getItem("jwt_token");
 
       const response = await axios.delete(`/api/v1/campaigns/${campaignId}`, {
         headers: {
-          'Authorization': `Bearer ${token}`,
-          'X-Organization-ID': organization?.id || '',
-          'Content-Type': 'application/json'
-        }
+          Authorization: `Bearer ${token}`,
+          "X-Organization-ID": organization?.id || "",
+          "Content-Type": "application/json",
+        },
       });
 
       await fetchCampaigns();
     } catch (error) {
-      console.error('Error deleting campaign:', error);
-      setError('Failed to delete campaign');
+      console.error("Error deleting campaign:", error);
+      setError("Failed to delete campaign");
     } finally {
       setActionLoading(null);
     }
@@ -348,18 +441,23 @@ export function CampaignDashboard() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'active': return 'bg-emerald-100 text-emerald-800 border-emerald-200';
-      case 'paused': return 'bg-amber-100 text-amber-800 border-amber-200';
-      case 'completed': return 'bg-blue-100 text-blue-800 border-blue-200';
-      case 'cancelled': return 'bg-red-100 text-red-800 border-red-200';
-      default: return 'bg-gray-100 text-gray-800 border-gray-200';
+      case "active":
+        return "bg-emerald-100 text-emerald-800 border-emerald-200";
+      case "paused":
+        return "bg-amber-100 text-amber-800 border-amber-200";
+      case "completed":
+        return "bg-blue-100 text-blue-800 border-blue-200";
+      case "cancelled":
+        return "bg-red-100 text-red-800 border-red-200";
+      default:
+        return "bg-gray-100 text-gray-800 border-gray-200";
     }
   };
 
   const formatDuration = (seconds: number) => {
     const minutes = Math.floor(seconds / 60);
     const remainingSeconds = seconds % 60;
-    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+    return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
   };
 
   if (loading) {
@@ -369,7 +467,6 @@ export function CampaignDashboard() {
       </div>
     );
   }
-
 
   return (
     <div className="space-y-8">
@@ -386,13 +483,13 @@ export function CampaignDashboard() {
             animate={{
               y: [0, -30, 0],
               opacity: [0.1, 0.6, 0.1],
-              scale: [1, 2, 1]
+              scale: [1, 2, 1],
             }}
             transition={{
               duration: 6 + Math.random() * 4,
               repeat: Infinity,
               delay: Math.random() * 8,
-              ease: "easeInOut"
+              ease: "easeInOut",
             }}
           />
         ))}
@@ -401,40 +498,52 @@ export function CampaignDashboard() {
       {/* Ambient lighting effects */}
       <motion.div
         className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl"
-        style={{ background: `radial-gradient(circle, #3b82f6 0%, transparent 70%)` }}
+        style={{
+          background: `radial-gradient(circle, #3b82f6 0%, transparent 70%)`,
+        }}
         animate={{ scale: [1, 1.2, 1], opacity: [0.1, 0.3, 0.1] }}
         transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
       />
       <motion.div
         className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full opacity-15 blur-3xl"
-        style={{ background: `radial-gradient(circle, #8b5cf6 0%, transparent 70%)` }}
+        style={{
+          background: `radial-gradient(circle, #8b5cf6 0%, transparent 70%)`,
+        }}
         animate={{ scale: [1.2, 1, 1.2], opacity: [0.15, 0.25, 0.15] }}
         transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
       />
 
       {/* Draft Campaign Manager - Now at the top */}
       {draftCampaign && (
-        <DraftCampaignManager 
-          campaign={draftCampaign} 
-          onRefresh={fetchCampaigns} 
+        <DraftCampaignManager
+          campaign={draftCampaign}
+          onRefresh={fetchCampaigns}
         />
       )}
 
       {/* Active Campaign Status Section */}
       {activeCampaign && (
-        <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-8 
+        <div
+          className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-8 
                       shadow-[0_12px_40px_rgba(0,0,0,0.4)]
                       hover:shadow-[0_16px_48px_rgba(0,0,0,0.5)]
-                      transition-all duration-300">
+                      transition-all duration-300"
+        >
           <div className="flex items-center justify-between mb-8">
-            <CampaignTitle 
-              name={activeCampaign.name} 
-              state={activeCampaign.status as 'paused' | 'active' | 'completed' | 'draft'} 
+            <CampaignTitle
+              name={activeCampaign.name}
+              state={
+                activeCampaign.status as
+                  | "paused"
+                  | "active"
+                  | "completed"
+                  | "draft"
+              }
             />
-            
+
             <div className="flex items-center gap-4">
               <motion.button
-                onClick={() => setShowAnalyticsModal(true)} 
+                onClick={() => setShowAnalyticsModal(true)}
                 whileHover={{ scale: 1.02, y: -1 }}
                 whileTap={{ scale: 0.98 }}
                 transition={{ duration: 0.12 }}
@@ -475,10 +584,12 @@ export function CampaignDashboard() {
                 <Settings className="w-5 h-5" />
                 Settings
               </motion.button>
-              
-              {activeCampaign.status === 'active' ? (
+
+              {activeCampaign.status === "active" ? (
                 <motion.button
-                  onClick={() => handleCampaignAction('pause', activeCampaign.id)}
+                  onClick={() =>
+                    handleCampaignAction("pause", activeCampaign.id)
+                  }
                   whileHover={{ scale: 1.02, y: -1 }}
                   whileTap={{ scale: 0.98 }}
                   transition={{ duration: 0.12 }}
@@ -487,16 +598,18 @@ export function CampaignDashboard() {
                            rounded-xl transition-all duration-200 shadow-sm hover:shadow-lg"
                   title="Pause campaign"
                 >
-                  {actionLoading === 'pause' ? (
+                  {actionLoading === "pause" ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
                     <Pause className="w-5 h-5" />
                   )}
                   Pause
                 </motion.button>
-              ) : activeCampaign.status === 'paused' ? (
+              ) : activeCampaign.status === "paused" ? (
                 <motion.button
-                  onClick={() => handleCampaignAction('resume', activeCampaign.id)}
+                  onClick={() =>
+                    handleCampaignAction("resume", activeCampaign.id)
+                  }
                   whileHover={{ scale: 1.02, y: -1 }}
                   whileTap={{ scale: 0.98 }}
                   transition={{ duration: 0.12 }}
@@ -505,7 +618,7 @@ export function CampaignDashboard() {
                            rounded-xl transition-all duration-200 shadow-sm hover:shadow-lg"
                   title="Resume campaign"
                 >
-                  {actionLoading === 'resume' ? (
+                  {actionLoading === "resume" ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
                     <Play className="w-5 h-5" />
@@ -513,7 +626,7 @@ export function CampaignDashboard() {
                   Resume
                 </motion.button>
               ) : null}
-              
+
               <motion.button
                 onClick={() => handleStopCampaign(activeCampaign.id)}
                 whileHover={{ scale: 1.02, y: -1 }}
@@ -524,7 +637,7 @@ export function CampaignDashboard() {
                          rounded-xl transition-all duration-200 shadow-sm hover:shadow-lg"
                 title="Stop campaign permanently"
               >
-                {actionLoading === 'complete' ? (
+                {actionLoading === "complete" ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
                 ) : (
                   <Square className="w-5 h-5" />
@@ -539,21 +652,30 @@ export function CampaignDashboard() {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8">
               <KpiCard
                 label="Total Calls"
-                value={campaignProgress ? campaignProgress.totalCalls : (campaignStats?.calls_today || 0)}
+                value={
+                  campaignProgress
+                    ? campaignProgress.totalCalls
+                    : campaignStats?.calls_today || 0
+                }
                 gradient="from-blue-400 to-indigo-400"
                 icon={Phone}
               />
               <KpiCard
                 label="Leads Attempted"
-                value={campaignProgress ? campaignProgress.leadsAttempted : (campaignStats?.leads_contacted || 0)}
+                value={
+                  campaignProgress
+                    ? campaignProgress.leadsAttempted
+                    : campaignStats?.leads_contacted || 0
+                }
                 gradient="from-emerald-400 to-teal-400"
                 icon={Users}
               />
               <KpiCard
                 label="Completion"
-                value={campaignProgress 
-                  ? campaignProgress.completionPercentage
-                  : ((campaignStats?.success_rate || 0) * 100)
+                value={
+                  campaignProgress
+                    ? campaignProgress.completionPercentage
+                    : (campaignStats?.success_rate || 0) * 100
                 }
                 suffix="%"
                 decimals={1}
@@ -562,9 +684,10 @@ export function CampaignDashboard() {
               />
               <KpiCard
                 label="Avg Duration"
-                value={campaignProgress 
-                  ? campaignProgress.averageCallDuration / 60
-                  : (campaignStats?.active_calls || 0)
+                value={
+                  campaignProgress
+                    ? campaignProgress.averageCallDuration / 60
+                    : campaignStats?.active_calls || 0
                 }
                 suffix="s"
                 decimals={2}
@@ -585,30 +708,33 @@ export function CampaignDashboard() {
                   <Loader2 className="w-4 h-4 text-blue-400 animate-spin absolute right-0 top-1/2 -translate-y-1/2" />
                 )}
                 <span className="text-sm font-medium text-slate-200">
-                  {campaignProgress 
+                  {campaignProgress
                     ? `${campaignProgress.leadsAttempted} / ${campaignProgress.totalLeads} leads`
-                    : `${campaignStats?.leads_called || 0} / ${campaignStats?.total_leads || 0} leads`
-                  }
+                    : `${campaignStats?.leads_called || 0} / ${campaignStats?.total_leads || 0} leads`}
                 </span>
               </div>
               <div className="relative w-full bg-slate-700/50 rounded-full h-4 overflow-hidden shadow-inner progress-bar">
                 <motion.div
                   className={`absolute top-0 left-0 h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 
                            rounded-full transition-all duration-500 ease-out shadow-sm ${
-                    activeCampaign.status === 'active' ? 'moving-highlight' : ''
-                  }`}
-                  style={{ 
-                    width: `${campaignProgress 
-                      ? campaignProgress.completionPercentage 
-                      : (campaignStats?.completion_percentage || 0)
-                    }%` 
+                             activeCampaign.status === "active"
+                               ? "moving-highlight"
+                               : ""
+                           }`}
+                  style={{
+                    width: `${
+                      campaignProgress
+                        ? campaignProgress.completionPercentage
+                        : campaignStats?.completion_percentage || 0
+                    }%`,
                   }}
                   initial={{ width: 0 }}
-                  animate={{ 
-                    width: `${campaignProgress 
-                      ? campaignProgress.completionPercentage 
-                      : (campaignStats?.completion_percentage || 0)
-                    }%` 
+                  animate={{
+                    width: `${
+                      campaignProgress
+                        ? campaignProgress.completionPercentage
+                        : campaignStats?.completion_percentage || 0
+                    }%`,
                   }}
                   transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
                 />
@@ -616,12 +742,11 @@ export function CampaignDashboard() {
               </div>
               <div className="flex justify-between items-center mt-3">
                 <div className="text-sm font-medium text-slate-100">
-                  {campaignProgress 
+                  {campaignProgress
                     ? `${campaignProgress.completionPercentage.toFixed(1)}% complete`
-                    : `${(campaignStats?.completion_percentage || 0).toFixed(1)}% complete`
-                  }
+                    : `${(campaignStats?.completion_percentage || 0).toFixed(1)}% complete`}
                 </div>
-                {campaignProgress && ( 
+                {campaignProgress && (
                   <div className="text-sm text-slate-300">
                     {campaignProgress.leadsRemaining} leads remaining
                   </div>
@@ -636,87 +761,99 @@ export function CampaignDashboard() {
       {campaigns.length === 0 && !draftCampaign && (
         <div className="relative overflow-hidden">
           {/* Hero Section */}
-          <div className="bg-gradient-to-br from-slate-800/60 via-blue-900/30 to-indigo-900/40 
+          <div
+            className="bg-gradient-to-br from-slate-800/60 via-blue-900/30 to-indigo-900/40 
                         backdrop-blur-xl rounded-3xl border border-white/10 p-12 text-center
                         shadow-[0_20px_60px_rgba(0,0,0,0.4)]
                         hover:shadow-[0_24px_80px_rgba(59,130,246,0.3)]
-                        transition-all duration-500">
-            
+                        transition-all duration-500"
+          >
             {/* Animated Icon */}
             <motion.div
               initial={{ scale: 0, rotate: -180 }}
               animate={{ scale: 1, rotate: 0 }}
-              transition={{ duration: 0.6, type: "spring", stiffness: 200, damping: 15 }}
+              transition={{
+                duration: 0.6,
+                type: "spring",
+                stiffness: 200,
+                damping: 15,
+              }}
               className="relative mb-8"
             >
-              <div className="w-32 h-32 mx-auto bg-gradient-to-br from-emerald-500 to-blue-600 
+              <div
+                className="w-32 h-32 mx-auto bg-gradient-to-br from-emerald-500 to-blue-600 
                            rounded-3xl flex items-center justify-center
                            shadow-[0_16px_40px_rgba(16,185,129,0.4)]
                            hover:shadow-[0_20px_50px_rgba(16,185,129,0.5)]
-                           transition-all duration-300">
+                           transition-all duration-300"
+              >
                 <Rocket className="w-16 h-16 text-white" />
               </div>
-              <motion.div
-                animate={{
-                  scale: [1, 1.2, 1],
-                  rotate: [0, 10, -10, 0]
-                }}
-                transition={{
-                  duration: 2,
-                  repeat: Infinity,
-                  repeatDelay: 3
-                }}
-                className="absolute -top-2 -right-2 w-8 h-8 bg-gradient-to-r from-amber-400 to-orange-500 
-                         rounded-full flex items-center justify-center shadow-lg"
-              >
-                <Star className="w-4 h-4 text-white" />
-              </motion.div>
             </motion.div>
-            
+
             <h3 className="text-4xl font-bold text-white mb-6 tracking-tight">
               Launch Your First Campaign
             </h3>
             <p className="text-xl text-white/80 mb-10 max-w-2xl mx-auto leading-relaxed">
-              Transform your outreach with AI-powered campaigns that automatically dial leads, 
-              engage prospects, and track performance in real-time.
+              Transform your outreach with AI-powered campaigns that
+              automatically dial leads, engage prospects, and track performance
+              in real-time.
             </p>
-            
+
             {/* Feature Highlights */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-              <div className="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10
-                            hover:bg-white/10 transition-all duration-300">
-                <img 
-                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/AI-Powered-Dialing-OutboundPage.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvQUktUG93ZXJlZC1EaWFsaW5nLU91dGJvdW5kUGFnZS5wbmciLCJpYXQiOjE3NTk3Nzk3NDQsImV4cCI6MzM2ODExNTc0NH0.GI1UeTGk2qRG_nCK88GKOQjMJzLhw32gVO_jhK931Kw" 
+              <div
+                className="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10
+                            hover:bg-white/10 transition-all duration-300"
+              >
+                <img
+                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/AI-Powered-Dialing-OutboundPageV2.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvQUktUG93ZXJlZC1EaWFsaW5nLU91dGJvdW5kUGFnZVYyLnBuZyIsImlhdCI6MTc1OTc4MDQ0NiwiZXhwIjozMzY4MTE2NDQ2fQ.06a7mrpk69YfIG7FfkUZAuetS4Dg1-dKeGRnlojroOM"
                   alt="AI-Powered Dialing"
                   className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
                 />
-                <h4 className="text-lg font-semibold text-white mb-2">AI-Powered Dialing</h4>
-                <p className="text-white/70 text-sm">Intelligent call routing and automated conversations</p>
+                <h4 className="text-lg font-semibold text-white mb-2">
+                  AI-Powered Dialing
+                </h4>
+                <p className="text-white/70 text-sm">
+                  Intelligent call routing and automated conversations
+                </p>
               </div>
-              
-              <div className="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10
-                            hover:bg-white/10 transition-all duration-300">
-                <img 
-                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/Real-Time-Analytics-OutboundPage.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvUmVhbC1UaW1lLUFuYWx5dGljcy1PdXRib3VuZFBhZ2UucG5nIiwiaWF0IjoxNzU5Nzc5ODk4LCJleHAiOjMzNjgxMTU4OTh9.Hvls2AXtPy5nkLaJEEwbq-Cu8DuIYp0pZ8dnLtktmLs" 
+
+              <div
+                className="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10
+                            hover:bg-white/10 transition-all duration-300"
+              >
+                <img
+                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/Real-Time-Analytics-OutboundPageV2.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvUmVhbC1UaW1lLUFuYWx5dGljcy1PdXRib3VuZFBhZ2VWMi5wbmciLCJpYXQiOjE3NTk3ODA2NDYsImV4cCI6MzM2ODExNjY0Nn0.vMKq5dC0oB8FJHEG3JaslxR57iN4LMNn48TO9Hr2ir0"
                   alt="Real-time Analytics"
                   className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
                 />
-                <h4 className="text-lg font-semibold text-white mb-2">Real-time Analytics</h4>
-                <p className="text-white/70 text-sm">Track performance and optimize campaigns instantly</p>
+                <h4 className="text-lg font-semibold text-white mb-2">
+                  Real-time Analytics
+                </h4>
+                <p className="text-white/70 text-sm">
+                  Track performance and optimize campaigns instantly
+                </p>
               </div>
-              
-              <div className="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10
-                            hover:bg-white/10 transition-all duration-300">
-                <img 
-                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/Smart-Targeting-OutboundPage.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvU21hcnQtVGFyZ2V0aW5nLU91dGJvdW5kUGFnZS5wbmciLCJpYXQiOjE3NTk3Nzk5NDcsImV4cCI6MzM2ODExNTk0N30.PehHH4ymVDz3NaJYfSK01rRjAFWerOVSbCYFdH6U1pI" 
+
+              <div
+                className="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10
+                            hover:bg-white/10 transition-all duration-300"
+              >
+                <img
+                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/Smart-Targeting-OutboundPageV2.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvU21hcnQtVGFyZ2V0aW5nLU91dGJvdW5kUGFnZVYyLnBuZyIsImlhdCI6MTc1OTc4MDgxNywiZXhwIjozMzY4MTE2ODE3fQ._Yw_3pKNYxv90PdFqZpZRWmV-i6oBshr3bX3pJrM4oA"
                   alt="Smart Targeting"
                   className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
                 />
-                <h4 className="text-lg font-semibold text-white mb-2">Smart Targeting</h4>
-                <p className="text-white/70 text-sm">Reach the right prospects at the optimal time</p>
+                <h4 className="text-lg font-semibold text-white mb-2">
+                  Smart Targeting
+                </h4>
+                <p className="text-white/70 text-sm">
+                  Reach the right prospects at the optimal time
+                </p>
               </div>
             </div>
-            
+
             {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <motion.button
@@ -731,9 +868,9 @@ export function CampaignDashboard() {
                 Create Your First Campaign
                 <ArrowRight className="w-5 h-5" />
               </motion.button>
-              
+
               <motion.button
-                onClick={() => window.open('/help/campaigns', '_blank')}
+                onClick={() => window.open("/help/campaigns", "_blank")}
                 className="inline-flex items-center gap-2 px-6 py-3 bg-white/10 backdrop-blur-sm
                          text-white rounded-xl hover:bg-white/20
                          transition-all duration-200 border border-white/20
@@ -749,15 +886,16 @@ export function CampaignDashboard() {
       )}
 
       {/* Enhanced No Active Campaign but has campaigns */}
-      {campaigns.length > 0 && !activeCampaign && !draftCampaign && ( 
+      {campaigns.length > 0 && !activeCampaign && !draftCampaign && (
         <div className="space-y-6">
           {/* Status Card */}
-          <div className="bg-gradient-to-br from-slate-800/60 via-amber-900/20 to-orange-900/30 
+          <div
+            className="bg-gradient-to-br from-slate-800/60 via-amber-900/20 to-orange-900/30 
                         backdrop-blur-xl rounded-3xl border border-white/10 p-8 text-center
                         shadow-[0_20px_60px_rgba(0,0,0,0.4)]
                         hover:shadow-[0_24px_80px_rgba(245,158,11,0.3)]
-                        transition-all duration-500">
-            
+                        transition-all duration-500"
+          >
             <motion.div
               initial={{ scale: 0, rotate: -180 }}
               animate={{ scale: 1, rotate: 0 }}
@@ -768,13 +906,19 @@ export function CampaignDashboard() {
             >
               <Clock className="w-12 h-12 text-white" />
             </motion.div>
-            
-            <h3 className="text-3xl font-bold text-white mb-4">No Active Campaign</h3>
+
+            <h3 className="text-3xl font-bold text-white mb-4">
+              No Active Campaign
+            </h3>
             <p className="text-xl text-white/80 mb-8 max-w-lg mx-auto leading-relaxed">
-              You have <span className="font-semibold text-amber-300">{campaigns.length}</span> campaign{campaigns.length === 1 ? '' : 's'} ready to go. 
-              Start one now or create a new campaign.
+              You have{" "}
+              <span className="font-semibold text-amber-300">
+                {campaigns.length}
+              </span>{" "}
+              campaign{campaigns.length === 1 ? "" : "s"} ready to go. Start one
+              now or create a new campaign.
             </p>
-            
+
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <motion.button
                 onClick={() => setShowCreateModal(true)}
@@ -790,14 +934,18 @@ export function CampaignDashboard() {
               </motion.button>
             </div>
           </div>
-          
+
           {/* Quick Campaign Preview */}
           <div className="bg-slate-800/40 backdrop-blur-xl rounded-2xl border border-white/10 p-6">
             <div className="flex items-center justify-between mb-6">
-              <h4 className="text-xl font-semibold text-white">Your Campaigns</h4>
-              <span className="text-sm text-white/60">{campaigns.length} total</span>
+              <h4 className="text-xl font-semibold text-white">
+                Your Campaigns
+              </h4>
+              <span className="text-sm text-white/60">
+                {campaigns.length} total
+              </span>
             </div>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {campaigns.slice(0, 3).map((campaign) => (
                 <motion.div
@@ -808,22 +956,36 @@ export function CampaignDashboard() {
                            hover:shadow-lg"
                 >
                   <div className="flex items-center justify-between mb-3">
-                    <h5 className="font-semibold text-white truncate">{campaign.name}</h5>
-                    <span className={`px-2 py-1 rounded-lg text-xs font-medium ${
-                      campaign.status === 'completed' ? 'bg-blue-100 text-blue-800' :
-                      campaign.status === 'paused' ? 'bg-amber-100 text-amber-800' :
-                      campaign.status === 'cancelled' ? 'bg-red-100 text-red-800' :
-                      'bg-gray-100 text-gray-800'
-                    }`}>
+                    <h5 className="font-semibold text-white truncate">
+                      {campaign.name}
+                    </h5>
+                    <span
+                      className={`px-2 py-1 rounded-lg text-xs font-medium ${
+                        campaign.status === "completed"
+                          ? "bg-blue-100 text-blue-800"
+                          : campaign.status === "paused"
+                            ? "bg-amber-100 text-amber-800"
+                            : campaign.status === "cancelled"
+                              ? "bg-red-100 text-red-800"
+                              : "bg-gray-100 text-gray-800"
+                      }`}
+                    >
                       {campaign.status}
                     </span>
                   </div>
-                  <p className="text-white/70 text-sm mb-3 line-clamp-2">{campaign.description}</p>
+                  <p className="text-white/70 text-sm mb-3 line-clamp-2">
+                    {campaign.description}
+                  </p>
                   <div className="flex items-center justify-between text-xs text-white/50">
-                    <span>Created {new Date(campaign.created_at).toLocaleDateString()}</span>
-                    {campaign.status === 'paused' && (
+                    <span>
+                      Created{" "}
+                      {new Date(campaign.created_at).toLocaleDateString()}
+                    </span>
+                    {campaign.status === "paused" && (
                       <motion.button
-                        onClick={() => handleCampaignAction('resume', campaign.id)}
+                        onClick={() =>
+                          handleCampaignAction("resume", campaign.id)
+                        }
                         whileHover={{ scale: 1.1 }}
                         className="p-1 text-emerald-400 hover:text-emerald-300 transition-colors"
                       >
@@ -834,10 +996,12 @@ export function CampaignDashboard() {
                 </motion.div>
               ))}
             </div>
-            
+
             {campaigns.length > 3 && (
               <div className="mt-4 text-center">
-                <span className="text-white/60 text-sm">And {campaigns.length - 3} more campaigns...</span>
+                <span className="text-white/60 text-sm">
+                  And {campaigns.length - 3} more campaigns...
+                </span>
               </div>
             )}
           </div>
@@ -845,21 +1009,27 @@ export function CampaignDashboard() {
       )}
 
       {/* Enhanced All Campaigns Table */}
-      {campaigns.length > 0 && ( 
-        <div className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700/50 overflow-hidden
+      {campaigns.length > 0 && (
+        <div
+          className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700/50 overflow-hidden
                       shadow-[0_12px_40px_rgba(0,0,0,0.4)]
                       hover:shadow-[0_16px_48px_rgba(0,0,0,0.5)]
-                      transition-all duration-300">
+                      transition-all duration-300"
+        >
           <div className="p-8 border-b border-slate-600/50 bg-slate-800/30 backdrop-blur-sm">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-purple-500/20 to-indigo-500/20 
+                <div
+                  className="w-12 h-12 bg-gradient-to-br from-purple-500/20 to-indigo-500/20 
                              rounded-2xl flex items-center justify-center
-                             shadow-[0_4px_16px_rgba(147,51,234,0.3)]">
+                             shadow-[0_4px_16px_rgba(147,51,234,0.3)]"
+                >
                   <BarChart3 className="w-6 h-6 text-purple-600" />
                 </div>
                 <div>
-                  <h3 className="text-2xl font-bold text-white tracking-tight">All Campaigns</h3>
+                  <h3 className="text-2xl font-bold text-white tracking-tight">
+                    All Campaigns
+                  </h3>
                   <p className="text-sm text-slate-400 mt-0.5 leading-relaxed">
                     Manage and monitor your campaign portfolio
                   </p>
@@ -894,97 +1064,112 @@ export function CampaignDashboard() {
 
           {/* Enhanced KPI Stats Section */}
           <div className="p-8 border-b border-slate-600/50 bg-slate-800/20 backdrop-blur-sm">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6"> 
-              <motion.div 
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <motion.div
                 whileHover={{ scale: 1.02, y: -4 }}
                 transition={{ duration: 0.2 }}
                 className="bg-slate-700/30 backdrop-blur-sm rounded-2xl border border-slate-600/50 p-6 
                           shadow-[0_8px_24px_rgba(0,0,0,0.2)]
                           hover:shadow-[0_16px_40px_rgba(59,130,246,0.4)]
                           hover:border-blue-400/50 transition-all duration-300
-                          group cursor-pointer">
+                          group cursor-pointer"
+              >
                 <div className="flex items-center gap-4">
-                  <motion.div 
+                  <motion.div
                     whileHover={{ rotate: [0, -10, 10, 0] }}
                     transition={{ duration: 0.5 }}
                     className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 
                              rounded-xl flex items-center justify-center
                              shadow-[0_4px_16px_rgba(59,130,246,0.4)]
                              group-hover:shadow-[0_6px_24px_rgba(59,130,246,0.6)]
-                             transition-all duration-300">
+                             transition-all duration-300"
+                  >
                     <Phone className="w-6 h-6 text-white" />
-                  </motion.div> 
-                  <div> 
-                    <p className="text-sm font-medium text-slate-400 mb-1 group-hover:text-slate-300 transition-colors">Total Campaigns</p>
-                    <motion.p 
+                  </motion.div>
+                  <div>
+                    <p className="text-sm font-medium text-slate-400 mb-1 group-hover:text-slate-300 transition-colors">
+                      Total Campaigns
+                    </p>
+                    <motion.p
                       whileHover={{ scale: 1.05 }}
-                      className="text-2xl font-bold text-white group-hover:text-blue-300 transition-colors">
+                      className="text-2xl font-bold text-white group-hover:text-blue-300 transition-colors"
+                    >
                       {campaigns.length}
                     </motion.p>
                   </div>
                 </div>
               </motion.div>
- 
-              <motion.div 
+
+              <motion.div
                 whileHover={{ scale: 1.02, y: -4 }}
                 transition={{ duration: 0.2 }}
                 className="bg-slate-700/30 backdrop-blur-sm rounded-2xl border border-slate-600/50 p-6 
                           shadow-[0_8px_24px_rgba(0,0,0,0.2)]
                           hover:shadow-[0_16px_40px_rgba(16,185,129,0.4)]
                           hover:border-emerald-400/50 transition-all duration-300
-                          group cursor-pointer">
+                          group cursor-pointer"
+              >
                 <div className="flex items-center gap-4">
-                  <motion.div 
+                  <motion.div
                     whileHover={{ rotate: [0, -10, 10, 0] }}
                     transition={{ duration: 0.5 }}
                     className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-emerald-600 
                              rounded-xl flex items-center justify-center
                              shadow-[0_4px_16px_rgba(16,185,129,0.4)]
                              group-hover:shadow-[0_6px_24px_rgba(16,185,129,0.6)]
-                             transition-all duration-300">
+                             transition-all duration-300"
+                  >
                     <TrendingUp className="w-6 h-6 text-white" />
-                  </motion.div> 
-                  <div> 
-                    <p className="text-sm font-medium text-slate-400 mb-1 group-hover:text-slate-300 transition-colors">Active Campaigns</p>
-                    <motion.p 
+                  </motion.div>
+                  <div>
+                    <p className="text-sm font-medium text-slate-400 mb-1 group-hover:text-slate-300 transition-colors">
+                      Active Campaigns
+                    </p>
+                    <motion.p
                       whileHover={{ scale: 1.05 }}
-                      className="text-2xl font-bold text-white group-hover:text-emerald-300 transition-colors">
-                      {campaigns.filter(c => c.status === 'active').length}
+                      className="text-2xl font-bold text-white group-hover:text-emerald-300 transition-colors"
+                    >
+                      {campaigns.filter((c) => c.status === "active").length}
                     </motion.p>
                   </div>
                 </div>
               </motion.div>
 
-              <motion.div 
+              <motion.div
                 whileHover={{ scale: 1.02, y: -4 }}
                 transition={{ duration: 0.2 }}
                 className="bg-slate-700/30 backdrop-blur-sm rounded-2xl border border-slate-600/50 p-6 
                           shadow-[0_8px_24px_rgba(0,0,0,0.2)]
                           hover:shadow-[0_16px_40px_rgba(147,51,234,0.4)]
                           hover:border-purple-400/50 transition-all duration-300
-                          group cursor-pointer">
+                          group cursor-pointer"
+              >
                 <div className="flex items-center gap-4">
-                  <motion.div 
+                  <motion.div
                     whileHover={{ rotate: [0, -10, 10, 0] }}
                     transition={{ duration: 0.5 }}
                     className="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-600 
                              rounded-xl flex items-center justify-center
                              shadow-[0_4px_16px_rgba(147,51,234,0.4)]
                              group-hover:shadow-[0_6px_24px_rgba(147,51,234,0.6)]
-                             transition-all duration-300">
+                             transition-all duration-300"
+                  >
                     <Users className="w-6 h-6 text-white" />
-                  </motion.div> 
-                  <div> 
-                    <p className="text-sm font-medium text-slate-400 mb-1 group-hover:text-slate-300 transition-colors">Avg. Success Rate</p>
-                    <motion.p 
+                  </motion.div>
+                  <div>
+                    <p className="text-sm font-medium text-slate-400 mb-1 group-hover:text-slate-300 transition-colors">
+                      Avg. Success Rate
+                    </p>
+                    <motion.p
                       whileHover={{ scale: 1.05 }}
-                      className="text-2xl font-bold text-white group-hover:text-purple-300 transition-colors">
+                      className="text-2xl font-bold text-white group-hover:text-purple-300 transition-colors"
+                    >
                       {(() => {
-                        const successRateValue = campaignProgress 
+                        const successRateValue = campaignProgress
                           ? `${campaignProgress.completionPercentage.toFixed(1)}%`
-                          : campaignStats 
-                            ? `${((campaignStats.success_rate || 0) * 100).toFixed(1)}%` 
-                            : '0%';
+                          : campaignStats
+                            ? `${((campaignStats.success_rate || 0) * 100).toFixed(1)}%`
+                            : "0%";
                         return successRateValue;
                       })()}
                     </motion.p>
@@ -1013,89 +1198,97 @@ export function CampaignDashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-600/30">
-                {campaigns.filter(campaign => campaign.status !== 'draft').map((campaign, index) => ( 
-                  <motion.tr 
-                    key={campaign.id} 
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.3, delay: index * 0.1 }}
-                    whileHover={{ 
-                      scale: 1.01,
-                      backgroundColor: 'rgba(51, 65, 85, 0.4)',
-                      boxShadow: '0 8px 32px rgba(0, 0, 0, 0.3)'
-                    }}
-                    className="hover:bg-slate-700/40 transition-all duration-300 cursor-pointer
-                             border-l-4 border-transparent hover:border-blue-400/50">
-                    <td className="px-8 py-6">
-                      <motion.div
-                        whileHover={{ x: 4 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        <div className="text-lg font-semibold text-white group-hover:text-blue-100 transition-colors">
-                          {campaign.name}
-                        </div>
-                        <div className="text-sm text-slate-400 mt-1 group-hover:text-slate-300 transition-colors">
-                          {campaign.description}
-                        </div>
-                      </motion.div>
-                    </td>
-                    <td className="px-8 py-6 whitespace-nowrap">
-                      <motion.span 
-                        whileHover={{ scale: 1.05 }}
-                        className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-semibold border ${getStatusColor(campaign.status)}
-                                   shadow-sm hover:shadow-md transition-all duration-200`}>
-                        {campaign.status.charAt(0).toUpperCase() + campaign.status.slice(1)}
-                      </motion.span>
-                    </td>
-                    <td className="px-8 py-6 whitespace-nowrap text-sm font-medium text-slate-400 group-hover:text-slate-300 transition-colors">
-                      {new Date(campaign.created_at).toLocaleDateString()} 
-                    </td>
-                    <td className="px-8 py-6 whitespace-nowrap text-sm font-medium">
-                      <div className="flex items-center gap-3">
-                        {campaign.status === 'draft' && (
+                {campaigns
+                  .filter((campaign) => campaign.status !== "draft")
+                  .map((campaign, index) => (
+                    <motion.tr
+                      key={campaign.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.3, delay: index * 0.1 }}
+                      whileHover={{
+                        scale: 1.01,
+                        backgroundColor: "rgba(51, 65, 85, 0.4)",
+                        boxShadow: "0 8px 32px rgba(0, 0, 0, 0.3)",
+                      }}
+                      className="hover:bg-slate-700/40 transition-all duration-300 cursor-pointer
+                             border-l-4 border-transparent hover:border-blue-400/50"
+                    >
+                      <td className="px-8 py-6">
+                        <motion.div
+                          whileHover={{ x: 4 }}
+                          transition={{ duration: 0.2 }}
+                        >
+                          <div className="text-lg font-semibold text-white group-hover:text-blue-100 transition-colors">
+                            {campaign.name}
+                          </div>
+                          <div className="text-sm text-slate-400 mt-1 group-hover:text-slate-300 transition-colors">
+                            {campaign.description}
+                          </div>
+                        </motion.div>
+                      </td>
+                      <td className="px-8 py-6 whitespace-nowrap">
+                        <motion.span
+                          whileHover={{ scale: 1.05 }}
+                          className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-semibold border ${getStatusColor(campaign.status)}
+                                   shadow-sm hover:shadow-md transition-all duration-200`}
+                        >
+                          {campaign.status.charAt(0).toUpperCase() +
+                            campaign.status.slice(1)}
+                        </motion.span>
+                      </td>
+                      <td className="px-8 py-6 whitespace-nowrap text-sm font-medium text-slate-400 group-hover:text-slate-300 transition-colors">
+                        {new Date(campaign.created_at).toLocaleDateString()}
+                      </td>
+                      <td className="px-8 py-6 whitespace-nowrap text-sm font-medium">
+                        <div className="flex items-center gap-3">
+                          {campaign.status === "draft" && (
+                            <motion.button
+                              onClick={() =>
+                                handleCampaignAction("launch", campaign.id)
+                              }
+                              disabled={actionLoading === "launch"}
+                              whileHover={{ scale: 1.1, y: -2 }}
+                              whileTap={{ scale: 0.95 }}
+                              className="p-2 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/20 
+                                     rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
+                            >
+                              {actionLoading === "launch" ? (
+                                <Loader2 className="w-5 h-5 animate-spin" />
+                              ) : (
+                                <Play className="w-5 h-5" />
+                              )}
+                            </motion.button>
+                          )}
                           <motion.button
-                            onClick={() => handleCampaignAction('launch', campaign.id)}
-                            disabled={actionLoading === 'launch'}
                             whileHover={{ scale: 1.1, y: -2 }}
                             whileTap={{ scale: 0.95 }}
-                            className="p-2 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/20 
-                                     rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
+                            className="p-2 text-blue-400 hover:text-blue-300 hover:bg-blue-500/20 
+                                   rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
                           >
-                            {actionLoading === 'launch' ? (
-                              <Loader2 className="w-5 h-5 animate-spin" />
-                            ) : (
-                              <Play className="w-5 h-5" />
-                            )}
+                            <Settings className="w-5 h-5" />
                           </motion.button>
-                        )}
-                        <motion.button 
-                          whileHover={{ scale: 1.1, y: -2 }}
-                          whileTap={{ scale: 0.95 }}
-                          className="p-2 text-blue-400 hover:text-blue-300 hover:bg-blue-500/20 
-                                   rounded-lg transition-all duration-200 shadow-sm hover:shadow-md">
-                          <Settings className="w-5 h-5" />
-                        </motion.button>
-                        {campaign.status === 'completed' && (
-                          <motion.button
-                            onClick={() => handleDeleteCampaign(campaign.id)}
-                            disabled={actionLoading === 'delete'}
-                            whileHover={{ scale: 1.1, y: -2 }}
-                            whileTap={{ scale: 0.95 }}
-                            className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/20 
+                          {campaign.status === "completed" && (
+                            <motion.button
+                              onClick={() => handleDeleteCampaign(campaign.id)}
+                              disabled={actionLoading === "delete"}
+                              whileHover={{ scale: 1.1, y: -2 }}
+                              whileTap={{ scale: 0.95 }}
+                              className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/20 
                                      rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
-                            title="Delete campaign"
-                          >
-                            {actionLoading === 'delete' ? (
-                              <Loader2 className="w-5 h-5 animate-spin" />
-                            ) : (
-                              <Square className="w-5 h-5" />
-                            )}
-                          </motion.button>
-                        )}
-                      </div>
-                    </td>
-                  </motion.tr>
-                ))}
+                              title="Delete campaign"
+                            >
+                              {actionLoading === "delete" ? (
+                                <Loader2 className="w-5 h-5 animate-spin" />
+                              ) : (
+                                <Square className="w-5 h-5" />
+                              )}
+                            </motion.button>
+                          )}
+                        </div>
+                      </td>
+                    </motion.tr>
+                  ))}
               </tbody>
             </table>
           </div>
@@ -1113,7 +1306,7 @@ export function CampaignDashboard() {
           <div className="w-6 h-6 bg-red-500/30 rounded-full flex items-center justify-center">
             <AlertCircle className="w-4 h-4 text-red-400" />
           </div>
-          <p className="font-medium flex-1">{error}</p> 
+          <p className="font-medium flex-1">{error}</p>
           <button
             onClick={() => setError(null)}
             className="text-red-300 hover:text-white p-2 rounded-lg hover:bg-red-500/30
@@ -1168,8 +1361,10 @@ export function CampaignDashboard() {
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md border-2 border-gray-100/60">
               <div className="p-8">
                 <div className="flex items-center justify-center mb-6">
-                  <div className="w-16 h-16 bg-gradient-to-br from-red-100 to-red-200 rounded-2xl 
-                               flex items-center justify-center shadow-lg">
+                  <div
+                    className="w-16 h-16 bg-gradient-to-br from-red-100 to-red-200 rounded-2xl 
+                               flex items-center justify-center shadow-lg"
+                  >
                     <Square className="w-8 h-8 text-red-600" />
                   </div>
                 </div>
@@ -1177,7 +1372,8 @@ export function CampaignDashboard() {
                   Stop Campaign
                 </h3>
                 <p className="text-gray-600 text-center mb-6 leading-relaxed">
-                  Are you sure you want to stop this campaign? This will end all active calls and mark the campaign as completed.
+                  Are you sure you want to stop this campaign? This will end all
+                  active calls and mark the campaign as completed.
                 </p>
                 <div className="flex justify-end gap-4">
                   <button
@@ -1189,14 +1385,14 @@ export function CampaignDashboard() {
                   </button>
                   <button
                     onClick={confirmStopCampaign}
-                    disabled={actionLoading === 'complete'}
+                    disabled={actionLoading === "complete"}
                     className="px-8 py-3 bg-gradient-to-r from-red-600 to-red-700 text-white 
                              rounded-xl hover:from-red-700 hover:to-red-800 
                              transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
                              flex items-center gap-2 shadow-lg hover:shadow-xl
                              transform hover:-translate-y-0.5 font-semibold"
                   >
-                    {actionLoading === 'complete' ? (
+                    {actionLoading === "complete" ? (
                       <>
                         <Loader2 className="w-5 h-5 animate-spin" />
                         Stopping...
