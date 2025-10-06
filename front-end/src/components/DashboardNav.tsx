@@ -22,7 +22,7 @@ const PortalDropdown: React.FC<PortalDropdownProps> = ({ children, triggerRef, o
     if (triggerRef.current) {
       const rect = triggerRef.current.getBoundingClientRect();
       setPosition({
-        top: rect.top + window.scrollY,
+        top: rect.top,
         left: rect.right + 16 // 16px gap from the sidebar
       });
     }
