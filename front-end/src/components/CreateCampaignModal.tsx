@@ -324,31 +324,31 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="fixed left-4 right-4 top-8 bottom-8 bg-slate-900 rounded-2xl border border-slate-700 z-[110] overflow-hidden flex flex-col pointer-events-auto lg:ml-80"
+            className="fixed left-4 right-4 top-8 bottom-8 bg-[#1E2A3A] rounded-2xl border border-[#2A3F5F] z-[110] overflow-hidden flex flex-col pointer-events-auto lg:ml-80"
             onClick={(e) => e.stopPropagation()}
           >
           {/* Fixed Header */}
-          <div className="flex items-center justify-between p-6 border-b border-slate-700/50 bg-slate-800/50 flex-shrink-0">
+          <div className="flex items-center justify-between p-6 border-b border-[#2A3F5F]/70 bg-[#1A2332] flex-shrink-0">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-indigo-600 
+              <div className="w-10 h-10 bg-gradient-to-br from-[#5B7A9F] to-[#4A6B8A] 
                            rounded-xl flex items-center justify-center shadow-lg">
                 <Target className="w-5 h-5 text-white" />
               </div>
               <div>
-                <h2 className="text-xl font-bold text-white">Create Campaign</h2>
-                <p className="text-sm text-slate-400">Step {currentStep} of 3 - Build your outbound campaign</p>
+                <h2 className="text-xl font-bold text-gray-100">Create Campaign</h2>
+                <p className="text-sm text-gray-400">Step {currentStep} of 3 - Build your outbound campaign</p>
               </div>
             </div>
             <button
               onClick={resetForm}
-              className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50"
+              className="p-2 text-gray-400 hover:text-gray-200 rounded-lg hover:bg-[#2A3F5F]/50"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
           {/* Enhanced Progress Indicator */}
-          <div className="px-6 py-4 bg-slate-800/30 border-b border-slate-700/50">
+          <div className="px-6 py-4 bg-[#1A2332] border-b border-[#2A3F5F]/70">
             <div className="flex items-center justify-between">
               {[
                 { step: 1, label: 'Campaign Details', icon: Building2 },
@@ -359,24 +359,24 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                   <div className="flex items-center gap-2">
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium transition-all duration-300 ${
                       currentStep > step 
-                        ? 'bg-purple-600 text-white ring-2 ring-purple-400/50' 
+                        ? 'bg-[#5B7A9F] text-white ring-2 ring-[#5B7A9F]/50' 
                         : currentStep === step
-                        ? 'bg-purple-600 text-white ring-4 ring-purple-400/30 shadow-lg shadow-purple-500/50'
-                        : 'bg-slate-700 text-slate-400'
+                        ? 'bg-[#5B7A9F] text-white ring-4 ring-[#5B7A9F]/30 shadow-lg shadow-[#5B7A9F]/30'
+                        : 'bg-[#2A3F5F] text-gray-500'
                     }`}>
                       {currentStep > step ? <CheckCircle className="w-5 h-5" /> : step}
                     </div>
                     <span className={`text-sm font-medium transition-colors duration-300 ${
-                      currentStep >= step ? 'text-white' : 'text-slate-400'
+                      currentStep >= step ? 'text-gray-100' : 'text-gray-500'
                     }`}>
                       {label}
                     </span>
                   </div>
                   {index < 2 && (
                     <div className="flex-1 h-0.5 mx-4 relative">
-                      <div className="absolute inset-0 bg-slate-700" />
+                      <div className="absolute inset-0 bg-[#2A3F5F]" />
                       <div 
-                        className={`absolute inset-0 bg-gradient-to-r from-purple-600 to-purple-400 transition-all duration-500 ${
+                        className={`absolute inset-0 bg-gradient-to-r from-[#5B7A9F] to-[#6A8AAF] transition-all duration-500 ${
                           currentStep > step + 1 ? 'w-full' : currentStep === step + 1 ? 'w-1/2' : 'w-0'
                         }`}
                       />
@@ -394,14 +394,14 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
               {currentStep === 1 && (
                 <div className="space-y-6">
                   <div className="flex items-center gap-2 mb-4">
-                    <Building2 className="w-5 h-5 text-purple-400" />
-                    <h3 className="text-lg font-semibold text-white">Campaign Details</h3>
+                    <Building2 className="w-5 h-5 text-[#6A8AAF]" />
+                    <h3 className="text-lg font-semibold text-gray-100">Campaign Details</h3>
                   </div>
 
 
                   {/* Campaign Name */}
                   <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-2">
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
                       Campaign Name *
                     </label>
                     <input
@@ -409,15 +409,15 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="e.g., Spring Outreach Campaign"
-                      className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
-                               text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none"
+                      className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                               text-gray-100 placeholder-gray-500 focus:border-[#5B7A9F] focus:outline-none transition-colors"
                       required
                     />
                   </div>
 
                   {/* Description */}
                   <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-2">
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
                       Description
                     </label>
                     <textarea
@@ -425,14 +425,14 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder="Describe the purpose and goals of your campaign..."
                       rows={3}
-                      className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
-                               text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none resize-none"
+                      className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                               text-gray-100 placeholder-gray-500 focus:border-[#5B7A9F] focus:outline-none resize-none transition-colors"
                     />
                   </div>
 
                   {/* Target Audience */}
                   <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-2">
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
                       Target Audience *
                     </label>
                     <textarea
@@ -440,15 +440,15 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       onChange={(e) => setTargetAudience(e.target.value)}
                       placeholder="Describe your ideal customer profile, demographics, and interests..."
                       rows={3}
-                      className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
-                               text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none resize-none"
+                      className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                               text-gray-100 placeholder-gray-500 focus:border-[#5B7A9F] focus:outline-none resize-none transition-colors"
                       required
                     />
                   </div>
 
                   {/* Deals and Offers */}
                   <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-2">
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
                       Special Offers or Deals
                     </label>
                     {dealsOffers.map((offer, index) => (
@@ -458,14 +458,14 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                           value={offer}
                           onChange={(e) => handleDealOfferChange(index, e.target.value)}
                           placeholder="e.g., Free consultation, 10% discount, etc."
-                          className="flex-1 px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
-                                   text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none"
+                          className="flex-1 px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                                   text-gray-100 placeholder-gray-500 focus:border-[#5B7A9F] focus:outline-none transition-colors"
                         />
                         {dealsOffers.length > 1 && (
                           <button
                             type="button"
                             onClick={() => handleRemoveDealOffer(index)}
-                            className="px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-xl"
+                            className="px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-xl transition-colors"
                           >
                             <X className="w-5 h-5" />
                           </button>
@@ -475,7 +475,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     <button
                       type="button"
                       onClick={handleAddDealOffer}
-                      className="text-sm text-purple-400 hover:text-purple-300 flex items-center gap-1"
+                      className="text-sm text-[#6A8AAF] hover:text-[#7A9ABF] flex items-center gap-1 transition-colors"
                     >
                       <Zap className="w-4 h-4" />
                       Add another offer
@@ -506,14 +506,17 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       
                       return (
                         <div className="mt-3 space-y-2">
-                          <p className="text-xs font-medium text-slate-300">💡 Click to add popular offers:</p>
+                          <p className="text-xs font-medium text-gray-400">Popular offers:</p>
                           <button
                             type="button"
                             onClick={handleClickSuggestion}
-                            className="w-full bg-slate-800/30 hover:bg-slate-800/60 border border-slate-700/50 hover:border-purple-500/50 rounded-lg px-3 py-2 text-left transition-all duration-200 group"
+                            className="w-full bg-[#1A2332] hover:bg-[#253342] border border-[#3D5573] hover:border-[#5B7A9F] rounded-lg px-3 py-2 text-left transition-all duration-200 group flex items-center justify-between"
                           >
-                            <span className={`text-xs ${currentOffer.colorClass} font-medium`}>{currentOffer.icon} {currentOffer.name}:</span>
-                            <span className="text-xs text-slate-400 group-hover:text-slate-300 ml-1">{currentOffer.offer}</span>
+                            <div>
+                              <span className="text-xs text-[#6A8AAF] font-medium">{currentOffer.icon} {currentOffer.name}:</span>
+                              <span className="text-xs text-gray-400 group-hover:text-gray-300 ml-1">{currentOffer.offer}</span>
+                            </div>
+                            <Sparkles className="w-4 h-4 text-[#6A8AAF] group-hover:text-[#7A9ABF] flex-shrink-0 ml-2" />
                           </button>
                         </div>
                       );
@@ -522,7 +525,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
 
                   {/* Call Script Requirements */}
                   <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-2">
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
                       Call Script Requirements
                     </label>
                     <textarea
@@ -530,8 +533,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       onChange={(e) => setCallScriptRequirements(e.target.value)}
                       placeholder="Specific requirements for the AI agent script, compliance needs, or talking points..."
                       rows={4}
-                      className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
-                               text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none resize-none"
+                      className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                               text-gray-100 placeholder-gray-500 focus:border-[#5B7A9F] focus:outline-none resize-none transition-colors"
                     />
                     
                     {/* Industry-based suggestions */}
@@ -557,14 +560,17 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       
                       return (
                         <div className="mt-3 space-y-2">
-                          <p className="text-xs font-medium text-slate-300">💡 Click to add industry-specific guidance:</p>
+                          <p className="text-xs font-medium text-gray-400">Industry-specific guidance:</p>
                           <button
                             type="button"
                             onClick={handleClickSuggestion}
-                            className="w-full bg-slate-800/50 hover:bg-slate-800/80 border border-slate-600/30 hover:border-purple-500/50 rounded-lg p-3 text-left transition-all duration-200 group"
+                            className="w-full bg-[#1A2332] hover:bg-[#253342] border border-[#3D5573] hover:border-[#5B7A9F] rounded-lg p-3 text-left transition-all duration-200 group flex items-start justify-between"
                           >
-                            <h4 className={`text-xs font-medium ${currentSuggestion.colorClass} mb-1`}>{currentSuggestion.icon} {currentSuggestion.name}</h4>
-                            <p className="text-xs text-slate-400 group-hover:text-slate-300">"{currentSuggestion.text}"</p>
+                            <div className="flex-1">
+                              <h4 className="text-xs font-medium text-[#6A8AAF] mb-1">{currentSuggestion.icon} {currentSuggestion.name}</h4>
+                              <p className="text-xs text-gray-400 group-hover:text-gray-300">"{currentSuggestion.text}"</p>
+                            </div>
+                            <Sparkles className="w-4 h-4 text-[#6A8AAF] group-hover:text-[#7A9ABF] flex-shrink-0 ml-2 mt-0.5" />
                           </button>
                         </div>
                       );
@@ -577,17 +583,17 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
               {currentStep === 2 && (
                 <div className="space-y-6">
                   <div className="flex items-center gap-2 mb-4">
-                    <Calendar className="w-5 h-5 text-emerald-400" />
-                    <h3 className="text-lg font-semibold text-white">Scheduling & Lead Lists</h3>
+                    <Calendar className="w-5 h-5 text-[#6A8AAF]" />
+                    <h3 className="text-lg font-semibold text-gray-100">Scheduling & Lead Lists</h3>
                   </div>
 
                   {/* Campaign Info */}
-                  <div className="bg-blue-500/10 border border-blue-400/20 rounded-xl p-4">
+                  <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-4">
                     <div className="flex items-start gap-3">
-                      <Info className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
+                      <Info className="w-5 h-5 text-[#6A8AAF] flex-shrink-0 mt-0.5" />
                       <div>
-                        <h4 className="text-sm font-medium text-blue-300 mb-2">Campaign Setup Process</h4>
-                        <p className="text-sm text-blue-200/80">
+                        <h4 className="text-sm font-medium text-gray-200 mb-2">Campaign Setup Process</h4>
+                        <p className="text-sm text-gray-400">
                           Your campaign will be created as a draft and assigned to a prompt engineer for setup. 
                           They will configure the AI agent and schedule according to your requirements. 
                           You'll be notified when it's ready for testing and launch.
@@ -600,16 +606,16 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                   {/* Lead List Upload with AI Parsing */}
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <label className="block text-sm font-medium text-slate-300">
+                      <label className="block text-sm font-medium text-gray-300">
                         Lead List *
                       </label>
-                      <span className="text-xs text-emerald-400 flex items-center gap-1">
+                      <span className="text-xs text-[#6A8AAF] flex items-center gap-1">
                         <Sparkles className="w-3 h-3" />
                         AI-Powered Smart Parsing
                       </span>
                     </div>
                     
-                    <div className="border-2 border-dashed border-slate-600/50 rounded-xl p-6 text-center">
+                    <div className="border-2 border-dashed border-[#3D5573] rounded-xl p-6 text-center bg-[#1A2332]/30">
                       <input
                         type="file"
                         accept=".csv,.xlsx,.xls,.tsv,.txt"
@@ -626,9 +632,9 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                               <Sparkles className="w-8 h-8 text-emerald-400 animate-pulse" />
                             </div>
                           ) : (
-                            <Upload className="w-8 h-8 text-slate-400" />
+                            <Upload className="w-8 h-8 text-gray-500" />
                           )}
-                          <p className="text-sm text-slate-300">
+                          <p className="text-sm text-gray-300">
                             {isParsingAI 
                               ? 'AI is parsing your file...' 
                               : leadListFile 
@@ -637,7 +643,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                             }
                           </p>
                           {!isParsingAI && (
-                            <p className="text-xs text-slate-400">
+                            <p className="text-xs text-gray-500">
                               Supports CSV, Excel, TSV, and text files (max 10MB)<br />
                               AI automatically detects: names, phone numbers, emails, companies<br />
                               No specific column format required - just upload your list!
@@ -649,9 +655,9 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     
                     {/* AI Parsing Progress */}
                     {isParsingAI && (
-                      <div className="flex items-center gap-2 p-3 bg-emerald-500/20 border border-emerald-400/30 rounded-xl">
-                        <div className="w-4 h-4 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
-                        <span className="text-sm text-emerald-300">
+                      <div className="flex items-center gap-2 p-3 bg-[#1A2332] border border-[#3D5573] rounded-xl">
+                        <div className="w-4 h-4 border-2 border-[#6A8AAF] border-t-transparent rounded-full animate-spin"></div>
+                        <span className="text-sm text-gray-300">
                           AI is intelligently parsing your file and extracting lead information...
                         </span>
                       </div>
@@ -660,14 +666,14 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     {/* Parsing Results */}
                     {parseResults && parsedLeads.length > 0 && (
                       <div className="space-y-2">
-                        <div className="flex items-center gap-2 p-3 bg-green-500/20 border border-green-400/30 rounded-xl">
-                          <CheckCircle className="w-5 h-5 text-green-400" />
+                        <div className="flex items-center gap-2 p-3 bg-[#1A2332] border border-[#3D5573] rounded-xl">
+                          <CheckCircle className="w-5 h-5 text-[#6A8AAF]" />
                           <div className="flex-1">
-                            <span className="text-sm text-green-300">
+                            <span className="text-sm text-gray-200">
                               ✨ AI successfully parsed {parseResults.validLeadCount} valid leads 
                               {parseResults.invalidLeadCount > 0 && ` (${parseResults.invalidLeadCount} invalid rows skipped)`}
                             </span>
-                            <div className="flex items-center gap-4 mt-1 text-xs text-green-200/80">
+                            <div className="flex items-center gap-4 mt-1 text-xs text-gray-400">
                               <span>Method: {parseResults.fallbackUsed ? '🔄 Heuristic Fallback' : '🤖 AI Schema Mapping'}</span>
                               <span>Confidence: {parseResults.confidence?.toUpperCase()}</span>
                               {parseResults.rawRowCount && (
@@ -679,9 +685,9 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                         
                         {/* Warnings */}
                         {parseResults.warnings && parseResults.warnings.length > 0 && (
-                          <div className="flex items-start gap-2 p-3 bg-yellow-500/20 border border-yellow-400/30 rounded-xl">
-                            <AlertCircle className="w-4 h-4 text-yellow-400 flex-shrink-0 mt-0.5" />
-                            <div className="text-xs text-yellow-300">
+                          <div className="flex items-start gap-2 p-3 bg-[#1A2332] border border-[#3D5573] rounded-xl">
+                            <AlertCircle className="w-4 h-4 text-yellow-500 flex-shrink-0 mt-0.5" />
+                            <div className="text-xs text-gray-300">
                               <div className="font-medium mb-1">Parsing Notes:</div>
                               {parseResults.warnings.map((warning: string, index: number) => (
                                 <div key={index}>• {warning}</div>
@@ -691,29 +697,29 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                         )}
                         
                         {/* Lead Preview */}
-                        <div className="bg-slate-800/50 border border-slate-600/30 rounded-xl p-4">
-                          <h4 className="text-sm font-medium text-slate-300 mb-2">Preview of Parsed Leads:</h4>
+                        <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-4">
+                          <h4 className="text-sm font-medium text-gray-300 mb-2">Preview of Parsed Leads:</h4>
                           <div className="space-y-2 max-h-40 overflow-y-auto">
                             {parsedLeads.slice(0, 5).map((lead, index) => (
-                              <div key={index} className="text-xs bg-slate-700/30 rounded p-2">
+                              <div key={index} className="text-xs bg-[#2A3F5F]/30 rounded p-2">
                                 <div className="flex justify-between items-start">
                                   <div>
-                                    <span className="text-white font-medium">
+                                    <span className="text-gray-100 font-medium">
                                       {lead.firstName} {lead.lastName}
                                     </span>
                                     {lead.companyName && (
-                                      <span className="text-slate-400 ml-2">at {lead.companyName}</span>
+                                      <span className="text-gray-400 ml-2">at {lead.companyName}</span>
                                     )}
                                   </div>
-                                  <span className="text-emerald-400">{lead.phoneNumber}</span>
+                                  <span className="text-[#6A8AAF]">{lead.phoneNumber}</span>
                                 </div>
                                 {lead.emailAddress && (
-                                  <div className="text-slate-400 mt-1">{lead.emailAddress}</div>
+                                  <div className="text-gray-400 mt-1">{lead.emailAddress}</div>
                                 )}
                               </div>
                             ))}
                             {parsedLeads.length > 5 && (
-                              <div className="text-xs text-slate-400 text-center py-1">
+                              <div className="text-xs text-gray-400 text-center py-1">
                                 + {parsedLeads.length - 5} more leads
                               </div>
                             )}
@@ -724,9 +730,9 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     
                     {/* File Selected but Not Parsed Yet */}
                     {leadListFile && !isParsingAI && parsedLeads.length === 0 && (
-                      <div className="flex items-center gap-2 p-3 bg-yellow-500/20 border border-yellow-400/30 rounded-xl">
-                        <AlertCircle className="w-5 h-5 text-yellow-400" />
-                        <span className="text-sm text-yellow-300">
+                      <div className="flex items-center gap-2 p-3 bg-[#1A2332] border border-[#3D5573] rounded-xl">
+                        <AlertCircle className="w-5 h-5 text-yellow-500" />
+                        <span className="text-sm text-gray-300">
                           File selected: {leadListFile.name} - AI parsing failed. Please try a different file.
                         </span>
                       </div>
@@ -734,19 +740,19 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                   </div>
 
                   {/* Scheduled Launch Date (Optional) */}
-                  <div className="space-y-3 border-t border-slate-700/50 pt-6">
+                  <div className="space-y-3 border-t border-[#2A3F5F] pt-6">
                     <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-purple-400" />
-                      <label className="block text-sm font-medium text-slate-300">
+                      <Calendar className="w-4 h-4 text-[#6A8AAF]" />
+                      <label className="block text-sm font-medium text-gray-300">
                         Scheduled Launch Date (Optional)
                       </label>
                     </div>
                     
-                    <div className="bg-purple-500/10 border border-purple-400/20 rounded-xl p-4">
+                    <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-4">
                       <div className="flex items-start gap-3 mb-4">
-                        <Info className="w-5 h-5 text-purple-400 flex-shrink-0 mt-0.5" />
+                        <Info className="w-5 h-5 text-[#6A8AAF] flex-shrink-0 mt-0.5" />
                         <div>
-                          <p className="text-sm text-purple-200/80">
+                          <p className="text-sm text-gray-400">
                             Schedule when this campaign should be ready to launch. Must be at least 36 hours in advance. 
                             Leave blank to launch manually after approval.
                           </p>
@@ -755,7 +761,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-xs font-medium text-slate-400 mb-2">
+                          <label className="block text-xs font-medium text-gray-400 mb-2">
                             Launch Date
                           </label>
                           <input
@@ -763,14 +769,14 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                             value={scheduledLaunchDate}
                             onChange={(e) => setScheduledLaunchDate(e.target.value)}
                             min={new Date(Date.now() + 36 * 60 * 60 * 1000).toISOString().split('T')[0]}
-                            className="w-full px-3 py-2 bg-slate-800/50 border border-slate-600/50 
-                                     text-white rounded-lg focus:ring-2 focus:ring-purple-500/50 
-                                     focus:border-purple-500/50 transition-all"
+                            className="w-full px-3 py-2 bg-[#2A3F5F]/50 border border-[#3D5573] 
+                                     text-gray-100 rounded-lg focus:ring-2 focus:ring-[#5B7A9F] 
+                                     focus:border-[#5B7A9F] transition-all"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-xs font-medium text-slate-400 mb-2">
+                          <label className="block text-xs font-medium text-gray-400 mb-2">
                             Launch Time
                           </label>
                           <input
@@ -778,29 +784,29 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                             value={scheduledLaunchTime}
                             onChange={(e) => setScheduledLaunchTime(e.target.value)}
                             disabled={!scheduledLaunchDate}
-                            className="w-full px-3 py-2 bg-slate-800/50 border border-slate-600/50 
-                                     text-white rounded-lg focus:ring-2 focus:ring-purple-500/50 
-                                     focus:border-purple-500/50 transition-all disabled:opacity-50"
+                            className="w-full px-3 py-2 bg-[#2A3F5F]/50 border border-[#3D5573] 
+                                     text-gray-100 rounded-lg focus:ring-2 focus:ring-[#5B7A9F] 
+                                     focus:border-[#5B7A9F] transition-all disabled:opacity-50"
                           />
                         </div>
                       </div>
 
                       {/* Auto-Start Checkbox */}
                       {scheduledLaunchDate && scheduledLaunchTime && (
-                        <div className="mt-4 p-3 bg-slate-800/50 border border-slate-600/30 rounded-lg">
+                        <div className="mt-4 p-3 bg-[#2A3F5F]/30 border border-[#3D5573] rounded-lg">
                           <label className="flex items-start gap-3 cursor-pointer">
                             <input
                               type="checkbox"
                               checked={autoStartEnabled}
                               onChange={(e) => setAutoStartEnabled(e.target.checked)}
-                              className="mt-1 w-4 h-4 text-purple-600 bg-slate-700 border-slate-600 
-                                       rounded focus:ring-purple-500 focus:ring-2"
+                              className="mt-1 w-4 h-4 text-[#5B7A9F] bg-[#2A3F5F] border-[#3D5573] 
+                                       rounded focus:ring-[#5B7A9F] focus:ring-2"
                             />
                             <div className="flex-1">
-                              <span className="text-sm font-medium text-slate-200">
+                              <span className="text-sm font-medium text-gray-200">
                                 Auto-start on launch date
                               </span>
-                              <p className="text-xs text-slate-400 mt-1">
+                              <p className="text-xs text-gray-400 mt-1">
                                 Automatically transition campaign from draft to active on the scheduled date 
                                 (requires test call approval)
                               </p>
@@ -817,54 +823,54 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
               {currentStep === 3 && (
                 <div className="space-y-6">
                   <div className="flex items-center gap-2 mb-4">
-                    <Phone className="w-5 h-5 text-emerald-400" />
-                    <h3 className="text-lg font-semibold text-white">Call Configuration</h3>
+                    <Phone className="w-5 h-5 text-[#6A8AAF]" />
+                    <h3 className="text-lg font-semibold text-gray-100">Call Configuration</h3>
                   </div>
 
                   {/* Call Hours - Visual Group */}
-                  <div className="bg-slate-800/30 border border-slate-700/50 rounded-xl p-5 space-y-4">
-                    <h4 className="text-sm font-medium text-slate-300 flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-purple-400" />
+                  <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-5 space-y-4">
+                    <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-[#6A8AAF]" />
                       Call Schedule
                     </h4>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-medium text-slate-300 mb-2">
+                        <label className="block text-sm font-medium text-gray-300 mb-2">
                           Call Hours Start
                         </label>
                         <input
                           type="time"
                           value={callHoursStart}
                           onChange={(e) => setCallHoursStart(e.target.value)}
-                          className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
-                                   text-white focus:border-purple-400 focus:outline-none"
+                          className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                                   text-gray-100 focus:border-[#5B7A9F] focus:outline-none transition-colors"
                         />
                       </div>
                       
                       <div>
-                        <label className="block text-sm font-medium text-slate-300 mb-2">
+                        <label className="block text-sm font-medium text-gray-300 mb-2">
                           Call Hours End
                         </label>
                         <input
                           type="time"
                           value={callHoursEnd}
                           onChange={(e) => setCallHoursEnd(e.target.value)}
-                          className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
-                                   text-white focus:border-purple-400 focus:outline-none"
+                          className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                                   text-gray-100 focus:border-[#5B7A9F] focus:outline-none transition-colors"
                         />
                       </div>
                     </div>
                   </div>
 
                   {/* Retry Settings - Visual Group */}
-                  <div className="bg-slate-800/30 border border-slate-700/50 rounded-xl p-5 space-y-4">
-                    <h4 className="text-sm font-medium text-slate-300 flex items-center gap-2">
-                      <Zap className="w-4 h-4 text-emerald-400" />
+                  <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-5 space-y-4">
+                    <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
+                      <Zap className="w-4 h-4 text-[#6A8AAF]" />
                       Retry Configuration
                     </h4>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-medium text-slate-300 mb-2">
+                        <label className="block text-sm font-medium text-gray-300 mb-2">
                           Max Attempts per Lead
                         </label>
                         <input
@@ -873,13 +879,13 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                           onChange={(e) => setMaxAttempts(parseInt(e.target.value))}
                           min="1"
                           max="10"
-                          className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
-                                   text-white focus:border-purple-400 focus:outline-none"
+                          className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                                   text-gray-100 focus:border-[#5B7A9F] focus:outline-none transition-colors"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium text-slate-300 mb-2">
+                        <label className="block text-sm font-medium text-gray-300 mb-2">
                           Minutes Between Attempts
                         </label>
                         <input
@@ -888,8 +894,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                           onChange={(e) => setAttemptSpacing(parseInt(e.target.value))}
                           min="15"
                           max="1440"
-                          className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
-                                   text-white focus:border-purple-400 focus:outline-none"
+                          className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                                   text-gray-100 focus:border-[#5B7A9F] focus:outline-none transition-colors"
                         />
                       </div>
                     </div>
@@ -905,7 +911,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
 
                   {/* Voice Selection */}
                   <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-2">
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
                       AI Voice (Optional)
                     </label>
                     <VoiceSelect
@@ -913,21 +919,21 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       onChange={setVoiceConfig}
                       className="w-full"
                     />
-                    <p className="text-xs text-slate-400 mt-2">
+                    <p className="text-xs text-gray-400 mt-2">
                       Choose the voice for your AI agent. If not selected, the default voice will be used.
                     </p>
                   </div>
 
                   {/* Timezone Selection */}
                   <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-2">
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
                       Timezone
                     </label>
                     <select
                       value={timezone}
                       onChange={(e) => setTimezone(e.target.value)}
-                      className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
-                               text-white focus:border-purple-400 focus:outline-none"
+                      className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                               text-gray-100 focus:border-[#5B7A9F] focus:outline-none transition-colors"
                     >
                       <option value="America/New_York">Eastern Time (ET)</option>
                       <option value="America/Chicago">Central Time (CT)</option>
@@ -941,8 +947,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
 
               {/* Error Display */}
               {error && (
-                <div className="flex items-center gap-2 p-4 bg-red-500/20 border border-red-400/50
-                             text-red-300 rounded-xl">
+                <div className="flex items-center gap-2 p-4 bg-[#1A2332] border border-red-500/50
+                             text-red-400 rounded-xl">
                   <AlertCircle className="w-5 h-5 flex-shrink-0" />
                   <p className="text-sm">{error}</p>
                 </div>
@@ -951,13 +957,13 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
           </div>
 
           {/* Fixed Footer */}
-          <div className="flex-shrink-0 p-6 border-t border-slate-700/50 bg-slate-800/50">
+          <div className="flex-shrink-0 p-6 border-t border-[#2A3F5F]/70 bg-[#1A2332]">
             <div className="flex justify-between items-center">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-6 py-2.5 text-slate-300 hover:text-white bg-slate-700/50 
-                         hover:bg-slate-600/50 border border-slate-600/50 hover:border-slate-500
+                className="px-6 py-2.5 text-gray-300 hover:text-gray-100 bg-[#2A3F5F]/50 
+                         hover:bg-[#2A3F5F] border border-[#3D5573] hover:border-[#5B7A9F]
                          rounded-xl transition-all duration-200 font-medium hover:scale-105"
               >
                 Cancel
@@ -968,8 +974,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                   <button
                     type="button"
                     onClick={() => setCurrentStep(currentStep - 1)}
-                    className="px-6 py-2.5 text-slate-300 hover:text-white bg-slate-700/50 
-                             hover:bg-slate-600/50 border border-slate-600/50 hover:border-slate-500
+                    className="px-6 py-2.5 text-gray-300 hover:text-gray-100 bg-[#2A3F5F]/50 
+                             hover:bg-[#2A3F5F] border border-[#3D5573] hover:border-[#5B7A9F]
                              rounded-xl transition-all duration-200 font-medium hover:scale-105"
                   >
                     Previous
@@ -981,9 +987,9 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     type="button"
                     onClick={() => setCurrentStep(currentStep + 1)}
                     disabled={currentStep === 1 && (!name.trim() || !targetAudience.trim()) || currentStep === 2 && parsedLeads.length === 0}
-                    className="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 
-                             text-white rounded-xl hover:from-purple-700 hover:to-indigo-700 
-                             hover:shadow-lg hover:shadow-purple-500/30 hover:scale-105
+                    className="px-6 py-2.5 bg-gradient-to-r from-[#5B7A9F] to-[#4A6B8A] 
+                             text-white rounded-xl hover:from-[#6A8AAF] hover:to-[#5B7A9F] 
+                             hover:shadow-lg hover:shadow-[#5B7A9F]/30 hover:scale-105
                              transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
                              disabled:hover:scale-100 disabled:hover:shadow-none
                              flex items-center gap-2 font-medium"
@@ -997,9 +1003,9 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     onClick={handleSubmit}
                     disabled={loading || !name.trim() || !targetAudience.trim() || 
                              (transferMode === 'phone' && !transferNumber.trim())}
-                    className="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 
-                             text-white rounded-xl hover:from-purple-700 hover:to-indigo-700 
-                             hover:shadow-lg hover:shadow-purple-500/30 hover:scale-105
+                    className="px-6 py-2.5 bg-gradient-to-r from-[#5B7A9F] to-[#4A6B8A] 
+                             text-white rounded-xl hover:from-[#6A8AAF] hover:to-[#5B7A9F] 
+                             hover:shadow-lg hover:shadow-[#5B7A9F]/30 hover:scale-105
                              transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
                              disabled:hover:scale-100 disabled:hover:shadow-none
                              flex items-center gap-2 font-medium"
