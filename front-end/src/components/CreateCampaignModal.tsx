@@ -347,29 +347,42 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
             </button>
           </div>
 
-          {/* Progress Indicator */}
-          <div className="px-6 py-3 bg-slate-800/30 border-b border-slate-700/50">
-            <div className="flex justify-between items-center">
+          {/* Enhanced Progress Indicator */}
+          <div className="px-6 py-4 bg-slate-800/30 border-b border-slate-700/50">
+            <div className="flex items-center justify-between">
               {[
                 { step: 1, label: 'Campaign Details', icon: Building2 },
                 { step: 2, label: 'Scheduling & Leads', icon: Calendar },
                 { step: 3, label: 'Call Configuration', icon: Phone }
-              ].map(({ step, label }) => (
-                <div key={step} className="flex items-center gap-2">
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-                    currentStep >= step 
-                      ? 'bg-purple-600 text-white' 
-                      : 'bg-slate-600 text-slate-400'
-                  }`}>
-                    {currentStep > step ? <CheckCircle className="w-4 h-4" /> : step}
+              ].map(({ step, label }, index) => (
+                <React.Fragment key={step}>
+                  <div className="flex items-center gap-2">
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium transition-all duration-300 ${
+                      currentStep > step 
+                        ? 'bg-purple-600 text-white ring-2 ring-purple-400/50' 
+                        : currentStep === step
+                        ? 'bg-purple-600 text-white ring-4 ring-purple-400/30 shadow-lg shadow-purple-500/50'
+                        : 'bg-slate-700 text-slate-400'
+                    }`}>
+                      {currentStep > step ? <CheckCircle className="w-5 h-5" /> : step}
+                    </div>
+                    <span className={`text-sm font-medium transition-colors duration-300 ${
+                      currentStep >= step ? 'text-white' : 'text-slate-400'
+                    }`}>
+                      {label}
+                    </span>
                   </div>
-                  <span className={`text-sm font-medium ${
-                    currentStep >= step ? 'text-white' : 'text-slate-400'
-                  }`}>
-                    {label}
-                  </span>
-                  {step < 3 && <div className="w-8 h-px bg-slate-600 ml-2" />}
-                </div>
+                  {index < 2 && (
+                    <div className="flex-1 h-0.5 mx-4 relative">
+                      <div className="absolute inset-0 bg-slate-700" />
+                      <div 
+                        className={`absolute inset-0 bg-gradient-to-r from-purple-600 to-purple-400 transition-all duration-500 ${
+                          currentStep > step + 1 ? 'w-full' : currentStep === step + 1 ? 'w-1/2' : 'w-0'
+                        }`}
+                      />
+                    </div>
+                  )}
+                </React.Fragment>
               ))}
             </div>
           </div>
@@ -482,13 +495,26 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       
                       if (!currentOffer) return null;
                       
+                      const handleClickSuggestion = () => {
+                        const emptyIndex = dealsOffers.findIndex(offer => !offer.trim());
+                        if (emptyIndex !== -1) {
+                          handleDealOfferChange(emptyIndex, currentOffer.offer);
+                        } else {
+                          setDealsOffers([...dealsOffers, currentOffer.offer]);
+                        }
+                      };
+                      
                       return (
-                        <div className="mt-3 space-y-3">
-                          <p className="text-xs font-medium text-slate-300">Popular offers for {currentOffer.name}:</p>
-                          <div className="bg-slate-800/30 rounded-lg px-3 py-2">
+                        <div className="mt-3 space-y-2">
+                          <p className="text-xs font-medium text-slate-300">💡 Click to add popular offers:</p>
+                          <button
+                            type="button"
+                            onClick={handleClickSuggestion}
+                            className="w-full bg-slate-800/30 hover:bg-slate-800/60 border border-slate-700/50 hover:border-purple-500/50 rounded-lg px-3 py-2 text-left transition-all duration-200 group"
+                          >
                             <span className={`text-xs ${currentOffer.colorClass} font-medium`}>{currentOffer.icon} {currentOffer.name}:</span>
-                            <span className="text-xs text-slate-400 ml-1">{currentOffer.offer}</span>
-                          </div>
+                            <span className="text-xs text-slate-400 group-hover:text-slate-300 ml-1">{currentOffer.offer}</span>
+                          </button>
                         </div>
                       );
                     })()}
@@ -522,13 +548,24 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       
                       if (!currentSuggestion) return null;
                       
+                      const handleClickSuggestion = () => {
+                        const newText = callScriptRequirements 
+                          ? `${callScriptRequirements}\n\n${currentSuggestion.text}` 
+                          : currentSuggestion.text;
+                        setCallScriptRequirements(newText);
+                      };
+                      
                       return (
-                        <div className="mt-3 space-y-3">
-                          <p className="text-xs font-medium text-slate-300">Industry-specific suggestions for {currentSuggestion.name}:</p>
-                          <div className="bg-slate-800/50 border border-slate-600/30 rounded-lg p-3">
+                        <div className="mt-3 space-y-2">
+                          <p className="text-xs font-medium text-slate-300">💡 Click to add industry-specific guidance:</p>
+                          <button
+                            type="button"
+                            onClick={handleClickSuggestion}
+                            className="w-full bg-slate-800/50 hover:bg-slate-800/80 border border-slate-600/30 hover:border-purple-500/50 rounded-lg p-3 text-left transition-all duration-200 group"
+                          >
                             <h4 className={`text-xs font-medium ${currentSuggestion.colorClass} mb-1`}>{currentSuggestion.icon} {currentSuggestion.name}</h4>
-                            <p className="text-xs text-slate-400">"{currentSuggestion.text}"</p>
-                          </div>
+                            <p className="text-xs text-slate-400 group-hover:text-slate-300">"{currentSuggestion.text}"</p>
+                          </button>
                         </div>
                       );
                     })()}
@@ -784,65 +821,77 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     <h3 className="text-lg font-semibold text-white">Call Configuration</h3>
                   </div>
 
-                  {/* Call Hours */}
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-slate-300 mb-2">
-                        Call Hours Start
-                      </label>
-                      <input
-                        type="time"
-                        value={callHoursStart}
-                        onChange={(e) => setCallHoursStart(e.target.value)}
-                        className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
-                                 text-white focus:border-purple-400 focus:outline-none"
-                      />
-                    </div>
-                    
-                    <div>
-                      <label className="block text-sm font-medium text-slate-300 mb-2">
-                        Call Hours End
-                      </label>
-                      <input
-                        type="time"
-                        value={callHoursEnd}
-                        onChange={(e) => setCallHoursEnd(e.target.value)}
-                        className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
-                                 text-white focus:border-purple-400 focus:outline-none"
-                      />
+                  {/* Call Hours - Visual Group */}
+                  <div className="bg-slate-800/30 border border-slate-700/50 rounded-xl p-5 space-y-4">
+                    <h4 className="text-sm font-medium text-slate-300 flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-purple-400" />
+                      Call Schedule
+                    </h4>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-slate-300 mb-2">
+                          Call Hours Start
+                        </label>
+                        <input
+                          type="time"
+                          value={callHoursStart}
+                          onChange={(e) => setCallHoursStart(e.target.value)}
+                          className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                                   text-white focus:border-purple-400 focus:outline-none"
+                        />
+                      </div>
+                      
+                      <div>
+                        <label className="block text-sm font-medium text-slate-300 mb-2">
+                          Call Hours End
+                        </label>
+                        <input
+                          type="time"
+                          value={callHoursEnd}
+                          onChange={(e) => setCallHoursEnd(e.target.value)}
+                          className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                                   text-white focus:border-purple-400 focus:outline-none"
+                        />
+                      </div>
                     </div>
                   </div>
 
-                  {/* Retry Settings */}
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-slate-300 mb-2">
-                        Max Attempts per Lead
-                      </label>
-                      <input
-                        type="number"
-                        value={maxAttempts}
-                        onChange={(e) => setMaxAttempts(parseInt(e.target.value))}
-                        min="1"
-                        max="10"
-                        className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
-                                 text-white focus:border-purple-400 focus:outline-none"
-                      />
-                    </div>
+                  {/* Retry Settings - Visual Group */}
+                  <div className="bg-slate-800/30 border border-slate-700/50 rounded-xl p-5 space-y-4">
+                    <h4 className="text-sm font-medium text-slate-300 flex items-center gap-2">
+                      <Zap className="w-4 h-4 text-emerald-400" />
+                      Retry Configuration
+                    </h4>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-slate-300 mb-2">
+                          Max Attempts per Lead
+                        </label>
+                        <input
+                          type="number"
+                          value={maxAttempts}
+                          onChange={(e) => setMaxAttempts(parseInt(e.target.value))}
+                          min="1"
+                          max="10"
+                          className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                                   text-white focus:border-purple-400 focus:outline-none"
+                        />
+                      </div>
 
-                    <div>
-                      <label className="block text-sm font-medium text-slate-300 mb-2">
-                        Minutes Between Attempts
-                      </label>
-                      <input
-                        type="number"
-                        value={attemptSpacing}
-                        onChange={(e) => setAttemptSpacing(parseInt(e.target.value))}
-                        min="15"
-                        max="1440"
-                        className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
-                                 text-white focus:border-purple-400 focus:outline-none"
-                      />
+                      <div>
+                        <label className="block text-sm font-medium text-slate-300 mb-2">
+                          Minutes Between Attempts
+                        </label>
+                        <input
+                          type="number"
+                          value={attemptSpacing}
+                          onChange={(e) => setAttemptSpacing(parseInt(e.target.value))}
+                          min="15"
+                          max="1440"
+                          className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                                   text-white focus:border-purple-400 focus:outline-none"
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -907,9 +956,9 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
               <button
                 type="button"
                 onClick={onClose}
-                className="px-6 py-2 text-slate-300 hover:text-white bg-slate-700/50 
-                         hover:bg-slate-600/50 border border-slate-600/50 
-                         rounded-xl transition-all duration-200"
+                className="px-6 py-2.5 text-slate-300 hover:text-white bg-slate-700/50 
+                         hover:bg-slate-600/50 border border-slate-600/50 hover:border-slate-500
+                         rounded-xl transition-all duration-200 font-medium hover:scale-105"
               >
                 Cancel
               </button>
@@ -919,9 +968,9 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                   <button
                     type="button"
                     onClick={() => setCurrentStep(currentStep - 1)}
-                    className="px-6 py-2 text-slate-300 hover:text-white bg-slate-700/50 
-                             hover:bg-slate-600/50 border border-slate-600/50 
-                             rounded-xl transition-all duration-200"
+                    className="px-6 py-2.5 text-slate-300 hover:text-white bg-slate-700/50 
+                             hover:bg-slate-600/50 border border-slate-600/50 hover:border-slate-500
+                             rounded-xl transition-all duration-200 font-medium hover:scale-105"
                   >
                     Previous
                   </button>
@@ -932,10 +981,12 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     type="button"
                     onClick={() => setCurrentStep(currentStep + 1)}
                     disabled={currentStep === 1 && (!name.trim() || !targetAudience.trim()) || currentStep === 2 && parsedLeads.length === 0}
-                    className="px-6 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 
+                    className="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 
                              text-white rounded-xl hover:from-purple-700 hover:to-indigo-700 
+                             hover:shadow-lg hover:shadow-purple-500/30 hover:scale-105
                              transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
-                             flex items-center gap-2"
+                             disabled:hover:scale-100 disabled:hover:shadow-none
+                             flex items-center gap-2 font-medium"
                   >
                     Next Step
                     <Zap className="w-4 h-4" />
@@ -946,10 +997,12 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     onClick={handleSubmit}
                     disabled={loading || !name.trim() || !targetAudience.trim() || 
                              (transferMode === 'phone' && !transferNumber.trim())}
-                    className="px-6 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 
+                    className="px-6 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 
                              text-white rounded-xl hover:from-purple-700 hover:to-indigo-700 
+                             hover:shadow-lg hover:shadow-purple-500/30 hover:scale-105
                              transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
-                             flex items-center gap-2"
+                             disabled:hover:scale-100 disabled:hover:shadow-none
+                             flex items-center gap-2 font-medium"
                   >
                     {loading || leadListUploading ? (
                       <>
