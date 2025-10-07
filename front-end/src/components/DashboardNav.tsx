@@ -182,25 +182,12 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
 
   // Force re-render of navigation when organization changes
   useEffect(() => {
-    console.log('[DashboardNav] Organization changed, forcing nav refresh:', {
-      organizationId: organization?.id,
-      organizationName: organization?.name,
-      featuresCount: features?.length,
-      currentPath: location.pathname
-    });
     // Only force re-render if organization actually changed, not on every navigation
     // setNavKey(prev => prev + 1);
   }, [organization?.id]);
 
-  // Debug navigation clicks
+  // Handle navigation clicks
   const handleNavClick = (path: string, e?: React.MouseEvent) => {
-    console.log('[DashboardNav] Nav click:', {
-      path,
-      currentPath: location.pathname,
-      organizationId: organization?.id,
-      event: e?.type
-    });
-    
     // Call the onItemClick callback for mobile sidebar closing
     onItemClick?.();
     
@@ -275,12 +262,6 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
   const navItems = allNavItems.filter(item => {
     // Hide development-only items from non-development orgs
     if (item.isDevelopmentOnly) {
-      console.log('[DashboardNav] Checking Developer tab visibility:', {
-        isDevelopmentOnly: item.isDevelopmentOnly,
-        organizationName: organization?.name,
-        is_development_org: organization?.is_development_org,
-        shouldShow: !!organization?.is_development_org
-      });
       if (!organization?.is_development_org) {
         return false;
       }
@@ -319,17 +300,6 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
       }
     }
   };
-  
-  console.log('[📝 NAVIGATION ITEMS RENDERING]', {
-    totalItems: navItems.length,
-    items: navItems.map(item => ({
-      label: item.label,
-      isParent: Boolean(item.isParent),
-      hasChildren: Boolean(item.children),
-      childrenCount: item.children?.length || 0,
-      path: item.path
-    }))
-  });
 
   return (
     <div className={sizeVariant.containerSpacing}>

@@ -18,27 +18,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { organization, features } = useOrganization();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  
-  // Debug logging for admin button visibility
-  console.log('[DashboardLayout] Admin button visibility check:', {
-    isAdmin,
-    isMasterAdmin,
-    adminLoading,
-    userEmail: user?.email,
-    organizationName: organization?.name,
-    timestamp: new Date().toISOString()
-  });
-
-  // Force re-render when admin state changes
-  useEffect(() => {
-    console.log('[DashboardLayout] Admin state changed - triggering re-render:', {
-      isAdmin,
-      isMasterAdmin,
-      adminLoading,
-      userEmail: user?.email,
-      timestamp: new Date().toISOString()
-    });
-  }, [isAdmin, isMasterAdmin, adminLoading]);
 
   // Mouse tracking for parallax effects
   useEffect(() => {
@@ -72,22 +51,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     }
     
-    console.log('[DashboardLayout] Route restoration check:', {
-      isComingFromOrgSelect,
-      currentPath: location.pathname,
-      hasUser: !!user,
-      hasOrganization: !!organization,
-      organizationName: organization?.name
-    });
-    
     if (isComingFromOrgSelect) {
-      console.log('[DashboardLayout] Skipping route restoration - just selected org');
       sessionStorage.removeItem('justSelectedOrg');
       return;
     }
     
     const lastRoute = localStorage.getItem('lastVisitedRoute');
-    console.log('[DashboardLayout] Last visited route:', lastRoute);
     
     // Only restore route if:
     // 1. User is authenticated
@@ -95,11 +64,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     // 3. We have a saved route
     // 4. Current path is default route (excluding overview-dashboard to prevent immediate redirects)
     if (user && organization && lastRoute && (location.pathname === '/' || location.pathname === '/transfers')) {
-      console.log('[DashboardLayout] Restoring route to:', lastRoute);
       navigate(lastRoute, { replace: true });
     } else if (user && organization && (location.pathname === '/' || location.pathname === '/transfers')) {
       // If no saved route but user is authenticated and has an organization, go to overview dashboard
-      console.log('[DashboardLayout] Navigating to overview dashboard (no saved route)');
       navigate('/overview-dashboard', { replace: true });
     }
   }, [user, organization, navigate]);
