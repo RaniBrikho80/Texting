@@ -531,15 +531,16 @@ export default function CampaignLeadsModal({
 
   // Fetch leads when modal opens or campaign changes
   useEffect(() => {
-    console.log('[CampaignLeadsModal] useEffect triggered:', { isOpen, campaignId: campaign?.id, orgId: organization?.id });
-    
+    // Only fetch if modal is open, we have a campaign, and organization is available
     if (!isOpen || !campaign?.id || !organization?.id) {
-      console.log('[CampaignLeadsModal] Skipping fetch - conditions not met');
+      // If modal is open but organization not loaded yet, keep loading state
+      if (isOpen && campaign?.id && !organization?.id) {
+        setIsLoading(true);
+      }
       return;
     }
     
     const fetchLeads = async () => {
-      console.log('[CampaignLeadsModal] Starting fetch for campaign:', campaign.id);
       setIsLoading(true);
       try {
         const token = localStorage.getItem('jwt_token');
@@ -560,9 +561,7 @@ export default function CampaignLeadsModal({
         }
 
         const data = await response.json();
-        console.log('[CampaignLeadsModal] API response:', data);
         const leads = data.leads || [];
-        console.log('[CampaignLeadsModal] Leads array length:', leads.length);
         
         // Transform the leads data to match our interface
         const transformedLeads: Lead[] = leads.map((lead: any) => ({
@@ -576,35 +575,10 @@ export default function CampaignLeadsModal({
           notes: lead.notes || ''
         }));
 
-        console.log('[CampaignLeadsModal] Setting transformed leads:', transformedLeads.length, 'leads');
         setLeadsState(transformedLeads);
       } catch (error) {
-        console.error('[CampaignLeadsModal] Error fetching leads:', error);
-        // Use mock data as fallback
-        const mockLeads: Lead[] = [
-          {
-            id: '1',
-            name: 'John Doe',
-            phone: '(555) 123-4567',
-            email: 'john@example.com',
-            status: 'pending',
-            attempts: 0,
-            lastAttempt: undefined,
-            notes: ''
-          },
-          {
-            id: '2',
-            name: 'Jane Smith',
-            phone: '(555) 987-6543',
-            email: 'jane@example.com',
-            status: 'completed',
-            attempts: 2,
-            lastAttempt: '2 hours ago',
-            notes: 'Interested in our services'
-          }
-        ];
-        console.log('[CampaignLeadsModal] Using mock data fallback');
-        setLeadsState(mockLeads);
+        console.error('Error fetching leads:', error);
+        setLeadsState([]);
       } finally {
         setIsLoading(false);
       }
