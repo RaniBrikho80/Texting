@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Phone, Clock, User, Eye } from 'lucide-react';
+import { Phone, User, Eye } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import { useInterval } from '../hooks/useInterval';
 
@@ -22,7 +22,6 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
   const [activeCalls, setActiveCalls] = useState<ActiveCall[]>([]);
   const [isLoadingCalls, setIsLoadingCalls] = useState(true);
   const [callsError, setCallsError] = useState<string | null>(null);
-  const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
 
   const fetchActiveCalls = async () => {
     if (!organizationId) return;
@@ -61,7 +60,6 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
       }));
 
       setActiveCalls(transformedCalls);
-      setLastUpdate(new Date());
     } catch (error) {
       console.error('Error fetching active calls:', error);
       setCallsError(error instanceof Error ? error.message : 'Failed to fetch active calls');
@@ -119,16 +117,10 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
     <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl overflow-hidden
                   shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
       {/* Header */}
-      <div className="px-6 py-4 border-b border-slate-600/50 flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-            Active Calls
-          </h2>
-        </div>
-        <div className="flex items-center gap-2 text-sm text-slate-400">
-          <Clock className="w-4 h-4" />
-          Last update: {lastUpdate ? lastUpdate.toLocaleTimeString() : 'Never'}
-        </div>
+      <div className="px-6 py-4 border-b border-slate-600/50">
+        <h2 className="text-lg font-semibold text-white">
+          Active Calls
+        </h2>
       </div>
 
       {/* Preview Mode Notice */}
