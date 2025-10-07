@@ -547,60 +547,66 @@ export default function CampaignLeadsModal({
       return;
     }
     
-    const fetchLeads = async () => {
-      setIsLoading(true);
-      try {
-        const token = localStorage.getItem('jwt_token');
-        if (!token) {
-          throw new Error('No authentication token found');
-        }
-        
-        // Get organization ID from localStorage (always available)
-        const orgId = organization?.id || localStorage.getItem('current_organization_id');
-        if (!orgId) {
-          throw new Error('No organization ID available');
-        }
-
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaign.id}/leads`, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'X-Organization-ID': orgId,
-            'Accept': 'application/json'
+    // Add a small delay to ensure AnimatePresence has mounted the component
+    const timer = setTimeout(() => {
+      const fetchLeads = async () => {
+        setIsLoading(true);
+        console.log('[CampaignLeadsModal] Starting fetch for campaign:', campaign.id);
+        try {
+          const token = localStorage.getItem('jwt_token');
+          if (!token) {
+            throw new Error('No authentication token found');
           }
-        });
+          
+          // Get organization ID from localStorage (always available)
+          const orgId = organization?.id || localStorage.getItem('current_organization_id');
+          if (!orgId) {
+            throw new Error('No organization ID available');
+          }
 
-        if (!response.ok) {
-          throw new Error('Failed to fetch leads');
-        }
+          console.log('[CampaignLeadsModal] Fetching leads with orgId:', orgId);
+          const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaign.id}/leads`, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'X-Organization-ID': orgId,
+              'Accept': 'application/json'
+            }
+          });
 
-        const data = await response.json();
-        const leads = data.leads || [];
-        
-        // Transform the leads data to match our interface
-        const transformedLeads: Lead[] = leads.map((lead: any) => ({
-          id: lead.id,
-          name: lead.full_name || 'Unknown Lead',
-          phone: lead.phone_number || '',
-          email: lead.email_address,
-          status: lead.status || 'pending',
-          attempts: lead.campaign_attempts || 0,
-          lastAttempt: lead.last_attempt ? new Date(lead.last_attempt).toLocaleDateString() : undefined,
-          notes: lead.notes || ''
-        }));
+          if (!response.ok) {
+            throw new Error('Failed to fetch leads');
+          }
 
-        // Use requestAnimationFrame to ensure state update happens after render
-        requestAnimationFrame(() => {
+          const data = await response.json();
+          const leads = data.leads || [];
+          console.log('[CampaignLeadsModal] Received leads:', leads.length);
+          
+          // Transform the leads data to match our interface
+          const transformedLeads: Lead[] = leads.map((lead: any) => ({
+            id: lead.id,
+            name: lead.full_name || 'Unknown Lead',
+            phone: lead.phone_number || '',
+            email: lead.email_address,
+            status: lead.status || 'pending',
+            attempts: lead.campaign_attempts || 0,
+            lastAttempt: lead.last_attempt ? new Date(lead.last_attempt).toLocaleDateString() : undefined,
+            notes: lead.notes || ''
+          }));
+
+          console.log('[CampaignLeadsModal] Setting state with', transformedLeads.length, 'leads');
           setLeadsState(transformedLeads);
-        });
-      } catch (error) {
-        console.error('Error fetching leads:', error);
-        setLeadsState([]);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+        } catch (error) {
+          console.error('[CampaignLeadsModal] Error fetching leads:', error);
+          setLeadsState([]);
+        } finally {
+          setIsLoading(false);
+        }
+      };
 
-    fetchLeads();
+      fetchLeads();
+    }, 100); // 100ms delay to let AnimatePresence mount the component
+
+    return () => clearTimeout(timer);
   }, [isOpen, campaign?.id]);
 
   const debouncedSearch = useDebouncedCallback((value: string) => {
