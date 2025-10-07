@@ -451,38 +451,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     <label className="block text-sm font-medium text-gray-300 mb-2">
                       Special Offers or Deals
                     </label>
-                    {dealsOffers.map((offer, index) => (
-                      <div key={index} className="flex gap-2 mb-2">
-                        <input
-                          type="text"
-                          value={offer}
-                          onChange={(e) => handleDealOfferChange(index, e.target.value)}
-                          placeholder="e.g., Free consultation, 10% discount, etc."
-                          className="flex-1 px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
-                                   text-gray-100 placeholder-gray-500 focus:border-[#5B7A9F] focus:outline-none transition-colors"
-                        />
-                        {dealsOffers.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveDealOffer(index)}
-                            className="px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-xl transition-colors"
-                          >
-                            <X className="w-5 h-5" />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={handleAddDealOffer}
-                      className="text-sm text-[#6A8AAF] hover:text-[#7A9ABF] flex items-center gap-1 transition-colors"
-                    >
-                      <Zap className="w-4 h-4" />
-                      Add another offer
-                    </button>
-                    
-                    {/* Industry-based offer suggestions */}
-                    {(() => {
+                    {dealsOffers.map((offer, index) => {
+                      // Define suggestion logic inside map for each field
                       const industryOffers: Record<string, { icon: string; colorClass: string; name: string; offer: string }> = {
                         legal: { icon: '💼', colorClass: 'text-green-400', name: 'Legal', offer: 'Free consultation, No fees unless we win' },
                         real_estate: { icon: '🏠', colorClass: 'text-blue-400', name: 'Real Estate', offer: 'Free home valuation, No commission on first month' },
@@ -493,34 +463,54 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       const currentIndustry = organization?.industry || 'mortgage';
                       const currentOffer = industryOffers[currentIndustry];
                       
-                      if (!currentOffer) return null;
-                      
                       const handleClickSuggestion = () => {
-                        const emptyIndex = dealsOffers.findIndex(offer => !offer.trim());
-                        if (emptyIndex !== -1) {
-                          handleDealOfferChange(emptyIndex, currentOffer.offer);
-                        } else {
-                          setDealsOffers([...dealsOffers, currentOffer.offer]);
+                        if (currentOffer) {
+                          handleDealOfferChange(index, currentOffer.offer);
                         }
                       };
                       
                       return (
-                        <div className="mt-3 space-y-2">
-                          <p className="text-xs font-medium text-gray-400">Popular offers:</p>
-                          <button
-                            type="button"
-                            onClick={handleClickSuggestion}
-                            className="w-full bg-[#1A2332] hover:bg-[#253342] border border-[#3D5573] hover:border-[#5B7A9F] rounded-lg px-3 py-2 text-left transition-all duration-200 group flex items-center justify-between"
-                          >
-                            <div>
-                              <span className="text-xs text-[#6A8AAF] font-medium">{currentOffer.icon} {currentOffer.name}:</span>
-                              <span className="text-xs text-gray-400 group-hover:text-gray-300 ml-1">{currentOffer.offer}</span>
-                            </div>
-                            <Sparkles className="w-4 h-4 text-[#6A8AAF] group-hover:text-[#7A9ABF] flex-shrink-0 ml-2" />
-                          </button>
+                        <div key={index} className="flex gap-2 mb-2">
+                          <div className="relative flex-1">
+                            <input
+                              type="text"
+                              value={offer}
+                              onChange={(e) => handleDealOfferChange(index, e.target.value)}
+                              placeholder="e.g., Free consultation, 10% discount, etc."
+                              className="w-full px-4 py-3 pr-10 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                                       text-gray-100 placeholder-gray-500 focus:border-[#5B7A9F] focus:outline-none transition-colors"
+                            />
+                            {currentOffer && (
+                              <button
+                                type="button"
+                                onClick={handleClickSuggestion}
+                                title={`Suggest: ${currentOffer.offer}`}
+                                className="absolute top-2 right-2 p-1.5 text-[#6A8AAF] hover:text-[#7A9ABF] hover:bg-[#3D5573]/50 rounded-lg transition-all"
+                              >
+                                <Sparkles className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                          {dealsOffers.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveDealOffer(index)}
+                              className="px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-xl transition-colors"
+                            >
+                              <X className="w-5 h-5" />
+                            </button>
+                          )}
                         </div>
                       );
-                    })()}
+                    })}
+                    <button
+                      type="button"
+                      onClick={handleAddDealOffer}
+                      className="text-sm text-[#6A8AAF] hover:text-[#7A9ABF] flex items-center gap-1 transition-colors"
+                    >
+                      <Zap className="w-4 h-4" />
+                      Add another offer
+                    </button>
                   </div>
 
                   {/* Call Script Requirements */}
@@ -528,53 +518,47 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     <label className="block text-sm font-medium text-gray-300 mb-2">
                       Call Script Requirements
                     </label>
-                    <textarea
-                      value={callScriptRequirements}
-                      onChange={(e) => setCallScriptRequirements(e.target.value)}
-                      placeholder="Specific requirements for the AI agent script, compliance needs, or talking points..."
-                      rows={4}
-                      className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
-                               text-gray-100 placeholder-gray-500 focus:border-[#5B7A9F] focus:outline-none resize-none transition-colors"
-                    />
-                    
-                    {/* Industry-based suggestions */}
-                    {(() => {
-                      const industrySuggestions: Record<string, { icon: string; colorClass: string; name: string; text: string }> = {
-                        legal: { icon: '💼', colorClass: 'text-green-400', name: 'Legal Services', text: 'Mention consultation confidentiality, case evaluation process, no upfront fees' },
-                        real_estate: { icon: '🏠', colorClass: 'text-blue-400', name: 'Real Estate', text: 'Emphasize market knowledge, recent sales, competitive pricing analysis' },
-                        mortgage: { icon: '🏦', colorClass: 'text-purple-400', name: 'Mortgage', text: 'Highlight rates, pre-approval speed, refinancing options, credit requirements' },
-                        cannabis: { icon: '🌿', colorClass: 'text-orange-400', name: 'Cannabis', text: 'Focus on compliance, quality, delivery options, medical vs recreational' }
-                      };
-                      
-                      const currentIndustry = organization?.industry || 'mortgage';
-                      const currentSuggestion = industrySuggestions[currentIndustry];
-                      
-                      if (!currentSuggestion) return null;
-                      
-                      const handleClickSuggestion = () => {
-                        const newText = callScriptRequirements 
-                          ? `${callScriptRequirements}\n\n${currentSuggestion.text}` 
-                          : currentSuggestion.text;
-                        setCallScriptRequirements(newText);
-                      };
-                      
-                      return (
-                        <div className="mt-3 space-y-2">
-                          <p className="text-xs font-medium text-gray-400">Industry-specific guidance:</p>
+                    <div className="relative">
+                      <textarea
+                        value={callScriptRequirements}
+                        onChange={(e) => setCallScriptRequirements(e.target.value)}
+                        placeholder="Specific requirements for the AI agent script, compliance needs, or talking points..."
+                        rows={4}
+                        className="w-full px-4 py-3 pr-10 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                                 text-gray-100 placeholder-gray-500 focus:border-[#5B7A9F] focus:outline-none resize-none transition-colors"
+                      />
+                      {(() => {
+                        const industrySuggestions: Record<string, { icon: string; colorClass: string; name: string; text: string }> = {
+                          legal: { icon: '💼', colorClass: 'text-green-400', name: 'Legal Services', text: 'Mention consultation confidentiality, case evaluation process, no upfront fees' },
+                          real_estate: { icon: '🏠', colorClass: 'text-blue-400', name: 'Real Estate', text: 'Emphasize market knowledge, recent sales, competitive pricing analysis' },
+                          mortgage: { icon: '🏦', colorClass: 'text-purple-400', name: 'Mortgage', text: 'Highlight rates, pre-approval speed, refinancing options, credit requirements' },
+                          cannabis: { icon: '🌿', colorClass: 'text-orange-400', name: 'Cannabis', text: 'Focus on compliance, quality, delivery options, medical vs recreational' }
+                        };
+                        
+                        const currentIndustry = organization?.industry || 'mortgage';
+                        const currentSuggestion = industrySuggestions[currentIndustry];
+                        
+                        if (!currentSuggestion) return null;
+                        
+                        const handleClickSuggestion = () => {
+                          const newText = callScriptRequirements 
+                            ? `${callScriptRequirements}\n\n${currentSuggestion.text}` 
+                            : currentSuggestion.text;
+                          setCallScriptRequirements(newText);
+                        };
+                        
+                        return (
                           <button
                             type="button"
                             onClick={handleClickSuggestion}
-                            className="w-full bg-[#1A2332] hover:bg-[#253342] border border-[#3D5573] hover:border-[#5B7A9F] rounded-lg p-3 text-left transition-all duration-200 group flex items-start justify-between"
+                            title={`Suggest: ${currentSuggestion.text}`}
+                            className="absolute top-2 right-2 p-1.5 text-[#6A8AAF] hover:text-[#7A9ABF] hover:bg-[#3D5573]/50 rounded-lg transition-all"
                           >
-                            <div className="flex-1">
-                              <h4 className="text-xs font-medium text-[#6A8AAF] mb-1">{currentSuggestion.icon} {currentSuggestion.name}</h4>
-                              <p className="text-xs text-gray-400 group-hover:text-gray-300">"{currentSuggestion.text}"</p>
-                            </div>
-                            <Sparkles className="w-4 h-4 text-[#6A8AAF] group-hover:text-[#7A9ABF] flex-shrink-0 ml-2 mt-0.5" />
+                            <Sparkles className="w-4 h-4" />
                           </button>
-                        </div>
-                      );
-                    })()}
+                        );
+                      })()}
+                    </div>
                   </div>
                 </div>
               )}
