@@ -529,6 +529,63 @@ export default function CampaignLeadsModal({
     };
   }, [isOpen]);
 
+  // Reusable fetch leads function
+  const fetchLeads = useCallback(async () => {
+    if (!campaign?.id) return;
+    
+    setIsLoading(true);
+    console.log('[CampaignLeadsModal] Starting fetch for campaign:', campaign.id);
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+      
+      // Get organization ID from localStorage (always available)
+      const orgId = organization?.id || localStorage.getItem('current_organization_id');
+      if (!orgId) {
+        throw new Error('No organization ID available');
+      }
+
+      console.log('[CampaignLeadsModal] Fetching leads with orgId:', orgId);
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaign.id}/leads`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': orgId,
+          'Accept': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch leads');
+      }
+
+      const data = await response.json();
+      const leads = data.leads || [];
+      console.log('[CampaignLeadsModal] Received leads:', leads.length);
+      
+      // Transform the leads data to match our interface
+      const transformedLeads: Lead[] = leads.map((lead: any) => ({
+        id: lead.id,
+        name: lead.full_name || 'Unknown Lead',
+        phone: lead.phone_number || '',
+        email: lead.email_address,
+        status: lead.status || 'pending',
+        attempts: lead.campaign_attempts || 0,
+        lastAttempt: lead.last_attempt ? new Date(lead.last_attempt).toLocaleDateString() : undefined,
+        notes: lead.notes || ''
+      }));
+
+      console.log('[CampaignLeadsModal] Setting state with', transformedLeads.length, 'leads');
+      setLeadsState(transformedLeads);
+    } catch (error) {
+      console.error('[CampaignLeadsModal] Error fetching leads:', error);
+      setLeadsState([]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [campaign?.id, organization?.id]);
+
   // Reset leads when modal closes
   useEffect(() => {
     if (!isOpen) {
@@ -540,74 +597,12 @@ export default function CampaignLeadsModal({
     }
   }, [isOpen]);
 
-  // Fetch leads when modal opens or campaign changes
+  // Fetch leads when modal opens
   useEffect(() => {
-    // Exit early only if modal is closed or no campaign
-    if (!isOpen || !campaign?.id) {
-      return;
-    }
-    
-    // Add a small delay to ensure AnimatePresence has mounted the component
-    const timer = setTimeout(() => {
-      const fetchLeads = async () => {
-        setIsLoading(true);
-        console.log('[CampaignLeadsModal] Starting fetch for campaign:', campaign.id);
-        try {
-          const token = localStorage.getItem('jwt_token');
-          if (!token) {
-            throw new Error('No authentication token found');
-          }
-          
-          // Get organization ID from localStorage (always available)
-          const orgId = organization?.id || localStorage.getItem('current_organization_id');
-          if (!orgId) {
-            throw new Error('No organization ID available');
-          }
-
-          console.log('[CampaignLeadsModal] Fetching leads with orgId:', orgId);
-          const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaign.id}/leads`, {
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'X-Organization-ID': orgId,
-              'Accept': 'application/json'
-            }
-          });
-
-          if (!response.ok) {
-            throw new Error('Failed to fetch leads');
-          }
-
-          const data = await response.json();
-          const leads = data.leads || [];
-          console.log('[CampaignLeadsModal] Received leads:', leads.length);
-          
-          // Transform the leads data to match our interface
-          const transformedLeads: Lead[] = leads.map((lead: any) => ({
-            id: lead.id,
-            name: lead.full_name || 'Unknown Lead',
-            phone: lead.phone_number || '',
-            email: lead.email_address,
-            status: lead.status || 'pending',
-            attempts: lead.campaign_attempts || 0,
-            lastAttempt: lead.last_attempt ? new Date(lead.last_attempt).toLocaleDateString() : undefined,
-            notes: lead.notes || ''
-          }));
-
-          console.log('[CampaignLeadsModal] Setting state with', transformedLeads.length, 'leads');
-          setLeadsState(transformedLeads);
-        } catch (error) {
-          console.error('[CampaignLeadsModal] Error fetching leads:', error);
-          setLeadsState([]);
-        } finally {
-          setIsLoading(false);
-        }
-      };
-
+    if (isOpen && campaign?.id) {
       fetchLeads();
-    }, 100); // 100ms delay to let AnimatePresence mount the component
-
-    return () => clearTimeout(timer);
-  }, [isOpen, campaign?.id]);
+    }
+  }, [isOpen, campaign?.id, fetchLeads]);
 
   const debouncedSearch = useDebouncedCallback((value: string) => {
     setSearchTerm(value);
@@ -745,18 +740,6 @@ export default function CampaignLeadsModal({
   const selectedStatusOption = statusOptions.find(option => option.value === statusFilter);
 
   // Animation variants
-  const overlayVariants = {
-    hidden: { opacity: 0 },
-    visible: { 
-      opacity: 1,
-      transition: { duration: 0.3, ease: "easeOut" }
-    },
-    exit: { 
-      opacity: 0,
-      transition: { duration: 0.2, ease: "easeIn" }
-    }
-  };
-
   const modalVariants = {
     hidden: { 
       opacity: 0,
@@ -808,9 +791,9 @@ export default function CampaignLeadsModal({
     }
   };
 
+  if (!isOpen) return null;
+
   const modalContent = (
-    <AnimatePresence>
-      {isOpen && (
     <>
       {/* Hidden File Input - Always available */}
       <input
@@ -822,10 +805,10 @@ export default function CampaignLeadsModal({
       />
         
         <motion.div
-          variants={overlayVariants}
-          initial="hidden"
-          animate="visible"
-          exit="exit"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
           className="fixed inset-0 bg-black/70 backdrop-blur-sm pointer-events-auto z-[100] lg:ml-80"
           onClick={onClose}
         />
@@ -1246,6 +1229,7 @@ export default function CampaignLeadsModal({
                 listHeight > 0 && (
                   <List
                     height={listHeight}
+                    width="100%"
                     itemCount={filteredLeads.length}
                     itemSize={72}
                     itemData={{
@@ -1272,8 +1256,6 @@ export default function CampaignLeadsModal({
         onUpdateNotes={handleUpdateNotes}
       />
     </>
-      )}
-    </AnimatePresence>
   );
 
   return createPortal(modalContent, document.body);
