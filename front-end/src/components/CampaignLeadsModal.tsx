@@ -173,7 +173,6 @@ const LeadDetailsDrawer = ({ lead, isOpen, onClose, onUpdateNotes }: {
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="fixed right-0 top-0 h-full w-96 bg-white shadow-2xl z-50 overflow-y-auto"
             className="fixed right-0 top-0 h-full w-96 bg-slate-800 shadow-2xl z-50 overflow-y-auto border-l border-slate-700/50"
           >
             <div className="p-6 border-b border-slate-700/50">
@@ -739,58 +738,6 @@ export default function CampaignLeadsModal({
 
   const selectedStatusOption = statusOptions.find(option => option.value === statusFilter);
 
-  // Animation variants
-  const modalVariants = {
-    hidden: { 
-      opacity: 0,
-      scale: 0.95,
-      y: 40
-    },
-    visible: { 
-      opacity: 1,
-      scale: 1,
-      y: 0,
-      transition: { 
-        duration: 0.4, 
-        ease: [0.22, 1, 0.36, 1],
-        staggerChildren: 0.05
-      }
-    },
-    exit: { 
-      opacity: 0,
-      scale: 0.95,
-      y: 40,
-      transition: { duration: 0.25, ease: "easeIn" }
-    }
-  };
-
-  const headerVariants = {
-    hidden: { opacity: 0, y: -20 },
-    visible: { 
-      opacity: 1, 
-      y: 0,
-      transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] }
-    }
-  };
-
-  const contentVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { 
-      opacity: 1, 
-      y: 0,
-      transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] }
-    }
-  };
-
-  const toolbarVariants = {
-    hidden: { opacity: 0, x: -20 },
-    visible: { 
-      opacity: 1, 
-      x: 0,
-      transition: { duration: 0.4, delay: 0.1, ease: [0.22, 1, 0.36, 1] }
-    }
-  };
-
   if (!isOpen) return null;
 
   const modalContent = (
@@ -804,26 +751,17 @@ export default function CampaignLeadsModal({
         onChange={handleFileSelect}
       />
         
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
+        <div
           className="fixed inset-0 bg-black/70 backdrop-blur-sm pointer-events-auto z-[100] lg:ml-80"
           onClick={onClose}
         />
         
-        <motion.div
-          variants={modalVariants}
-          initial="hidden"
-          animate="visible"
-          exit="exit"
+        <div
           className="fixed left-4 right-4 top-8 bottom-8 bg-slate-900 rounded-2xl border border-slate-700 z-[110] overflow-hidden flex flex-col pointer-events-auto lg:ml-80"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <motion.div 
-            variants={headerVariants}
+          <div 
             className="flex items-center justify-between p-8 border-b border-slate-700/50 
                      bg-gradient-to-r from-slate-800/80 via-purple-900/20 to-slate-800/80 backdrop-blur-xl"
           >
