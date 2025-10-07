@@ -510,23 +510,24 @@ export default function CampaignLeadsModal({
     }
   };
 
-  // Calculate list height dynamically
+  // Calculate list height dynamically using ResizeObserver
   useEffect(() => {
-    const calculateHeight = () => {
-      if (listContainerRef.current) {
-        const containerHeight = listContainerRef.current.clientHeight;
-        setListHeight(containerHeight);
+    if (!isOpen || !listContainerRef.current) return;
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const height = entry.contentRect.height;
+        if (height > 0) {
+          setListHeight(height);
+          console.log('[CampaignLeadsModal] List height set to:', height);
+        }
       }
-    };
+    });
 
-    // Calculate initial height
-    calculateHeight();
+    resizeObserver.observe(listContainerRef.current);
 
-    // Recalculate on window resize
-    window.addEventListener('resize', calculateHeight);
-    
     return () => {
-      window.removeEventListener('resize', calculateHeight);
+      resizeObserver.disconnect();
     };
   }, [isOpen]);
 
