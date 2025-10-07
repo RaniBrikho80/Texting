@@ -529,6 +529,17 @@ export default function CampaignLeadsModal({
     };
   }, [isOpen]);
 
+  // Reset leads when modal closes
+  useEffect(() => {
+    if (!isOpen) {
+      setLeadsState([]);
+      setSearchTerm('');
+      setStatusFilter('all');
+      setSelectedLead(null);
+      setIsDetailsOpen(false);
+    }
+  }, [isOpen]);
+
   // Fetch leads when modal opens or campaign changes
   useEffect(() => {
     // Exit early only if modal is closed or no campaign
@@ -577,7 +588,10 @@ export default function CampaignLeadsModal({
           notes: lead.notes || ''
         }));
 
-        setLeadsState(transformedLeads);
+        // Use requestAnimationFrame to ensure state update happens after render
+        requestAnimationFrame(() => {
+          setLeadsState(transformedLeads);
+        });
       } catch (error) {
         console.error('Error fetching leads:', error);
         setLeadsState([]);
