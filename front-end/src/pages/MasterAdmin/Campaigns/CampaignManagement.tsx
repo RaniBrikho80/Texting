@@ -111,7 +111,7 @@ const CampaignManagement: React.FC = () => {
 
       if (response.ok) {
         const data = await response.json();
-        setEngineers(data.users || []);
+        setEngineers(data.engineers || []);
       }
     } catch (error) {
       console.error('Failed to fetch engineers:', error);
