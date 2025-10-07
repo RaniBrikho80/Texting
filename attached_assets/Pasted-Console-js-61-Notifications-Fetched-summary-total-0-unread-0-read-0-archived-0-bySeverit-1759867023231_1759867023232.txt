@@ -1,0 +1,135 @@
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+_app-7e52623ea478d5cb.js:19 [Coframe] Mutation callback infinite loop protection triggered, disconnecting mutation observer {0: MutationRecord}
+(anonymous) @ _app-7e52623ea478d5cb.js:19
+o @ cf.js?config=%257B%2522projectId%2522%253A%252268c9ad4d4cddb58cf3a1f93d%2522%252C%2522startTime%2522%253A1759863864927%252C%2522timeoutMs%2522%253A1000%252C%2522currentUrl%2522%253A%2522https%253A%252F%252Freplit.com%252Ft%252Flojiq%252Frepls%252FLojiq%2522%252C%2522trackingOnly%2522%253Atrue%257D:10
+error @ cf.js?config=%257B%2522projectId%2522%253A%252268c9ad4d4cddb58cf3a1f93d%2522%252C%2522startTime%2522%253A1759863864927%252C%2522timeoutMs%2522%253A1000%252C%2522currentUrl%2522%253A%2522https%253A%252F%252Freplit.com%252Ft%252Flojiq%252Frepls%252FLojiq%2522%252C%2522trackingOnly%2522%253Atrue%257D:10
+a @ cf.js?config=%257B%2522projectId%2522%253A%252268c9ad4d4cddb58cf3a1f93d%2522%252C%2522startTime%2522%253A1759863864927%252C%2522timeoutMs%2522%253A1000%252C%2522currentUrl%2522%253A%2522https%253A%252F%252Freplit.com%252Ft%252Flojiq%252Frepls%252FLojiq%2522%252C%2522trackingOnly%2522%253Atrue%257D:10
+childList
+(anonymous) @ 6659-4b0a68fb4366809f.js:1
+(anonymous) @ 6659-4b0a68fb4366809f.js:1
+n @ _app-7e52623ea478d5cb.js:19Understand this error
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [🔥 MOUSE LEAVE WORKING! 🔥] {itemLabel: 'AI Calling', isMobile: false, mouseEvent: 'LEAVE', timestamp: 1759866823179}
+Console.js:61 [🔥 CLEARING HOVERED PARENT! 🔥] AI Calling
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetching with params: limit=50&is_read=false&limit=10
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetched summary: {total: 0, unread: 0, read: 0, archived: 0, bySeverity: {…}}
+Console.js:61 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+Console.js:61 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+Console.js:61 [ProtectedRoute] Current state: {user: 'zoomvoice@clearvoice.ai', organization: 'Zoom Mortgage', organizationState: 'loaded', pathname: '/agentic-calling/outbound', loading: false, …}
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: {hasUser: true, hasOrganization: true, subscriptionGateActive: false, currentPath: '/agentic-calling/outbound', timestamp: '2025-10-07T19:56:40.024Z'}
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [ProtectedRoute] Current state: {user: 'zoomvoice@clearvoice.ai', organization: 'Zoom Mortgage', organizationState: 'loaded', pathname: '/agentic-calling/outbound', loading: false, …}
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: {hasUser: true, hasOrganization: true, subscriptionGateActive: false, currentPath: '/agentic-calling/outbound', timestamp: '2025-10-07T19:56:40.025Z'}
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: {status: 'master_admin_access', hasUser: true, timestamp: '2025-10-07T19:56:40.026Z'}
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: {status: 'master_admin_access', hasUser: true, timestamp: '2025-10-07T19:56:40.026Z'}
+Console.js:61 [Status] Skipping status update - not ready
+Console.js:61 [Heartbeat] Cleaning up
+Console.js:61 [CampaignDashboard] Fetching campaigns for org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [CampaignDashboard] Fetching campaigns for org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [CampaignDashboard] All API requests completed: (2) ['fulfilled', 'fulfilled']
+Console.js:61 [CampaignDashboard] Draft response status: 200 
+Console.js:61 [CampaignDashboard] Draft campaign data: {success: true, draftCampaigns: Array(1)}
+Console.js:61 [CampaignDashboard] All campaigns response status: 200 
+Console.js:61 [CampaignDashboard] Parsed data: {success: true, campaigns: Array(1)}
+Console.js:61 [CampaignDashboard] Campaigns fetched. Active: undefined Draft: Test campaign
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignDashboard] All API requests completed: (2) ['fulfilled', 'fulfilled']
+Console.js:61 [CampaignDashboard] Draft response status: 200 
+Console.js:61 [CampaignDashboard] Draft campaign data: {success: true, draftCampaigns: Array(1)}
+Console.js:61 [CampaignDashboard] All campaigns response status: 200 
+Console.js:61 [CampaignDashboard] Parsed data: {success: true, campaigns: Array(1)}
+Console.js:61 [CampaignDashboard] Campaigns fetched. Active: undefined Draft: Test campaign
+Console.js:61 [CampaignLeadsModal] Starting fetch for campaign: 4d728b1a-c49d-485a-9f10-671a9f0d8aab
+Console.js:61 [CampaignLeadsModal] Fetching leads with orgId: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [CampaignLeadsModal] Starting fetch for campaign: 4d728b1a-c49d-485a-9f10-671a9f0d8aab
+Console.js:61 [CampaignLeadsModal] Fetching leads with orgId: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [CampaignLeadsModal] Received leads: 475
+Console.js:61 [CampaignLeadsModal] Setting state with 475 leads
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 475, filtered: 475, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 475, filtered: 475, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Received leads: 475
+Console.js:61 [CampaignLeadsModal] Setting state with 475 leads
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 475, filtered: 475, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 475, filtered: 475, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
