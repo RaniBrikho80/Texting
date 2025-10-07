@@ -257,10 +257,10 @@ export function OutboundCallingPage({
                     stiffness: 200,
                     damping: 15,
                   }}
-                  className="w-12 h-12 bg-gradient-to-br from-purple-500 to-indigo-600 
+                  className="w-12 h-12 bg-[#1A202C] 
                            rounded-2xl flex items-center justify-center 
-                           shadow-[0_8px_20px_rgba(107,78,255,0.3)]
-                           hover:shadow-[0_12px_24px_rgba(107,78,255,0.4)]
+                           shadow-lg
+                           hover:shadow-xl
                            transition-all duration-300"
                 >
                   <img
