@@ -257,7 +257,7 @@ export function OutboundCallingPage({
                     stiffness: 200,
                     damping: 15,
                   }}
-                  className="w-12 h-12 bg-[#1A202C] 
+                  className="w-12 h-12 bg-slate-700/50 
                            rounded-2xl flex items-center justify-center 
                            shadow-lg
                            hover:shadow-xl
