@@ -1,0 +1,79 @@
+i', organizationName: 'Zoom Mortgage', …}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardLayout] Admin button visibility check: {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: 'zoomvoice@clearvoice.ai', organizationName: 'Zoom Mortgage', …}
+Console.js:61 [DashboardLayout] Admin button visibility check: {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: 'zoomvoice@clearvoice.ai', organizationName: 'Zoom Mortgage', …}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardLayout] Admin button visibility check: {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: 'zoomvoice@clearvoice.ai', organizationName: 'Zoom Mortgage', …}
+Console.js:61 [DashboardLayout] Admin button visibility check: {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: 'zoomvoice@clearvoice.ai', organizationName: 'Zoom Mortgage', …}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardLayout] Admin button visibility check: {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: 'zoomvoice@clearvoice.ai', organizationName: 'Zoom Mortgage', …}
+Console.js:61 [DashboardLayout] Admin button visibility check: {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: 'zoomvoice@clearvoice.ai', organizationName: 'Zoom Mortgage', …}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardLayout] Admin button visibility check: {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: 'zoomvoice@clearvoice.ai', organizationName: 'Zoom Mortgage', …}
+Console.js:61 [DashboardLayout] Admin button visibility check: {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: 'zoomvoice@clearvoice.ai', organizationName: 'Zoom Mortgage', …}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardLayout] Admin button visibility check: {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: 'zoomvoice@clearvoice.ai', organizationName: 'Zoom Mortgage', …}
+Console.js:61 [DashboardLayout] Admin button visibility check: {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: 'zoomvoice@clearvoice.ai', organizationName: 'Zoom Mortgage', …}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardLayout] Admin button visibility check: {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: 'zoomvoice@clearvoice.ai', organizationName: 'Zoom Mortgage', …}
+Console.js:61 [DashboardLayout] Admin button visibility check: {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: 'zoomvoice@clearvoice.ai', organizationName: 'Zoom Mortgage', …}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardLayout] Admin button visibility check: {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: 'zoomvoice@clearvoice.ai', organizationName: 'Zoom Mortgage', …}
+Console.js:61 [DashboardLayout] Admin button visibility check: {isAdmin: true, isMasterAdmin: true, adminLoading: false, userEmail: 'zoomvoice@clearvoice.ai', organizationName: 'Zoom Mortgage', …}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
+Console.js:61 [DashboardNav] Checking Developer tab visibility: {isDevelopmentOnly: true, organizationName: 'Zoom Mortgage', is_development_org: false, shouldShow: false}
+Console.js:61 [📝 NAVIGATION ITEMS RENDERING] {totalItems: 6, items: Array(6)}
