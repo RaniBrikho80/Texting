@@ -531,15 +531,18 @@ export default function CampaignLeadsModal({
 
   // Fetch leads when modal opens or campaign changes
   useEffect(() => {
-    // Only fetch if modal is open, we have a campaign, and organization is available
-    if (!isOpen || !campaign?.id || !organization?.id) {
-      // If modal is open but organization not loaded yet, keep loading state
-      if (isOpen && campaign?.id && !organization?.id) {
-        setIsLoading(true);
-      }
+    // Exit early only if modal is closed or no campaign
+    if (!isOpen || !campaign?.id) {
       return;
     }
     
+    // If organization not loaded yet, show loading and wait for it
+    if (!organization?.id) {
+      setIsLoading(true);
+      return;
+    }
+    
+    // All conditions met - fetch leads
     const fetchLeads = async () => {
       setIsLoading(true);
       try {
