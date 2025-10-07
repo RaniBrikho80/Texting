@@ -510,10 +510,16 @@ export default function CampaignLeadsModal({
     }
   };
 
-  // Calculate list height from container with explicit height
+  // Calculate list height from container - runs when modal opens AND when table renders
   useEffect(() => {
+    // Reset height when modal closes
     if (!isOpen) {
       setListHeight(0);
+      return;
+    }
+
+    // Only measure when table container is actually rendered (not loading, has leads, not in preview mode)
+    if (isLoading || leadsState.length === 0 || (previewData && previewData.length > 0)) {
       return;
     }
 
@@ -528,6 +534,8 @@ export default function CampaignLeadsModal({
         } else {
           console.warn('[CampaignLeadsModal] Container has 0 height!');
         }
+      } else {
+        console.warn('[CampaignLeadsModal] Container ref is null - table not rendered yet');
       }
     }, 100); // Small delay for DOM to update
 
@@ -549,7 +557,7 @@ export default function CampaignLeadsModal({
       clearTimeout(timer);
       resizeObserver.disconnect();
     };
-  }, [isOpen]);
+  }, [isOpen, isLoading, leadsState.length, previewData?.length]);
 
   // Fetch leads when modal opens or campaign changes
   useEffect(() => {
