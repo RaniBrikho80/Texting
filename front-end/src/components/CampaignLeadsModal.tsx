@@ -529,81 +529,78 @@ export default function CampaignLeadsModal({
     };
   }, [isOpen]);
 
-  // Fetch leads data
-  const fetchLeads = useCallback(async () => {
-    if (!campaign?.id || !organization?.id) return;
-    
-    setIsLoading(true);
-    try {
-      const token = localStorage.getItem('jwt_token');
-      if (!token) {
-        throw new Error('No authentication token found');
-      }
-
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaign.id}/leads`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'X-Organization-ID': organization.id,
-          'Accept': 'application/json'
-        }
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch leads');
-      }
-
-      const data = await response.json();
-      const leads = data.leads || [];
-      
-      // Transform the leads data to match our interface
-      const transformedLeads: Lead[] = leads.map((lead: any) => ({
-        id: lead.id,
-        name: lead.full_name || 'Unknown Lead',
-        phone: lead.phone_number || '',
-        email: lead.email_address,
-        status: lead.status || 'pending',
-        attempts: lead.campaign_attempts || 0,
-        lastAttempt: lead.last_attempt ? new Date(lead.last_attempt).toLocaleDateString() : undefined,
-        notes: lead.notes || ''
-      }));
-
-      setLeadsState(transformedLeads);
-    } catch (error) {
-      console.error('Error fetching leads:', error);
-      // Use mock data as fallback
-      const mockLeads: Lead[] = [
-        {
-          id: '1',
-          name: 'John Doe',
-          phone: '(555) 123-4567',
-          email: 'john@example.com',
-          status: 'pending',
-          attempts: 0,
-          lastAttempt: undefined,
-          notes: ''
-        },
-        {
-          id: '2',
-          name: 'Jane Smith',
-          phone: '(555) 987-6543',
-          email: 'jane@example.com',
-          status: 'completed',
-          attempts: 2,
-          lastAttempt: '2 hours ago',
-          notes: 'Interested in our services'
-        }
-      ];
-      setLeadsState(mockLeads);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [campaign?.id, organization?.id]);
-
   // Fetch leads when modal opens or campaign changes
   useEffect(() => {
-    if (isOpen && campaign?.id && organization?.id) {
-      fetchLeads();
-    }
+    if (!isOpen || !campaign?.id || !organization?.id) return;
+    
+    const fetchLeads = async () => {
+      setIsLoading(true);
+      try {
+        const token = localStorage.getItem('jwt_token');
+        if (!token) {
+          throw new Error('No authentication token found');
+        }
+
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaign.id}/leads`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-Organization-ID': organization.id,
+            'Accept': 'application/json'
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch leads');
+        }
+
+        const data = await response.json();
+        const leads = data.leads || [];
+        
+        // Transform the leads data to match our interface
+        const transformedLeads: Lead[] = leads.map((lead: any) => ({
+          id: lead.id,
+          name: lead.full_name || 'Unknown Lead',
+          phone: lead.phone_number || '',
+          email: lead.email_address,
+          status: lead.status || 'pending',
+          attempts: lead.campaign_attempts || 0,
+          lastAttempt: lead.last_attempt ? new Date(lead.last_attempt).toLocaleDateString() : undefined,
+          notes: lead.notes || ''
+        }));
+
+        setLeadsState(transformedLeads);
+      } catch (error) {
+        console.error('Error fetching leads:', error);
+        // Use mock data as fallback
+        const mockLeads: Lead[] = [
+          {
+            id: '1',
+            name: 'John Doe',
+            phone: '(555) 123-4567',
+            email: 'john@example.com',
+            status: 'pending',
+            attempts: 0,
+            lastAttempt: undefined,
+            notes: ''
+          },
+          {
+            id: '2',
+            name: 'Jane Smith',
+            phone: '(555) 987-6543',
+            email: 'jane@example.com',
+            status: 'completed',
+            attempts: 2,
+            lastAttempt: '2 hours ago',
+            notes: 'Interested in our services'
+          }
+        ];
+        setLeadsState(mockLeads);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchLeads();
   }, [isOpen, campaign?.id, organization?.id]);
 
   const debouncedSearch = useDebouncedCallback((value: string) => {
@@ -624,13 +621,46 @@ export default function CampaignLeadsModal({
   }, [leadsState, searchTerm, statusFilter]);
 
   const handleRefresh = useCallback(async () => {
+    if (!campaign?.id || !organization?.id) return;
+    
     setIsRefreshing(true);
-    await fetchLeads();
-    if (onSuccess) {
-      onSuccess();
+    
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token) throw new Error('No authentication token found');
+
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaign.id}/leads`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization.id,
+          'Accept': 'application/json'
+        }
+      });
+
+      if (!response.ok) throw new Error('Failed to fetch leads');
+
+      const data = await response.json();
+      const leads = data.leads || [];
+      
+      const transformedLeads: Lead[] = leads.map((lead: any) => ({
+        id: lead.id,
+        name: lead.full_name || 'Unknown Lead',
+        phone: lead.phone_number || '',
+        email: lead.email_address,
+        status: lead.status || 'pending',
+        attempts: lead.campaign_attempts || 0,
+        lastAttempt: lead.last_attempt ? new Date(lead.last_attempt).toLocaleDateString() : undefined,
+        notes: lead.notes || ''
+      }));
+
+      setLeadsState(transformedLeads);
+      if (onSuccess) onSuccess();
+    } catch (error) {
+      console.error('Error refreshing leads:', error);
+    } finally {
+      setTimeout(() => setIsRefreshing(false), 500);
     }
-    setTimeout(() => setIsRefreshing(false), 500);
-  }, [fetchLeads, onSuccess]);
+  }, [campaign?.id, organization?.id, onSuccess]);
 
   const handleLeadClick = useCallback((lead: Lead) => {
     setSelectedLead(lead);
