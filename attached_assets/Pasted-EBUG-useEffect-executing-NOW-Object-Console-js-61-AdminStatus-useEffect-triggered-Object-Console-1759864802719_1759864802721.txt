@@ -1,0 +1,219 @@
+EBUG] useEffect executing NOW Object
+Console.js:61 [AdminStatus] useEffect triggered: Object
+Console.js:61 [AdminStatus] No user found, resetting admin states
+Console.js:61 ⚠️ React Router Future Flag Warning: React Router will begin wrapping state updates in `React.startTransition` in v7. You can use the `v7_startTransition` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_starttransition.
+Mt.forEach.n.<computed> @ Console.js:61Understand this warning
+Console.js:61 ⚠️ React Router Future Flag Warning: Relative route resolution within Splat routes is changing in v7. You can use the `v7_relativeSplatPath` future flag to opt-in early. For more information, see https://reactrouter.com/v6/upgrading/future#v7_relativesplatpath.
+Mt.forEach.n.<computed> @ Console.js:61Understand this warning
+Console.js:61 [OrganizationProvider] Effect triggered
+Console.js:61 [OrganizationProvider] Auth still loading, waiting...
+Console.js:61 [OrganizationProvider] Context updated: Object
+Console.js:61 [Auth] Checking for JWT token authentication...
+Console.js:61 [Auth] JWT token found, using cached session data
+Console.js:61 [Auth] Setting user from cached data: zoomvoice@clearvoice.ai
+Console.js:61 [Auth] Setting up automatic token refresh...
+Console.js:61 [TokenRefresh] Scheduling token refresh in 35 minutes (token expires at 10/7/2025, 3:59:31 PM)
+Console.js:61 [Auth] Setting loading to false - auth initialization complete
+Console.js:61 [AdminStatus-DEBUG] useEffect executing NOW Object
+Console.js:61 [AdminStatus] useEffect triggered: Object
+Console.js:61 [AdminStatus] No user found, resetting admin states
+2Console.js:61 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] Loading (auth or organization), showing video
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] Loading (auth or organization), showing video
+Console.js:61 [OrganizationProvider] Effect triggered
+Console.js:61 [OrganizationProvider] Loading persisted organization...
+Console.js:61 [OrganizationProvider] Saved org ID: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [AdminStatus-DEBUG] useEffect executing NOW Object
+Console.js:61 [AdminStatus] useEffect triggered: Object
+Console.js:61 [AdminStatus] Calling checkAdminStatus for organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [AdminStatus] checkAdminStatus called with: Object
+Console.js:61 [AdminStatus] Checking admin status for user: zoomvoice@clearvoice.ai
+Console.js:61 [AdminStatus] Making API request to /api/v1/users/me/admin-status
+Console.js:61 [AdminStatus] API URL: /api/v1/users/me/admin-status
+2Console.js:61 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] Loading (auth or organization), showing video
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] Loading (auth or organization), showing video
+Console.js:61 [AdminStatus] Response status: 200
+Console.js:61 [AdminStatus] API response data: Object
+Console.js:61 [AdminStatus] Admin organizations: Array(0)
+Console.js:61 [AdminStatus] Current organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [AdminStatus] Setting isAdmin to: true
+2Console.js:61 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] Loading (auth or organization), showing video
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] Loading (auth or organization), showing video
+Console.js:61 [OrganizationProvider] Fetched organization: Object
+Console.js:61 [OrganizationProvider] Setting organization and features: Object
+Console.js:61 [OrganizationProvider] Dispatching organizationChanged event for initial load
+Console.js:61 [AdminStatus] Organization changed via custom event: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [OrganizationProvider] Provider loading complete
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] STATUS BROADCAST - Dispatching subscription gate status: Object
+Console.js:61 [SubscriptionGate] EVENT DISPATCHED - Gate status changed: Object
+Console.js:61 [OrganizationProvider] Context updated: Object
+Console.js:61 [SubscriptionGate] STATUS BROADCAST - Dispatching subscription gate status: Object
+Console.js:61 [SubscriptionGate] EVENT DISPATCHED - Gate status changed: Object
+2Console.js:61 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [Notifications] Fetching with params: limit=50
+Console.js:61 [Status] Starting initialization
+Console.js:61 [Status] Starting registration attempt: Object
+Console.js:61 [Status] Starting registration sequence
+Console.js:61 [Transfers] Fetching transfers: Object
+Console.js:61 [Status] Skipping status update - not ready
+Console.js:61 [Notifications] Fetching with params: limit=50
+Console.js:61 [Status] Starting initialization
+Console.js:61 [Status] Starting registration attempt: Object
+Console.js:61 [Status] Starting registration sequence
+Console.js:61 [Transfers] Fetching transfers: Object
+2Console.js:61 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [AdminStatus] checkAdminStatus called with: Object
+Console.js:61 [AdminStatus] Checking admin status for user: zoomvoice@clearvoice.ai
+Console.js:61 [AdminStatus] Making API request to /api/v1/users/me/admin-status
+Console.js:61 [AdminStatus] API URL: /api/v1/users/me/admin-status
+2Console.js:61 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [Status] Found extension: 20
+Console.js:61 [Extension] Initialized: 20
+Console.js:61 [Status] Found extension: 20
+Console.js:61 [Extension] Initialized: 20
+Console.js:61 [SubscriptionGate] USER STATUS CHECK - Complete: Object
+Console.js:61 [SubscriptionGate] FLOW DECISION - Master admin detected, bypassing subscription requirements
+Console.js:61 [SubscriptionGate] MASTER ADMIN BYPASS - Setting subscription status: Object
+Console.js:61 [SubscriptionGate] MASTER ADMIN BYPASS - Complete, should bypass subscription gate
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] STATUS BROADCAST - Dispatching subscription gate status: Object
+Console.js:61 [SubscriptionGate] EVENT DISPATCHED - Gate status changed: Object
+Console.js:61 [Notifications] Fetched summary: Object
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [AdminStatus] Response status: 200
+Console.js:61 [AdminStatus] API response data: Object
+Console.js:61 [AdminStatus] Admin organizations: Array(0)
+Console.js:61 [AdminStatus] Current organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [AdminStatus] Setting isAdmin to: true
+2Console.js:61 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [KPITiles] Reporting data structure: Object
+Console.js:61 [KPITiles] Billing metrics: Object
+Console.js:61 [KPITiles] Metrics extracted: Object
+Console.js:61 [KPITiles] Metrics updated: Object
+Console.js:61 [Fetch] Attempt 1 successful: Object
+Console.js:61 [Status] Agent registered successfully
+Console.js:61 [SubscriptionGate] USER STATUS CHECK - Complete: Object
+Console.js:61 [SubscriptionGate] FLOW DECISION - Master admin detected, bypassing subscription requirements
+Console.js:61 [SubscriptionGate] MASTER ADMIN BYPASS - Setting subscription status: Object
+Console.js:61 [SubscriptionGate] MASTER ADMIN BYPASS - Complete, should bypass subscription gate
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Notifications] Fetched summary: Object
+Console.js:61 [Fetch] Attempt 1 successful: Object
+Console.js:61 [Status] Agent registered successfully
+2Console.js:61 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [Status] Skipping status update - not ready
+2Console.js:61 [CampaignDashboard] Fetching campaigns for org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [KPITiles] Reporting data structure: Object
+Console.js:61 [KPITiles] Billing metrics: Object
+Console.js:61 [KPITiles] Metrics extracted: Object
+Console.js:61 [KPITiles] Metrics updated: Object
+Console.js:61 [Fetch] Attempt 1 successful: Object
+Console.js:61 [Status] Device status updated
+Console.js:61 [Token] Fetching from server...
+Console.js:61 [Token] Requesting token for: zoomvoice@clearvoice.ai
+Console.js:61 [Fetch] Attempt 1 successful: Object
+Console.js:61 [Status] Device status updated
+Console.js:61 [Token] Fetching from server...
+Console.js:61 [Token] Requesting token for: zoomvoice@clearvoice.ai
+Console.js:61 [CampaignDashboard] All API requests completed: Array(2)
+Console.js:61 [CampaignDashboard] Draft response status: 200 
+Console.js:61 [CampaignDashboard] Draft campaign data: Object
+Console.js:61 [CampaignDashboard] All campaigns response status: 200 
+Console.js:61 [CampaignDashboard] Parsed data: Object
+Console.js:61 [CampaignDashboard] Campaigns fetched. Active: undefined Draft: Test campaign
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [Fetch] Attempt 1 successful: Object
+Console.js:61 [Token] Token details: Object
+Console.js:61 [Status] Got Twilio token
+Console.js:61 [CampaignDashboard] All API requests completed: Array(2)
+Console.js:61 [CampaignDashboard] Draft response status: 200 
+Console.js:61 [CampaignDashboard] Draft campaign data: Object
+Console.js:61 [CampaignDashboard] All campaigns response status: 200 
+Console.js:61 [CampaignDashboard] Parsed data: Object
+Console.js:61 [CampaignDashboard] Campaigns fetched. Active: undefined Draft: Test campaign
+Console.js:61 [Fetch] Attempt 1 successful: Object
+Console.js:61 [Token] Token details: Object
+Console.js:61 [Status] Got Twilio token
+Console.js:61 [CampaignLeadsModal] Starting fetch for campaign: 4d728b1a-c49d-485a-9f10-671a9f0d8aab
+Console.js:61 [CampaignLeadsModal] Fetching leads with orgId: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [CampaignLeadsModal] Starting fetch for campaign: 4d728b1a-c49d-485a-9f10-671a9f0d8aab
+Console.js:61 [CampaignLeadsModal] Fetching leads with orgId: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [CampaignLeadsModal] Received leads: 475
+Console.js:61 [CampaignLeadsModal] Setting state with 475 leads
+Console.js:61 [CampaignLeadsModal] Filtered leads: Objectfiltered: 475listHeight: 0searchTerm: ""statusFilter: "all"total: 475[[Prototype]]: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Received leads: 475
+Console.js:61 [CampaignLeadsModal] Setting state with 475 leads
+Console.js:61 [CampaignLeadsModal] Filtered leads: Objectfiltered: 475listHeight: 0searchTerm: ""statusFilter: "all"total: 475[[Prototype]]: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Objectfiltered: 475listHeight: 0searchTerm: ""statusFilter: "all"total: 475[[Prototype]]: Object
+_app-7e52623ea478d5cb.js:19 An error occurred! For more details, see the full error text at https://go.apollo.dev/c/err#%7B%22version%22%3A%223.14.0%22%2C%22message%22%3A78%2C%22args%22%3A%5B%22useLazyQuery%22%2C%22variables%22%2C%22Pass%20all%20%60variables%60%20to%20the%20returned%20%60execute%60%20function%20instead.%22%5D%7D
