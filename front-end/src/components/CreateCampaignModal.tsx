@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { X, Target, Phone, Zap, Sparkles, Building2, Calendar, Upload, AlertCircle, CheckCircle, Info } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrganization } from '../lib/context';
@@ -13,6 +13,7 @@ interface CreateCampaignModalProps {
 
 export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampaignModalProps) {
   const { organization } = useOrganization();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   // Campaign Details
   const [name, setName] = useState('');
@@ -80,12 +81,18 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
       const fileExtension = file.name.toLowerCase().split('.').pop();
       if (!supportedExtensions.includes(`.${fileExtension}`)) {
         setError('Please upload CSV, Excel, TSV, or text files only');
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
         return;
       }
       
       // Validate file size (max 10MB)
       if (file.size > 10 * 1024 * 1024) {
         setError('File size must be less than 10MB');
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
         return;
       }
       
@@ -94,6 +101,11 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
       
       // Automatically parse with AI when file is selected
       await parseLeadListWithAI(file);
+      
+      // Reset the input so the same file can be uploaded again if needed
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
   };
 
@@ -601,6 +613,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     
                     <div className="border-2 border-dashed border-[#3D5573] rounded-xl p-6 text-center bg-[#1A2332]/30">
                       <input
+                        ref={fileInputRef}
                         type="file"
                         accept=".csv,.xlsx,.xls,.tsv,.txt"
                         onChange={handleLeadListUpload}
