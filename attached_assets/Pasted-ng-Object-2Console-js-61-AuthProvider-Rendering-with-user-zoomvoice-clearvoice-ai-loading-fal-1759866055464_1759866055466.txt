@@ -1,0 +1,206 @@
+ng... Object
+2Console.js:61 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [Organizations] Token status: Object
+Console.js:61 [Organizations] Fetching organizations for user: zoomvoice@clearvoice.ai
+Console.js:61 [Organization] Current state: Object
+Console.js:61 [SubscriptionGate] STATUS BROADCAST - Dispatching subscription gate status: Object
+Console.js:61 [SubscriptionGate] EVENT DISPATCHED - Gate status changed: Object
+Console.js:61 [OrganizationProvider] Context updated: Object
+Console.js:61 [Organizations] Token status: Object
+Console.js:61 [Organizations] Fetching organizations for user: zoomvoice@clearvoice.ai
+Console.js:61 [Organization] Current state: Object
+Console.js:61 [SubscriptionGate] STATUS BROADCAST - Dispatching subscription gate status: Object
+Console.js:61 [SubscriptionGate] EVENT DISPATCHED - Gate status changed: Object
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [SubscriptionGate] USER STATUS CHECK - Complete: Object
+Console.js:61 [SubscriptionGate] FLOW DECISION - Master admin detected, bypassing subscription requirements
+Console.js:61 [SubscriptionGate] MASTER ADMIN BYPASS - Setting subscription status: Object
+Console.js:61 [SubscriptionGate] MASTER ADMIN BYPASS - Complete, should bypass subscription gate
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] STATUS BROADCAST - Dispatching subscription gate status: Object
+Console.js:61 [SubscriptionGate] EVENT DISPATCHED - Gate status changed: Object
+Console.js:61 [Organizations] Raw response: [{"user_role_id":null,"organization_id":"72e3f313-208d-4f0b-835d-3378bd186243","role":"master_admin","id":"72e3f313-208d-4f0b-835d-3378bd186243","name":"Lithia Motors","industry":null,"description":null,"status":"active","organization_type":"mortgage","created_at":"2025-08-11T11:36:00.037469+00:00","updated_at":"2025-08-11T11:36:00.037469+00:00","logo_url":"https://pictures.dealer.com/l/lithiagroupsite/0632/6f6e4c0f357c0fe67416990a5e64dcabx.jpg?impolicy=downsize&h=150","is_development_org":false},{"user_role_id":null,"organization_id":"557ae7df-4d6a-44c8-b69b-abcff23a2a88","role":"master_admin","id":"557ae7df-4d6a-44c8-b69b-abcff23a2a88","name":"Zoom Mortgage","industry":"mortgage","description":null,"status":"active","organization_type":"mortgage","created_at":"2025-05-27T17:28:43.246098+00:00","updated_at":"2025-10-06T18:19:27.894821+00:00","video_logo_url":"https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/videos/zoommortgagevideo.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aWRlb3Mvem9vbW1vcnRnYWdldmlkZW8ubXA0IiwiaWF0IjoxNzUyOTgwNTc1LCJleHAiOjQ4NzUwNDQ1NzV9.oG2k-r3hkXXApocCnAZDyKG-CLO89GXuCDzQgauIKqU","logo_url":"https://zoommortgage.com/wp-content/smush-webp/2024/12/Zoom-Mortgage-Logo-1-1-300x118.png.webp","is_development_org":false},{"user_role_id":null,"organization_id":"dff0c806-d48b-4f83-ac7c-a54605cb7a1a","role":"master_admin","id":"dff0c806-d48b-4f83-ac7c-a54605cb7a1a","name":"Rani Brikho's Organijzation (11)","industry":"General Business","description":null,"status":"active","organization_type":"small_business","created_at":"2025-09-25T17:29:25.205+00:00","updated_at":"2025-09-25T17:29:25.246704+00:00","is_development_org":false},{"user_role_id":null,"organization_id":"440adb86-3678-4a60-9ac8-778150c0aed0","role":"master_admin","id":"440adb86-3678-4a60-9ac8-778150c0aed0","name":"Rani Brikho's Organization (8)","industry":"general","description":null,"status":"pending_approval","organization_type":"business","created_at":"2025-09-25T14:27:19.240984+00:00","updated_at":"2025-09-25T14:27:19.240984+00:00","is_development_org":false},{"user_role_id":null,"organization_id":"256fca45-7655-4a7c-8ea8-1516aa6dea19","role":"master_admin","id":"256fca45-7655-4a7c-8ea8-1516aa6dea19","name":"United Health Care","industry":null,"description":null,"status":"active","organization_type":"mortgage","created_at":"2025-07-30T18:46:08.350374+00:00","updated_at":"2025-07-30T18:46:08.350374+00:00","logo_url":"https://pdx1.qualtrics.com/WRQualtricsSiteIntercept/Graphic.php?IM=IM_bNRLbTYyQSnO9Rs","is_development_org":false},{"user_role_id":null,"organization_id":"cc3dae0b-b21c-4677-ae93-9d7201cde521","role":"master_admin","id":"cc3dae0b-b21c-4677-ae93-9d7201cde521","name":"Larissa Hires","industry":"General Business","description":null,"status":"active","organization_type":"small_business","created_at":"2025-09-12T18:12:47.940527+00:00","updated_at":"2025-09-12T18:14:17.553+00:00","is_development_org":false},{"user_role_id":null,"organization_id":"cfd4c137-08f8-49ad-9e97-9997bbef7c3f","role":"master_admin","id":"cfd4c137-08f8-49ad-9e97-9997bbef7c3f","name":"lucky Detroit coffee & Espresso","industry":"General Business","description":null,"status":"active","organization_type":"small_business","created_at":"2025-09-02T17:53:38.279148+00:00","updated_at":"2025-09-02T17:56:11.764+00:00","is_development_org":false},{"user_role_id":null,"organization_id":"c9c71e1b-bfe6-43ea-8d1c-cc655e3ce428","role":"master_admin","id":"c9c71e1b-bfe6-43ea-8d1c-cc655e3ce428","name":"Rani Brikho's Organization (2)","industry":"general","description":null,"status":"active","organization_type":"business","created_at":"2025-09-11T17:02:08.407354+00:00","updated_at":"2025-09-11T17:02:08.407354+00:00","is_development_org":false},{"user_role_id":null,"organization_id":"f140e2b4-f5b1-4160-9c1c-3ce025491086","role":"master_admin","id":"f140e2b4-f5b1-4160-9c1c-3ce025491086","name":"My Fake Mortgage Company","industry":"General Business","description":null,"status":"active","organization_type":"small_business","created_at":"2025-09-12T15:38:17.665756+00:00","updated_at":"2025-09-12T15:47:34.041+00:00","is_development_org":false},{"user_role_id":null,"organization_id":"6752506f-f33a-42f6-b66f-af354908981a","role":"master_admin","id":"6752506f-f33a-42f6-b66f-af354908981a","name":"The Probate Pro","industry":"Law Firm","description":null,"status":"active","organization_type":"lawyer","created_at":"2025-09-09T20:38:32.600374+00:00","updated_at":"2025-09-09T20:38:32.600374+00:00","logo_url":"https://cdn-ildpdgb.nitrocdn.com/mPHnATRBybzTcHElBqHacCGAAhyBTfYM/assets/images/optimized/rev-b2ac5b2/theprobatepro.com/wp-content/uploads/2025/08/header-logo-probate-pro-230.png-1.webp","is_development_org":false},{"user_role_id":null,"organization_id":"617e7efb-6949-4b7f-8571-c244e7048eef","role":"master_admin","id":"617e7efb-6949-4b7f-8571-c244e7048eef","name":"Rani B
+Console.js:61 [Organizations] Received data: Array(50)
+Console.js:61 [Organization] Current state: Object
+Console.js:61 [Organizations] Raw response: [{"user_role_id":null,"organization_id":"72e3f313-208d-4f0b-835d-3378bd186243","role":"master_admin","id":"72e3f313-208d-4f0b-835d-3378bd186243","name":"Lithia Motors","industry":null,"description":null,"status":"active","organization_type":"mortgage","created_at":"2025-08-11T11:36:00.037469+00:00","updated_at":"2025-08-11T11:36:00.037469+00:00","logo_url":"https://pictures.dealer.com/l/lithiagroupsite/0632/6f6e4c0f357c0fe67416990a5e64dcabx.jpg?impolicy=downsize&h=150","is_development_org":false},{"user_role_id":null,"organization_id":"557ae7df-4d6a-44c8-b69b-abcff23a2a88","role":"master_admin","id":"557ae7df-4d6a-44c8-b69b-abcff23a2a88","name":"Zoom Mortgage","industry":"mortgage","description":null,"status":"active","organization_type":"mortgage","created_at":"2025-05-27T17:28:43.246098+00:00","updated_at":"2025-10-06T18:19:27.894821+00:00","video_logo_url":"https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/videos/zoommortgagevideo.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aWRlb3Mvem9vbW1vcnRnYWdldmlkZW8ubXA0IiwiaWF0IjoxNzUyOTgwNTc1LCJleHAiOjQ4NzUwNDQ1NzV9.oG2k-r3hkXXApocCnAZDyKG-CLO89GXuCDzQgauIKqU","logo_url":"https://zoommortgage.com/wp-content/smush-webp/2024/12/Zoom-Mortgage-Logo-1-1-300x118.png.webp","is_development_org":false},{"user_role_id":null,"organization_id":"dff0c806-d48b-4f83-ac7c-a54605cb7a1a","role":"master_admin","id":"dff0c806-d48b-4f83-ac7c-a54605cb7a1a","name":"Rani Brikho's Organijzation (11)","industry":"General Business","description":null,"status":"active","organization_type":"small_business","created_at":"2025-09-25T17:29:25.205+00:00","updated_at":"2025-09-25T17:29:25.246704+00:00","is_development_org":false},{"user_role_id":null,"organization_id":"440adb86-3678-4a60-9ac8-778150c0aed0","role":"master_admin","id":"440adb86-3678-4a60-9ac8-778150c0aed0","name":"Rani Brikho's Organization (8)","industry":"general","description":null,"status":"pending_approval","organization_type":"business","created_at":"2025-09-25T14:27:19.240984+00:00","updated_at":"2025-09-25T14:27:19.240984+00:00","is_development_org":false},{"user_role_id":null,"organization_id":"256fca45-7655-4a7c-8ea8-1516aa6dea19","role":"master_admin","id":"256fca45-7655-4a7c-8ea8-1516aa6dea19","name":"United Health Care","industry":null,"description":null,"status":"active","organization_type":"mortgage","created_at":"2025-07-30T18:46:08.350374+00:00","updated_at":"2025-07-30T18:46:08.350374+00:00","logo_url":"https://pdx1.qualtrics.com/WRQualtricsSiteIntercept/Graphic.php?IM=IM_bNRLbTYyQSnO9Rs","is_development_org":false},{"user_role_id":null,"organization_id":"cc3dae0b-b21c-4677-ae93-9d7201cde521","role":"master_admin","id":"cc3dae0b-b21c-4677-ae93-9d7201cde521","name":"Larissa Hires","industry":"General Business","description":null,"status":"active","organization_type":"small_business","created_at":"2025-09-12T18:12:47.940527+00:00","updated_at":"2025-09-12T18:14:17.553+00:00","is_development_org":false},{"user_role_id":null,"organization_id":"cfd4c137-08f8-49ad-9e97-9997bbef7c3f","role":"master_admin","id":"cfd4c137-08f8-49ad-9e97-9997bbef7c3f","name":"lucky Detroit coffee & Espresso","industry":"General Business","description":null,"status":"active","organization_type":"small_business","created_at":"2025-09-02T17:53:38.279148+00:00","updated_at":"2025-09-02T17:56:11.764+00:00","is_development_org":false},{"user_role_id":null,"organization_id":"c9c71e1b-bfe6-43ea-8d1c-cc655e3ce428","role":"master_admin","id":"c9c71e1b-bfe6-43ea-8d1c-cc655e3ce428","name":"Rani Brikho's Organization (2)","industry":"general","description":null,"status":"active","organization_type":"business","created_at":"2025-09-11T17:02:08.407354+00:00","updated_at":"2025-09-11T17:02:08.407354+00:00","is_development_org":false},{"user_role_id":null,"organization_id":"f140e2b4-f5b1-4160-9c1c-3ce025491086","role":"master_admin","id":"f140e2b4-f5b1-4160-9c1c-3ce025491086","name":"My Fake Mortgage Company","industry":"General Business","description":null,"status":"active","organization_type":"small_business","created_at":"2025-09-12T15:38:17.665756+00:00","updated_at":"2025-09-12T15:47:34.041+00:00","is_development_org":false},{"user_role_id":null,"organization_id":"6752506f-f33a-42f6-b66f-af354908981a","role":"master_admin","id":"6752506f-f33a-42f6-b66f-af354908981a","name":"The Probate Pro","industry":"Law Firm","description":null,"status":"active","organization_type":"lawyer","created_at":"2025-09-09T20:38:32.600374+00:00","updated_at":"2025-09-09T20:38:32.600374+00:00","logo_url":"https://cdn-ildpdgb.nitrocdn.com/mPHnATRBybzTcHElBqHacCGAAhyBTfYM/assets/images/optimized/rev-b2ac5b2/theprobatepro.com/wp-content/uploads/2025/08/header-logo-probate-pro-230.png-1.webp","is_development_org":false},{"user_role_id":null,"organization_id":"617e7efb-6949-4b7f-8571-c244e7048eef","role":"master_admin","id":"617e7efb-6949-4b7f-8571-c244e7048eef","name":"Rani B
+Console.js:61 [Organizations] Received data: Array(50)
+Console.js:61 [Organization] Current state: Object
+Console.js:61 [SubscriptionGate] USER STATUS CHECK - Complete: Object
+Console.js:61 [SubscriptionGate] FLOW DECISION - Master admin detected, bypassing subscription requirements
+Console.js:61 [SubscriptionGate] MASTER ADMIN BYPASS - Setting subscription status: Object
+Console.js:61 [SubscriptionGate] MASTER ADMIN BYPASS - Complete, should bypass subscription gate
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [Organization] Token status: Object
+Console.js:61 [Organization] Selected organization: Object
+Console.js:61 [Organization] Features response: Object
+Console.js:61 [Organization] Setting enabled features: Array(4)
+Console.js:61 [OrganizationProvider] Setting organization: Zoom Mortgage
+Console.js:61 [AdminStatus] Organization changed via custom event: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [OrganizationProvider] Setting organization ID: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+2Console.js:61 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [Notifications] Fetching with params: limit=50
+Console.js:61 [Status] Starting initialization
+Console.js:61 [Status] Starting registration attempt: Object
+Console.js:61 [Status] Starting registration sequence
+Console.js:61 [Transfers] Fetching transfers: Object
+Console.js:61 [OrganizationProvider] Context updated: Object
+Console.js:61 [Status] Skipping status update - not ready
+Console.js:61 [Notifications] Fetching with params: limit=50
+Console.js:61 [Status] Starting initialization
+Console.js:61 [Status] Starting registration attempt: Object
+Console.js:61 [Status] Starting registration sequence
+Console.js:61 [Transfers] Fetching transfers: Object
+2Console.js:61 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [AdminStatus] checkAdminStatus called with: Object
+Console.js:61 [AdminStatus] Checking admin status for user: zoomvoice@clearvoice.ai
+Console.js:61 [AdminStatus] Making API request to /api/v1/users/me/admin-status
+Console.js:61 [AdminStatus] API URL: /api/v1/users/me/admin-status
+2Console.js:61 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [Status] Found extension: 20
+Console.js:61 [Extension] Initialized: 20
+Console.js:61 [Status] Found extension: 20
+Console.js:61 [Extension] Initialized: 20
+Console.js:61 [Notifications] Fetched summary: Object
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [AdminStatus] Response status: 200
+Console.js:61 [AdminStatus] API response data: Object
+Console.js:61 [AdminStatus] Admin organizations: Array(0)
+Console.js:61 [AdminStatus] Current organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [AdminStatus] Setting isAdmin to: true
+2Console.js:61 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [KPITiles] Reporting data structure: Object
+Console.js:61 [KPITiles] Billing metrics: Object
+Console.js:61 [KPITiles] Metrics extracted: Object
+Console.js:61 [KPITiles] Metrics updated: Object
+Console.js:61 [Fetch] Attempt 1 successful: Object
+Console.js:61 [Status] Agent registered successfully
+Console.js:61 [Notifications] Fetched summary: Object
+Console.js:61 [Notifications] Fetched notifications: 0
+Console.js:61 [Fetch] Attempt 1 successful: Object
+Console.js:61 [Status] Agent registered successfully
+Console.js:61 [Fetch] Attempt 1 successful: Object
+Console.js:61 [Status] Device status updated
+Console.js:61 [Token] Fetching from server...
+Console.js:61 [Token] Requesting token for: zoomvoice@clearvoice.ai
+Console.js:61 [KPITiles] Reporting data structure: Object
+Console.js:61 [KPITiles] Billing metrics: Object
+Console.js:61 [KPITiles] Metrics extracted: Object
+Console.js:61 [KPITiles] Metrics updated: Object
+Console.js:61 [Fetch] Attempt 1 successful: Object
+Console.js:61 [Status] Device status updated
+Console.js:61 [Token] Fetching from server...
+Console.js:61 [Token] Requesting token for: zoomvoice@clearvoice.ai
+Console.js:61 [Fetch] Attempt 1 successful: Object
+Console.js:61 [Token] Token details: Object
+Console.js:61 [Status] Got Twilio token
+Console.js:61 [Heartbeat Debug] Props changed: Object
+Console.js:61 [Heartbeat Debug] Evaluating activation: Object
+Console.js:61 [Status] Heartbeat status changed: Object
+Console.js:61 [Heartbeat] Stopping - conditions not met: Object
+Console.js:61 [Status] Device state effect triggered: Object
+Console.js:61 [Heartbeat] Cleaning up
+Console.js:61 [Heartbeat Debug] Props changed: Object
+Console.js:61 [Heartbeat Debug] Evaluating activation: Object
+Console.js:61 [Status] Heartbeat status changed: Object
+Console.js:61 [Heartbeat] Stopping - conditions not met: Object
+2Console.js:61 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [Status] Skipping status update - not ready
+Console.js:61 [Heartbeat] Cleaning up
+2Console.js:61 [CampaignDashboard] Fetching campaigns for org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [Fetch] Attempt 1 successful: Object
+Console.js:61 [Token] Token details: Object
+Console.js:61 [Status] Got Twilio token
+Console.js:61 [CampaignDashboard] All API requests completed: Array(2)
+Console.js:61 [CampaignDashboard] Draft response status: 200 
+Console.js:61 [CampaignDashboard] Draft campaign data: Object
+Console.js:61 [CampaignDashboard] All campaigns response status: 200 
+Console.js:61 [CampaignDashboard] Parsed data: Object
+Console.js:61 [CampaignDashboard] Campaigns fetched. Active: undefined Draft: Test campaign
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object
+Console.js:61 [CampaignDashboard] All API requests completed: Array(2)
+Console.js:61 [CampaignDashboard] Draft response status: 200 
+Console.js:61 [CampaignDashboard] Draft campaign data: Object
+Console.js:61 [CampaignDashboard] All campaigns response status: 200 
+Console.js:61 [CampaignDashboard] Parsed data: Object
+Console.js:61 [CampaignDashboard] Campaigns fetched. Active: undefined Draft: Test campaign
+Console.js:61 [CampaignLeadsModal] Starting fetch for campaign: 4d728b1a-c49d-485a-9f10-671a9f0d8aab
+Console.js:61 [CampaignLeadsModal] Fetching leads with orgId: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [CampaignLeadsModal] Starting fetch for campaign: 4d728b1a-c49d-485a-9f10-671a9f0d8aab
+Console.js:61 [CampaignLeadsModal] Fetching leads with orgId: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [CampaignLeadsModal] Received leads: 475
+Console.js:61 [CampaignLeadsModal] Setting state with 475 leads
+Console.js:61 [CampaignLeadsModal] Filtered leads: Objectfiltered: 475listHeight: 0searchTerm: ""statusFilter: "all"total: 475[[Prototype]]: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Objectfiltered: 475listHeight: 0searchTerm: ""statusFilter: "all"total: 475[[Prototype]]: Object
+Console.js:61 [CampaignLeadsModal] List height set to: 491
+Console.js:61 [CampaignLeadsModal] Filtered leads: Objectfiltered: 475listHeight: 491searchTerm: ""statusFilter: "all"total: 475[[Prototype]]: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Objectfiltered: 475listHeight: 491searchTerm: ""statusFilter: "all"total: 475[[Prototype]]: Object
+Console.js:61 [CampaignLeadsModal] Received leads: 475
+Console.js:61 [CampaignLeadsModal] Setting state with 475 leads
+Console.js:61 [CampaignLeadsModal] Filtered leads: Objectfiltered: 475listHeight: 0searchTerm: ""statusFilter: "all"total: 475[[Prototype]]: Object
+Console.js:61 [CampaignLeadsModal] Filtered leads: Object

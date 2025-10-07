@@ -510,25 +510,28 @@ export default function CampaignLeadsModal({
     }
   };
 
-  // Calculate list height dynamically - wait for Framer Motion animation to complete
+  // Calculate list height from container with explicit height
   useEffect(() => {
     if (!isOpen) {
       setListHeight(0);
       return;
     }
 
-    // Wait for Framer Motion animation (0.3s delay + 0.4s duration = 0.7s total)
+    // Wait a moment for the container to render with its explicit height
     const timer = setTimeout(() => {
       if (listContainerRef.current) {
         const height = listContainerRef.current.clientHeight;
+        console.log('[CampaignLeadsModal] Container clientHeight:', height);
         if (height > 0) {
           setListHeight(height);
           console.log('[CampaignLeadsModal] List height set to:', height);
+        } else {
+          console.warn('[CampaignLeadsModal] Container has 0 height!');
         }
       }
-    }, 800); // Wait 800ms for animation to complete
+    }, 100); // Small delay for DOM to update
 
-    // Also set up ResizeObserver for window resize events
+    // Set up ResizeObserver for window resize events
     const resizeObserver = new ResizeObserver(() => {
       if (listContainerRef.current) {
         const height = listContainerRef.current.clientHeight;
@@ -1149,7 +1152,7 @@ export default function CampaignLeadsModal({
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3, duration: 0.4 }}
-                className="flex-1" 
+                className="h-[calc(100vh-24rem)]" 
                 ref={listContainerRef}
               >
               {filteredLeads.length === 0 ? (
