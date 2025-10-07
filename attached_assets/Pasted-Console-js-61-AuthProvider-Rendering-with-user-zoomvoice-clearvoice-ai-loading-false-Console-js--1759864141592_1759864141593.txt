@@ -1,0 +1,32 @@
+Console.js:61 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [ProtectedRoute] Current state: Object
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+Console.js:61 [Status] Skipping status update - not ready
+Console.js:61 [Heartbeat] Cleaning up
+2Console.js:61 [CampaignDashboard] Fetching campaigns for org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [CampaignDashboard] All API requests completed: Array(2)
+Console.js:61 [CampaignDashboard] Draft response status: 200 
+Console.js:61 [CampaignDashboard] Draft campaign data: Object
+Console.js:61 [CampaignDashboard] All campaigns response status: 200 
+Console.js:61 [CampaignDashboard] Parsed data: Object
+Console.js:61 [CampaignDashboard] Campaigns fetched. Active: undefined Draft: Test campaign
+Console.js:61 [CampaignDashboard] All API requests completed: Array(2)
+Console.js:61 [CampaignDashboard] Draft response status: 200 
+Console.js:61 [CampaignDashboard] Draft campaign data: Object
+Console.js:61 [CampaignDashboard] All campaigns response status: 200 
+Console.js:61 [CampaignDashboard] Parsed data: Object
+Console.js:61 [CampaignDashboard] Campaigns fetched. Active: undefined Draft: Test campaign
+Console.js:61 [CampaignLeadsModal] Starting fetch for campaign: 4d728b1a-c49d-485a-9f10-671a9f0d8aab
+Console.js:61 [CampaignLeadsModal] Fetching leads with orgId: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [CampaignLeadsModal] Starting fetch for campaign: 4d728b1a-c49d-485a-9f10-671a9f0d8aab
+Console.js:61 [CampaignLeadsModal] Fetching leads with orgId: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [CampaignLeadsModal] Received leads: 475
+Console.js:61 [CampaignLeadsModal] Setting state with 475 leads
+Console.js:61 [CampaignLeadsModal] Received leads: 475
+Console.js:61 [CampaignLeadsModal] Setting state with 475 leads

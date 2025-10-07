@@ -606,7 +606,7 @@ export default function CampaignLeadsModal({
   }, 300);
 
   const filteredLeads = useMemo(() => {
-    return leadsState.filter(lead => {
+    const filtered = leadsState.filter(lead => {
       const matchesSearch = !searchTerm || 
         lead.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         lead.phone.includes(searchTerm) ||
@@ -616,7 +616,17 @@ export default function CampaignLeadsModal({
       
       return matchesSearch && matchesStatus;
     });
-  }, [leadsState, searchTerm, statusFilter]);
+    
+    console.log('[CampaignLeadsModal] Filtered leads:', {
+      total: leadsState.length,
+      filtered: filtered.length,
+      searchTerm,
+      statusFilter,
+      listHeight
+    });
+    
+    return filtered;
+  }, [leadsState, searchTerm, statusFilter, listHeight]);
 
   const handleRefresh = useCallback(async () => {
     if (!campaign?.id || !organization?.id) return;
