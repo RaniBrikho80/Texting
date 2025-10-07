@@ -536,13 +536,6 @@ export default function CampaignLeadsModal({
       return;
     }
     
-    // If organization not loaded yet, show loading and wait for it
-    if (!organization?.id) {
-      setIsLoading(true);
-      return;
-    }
-    
-    // All conditions met - fetch leads
     const fetchLeads = async () => {
       setIsLoading(true);
       try {
@@ -550,11 +543,17 @@ export default function CampaignLeadsModal({
         if (!token) {
           throw new Error('No authentication token found');
         }
+        
+        // Get organization ID from localStorage (always available)
+        const orgId = organization?.id || localStorage.getItem('current_organization_id');
+        if (!orgId) {
+          throw new Error('No organization ID available');
+        }
 
         const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaign.id}/leads`, {
           headers: {
             'Authorization': `Bearer ${token}`,
-            'X-Organization-ID': organization.id,
+            'X-Organization-ID': orgId,
             'Accept': 'application/json'
           }
         });
@@ -588,7 +587,7 @@ export default function CampaignLeadsModal({
     };
 
     fetchLeads();
-  }, [isOpen, campaign?.id, organization?.id]);
+  }, [isOpen, campaign?.id]);
 
   const debouncedSearch = useDebouncedCallback((value: string) => {
     setSearchTerm(value);
