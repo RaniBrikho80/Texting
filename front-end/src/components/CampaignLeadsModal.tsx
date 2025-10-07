@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FixedSizeList as List } from 'react-window';
 import { 
@@ -600,10 +601,10 @@ export default function CampaignLeadsModal({
 
   // Fetch leads when modal opens or campaign changes
   useEffect(() => {
-    if (isOpen && campaign?.id) {
+    if (isOpen && campaign?.id && organization?.id) {
       fetchLeads();
     }
-  }, [isOpen, fetchLeads]);
+  }, [isOpen, campaign?.id, organization?.id]);
 
   const debouncedSearch = useDebouncedCallback((value: string) => {
     setSearchTerm(value);
@@ -771,7 +772,7 @@ export default function CampaignLeadsModal({
     }
   };
 
-  return (
+  const modalContent = (
     <AnimatePresence>
       {isOpen && (
     <>
@@ -789,7 +790,7 @@ export default function CampaignLeadsModal({
           initial="hidden"
           animate="visible"
           exit="exit"
-          className="fixed top-0 right-0 bottom-0 left-0 md:left-72 bg-black/60 backdrop-blur-sm z-[51]"
+          className="fixed inset-0 bg-black/70 backdrop-blur-sm pointer-events-auto z-[100] lg:ml-80"
           onClick={onClose}
         />
         
@@ -798,8 +799,7 @@ export default function CampaignLeadsModal({
           initial="hidden"
           animate="visible"
           exit="exit"
-          className="fixed top-4 right-4 bottom-4 left-4 md:left-[calc(18rem+1rem)] bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50 
-                   shadow-[0_32px_80px_rgba(0,0,0,0.4)] z-[52] flex flex-col overflow-hidden"
+          className="fixed left-4 right-4 top-8 bottom-8 bg-slate-900 rounded-2xl border border-slate-700 z-[110] overflow-hidden flex flex-col pointer-events-auto lg:ml-80"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
@@ -1239,4 +1239,6 @@ export default function CampaignLeadsModal({
       )}
     </AnimatePresence>
   );
+
+  return createPortal(modalContent, document.body);
 }
