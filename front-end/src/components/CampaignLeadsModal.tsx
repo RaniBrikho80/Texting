@@ -531,9 +531,15 @@ export default function CampaignLeadsModal({
 
   // Fetch leads when modal opens or campaign changes
   useEffect(() => {
-    if (!isOpen || !campaign?.id || !organization?.id) return;
+    console.log('[CampaignLeadsModal] useEffect triggered:', { isOpen, campaignId: campaign?.id, orgId: organization?.id });
+    
+    if (!isOpen || !campaign?.id || !organization?.id) {
+      console.log('[CampaignLeadsModal] Skipping fetch - conditions not met');
+      return;
+    }
     
     const fetchLeads = async () => {
+      console.log('[CampaignLeadsModal] Starting fetch for campaign:', campaign.id);
       setIsLoading(true);
       try {
         const token = localStorage.getItem('jwt_token');
@@ -554,7 +560,9 @@ export default function CampaignLeadsModal({
         }
 
         const data = await response.json();
+        console.log('[CampaignLeadsModal] API response:', data);
         const leads = data.leads || [];
+        console.log('[CampaignLeadsModal] Leads array length:', leads.length);
         
         // Transform the leads data to match our interface
         const transformedLeads: Lead[] = leads.map((lead: any) => ({
@@ -568,9 +576,10 @@ export default function CampaignLeadsModal({
           notes: lead.notes || ''
         }));
 
+        console.log('[CampaignLeadsModal] Setting transformed leads:', transformedLeads.length, 'leads');
         setLeadsState(transformedLeads);
       } catch (error) {
-        console.error('Error fetching leads:', error);
+        console.error('[CampaignLeadsModal] Error fetching leads:', error);
         // Use mock data as fallback
         const mockLeads: Lead[] = [
           {
@@ -594,6 +603,7 @@ export default function CampaignLeadsModal({
             notes: 'Interested in our services'
           }
         ];
+        console.log('[CampaignLeadsModal] Using mock data fallback');
         setLeadsState(mockLeads);
       } finally {
         setIsLoading(false);
