@@ -798,11 +798,10 @@ export default function CampaignLeadsModal({
             >
               <X className="w-7 h-7" />
             </motion.button>
-          </motion.div>
+          </div>
 
       {/* Content */}
-          <motion.div 
-            variants={contentVariants}
+          <div 
             className="flex-1 overflow-hidden"
           >
         {isLoading ? (
@@ -1019,8 +1018,7 @@ export default function CampaignLeadsModal({
               className="h-full flex flex-col"
             >
             {/* Toolbar */}
-              <motion.div 
-                variants={toolbarVariants}
+              <div 
                 className="bg-slate-800/50 backdrop-blur-xl border-b border-slate-700/50 p-6"
               >
                 <div className="flex items-center justify-between">
@@ -1100,7 +1098,7 @@ export default function CampaignLeadsModal({
                   <span className="text-sm font-medium">Refresh</span>
                   </motion.button>
               </div>
-              </motion.div>
+              </div>
 
             {/* Table Header */}
               <motion.div 
@@ -1183,8 +1181,8 @@ export default function CampaignLeadsModal({
               </motion.div>
             </motion.div>
         )}
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
 
       {/* Lead Details Drawer - Updated styling */}
       <LeadDetailsDrawer
