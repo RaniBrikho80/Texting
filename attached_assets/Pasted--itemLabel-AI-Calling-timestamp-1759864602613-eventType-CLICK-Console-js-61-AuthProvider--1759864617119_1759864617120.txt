@@ -1,0 +1,51 @@
+{itemLabel: 'AI Calling', timestamp: 1759864602613, eventType: 'CLICK'}
+Console.js:61 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+Console.js:61 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+Console.js:61 [ProtectedRoute] Current state: {user: 'zoomvoice@clearvoice.ai', organization: 'Zoom Mortgage', organizationState: 'loaded', pathname: '/agentic-calling/outbound', loading: false, …}
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: {hasUser: true, hasOrganization: true, subscriptionGateActive: false, currentPath: '/agentic-calling/outbound', timestamp: '2025-10-07T19:16:43.843Z'}
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [ProtectedRoute] Current state: {user: 'zoomvoice@clearvoice.ai', organization: 'Zoom Mortgage', organizationState: 'loaded', pathname: '/agentic-calling/outbound', loading: false, …}
+Console.js:61 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: {hasUser: true, hasOrganization: true, subscriptionGateActive: false, currentPath: '/agentic-calling/outbound', timestamp: '2025-10-07T19:16:43.844Z'}
+Console.js:61 [ProtectedRoute] All checks passed, rendering children
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: {status: 'master_admin_access', hasUser: true, timestamp: '2025-10-07T19:16:43.844Z'}
+Console.js:61 [SubscriptionGate] ACCESS GRANTED - Rendering children: {status: 'master_admin_access', hasUser: true, timestamp: '2025-10-07T19:16:43.845Z'}
+Console.js:61 [Status] Skipping status update - not ready
+Console.js:61 [Heartbeat] Cleaning up
+Console.js:61 [CampaignDashboard] Fetching campaigns for org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [CampaignDashboard] Fetching campaigns for org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [CampaignDashboard] All API requests completed: (2) ['fulfilled', 'fulfilled']
+Console.js:61 [CampaignDashboard] Draft response status: 200 
+Console.js:61 [CampaignDashboard] Draft campaign data: {success: true, draftCampaigns: Array(1)}
+Console.js:61 [CampaignDashboard] All campaigns response status: 200 
+Console.js:61 [CampaignDashboard] Parsed data: {success: true, campaigns: Array(1)}
+Console.js:61 [CampaignDashboard] Campaigns fetched. Active: undefined Draft: Test campaign
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 0, filtered: 0, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignDashboard] All API requests completed: (2) ['fulfilled', 'fulfilled']
+Console.js:61 [CampaignDashboard] Draft response status: 200 
+Console.js:61 [CampaignDashboard] Draft campaign data: {success: true, draftCampaigns: Array(1)}
+Console.js:61 [CampaignDashboard] All campaigns response status: 200 
+Console.js:61 [CampaignDashboard] Parsed data: {success: true, campaigns: Array(1)}
+Console.js:61 [CampaignDashboard] Campaigns fetched. Active: undefined Draft: Test campaign
+Console.js:61 [CampaignLeadsModal] Starting fetch for campaign: 4d728b1a-c49d-485a-9f10-671a9f0d8aab
+Console.js:61 [CampaignLeadsModal] Fetching leads with orgId: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [CampaignLeadsModal] Starting fetch for campaign: 4d728b1a-c49d-485a-9f10-671a9f0d8aab
+Console.js:61 [CampaignLeadsModal] Fetching leads with orgId: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Console.js:61 [CampaignLeadsModal] Received leads: 475
+Console.js:61 [CampaignLeadsModal] Setting state with 475 leads
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 475, filtered: 475, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 475, filtered: 475, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Received leads: 475
+Console.js:61 [CampaignLeadsModal] Setting state with 475 leads
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 475, filtered: 475, searchTerm: '', statusFilter: 'all', listHeight: 0}
+Console.js:61 [CampaignLeadsModal] Filtered leads: {total: 475, filtered: 475, searchTerm: '', statusFilter: 'all', listHeight: 0}
