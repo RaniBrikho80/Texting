@@ -266,7 +266,7 @@ export function OutboundCallingPage({
                   <img
                     src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/megaphone%20(2).png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbWVnYXBob25lICgyKS5wbmciLCJpYXQiOjE3NTk4NDYyMzEsImV4cCI6MzM2ODE4MjIzMX0.BefHEOY_G9OiCjOvgTW6APG5Bo7697JBwmQNY13ChL0"
                     alt="Lightning Bolt Icon"
-                    className="w-6 h-6"
+                    className="w-8 h-8"
                   />
                 </motion.div>
 
