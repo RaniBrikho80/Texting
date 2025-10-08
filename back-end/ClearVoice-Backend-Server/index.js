@@ -776,6 +776,7 @@ function createMasterTwilioClient() {
 async function getOrganizationIdForWebhook(req, callSidFromPath = null) {
     const { CallSid: CallSidBody, To, From, ConferenceSid } = req.body; // Common Twilio webhook parameters
     const effectiveCallSid = callSidFromPath || CallSidBody;
+    const { temp_id } = req.query; // Extract temp_id for race condition handling
 
     // Log entry into the function for easier debugging
     // console.log(`Webhook OrgID Lookup: Attempting to find organization_id for request to ${req.path}`, { effectiveCallSid, ConferenceSid, To, From });
@@ -800,6 +801,27 @@ async function getOrganizationIdForWebhook(req, callSidFromPath = null) {
             }
         } catch (e) {
             console.error(`Webhook OrgID Lookup: Exception during 'calls' table lookup for CallSid ${effectiveCallSid}:`, e.message);
+        }
+        
+        // RACE CONDITION FIX: Fallback to temp_id lookup if call not found by CallSid
+        // This handles the case where webhook fires before call_sid is written to database
+        if (temp_id) {
+            try {
+                const { data: tempCallData, error: tempError } = await supabase
+                    .from('calls')
+                    .select('organization_id')
+                    .eq('temp_id', temp_id)
+                    .maybeSingle();
+                
+                if (!tempError && tempCallData && tempCallData.organization_id) {
+                    if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                        console.log(`Webhook OrgID Lookup: Found organization_id '${tempCallData.organization_id}' via temp_id ${temp_id} fallback for path ${req.path}.`);
+                    }
+                    return tempCallData.organization_id;
+                }
+            } catch (e) {
+                console.error(`Webhook OrgID Lookup: Exception during temp_id fallback lookup for ${temp_id}:`, e.message);
+            }
         }
 
         // Fallback: Check callTracker (might have lead.organization_id or call.organization_id)

@@ -1583,7 +1583,35 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                 // Continue with call creation if limit check fails (to avoid service disruption)
             }
             
-            // Create Twilio call with AMD
+            // RACE CONDITION FIX: Create database record BEFORE Twilio call
+            // This ensures webhooks can find the record immediately via temp_id
+            logInfo('Campaign', `Creating call record with temp_id BEFORE Twilio call to prevent race condition`);
+            const callRecord = {
+                temp_id: tempRecord.id,
+                to_number: phoneNumber,
+                from_number: fromDID,
+                organization_id: organization_id,
+                campaign_id: lead._campaign_id,
+                lead_id: lead.id,
+                status: 'initiating',
+                billing_status: 'pending',
+                created_at: new Date().toISOString()
+            };
+            
+            const { data: insertedCall, error: insertError } = await supabase
+                .from('calls')
+                .insert(callRecord)
+                .select('id')
+                .single();
+            
+            if (insertError) {
+                logError('Campaign', `Failed to create call record before Twilio call:`, insertError);
+                throw new Error(`Database insert failed: ${insertError.message}`);
+            }
+            
+            logInfo('Campaign', `Call record created with id ${insertedCall.id} and temp_id ${tempRecord.id}`);
+            
+            // Now create Twilio call - webhooks can find the record via temp_id
             const call = await orgTwilioClient.calls.create(callOptions);
             logInfo('Campaign', `Twilio call created with AMD-first approach for org ${organization_id}:`, {
                 leadId: lead.id,
@@ -1592,7 +1620,29 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                 amdEnabled: true
             });
             
-            // Add to in-memory call tracker with temp_id for race condition handling
+            // Update database record with call_sid (record already exists with temp_id)
+            logInfo('Campaign', `Updating call record with call_sid ${call.sid}`);
+            try {
+                const { error: updateError } = await supabase
+                    .from('calls')
+                    .update({ 
+                        call_sid: call.sid,
+                        status: 'initiated'
+                    })
+                    .eq('temp_id', tempRecord.id)
+                    .eq('organization_id', organization_id);
+                
+                if (updateError) {
+                    logError('Campaign', `Error updating call record with call_sid:`, updateError);
+                    // Don't fail - the record exists with temp_id which webhooks can use
+                } else {
+                    logInfo('Campaign', `Call record updated successfully with call_sid ${call.sid}`);
+                }
+            } catch (updateError) {
+                logError('Campaign', `Exception updating call record:`, updateError);
+            }
+            
+            // Add to in-memory call tracker
             logInfo('Campaign', `Adding call to in-memory tracker`);
             try {
                 const transferSettings = {
