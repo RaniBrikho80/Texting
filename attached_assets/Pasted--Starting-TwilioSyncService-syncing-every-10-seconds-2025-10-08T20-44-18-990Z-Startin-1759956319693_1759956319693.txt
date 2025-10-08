@@ -1,0 +1,582 @@
+🚀 Starting TwilioSyncService - syncing every 10 seconds...
+
+🔄 [2025-10-08T20:44:18.990Z] Starting Twilio sync #1...
+[2025-10-08T20:44:18.990Z] 🔵 INFO [SCHEDULER] Initializing scheduler processor. Checking every 60 seconds.
+[2025-10-08T20:44:18.991Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-10-08T20:44:18.991Z] 🔵 INFO [SCHEDULER] Scheduler processor started.
+[2025-10-08T20:44:18.992Z] 🔵 INFO [DIDDailyResetService] Starting daily reset scheduler
+[2025-10-08T20:44:18.992Z] 🔵 INFO [DIDDailyResetService] Next reset scheduled in 196 minutes
+[Server] ✅ DID Daily Reset Service started successfully
+[2025-10-08T20:44:18.992Z] 🔵 INFO [CampaignAutoLaunchService] Initializing campaign auto-launch scheduler
+[2025-10-08T20:44:18.992Z] 🔵 INFO [CampaignAutoLaunchService] Campaign auto-launch scheduler started (checking every 60 seconds)
+[2025-10-08T20:44:18.992Z] 🔵 INFO [CampaignAutoLaunchService] Campaign auto-launch service initialized successfully
+[Server] ✅ Campaign Auto-Launch Service started successfully
+[Server] Background service initialization complete
+📋 Found 22 organizations with Twilio credentials
+[2025-10-08T20:44:19.822Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+
+🔄 [2025-10-08T20:44:28.989Z] Starting Twilio sync #1...
+📋 Found 22 organizations with Twilio credentials
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAf19708b27efdaf5f51eb6d106bf078d5',
+  ConferenceSid: undefined,
+  To: '+15035513775',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAf19708b27efdaf5f51eb6d106bf078d5.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAf19708b27efdaf5f51eb6d106bf078d5',
+  ConferenceSid: undefined,
+  To: '+15035513775',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAf19708b27efdaf5f51eb6d106bf078d5.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA0d715e5316115a2ae8ddbdf554009507',
+  ConferenceSid: undefined,
+  To: '+19802873753',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA0d715e5316115a2ae8ddbdf554009507.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA0d715e5316115a2ae8ddbdf554009507',
+  ConferenceSid: undefined,
+  To: '+19802873753',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA0d715e5316115a2ae8ddbdf554009507.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA9ab430f6a6fc397a636626a530d15570',
+  ConferenceSid: undefined,
+  To: '+16192063481',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA9ab430f6a6fc397a636626a530d15570.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAd4e2a57f218ff1406244528f678f3c66',
+  ConferenceSid: undefined,
+  To: '+13479370246',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAd4e2a57f218ff1406244528f678f3c66.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAd4e2a57f218ff1406244528f678f3c66',
+  ConferenceSid: undefined,
+  To: '+13479370246',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAd4e2a57f218ff1406244528f678f3c66.
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA0d715e5316115a2ae8ddbdf554009507',
+  ConferenceSid: undefined,
+  To: '+19802873753',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA0d715e5316115a2ae8ddbdf554009507.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA73d52fae257e4e4d47b28c9fbf4800b3',
+  ConferenceSid: undefined,
+  To: '+17325342466',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA73d52fae257e4e4d47b28c9fbf4800b3.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+19802873753',
+  ToState: 'NC',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '',
+  StirStatus: 'B',
+  CallSid: 'CA0d715e5316115a2ae8ddbdf554009507',
+  To: '+19802873753',
+  CallerZip: '',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '1224',
+  CalledCity: '',
+  CallStatus: 'in-progress',
+  From: '+15862572601',
+  AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: '',
+  FromCountry: 'US',
+  Caller: '+15862572601',
+  FromCity: '',
+  CalledState: 'NC',
+  FromZip: '',
+  AnsweredBy: 'machine_start',
+  FromState: 'MI'
+}
+Request query: { temp_id: '77237c1d-2e8e-49fe-a31a-5dcab63c82c8', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 77237c1d-2e8e-49fe-a31a-5dcab63c82c8
+🔍 AMD Webhook: Query result for temp_id 77237c1d-2e8e-49fe-a31a-5dcab63c82c8: {
+  found: false,
+  hasError: true,
+  errorCode: 'PGRST116',
+  errorMessage: 'JSON object requested, multiple (or no) rows returned',
+  dataKeys: null,
+  organization_id: undefined,
+  created_at: undefined,
+  expires_at: undefined
+}
+❌ Error retrieving call details for CA0d715e5316115a2ae8ddbdf554009507 (temp_id: 77237c1d-2e8e-49fe-a31a-5dcab63c82c8): {
+  code: 'PGRST116',
+  details: 'The result contains 0 rows',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA9ab430f6a6fc397a636626a530d15570',
+  ConferenceSid: undefined,
+  To: '+16192063481',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA9ab430f6a6fc397a636626a530d15570.
+🔍 AMD Webhook: Broader query result (all columns): { foundRecords: 0, records: [], checkError: null }
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+
+🔄 [2025-10-08T20:44:38.990Z] Starting Twilio sync #1...
+📋 Found 22 organizations with Twilio credentials
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA73d52fae257e4e4d47b28c9fbf4800b3',
+  ConferenceSid: undefined,
+  To: '+17325342466',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA73d52fae257e4e4d47b28c9fbf4800b3.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA2f3b1420dc37d28b4a019dbd79cfacf0',
+  ConferenceSid: undefined,
+  To: '+17866146119',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA2f3b1420dc37d28b4a019dbd79cfacf0.
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA0d715e5316115a2ae8ddbdf554009507',
+  ConferenceSid: undefined,
+  To: '+19802873753',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA0d715e5316115a2ae8ddbdf554009507.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA2f3b1420dc37d28b4a019dbd79cfacf0',
+  ConferenceSid: undefined,
+  To: '+17866146119',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA2f3b1420dc37d28b4a019dbd79cfacf0.
+[2025-10-08T20:44:46.244Z] 🔵 INFO [MONITOR_CALLS] Monitoring 6 active calls from Supabase.
+[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call CA0d715e5316115a2ae8ddbdf554009507: {
+  callId: 307351,
+  previousStatus: 'in-progress',
+  newStatus: 'completed',
+  answeredBy: 'machine_start',
+  duration: '5',
+  organizationId: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  classification: 'VOICEMAIL'
+}
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA9ab430f6a6fc397a636626a530d15570',
+  ConferenceSid: undefined,
+  To: '+16192063481',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA9ab430f6a6fc397a636626a530d15570.
+
+🔄 [2025-10-08T20:44:48.990Z] Starting Twilio sync #1...
+📋 Found 22 organizations with Twilio credentials
+[2025-10-08T20:44:49.843Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+16192063481',
+  ToState: 'CA',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '91911',
+  StirStatus: 'B',
+  CallSid: 'CA9ab430f6a6fc397a636626a530d15570',
+  To: '+16192063481',
+  CallerZip: '',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '91911',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '1821',
+  CalledCity: 'SAN DIEGO',
+  CallStatus: 'in-progress',
+  From: '+15862572601',
+  AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: 'SAN DIEGO',
+  FromCountry: 'US',
+  Caller: '+15862572601',
+  FromCity: '',
+  CalledState: 'CA',
+  FromZip: '',
+  AnsweredBy: 'machine_start',
+  FromState: 'MI'
+}
+Request query: { temp_id: 'b8180d9f-07be-4ad2-a5ab-1a23da718a1f', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: b8180d9f-07be-4ad2-a5ab-1a23da718a1f
+🔍 AMD Webhook: Query result for temp_id b8180d9f-07be-4ad2-a5ab-1a23da718a1f: {
+  found: false,
+  hasError: true,
+  errorCode: 'PGRST116',
+  errorMessage: 'JSON object requested, multiple (or no) rows returned',
+  dataKeys: null,
+  organization_id: undefined,
+  created_at: undefined,
+  expires_at: undefined
+}
+❌ Error retrieving call details for CA9ab430f6a6fc397a636626a530d15570 (temp_id: b8180d9f-07be-4ad2-a5ab-1a23da718a1f): {
+  code: 'PGRST116',
+  details: 'The result contains 0 rows',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}
+🔍 AMD Webhook: Broader query result (all columns): { foundRecords: 0, records: [], checkError: null }
+✅ Sync #1 completed in 32368ms
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAd4e2a57f218ff1406244528f678f3c66',
+  ConferenceSid: undefined,
+  To: '+13479370246',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAd4e2a57f218ff1406244528f678f3c66.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA9ab430f6a6fc397a636626a530d15570',
+  ConferenceSid: undefined,
+  To: '+16192063481',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA9ab430f6a6fc397a636626a530d15570.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+13479370246',
+  ToState: 'NY',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '',
+  StirStatus: 'B',
+  CallSid: 'CAd4e2a57f218ff1406244528f678f3c66',
+  To: '+13479370246',
+  CallerZip: '',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '1257',
+  CalledCity: '',
+  CallStatus: 'in-progress',
+  From: '+15862572601',
+  AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: '',
+  FromCountry: 'US',
+  Caller: '+15862572601',
+  FromCity: '',
+  CalledState: 'NY',
+  FromZip: '',
+  AnsweredBy: 'machine_start',
+  FromState: 'MI'
+}
+Request query: { temp_id: '3739e3d7-d00e-42dc-a2f5-5bdf35e70a96', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 3739e3d7-d00e-42dc-a2f5-5bdf35e70a96
+🔍 AMD Webhook: Query result for temp_id 3739e3d7-d00e-42dc-a2f5-5bdf35e70a96: {
+  found: false,
+  hasError: true,
+  errorCode: 'PGRST116',
+  errorMessage: 'JSON object requested, multiple (or no) rows returned',
+  dataKeys: null,
+  organization_id: undefined,
+  created_at: undefined,
+  expires_at: undefined
+}
+❌ Error retrieving call details for CAd4e2a57f218ff1406244528f678f3c66 (temp_id: 3739e3d7-d00e-42dc-a2f5-5bdf35e70a96): {
+  code: 'PGRST116',
+  details: 'The result contains 0 rows',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}
+🔍 AMD Webhook: Broader query result (all columns): { foundRecords: 0, records: [], checkError: null }
+✅ Sync #2 completed in 26540ms
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+
+🔄 [2025-10-08T20:44:58.991Z] Starting Twilio sync #3...
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+📋 Found 22 organizations with Twilio credentials
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAf19708b27efdaf5f51eb6d106bf078d5',
+  ConferenceSid: undefined,
+  To: '+15035513775',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAf19708b27efdaf5f51eb6d106bf078d5.
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAd4e2a57f218ff1406244528f678f3c66',
+  ConferenceSid: undefined,
+  To: '+13479370246',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAd4e2a57f218ff1406244528f678f3c66.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+15035513775',
+  ToState: 'OR',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '97383',
+  StirStatus: 'B',
+  CallSid: 'CAf19708b27efdaf5f51eb6d106bf078d5',
+  To: '+15035513775',
+  CallerZip: '',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '97383',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '1258',
+  CalledCity: 'SALEM',
+  CallStatus: 'in-progress',
+  From: '+15862572601',
+  AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: 'SALEM',
+  FromCountry: 'US',
+  Caller: '+15862572601',
+  FromCity: '',
+  CalledState: 'OR',
+  FromZip: '',
+  AnsweredBy: 'machine_start',
+  FromState: 'MI'
+}
+Request query: { temp_id: '65681691-3974-41d4-9e92-a1552286e93b', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 65681691-3974-41d4-9e92-a1552286e93b
+🔍 AMD Webhook: Query result for temp_id 65681691-3974-41d4-9e92-a1552286e93b: {
+  found: false,
+  hasError: true,
+  errorCode: 'PGRST116',
+  errorMessage: 'JSON object requested, multiple (or no) rows returned',
+  dataKeys: null,
+  organization_id: undefined,
+  created_at: undefined,
+  expires_at: undefined
+}
+❌ Error retrieving call details for CAf19708b27efdaf5f51eb6d106bf078d5 (temp_id: 65681691-3974-41d4-9e92-a1552286e93b): {
+  code: 'PGRST116',
+  details: 'The result contains 0 rows',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}
+🔍 AMD Webhook: Broader query result (all columns): { foundRecords: 0, records: [], checkError: null }
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAf19708b27efdaf5f51eb6d106bf078d5',
+  ConferenceSid: undefined,
+  To: '+15035513775',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAf19708b27efdaf5f51eb6d106bf078d5.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA73d52fae257e4e4d47b28c9fbf4800b3',
+  ConferenceSid: undefined,
+  To: '+17325342466',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA73d52fae257e4e4d47b28c9fbf4800b3.
+✅ Sync #3 completed in 27518ms
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+17325342466',
+  ToState: 'NJ',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '08736',
+  StirStatus: 'B',
+  CallSid: 'CA73d52fae257e4e4d47b28c9fbf4800b3',
+  To: '+17325342466',
+  CallerZip: '',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '08736',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '1449',
+  CalledCity: 'LAKEWOOD',
+  CallStatus: 'in-progress',
+  From: '+15862572601',
+  AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: 'LAKEWOOD',
+  FromCountry: 'US',
+  Caller: '+15862572601',
+  FromCity: '',
+  CalledState: 'NJ',
+  FromZip: '',
+  AnsweredBy: 'machine_start',
+  FromState: 'MI'
+}
+Request query: { temp_id: 'cff05e9f-260d-40d1-86e1-1917c25701e2', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: cff05e9f-260d-40d1-86e1-1917c25701e2
+🔍 AMD Webhook: Query result for temp_id cff05e9f-260d-40d1-86e1-1917c25701e2: {
+  found: false,
+  hasError: true,
+  errorCode: 'PGRST116',
+  errorMessage: 'JSON object requested, multiple (or no) rows returned',
+  dataKeys: null,
+  organization_id: undefined,
+  created_at: undefined,
+  expires_at: undefined
+}
+❌ Error retrieving call details for CA73d52fae257e4e4d47b28c9fbf4800b3 (temp_id: cff05e9f-260d-40d1-86e1-1917c25701e2): {
+  code: 'PGRST116',
+  details: 'The result contains 0 rows',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}
+🔍 AMD Webhook: Broader query result (all columns): { foundRecords: 0, records: [], checkError: null }
+
+🔄 [2025-10-08T20:45:08.991Z] Starting Twilio sync #4...
+📋 Found 22 organizations with Twilio credentials
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA2f3b1420dc37d28b4a019dbd79cfacf0',
+  ConferenceSid: undefined,
+  To: '+17866146119',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA2f3b1420dc37d28b4a019dbd79cfacf0.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA73d52fae257e4e4d47b28c9fbf4800b3',
+  ConferenceSid: undefined,
+  To: '+17325342466',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA73d52fae257e4e4d47b28c9fbf4800b3.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+17866146119',
+  ToState: 'FL',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '',
+  StirStatus: 'B',
+  CallSid: 'CA2f3b1420dc37d28b4a019dbd79cfacf0',
+  To: '+17866146119',
+  CallerZip: '',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '1403',
+  CalledCity: '',
+  CallStatus: 'in-progress',
+  From: '+15862572601',
+  AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: '',
+  FromCountry: 'US',
+  Caller: '+15862572601',
+  FromCity: '',
+  CalledState: 'FL',
+  FromZip: '',
+  AnsweredBy: 'machine_start',
+  FromState: 'MI'
+}
+Request query: { temp_id: '114398cc-b0f1-4a34-9831-edd846a26495', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 114398cc-b0f1-4a34-9831-edd846a26495
+🔍 AMD Webhook: Query result for temp_id 114398cc-b0f1-4a34-9831-edd846a26495: {
+  found: false,
+  hasError: true,
+  errorCode: 'PGRST116',
+  errorMessage: 'JSON object requested, multiple (or no) rows returned',
+  dataKeys: null,
+  organization_id: undefined,
+  created_at: undefined,
+  expires_at: undefined
+}
+❌ Error retrieving call details for CA2f3b1420dc37d28b4a019dbd79cfacf0 (temp_id: 114398cc-b0f1-4a34-9831-edd846a26495): {
+  code: 'PGRST116',
+  details: 'The result contains 0 rows',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}
+🔍 AMD Webhook: Broader query result (all columns): { foundRecords: 0, records: [], checkError: null }
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[CORS] Origin: no-origin

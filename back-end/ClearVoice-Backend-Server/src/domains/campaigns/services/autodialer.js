@@ -249,16 +249,17 @@ class Autodialer {
     }
 
     async start(organization_id) {
+        logInfo('Autodialer', `🟢🟢🟢 START METHOD CALLED for org: ${organization_id}`);
         logInfo('Autodialer', `=== Starting Autodialer for Organization: ${organization_id} ===`);
         const config = await this._getOrgConfig(organization_id);
 
         if (!config.isLoaded) {
-            logError('Autodialer', `Cannot start autodialer for org ${organization_id}: configuration not fully loaded.`);
+            logError('Autodialer', `🔴 EARLY EXIT: Cannot start autodialer for org ${organization_id}: configuration not fully loaded.`);
             return false;
         }
 
         if (config.isActive) {
-            logInfo('Autodialer', `Autodialer for organization ${organization_id} is already running. Refreshing lead queue...`);
+            logInfo('Autodialer', `🟡 ALREADY ACTIVE: Autodialer for organization ${organization_id} is already running. Refreshing lead queue...`);
             // Even if already running, refresh the lead queue to pick up campaigns
             await this._fetchAndQueueLeads(organization_id);
             logInfo('Autodialer', `Lead queue refreshed for organization ${organization_id}. Queue size: ${config.callQueue.length}`);
@@ -266,16 +267,19 @@ class Autodialer {
         }
 
         config.isActive = true;
+        logInfo('Autodialer', `🟢 SETTING isActive = true for org ${organization_id}, updating database...`);
         const { error } = await supabase
             .from('organizations')
             .update({ autodialer_is_active: true })
             .eq('id', organization_id);
 
         if (error) {
-            logError('Autodialer', `Error persisting start status for organization ${organization_id}:`, { error: error.message });
+            logError('Autodialer', `🔴 DB UPDATE FAILED for org ${organization_id}:`, { error: error.message });
             config.isActive = false; // Revert if DB update fails
             return false;
         }
+        
+        logInfo('Autodialer', `✅ DB UPDATE SUCCESS: isActive persisted for org ${organization_id}`);
 
         logDebug('Campaign', `About to fetch and queue leads for organization ${organization_id}...`);
         await this._fetchAndQueueLeads(organization_id);
