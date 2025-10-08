@@ -1,0 +1,451 @@
+:18:32.976Z] 🔵 INFO [Autodialer] Master dial loop interval started. Interval ID: Set
+[2025-10-08T20:18:32.976Z] 🔵 INFO [Autodialer] Cleanup interval started. Interval ID: Set
+[2025-10-08T20:18:32.976Z] 🔵 INFO [Autodialer] === Autodialer Multi-Tenant Initialization Complete ===
+[Startup] Autodialer initialized.
+[Startup] Checking for organizations with active campaigns...
+[Startup] No active campaigns found. Autodialer will remain idle.
+[ServerSetup] Attempting to start server on port 6000...
+[Server] ClearVoice Backend Server listening on 0.0.0.0:6000
+[Server] Server is ready to accept connections
+[Server] Starting background service initialization...
+[EnvSafety] Starting environment safety initialization...
+
+================================================================================
+[DevEnvironmentInit] Starting Development Environment Safety System
+================================================================================
+[DevEnvironmentInit] Step 1: Environment Configuration
+[EnvironmentService] Configuration Summary:
+  - Environment: development
+  - Is Development: true
+  - Is Production: false
+  - Twilio Account: AC21207992...
+  - Whitelist Size: 0 numbers
+  - Dev Restrictions: {
+  maxConcurrentCalls: 10,
+  callPrefix: '[DEV]',
+  rateLimitPerMinute: 20,
+  recordingAutoExpireDays: 7,
+  allowedHours: { start: '9', end: '20' }
+}
+
+[DevEnvironmentInit] Step 2: Running Runtime Assertions
+[RuntimeAssertions] Starting environment safety checks...
+[RuntimeAssertions] ✓ Environment variables validated (development)
+[EnvironmentService] Credentials validated for development
+[RuntimeAssertions] ✓ Twilio credentials validated for development
+[RuntimeAssertions] ✓ Database environment validated
+[RuntimeAssertions] ✓ Webhook configuration validated for development
+[RuntimeAssertions] No development organization found
+[RuntimeAssertions] ✅ All startup assertions passed
+[RuntimeAssertions] ⚠️ Warnings detected:
+  - Development organization not found - creating one is recommended
+
+[DevEnvironmentInit] Step 3: Checking Development Organization
+[DevEnvironmentInit] ✓ Development organization exists: lojiq Development Team
+
+[DevEnvironmentInit] Step 4: Installing Development Hooks
+[DevEnvironmentInit] ✓ Development hooks installed
+
+[DevEnvironmentInit] Step 5: Startup Summary
+
+============================================================
+DEVELOPMENT ENVIRONMENT SAFETY SYSTEM - STARTUP SUMMARY
+============================================================
+Environment: development
+Is Development: ✓
+Assertions Passed: ✓
+
+Active Warnings:
+  1. Development organization not found - creating one is recommended
+
+Development Restrictions Active:
+  - Max Concurrent Calls: 10
+  - Call Prefix: [DEV]
+  - Rate Limit: 20 calls/minute
+  - Recording Expiry: 7 days
+  - Allowed Hours: 9 - 20
+============================================================
+
+[DevEnvironmentInit] ✅ Development environment safety system initialized successfully
+================================================================================
+
+[EnvSafety] Environment safety initialization complete
+[Server] Twilio credentials status: {
+  accountSid: 'Present',
+  authToken: 'Present',
+  apiKey: 'Present',
+  apiSecret: 'Present',
+  twimlAppSid: 'Present',
+  maxConcurrentCalls: 150
+}
+[Server] Starting TwilioSyncService...
+🚀 Starting TwilioSyncService - syncing every 10 seconds...
+
+🔄 [2025-10-08T20:18:33.142Z] Starting Twilio sync #1...
+[2025-10-08T20:18:33.143Z] 🔵 INFO [SCHEDULER] Initializing scheduler processor. Checking every 60 seconds.
+[2025-10-08T20:18:33.143Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-10-08T20:18:33.144Z] 🔵 INFO [SCHEDULER] Scheduler processor started.
+[2025-10-08T20:18:33.144Z] 🔵 INFO [DIDDailyResetService] Starting daily reset scheduler
+[2025-10-08T20:18:33.144Z] 🔵 INFO [DIDDailyResetService] Next reset scheduled in 221 minutes
+[Server] ✅ DID Daily Reset Service started successfully
+[2025-10-08T20:18:33.144Z] 🔵 INFO [CampaignAutoLaunchService] Initializing campaign auto-launch scheduler
+[2025-10-08T20:18:33.144Z] 🔵 INFO [CampaignAutoLaunchService] Campaign auto-launch scheduler started (checking every 60 seconds)
+[2025-10-08T20:18:33.144Z] 🔵 INFO [CampaignAutoLaunchService] Campaign auto-launch service initialized successfully
+[Server] ✅ Campaign Auto-Launch Service started successfully
+[Server] Background service initialization complete
+📋 Found 22 organizations with Twilio credentials
+[2025-10-08T20:18:33.976Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+
+🔄 [2025-10-08T20:18:43.143Z] Starting Twilio sync #1...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+
+🔄 [2025-10-08T20:18:53.143Z] Starting Twilio sync #1...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #1 completed in 26381ms
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA5c4026e379fd29e43a7a82bce44f0ece',
+  ConferenceSid: undefined,
+  To: '+17326489306',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA5c4026e379fd29e43a7a82bce44f0ece.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[Reporting] Fetching summary for organization: 2285e5ba-7b4a-4c2b-8661-a4336924eec6, range: today (2025-09-08T20:19:02.211Z to 2025-10-08T20:19:02.211Z)
+DEBUG: Querying call_transfers for organization: 2285e5ba-7b4a-4c2b-8661-a4336924eec6 Date range: 2025-09-08T20:19:02.211Z to 2025-10-08T20:19:02.211Z
+DEBUG: Supabase query result: {
+  error: null,
+  dataLength: 0,
+  organizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  dateRange: '2025-09-08T20:19:02.211Z to 2025-10-08T20:19:02.211Z'
+}
+DEBUG: Transfer data for metrics: {
+  organizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  recordCount: 0,
+  dateRange: '2025-09-08T20:19:02.211Z to 2025-10-08T20:19:02.211Z',
+  sampleRecords: []
+}
+DEBUG: Transfer metrics calculation: {
+  successful: 0,
+  failed: 0,
+  totalDuration: 0,
+  recordsProcessed: 0,
+  dateRange: '2025-09-08T20:19:02.211Z to 2025-10-08T20:19:02.211Z'
+}
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA5c4026e379fd29e43a7a82bce44f0ece',
+  ConferenceSid: undefined,
+  To: '+17326489306',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA5c4026e379fd29e43a7a82bce44f0ece.
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAf9f654eeccea2512c4bf9af4836a5412',
+  ConferenceSid: undefined,
+  To: '+17705492015',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAf9f654eeccea2512c4bf9af4836a5412.
+[OnlineUsers] Org 2285e5ba-7b4a-4c2b-8661-a4336924eec6: 1 online out of 0 total (0%)
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Found 4 leads for organization 2285e5ba-7b4a-4c2b-8661-a4336924eec6
+[2025-10-08T20:19:03.047Z] 🔵 INFO [RecentActivityRoutes] Getting activity summary for org 2285e5ba-7b4a-4c2b-8661-a4336924eec6 { hours: 24 }
+[2025-10-08T20:19:03.056Z] 🔵 INFO [RecentActivityRoutes] Getting activity stats for org 2285e5ba-7b4a-4c2b-8661-a4336924eec6 { hours: 24 }
+
+🔄 [2025-10-08T20:19:03.145Z] Starting Twilio sync #2...
+[2025-10-08T20:19:03.154Z] 🟠 IMPORTANT [RecentActivityService] call_transfers table not accessible: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column call_transfers.status does not exist'
+}
+[2025-10-08T20:19:03.173Z] 🟠 IMPORTANT [RecentActivityService] call_transfers table not accessible: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column call_transfers.status does not exist'
+}
+📋 Found 22 organizations with Twilio credentials
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAf9f654eeccea2512c4bf9af4836a5412',
+  ConferenceSid: undefined,
+  To: '+17705492015',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAf9f654eeccea2512c4bf9af4836a5412.
+[2025-10-08T20:19:03.997Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAf9f654eeccea2512c4bf9af4836a5412',
+  ConferenceSid: undefined,
+  To: '+17705492015',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAf9f654eeccea2512c4bf9af4836a5412.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA62e8b7d7e2a69a6d37249c5f9b4510f7',
+  ConferenceSid: undefined,
+  To: '+15098634710',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA62e8b7d7e2a69a6d37249c5f9b4510f7.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+17705492015',
+  ToState: 'GA',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '30341',
+  StirStatus: 'B',
+  CallSid: 'CAf9f654eeccea2512c4bf9af4836a5412',
+  To: '+17705492015',
+  CallerZip: '',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '30341',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '1281',
+  CalledCity: 'ATLANTA',
+  CallStatus: 'in-progress',
+  From: '+15862572601',
+  AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: 'ATLANTA',
+  FromCountry: 'US',
+  Caller: '+15862572601',
+  FromCity: '',
+  CalledState: 'GA',
+  FromZip: '',
+  AnsweredBy: 'machine_start',
+  FromState: 'MI'
+}
+Request query: { temp_id: '269c0001-5cc7-42a8-a4a8-4d7eee0b418e', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 269c0001-5cc7-42a8-a4a8-4d7eee0b418e
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+🔍 AMD Webhook: Query result for temp_id 269c0001-5cc7-42a8-a4a8-4d7eee0b418e: {
+  found: false,
+  hasError: true,
+  errorCode: 'PGRST116',
+  errorMessage: 'JSON object requested, multiple (or no) rows returned',
+  dataKeys: null,
+  organization_id: undefined,
+  created_at: undefined,
+  expires_at: undefined
+}
+❌ Error retrieving call details for CAf9f654eeccea2512c4bf9af4836a5412 (temp_id: 269c0001-5cc7-42a8-a4a8-4d7eee0b418e): {
+  code: 'PGRST116',
+  details: 'The result contains 0 rows',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}
+🔍 AMD Webhook: Broader query result (all columns): { foundRecords: 0, records: [], checkError: null }
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA62e8b7d7e2a69a6d37249c5f9b4510f7',
+  ConferenceSid: undefined,
+  To: '+15098634710',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA62e8b7d7e2a69a6d37249c5f9b4510f7.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAfc4638bf8be5b414455606d3205f97f1',
+  ConferenceSid: undefined,
+  To: '+17049200717',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAfc4638bf8be5b414455606d3205f97f1.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAfc4638bf8be5b414455606d3205f97f1',
+  ConferenceSid: undefined,
+  To: '+17049200717',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAfc4638bf8be5b414455606d3205f97f1.
+✅ Sync #2 completed in 26734ms
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAf9f654eeccea2512c4bf9af4836a5412',
+  ConferenceSid: undefined,
+  To: '+17705492015',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAf9f654eeccea2512c4bf9af4836a5412.
+
+🔄 [2025-10-08T20:19:13.145Z] Starting Twilio sync #3...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA5c4026e379fd29e43a7a82bce44f0ece',
+  ConferenceSid: undefined,
+  To: '+17326489306',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA5c4026e379fd29e43a7a82bce44f0ece.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+17326489306',
+  ToState: 'NJ',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '08876',
+  StirStatus: 'B',
+  CallSid: 'CA5c4026e379fd29e43a7a82bce44f0ece',
+  To: '+17326489306',
+  CallerZip: '',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '08876',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '3262',
+  CalledCity: 'MILLSTONE',
+  CallStatus: 'in-progress',
+  From: '+15862572601',
+  AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: 'MILLSTONE',
+  FromCountry: 'US',
+  Caller: '+15862572601',
+  FromCity: '',
+  CalledState: 'NJ',
+  FromZip: '',
+  AnsweredBy: 'unknown',
+  FromState: 'MI'
+}
+Request query: { temp_id: 'fd9ba944-3f35-48c1-9f46-294af6e75716', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: fd9ba944-3f35-48c1-9f46-294af6e75716
+🔍 AMD Webhook: Query result for temp_id fd9ba944-3f35-48c1-9f46-294af6e75716: {
+  found: false,
+  hasError: true,
+  errorCode: 'PGRST116',
+  errorMessage: 'JSON object requested, multiple (or no) rows returned',
+  dataKeys: null,
+  organization_id: undefined,
+  created_at: undefined,
+  expires_at: undefined
+}
+❌ Error retrieving call details for CA5c4026e379fd29e43a7a82bce44f0ece (temp_id: fd9ba944-3f35-48c1-9f46-294af6e75716): {
+  code: 'PGRST116',
+  details: 'The result contains 0 rows',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}
+🔍 AMD Webhook: Broader query result (all columns): { foundRecords: 0, records: [], checkError: null }
+✅ Sync #3 completed in 27098ms
+
+🔄 [2025-10-08T20:19:23.146Z] Starting Twilio sync #4...
+📋 Found 22 organizations with Twilio credentials
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA5c4026e379fd29e43a7a82bce44f0ece',
+  ConferenceSid: undefined,
+  To: '+17326489306',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA5c4026e379fd29e43a7a82bce44f0ece.
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #4 completed in 25550ms
+[2025-10-08T20:19:29.996Z] 🔵 INFO [MONITOR_CALLS] Monitoring 3 active calls from Supabase.
+[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call CA5c4026e379fd29e43a7a82bce44f0ece: {
+  callId: 307337,
+  previousStatus: 'initiated',
+  newStatus: 'completed',
+  answeredBy: 'unknown',
+  duration: '8',
+  organizationId: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  classification: 'OTHER'
+}
+[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call CAf9f654eeccea2512c4bf9af4836a5412: {
+  callId: 307338,
+  previousStatus: 'in-progress',
+  newStatus: 'completed',
+  answeredBy: 'machine_start',
+  duration: '6',
+  organizationId: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  classification: 'VOICEMAIL'
+}
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[Reporting] Fetching summary for organization: 2285e5ba-7b4a-4c2b-8661-a4336924eec6, range: today (2025-09-08T20:19:32.201Z to 2025-10-08T20:19:32.201Z)
+DEBUG: Querying call_transfers for organization: 2285e5ba-7b4a-4c2b-8661-a4336924eec6 Date range: 2025-09-08T20:19:32.201Z to 2025-10-08T20:19:32.201Z
+DEBUG: Supabase query result: {
+  error: null,
+  dataLength: 0,
+  organizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  dateRange: '2025-09-08T20:19:32.201Z to 2025-10-08T20:19:32.201Z'
+}
+DEBUG: Transfer data for metrics: {
+  organizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  recordCount: 0,
+  dateRange: '2025-09-08T20:19:32.201Z to 2025-10-08T20:19:32.201Z',
+  sampleRecords: []
+}
+DEBUG: Transfer metrics calculation: {
+  successful: 0,
+  failed: 0,
+  totalDuration: 0,
+  recordsProcessed: 0,
+  dateRange: '2025-09-08T20:19:32.201Z to 2025-10-08T20:19:32.201Z'
+}
+[OnlineUsers] Org 2285e5ba-7b4a-4c2b-8661-a4336924eec6: 1 online out of 0 total (0%)
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[2025-10-08T20:19:33.134Z] 🔵 INFO [RecentActivityRoutes] Getting activity summary for org 2285e5ba-7b4a-4c2b-8661-a4336924eec6 { hours: 24 }
+Found 4 leads for organization 2285e5ba-7b4a-4c2b-8661-a4336924eec6
+[2025-10-08T20:19:33.142Z] 🔵 INFO [RecentActivityRoutes] Getting activity stats for org 2285e5ba-7b4a-4c2b-8661-a4336924eec6 { hours: 24 }
+[2025-10-08T20:19:33.143Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-08T20:19:33.146Z] Starting Twilio sync #5...
+📋 Found 22 organizations with Twilio credentials
+[2025-10-08T20:19:33.274Z] 🟠 IMPORTANT [RecentActivityService] call_transfers table not accessible: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column call_transfers.status does not exist'
+}
+[2025-10-08T20:19:33.286Z] 🟠 IMPORTANT [RecentActivityService] call_transfers table not accessible: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column call_transfers.status does not exist'
+}
