@@ -17,6 +17,7 @@ interface Campaign {
   auto_flag_threshold: number;
   transfer_mode?: 'softphone' | 'phone';
   transfer_number?: string | null;
+  enable_amd?: boolean;
 }
 
 interface CampaignSettingsModalProps {
@@ -37,6 +38,7 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
   const [autoFlagThreshold, setAutoFlagThreshold] = useState(campaign.auto_flag_threshold);
   const [transferMode, setTransferMode] = useState<'softphone' | 'phone'>(campaign.transfer_mode || 'softphone');
   const [transferNumber, setTransferNumber] = useState(campaign.transfer_number || '');
+  const [enableAMD, setEnableAMD] = useState(campaign.enable_amd !== false); // Default to true
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'general' | 'timing' | 'leads'>('general');
@@ -67,6 +69,7 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
       setDialingWindowStart(campaign.dialing_window_start);
       setDialingWindowEnd(campaign.dialing_window_end);
       setAutoFlagThreshold(campaign.auto_flag_threshold);
+      setEnableAMD(campaign.enable_amd !== false); // Default to true if undefined
     }
     setTransferMode(campaign.transfer_mode || 'softphone');
     setTransferNumber(campaign.transfer_number || '');
@@ -113,7 +116,8 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
           dialing_window_end: dialingWindowEnd,
           auto_flag_threshold: autoFlagThreshold,
           transfer_mode: transferMode,
-          transfer_number: transferMode === 'phone' ? transferNumber.replace(/\D/g, '') : null
+          transfer_number: transferMode === 'phone' ? transferNumber.replace(/\D/g, '') : null,
+          enable_amd: enableAMD
         })
       });
 
@@ -547,6 +551,34 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
                                 <p className="text-sm font-medium text-slate-400 mt-2">
                                   Number of failed attempts before auto-flagging a lead
                                 </p>
+                              </motion.div>
+
+                              <motion.div variants={formFieldVariants}>
+                                <div className="flex items-center justify-between">
+                                  <div className="flex-1">
+                                    <label htmlFor="enableAMD" className="block text-sm font-semibold text-slate-300 mb-2">
+                                      Voicemail Detection (AMD)
+                                    </label>
+                                    <p className="text-sm font-medium text-slate-400">
+                                      Screen calls for voicemail to save on AI costs. Recommended for most campaigns.
+                                    </p>
+                                  </div>
+                                  <motion.button
+                                    type="button"
+                                    onClick={() => setEnableAMD(!enableAMD)}
+                                    whileTap={{ scale: 0.95 }}
+                                    className={`relative inline-flex h-8 w-14 items-center rounded-full transition-colors duration-200 ${
+                                      enableAMD ? 'bg-cyan-500' : 'bg-slate-600'
+                                    }`}
+                                  >
+                                    <motion.span
+                                      layout
+                                      className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-lg transition-transform duration-200 ${
+                                        enableAMD ? 'translate-x-7' : 'translate-x-1'
+                                      }`}
+                                    />
+                                  </motion.button>
+                                </div>
                               </motion.div>
                             </div>
                           </motion.div>
