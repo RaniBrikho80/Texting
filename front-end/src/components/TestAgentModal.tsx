@@ -633,7 +633,7 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
                 </div>
               )}
 
-              {callResult?.status === 'completed' && (
+              {(callResult?.status === 'in_progress' || callResult?.status === 'completed') && (
                 <>
                   {/* Approval workflow - Only for first test */}
                   {!campaign.agent_tested ? (
