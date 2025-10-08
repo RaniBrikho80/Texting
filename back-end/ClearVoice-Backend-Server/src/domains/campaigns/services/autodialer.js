@@ -1522,7 +1522,7 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
             const callOptions = {
                 to: phoneNumber,
                 from: fromDID,
-                statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/call-status`,
+                statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/call-status?temp_id=${tempRecord.id}`,
                 statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed'],
                 // Enable Synchronous AMD to avoid Ultravox costs for voicemail
                 machineDetection: 'Enable',
