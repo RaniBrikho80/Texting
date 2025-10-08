@@ -940,6 +940,7 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
      */
     async _processCampaignLead(lead, organization_id, config) {
         try {
+            logInfo('Campaign', `🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead ${lead.id}, campaign ${lead._campaign_id}`);
             logInfo('Campaign', `Processing campaign lead ${lead.id} for campaign ${lead._campaign_id}`);
 
             // Double-check campaign availability (concurrency may have changed)
@@ -1158,9 +1159,10 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                     transfer_number: lead._campaign_transfer_number || null
                 };
                 
-                console.log('🟢🟢🟢 AUTODIALER EXECUTING: _initiateCallForCampaign function reached!', {
+                logInfo('Campaign', `🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead ${lead.id}`, {
                     organization_id,
                     lead_id: lead.id,
+                    campaign_id: lead._campaign_id,
                     timestamp: new Date().toISOString()
                 });
                 
@@ -1186,7 +1188,7 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                 };
                 
                 // 🔍 CRITICAL DEBUG: Log BEFORE attempting database insert
-                console.log('🔍 AUTODIALER: About to create temp_call_details record:', {
+                logInfo('Campaign', `🟢🟢🟢 STEP 3: About to create temp_call_details record for lead ${lead.id}`, {
                     organization_id: organization_id,
                     lead_id: lead.id,
                     campaign_id: lead._campaign_id,
