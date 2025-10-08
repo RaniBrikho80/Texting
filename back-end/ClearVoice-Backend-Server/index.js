@@ -1761,41 +1761,86 @@ app.post('/api/v1/call-status', async (req, res) => {
                 timestamp: new Date().toISOString()
             });
 
-            // Record Twilio usage for billing when call is completed
+            // ============================================================================
+            // COMPREHENSIVE BILLING: Dual-webhook system for Twilio + Ultravox
+            // ============================================================================
             if (terminalStates.includes(CallStatus) && CallDuration && parseInt(CallDuration) > 0) {
-                // Use setImmediate to ensure usage recording doesn't block webhook response
                 setImmediate(async () => {
                     try {
-                        if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
-                            console.log(`[TwilioWebhook] Starting Twilio usage recording for call ${CallSid}, duration: ${CallDuration}s`);
-                        }
+                        const ultravoxCallId = call.ultravox_call_id;
                         
-                        const usageResult = await billingService.recordTwilioUsage(
-                            organization_id,
-                            parseInt(CallDuration),
-                            {
-                                call_id: call.id,
-                                campaign_id: call.campaign_id,
-                                twilio_call_sid: CallSid,
-                                direction: call.direction || 'outbound',
-                                started_at: call.created_at,
-                                ended_at: callData.ended_at || new Date().toISOString(),
-                                webhook_source: 'twilio_status',
-                                webhook_timestamp: new Date().toISOString()
-                            }
-                        );
-
-                        if (usageResult.success) {
+                        if (!ultravoxCallId) {
+                            // SCENARIO 1: AMD detected voicemail (no Ultravox connected)
+                            // Bill Twilio only
                             if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
-                                console.log(`[TwilioWebhook] ✅ Successfully recorded Twilio usage: ${CallDuration}s for org ${organization_id}, call ${CallSid}, cost: $${usageResult.totalCostDollars.toFixed(4)}`);
+                                console.log(`[TwilioWebhook] AMD/Voicemail scenario - billing Twilio only for ${CallSid}`);
                             }
-                            meteringService.recordMeteringSuccess('twilio', CallSid, parseInt(CallDuration), usageResult.totalCostDollars);
+                            
+                            const usageResult = await billingService.recordTwilioUsage(
+                                organization_id,
+                                parseInt(CallDuration),
+                                {
+                                    call_id: call.id,
+                                    campaign_id: call.campaign_id,
+                                    twilio_call_sid: CallSid,
+                                    direction: call.direction || 'outbound',
+                                    started_at: call.created_at,
+                                    ended_at: callData.ended_at || new Date().toISOString(),
+                                    scenario: 'amd_voicemail',
+                                    webhook_source: 'twilio_status',
+                                    webhook_timestamp: new Date().toISOString()
+                                }
+                            );
+
+                            if (usageResult.success) {
+                                // Update billing status to 'twilio_only'
+                                await supabase
+                                    .from('calls')
+                                    .update({
+                                        billing_status: 'twilio_only',
+                                        twilio_billed_at: new Date().toISOString(),
+                                        twilio_cost_cents: usageResult.totalCostCents,
+                                        ultravox_sessions_billed: 0,
+                                        total_billed_cost_cents: usageResult.totalCostCents,
+                                        billing_metadata: {
+                                            twilio_duration_seconds: parseInt(CallDuration),
+                                            twilio_charge_cents: usageResult.totalCostCents,
+                                            scenario: 'amd_voicemail',
+                                            billing_completed_at: new Date().toISOString()
+                                        }
+                                    })
+                                    .eq('id', call.id);
+                                
+                                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                                    console.log(`[TwilioWebhook] ✅ Billed Twilio only: ${CallDuration}s = $${usageResult.totalCostDollars.toFixed(4)}`);
+                                }
+                                meteringService.recordMeteringSuccess('twilio', CallSid, parseInt(CallDuration), usageResult.totalCostDollars);
+                            }
                         } else {
-                            console.error(`[TwilioWebhook] ❌ Failed to record Twilio usage - no success flag returned`);
-                            meteringService.recordMeteringFailure('twilio', CallSid, new Error('No success flag returned'), { organization_id, duration: CallDuration });
+                            // SCENARIO 2-4: Ultravox connected (human answered, receptionist, or AI transfer)
+                            // Mark as pending - Ultravox webhook will bill both Twilio + Ultravox
+                            if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                                console.log(`[TwilioWebhook] Ultravox connected - marking as pending for dual billing (${CallSid})`);
+                            }
+                            
+                            await supabase
+                                .from('calls')
+                                .update({
+                                    billing_status: 'pending_ultravox',
+                                    billing_metadata: {
+                                        twilio_duration_seconds: parseInt(CallDuration),
+                                        pending_ultravox_billing: true,
+                                        twilio_callback_received_at: new Date().toISOString()
+                                    }
+                                })
+                                .eq('id', call.id);
+                            
+                            if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                                console.log(`[TwilioWebhook] ✅ Marked pending Ultravox billing for ${CallSid}`);
+                            }
                         }
                     } catch (usageError) {
-                        console.error('[TwilioWebhook] 💥 Critical error recording Twilio usage:', {
+                        console.error('[TwilioWebhook] 💥 Critical error in comprehensive billing:', {
                             error: usageError.message,
                             stack: usageError.stack,
                             callSid: CallSid,
@@ -1804,10 +1849,8 @@ app.post('/api/v1/call-status', async (req, res) => {
                             callId: call.id
                         });
                         
-                        // Log this as a critical billing error that needs attention
-                        console.error(`[TwilioWebhook] 🚨 BILLING ALERT: Usage record creation failed for call ${CallSid} - manual intervention may be required`);
+                        console.error(`[TwilioWebhook] 🚨 BILLING ALERT: Billing failed for call ${CallSid} - manual intervention may be required`);
                         
-                        // Track metering failure
                         meteringService.recordMeteringFailure('twilio', CallSid, usageError, {
                             organization_id,
                             duration: CallDuration,
@@ -1818,7 +1861,7 @@ app.post('/api/v1/call-status', async (req, res) => {
                 });
             } else {
                 if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
-                    console.log(`[TwilioWebhook] Skipping usage recording - Status: ${CallStatus}, Duration: ${CallDuration}, Terminal: ${terminalStates.includes(CallStatus)}`);
+                    console.log(`[TwilioWebhook] Skipping billing - Status: ${CallStatus}, Duration: ${CallDuration}, Terminal: ${terminalStates.includes(CallStatus)}`);
                 }
             }
         }
