@@ -27,26 +27,26 @@ export const requireOrganization = async (req, res, next) => {
                          req.headers['x-organization-id'] ||
                          req.get('X-Organization-ID');
     
-    // Debug logging to see what we're getting
-    console.log('[requireOrganization] Organization ID resolution:', {
-      fromUser: req.user.organization_id,
-      fromParamsOrganizationId: req.params.organizationId,
-      fromParamsOrgId: req.params.orgId,
-      fromParamsOrg_id: req.params.org_id,
-      fromHeaderLowercase: req.headers['x-organization-id'],
-      fromHeaderUppercase: req.get('X-Organization-ID'),
-      finalOrganizationId: organizationId,
-      userId: req.user.id,
-      email: req.user.email
-    });
+    // Debug logging disabled to reduce log noise
+    // console.log('[requireOrganization] Organization ID resolution:', {
+    //   fromUser: req.user.organization_id,
+    //   fromParamsOrganizationId: req.params.organizationId,
+    //   fromParamsOrgId: req.params.orgId,
+    //   fromParamsOrg_id: req.params.org_id,
+    //   fromHeaderLowercase: req.headers['x-organization-id'],
+    //   fromHeaderUppercase: req.get('X-Organization-ID'),
+    //   finalOrganizationId: organizationId,
+    //   userId: req.user.id,
+    //   email: req.user.email
+    // });
     
     // CRITICAL: Master admin handling
     if (req.user.system_role === 'master_admin') {
-      console.log('[requireOrganization] Master admin detected', {
-        userId: req.user.id,
-        email: req.user.email,
-        requestedOrgId: organizationId
-      });
+      // console.log('[requireOrganization] Master admin detected', {
+      //   userId: req.user.id,
+      //   email: req.user.email,
+      //   requestedOrgId: organizationId
+      // });
       
       // If master admin is accessing a specific organization endpoint, load that organization
       if (organizationId) {
@@ -65,11 +65,11 @@ export const requireOrganization = async (req, res, next) => {
         
         // Add organization to request context for master admin
         req.organization = organization;
-        console.log('[requireOrganization] Master admin accessing organization', {
-          organizationId: organization.id,
-          organizationName: organization.name,
-          status: organization.status
-        });
+        // console.log('[requireOrganization] Master admin accessing organization', {
+        //   organizationId: organization.id,
+        //   organizationName: organization.name,
+        //   status: organization.status
+        // });
       }
       
       return next(); // Master admin can access regardless of organization status
