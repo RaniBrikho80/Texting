@@ -1196,6 +1196,16 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
 
                 tempRecord = tempData; // Assign to the outer scope variable
                 
+                // 🔍 CRITICAL DEBUG: Log temp_call_details creation
+                logInfo('Campaign', `✅ temp_call_details record created successfully:`, {
+                    temp_id: tempRecord.id,
+                    organization_id: organization_id,
+                    lead_id: lead.id,
+                    campaign_id: lead._campaign_id,
+                    expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+                    timestamp: new Date().toISOString()
+                });
+                
             } catch (error) {
                 if (error.message && error.message.includes('429')) {
                     logWarn('Campaign', `Ultravox concurrency limit (429) for org ${organization_id}. Re-queuing lead.`, { leadId: lead.id });
@@ -1233,10 +1243,30 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                 callOptions.machineDetectionSilenceTimeout = 3000; // Increased from 2000ms - more time before considering it a machine
                 // AMD result handler - will create Ultravox call only for humans
                 callOptions.url = `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/amd-result?temp_id=${tempRecord.id}&type=campaign`;
+                
+                // 🔍 CRITICAL DEBUG: Log the exact URLs being sent to Twilio
+                logInfo('Campaign', `📞 Twilio call URLs configured:`, {
+                    temp_id: tempRecord.id,
+                    statusCallback: callOptions.statusCallback,
+                    amdResultUrl: callOptions.url,
+                    lead_id: lead.id,
+                    phone: phoneNumber
+                });
+                
                 logInfo('Campaign', `AMD enabled for campaign ${lead._campaign_name} - call will be screened for voicemail`);
             } else {
                 // Skip AMD and connect directly to Ultravox
                 callOptions.url = `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/amd-result?temp_id=${tempRecord.id}&type=campaign&skipAMD=true`;
+                
+                // 🔍 CRITICAL DEBUG: Log the exact URLs being sent to Twilio
+                logInfo('Campaign', `📞 Twilio call URLs configured (AMD disabled):`, {
+                    temp_id: tempRecord.id,
+                    statusCallback: callOptions.statusCallback,
+                    amdResultUrl: callOptions.url,
+                    lead_id: lead.id,
+                    phone: phoneNumber
+                });
+                
                 logInfo('Campaign', `AMD disabled for campaign ${lead._campaign_name} - bypassing voicemail detection`);
             }
 
