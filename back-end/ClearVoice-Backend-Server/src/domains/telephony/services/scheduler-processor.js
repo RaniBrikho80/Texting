@@ -164,7 +164,32 @@ async function checkAndProcessScheduledCalls() {
                     throw new Error(`No valid Caller ID determined for scheduled call ${record.scheduler_id}.`);
                 }
 
-                // 6. Initiate Twilio Call
+                // 6. Create temp call details BEFORE Twilio call (race condition fix)
+                const tempCallDetails = {
+                    organization_id: record.organization_id,
+                    ultravox_call_id: ultravoxCallId,
+                    from_did: fromNumber,
+                    to_number: leadObject.phone_number,
+                    scheduler_id: record.scheduler_id,
+                    transfer_mode: 'softphone',
+                    transfer_number: null,
+                    expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString() // 30 minutes
+                };
+                
+                const { data: tempRecord, error: tempError } = await supabase
+                    .from('temp_call_details')
+                    .insert(tempCallDetails)
+                    .select('id')
+                    .single();
+                
+                if (tempError) {
+                    logError('SCHEDULER', `Error creating temp call details for scheduled call ${record.scheduler_id}:`, tempError);
+                    throw new Error(`Failed to prepare call details: ${tempError.message}`);
+                }
+                
+                logInfo('SCHEDULER', `Temp call details created with id ${tempRecord.id} for scheduled call ${record.scheduler_id}`);
+                
+                // 7. Initiate Twilio Call
                 logInfo('SCHEDULER', `Initiating Twilio call to ${leadObject.phone_number} from ${fromNumber} for org ${record.organization_id}, schedule ${record.scheduler_id}...`);
                 const twilioClient = await getTwilioClientForOrganization(record.organization_id);
                 if (!twilioClient) {
@@ -175,7 +200,7 @@ async function checkAndProcessScheduledCalls() {
                     to: leadObject.phone_number,
                     from: fromNumber,
                     twiml: twimlString,
-                    statusCallback: `${BASE_URL}/api/v1/call-status`, // Standard call status handler
+                    statusCallback: `${BASE_URL}/api/v1/call-status?temp_id=${tempRecord.id}`, // Include temp_id for webhook lookup
                     statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed'],
                     statusCallbackMethod: 'POST',
                     // Enable Synchronous AMD to avoid Ultravox costs for voicemail
