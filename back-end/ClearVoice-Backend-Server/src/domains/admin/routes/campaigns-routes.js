@@ -779,7 +779,8 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
       res.json({
         success: true,
         message: 'Test call initiated successfully',
-        call_sid: twilioCall.sid,
+        call_id: twilioCall.sid, // Frontend expects 'call_id'
+        call_sid: twilioCall.sid, // Keep for backward compatibility
         ultravox_call_id: callResult.callId
       });
 
