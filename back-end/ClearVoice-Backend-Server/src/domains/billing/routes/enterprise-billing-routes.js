@@ -155,8 +155,7 @@ async function getEnterpriseUsageOverview(req, res) {
                 duration,
                 status,
                 ultravox_call_id,
-                campaign_id,
-                receptionist_id
+                campaign_id
             `)
             .eq('organization_id', organizationId)
             .gte('created_at', rangeStart.toISOString())
@@ -196,8 +195,8 @@ async function getEnterpriseUsageOverview(req, res) {
                 if (call.campaign_id) {
                     // Campaign calls are outbound agents
                     serviceKey = 'outbound_campaigns';
-                } else if (call.receptionist_id || call.ultravox_call_id) {
-                    // Receptionist calls have receptionist_id or ultravox_call_id
+                } else if (call.ultravox_call_id) {
+                    // Receptionist calls have ultravox_call_id
                     serviceKey = 'ai_receptionist';
                 } else {
                     // Default to ai_receptionist for backward compatibility
@@ -266,7 +265,7 @@ async function getEnterpriseUsageOverview(req, res) {
             let serviceType;
             if (call.campaign_id) {
                 serviceType = 'outbound_campaigns';
-            } else if (call.receptionist_id || call.ultravox_call_id) {
+            } else if (call.ultravox_call_id) {
                 serviceType = 'ai_receptionist';
             } else {
                 serviceType = 'ai_receptionist';
