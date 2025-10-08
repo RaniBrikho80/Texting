@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logDebug, logWarn } from '../../../../logger.js';
 import { getUltravoxCallTranscript } from '../services/ultravox.js';
 import CallRecordingService from '../services/CallRecordingService.js';
+import BillingService from '../../billing/services/BillingService.js';
 import crypto from 'crypto';
 
 const supabase = createClient(
@@ -160,6 +161,11 @@ export async function handleUltravoxCallCompletion(req, res) {
                 logError('UltravoxWebhook', `Failed to update quota usage: ${quotaError.message}`);
             }
         }
+
+        // ============================================================================
+        // NEW COMPREHENSIVE BILLING SYSTEM
+        // ============================================================================
+        await handleComprehensiveBilling(existingCall, durationSeconds, organizationId, ultravoxCallId);
 
         // Extract summary from Ultravox webhook payload
         // Ultravox sends the AI-generated summary in the 'transcript' field and shortSummary might be in other fields
@@ -360,4 +366,140 @@ export function verifyUltravoxWebhookSignature(req, res, next) {
     }
 
     next();
+}
+
+/**
+ * Handle comprehensive billing for Twilio + Ultravox
+ * Supports multi-session AI-to-AI transfers
+ */
+async function handleComprehensiveBilling(call, ultravoxDurationSeconds, organizationId, ultravoxCallId) {
+    const billingService = new BillingService();
+    
+    try {
+        logInfo('ComprehensiveBilling', `Processing billing for call ${call.call_sid}, Ultravox ${ultravoxCallId}`);
+        
+        // Get current billing status
+        const { data: currentCall, error: fetchError } = await supabase
+            .from('calls')
+            .select('billing_status, billing_metadata, twilio_cost_cents, ultravox_sessions_billed, duration')
+            .eq('id', call.id)
+            .single();
+        
+        if (fetchError) {
+            logError('ComprehensiveBilling', `Failed to fetch call: ${fetchError.message}`);
+            return;
+        }
+        
+        // Prevent double-billing
+        if (currentCall.billing_status === 'fully_billed') {
+            logInfo('ComprehensiveBilling', `Call ${call.call_sid} already fully billed, skipping`);
+            return;
+        }
+        
+        const billingMetadata = currentCall.billing_metadata || {};
+        const twilioAlreadyBilled = currentCall.billing_status === 'twilio_only';
+        const ultravoxSessionsAlreadyBilled = currentCall.ultravox_sessions_billed || 0;
+        
+        // Calculate Twilio duration from call record
+        const twilioDurationSeconds = currentCall.duration || 0;
+        
+        let twilioChargeCents = 0;
+        let ultravoxChargeCents = 0;
+        let totalChargeCents = 0;
+        
+        // Bill Twilio if not already billed
+        if (!twilioAlreadyBilled && twilioDurationSeconds > 0) {
+            logInfo('ComprehensiveBilling', `Billing Twilio for ${twilioDurationSeconds}s`);
+            
+            const twilioResult = await billingService.recordTwilioUsage(
+                organizationId,
+                twilioDurationSeconds,
+                {
+                    call_id: call.id,
+                    call_sid: call.call_sid,
+                    campaign_id: call.campaign_id,
+                    started_at: call.created_at,
+                    ended_at: call.ended_at,
+                    ultravox_call_id: ultravoxCallId,
+                    scenario: 'ai_connected',
+                    description: 'Twilio call with AI agent'
+                }
+            );
+            
+            twilioChargeCents = twilioResult.totalCostCents;
+            logInfo('ComprehensiveBilling', `Twilio charge: $${(twilioChargeCents / 100).toFixed(4)}`);
+        } else if (twilioAlreadyBilled) {
+            twilioChargeCents = currentCall.twilio_cost_cents || 0;
+            logInfo('ComprehensiveBilling', `Twilio already billed: $${(twilioChargeCents / 100).toFixed(4)}`);
+        }
+        
+        // Bill Ultravox (supports multiple sessions for AI-to-AI transfers)
+        logInfo('ComprehensiveBilling', `Billing Ultravox session for ${ultravoxDurationSeconds}s (session ${ultravoxSessionsAlreadyBilled + 1})`);
+        
+        const ultravoxResult = await billingService.recordUltravoxUsage(
+            organizationId,
+            ultravoxDurationSeconds,
+            {
+                call_id: call.id,
+                call_sid: call.call_sid,
+                ultravox_call_id: ultravoxCallId,
+                campaign_id: call.campaign_id,
+                started_at: call.created_at,
+                ended_at: call.ended_at,
+                session_number: ultravoxSessionsAlreadyBilled + 1,
+                scenario: 'ai_agent',
+                description: `Ultravox AI session ${ultravoxSessionsAlreadyBilled + 1}`
+            }
+        );
+        
+        ultravoxChargeCents = ultravoxResult.totalCostCents;
+        logInfo('ComprehensiveBilling', `Ultravox charge: $${(ultravoxChargeCents / 100).toFixed(4)}`);
+        
+        // Calculate total
+        totalChargeCents = twilioChargeCents + ultravoxChargeCents;
+        
+        // Determine final billing status
+        // If there could be more AI transfers, mark as 'ultravox_billed'
+        // Otherwise mark as 'fully_billed'
+        const isTransferPossible = call.transfer_mode && call.transfer_mode !== 'none';
+        const newBillingStatus = isTransferPossible ? 'ultravox_billed' : 'fully_billed';
+        
+        // Update call with billing info
+        await supabase
+            .from('calls')
+            .update({
+                billing_status: newBillingStatus,
+                twilio_billed_at: twilioAlreadyBilled ? currentCall.twilio_billed_at : new Date().toISOString(),
+                twilio_cost_cents: twilioChargeCents,
+                ultravox_sessions_billed: ultravoxSessionsAlreadyBilled + 1,
+                total_billed_cost_cents: totalChargeCents,
+                billing_metadata: {
+                    ...billingMetadata,
+                    twilio_duration_seconds: twilioDurationSeconds,
+                    twilio_charge_cents: twilioChargeCents,
+                    ultravox_sessions: [
+                        ...(billingMetadata.ultravox_sessions || []),
+                        {
+                            ultravox_call_id: ultravoxCallId,
+                            duration_seconds: ultravoxDurationSeconds,
+                            charge_cents: ultravoxChargeCents,
+                            billed_at: new Date().toISOString()
+                        }
+                    ],
+                    total_charge_cents: totalChargeCents,
+                    last_billed_at: new Date().toISOString()
+                }
+            })
+            .eq('id', call.id);
+        
+        logInfo('ComprehensiveBilling', 
+            `✅ Billing complete: Twilio $${(twilioChargeCents / 100).toFixed(4)} + ` +
+            `Ultravox $${(ultravoxChargeCents / 100).toFixed(4)} = ` +
+            `Total $${(totalChargeCents / 100).toFixed(4)} (${ultravoxSessionsAlreadyBilled + 1} Ultravox sessions)`
+        );
+        
+    } catch (error) {
+        logError('ComprehensiveBilling', `Failed to process billing: ${error.message}`);
+        throw error;
+    }
 }
