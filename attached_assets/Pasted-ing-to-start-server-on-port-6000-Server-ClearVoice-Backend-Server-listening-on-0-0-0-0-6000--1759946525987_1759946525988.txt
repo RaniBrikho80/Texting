@@ -1,0 +1,303 @@
+ing to start server on port 6000...
+[Server] ClearVoice Backend Server listening on 0.0.0.0:6000
+[Server] Server is ready to accept connections
+[Server] Starting background service initialization...
+[EnvSafety] Starting environment safety initialization...
+
+================================================================================
+[DevEnvironmentInit] Starting Development Environment Safety System
+================================================================================
+[DevEnvironmentInit] Step 1: Environment Configuration
+[EnvironmentService] Configuration Summary:
+  - Environment: development
+  - Is Development: true
+  - Is Production: false
+  - Twilio Account: AC21207992...
+  - Whitelist Size: 0 numbers
+  - Dev Restrictions: {
+  maxConcurrentCalls: 10,
+  callPrefix: '[DEV]',
+  rateLimitPerMinute: 20,
+  recordingAutoExpireDays: 7,
+  allowedHours: { start: '9', end: '20' }
+}
+
+[DevEnvironmentInit] Step 2: Running Runtime Assertions
+[RuntimeAssertions] Starting environment safety checks...
+[RuntimeAssertions] ✓ Environment variables validated (development)
+[EnvironmentService] Credentials validated for development
+[RuntimeAssertions] ✓ Twilio credentials validated for development
+[RuntimeAssertions] ✓ Database environment validated
+[RuntimeAssertions] ✓ Webhook configuration validated for development
+[RuntimeAssertions] No development organization found
+[RuntimeAssertions] ✅ All startup assertions passed
+[RuntimeAssertions] ⚠️ Warnings detected:
+  - Development organization not found - creating one is recommended
+
+[DevEnvironmentInit] Step 3: Checking Development Organization
+[DevEnvironmentInit] ✓ Development organization exists: lojiq Development Team
+
+[DevEnvironmentInit] Step 4: Installing Development Hooks
+[DevEnvironmentInit] ✓ Development hooks installed
+
+[DevEnvironmentInit] Step 5: Startup Summary
+
+============================================================
+DEVELOPMENT ENVIRONMENT SAFETY SYSTEM - STARTUP SUMMARY
+============================================================
+Environment: development
+Is Development: ✓
+Assertions Passed: ✓
+
+Active Warnings:
+  1. Development organization not found - creating one is recommended
+
+Development Restrictions Active:
+  - Max Concurrent Calls: 10
+  - Call Prefix: [DEV]
+  - Rate Limit: 20 calls/minute
+  - Recording Expiry: 7 days
+  - Allowed Hours: 9 - 20
+============================================================
+
+[DevEnvironmentInit] ✅ Development environment safety system initialized successfully
+================================================================================
+
+[EnvSafety] Environment safety initialization complete
+[Server] Twilio credentials status: {
+  accountSid: 'Present',
+  authToken: 'Present',
+  apiKey: 'Present',
+  apiSecret: 'Present',
+  twimlAppSid: 'Present',
+  maxConcurrentCalls: 150
+}
+[Server] Starting TwilioSyncService...
+🚀 Starting TwilioSyncService - syncing every 10 seconds...
+
+🔄 [2025-10-08T18:00:20.258Z] Starting Twilio sync #1...
+[2025-10-08T18:00:20.259Z] 🔵 INFO [SCHEDULER] Initializing scheduler processor. Checking every 60 seconds.
+[2025-10-08T18:00:20.259Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-10-08T18:00:20.259Z] 🔵 INFO [SCHEDULER] Scheduler processor started.
+[2025-10-08T18:00:20.260Z] 🔵 INFO [DIDDailyResetService] Starting daily reset scheduler
+[2025-10-08T18:00:20.260Z] 🔵 INFO [DIDDailyResetService] Next reset scheduled in 360 minutes
+[Server] ✅ DID Daily Reset Service started successfully
+[2025-10-08T18:00:20.260Z] 🔵 INFO [CampaignAutoLaunchService] Initializing campaign auto-launch scheduler
+[2025-10-08T18:00:20.260Z] 🔵 INFO [CampaignAutoLaunchService] Campaign auto-launch scheduler started (checking every 60 seconds)
+[2025-10-08T18:00:20.261Z] 🔵 INFO [CampaignAutoLaunchService] Campaign auto-launch service initialized successfully
+[Server] ✅ Campaign Auto-Launch Service started successfully
+[Server] Background service initialization complete
+📋 Found 22 organizations with Twilio credentials
+[2025-10-08T18:00:21.073Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+
+🔄 [2025-10-08T18:00:30.258Z] Starting Twilio sync #1...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA5344aec2bd057c5bdb5b5e3ffbeb03a4',
+  ConferenceSid: undefined,
+  To: '+15037245517',
+  From: '+15862570588'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA5344aec2bd057c5bdb5b5e3ffbeb03a4.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA5344aec2bd057c5bdb5b5e3ffbeb03a4',
+  ConferenceSid: undefined,
+  To: '+15037245517',
+  From: '+15862570588'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA5344aec2bd057c5bdb5b5e3ffbeb03a4.
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAfbedf36a6485929a5778dc8fe25da2df',
+  ConferenceSid: undefined,
+  To: '+15039842144',
+  From: '+15862570588'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAfbedf36a6485929a5778dc8fe25da2df.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAfbedf36a6485929a5778dc8fe25da2df',
+  ConferenceSid: undefined,
+  To: '+15039842144',
+  From: '+15862570588'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAfbedf36a6485929a5778dc8fe25da2df.
+
+🔄 [2025-10-08T18:00:40.258Z] Starting Twilio sync #1...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-08T18:00:46.755Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+✅ Sync #1 completed in 28651ms
+
+🔄 [2025-10-08T18:00:50.259Z] Starting Twilio sync #2...
+📋 Found 22 organizations with Twilio credentials
+[2025-10-08T18:00:51.094Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA5344aec2bd057c5bdb5b5e3ffbeb03a4',
+  ConferenceSid: undefined,
+  To: '+15037245517',
+  From: '+15862570588'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA5344aec2bd057c5bdb5b5e3ffbeb03a4.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[AuthMiddleware] authenticateToken: Received Authorization Header: None
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: Received Authorization Header: None
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+15037245517',
+  ToState: 'OR',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '97204',
+  StirStatus: 'B',
+  CallSid: 'CA5344aec2bd057c5bdb5b5e3ffbeb03a4',
+  To: '+15037245517',
+  CallerZip: '',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '97204',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '2252',
+  CalledCity: 'PORTLAND',
+  CallStatus: 'in-progress',
+  From: '+15862570588',
+  AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: 'PORTLAND',
+  FromCountry: 'US',
+  Caller: '+15862570588',
+  FromCity: '',
+  CalledState: 'OR',
+  FromZip: '',
+  AnsweredBy: 'machine_start',
+  FromState: 'MI'
+}
+Request query: { temp_id: '8a1f6ed0-5806-4b9f-8b91-0e34afc841f8', type: 'campaign' }
+Error retrieving call details for CA5344aec2bd057c5bdb5b5e3ffbeb03a4 (temp_id: 8a1f6ed0-5806-4b9f-8b91-0e34afc841f8): {
+  code: 'PGRST116',
+  details: 'The result contains 0 rows',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}
+✅ Sync #2 completed in 29532ms
+
+🔄 [2025-10-08T18:01:00.260Z] Starting Twilio sync #3...
+📋 Found 22 organizations with Twilio credentials
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAfbedf36a6485929a5778dc8fe25da2df',
+  ConferenceSid: undefined,
+  To: '+15039842144',
+  From: '+15862570588'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAfbedf36a6485929a5778dc8fe25da2df.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA5344aec2bd057c5bdb5b5e3ffbeb03a4',
+  ConferenceSid: undefined,
+  To: '+15037245517',
+  From: '+15862570588'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA5344aec2bd057c5bdb5b5e3ffbeb03a4.
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[AuthMiddleware] authenticateToken: Received Authorization Header: None
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: Received Authorization Header: None
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+15039842144',
+  ToState: 'OR',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '97071',
+  StirStatus: 'B',
+  CallSid: 'CAfbedf36a6485929a5778dc8fe25da2df',
+  To: '+15039842144',
+  CallerZip: '',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '97071',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '3645',
+  CalledCity: 'WOODBURN',
+  CallStatus: 'in-progress',
+  From: '+15862570588',
+  AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: 'WOODBURN',
+  FromCountry: 'US',
+  Caller: '+15862570588',
+  FromCity: '',
+  CalledState: 'OR',
+  FromZip: '',
+  AnsweredBy: 'machine_start',
+  FromState: 'MI'
+}
+Request query: { temp_id: '9b112833-7c3d-4071-a418-96e17696584a', type: 'campaign' }
+Error retrieving call details for CAfbedf36a6485929a5778dc8fe25da2df (temp_id: 9b112833-7c3d-4071-a418-96e17696584a): {
+  code: 'PGRST116',
+  details: 'The result contains 0 rows',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAfbedf36a6485929a5778dc8fe25da2df',
+  ConferenceSid: undefined,
+  To: '+15039842144',
+  From: '+15862570588'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAfbedf36a6485929a5778dc8fe25da2df.
+✅ Sync #3 completed in 29109ms
+
+🔄 [2025-10-08T18:01:10.261Z] Starting Twilio sync #4...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #4 completed in 29726ms
+[2025-10-08T18:01:20.259Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-08T18:01:20.261Z] Starting Twilio sync #5...
+📋 Found 22 organizations with Twilio credentials
+[2025-10-08T18:01:21.105Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #5 completed in 28825ms
+
+🔄 [2025-10-08T18:01:30.262Z] Starting Twilio sync #6...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #6 completed in 28167ms
+
+🔄 [2025-10-08T18:01:40.262Z] Starting Twilio sync #7...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #7 completed in 27909ms
+
+🔄 [2025-10-08T18:01:50.262Z] Starting Twilio sync #8...
+📋 Found 22 organizations with Twilio credentials
+[2025-10-08T18:01:51.120Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
