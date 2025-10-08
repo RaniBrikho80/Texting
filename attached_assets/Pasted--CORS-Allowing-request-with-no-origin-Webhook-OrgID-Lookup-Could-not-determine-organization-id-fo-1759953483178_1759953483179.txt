@@ -1,0 +1,521 @@
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA22eaa5170d3f4dc156eaf8c9900b9b7b',
+  ConferenceSid: undefined,
+  To: '+12626270712',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA22eaa5170d3f4dc156eaf8c9900b9b7b.
+✅ Sync #11 completed in 27285ms
+
+🔄 [2025-10-08T19:57:27.906Z] Starting Twilio sync #12...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-08T19:55:35.761205Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-08T19:55:35.763551Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[Reporting] Fetching summary for organization: 2285e5ba-7b4a-4c2b-8661-a4336924eec6, range: today (2025-09-08T19:57:32.184Z to 2025-10-08T19:57:32.184Z)
+DEBUG: Querying call_transfers for organization: 2285e5ba-7b4a-4c2b-8661-a4336924eec6 Date range: 2025-09-08T19:57:32.184Z to 2025-10-08T19:57:32.184Z
+DEBUG: Supabase query result: {
+  error: null,
+  dataLength: 0,
+  organizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  dateRange: '2025-09-08T19:57:32.184Z to 2025-10-08T19:57:32.184Z'
+}
+DEBUG: Transfer data for metrics: {
+  organizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  recordCount: 0,
+  dateRange: '2025-09-08T19:57:32.184Z to 2025-10-08T19:57:32.184Z',
+  sampleRecords: []
+}
+DEBUG: Transfer metrics calculation: {
+  successful: 0,
+  failed: 0,
+  totalDuration: 0,
+  recordsProcessed: 0,
+  dateRange: '2025-09-08T19:57:32.184Z to 2025-10-08T19:57:32.184Z'
+}
+[OnlineUsers] Org 2285e5ba-7b4a-4c2b-8661-a4336924eec6: 1 online out of 0 total (0%)
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-08T19:55:35.761205Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-08T19:55:35.763551Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-08T19:55:35.761205Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-08T19:55:35.763551Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-08T19:55:35.761205Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-08T19:55:35.763551Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[AuthMiddleware] authenticateToken: Received Authorization Header: Bearer [REDACTED]
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-08T19:55:35.761205Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-08T19:55:35.763551Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-08T19:55:35.761205Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-08T19:55:35.763551Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() data: {
+  "user": {
+    "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+    "aud": "authenticated",
+    "role": "authenticated",
+    "email": "zoomvoice@clearvoice.ai",
+    "email_confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "phone": "",
+    "confirmed_at": "2025-02-14T18:12:49.581845Z",
+    "last_sign_in_at": "2025-10-08T19:55:35.761205Z",
+    "app_metadata": {
+      "provider": "email",
+      "providers": [
+        "email"
+      ]
+    },
+    "user_metadata": {
+      "email_verified": true
+    },
+    "identities": [
+      {
+        "identity_id": "408ba628-2356-4abd-a350-427bd3fb5d42",
+        "id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "user_id": "1fd40992-5550-44ba-9a44-32dc5fc7714f",
+        "identity_data": {
+          "email": "zoomvoice@clearvoice.ai",
+          "email_verified": false,
+          "phone_verified": false,
+          "sub": "1fd40992-5550-44ba-9a44-32dc5fc7714f"
+        },
+        "provider": "email",
+        "last_sign_in_at": "2025-02-14T18:12:49.564315Z",
+        "created_at": "2025-02-14T18:12:49.564377Z",
+        "updated_at": "2025-02-14T18:12:49.564377Z",
+        "email": "zoomvoice@clearvoice.ai"
+      }
+    ],
+    "created_at": "2025-02-14T18:12:49.526611Z",
+    "updated_at": "2025-10-08T19:55:35.763551Z",
+    "is_anonymous": false
+  }
+}
+[AuthMiddleware] authenticateToken: supabase.auth.getUser() authError: null
+[AuthMiddleware] authenticateToken: User data attached to req.user: ID=1fd40992-5550-44ba-9a44-32dc5fc7714f, Email=zoomvoice@clearvoice.ai
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[requireOrganization] Organization ID resolution: {
+  fromUser: undefined,
+  fromParamsOrganizationId: undefined,
+  fromParamsOrgId: undefined,
+  fromParamsOrg_id: undefined,
+  fromHeaderLowercase: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  fromHeaderUppercase: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  finalOrganizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  email: 'zoomvoice@clearvoice.ai'
+}
+[requireOrganization] Master admin detected {
+  userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  email: 'zoomvoice@clearvoice.ai',
+  requestedOrgId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6'
+}
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[AuthMiddleware] authenticateToken: Attached system_role 'master_admin' to req.user for user 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[requireOrganization] Organization ID resolution: {
+  fromUser: undefined,
+  fromParamsOrganizationId: undefined,
+  fromParamsOrgId: undefined,
+  fromParamsOrg_id: undefined,
+  fromHeaderLowercase: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  fromHeaderUppercase: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  finalOrganizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  email: 'zoomvoice@clearvoice.ai'
+}
+[requireOrganization] Master admin detected {
+  userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  email: 'zoomvoice@clearvoice.ai',
+  requestedOrgId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6'
+}
+[requireOrganization] Master admin accessing organization {
+  organizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  organizationName: 'lojiq Development Team',
+  status: 'active'
+}
+[2025-10-08T19:57:32.966Z] 🔵 INFO [RecentActivityRoutes] Getting activity stats for org 2285e5ba-7b4a-4c2b-8661-a4336924eec6 { hours: 24 }
+Found 4 leads for organization 2285e5ba-7b4a-4c2b-8661-a4336924eec6
+[requireOrganization] Master admin accessing organization {
+  organizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  organizationName: 'lojiq Development Team',
+  status: 'active'
+}
+[2025-10-08T19:57:33.002Z] 🔵 INFO [RecentActivityRoutes] Getting activity summary for org 2285e5ba-7b4a-4c2b-8661-a4336924eec6 { hours: 24 }
+[2025-10-08T19:57:33.078Z] 🟠 IMPORTANT [RecentActivityService] call_transfers table not accessible: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column call_transfers.status does not exist'
+}
+[2025-10-08T19:57:33.162Z] 🟠 IMPORTANT [RecentActivityService] call_transfers table not accessible: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column call_transfers.status does not exist'
+}
+✅ Sync #12 completed in 27841ms
+
+🔄 [2025-10-08T19:57:37.907Z] Starting Twilio sync #13...
+📋 Found 22 organizations with Twilio credentials
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAd9d40c44eef01f3613e0bb1550451e6b',
+  ConferenceSid: undefined,
+  To: '+12023220188',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAd9d40c44eef01f3613e0bb1550451e6b.
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[AuthMiddleware] authenticateToken: Received Authorization Header: None
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+[AuthMiddleware] authenticateToken: Received Authorization Header: None
+[AuthMiddleware] authenticateToken: Token extracted and ready for validation
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+12023220188',
+  ToState: 'DC',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '20009',
+  StirStatus: 'B',
+  CallSid: 'CAd9d40c44eef01f3613e0bb1550451e6b',
+  To: '+12023220188',
+  CallerZip: '',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '20009',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '1246',
+  CalledCity: 'WASHINGTON',
+  CallStatus: 'in-progress',
+  From: '+15862572601',
+  AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: 'WASHINGTON',
+  FromCountry: 'US',
+  Caller: '+15862572601',
+  FromCity: '',
+  CalledState: 'DC',
+  FromZip: '',
+  AnsweredBy: 'machine_start',
+  FromState: 'MI'
+}
+Request query: { temp_id: '1dbf16a7-eace-44af-ab74-493bd21399d4', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 1dbf16a7-eace-44af-ab74-493bd21399d4
+🔍 AMD Webhook: Query result for temp_id 1dbf16a7-eace-44af-ab74-493bd21399d4: {
+  found: false,
+  hasError: true,
+  errorCode: 'PGRST116',
+  errorMessage: 'JSON object requested, multiple (or no) rows returned',
+  dataKeys: null,
+  organization_id: undefined,
+  created_at: undefined,
+  expires_at: undefined
+}
+❌ Error retrieving call details for CAd9d40c44eef01f3613e0bb1550451e6b (temp_id: 1dbf16a7-eace-44af-ab74-493bd21399d4): {
+  code: 'PGRST116',
+  details: 'The result contains 0 rows',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}
+🔍 AMD Webhook: Broader query result (all columns): { foundRecords: 0, records: [], checkError: null }
+✅ Sync #13 completed in 26720ms
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[2025-10-08T19:57:44.933Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAd9d40c44eef01f3613e0bb1550451e6b',
+  ConferenceSid: undefined,
+  To: '+12023220188',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAd9d40c44eef01f3613e0bb1550451e6b.
+[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call CAd9d40c44eef01f3613e0bb1550451e6b: {
+  callId: 307305,
+  previousStatus: 'initiated',
+  newStatus: 'completed',
+  answeredBy: 'machine_start',
+  duration: '5',
+  organizationId: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  classification: 'VOICEMAIL'
+}
