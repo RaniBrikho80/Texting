@@ -154,7 +154,9 @@ async function getEnterpriseUsageOverview(req, res) {
                 created_at,
                 duration,
                 status,
-                ultravox_call_id
+                ultravox_call_id,
+                campaign_id,
+                receptionist_id
             `)
             .eq('organization_id', organizationId)
             .gte('created_at', rangeStart.toISOString())
@@ -189,8 +191,18 @@ async function getEnterpriseUsageOverview(req, res) {
                 const callCostCents = billedMinutes * perMinuteRateCents;
                 acc.total_charges_cents += callCostCents;
 
-                // Group by service type for breakdown (default to ai_receptionist for now)
-                const serviceKey = 'ai_receptionist';
+                // Determine service type based on call properties
+                let serviceKey;
+                if (call.campaign_id) {
+                    // Campaign calls are outbound agents
+                    serviceKey = 'outbound_campaigns';
+                } else if (call.receptionist_id || call.ultravox_call_id) {
+                    // Receptionist calls have receptionist_id or ultravox_call_id
+                    serviceKey = 'ai_receptionist';
+                } else {
+                    // Default to ai_receptionist for backward compatibility
+                    serviceKey = 'ai_receptionist';
+                }
                 
                 if (!acc.by_service[serviceKey]) {
                     acc.by_service[serviceKey] = {
@@ -250,12 +262,22 @@ async function getEnterpriseUsageOverview(req, res) {
             const billedMinutes = Math.ceil(seconds / 60);
             const callCost = (billedMinutes * perMinuteRateCents) / 100;
             
+            // Determine service type based on call properties
+            let serviceType;
+            if (call.campaign_id) {
+                serviceType = 'outbound_campaigns';
+            } else if (call.receptionist_id || call.ultravox_call_id) {
+                serviceType = 'ai_receptionist';
+            } else {
+                serviceType = 'ai_receptionist';
+            }
+            
             return {
                 id: call.id,
-                service: call.service_type === 'receptionist' ? 'ai_receptionist' : (call.service_type || 'ai_receptionist'),
+                service: serviceType,
                 timestamp: call.created_at,
                 duration: seconds,
-                status: 'completed',
+                status: call.status || 'completed',
                 cost: callCost
             };
         });
