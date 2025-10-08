@@ -680,13 +680,27 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
 
     console.log(`[TestCall] Initiating test call for campaign ${campaignId} to ${phone_number}`);
 
-    // Now make the actual Twilio call using AMD-first campaign flow (cost optimization)
+    // Create the Ultravox call first (test calls skip AMD - we know a human is answering)
+    const callResult = await createUltravoxCall(testCallDetails);
+
+    // Now make the actual Twilio call using TwiML App (like Mike Morse)
     try {
       // Get a DID for this organization
       const fromDID = await getMatchingDID(phone_number, campaign.organization_id);
       
       if (!fromDID) {
         throw new Error('No suitable DID found for this organization. Please configure phone numbers in the system.');
+      }
+
+      // Get organization's TwiML App SID
+      const { data: orgData, error: orgError } = await supabase
+        .from('organizations')
+        .select('twiml_app_sid')
+        .eq('id', campaign.organization_id)
+        .single();
+
+      if (orgError || !orgData?.twiml_app_sid) {
+        throw new Error('Organization TwiML App SID not configured. Please contact support.');
       }
 
       // Get Twilio client for this organization
@@ -696,54 +710,30 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
         throw new Error('Twilio client not available for this organization.');
       }
 
-      // Store call details temporarily for AMD result handler
-      const { data: tempRecord, error: tempError } = await supabase
-        .from('temp_call_details')
-        .insert({
-          call_details: testCallDetails,
-          organization_id: campaign.organization_id,
-          created_at: new Date().toISOString(),
-          expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString() // 10 minutes
-        })
-        .select('id')
-        .single();
-
-      if (tempError || !tempRecord) {
-        throw new Error(`Failed to store call details: ${tempError?.message || 'Unknown error'}`);
-      }
-
-      // Place the Twilio call using URL-based routing (AMD-first approach)
-      // This matches the real campaign flow - uses /amd-result instead of ApplicationSid
+      // Place the Twilio call using TwiML App (routes to /api/v1/voice)
+      // /api/v1/voice will look up the joinUrl from callTracker metadata
       const callOptions = {
         to: phone_number,
         from: fromDID,
+        applicationSid: orgData.twiml_app_sid, // Uses /api/v1/voice endpoint
         statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/call-status`,
-        statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed'],
-        machineDetection: 'Enable',
-        asyncAmd: 'false',
-        machineDetectionTimeout: 5000,
-        machineDetectionSpeechThreshold: 1000,
-        machineDetectionSpeechEndThreshold: 1200,
-        machineDetectionSilenceTimeout: 3000,
-        // AMD result handler - creates Ultravox call only for humans (cost optimization)
-        url: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/amd-result?temp_id=${tempRecord.id}&type=manual`
+        statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed']
+        // No AMD for test calls - we know a human is answering
       };
 
-      console.log(`[TestCall] Placing Twilio call from ${fromDID} to ${phone_number} using AMD-first approach`);
+      console.log(`[TestCall] Placing Twilio call from ${fromDID} to ${phone_number} using TwiML App`);
       const twilioCall = await twilioClient.calls.create(callOptions);
       console.log(`[TestCall] Twilio call placed successfully. CallSid: ${twilioCall.sid}`);
 
-      // Store call record with AMD pending (Ultravox call will be created by AMD handler if human detected)
+      // Store the call in callTracker with joinUrl in metadata
+      // The /api/v1/voice endpoint will look this up
       const testLead = {
         id: 'test_lead',
         phone_number: phone_number,
         full_name: 'Test Lead',
         organization_id: campaign.organization_id,
         _campaign_id: campaignId,
-        _campaign_name: campaign.name,
-        temp_id: tempRecord.id,
-        from_did: fromDID,
-        amd_pending: true
+        _campaign_name: campaign.name
       };
 
       const transferSettings = {
@@ -754,16 +744,16 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
       await callTracker.addCall(
         twilioCall.sid,
         phone_number,
-        null, // joinUrl - will be set by AMD handler if human detected
+        callResult.joinUrl, // Store joinUrl for /api/v1/voice to find
         testLead,
-        null, // ultravoxCallId - will be set by AMD handler if human detected
+        callResult.callId,
         campaign.organization_id,
         transferSettings
       );
 
-      console.log(`[TestCall] Call record created with AMD pending. CallSid: ${twilioCall.sid}`);
+      console.log(`[TestCall] Call mapping stored in callTracker for CallSid: ${twilioCall.sid}`);
 
-      // Log the test call - Create table if it doesn't exist
+      // Log the test call
       try {
         const { data: testCallLog, error: logError } = await supabase
           .from('test_calls')
@@ -771,6 +761,7 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
             campaign_id: campaignId,
             phone_number: phone_number,
             call_sid: twilioCall.sid,
+            ultravox_call_id: callResult.callId,
             status: 'initiated',
             created_by: req.user.id,
             created_at: new Date().toISOString()
@@ -787,9 +778,9 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
 
       res.json({
         success: true,
-        message: 'Test call initiated successfully with AMD-first approach',
+        message: 'Test call initiated successfully',
         call_sid: twilioCall.sid,
-        note: 'Ultravox call will be created only if AMD detects a human (cost optimization)'
+        ultravox_call_id: callResult.callId
       });
 
     } catch (twilioError) {
