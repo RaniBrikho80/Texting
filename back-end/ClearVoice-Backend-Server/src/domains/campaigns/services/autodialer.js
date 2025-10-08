@@ -451,7 +451,7 @@ class Autodialer {
             logInfo('Campaign', `[FETCH] Step 1: Fetching active campaigns for org ${organization_id}...`);
             const { data: activeCampaigns, error: campaignError } = await supabase
                 .from('campaigns')
-                .select('id, name, max_concurrent_calls, transfer_mode, transfer_phone_number')
+                .select('id, name, max_concurrent_calls, transfer_mode, transfer_phone_number, enable_amd')
                 .eq('organization_id', organization_id)
                 .eq('status', 'active');
 
@@ -513,7 +513,8 @@ class Autodialer {
                             _campaign_name: campaign.name,
                             _is_campaign_lead: true,
                             _campaign_transfer_mode: campaign.transfer_mode || 'softphone',
-                            _campaign_transfer_number: campaign.transfer_phone_number || null
+                            _campaign_transfer_number: campaign.transfer_phone_number || null,
+                            _campaign_enable_amd: campaign.enable_amd !== false // Default to true if undefined
                         }));
                         
                         allFetchedLeads = allFetchedLeads.concat(markedLeads);
@@ -927,8 +928,8 @@ class Autodialer {
             // Track the successful Ultravox call with the concurrency manager
             await this.concurrencyManager.trackUsage('ultravox', organization_id, 'calls');
 
-            // Check if AMD should be skipped
-            const skipAMD = process.env.SKIP_AMD === 'true';
+            // Check if AMD should be used (per-campaign setting)
+            const enableAMD = lead._campaign_enable_amd !== false; // Default to true
             
             const callOptions = {
                 to: phoneNumber,
@@ -937,8 +938,8 @@ class Autodialer {
                 statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed'],
             };
             
-            // Only add AMD settings if not skipping
-            if (!skipAMD) {
+            // Only add AMD settings if enabled for this campaign
+            if (enableAMD) {
                 // Enable Synchronous AMD to avoid Ultravox costs for voicemail
                 callOptions.machineDetection = 'Enable';
                 callOptions.asyncAmd = 'false'; // Synchronous - blocks until detection complete
@@ -946,7 +947,7 @@ class Autodialer {
                 callOptions.machineDetectionSpeechThreshold = 1200; // Human detection threshold - conservative 1200ms to catch voicemail pauses
                 callOptions.machineDetectionSilenceTimeout = 2000; // Silence detection timeout (min 2000ms)
             } else {
-                logInfo('Autodialer', `SKIP_AMD is enabled - bypassing AMD for call to ${phoneNumber}`);
+                logInfo('Autodialer', `AMD disabled for campaign ${lead._campaign_name} - bypassing AMD for call to ${phoneNumber}`);
             }
 
             if (twilioTwiMLAppSid) {
@@ -1068,7 +1069,7 @@ logInfo('Autodialer', `Call initiated for org ${organization_id} via Twilio:`, {
         }
     }
     
-    _generateTwiML(joinUrl, callSid, organization_id) { // callSid here is Ultravox Call ID
+    _generateTwiML(joinUrl, callSid, organization_id, enableAMD = true) { // callSid here is Ultravox Call ID
         const orgConfig = this.orgConfigs.get(organization_id);
         if (!orgConfig || !orgConfig.isLoaded) {
             logError('Autodialer', `_generateTwiML: Org config not found or not loaded for organization_id: ${organization_id}. TwiML might be incomplete or default.`);
@@ -1083,12 +1084,10 @@ logInfo('Autodialer', `Call initiated for org ${organization_id} via Twilio:`, {
 
         const twiml = new twilio.twiml.VoiceResponse();
         
-        // Check if AMD should be skipped
-        const skipAMD = process.env.SKIP_AMD === 'true';
-        
-        if (skipAMD) {
+        // Use per-campaign AMD setting (defaults to true)
+        if (!enableAMD) {
             // Skip AMD and connect directly to Ultravox
-            logInfo('Autodialer', `SKIP_AMD enabled - connecting directly to Ultravox for call ${callSid}`);
+            logInfo('Autodialer', `AMD disabled for call - connecting directly to Ultravox for call ${callSid}`);
             const connect = twiml.connect({
                 action: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/connect-action`
             });
@@ -1197,7 +1196,9 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
             return { success: false, error: 'Join URL not found via callTracker' };
         }
 
-        const twiML = this._generateTwiML(callData.joinUrl, callData.ultravox_call_id || callSid, organization_id);
+        // Get AMD setting from call data (defaults to true if not specified)
+        const enableAMD = callData.enable_amd !== false;
+        const twiML = this._generateTwiML(callData.joinUrl, callData.ultravox_call_id || callSid, organization_id, enableAMD);
         try {
             const orgTwilioClient = await getTwilioClientForOrganization(organization_id);
             if (!orgTwilioClient) {
@@ -1482,7 +1483,8 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                     from_did: fromDID,
                     campaign_id: lead._campaign_id,
                     transfer_mode: campaignSettings?.transfer_mode || 'softphone',
-                    transfer_number: campaignSettings?.transfer_number || null
+                    transfer_number: campaignSettings?.transfer_number || null,
+                    enable_amd: lead._campaign_enable_amd !== false // Store AMD setting for webhook handlers
                 };
                 
                 const { data: tempData, error: tempError } = await supabase
@@ -1518,22 +1520,33 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                 throw error; // Re-throw for other errors
             }
 
-            // Create Twilio call with AMD-first approach (no Ultravox call yet)
+            // Create Twilio call with optional AMD (per-campaign setting)
+            const enableAMD = lead._campaign_enable_amd !== false; // Default to true
+            
             const callOptions = {
                 to: phoneNumber,
                 from: fromDID,
                 statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/call-status?temp_id=${tempRecord.id}`,
-                statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed'],
-                // Enable Synchronous AMD to avoid Ultravox costs for voicemail
-                machineDetection: 'Enable',
-                asyncAmd: 'false', // Synchronous - blocks until detection complete
-                machineDetectionTimeout: 5000, // 5 seconds max detection time
-                machineDetectionSpeechThreshold: 1000, // Minimum allowed value (1000ms) - detects humans with shorter greetings
-                machineDetectionSpeechEndThreshold: 1200, // Time of silence after speech to consider end of greeting
-                machineDetectionSilenceTimeout: 3000, // Increased from 2000ms - more time before considering it a machine
-                // AMD result handler - will create Ultravox call only for humans
-                url: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/amd-result?temp_id=${tempRecord.id}&type=campaign`
+                statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed']
             };
+            
+            // Add AMD settings only if enabled for this campaign
+            if (enableAMD) {
+                // Enable Synchronous AMD to avoid Ultravox costs for voicemail
+                callOptions.machineDetection = 'Enable';
+                callOptions.asyncAmd = 'false'; // Synchronous - blocks until detection complete
+                callOptions.machineDetectionTimeout = 5000; // 5 seconds max detection time
+                callOptions.machineDetectionSpeechThreshold = 1000; // Minimum allowed value (1000ms) - detects humans with shorter greetings
+                callOptions.machineDetectionSpeechEndThreshold = 1200; // Time of silence after speech to consider end of greeting
+                callOptions.machineDetectionSilenceTimeout = 3000; // Increased from 2000ms - more time before considering it a machine
+                // AMD result handler - will create Ultravox call only for humans
+                callOptions.url = `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/amd-result?temp_id=${tempRecord.id}&type=campaign`;
+                logInfo('Campaign', `AMD enabled for campaign ${lead._campaign_name} - call will be screened for voicemail`);
+            } else {
+                // Skip AMD and connect directly to Ultravox
+                callOptions.url = `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/amd-result?temp_id=${tempRecord.id}&type=campaign&skipAMD=true`;
+                logInfo('Campaign', `AMD disabled for campaign ${lead._campaign_name} - bypassing voicemail detection`);
+            }
 
             // Campaign calls use URL-based TwiML (AMD result handler) instead of ApplicationSid
             
@@ -1613,11 +1626,12 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
             
             // Now create Twilio call - webhooks can find the record via temp_id
             const call = await orgTwilioClient.calls.create(callOptions);
-            logInfo('Campaign', `Twilio call created with AMD-first approach for org ${organization_id}:`, {
+            logInfo('Campaign', `Twilio call created for org ${organization_id}:`, {
                 leadId: lead.id,
                 twilioCallSid: call.sid,
                 tempId: tempRecord.id,
-                amdEnabled: true
+                amdEnabled: enableAMD,
+                campaignName: lead._campaign_name
             });
             
             // Update database record with call_sid (record already exists with temp_id)
