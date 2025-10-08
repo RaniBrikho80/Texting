@@ -1,0 +1,149 @@
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Found 4 leads for organization 2285e5ba-7b4a-4c2b-8661-a4336924eec6
+[2025-10-08T20:31:03.323Z] 🔵 INFO [RecentActivityRoutes] Getting activity summary for org 2285e5ba-7b4a-4c2b-8661-a4336924eec6 { hours: 24 }
+[2025-10-08T20:31:03.326Z] 🔵 INFO [RecentActivityRoutes] Getting activity stats for org 2285e5ba-7b4a-4c2b-8661-a4336924eec6 { hours: 24 }
+[2025-10-08T20:31:03.447Z] 🟠 IMPORTANT [RecentActivityService] call_transfers table not accessible: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column call_transfers.status does not exist'
+}
+[2025-10-08T20:31:03.453Z] 🟠 IMPORTANT [RecentActivityService] call_transfers table not accessible: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column call_transfers.status does not exist'
+}
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #4 completed in 26375ms
+[2025-10-08T20:31:12.178Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-08T20:31:12.181Z] Starting Twilio sync #5...
+📋 Found 22 organizations with Twilio credentials
+[2025-10-08T20:31:13.044Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #5 completed in 25863ms
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAc29227169b7455982e61c1b922a78584',
+  ConferenceSid: undefined,
+  To: '+17192170544',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAc29227169b7455982e61c1b922a78584.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA83e4aa816b0be35361cfec40bb496a8f',
+  ConferenceSid: undefined,
+  To: '+19196022277',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA83e4aa816b0be35361cfec40bb496a8f.
+
+🔄 [2025-10-08T20:31:22.181Z] Starting Twilio sync #6...
+📋 Found 22 organizations with Twilio credentials
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAc29227169b7455982e61c1b922a78584',
+  ConferenceSid: undefined,
+  To: '+17192170544',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAc29227169b7455982e61c1b922a78584.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA83e4aa816b0be35361cfec40bb496a8f',
+  ConferenceSid: undefined,
+  To: '+19196022277',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA83e4aa816b0be35361cfec40bb496a8f.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAf13bb4c36186b7d5da4ccab3edb21b87',
+  ConferenceSid: undefined,
+  To: '+17323161398',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAf13bb4c36186b7d5da4ccab3edb21b87.
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAf13bb4c36186b7d5da4ccab3edb21b87',
+  ConferenceSid: undefined,
+  To: '+17323161398',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAf13bb4c36186b7d5da4ccab3edb21b87.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CA83e4aa816b0be35361cfec40bb496a8f',
+  ConferenceSid: undefined,
+  To: '+19196022277',
+  From: '+15862572601'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CA83e4aa816b0be35361cfec40bb496a8f.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+19196022277',
+  ToState: 'NC',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '27707',
+  StirStatus: 'B',
+  CallSid: 'CA83e4aa816b0be35361cfec40bb496a8f',
+  To: '+19196022277',
+  CallerZip: '',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '27707',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '1232',
+  CalledCity: 'MORRISVILLE',
+  CallStatus: 'in-progress',
+  From: '+15862572601',
+  AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: 'MORRISVILLE',
+  FromCountry: 'US',
+  Caller: '+15862572601',
+  FromCity: '',
+  CalledState: 'NC',
+  FromZip: '',
+  AnsweredBy: 'machine_start',
+  FromState: 'MI'
+}
+Request query: { temp_id: '096e452e-9ca1-4bc0-86e1-0395a165d74e', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 096e452e-9ca1-4bc0-86e1-0395a165d74e
+🔍 AMD Webhook: Query result for temp_id 096e452e-9ca1-4bc0-86e1-0395a165d74e: {
+  found: false,
+  hasError: true,
+  errorCode: 'PGRST116',
+  errorMessage: 'JSON object requested, multiple (or no) rows returned',
+  dataKeys: null,
+  organization_id: undefined,
+  created_at: undefined,
+  expires_at: undefined
+}
+❌ Error retrieving call details for CA83e4aa816b0be35361cfec40bb496a8f (temp_id: 096e452e-9ca1-4bc0-86e1-0395a165d74e): {
+  code: 'PGRST116',
+  details: 'The result contains 0 rows',
+  hint: null,
+  message: 'JSON object requested, multiple (or no) rows returned'
+}
+🔍 AMD Webhook: Broader query result (all column
