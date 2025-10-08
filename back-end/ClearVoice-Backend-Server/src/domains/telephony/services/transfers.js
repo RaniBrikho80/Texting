@@ -1551,6 +1551,8 @@ class CallTracker {
                     duration: 0,
                     lead_id: validatedLeadId, // Use validated lead ID or null
                     ultravox_call_id: effectiveUltravoxCallId,
+                    temp_id: leadData?.temp_id || null, // RACE CONDITION FIX: Store temp_id for webhook fallback lookup
+                    amd_pending: leadData?.amd_pending || false, // Track if waiting for AMD result
                     created_at: new Date().toISOString(),
                     updated_at: new Date().toISOString(), // Also set updated_at on creation
                     organization_id,
