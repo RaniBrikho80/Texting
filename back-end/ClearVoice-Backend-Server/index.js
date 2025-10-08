@@ -4911,28 +4911,68 @@ app.post('/api/v1/amd-result', async (req, res) => {
     let organizationId = queryOrgId; // Use mutable variable for organization ID
     try {
         if (tempId) {
+            // 🔍 CRITICAL DEBUG: Log what we're querying for
+            console.log(`🔍 AMD Webhook: Querying temp_call_details for temp_id: ${tempId}`);
+            
             const { data, error } = await supabase
                 .from('temp_call_details')
-                .select('call_details, organization_id')
+                .select('call_details, organization_id, id, created_at, expires_at')
                 .eq('id', tempId)
                 .single();
                 
+            // 🔍 CRITICAL DEBUG: Log query result
+            console.log(`🔍 AMD Webhook: Query result for temp_id ${tempId}:`, {
+                found: !!data,
+                hasError: !!error,
+                errorCode: error?.code,
+                errorMessage: error?.message,
+                dataKeys: data ? Object.keys(data) : null,
+                organization_id: data?.organization_id,
+                created_at: data?.created_at,
+                expires_at: data?.expires_at
+            });
+                
             if (error || !data) {
-                console.error(`Error retrieving call details for ${callSid} (temp_id: ${tempId}):`, error);
+                console.error(`❌ Error retrieving call details for ${callSid} (temp_id: ${tempId}):`, error);
+                
+                // 🔍 CRITICAL DEBUG: Check if any record exists with this temp_id (maybe different columns)
+                const { data: checkData, error: checkError } = await supabase
+                    .from('temp_call_details')
+                    .select('*')
+                    .eq('id', tempId);
+                    
+                console.log(`🔍 AMD Webhook: Broader query result (all columns):`, {
+                    foundRecords: checkData?.length || 0,
+                    records: checkData,
+                    checkError: checkError
+                });
+                
                 return res.status(400).send('Call details not found');
             }
             
             callDetails = data.call_details;
             organizationId = organizationId || data.organization_id; // Use org ID from temp record if not in query
             
+            // 🔍 CRITICAL DEBUG: Log successful retrieval
+            console.log(`✅ AMD Webhook: Successfully retrieved temp_call_details:`, {
+                temp_id: tempId,
+                organization_id: organizationId,
+                has_call_details: !!callDetails,
+                call_type: callDetails?.call_type
+            });
+            
             // Clean up temporary record
             await supabase
                 .from('temp_call_details')
                 .delete()
                 .eq('id', tempId);
+                
+            console.log(`🗑️ AMD Webhook: Deleted temp_call_details record ${tempId}`);
+        } else {
+            console.log(`⚠️ AMD Webhook: No temp_id provided in query params`);
         }
     } catch (dbError) {
-        console.error(`Database error retrieving call details for ${callSid}:`, dbError);
+        console.error(`💥 Database error retrieving call details for ${callSid}:`, dbError);
         return res.status(500).send('Database error');
     }
     
