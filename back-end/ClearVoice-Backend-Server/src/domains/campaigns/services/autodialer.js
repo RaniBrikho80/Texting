@@ -1158,6 +1158,12 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                     transfer_number: lead._campaign_transfer_number || null
                 };
                 
+                console.log('🟢🟢🟢 AUTODIALER EXECUTING: _initiateCallForCampaign function reached!', {
+                    organization_id,
+                    lead_id: lead.id,
+                    timestamp: new Date().toISOString()
+                });
+                
                 logInfo('Campaign', `[AMD PATH] Using campaign transfer settings from lead:`, {
                     leadId: lead.id,
                     campaignId: lead._campaign_id,
