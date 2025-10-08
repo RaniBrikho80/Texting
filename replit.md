@@ -1,10 +1,9 @@
 # ClearVoice AI Backend System
 
 ## Overview
-ClearVoice is an AI-powered voice communication platform providing automated receptionist services, outbound campaigns, and intelligent call management for businesses. It supports multi-tenant operations with AI voice agents, subscription billing, and comprehensive analytics. The platform enables AI receptionists to handle inbound calls, manage routing, process leads, and provide communication performance analytics across various industries like law firms, real estate, healthcare, and general business.
+ClearVoice is an AI-powered voice communication platform designed to provide automated receptionist services, run outbound campaigns, and manage intelligent calls for businesses. It supports multi-tenant operations with AI voice agents, subscription billing, and comprehensive analytics. The platform enables AI receptionists to handle inbound calls, manage routing, process leads, and deliver communication performance analytics across various industries such as law firms, real estate, healthcare, and general business.
 
 ## User Preferences
-Preferred communication style: Simple, everyday language.
 
 ### Database Update Policy
 **CRITICAL - AGENT NEVER TOUCHES DATABASE**:
@@ -45,83 +44,33 @@ node back-end/ClearVoice-Backend-Server/scripts/query-supabase.js "SELECT COUNT(
 ### Database Development Practices
 **Critical**: Always verify schema and information directly from the actual Supabase database using the query-supabase.js script. When writing code that interacts with the database, first run the query script to confirm table structures, column names, data types, and relationships. The real data is in Supabase, accessed via the backend's Supabase client configuration.
 
-### Notification System Architecture & Limitations
-
-#### Current Implementation (Local Notifications)
-The system includes a comprehensive notification framework with:
-- **NotificationProvider**: React context for managing notification state
-- **createCampaignNotification**: Helper functions for campaign-specific notifications  
-- **Toast Notifications**: User-triggered toasts for assignment success and progress updates
-- **Visual Integration**: NotificationProvider properly wrapped at app root level
-
-#### Current Limitations & Future Enhancements Needed
-**Real-time Notifications**: Current system only shows local toasts triggered by user actions. Multi-user real-time notifications require:
-1. **Server-driven Updates**: Implement WebSocket/SSE or Supabase Realtime subscriptions
-2. **Campaign Event Broadcasting**: Broadcast assignment/progress changes to all relevant users
-3. **Cross-session Synchronization**: Ensure all users see updates without manual refresh
-4. **Notification Center UI**: Build persistent notification center for viewing message history
-
-**Implementation Strategy for Real-time**:
-- Subscribe clients to campaign/notification table changes via Supabase Realtime
-- On campaign assignment/progress events, dispatch to NotificationProvider and refresh affected records
-- Build notification center component with unread counts and message persistence
-
-### Security Architecture
-**Role-Based Access Control (RBAC)**: The system implements secure role-based access control with server-side validation. Frontend role checking is for UX only - all security enforcement happens server-side with fresh database lookups to prevent role spoofing attacks. The `requirePromptEngineer` middleware validates both `prompt_engineer` and `master_admin` roles, ensuring unauthorized users cannot access prompt engineer endpoints even if they modify frontend localStorage.
-
-**Authorization Pattern for Cross-Organization Access**: Users do not have `organization_id` in the users table. User-to-organization relationships are managed through the `user_roles` table. Campaign authorization follows this pattern:
-1. **Check assigned_prompt_engineer_id**: Prompt engineers can work across organizations via campaign assignment
-2. **Check system_role**: Master admins and prompt engineers have system-wide access
-3. **Check organization membership**: Query the `user_roles` table (not `users.organization_id`) for organization-specific access
-
-This pattern is implemented in:
-- Campaign routes (approve, request-changes, voice-config endpoints)
-- CampaignMessagingService.sendMessage
-- All campaign-related authorization checks
-
-**Critical**: Never use `users.organization_id` for authorization - it doesn't exist. Always use the three-tier check pattern above.
-
-### Database Schema Updates
-**Important**: All database schema changes must be provided as SQL scripts for the user to run directly in Supabase SQL Editor. Never attempt to update schemas through code or migration tools. Always provide complete SQL scripts with clear instructions.
-
 ## System Architecture
 
 ### Core Design Patterns
 The backend employs a domain-driven monolithic architecture with six primary business domains (Organizations, Telephony, AI Agents, Billing, Analytics, Campaigns). It uses shared infrastructure for authentication, database access, and external integrations.
 
 ### Authentication & Authorization
-The system uses Supabase Auth with JWT tokens for multi-layered authentication. Role-Based Access Control (RBAC) operates at system and organization levels, ensuring tenant isolation and supporting various roles from master admin to organization-specific permissions.
+The system uses Supabase Auth with JWT tokens for multi-layered authentication. Role-Based Access Control (RBAC) operates at system and organization levels, ensuring tenant isolation and supporting various roles from master admin to organization-specific permissions. Frontend role checking is for UX only; all security enforcement is server-side with fresh database lookups.
 
 ### Frontend Architecture
-The frontend is a React-based application using TypeScript and Vite. It emphasizes reusability with Tailwind CSS for styling, Framer Motion for animations, and Zustand for state management. The UI adheres to modern SaaS design principles, offering responsive layouts and accessibility.
+The frontend is a React-based application using TypeScript and Vite. It emphasizes reusability with Tailwind CSS for styling, Framer Motion for animations, and Zustand for state management, adhering to modern SaaS design principles.
 
 ### AI Integration Architecture
-AI voice agents integrate with Ultravox for voice processing, Twilio for telephony, and OpenAI for natural language understanding. The system supports voice selection, industry-specific prompt generation, and real-time conversation handling with transcript analysis. Key features include AI-powered scheduling with Google Calendar and Microsoft Outlook integration, and a universal phone book system for AI agents.
+AI voice agents integrate with Ultravox for voice processing, Twilio for telephony, and OpenAI for natural language understanding. The system supports voice selection, industry-specific prompt generation, and real-time conversation handling with transcript analysis, including AI-powered scheduling with Google Calendar and Microsoft Outlook integration.
 
 ### Data Management Strategy
-Supabase (PostgreSQL) serves as the primary database, implementing comprehensive row-level security. The data architecture manages complex relationships across organizations, users, AI agents, calls, and billing records, with a migration system for schema evolution.
+Supabase (PostgreSQL) serves as the primary database, implementing comprehensive row-level security and managing complex relationships across organizations, users, AI agents, calls, and billing records.
 
 ### System Design Choices
-- **Full Viewport Modal Pattern**: Modals use portal-based rendering with `createPortal(content, document.body)` for proper z-index stacking and full viewport coverage. Responsive classes `lg:ml-80` on both overlay and modal ensure full screen on mobile (< 1024px) and sidebar accommodation on desktop (>= 1024px). Pattern implemented in CampaignLeadsModal and ReceptionistCallHistoryModal. Key pattern: wrap modal content with `createPortal`, use `fixed inset-0 z-[100] lg:ml-80` on overlay, and `fixed left-4 right-4 top-8 bottom-8 z-[110] lg:ml-80` on modal container.
-- **useEffect Dependency Best Practice**: When effects need to call callback functions, avoid including the callbacks themselves in dependency arrays. Instead, include the actual primitive dependencies that the callback uses. Example: Use `[isOpen, campaign?.id, organization?.id]` instead of `[isOpen, fetchLeads]` to prevent unstable reference issues and ensure proper execution on state changes.
-- **Calendar Integration System**: Enterprise-grade implementation with Google Calendar and Microsoft Outlook integrations (OAuth, event sync, conflict detection). Features a Universal Calendar Manager with lazy loading and dynamic imports. Includes robust security (CSRF, HMAC-SHA256, AES-256-GCM).
-- **Scheduler Tab**: Enhanced UI with react-big-calendar, providing List and Calendar views with dark theme support. Integrates with API using `fetchWithAuth`.
-- **Universal Phone Book System**: Supports all AI agent types, including receptionists and campaign agents. Features enhanced `PhoneBookService.createPhoneBookForAgent` with validation for entries and categories, and secure organization validation to prevent data leakage. Includes comprehensive security enhancements for user-specific transfer capabilities, preventing cross-organization data linkage and ensuring secure transfer mode switching.
-- **Per-Campaign AMD (Answering Machine Detection)**: Campaign-level voicemail screening configuration with enable_amd boolean flag (defaults true). Each campaign can independently control AMD settings via CampaignSettingsModal toggle. Backend autodialer uses `campaign.enable_amd !== false` guard to preserve historical default behavior. AMD flag flows: campaign → lead (_campaign_enable_amd) → call details → webhooks. Replaces deprecated SKIP_AMD environment variable with granular per-campaign control for cost optimization.
-- **AI Receptionist Call History**: Complete per-receptionist call history viewing system. Users can view detailed call records directly from each receptionist card in the ReceptionistManager. Features include:
-  - Per-receptionist call filtering with date range, status filters, and phone number search
-  - Sortable table with pagination for large call volumes
-  - Detailed call drawer with recording playback, call summaries, and transcript placeholders
-  - Audio player with full controls (play/pause, seek, volume, speed adjustment)
-  - State management that properly resets between calls to prevent audio playback bugs
-  - Integration with existing CallHistoryService backend infrastructure
-  - **Database ID Type Handling**: CallHistoryService.getCallDetails() and CallTranscriptService.getCallTranscript() implement smart ID type detection to avoid PostgREST type casting errors. When callId is numeric (bigint database ID), queries only the `id` field. When callId is UUID format (ultravox_call_id or call_sid), queries only string/UUID fields. This prevents "invalid input syntax for type bigint" errors when mixing ID types in OR clauses.
-  - **Transcript/Summary Separation (2025-09-30)**: Implemented proper separation of AI-generated summaries and full conversation transcripts:
-    - **calls.summary**: Stores short AI-generated call summary from Ultravox webhook (`shortSummary` field)
-    - **calls.transcript**: Stores complete conversation text in "User: [text]\nAgent: [text]" format
-    - **Ultravox Integration**: `getUltravoxCallTranscript()` fetches all messages via paginated Ultravox API (max 100 pages) and assembles complete conversation
-    - **Webhook Processing**: ultravox-call-completion webhook stores summary immediately and only updates transcript when non-empty fetch succeeds, preserving existing data on transient failures
-    - **Data Resilience**: Prevents overwriting good transcript data with null/empty values from failed API calls
+- **Full Viewport Modal Pattern**: Modals use portal-based rendering with `createPortal(content, document.body)` for proper z-index stacking and full viewport coverage. They are responsive, accommodating sidebars on desktop and full screen on mobile.
+- **`useEffect` Dependency Best Practice**: Effects calling callback functions should include only the primitive dependencies the callback uses, not the callback itself, to prevent unstable reference issues.
+- **Calendar Integration System**: Enterprise-grade Google Calendar and Microsoft Outlook integrations (OAuth, event sync, conflict detection) with a Universal Calendar Manager featuring lazy loading, dynamic imports, and robust security.
+- **Scheduler Tab**: Enhanced UI with `react-big-calendar`, offering List and Calendar views with dark theme support and API integration via `fetchWithAuth`.
+- **Universal Phone Book System**: Supports all AI agent types with validation for entries/categories and secure organization validation to prevent data leakage. Includes security enhancements for user-specific transfer capabilities.
+- **Per-Campaign AMD (Answering Machine Detection)**: Campaign-level voicemail screening configuration with an `enable_amd` boolean flag, allowing each campaign to independently control AMD settings. This replaces a deprecated environment variable with granular control.
+- **Webhook Race Condition Prevention (temp_id Pattern)**: A system-wide pattern where a `temp_call_details` record is created before making a Twilio call. This `temp_id` is included in the `statusCallback` URL, allowing webhooks to look up `organization_id` via the `temp_id` to prevent "organization_id not found" errors and ensure proper billing/tracking.
+- **AI Receptionist Call History**: A per-receptionist call history viewing system accessible from the ReceptionistManager, featuring detailed call records with filtering, sorting, pagination, recording playback, call summaries, and transcript integration. It includes smart ID type detection in `CallHistoryService.getCallDetails()` and `CallTranscriptService.getCallTranscript()` to avoid PostgREST type casting errors.
+- **Transcript/Summary Separation**: AI-generated summaries (`calls.summary`) are stored separately from full conversation transcripts (`calls.transcript`), with robust Ultravox integration to fetch and assemble complete conversation texts, ensuring data resilience during webhook processing.
 
 ## External Dependencies
 
