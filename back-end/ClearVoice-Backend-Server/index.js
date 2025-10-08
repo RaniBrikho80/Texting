@@ -1444,14 +1444,39 @@ app.post('/api/v1/make-call', authenticateToken, async (req, res) => {
                     return res.status(500).json({ error: 'Failed to determine Caller ID due to an internal error.' });
                 }
 
-                // 4. Initiate Twilio call with TwiML using org-specific client
+                // 4. Create temp call details BEFORE Twilio call (race condition fix)
+                const tempCallDetails = {
+                    organization_id: organization_id,
+                    ultravox_call_id: ultravoxCallId,
+                    from_did: fromNumber,
+                    to_number: phoneNumber,
+                    transfer_mode: transfer_mode || 'softphone',
+                    transfer_number: transfer_number || null,
+                    expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString() // 30 minutes
+                };
+                
+                const { data: tempRecord, error: tempError } = await supabase
+                    .from('temp_call_details')
+                    .insert(tempCallDetails)
+                    .select('id')
+                    .single();
+                
+                if (tempError) {
+                    console.error('Error creating temp call details:', tempError);
+                    return res.status(500).json({ error: 'Failed to prepare call details' });
+                }
+                
+                console.log(`Temp call details created with id ${tempRecord.id} for manual dial`);
+                
+                // 5. Initiate Twilio call with TwiML using org-specific client
                 const orgTwilioClient = await getTwilioClientForOrganization(organization_id);
                 
                 console.log('Initiating call with parameters:', {
                     to: phoneNumber,
                     from: fromNumber,
                     baseUrl: process.env.BASE_URL || 'https://clearaivoice.com',
-                    organizationId: organization_id
+                    organizationId: organization_id,
+                    tempId: tempRecord.id
                 });
                 
                 // Configure call parameters based on SKIP_AMD flag
@@ -1459,7 +1484,7 @@ app.post('/api/v1/make-call', authenticateToken, async (req, res) => {
                     to: phoneNumber,
                     from: fromNumber,
                     twiml,
-                    statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/call-status`,
+                    statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/call-status?temp_id=${tempRecord.id}`,
                     statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed'],
                     statusCallbackMethod: 'POST'
                 };
@@ -1510,13 +1535,14 @@ app.post('/api/v1/make-call', authenticateToken, async (req, res) => {
                     to: call.to
                 });
 
-                // 5. Create minimal database record for webhook processing
+                // 6. Create minimal database record for webhook processing with temp_id
                 // Full call tracking will be updated in AMD result handler (only for humans)
                 try {
                     const { error: insertError } = await supabase
                         .from('calls')
                         .insert({
                             call_sid: call.sid,
+                            temp_id: tempRecord.id,
                             to_number: phoneNumber,
                             status: 'initiated',
                             duration: 0,
@@ -1532,7 +1558,7 @@ app.post('/api/v1/make-call', authenticateToken, async (req, res) => {
                         console.error('Error creating initial call record:', insertError.message);
                     } else {
                         if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
-                            console.log('Initial call record created for webhook processing');
+                            console.log(`Initial call record created for webhook processing with temp_id ${tempRecord.id}`);
                         }
                     }
                 } catch (dbError) {

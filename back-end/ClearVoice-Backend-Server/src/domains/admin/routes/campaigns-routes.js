@@ -710,13 +710,38 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
         throw new Error('Twilio client not available for this organization.');
       }
 
+      // Create temp call details BEFORE Twilio call (race condition fix)
+      const tempCallDetails = {
+        organization_id: campaign.organization_id,
+        ultravox_call_id: callResult.callId,
+        from_did: fromDID,
+        to_number: phone_number,
+        campaign_id: campaignId,
+        transfer_mode: 'softphone',
+        transfer_number: null,
+        expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString() // 30 minutes
+      };
+      
+      const { data: tempRecord, error: tempError } = await supabase
+        .from('temp_call_details')
+        .insert(tempCallDetails)
+        .select('id')
+        .single();
+      
+      if (tempError) {
+        console.error('[TestCall] Error creating temp call details:', tempError);
+        throw new Error('Failed to prepare call details');
+      }
+      
+      console.log(`[TestCall] Temp call details created with id ${tempRecord.id}`);
+
       // Place the Twilio call using TwiML App (routes to /api/v1/voice)
       // /api/v1/voice will look up the joinUrl from callTracker metadata
       const callOptions = {
         to: phone_number,
         from: fromDID,
         applicationSid: orgData.twiml_app_sid, // Uses /api/v1/voice endpoint
-        statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/call-status`,
+        statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/call-status?temp_id=${tempRecord.id}`,
         statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed']
         // No AMD for test calls - we know a human is answering
       };
