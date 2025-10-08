@@ -198,12 +198,13 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
           });
 
           // Update call result with new status
-          setCallResult(prev => prev ? {
-            ...prev,
+          setCallResult(prev => ({
+            call_id: prev?.call_id || callId,
+            join_url: prev?.join_url,
             status: uiStatus,
             duration: callData.duration,
             error_message: callData.failure_reason
-          } : null);
+          }));
 
           // Stop polling if we've reached a terminal state
           if (uiStatus === 'completed' || uiStatus === 'failed') {
@@ -632,7 +633,7 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
                 </div>
               )}
 
-              {callResult?.status === 'initiated' && (
+              {callResult?.status === 'completed' && (
                 <>
                   {/* Approval workflow - Only for first test */}
                   {!campaign.agent_tested ? (
