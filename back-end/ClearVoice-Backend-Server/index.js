@@ -776,6 +776,7 @@ function createMasterTwilioClient() {
 async function getOrganizationIdForWebhook(req, callSidFromPath = null) {
     const { CallSid: CallSidBody, To, From, ConferenceSid } = req.body; // Common Twilio webhook parameters
     const effectiveCallSid = callSidFromPath || CallSidBody;
+    const { temp_id } = req.query; // Extract temp_id for race condition handling
 
     // Log entry into the function for easier debugging
     // console.log(`Webhook OrgID Lookup: Attempting to find organization_id for request to ${req.path}`, { effectiveCallSid, ConferenceSid, To, From });
@@ -800,6 +801,26 @@ async function getOrganizationIdForWebhook(req, callSidFromPath = null) {
             }
         } catch (e) {
             console.error(`Webhook OrgID Lookup: Exception during 'calls' table lookup for CallSid ${effectiveCallSid}:`, e.message);
+        }
+        
+        // RACE CONDITION FIX: Fallback to temp_id lookup if call not found by CallSid
+        if (temp_id) {
+            try {
+                const { data: tempCallData, error: tempError } = await supabase
+                    .from('calls')
+                    .select('organization_id')
+                    .eq('temp_id', temp_id)
+                    .maybeSingle();
+                
+                if (!tempError && tempCallData && tempCallData.organization_id) {
+                    if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                        console.log(`Webhook OrgID Lookup: Found organization_id '${tempCallData.organization_id}' via temp_id ${temp_id} fallback for path ${req.path}.`);
+                    }
+                    return tempCallData.organization_id;
+                }
+            } catch (e) {
+                console.error(`Webhook OrgID Lookup: Exception during temp_id fallback lookup for ${temp_id}:`, e.message);
+            }
         }
 
         // Fallback: Check callTracker (might have lead.organization_id or call.organization_id)
@@ -1676,6 +1697,7 @@ app.post('/api/v1/stream-status', async (req, res) => {
 // For the call status webhook
 app.post('/api/v1/call-status', async (req, res) => {
     const { CallSid, CallStatus, CallDuration, Timestamp, AnsweredBy } = req.body;
+    const { temp_id } = req.query; // Extract temp_id from query params for race condition handling
     
     try {
         // Log additional Twilio error details for failed calls
@@ -1694,9 +1716,12 @@ app.post('/api/v1/call-status', async (req, res) => {
         }
         
         // Fetch call from Supabase as it's the source of truth
-        // Use LEFT JOIN to handle both manual calls (no lead) and campaign calls (with lead)
-        // Handle potential duplicates by ordering by created_at DESC and taking the first one
-        const { data: calls, error: callFetchError } = await supabase
+        // RACE CONDITION FIX: Try CallSid first, then fallback to temp_id if available
+        let calls = null;
+        let callFetchError = null;
+        
+        // PRIMARY LOOKUP: Try by CallSid (most calls will be found here)
+        const primaryLookup = await supabase
             .from('calls')
             .select(`
                 *,
@@ -1704,9 +1729,43 @@ app.post('/api/v1/call-status', async (req, res) => {
             `)
             .eq('call_sid', CallSid)
             .order('created_at', { ascending: false });
+        
+        calls = primaryLookup.data;
+        callFetchError = primaryLookup.error;
+        
+        // FALLBACK LOOKUP: If not found by CallSid and temp_id exists, try temp_id
+        if ((!calls || calls.length === 0) && temp_id) {
+            if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                console.log(`[CallStatusWebhook] CallSid ${CallSid} not found, trying temp_id fallback: ${temp_id}`);
+            }
+            
+            const fallbackLookup = await supabase
+                .from('calls')
+                .select(`
+                    *,
+                    leads(campaign_id)
+                `)
+                .eq('temp_id', temp_id)
+                .order('created_at', { ascending: false });
+            
+            calls = fallbackLookup.data;
+            callFetchError = fallbackLookup.error;
+            
+            if (calls && calls.length > 0) {
+                // Update the call with the CallSid now that we have it
+                await supabase
+                    .from('calls')
+                    .update({ call_sid: CallSid })
+                    .eq('temp_id', temp_id);
+                
+                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                    console.log(`[CallStatusWebhook] ✅ Found call by temp_id ${temp_id}, updated with CallSid ${CallSid}`);
+                }
+            }
+        }
 
         if (callFetchError || !calls || calls.length === 0) {
-            console.error(`Error fetching call ${CallSid} for status update:`, callFetchError?.message || 'Call not found');
+            console.error(`[CallStatusWebhook] Error fetching call ${CallSid} (temp_id: ${temp_id || 'none'}):`, callFetchError?.message || 'Call not found');
             return sendEmptyResponse(res);
         }
 
