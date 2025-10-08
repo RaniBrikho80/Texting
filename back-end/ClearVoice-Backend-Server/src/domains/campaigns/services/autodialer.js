@@ -1179,6 +1179,15 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                     enable_amd: lead._campaign_enable_amd !== false // Store AMD setting for webhook handlers
                 };
                 
+                // 🔍 CRITICAL DEBUG: Log BEFORE attempting database insert
+                console.log('🔍 AUTODIALER: About to create temp_call_details record:', {
+                    organization_id: organization_id,
+                    lead_id: lead.id,
+                    campaign_id: lead._campaign_id,
+                    lead_phone: phoneNumber,
+                    timestamp: new Date().toISOString()
+                });
+                
                 const { data: tempData, error: tempError } = await supabase
                     .from('temp_call_details')
                     .insert({
@@ -1189,7 +1198,22 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                     .select('id')
                     .single();
 
+                // 🔍 CRITICAL DEBUG: Log database insert result
+                console.log('🔍 AUTODIALER: Database insert result:', {
+                    hasData: !!tempData,
+                    hasError: !!tempError,
+                    temp_id: tempData?.id,
+                    errorCode: tempError?.code,
+                    errorMessage: tempError?.message,
+                    errorDetails: tempError?.details
+                });
+
                 if (tempError) {
+                    console.error('❌ AUTODIALER: Failed to create temp_call_details:', {
+                        lead_id: lead.id,
+                        organization_id: organization_id,
+                        error: tempError
+                    });
                     logError('Campaign', `Error storing temp call details for lead ${lead.id}:`, tempError);
                     throw new Error(`Failed to store call details: ${tempError.message}`);
                 }
@@ -1197,6 +1221,15 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                 tempRecord = tempData; // Assign to the outer scope variable
                 
                 // 🔍 CRITICAL DEBUG: Log temp_call_details creation
+                console.log('✅ AUTODIALER: temp_call_details record created successfully:', {
+                    temp_id: tempRecord.id,
+                    organization_id: organization_id,
+                    lead_id: lead.id,
+                    campaign_id: lead._campaign_id,
+                    expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+                    timestamp: new Date().toISOString()
+                });
+                
                 logInfo('Campaign', `✅ temp_call_details record created successfully:`, {
                     temp_id: tempRecord.id,
                     organization_id: organization_id,
