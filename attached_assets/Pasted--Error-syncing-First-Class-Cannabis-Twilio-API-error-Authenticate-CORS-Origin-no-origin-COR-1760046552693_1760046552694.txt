@@ -1,0 +1,354 @@
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAf2ff76dc5f3fff919086dca97409e75f',
+  ConferenceSid: undefined,
+  To: '+15868734576',
+  From: '+15865766129'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAf2ff76dc5f3fff919086dca97409e75f.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAf2ff76dc5f3fff919086dca97409e75f',
+  ConferenceSid: undefined,
+  To: '+15868734576',
+  From: '+15865766129'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAf2ff76dc5f3fff919086dca97409e75f.
+✅ Sync #220 completed in 24436ms
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAf2ff76dc5f3fff919086dca97409e75f',
+  ConferenceSid: undefined,
+  To: '+15868734576',
+  From: '+15865766129'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAf2ff76dc5f3fff919086dca97409e75f.
+[2025-10-09T21:45:56.604Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+15868734576',
+  ToState: 'MI',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '48088',
+  StirStatus: 'B',
+  CallSid: 'CAf2ff76dc5f3fff919086dca97409e75f',
+  To: '+15868734576',
+  CallerZip: '48091',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '48088',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '3464',
+  CalledCity: 'WARREN',
+  CallStatus: 'in-progress',
+  From: '+15865766129',
+  AccountSid: 'AC6946d5505ae2f2ab54c8f1e0c1f04a83',
+  CalledCountry: 'US',
+  CallerCity: 'CENTER LINE',
+  ToCity: 'WARREN',
+  FromCountry: 'US',
+  Caller: '+15865766129',
+  FromCity: 'CENTER LINE',
+  CalledState: 'MI',
+  FromZip: '48091',
+  AnsweredBy: 'human',
+  FromState: 'MI'
+}
+Request query: { temp_id: 'a7d1019e-5290-411d-aae3-2023ed1a546c', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: a7d1019e-5290-411d-aae3-2023ed1a546c
+🔍 AMD Webhook: Query result for temp_id a7d1019e-5290-411d-aae3-2023ed1a546c: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at'
+  ],
+  organization_id: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  created_at: '2025-10-09T21:45:51.390281+00:00',
+  expires_at: '2025-10-09T22:15:51.342+00:00'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: 'a7d1019e-5290-411d-aae3-2023ed1a546c',
+  organization_id: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  has_call_details: true,
+  call_type: 'autodialer'
+}
+✅ AMD Webhook: Keeping temp_call_details record a7d1019e-5290-411d-aae3-2023ed1a546c for billing webhook
+AMD result for call CAf2ff76dc5f3fff919086dca97409e75f: {
+  answeredBy: 'human',
+  status: 'in-progress',
+  machineDetectionDuration: '3464',
+  direction: 'outbound-api',
+  from: '+15865766129',
+  to: '+15868734576',
+  hasCallDetails: true,
+  organizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  callType: 'campaign',
+  tempId: 'a7d1019e-5290-411d-aae3-2023ed1a546c',
+  timestamp: '2025-10-09T21:45:58.847Z'
+}
+Human detected for call CAf2ff76dc5f3fff919086dca97409e75f - creating Ultravox call and connecting
+
+=== Creating Ultravox Call (Human Detected) ===
+🔍 ULTRAVOX DEBUG: Received callDetails: {
+  hasAgent: false,
+  hasAiAgent: false,
+  agentKeys: 'null',
+  agentVoice: 'no agent voice',
+  aiAgentVoice: 'no ai_agent voice',
+  callType: 'autodialer',
+  calledNumber: undefined
+}
+🔍 ULTRAVOX DEBUG: agentObject after extraction: {
+  isNull: false,
+  isUndefined: true,
+  hasVoice: false,
+  voice: undefined,
+  agentId: undefined
+}
+🎯 VOICE SELECTION FIXED DEBUG: {
+  agentObjectVoice: 'null',
+  callDetailsAgentVoice: 'null',
+  effectiveAgentVoice: 'null',
+  baseConfigVoice: 'Conversationalist-English',
+  voiceInput: 'Conversationalist-English',
+  resolvedVoiceId: 'Conversationalist-English',
+  calledNumber: undefined
+}
+🎤 Voice Selection Debug: {
+  step1_agentObjectFull: 'null',
+  step2_effectiveAgentVoice: 'null',
+  step3_baseConfigVoice: 'Conversationalist-English',
+  step4_voiceInput: 'Conversationalist-English',
+  step5_resolvedVoiceId: 'Conversationalist-English',
+  step6_configVoiceAfterSet: 'Conversationalist-English',
+  calledNumber: undefined,
+  isSpecialNumber: false
+}
+🔍 Final Voice Check Before Request: {
+  configVoice: 'Conversationalist-English',
+  configKeys: [
+    'model',
+    'voice',
+    'recordingEnabled',
+    'temperature',
+    'firstSpeaker',
+    'medium',
+    'experimentalSettings',
+    'selectedTools'
+  ],
+  willBeUsedInRequest: 'Conversationalist-English'
+}
+🎤 Voice Selection Summary:
+   Phone Number: +15868734576
+   Voice Input: Conversationalist-English
+   Resolved Voice ID: Conversationalist-English
+   Config Voice Before Spread: Conversationalist-English
+   RequestBody Voice After Spread: Conversationalist-English
+   Model: fixie-ai/ultravox
+Ultravox call created for human: 44605583-520b-45e8-9eff-0c0a09e97c31
+Using Ultravox joinUrl: wss://voice.ultravox.ai/calls/44605583-520b-45e8-9eff-0c0a09e97c31/telephony
+✅ AMD Webhook: Updated temp_call_details a7d1019e-5290-411d-aae3-2023ed1a546c with ultravox_call_id 44605583-520b-45e8-9eff-0c0a09e97c31
+[AMD] Human detected - updating existing call record for campaign call CAf2ff76dc5f3fff919086dca97409e75f
+[AMD] Campaign call CAf2ff76dc5f3fff919086dca97409e75f should have existing record - this may indicate a race condition
+[AMD] Updating database with Ultravox ID despite race condition: {
+  callSid: 'CAf2ff76dc5f3fff919086dca97409e75f',
+  ultravoxCallId: '44605583-520b-45e8-9eff-0c0a09e97c31',
+  organizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  timestamp: '2025-10-09T21:45:59.210Z'
+}
+[AMD] Successfully updated call with Ultravox ID in database
+[AMD] Adding Ultravox-to-Twilio mapping for race condition campaign call: {
+  ultravoxCallId: '44605583-520b-45e8-9eff-0c0a09e97c31',
+  twilioCallSid: 'CAf2ff76dc5f3fff919086dca97409e75f',
+  timestamp: '2025-10-09T21:45:59.246Z'
+}
+[AMD] Mapping added successfully. Total mappings: 1
+[AMD] Call record processing completed successfully for CAf2ff76dc5f3fff919086dca97409e75f
+[Campaign AMD] Campaign attempt already recorded during call initiation for lead 369bcec2-7d9b-4467-aa3c-3b22b3fd622e
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/stream-status {
+  effectiveCallSid: 'CAf2ff76dc5f3fff919086dca97409e75f',
+  ConferenceSid: undefined,
+  To: undefined,
+  From: undefined
+}
+Stream Status Webhook: Could not determine organization_id for CallSid CAf2ff76dc5f3fff919086dca97409e75f.
+[2025-10-09T21:45:59.821Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-09T21:45:59.905Z] Starting Twilio sync #221...
+📋 Found 22 organizations with Twilio credentials
+[2025-10-09T21:46:01.728Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #221 completed in 25552ms
+
+🔄 [2025-10-09T21:46:09.906Z] Starting Twilio sync #222...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #222 completed in 26490ms
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[2025-10-09T21:46:17.198Z] 🔵 INFO [connect-action] 
+=== Connect Action Webhook ===
+[2025-10-09T21:46:17.198Z] 🔵 INFO [connect-action] Received connect action: {
+  callSid: 'CAf2ff76dc5f3fff919086dca97409e75f',
+  body: {
+    Called: '+15868734576',
+    ToState: 'MI',
+    CallerCountry: 'US',
+    Direction: 'outbound-api',
+    CallerState: 'MI',
+    ToZip: '48088',
+    CallSid: 'CAf2ff76dc5f3fff919086dca97409e75f',
+    To: '+15868734576',
+    CallerZip: '48091',
+    ToCountry: 'US',
+    CalledZip: '48088',
+    ApiVersion: '2010-04-01',
+    MachineDetectionDuration: '3464',
+    CalledCity: 'WARREN',
+    CallStatus: 'completed',
+    From: '+15865766129',
+    AccountSid: 'AC6946d5505ae2f2ab54c8f1e0c1f04a83',
+    CalledCountry: 'US',
+    CallerCity: 'CENTER LINE',
+    ToCity: 'WARREN',
+    FromCountry: 'US',
+    Caller: '+15865766129',
+    FromCity: 'CENTER LINE',
+    CalledState: 'MI',
+    FromZip: '48091',
+    AnsweredBy: 'human',
+    FromState: 'MI'
+  },
+  timestamp: '2025-10-09T21:46:17.198Z'
+}
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/stream-status {
+  effectiveCallSid: 'CAf2ff76dc5f3fff919086dca97409e75f',
+  ConferenceSid: undefined,
+  To: undefined,
+  From: undefined
+}
+Stream Status Webhook: Could not determine organization_id for CallSid CAf2ff76dc5f3fff919086dca97409e75f.
+[2025-10-09T21:46:17.231Z] 🟠 IMPORTANT [connect-action] Error fetching call CAf2ff76dc5f3fff919086dca97409e75f for connect action: Call not found
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Could not determine organization_id for webhook: POST /api/v1/call-status {
+  effectiveCallSid: 'CAf2ff76dc5f3fff919086dca97409e75f',
+  ConferenceSid: undefined,
+  To: '+15868734576',
+  From: '+15865766129'
+}
+Call Status Webhook: Could not determine organization_id for CallSid CAf2ff76dc5f3fff919086dca97409e75f.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[2025-10-09T21:46:19.635Z] 🔵 INFO [UltravoxWebhookRouter] Received POST request to /call-completion
+[UltravoxWebhook] Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'python-httpx/0.28.1',
+  'content-length': '2438',
+  accept: '*/*',
+  'accept-encoding': 'gzip, deflate',
+  'content-type': 'application/json',
+  'x-b3-sampled': '1',
+  'x-b3-spanid': '8d3454e11f95b1dc',
+  'x-b3-traceid': 'a58b6ae6e96b8ccf29d11b2982c9c490',
+  'x-forwarded-for': '34.96.44.235',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-ultravox-webhook-signature': '10464a0efb68931f204725baffbfddc84e2027d505fe1608ba9b4f2cb2fc5862',
+  'x-ultravox-webhook-timestamp': '2025-10-09T21:46:19.444183+00:00'
+}
+[UltravoxWebhook] Body: {
+  event: 'call.ended',
+  call: {
+    callId: '44605583-520b-45e8-9eff-0c0a09e97c31',
+    clientVersion: 'phone(api_v1)',
+    created: '2025-10-09T21:45:58.999764Z',
+    joined: '2025-10-09T21:45:59.380942Z',
+    ended: '2025-10-09T21:46:18.935224Z',
+    endReason: 'hangup',
+    billedDuration: '24s',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox',
+    recordingEnabled: true,
+    systemPrompt: 'You are an AI assistant making outbound calls to qualify leads. Your goal is to gather information and transfer interested leads to a human agent. Be concise and direct.',
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e6fce4ac-da54-43e9-8fb2-66de86f72a5b',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: 'The call was a brief introduction to discuss potential mortgage refinancing opportunities, but it ended abruptly without gathering any further information.',
+    summary: 'The call started with a friendly greeting and introduction from Alex, who stated he was calling from XYZ Corporation to discuss mortgage refinancing opportunities. The caller responded positively to the greeting, but the call ended shortly after without delving deeper into the topic or gathering any additional information. As a result, no further action or follow-up was discussed or scheduled. The call ended without a clear outcome or next steps.',
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      leadId: '369bcec2-7d9b-4467-aa3c-3b22b3fd622e',
+      callType: 'autodialer',
+      fullName: 'Rani Brikho',
+      phoneNumber: '+15868734576',
+      transfer_mode: 'softphone',
+      organization_id: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+      prompt_name_used: 'MANUAL_DIALER_PROMPT',
+      db_organization_id: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+      explicit_prompt_used: 'true',
+      prompt_agent_type_used: 'MANUAL_DIALER_AGENT',
+      'ultravox.twilio.call_sid': 'CAf2ff76dc5f3fff919086dca97409e75f',
+      'ultravox.twilio.stream_sid': 'MZ733ceae301db3e68db206d88e2b38c01',
+      prompt_organization_id_used: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+      'ultravox.twilio.account_sid': 'AC6946d5505ae2f2ab54c8f1e0c1f04a83'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null
+  }
+}
+[2025-10-09T21:46:19.637Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call 44605583-520b-45e8-9eff-0c0a09e97c31
+[2025-10-09T21:46:19.688Z] 🟠 IMPORTANT [UltravoxWebhook] Call not found in database: 44605583-520b-45e8-9eff-0c0a09e97c31
+
+🔄 [2025-10-09T21:46:19.907Z] Starting Twilio sync #223...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #223 completed in 25447ms
+[2025-10-09T21:46:26.625Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call CAf2ff76dc5f3fff919086dca97409e75f: {
+  callId: 307437,
+  previousStatus: 'in-progress',
+  newStatus: 'completed',
+  answeredBy: 'human',
+  duration: '22',
+  organizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  classification: 'CONNECTED'
+}
+
+🔄 [2025-10-09T21:46:29.907Z] Starting Twilio sync #224...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-09T21:46:31.752Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+✅ Sync #224 completed in 24972ms
