@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logDebug, logWarn } from '../../../../logger.js';
 import { getUltravoxCallTranscript } from '../services/ultravox.js';
 import CallRecordingService from '../services/CallRecordingService.js';
-import BillingService from '../../billing/services/BillingService.js';
+import billingService from '../../billing/services/BillingService.js';
 import crypto from 'crypto';
 
 const supabase = createClient(
@@ -373,7 +373,6 @@ export function verifyUltravoxWebhookSignature(req, res, next) {
  * Supports multi-session AI-to-AI transfers
  */
 async function handleComprehensiveBilling(call, ultravoxDurationSeconds, organizationId, ultravoxCallId) {
-    const billingService = new BillingService();
     
     try {
         logInfo('ComprehensiveBilling', `Processing billing for call ${call.call_sid}, Ultravox ${ultravoxCallId}`);
