@@ -1748,7 +1748,7 @@ app.post('/api/v1/call-status', async (req, res) => {
         let callFetchError = null;
         
         // PRIMARY LOOKUP: Try by CallSid (most calls will be found here)
-        const primaryLookup = await supabase
+        const primaryLookup = await supabaseServiceRole
             .from('calls')
             .select(`
                 *,
@@ -1766,7 +1766,7 @@ app.post('/api/v1/call-status', async (req, res) => {
                 console.log(`[CallStatusWebhook] CallSid ${CallSid} not found, trying temp_id fallback: ${temp_id}`);
             }
             
-            const fallbackLookup = await supabase
+            const fallbackLookup = await supabaseServiceRole
                 .from('calls')
                 .select(`
                     *,
@@ -1780,7 +1780,7 @@ app.post('/api/v1/call-status', async (req, res) => {
             
             if (calls && calls.length > 0) {
                 // Update the call with the CallSid now that we have it
-                await supabase
+                await supabaseServiceRole
                     .from('calls')
                     .update({ call_sid: CallSid })
                     .eq('temp_id', temp_id);
@@ -1831,7 +1831,7 @@ app.post('/api/v1/call-status', async (req, res) => {
         }
         
         // Update the call with validated fields - add organization_id filter for safety
-        const { data, error } = await supabase
+        const { data, error } = await supabaseServiceRole
             .from('calls')
             .update(callData)
             .eq('call_sid', CallSid)
@@ -1880,7 +1880,7 @@ app.post('/api/v1/call-status', async (req, res) => {
 
                             if (usageResult.success) {
                                 // Update billing status to 'twilio_only'
-                                await supabase
+                                await supabaseServiceRole
                                     .from('calls')
                                     .update({
                                         billing_status: 'twilio_only',
@@ -1909,7 +1909,7 @@ app.post('/api/v1/call-status', async (req, res) => {
                                 console.log(`[TwilioWebhook] Ultravox connected - marking as pending for dual billing (${CallSid})`);
                             }
                             
-                            await supabase
+                            await supabaseServiceRole
                                 .from('calls')
                                 .update({
                                     billing_status: 'pending_ultravox',
@@ -1997,14 +1997,14 @@ app.post('/api/v1/call-status', async (req, res) => {
             
             if (leadStatus) {
                 // Get current lead data to preserve existing notes
-                const { data: leadData } = await supabase
+                const { data: leadData } = await supabaseServiceRole
                     .from('leads')
                     .select('notes')
                     .eq('id', call.lead_id)
                     .single();
                 
                 // Update the lead status
-                const { error: updateError } = await supabase
+                const { error: updateError } = await supabaseServiceRole
                     .from('leads')
                     .update({
                         status: leadStatus,
