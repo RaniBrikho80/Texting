@@ -5349,6 +5349,15 @@ app.post('/api/v1/amd-result', async (req, res) => {
             ultravoxCallId = ultravoxResponse.callId;
             console.log(`Ultravox call created for unknown AMD result (treating as human): ${ultravoxCallId}`);
             
+            // Update temp_call_details with ultravox_call_id for billing webhook
+            if (tempId && ultravoxCallId) {
+                await supabaseServiceRole
+                    .from('temp_call_details')
+                    .update({ ultravox_call_id: ultravoxCallId })
+                    .eq('id', tempId);
+                console.log(`✅ AMD Webhook (unknown): Updated temp_call_details ${tempId} with ultravox_call_id ${ultravoxCallId}`);
+            }
+            
             const connect = twiml.connect({
                 action: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/connect-action`
             });
