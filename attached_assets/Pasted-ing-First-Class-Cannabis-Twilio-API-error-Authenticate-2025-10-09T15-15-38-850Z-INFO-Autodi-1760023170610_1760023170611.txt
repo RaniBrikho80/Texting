@@ -1,0 +1,153 @@
+ing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-09T15:15:38.850Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+✅ Sync #425 completed in 27030ms
+
+🔄 [2025-10-09T15:15:46.083Z] Starting Twilio sync #426...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #426 completed in 26496ms
+
+🔄 [2025-10-09T15:15:56.084Z] Starting Twilio sync #427...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-09T15:16:03.097Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Found 1 potentially stale calls to process.
+[2025-10-09T15:16:03.097Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Processing stale call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88), current status: initiating, created: 2025-10-08T20:58:46.804+00:00
+[2025-10-09T15:16:03.098Z] 🔴 CRITICAL [END_CALL] Call SID missing for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88. Cannot end call.
+[2025-10-09T15:16:03.128Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[2025-10-09T15:16:03.173Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+✅ Sync #427 completed in 27137ms
+
+🔄 [2025-10-09T15:16:06.084Z] Starting Twilio sync #428...
+📋 Found 22 organizations with Twilio credentials
+[2025-10-09T15:16:08.866Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #428 completed in 27768ms
+
+🔄 [2025-10-09T15:16:16.084Z] Starting Twilio sync #429...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #429 completed in 27746ms
+
+🔄 [2025-10-09T15:16:26.084Z] Starting Twilio sync #430...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #430 completed in 26338ms
+[2025-10-09T15:16:33.100Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[2025-10-09T15:16:33.141Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-09T15:16:33.141Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Found 1 potentially stale calls to process.
+[2025-10-09T15:16:33.141Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Processing stale call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88), current status: initiating, created: 2025-10-08T20:58:46.804+00:00
+[2025-10-09T15:16:33.141Z] 🔴 CRITICAL [END_CALL] Call SID missing for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88. Cannot end call.
+[2025-10-09T15:16:35.898Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-09T15:16:36.084Z] Starting Twilio sync #431...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-09T15:16:38.881Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+✅ Sync #431 completed in 25460ms
+
+🔄 [2025-10-09T15:16:46.084Z] Starting Twilio sync #432...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #432 completed in 24905ms
+
+🔄 [2025-10-09T15:16:56.085Z] Starting Twilio sync #433...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #433 completed in 25293ms
+[2025-10-09T15:17:03.121Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Found 1 potentially stale calls to process.
+[2025-10-09T15:17:03.121Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Processing stale call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88), current status: initiating, created: 2025-10-08T20:58:46.804+00:00
+[2025-10-09T15:17:03.121Z] 🔴 CRITICAL [END_CALL] Call SID missing for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88. Cannot end call.
+[2025-10-09T15:17:03.152Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[2025-10-09T15:17:03.201Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+
+🔄 [2025-10-09T15:17:06.086Z] Starting Twilio sync #434...
+📋 Found 22 organizations with Twilio credentials
+[2025-10-09T15:17:08.895Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #434 completed in 27317ms
+
+🔄 [2025-10-09T15:17:16.087Z] Starting Twilio sync #435...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #435 completed in 27459ms
+
+🔄 [2025-10-09T15:17:26.087Z] Starting Twilio sync #436...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-09T15:17:33.107Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Found 1 potentially stale calls to process.
+[2025-10-09T15:17:33.107Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Processing stale call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88), current status: initiating, created: 2025-10-08T20:58:46.804+00:00
+[2025-10-09T15:17:33.107Z] 🔴 CRITICAL [END_CALL] Call SID missing for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88. Cannot end call.
+[2025-10-09T15:17:33.112Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[2025-10-09T15:17:33.158Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+✅ Sync #436 completed in 27727ms
+[2025-10-09T15:17:35.897Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-09T15:17:36.088Z] Starting Twilio sync #437...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-09T15:17:38.909Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+✅ Sync #437 completed in 27445ms
+
+🔄 [2025-10-09T15:17:46.088Z] Starting Twilio sync #438...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #438 completed in 26631ms
+
+🔄 [2025-10-09T15:17:56.088Z] Starting Twilio sync #439...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-09T15:18:03.115Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Found 1 potentially stale calls to process.
+[2025-10-09T15:18:03.115Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Processing stale call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88), current status: initiating, created: 2025-10-08T20:58:46.804+00:00
+[2025-10-09T15:18:03.116Z] 🔴 CRITICAL [END_CALL] Call SID missing for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88. Cannot end call.
+[2025-10-09T15:18:03.119Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[2025-10-09T15:18:03.159Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+✅ Sync #439 completed in 27335ms
+
+🔄 [2025-10-09T15:18:06.089Z] Starting Twilio sync #440...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-09T15:18:08.916Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+✅ Sync #440 completed in 26743ms
+
+🔄 [2025-10-09T15:18:16.089Z] Starting Twilio sync #441...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #441 completed in 25797ms
+
+🔄 [2025-10-09T15:18:26.089Z] Starting Twilio sync #442...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #442 completed in 25450ms
+[2025-10-09T15:18:33.113Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Found 1 potentially stale calls to process.
+[2025-10-09T15:18:33.113Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Processing stale call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88), current status: initiating, created: 2025-10-08T20:58:46.804+00:00
+[2025-10-09T15:18:33.113Z] 🔴 CRITICAL [END_CALL] Call SID missing for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88. Cannot end call.
+[2025-10-09T15:18:33.148Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[2025-10-09T15:18:33.186Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-09T15:18:35.898Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-09T15:18:36.090Z] Starting Twilio sync #443...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-09T15:18:38.924Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+✅ Sync #443 completed in 24578ms
+
+🔄 [2025-10-09T15:18:46.090Z] Starting Twilio sync #444...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #444 completed in 27478ms
+
+🔄 [2025-10-09T15:18:56.090Z] Starting Twilio sync #445...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-09T15:19:03.094Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[2025-10-09T15:19:03.128Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-09T15:19:03.183Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Found 1 potentially stale calls to process.
+[2025-10-09T15:19:03.183Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Processing stale call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88), current status: initiating, created: 2025-10-08T20:58:46.804+00:00
+[2025-10-09T15:19:03.183Z] 🔴 CRITICAL [END_CALL] Call SID missing for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88. Cannot end call.
+✅ Sync #445 completed in 29075ms
+
+🔄 [2025-10-09T15:19:06.091Z] Starting Twilio sync #446...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-09T15:19:08.929Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+✅ Sync #446 completed in 25678ms
