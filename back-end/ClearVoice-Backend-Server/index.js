@@ -785,7 +785,7 @@ async function getOrganizationIdForWebhook(req, callSidFromPath = null) {
         // Attempt 1: Lookup by CallSid in 'calls' table
         // This table should store active/recent calls and their associated organization_id
         try {
-            const { data: callData, error: callError } = await supabase
+            const { data: callData, error: callError } = await supabaseServiceRole
                 .from('calls') // Ensure this table name is correct
                 .select('organization_id')
                 .eq('call_sid', effectiveCallSid)
@@ -807,7 +807,7 @@ async function getOrganizationIdForWebhook(req, callSidFromPath = null) {
         // This handles the case where webhook fires before call_sid is written to database
         if (temp_id) {
             try {
-                const { data: tempCallData, error: tempError } = await supabase
+                const { data: tempCallData, error: tempError } = await supabaseServiceRole
                     .from('calls')
                     .select('organization_id')
                     .eq('temp_id', temp_id)
@@ -846,7 +846,7 @@ async function getOrganizationIdForWebhook(req, callSidFromPath = null) {
         // Attempt 1.5: Lookup by ConferenceSid. This might involve a join or a specific table.
         // Assuming 'conference_participants' links ConferenceSid to a CallSid, which then links to an organization_id.
         try {
-            const { data: confCallData, error: confCallError } = await supabase
+            const { data: confCallData, error: confCallError } = await supabaseServiceRole
                 .from('conference_participants') // Ensure this table and linkage are correct
                 .select('call_sid, organization_id') // Prefer direct organization_id if available
                 .eq('conference_sid', ConferenceSid)
@@ -864,7 +864,7 @@ async function getOrganizationIdForWebhook(req, callSidFromPath = null) {
                 }
                 if (confCallData.call_sid) {
                     // Now lookup org_id using this call_sid from the 'calls' table
-                    const { data: callDataFromConf, error: callErrFromConf } = await supabase
+                    const { data: callDataFromConf, error: callErrFromConf } = await supabaseServiceRole
                         .from('calls')
                         .select('organization_id')
                         .eq('call_sid', confCallData.call_sid)
@@ -888,7 +888,7 @@ async function getOrganizationIdForWebhook(req, callSidFromPath = null) {
     if (To) {
         const normalizedTo = To.startsWith('+') ? To : `+${To}`; // Ensure E.164 format
         try {
-            const { data: didData, error: didError } = await supabase
+            const { data: didData, error: didError } = await supabaseServiceRole
                 .from('phone_numbers') // Ensure this table name is correct
                 .select('organization_id')
                 .eq('phone_number', normalizedTo)
@@ -911,7 +911,7 @@ async function getOrganizationIdForWebhook(req, callSidFromPath = null) {
     if (From) {
          const normalizedFrom = From.startsWith('+') ? From : `+${From}`; // Ensure E.164 format
          try {
-            const { data: fromData, error: fromError } = await supabase
+            const { data: fromData, error: fromError } = await supabaseServiceRole
                 .from('phone_numbers')
                 .select('organization_id')
                 .eq('phone_number', normalizedFrom)
