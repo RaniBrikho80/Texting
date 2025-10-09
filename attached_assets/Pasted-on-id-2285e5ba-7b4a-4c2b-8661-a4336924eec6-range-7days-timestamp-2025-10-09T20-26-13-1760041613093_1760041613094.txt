@@ -1,0 +1,42 @@
+on_id: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  range: '7days',
+  timestamp: '2025-10-09T20:26:13.574Z'
+}
+[OrganizationAnalytics] Service initialized, calling getOrganizationAnalyticsDashboard...
+[OrganizationalAnalytics] Starting dashboard generation for org 2285e5ba-7b4a-4c2b-8661-a4336924eec6, range: 7days
+[OrganizationalAnalytics] Date range parsed: { start: '2025-10-02T20:26:13.575Z', end: '2025-10-09T20:26:13.575Z' }
+[OrganizationalAnalytics] Fetching call analytics...
+[2025-10-09T20:26:13.591Z] 🔵 INFO [RecentActivityRoutes] Health check for recent activity service - org 2285e5ba-7b4a-4c2b-8661-a4336924eec6
+[OrganizationalAnalytics] Call analytics completed
+[OrganizationalAnalytics] Fetching campaign performance...
+[OrganizationalAnalytics] Campaign performance completed
+[OrganizationalAnalytics] Fetching agent efficiency...
+[2025-10-09T20:26:13.705Z] 🟠 IMPORTANT [RecentActivityService] call_transfers table not accessible: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column call_transfers.status does not exist'
+}
+[OrganizationalAnalytics] Error in agent efficiency: ReferenceError: dateRange is not defined
+    at file:///root/ClearVoice-Backend-Server/src/domains/analytics/services/OrganizationalAnalyticsService.js:374:73
+    at Array.map (<anonymous>)
+    at OrganizationalAnalyticsService.analyzeAgentEfficiency (file:///root/ClearVoice-Backend-Server/src/domains/analytics/services/OrganizationalAnalyticsService.js:334:23)
+    at OrganizationalAnalyticsService.getAgentEfficiency (file:///root/ClearVoice-Backend-Server/src/domains/analytics/services/OrganizationalAnalyticsService.js:327:21)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async OrganizationalAnalyticsService.getOrganizationAnalyticsDashboard (file:///root/ClearVoice-Backend-Server/src/domains/analytics/services/OrganizationalAnalyticsService.js:59:43)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/analytics/services/reporting.js:370:27
+[OrganizationalAnalytics] Fetching DID utilization...
+[OrganizationalAnalytics] DID utilization completed
+[OrganizationalAnalytics] Fetching business impact...
+[OrganizationalAnalytics] Business impact completed
+[OrganizationalAnalytics] Fetching cost analysis...
+[OrganizationalAnalytics] Cost analysis completed
+[OrganizationalAnalytics] Fetching account health...
+[OrganizationalAnalytics] Account health completed
+[OrganizationalAnalytics] Fetching transcript analytics...
+[OrganizationalAnalytics] Transcript analytics completed
+[OrganizationalAnalytics] Generating overview metrics...
+[OrganizationalAnalytics] Generating recommendations...
+[OrganizationalAnalytics] Dashboard generation completed successfully for org 2285e5ba-7b4a-4c2b-8661-a4336924eec6
+[OrganizationAnalytics] Dashboard data retrieved successfully for org 2285e5ba-7b4a-4c2b-8661-a4336924eec6
+✅ Sync #65 completed in 27112ms
