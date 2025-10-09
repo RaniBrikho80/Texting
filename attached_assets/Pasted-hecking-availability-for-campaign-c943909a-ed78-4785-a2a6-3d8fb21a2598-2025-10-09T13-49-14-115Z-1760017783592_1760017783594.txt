@@ -1,0 +1,707 @@
+hecking availability for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598...
+[2025-10-09T13:49:14.115Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-10-09T13:49:14.115Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Test V4...
+[2025-10-09T13:49:14.116Z] 🔵 INFO [CampaignEngine] Building lead query for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-10-09T12:49:14.116Z'
+}
+[2025-10-09T13:49:14.155Z] 🔵 INFO [CampaignEngine] Query result for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: Found 1 leads
+[2025-10-09T13:49:14.187Z] 🔵 INFO [CampaignEngine] All leads for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: [
+  {
+    id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+    status: 'pending',
+    attempts: 0,
+    lastAttempt: null,
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  }
+]
+[2025-10-09T13:49:14.187Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 1 leads from campaign Test V4
+[2025-10-09T13:49:14.187Z] 🔵 INFO [Campaign] Campaign leads queued for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88: {
+  fetched: 1,
+  addedToQueue: 1,
+  totalQueueSize: 1,
+  timestamp: '2025-10-09T13:49:14.187Z'
+}
+[2025-10-09T13:49:14.187Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[2025-10-09T13:49:14.298Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead 8d78d0b4-402b-4495-99ae-3ebec055d322 with transfer settings: { transfer_mode: 'softphone', transfer_number: null }
+[2025-10-09T13:49:14.298Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead 8d78d0b4-402b-4495-99ae-3ebec055d322, campaign c943909a-ed78-4785-a2a6-3d8fb21a2598
+[2025-10-09T13:49:14.298Z] 🔵 INFO [Campaign] Processing campaign lead 8d78d0b4-402b-4495-99ae-3ebec055d322 for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598
+[2025-10-09T13:49:14.502Z] 🔵 INFO [Campaign] Initiating call for lead 8d78d0b4-402b-4495-99ae-3ebec055d322, campaign c943909a-ed78-4785-a2a6-3d8fb21a2598
+  📞 Selected DID +15862572601 for area code 586 (14 calls today, 2 available, rotation index: 0, 166ms)
+[2025-10-09T13:49:14.802Z] 🔵 INFO [Campaign] Using organization-specific autodialer prompt AUTODIALER_PROMPT for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[2025-10-09T13:49:14.802Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead 8d78d0b4-402b-4495-99ae-3ebec055d322 {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  lead_id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+  campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  timestamp: '2025-10-09T13:49:14.802Z'
+}
+[2025-10-09T13:49:14.803Z] 🔵 INFO [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+  campaignId: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  transfer_mode: 'softphone',
+  transfer_number: null,
+  lead_name: 'Rani Brikho'
+}
+[2025-10-09T13:49:14.803Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 3: About to create temp_call_details record for lead 8d78d0b4-402b-4495-99ae-3ebec055d322 {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  lead_id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+  campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  lead_phone: '+15868734576',
+  timestamp: '2025-10-09T13:49:14.803Z'
+}
+[2025-10-09T13:49:14.803Z] 🟠 IMPORTANT [Campaign] Error creating Ultravox call for lead 8d78d0b4-402b-4495-99ae-3ebec055d322: ReferenceError: ultravoxCallId is not defined
+    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)
+[2025-10-09T13:49:14.803Z] 🟠 IMPORTANT [Campaign] Error in _initiateCallForCampaign for lead 8d78d0b4-402b-4495-99ae-3ebec055d322: ReferenceError: ultravoxCallId is not defined
+    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)
+[2025-10-09T13:49:14.803Z] 🟠 IMPORTANT [Campaign] Error processing campaign lead 8d78d0b4-402b-4495-99ae-3ebec055d322: ReferenceError: ultravoxCallId is not defined
+    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)
+[2025-10-09T13:49:14.803Z] 🟠 IMPORTANT [Campaign] Error during campaign call for lead 8d78d0b4-402b-4495-99ae-3ebec055d322 of org 557ae7df-4d6a-44c8-b69b-abcff23a2a88: ultravoxCallId is not defined {
+  stack: 'ReferenceError: ultravoxCallId is not defined\n' +
+    '    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)',
+  leadData: {
+    id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+    full_name: 'Rani Brikho',
+    phone_number: '+15868734576',
+    created_at: '2025-10-09T13:46:11.064',
+    credit_score: null,
+    email_address: 'jane.doe@acme.com',
+    property_address: null,
+    annual_income: null,
+    notes: null,
+    status: 'pending',
+    call_duration: null,
+    last_call_attempt: null,
+    organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+    campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+    campaign_attempts: 0,
+    last_campaign_attempt_at: null,
+    campaign_disposition_id: null,
+    is_suppressed: false,
+    suppressed_at: null,
+    suppressed_reason: null,
+    _campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+    _campaign_name: 'Test V4',
+    _is_campaign_lead: true,
+    _campaign_transfer_mode: 'softphone',
+    _campaign_transfer_number: null,
+    _campaign_enable_amd: true
+  }
+}
+[2025-10-09T13:49:14.910Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[2025-10-09T13:49:14.910Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88...
+[2025-10-09T13:49:14.943Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-10-09T13:49:14.943Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+    name: 'Test V4',
+    transfer_mode: 'softphone',
+    transfer_phone_number: null
+  }
+]
+[2025-10-09T13:49:14.943Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-10-09T13:49:14.943Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Test V4 (c943909a-ed78-4785-a2a6-3d8fb21a2598)
+[2025-10-09T13:49:14.943Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598...
+[2025-10-09T13:49:15.135Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-10-09T13:49:15.136Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Test V4...
+[2025-10-09T13:49:15.136Z] 🔵 INFO [CampaignEngine] Building lead query for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-10-09T12:49:15.136Z'
+}
+[2025-10-09T13:49:15.178Z] 🔵 INFO [CampaignEngine] Query result for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: Found 1 leads
+[2025-10-09T13:49:15.210Z] 🔵 INFO [CampaignEngine] All leads for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: [
+  {
+    id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+    status: 'pending',
+    attempts: 0,
+    lastAttempt: null,
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  }
+]
+[2025-10-09T13:49:15.211Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 1 leads from campaign Test V4
+[2025-10-09T13:49:15.211Z] 🔵 INFO [Campaign] Campaign leads queued for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88: {
+  fetched: 1,
+  addedToQueue: 1,
+  totalQueueSize: 1,
+  timestamp: '2025-10-09T13:49:15.211Z'
+}
+[2025-10-09T13:49:15.211Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[2025-10-09T13:49:15.309Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead 8d78d0b4-402b-4495-99ae-3ebec055d322 with transfer settings: { transfer_mode: 'softphone', transfer_number: null }
+[2025-10-09T13:49:15.309Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead 8d78d0b4-402b-4495-99ae-3ebec055d322, campaign c943909a-ed78-4785-a2a6-3d8fb21a2598
+[2025-10-09T13:49:15.309Z] 🔵 INFO [Campaign] Processing campaign lead 8d78d0b4-402b-4495-99ae-3ebec055d322 for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598
+[2025-10-09T13:49:15.506Z] 🔵 INFO [Campaign] Initiating call for lead 8d78d0b4-402b-4495-99ae-3ebec055d322, campaign c943909a-ed78-4785-a2a6-3d8fb21a2598
+  📞 Selected DID +15862570588 for area code 586 (16 calls today, 2 available, rotation index: 1, 149ms)
+[2025-10-09T13:49:15.790Z] 🔵 INFO [Campaign] Using organization-specific autodialer prompt AUTODIALER_PROMPT for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[2025-10-09T13:49:15.790Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead 8d78d0b4-402b-4495-99ae-3ebec055d322 {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  lead_id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+  campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  timestamp: '2025-10-09T13:49:15.790Z'
+}
+[2025-10-09T13:49:15.790Z] 🔵 INFO [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+  campaignId: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  transfer_mode: 'softphone',
+  transfer_number: null,
+  lead_name: 'Rani Brikho'
+}
+[2025-10-09T13:49:15.790Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 3: About to create temp_call_details record for lead 8d78d0b4-402b-4495-99ae-3ebec055d322 {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  lead_id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+  campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  lead_phone: '+15868734576',
+  timestamp: '2025-10-09T13:49:15.790Z'
+}
+[2025-10-09T13:49:15.790Z] 🟠 IMPORTANT [Campaign] Error creating Ultravox call for lead 8d78d0b4-402b-4495-99ae-3ebec055d322: ReferenceError: ultravoxCallId is not defined
+    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)
+[2025-10-09T13:49:15.790Z] 🟠 IMPORTANT [Campaign] Error in _initiateCallForCampaign for lead 8d78d0b4-402b-4495-99ae-3ebec055d322: ReferenceError: ultravoxCallId is not defined
+    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)
+[2025-10-09T13:49:15.790Z] 🟠 IMPORTANT [Campaign] Error processing campaign lead 8d78d0b4-402b-4495-99ae-3ebec055d322: ReferenceError: ultravoxCallId is not defined
+    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)
+[2025-10-09T13:49:15.790Z] 🟠 IMPORTANT [Campaign] Error during campaign call for lead 8d78d0b4-402b-4495-99ae-3ebec055d322 of org 557ae7df-4d6a-44c8-b69b-abcff23a2a88: ultravoxCallId is not defined {
+  stack: 'ReferenceError: ultravoxCallId is not defined\n' +
+    '    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)',
+  leadData: {
+    id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+    full_name: 'Rani Brikho',
+    phone_number: '+15868734576',
+    created_at: '2025-10-09T13:46:11.064',
+    credit_score: null,
+    email_address: 'jane.doe@acme.com',
+    property_address: null,
+    annual_income: null,
+    notes: null,
+    status: 'pending',
+    call_duration: null,
+    last_call_attempt: null,
+    organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+    campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+    campaign_attempts: 0,
+    last_campaign_attempt_at: null,
+    campaign_disposition_id: null,
+    is_suppressed: false,
+    suppressed_at: null,
+    suppressed_reason: null,
+    _campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+    _campaign_name: 'Test V4',
+    _is_campaign_lead: true,
+    _campaign_transfer_mode: 'softphone',
+    _campaign_transfer_number: null,
+    _campaign_enable_amd: true
+  }
+}
+[2025-10-09T13:49:15.911Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[2025-10-09T13:49:15.911Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88...
+
+🔄 [2025-10-09T13:49:15.926Z] Starting Twilio sync #31...
+[2025-10-09T13:49:15.944Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-10-09T13:49:15.944Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+    name: 'Test V4',
+    transfer_mode: 'softphone',
+    transfer_phone_number: null
+  }
+]
+[2025-10-09T13:49:15.944Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-10-09T13:49:15.944Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Test V4 (c943909a-ed78-4785-a2a6-3d8fb21a2598)
+[2025-10-09T13:49:15.944Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598...
+📋 Found 22 organizations with Twilio credentials
+[2025-10-09T13:49:16.125Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-10-09T13:49:16.125Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Test V4...
+[2025-10-09T13:49:16.125Z] 🔵 INFO [CampaignEngine] Building lead query for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-10-09T12:49:16.125Z'
+}
+[2025-10-09T13:49:16.163Z] 🔵 INFO [CampaignEngine] Query result for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: Found 1 leads
+[2025-10-09T13:49:16.196Z] 🔵 INFO [CampaignEngine] All leads for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: [
+  {
+    id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+    status: 'pending',
+    attempts: 0,
+    lastAttempt: null,
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  }
+]
+[2025-10-09T13:49:16.196Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 1 leads from campaign Test V4
+[2025-10-09T13:49:16.196Z] 🔵 INFO [Campaign] Campaign leads queued for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88: {
+  fetched: 1,
+  addedToQueue: 1,
+  totalQueueSize: 1,
+  timestamp: '2025-10-09T13:49:16.196Z'
+}
+[2025-10-09T13:49:16.196Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+⏸ 1:49:16 PM Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 PAUSED: Rate limit enforced (984ms < 1000ms)
+[2025-10-09T13:49:16.911Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[2025-10-09T13:49:16.911Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88...
+[2025-10-09T13:49:16.952Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-10-09T13:49:16.953Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+    name: 'Test V4',
+    transfer_mode: 'softphone',
+    transfer_phone_number: null
+  }
+]
+[2025-10-09T13:49:16.953Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-10-09T13:49:16.953Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Test V4 (c943909a-ed78-4785-a2a6-3d8fb21a2598)
+[2025-10-09T13:49:16.953Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598...
+[2025-10-09T13:49:17.106Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-10-09T13:49:17.106Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Test V4...
+[2025-10-09T13:49:17.106Z] 🔵 INFO [CampaignEngine] Building lead query for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-10-09T12:49:17.106Z'
+}
+[2025-10-09T13:49:17.139Z] 🔵 INFO [CampaignEngine] Query result for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: Found 1 leads
+[2025-10-09T13:49:17.170Z] 🔵 INFO [CampaignEngine] All leads for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: [
+  {
+    id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+    status: 'pending',
+    attempts: 0,
+    lastAttempt: null,
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  }
+]
+[2025-10-09T13:49:17.170Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 1 leads from campaign Test V4
+[2025-10-09T13:49:17.170Z] 🔵 INFO [Campaign] Campaign leads queued for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88: {
+  fetched: 1,
+  addedToQueue: 0,
+  totalQueueSize: 1,
+  timestamp: '2025-10-09T13:49:17.170Z'
+}
+[2025-10-09T13:49:17.170Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[2025-10-09T13:49:17.276Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead 8d78d0b4-402b-4495-99ae-3ebec055d322 with transfer settings: { transfer_mode: 'softphone', transfer_number: null }
+[2025-10-09T13:49:17.276Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead 8d78d0b4-402b-4495-99ae-3ebec055d322, campaign c943909a-ed78-4785-a2a6-3d8fb21a2598
+[2025-10-09T13:49:17.276Z] 🔵 INFO [Campaign] Processing campaign lead 8d78d0b4-402b-4495-99ae-3ebec055d322 for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598
+[2025-10-09T13:49:17.476Z] 🔵 INFO [Campaign] Initiating call for lead 8d78d0b4-402b-4495-99ae-3ebec055d322, campaign c943909a-ed78-4785-a2a6-3d8fb21a2598
+  📞 Selected DID +15862572601 for area code 586 (15 calls today, 2 available, rotation index: 0, 140ms)
+[2025-10-09T13:49:17.766Z] 🔵 INFO [Campaign] Using organization-specific autodialer prompt AUTODIALER_PROMPT for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[2025-10-09T13:49:17.767Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead 8d78d0b4-402b-4495-99ae-3ebec055d322 {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  lead_id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+  campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  timestamp: '2025-10-09T13:49:17.767Z'
+}
+[2025-10-09T13:49:17.767Z] 🔵 INFO [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+  campaignId: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  transfer_mode: 'softphone',
+  transfer_number: null,
+  lead_name: 'Rani Brikho'
+}
+[2025-10-09T13:49:17.767Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 3: About to create temp_call_details record for lead 8d78d0b4-402b-4495-99ae-3ebec055d322 {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  lead_id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+  campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  lead_phone: '+15868734576',
+  timestamp: '2025-10-09T13:49:17.767Z'
+}
+[2025-10-09T13:49:17.767Z] 🟠 IMPORTANT [Campaign] Error creating Ultravox call for lead 8d78d0b4-402b-4495-99ae-3ebec055d322: ReferenceError: ultravoxCallId is not defined
+    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)
+[2025-10-09T13:49:17.767Z] 🟠 IMPORTANT [Campaign] Error in _initiateCallForCampaign for lead 8d78d0b4-402b-4495-99ae-3ebec055d322: ReferenceError: ultravoxCallId is not defined
+    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)
+[2025-10-09T13:49:17.767Z] 🟠 IMPORTANT [Campaign] Error processing campaign lead 8d78d0b4-402b-4495-99ae-3ebec055d322: ReferenceError: ultravoxCallId is not defined
+    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)
+[2025-10-09T13:49:17.767Z] 🟠 IMPORTANT [Campaign] Error during campaign call for lead 8d78d0b4-402b-4495-99ae-3ebec055d322 of org 557ae7df-4d6a-44c8-b69b-abcff23a2a88: ultravoxCallId is not defined {
+  stack: 'ReferenceError: ultravoxCallId is not defined\n' +
+    '    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)',
+  leadData: {
+    id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+    full_name: 'Rani Brikho',
+    phone_number: '+15868734576',
+    created_at: '2025-10-09T13:46:11.064',
+    credit_score: null,
+    email_address: 'jane.doe@acme.com',
+    property_address: null,
+    annual_income: null,
+    notes: null,
+    status: 'pending',
+    call_duration: null,
+    last_call_attempt: null,
+    organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+    campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+    campaign_attempts: 0,
+    last_campaign_attempt_at: null,
+    campaign_disposition_id: null,
+    is_suppressed: false,
+    suppressed_at: null,
+    suppressed_reason: null,
+    _campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+    _campaign_name: 'Test V4',
+    _is_campaign_lead: true,
+    _campaign_transfer_mode: 'softphone',
+    _campaign_transfer_number: null,
+    _campaign_enable_amd: true
+  }
+}
+[2025-10-09T13:49:17.912Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[2025-10-09T13:49:17.912Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88...
+[2025-10-09T13:49:17.945Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-10-09T13:49:17.945Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+    name: 'Test V4',
+    transfer_mode: 'softphone',
+    transfer_phone_number: null
+  }
+]
+[2025-10-09T13:49:17.945Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-10-09T13:49:17.945Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Test V4 (c943909a-ed78-4785-a2a6-3d8fb21a2598)
+[2025-10-09T13:49:17.945Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598...
+[2025-10-09T13:49:18.112Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-10-09T13:49:18.112Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Test V4...
+[2025-10-09T13:49:18.113Z] 🔵 INFO [CampaignEngine] Building lead query for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-10-09T12:49:18.113Z'
+}
+[2025-10-09T13:49:18.148Z] 🔵 INFO [CampaignEngine] Query result for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: Found 1 leads
+[2025-10-09T13:49:18.180Z] 🔵 INFO [CampaignEngine] All leads for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: [
+  {
+    id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+    status: 'pending',
+    attempts: 0,
+    lastAttempt: null,
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  }
+]
+[2025-10-09T13:49:18.180Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 1 leads from campaign Test V4
+[2025-10-09T13:49:18.180Z] 🔵 INFO [Campaign] Campaign leads queued for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88: {
+  fetched: 1,
+  addedToQueue: 1,
+  totalQueueSize: 1,
+  timestamp: '2025-10-09T13:49:18.180Z'
+}
+[2025-10-09T13:49:18.181Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[2025-10-09T13:49:18.283Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead 8d78d0b4-402b-4495-99ae-3ebec055d322 with transfer settings: { transfer_mode: 'softphone', transfer_number: null }
+[2025-10-09T13:49:18.283Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead 8d78d0b4-402b-4495-99ae-3ebec055d322, campaign c943909a-ed78-4785-a2a6-3d8fb21a2598
+[2025-10-09T13:49:18.283Z] 🔵 INFO [Campaign] Processing campaign lead 8d78d0b4-402b-4495-99ae-3ebec055d322 for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598
+[2025-10-09T13:49:18.482Z] 🔵 INFO [Campaign] Initiating call for lead 8d78d0b4-402b-4495-99ae-3ebec055d322, campaign c943909a-ed78-4785-a2a6-3d8fb21a2598
+  📞 Selected DID +15862570588 for area code 586 (17 calls today, 2 available, rotation index: 1, 146ms)
+[2025-10-09T13:49:18.758Z] 🔵 INFO [Campaign] Using organization-specific autodialer prompt AUTODIALER_PROMPT for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[2025-10-09T13:49:18.758Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead 8d78d0b4-402b-4495-99ae-3ebec055d322 {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  lead_id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+  campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  timestamp: '2025-10-09T13:49:18.758Z'
+}
+[2025-10-09T13:49:18.758Z] 🔵 INFO [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+  campaignId: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  transfer_mode: 'softphone',
+  transfer_number: null,
+  lead_name: 'Rani Brikho'
+}
+[2025-10-09T13:49:18.758Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 3: About to create temp_call_details record for lead 8d78d0b4-402b-4495-99ae-3ebec055d322 {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  lead_id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+  campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  lead_phone: '+15868734576',
+  timestamp: '2025-10-09T13:49:18.758Z'
+}
+[2025-10-09T13:49:18.759Z] 🟠 IMPORTANT [Campaign] Error creating Ultravox call for lead 8d78d0b4-402b-4495-99ae-3ebec055d322: ReferenceError: ultravoxCallId is not defined
+    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)
+[2025-10-09T13:49:18.759Z] 🟠 IMPORTANT [Campaign] Error in _initiateCallForCampaign for lead 8d78d0b4-402b-4495-99ae-3ebec055d322: ReferenceError: ultravoxCallId is not defined
+    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)
+[2025-10-09T13:49:18.759Z] 🟠 IMPORTANT [Campaign] Error processing campaign lead 8d78d0b4-402b-4495-99ae-3ebec055d322: ReferenceError: ultravoxCallId is not defined
+    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)
+[2025-10-09T13:49:18.759Z] 🟠 IMPORTANT [Campaign] Error during campaign call for lead 8d78d0b4-402b-4495-99ae-3ebec055d322 of org 557ae7df-4d6a-44c8-b69b-abcff23a2a88: ultravoxCallId is not defined {
+  stack: 'ReferenceError: ultravoxCallId is not defined\n' +
+    '    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)',
+  leadData: {
+    id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+    full_name: 'Rani Brikho',
+    phone_number: '+15868734576',
+    created_at: '2025-10-09T13:46:11.064',
+    credit_score: null,
+    email_address: 'jane.doe@acme.com',
+    property_address: null,
+    annual_income: null,
+    notes: null,
+    status: 'pending',
+    call_duration: null,
+    last_call_attempt: null,
+    organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+    campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+    campaign_attempts: 0,
+    last_campaign_attempt_at: null,
+    campaign_disposition_id: null,
+    is_suppressed: false,
+    suppressed_at: null,
+    suppressed_reason: null,
+    _campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+    _campaign_name: 'Test V4',
+    _is_campaign_lead: true,
+    _campaign_transfer_mode: 'softphone',
+    _campaign_transfer_number: null,
+    _campaign_enable_amd: true
+  }
+}
+[2025-10-09T13:49:18.913Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[2025-10-09T13:49:18.913Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88...
+[2025-10-09T13:49:18.944Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-10-09T13:49:18.945Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+    name: 'Test V4',
+    transfer_mode: 'softphone',
+    transfer_phone_number: null
+  }
+]
+[2025-10-09T13:49:18.945Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-10-09T13:49:18.945Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Test V4 (c943909a-ed78-4785-a2a6-3d8fb21a2598)
+[2025-10-09T13:49:18.945Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598...
+[2025-10-09T13:49:19.127Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-10-09T13:49:19.127Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Test V4...
+[2025-10-09T13:49:19.127Z] 🔵 INFO [CampaignEngine] Building lead query for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-10-09T12:49:19.127Z'
+}
+[2025-10-09T13:49:19.161Z] 🔵 INFO [CampaignEngine] Query result for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: Found 1 leads
+[2025-10-09T13:49:19.204Z] 🔵 INFO [CampaignEngine] All leads for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: [
+  {
+    id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+    status: 'pending',
+    attempts: 0,
+    lastAttempt: null,
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  }
+]
+[2025-10-09T13:49:19.204Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 1 leads from campaign Test V4
+[2025-10-09T13:49:19.204Z] 🔵 INFO [Campaign] Campaign leads queued for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88: {
+  fetched: 1,
+  addedToQueue: 1,
+  totalQueueSize: 1,
+  timestamp: '2025-10-09T13:49:19.204Z'
+}
+[2025-10-09T13:49:19.204Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[2025-10-09T13:49:19.328Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead 8d78d0b4-402b-4495-99ae-3ebec055d322 with transfer settings: { transfer_mode: 'softphone', transfer_number: null }
+[2025-10-09T13:49:19.329Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead 8d78d0b4-402b-4495-99ae-3ebec055d322, campaign c943909a-ed78-4785-a2a6-3d8fb21a2598
+[2025-10-09T13:49:19.329Z] 🔵 INFO [Campaign] Processing campaign lead 8d78d0b4-402b-4495-99ae-3ebec055d322 for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598
+[2025-10-09T13:49:19.557Z] 🔵 INFO [Campaign] Initiating call for lead 8d78d0b4-402b-4495-99ae-3ebec055d322, campaign c943909a-ed78-4785-a2a6-3d8fb21a2598
+  📞 Selected DID +15862572601 for area code 586 (16 calls today, 2 available, rotation index: 0, 146ms)
+[2025-10-09T13:49:19.835Z] 🔵 INFO [Campaign] Using organization-specific autodialer prompt AUTODIALER_PROMPT for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[2025-10-09T13:49:19.836Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead 8d78d0b4-402b-4495-99ae-3ebec055d322 {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  lead_id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+  campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  timestamp: '2025-10-09T13:49:19.836Z'
+}
+[2025-10-09T13:49:19.836Z] 🔵 INFO [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+  campaignId: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  transfer_mode: 'softphone',
+  transfer_number: null,
+  lead_name: 'Rani Brikho'
+}
+[2025-10-09T13:49:19.836Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 3: About to create temp_call_details record for lead 8d78d0b4-402b-4495-99ae-3ebec055d322 {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  lead_id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+  campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  lead_phone: '+15868734576',
+  timestamp: '2025-10-09T13:49:19.836Z'
+}
+[2025-10-09T13:49:19.836Z] 🟠 IMPORTANT [Campaign] Error creating Ultravox call for lead 8d78d0b4-402b-4495-99ae-3ebec055d322: ReferenceError: ultravoxCallId is not defined
+    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)
+[2025-10-09T13:49:19.836Z] 🟠 IMPORTANT [Campaign] Error in _initiateCallForCampaign for lead 8d78d0b4-402b-4495-99ae-3ebec055d322: ReferenceError: ultravoxCallId is not defined
+    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)
+[2025-10-09T13:49:19.836Z] 🟠 IMPORTANT [Campaign] Error processing campaign lead 8d78d0b4-402b-4495-99ae-3ebec055d322: ReferenceError: ultravoxCallId is not defined
+    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)
+[2025-10-09T13:49:19.836Z] 🟠 IMPORTANT [Campaign] Error during campaign call for lead 8d78d0b4-402b-4495-99ae-3ebec055d322 of org 557ae7df-4d6a-44c8-b69b-abcff23a2a88: ultravoxCallId is not defined {
+  stack: 'ReferenceError: ultravoxCallId is not defined\n' +
+    '    at Autodialer._initiateCallForCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1207:43)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async Autodialer._processCampaignLead (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:980:32)',
+  leadData: {
+    id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+    full_name: 'Rani Brikho',
+    phone_number: '+15868734576',
+    created_at: '2025-10-09T13:46:11.064',
+    credit_score: null,
+    email_address: 'jane.doe@acme.com',
+    property_address: null,
+    annual_income: null,
+    notes: null,
+    status: 'pending',
+    call_duration: null,
+    last_call_attempt: null,
+    organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+    campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+    campaign_attempts: 0,
+    last_campaign_attempt_at: null,
+    campaign_disposition_id: null,
+    is_suppressed: false,
+    suppressed_at: null,
+    suppressed_reason: null,
+    _campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+    _campaign_name: 'Test V4',
+    _is_campaign_lead: true,
+    _campaign_transfer_mode: 'softphone',
+    _campaign_transfer_number: null,
+    _campaign_enable_amd: true
+  }
+}
+[2025-10-09T13:49:19.914Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[2025-10-09T13:49:19.914Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88...
+[2025-10-09T13:49:19.952Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-10-09T13:49:19.952Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+    name: 'Test V4',
+    transfer_mode: 'softphone',
+    transfer_phone_number: null
+  }
+]
+[2025-10-09T13:49:19.952Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-10-09T13:49:19.952Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Test V4 (c943909a-ed78-4785-a2a6-3d8fb21a2598)
+[2025-10-09T13:49:19.953Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598...
+[2025-10-09T13:49:20.136Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-10-09T13:49:20.137Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Test V4...
+[2025-10-09T13:49:20.137Z] 🔵 INFO [CampaignEngine] Building lead query for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  campaign_id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-10-09T12:49:20.137Z'
+}
+[2025-10-09T13:49:20.166Z] 🔵 INFO [CampaignEngine] Query result for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: Found 1 leads
+[2025-10-09T13:49:20.214Z] 🔵 INFO [CampaignEngine] All leads for campaign c943909a-ed78-4785-a2a6-3d8fb21a2598: [
+  {
+    id: '8d78d0b4-402b-4495-99ae-3ebec055d322',
+    status: 'pending',
+    attempts: 0,
+    lastAttempt: null,
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  }
+]
+[2025-10-09T13:49:20.214Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 1 leads from campaign Test V4
+[2025-10-09T13:49:20.214Z] 🔵 INFO [Campaign] Campaign leads queued for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88: {
+  fetched: 1,
+  addedToQueue: 1,
+  totalQueueSize: 1,
+  timestamp: '2025-10-09T13:49:20.214Z'
+}
+[2025-10-09T13:49:20.214Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+⏸ 1:49:20 PM Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 PAUSED: Rate limit enforced (991ms < 1000ms)
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-09T13:49:20.914Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[2025-10-09T13:49:20.914Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88...
+[2025-10-09T13:49:20.951Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-10-09T13:49:20.951Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'c943909a-ed78-4785-a2a6-3d8fb21a2598',
+    name: 'Test V4',
+    transfer_mode: 'softphone',
+    transfer_phone_number: null
+  }
+]

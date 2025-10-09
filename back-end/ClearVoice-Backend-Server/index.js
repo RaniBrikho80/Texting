@@ -4962,13 +4962,9 @@ app.post('/api/v1/amd-result', async (req, res) => {
                 call_type: callDetails?.call_type
             });
             
-            // Clean up temporary record (use service-role to bypass RLS)
-            await supabaseServiceRole
-                .from('temp_call_details')
-                .delete()
-                .eq('id', tempId);
-                
-            console.log(`🗑️ AMD Webhook: Deleted temp_call_details record ${tempId}`);
+            // DON'T delete temp_call_details yet - billing webhook needs it
+            // It will be cleaned up after billing completes or expire naturally
+            console.log(`✅ AMD Webhook: Keeping temp_call_details record ${tempId} for billing webhook`);
         } else {
             console.log(`⚠️ AMD Webhook: No temp_id provided in query params`);
         }
@@ -5012,6 +5008,15 @@ app.post('/api/v1/amd-result', async (req, res) => {
             const ultravoxJoinUrl = ultravoxResponse.joinUrl;
             console.log(`Ultravox call created for human: ${ultravoxCallId}`);
             console.log(`Using Ultravox joinUrl: ${ultravoxJoinUrl}`);
+            
+            // Update temp_call_details with ultravox_call_id for billing webhook
+            if (tempId && ultravoxCallId) {
+                await supabaseServiceRole
+                    .from('temp_call_details')
+                    .update({ ultravox_call_id: ultravoxCallId })
+                    .eq('id', tempId);
+                console.log(`✅ AMD Webhook: Updated temp_call_details ${tempId} with ultravox_call_id ${ultravoxCallId}`);
+            }
             
             // Connect to Ultravox - only for humans
             const connect = twiml.connect({
