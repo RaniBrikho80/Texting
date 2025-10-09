@@ -1667,7 +1667,8 @@ app.post('/api/v1/stream-status', async (req, res) => {
         
         // Fetch call from Supabase as it's the source of truth
         // Handle potential duplicates by ordering by created_at DESC and taking the first one
-        const { data: calls, error: callFetchError } = await supabase
+        // Use service role client to bypass RLS for webhook operations
+        const { data: calls, error: callFetchError } = await supabaseServiceRole
             .from('calls')
             .select('*')
             .eq('call_sid', CallSid)
@@ -2115,7 +2116,8 @@ app.post('/api/v1/connect-action', async (req, res) => {
         
         // Fetch call from Supabase as it's the source of truth
         // Handle potential duplicates by ordering by created_at DESC and taking the first one
-        const { data: calls, error: callFetchError } = await supabase
+        // Use service role client to bypass RLS for webhook operations
+        const { data: calls, error: callFetchError } = await supabaseServiceRole
             .from('calls')
             .select('*')
             .eq('call_sid', CallSid)
@@ -5076,7 +5078,8 @@ app.post('/api/v1/amd-result', async (req, res) => {
                                 timestamp: new Date().toISOString()
                             });
                             
-                            const { error: updateError } = await supabase
+                            // Use service role client to bypass RLS for webhook operations
+                            const { error: updateError } = await supabaseServiceRole
                                 .from('calls')
                                 .update({
                                     ultravox_call_id: ultravoxCallId,
