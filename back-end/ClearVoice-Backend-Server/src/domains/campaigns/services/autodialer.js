@@ -1204,7 +1204,6 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                     .from('temp_call_details')
                     .insert({
                         campaign_id: lead._campaign_id,
-                        ultravox_call_id: ultravoxCallId,
                         from_did: fromDID,
                         to_number: phoneNumber,
                         transfer_mode: campaignSettings?.transfer_mode || 'softphone',
