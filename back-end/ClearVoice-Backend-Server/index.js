@@ -4914,7 +4914,8 @@ app.post('/api/v1/amd-result', async (req, res) => {
             // 🔍 CRITICAL DEBUG: Log what we're querying for
             console.log(`🔍 AMD Webhook: Querying temp_call_details for temp_id: ${tempId}`);
             
-            const { data, error } = await supabase
+            // Use service-role client to bypass RLS (webhooks are unauthenticated)
+            const { data, error } = await supabaseServiceRole
                 .from('temp_call_details')
                 .select('call_details, organization_id, id, created_at, expires_at')
                 .eq('id', tempId)
@@ -4936,7 +4937,7 @@ app.post('/api/v1/amd-result', async (req, res) => {
                 console.error(`❌ Error retrieving call details for ${callSid} (temp_id: ${tempId}):`, error);
                 
                 // 🔍 CRITICAL DEBUG: Check if any record exists with this temp_id (maybe different columns)
-                const { data: checkData, error: checkError } = await supabase
+                const { data: checkData, error: checkError } = await supabaseServiceRole
                     .from('temp_call_details')
                     .select('*')
                     .eq('id', tempId);
@@ -4961,8 +4962,8 @@ app.post('/api/v1/amd-result', async (req, res) => {
                 call_type: callDetails?.call_type
             });
             
-            // Clean up temporary record
-            await supabase
+            // Clean up temporary record (use service-role to bypass RLS)
+            await supabaseServiceRole
                 .from('temp_call_details')
                 .delete()
                 .eq('id', tempId);
