@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "build": "cd front-end && npm run build",
+    "start": "cd back-end/ClearVoice-Backend-Server && npm run start:production",
+    "build": "cd back-end/ClearVoice-Backend-Server && npm install",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
