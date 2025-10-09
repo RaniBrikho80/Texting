@@ -158,7 +158,7 @@ console.log = function(...args) {
 };
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 6000;
 
 logDebug('IndexJS', '[IndexJS_MainBlock] Reached main block of code after imports and const definitions.'); // New Log B
 
@@ -7212,58 +7212,9 @@ async function startServer() {
   console.log('<<<<<<<<<< ENTERING startServer() - EXECUTING FILE CHECK >>>>>>>>>>'); // NEW VERY VISIBLE LOG
   console.log('[IndexJS] startServer function invoked.'); // New Log 2
   try {
-    console.log('<<<<<<<<<< INSIDE startServer(), BEFORE autodialer.initialize() - EXECUTING FILE CHECK >>>>>>>>>>'); // NEW VERY VISIBLE LOG
+    console.log('<<<<<<<<<< INSIDE startServer(), STARTING SERVER IMMEDIATELY >>>>>>>>>>'); // NEW VERY VISIBLE LOG
     
-    // Clean up orphaned calls from previous server sessions
-    console.log('[Startup] Cleaning up orphaned calls from previous sessions...');
-    await cleanupOrphanedCalls();
-    console.log('[Startup] Orphaned call cleanup completed.');
-    
-    // Start periodic cleanup to handle orphaned calls during runtime
-    console.log('[Startup] Starting periodic orphaned call cleanup...');
-    startPeriodicCleanup();
-    
-    console.log('[Startup] Initializing Autodialer...');
-    await autodialer.initialize(); // Await the autodialer's async initialization
-    console.log('[Startup] Autodialer initialized.');
-    
-    // Auto-start autodialer for organizations with active campaigns
-    console.log('[Startup] Checking for organizations with active campaigns...');
-    try {
-      const { data: activeCampaigns, error: campaignError } = await supabase
-        .from('campaigns')
-        .select('organization_id')
-        .eq('status', 'active');
-      
-      if (campaignError) {
-        console.error('[Startup] Error fetching active campaigns:', campaignError);
-      } else if (activeCampaigns && activeCampaigns.length > 0) {
-        console.log(`[Startup] Found ${activeCampaigns.length} active campaigns. Starting autodialer for organizations...`);
-        
-        // Get unique organization IDs
-        const uniqueOrgIds = [...new Set(activeCampaigns.map(c => c.organization_id))];
-        
-        for (const orgId of uniqueOrgIds) {
-          try {
-            console.log(`[Startup] Starting autodialer for organization: ${orgId}`);
-            const started = await autodialer.start(orgId);
-            if (started) {
-              console.log(`[Startup] ✅ Autodialer started for organization: ${orgId}`);
-            } else {
-              console.log(`[Startup] ⚠️ Autodialer was already running for organization: ${orgId}`);
-            }
-          } catch (startError) {
-            console.error(`[Startup] ❌ Failed to start autodialer for organization ${orgId}:`, startError);
-          }
-        }
-      } else {
-        console.log('[Startup] No active campaigns found. Autodialer will remain idle.');
-      }
-    } catch (error) {
-      console.error('[Startup] Error during autodialer auto-start:', error);
-    }
-
-    // Start the server
+    // Start the server FIRST - health checks must pass immediately
     console.log(`[ServerSetup] Attempting to start server on port ${PORT}...`);
     server.listen(PORT, '0.0.0.0', () => {
         console.log(`[Server] ClearVoice Backend Server listening on 0.0.0.0:${PORT}`);
@@ -7273,6 +7224,68 @@ async function startServer() {
         // This ensures health checks pass immediately while services initialize in background
         setImmediate(async () => {
             console.log('[Server] Starting background service initialization...');
+            
+            // Clean up orphaned calls from previous server sessions
+            try {
+                console.log('[Startup] Cleaning up orphaned calls from previous sessions...');
+                await cleanupOrphanedCalls();
+                console.log('[Startup] Orphaned call cleanup completed.');
+            } catch (cleanupError) {
+                console.error('[Startup] Warning: Orphaned call cleanup failed:', cleanupError.message);
+            }
+            
+            // Start periodic cleanup to handle orphaned calls during runtime
+            try {
+                console.log('[Startup] Starting periodic orphaned call cleanup...');
+                startPeriodicCleanup();
+            } catch (periodicError) {
+                console.error('[Startup] Warning: Periodic cleanup failed to start:', periodicError.message);
+            }
+            
+            // Initialize Autodialer
+            try {
+                console.log('[Startup] Initializing Autodialer...');
+                await autodialer.initialize();
+                console.log('[Startup] Autodialer initialized.');
+            } catch (autodialerError) {
+                console.error('[Startup] Warning: Autodialer initialization failed:', autodialerError.message);
+            }
+            
+            // Auto-start autodialer for organizations with active campaigns
+            try {
+                console.log('[Startup] Checking for organizations with active campaigns...');
+                const { data: activeCampaigns, error: campaignError } = await supabase
+                    .from('campaigns')
+                    .select('organization_id')
+                    .eq('status', 'active');
+                
+                if (campaignError) {
+                    console.error('[Startup] Error fetching active campaigns:', campaignError);
+                } else if (activeCampaigns && activeCampaigns.length > 0) {
+                    console.log(`[Startup] Found ${activeCampaigns.length} active campaigns. Starting autodialer for organizations...`);
+                    
+                    // Get unique organization IDs
+                    const uniqueOrgIds = [...new Set(activeCampaigns.map(c => c.organization_id))];
+                    
+                    for (const orgId of uniqueOrgIds) {
+                        try {
+                            console.log(`[Startup] Starting autodialer for organization: ${orgId}`);
+                            const started = await autodialer.start(orgId);
+                            if (started) {
+                                console.log(`[Startup] ✅ Autodialer started for organization: ${orgId}`);
+                            } else {
+                                console.log(`[Startup] ⚠️ Autodialer was already running for organization: ${orgId}`);
+                            }
+                        } catch (startError) {
+                            console.error(`[Startup] ❌ Failed to start autodialer for organization ${orgId}:`, startError);
+                        }
+                    }
+                } else {
+                    console.log('[Startup] No active campaigns found. Autodialer will remain idle.');
+                }
+            } catch (error) {
+                console.error('[Startup] Error during autodialer auto-start:', error);
+            }
             
             // Initialize environment safety checks (non-blocking)
             try {
