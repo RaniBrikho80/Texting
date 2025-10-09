@@ -11,7 +11,7 @@ import { DISABLE_AUTODIALER_DEBUG_LOGS } from '../../../shared/logging-config.js
 import DIDCallLimitService from '../../telephony/services/DIDCallLimitService.js';
 import CampaignLogger from '../../../../utils/CampaignLogger.js';
 import { logInfo, logError, logWarn, logDebug } from '../../../shared/logger.js';
-import { BillingService } from '../../billing/services/BillingService.js';
+import billingService from '../../billing/services/BillingService.js';
 
 // Load environment variables
 dotenv.config();
@@ -94,8 +94,8 @@ class Autodialer {
         this.concurrencyManager = unifiedConcurrencyManager;
         console.log('[AutodialerJS_Constructor] Campaign services initialized with UnifiedConcurrencyManager.'); // New Log 5a
         
-        // Initialize Billing Service
-        this.billingService = new BillingService();
+        // Use singleton billing service instance
+        this.billingService = billingService;
         
         console.log('[AutodialerJS_Constructor] Properties initialized.'); // New Log 5
 
@@ -1203,8 +1203,14 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                 const { data: tempData, error: tempError } = await supabase
                     .from('temp_call_details')
                     .insert({
-                        call_details: callDetails,
+                        campaign_id: lead._campaign_id,
+                        ultravox_call_id: ultravoxCallId,
+                        from_did: fromDID,
+                        to_number: phoneNumber,
+                        transfer_mode: campaignSettings?.transfer_mode || 'softphone',
+                        transfer_number: campaignSettings?.transfer_number || null,
                         organization_id: organization_id,
+                        call_details: callDetails,
                         expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString() // 30 minutes
                     })
                     .select('id')
