@@ -750,6 +750,31 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
       const twilioCall = await twilioClient.calls.create(callOptions);
       console.log(`[TestCall] Twilio call placed successfully. CallSid: ${twilioCall.sid}`);
 
+      // Create a call record in the calls table BEFORE /api/v1/connect-action is called
+      // This prevents 404 errors when Twilio sends the connect-action webhook
+      const callRecord = {
+        call_sid: twilioCall.sid,
+        organization_id: campaign.organization_id,
+        to_number: phone_number,
+        from_number: fromDID,
+        ultravox_call_id: callResult.callId,
+        status: 'initiated',
+        call_type: 'test_call',
+        created_at: new Date().toISOString(),
+        campaign_id: campaignId
+      };
+
+      const { error: callRecordError } = await supabase
+        .from('calls')
+        .insert(callRecord);
+
+      if (callRecordError) {
+        console.error(`[TestCall] Error creating call record:`, callRecordError);
+        // Don't fail the whole request - call is already placed
+      } else {
+        console.log(`[TestCall] Call record created for CallSid: ${twilioCall.sid}`);
+      }
+
       // Store the call in callTracker with joinUrl in metadata
       // The /api/v1/voice endpoint will look this up
       const testLead = {
