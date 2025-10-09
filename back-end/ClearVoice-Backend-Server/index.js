@@ -158,7 +158,7 @@ console.log = function(...args) {
 };
 
 const app = express();
-const PORT = process.env.PORT || 6000;
+const PORT = process.env.PORT || 5000;
 
 logDebug('IndexJS', '[IndexJS_MainBlock] Reached main block of code after imports and const definitions.'); // New Log B
 
