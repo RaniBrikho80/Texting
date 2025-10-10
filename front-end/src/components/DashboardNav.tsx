@@ -85,13 +85,13 @@ const allNavItems = [
       }
     ]
   },
-  {
-    path: '/agent',
-    label: 'Agent',
-    icon: Bot,
-    description: 'The World\'s Best AI Assistant',
-    featureKey: null
-  },
+  // {
+  //   path: '/agent',
+  //   label: 'Agent',
+  //   icon: Bot,
+  //   description: 'The World\'s Best AI Assistant',
+  //   featureKey: null
+  // },
   {
     path: '/potential-deals',
     label: 'Potential Deals',
