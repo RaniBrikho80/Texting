@@ -352,7 +352,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
               </div>
             </div>
             <button
-              onClick={resetForm}
+              onClick={onClose}
               className="p-2 text-gray-400 hover:text-gray-200 rounded-lg hover:bg-[#2A3F5F]/50"
             >
               <X className="w-5 h-5" />
