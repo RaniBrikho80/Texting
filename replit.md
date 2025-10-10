@@ -90,6 +90,10 @@ Supabase (PostgreSQL) serves as the primary database, implementing comprehensive
   - **Brand Consistency**: Draft campaign icons use platform blue/indigo gradient (from-blue-500 to-indigo-600) instead of yellow/amber for brand alignment
   - **Spacing**: Text content has 80px left padding (pl-20) for comfortable spacing from step circles, connecting line positioned at left-[40px] to center on 48px circles
   - **Completion Flow**: Each step must be completed before the next unlocks, creating clear progression toward campaign launch
+- **Campaign Messaging System (Oct 2025)**: Campaign messaging uses strict sender_interface validation for security and audit trails:
+  - **Valid Sender Interfaces**: Only `'organization'` or `'prompt_engineer'` are permitted (validated in CampaignMessagingService.js line 160-162)
+  - **Request Changes Flow**: When organizations request changes via Test Agent modal, sender_interface is set to `'organization'` (fixed Oct 2025 - was incorrectly using `'customer'`)
+  - **Message API**: Frontend sends messages via POST /api/v1/admin/campaigns/:campaignId/messages with explicit sender_interface in request body, validated server-side
 
 ## External Dependencies
 
