@@ -80,6 +80,37 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
     }
   ]);
 
+  // Fetch categories from backend in database mode
+  useEffect(() => {
+    const fetchCategories = async () => {
+      if (isOpen && receptionistAgentId) {
+        try {
+          const token = localStorage.getItem('jwt_token');
+          const response = await fetch(
+            `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/${receptionistAgentId}/phone-book/categories`,
+            {
+              headers: {
+                'Authorization': `Bearer ${token}`,
+                'X-Organization-ID': organizationId
+              }
+            }
+          );
+
+          if (response.ok) {
+            const result = await response.json();
+            if (result.success && result.data) {
+              setCategories(result.data);
+            }
+          }
+        } catch (error) {
+          console.error('[PhoneBook] Error fetching categories:', error);
+        }
+      }
+    };
+
+    fetchCategories();
+  }, [isOpen, receptionistAgentId, organizationId]);
+
   // Initialize with saved data if available
   useEffect(() => {
     if (isOpen) {
@@ -100,18 +131,32 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
       // If receptionistAgentId is provided, save to database
       if (receptionistAgentId) {
         const token = localStorage.getItem('jwt_token');
-        const categoryName = localCategories.find(c => c.id === entryData.category_id)?.name || 'Staff';
         
-        const payload = {
+        // Use fetched categories if available, otherwise fall back to local categories
+        const categoryList = categories.length > 0 ? categories : localCategories;
+        const categoryName = categoryList.find(c => c.id === entryData.category_id)?.name || 'Staff';
+        
+        // Build payload with only non-empty values for optional fields
+        const payload: any = {
           name: entryData.name || '',
           phone_number: entryData.phone_number || '',
-          email: entryData.email,
-          department: entryData.department,
           category: categoryName,
-          category_id: entryData.category_id || 'support',
-          extension: entryData.extension,
-          notes: entryData.notes
+          category_id: entryData.category_id
         };
+
+        // Only include optional fields if they have non-empty values
+        if (entryData.email && entryData.email.trim()) {
+          payload.email = entryData.email.trim();
+        }
+        if (entryData.department && entryData.department.trim()) {
+          payload.department = entryData.department.trim();
+        }
+        if (entryData.extension && entryData.extension.trim()) {
+          payload.extension = entryData.extension.trim();
+        }
+        if (entryData.notes && entryData.notes.trim()) {
+          payload.notes = entryData.notes.trim();
+        }
 
         const url = editingEntry
           ? `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/${receptionistAgentId}/phone-book/entries/${editingEntry.id}`
@@ -423,7 +468,7 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
                            transition-all duration-300"
                 >
                   <option value="all">All Categories</option>
-                  {categories.map(category => (
+                  {(categories.length > 0 ? categories : localCategories).map(category => (
                     <option key={category.id} value={category.id}>
                       {category.name}
                     </option>
@@ -455,7 +500,7 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
             ) : showAddForm || editingEntry ? (
               <PhoneBookEntryForm
                 entry={editingEntry}
-                categories={localCategories}
+                categories={categories.length > 0 ? categories : localCategories}
                 onSave={handleSaveEntry}
                 onCancel={() => {
                   setShowAddForm(false);
@@ -465,7 +510,7 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
             ) : (
               <PhoneBookEntryList
                 entries={filteredEntries}
-                categories={localCategories}
+                categories={categories.length > 0 ? categories : localCategories}
                 onEdit={setEditingEntry}
                 onDelete={handleDeleteEntry}
               />
