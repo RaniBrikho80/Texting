@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Target, Phone, Zap, Sparkles, Building2, Calendar, Upload, AlertCircle, CheckCircle, Info } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrganization } from '../lib/context';
@@ -317,7 +318,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
 
   if (!isOpen) return null;
 
-  return (
+  const modalContent = (
     <AnimatePresence>
       {isOpen && (
         <>
@@ -327,7 +328,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm pointer-events-auto z-[100] lg:ml-80"
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm pointer-events-auto z-[100]"
           />
 
           {/* Modal */}
@@ -336,7 +337,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="fixed left-4 right-4 top-8 bottom-8 bg-[#1E2A3A] rounded-2xl border border-[#2A3F5F] z-[110] overflow-hidden flex flex-col pointer-events-auto lg:ml-80"
+            className="fixed left-4 right-4 top-8 bottom-8 bg-[#1E2A3A] rounded-2xl border border-[#2A3F5F] z-[110] overflow-hidden flex flex-col pointer-events-auto"
             onClick={(e) => e.stopPropagation()}
           >
           {/* Fixed Header */}
@@ -976,4 +977,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
       )}
     </AnimatePresence>
   );
+
+  return createPortal(modalContent, document.body);
 }
