@@ -34,7 +34,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [attemptSpacing, setAttemptSpacing] = useState(60);
   const [autoFlagThreshold] = useState(3);
   const [timezone, setTimezone] = useState('America/New_York');
-  const [transferMode, setTransferMode] = useState<'softphone' | 'phone'>('softphone');
+  const [transferMode, setTransferMode] = useState<'softphone' | 'phone'>('phone');
   const [transferNumber, setTransferNumber] = useState('');
   const [voiceConfig, setVoiceConfig] = useState<{ voice_id: string; voice_name: string } | null>(null);
   
@@ -301,7 +301,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     setCallHoursEnd('17:00');
     setMaxAttempts(3);
     setAttemptSpacing(60);
-    setTransferMode('softphone');
+    setTransferMode('phone');
     setTransferNumber('');
     setVoiceConfig(null);
     setScheduledLaunchDate('');
