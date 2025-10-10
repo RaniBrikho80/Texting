@@ -278,6 +278,17 @@ class CampaignService {
                 throw new Error('Cannot delete active campaign. Please pause or complete it first.');
             }
 
+            // Clean up related temp_call_details records first
+            const { error: tempCallDetailsError } = await this.supabase
+                .from('temp_call_details')
+                .delete()
+                .eq('campaign_id', campaignId);
+
+            if (tempCallDetailsError) {
+                logError('CampaignService', `Failed to delete temp_call_details for campaign ${campaignId}`, tempCallDetailsError);
+            }
+
+            // Delete the campaign
             const { error } = await this.supabase
                 .from('campaigns')
                 .delete()
