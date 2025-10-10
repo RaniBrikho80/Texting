@@ -48,11 +48,12 @@ export function VoiceSelect({ value, onChange, className = '', disabled = false 
     try {
       setLoading(true);
       setError(null);
-      const response = await fetchWithAuth(`${import.meta.env.VITE_API_BASE_URL}/api/v1/voices`);
+      const response = await fetchWithAuth(`${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/voices`);
       
       if (response.ok) {
         const data = await response.json();
-        setVoices(data.voices || []);
+        // Backend returns voices array directly, not wrapped in an object
+        setVoices(Array.isArray(data) ? data : (data.voices || []));
       } else {
         throw new Error('Failed to load voices');
       }
