@@ -452,17 +452,34 @@ router.post('/receptionists/:receptionistId/phone-book/entries',
       const receptionistId = req.params.receptionistId;
       const organizationId = req.organization.id;
       
+      // First, get receptionist config ID from agent ID
+      const { data: agent, error: agentError } = await supabase
+        .from('ai_agents')
+        .select('config_id')
+        .eq('agent_id', receptionistId)
+        .eq('organization_id', organizationId)
+        .single();
+
+      if (agentError || !agent || !agent.config_id) {
+        return res.status(404).json({
+          success: false,
+          error: 'Receptionist configuration not found'
+        });
+      }
+
       const entryData = {
         name: req.body.name,
         phoneNumber: req.body.phone_number,
         categoryId: req.body.category_id,
+        receptionistConfigId: agent.config_id,
         department: req.body.department || null,
         email: req.body.email || null,
         notes: req.body.notes || null,
         isEmergency: req.body.is_emergency || false,
         transferMode: req.body.transfer_mode || 'direct',
         extension: req.body.extension || null,
-        availability: req.body.availability || null
+        availability: req.body.availability || null,
+        createdBy: req.user.id
       };
 
       logger.info('Creating phone book entry', {
@@ -472,7 +489,7 @@ router.post('/receptionists/:receptionistId/phone-book/entries',
         userId: req.user.id
       });
 
-      const result = await phoneBookService.createEntry(organizationId, receptionistId, entryData);
+      const result = await phoneBookService.createEntry(organizationId, entryData);
 
       res.status(201).json({
         success: true,
