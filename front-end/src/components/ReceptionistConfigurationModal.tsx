@@ -851,6 +851,7 @@ export function ReceptionistConfigurationModal({
         isOpen={showPhoneBookModal}
         onClose={() => setShowPhoneBookModal(false)}
         organizationId={organization?.id || ''}
+        receptionistAgentId={receptionist.id}
         onSave={handlePhoneBookSave}
         initialData={phoneBookData}
       />

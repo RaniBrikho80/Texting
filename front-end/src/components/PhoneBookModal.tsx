@@ -27,11 +27,12 @@ interface PhoneBookModalProps {
   isOpen: boolean;
   onClose: () => void;
   organizationId: string;
+  receptionistAgentId?: string; // Optional: if provided, save to database; if not, use local-only mode
   onSave?: (data: { totalEntries: number; categories: number; entries: any[] }) => void;
   initialData?: { totalEntries: number; categories: number; entries: any[] } | null;
 }
 
-export function PhoneBookModal({ isOpen, onClose, organizationId, onSave, initialData }: PhoneBookModalProps) {
+export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAgentId, onSave, initialData }: PhoneBookModalProps) {
   const [entries, setEntries] = useState<PhoneBookEntry[]>([]);
   const [categories, setCategories] = useState<PhoneBookCategory[]>([]);
   const [loading, setLoading] = useState(false);
@@ -96,23 +97,90 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, onSave, initia
 
   const handleSaveEntry = async (entryData: Partial<PhoneBookEntry>) => {
     try {
-      const newEntry: PhoneBookEntry = {
-        id: editingEntry?.id || Date.now().toString(),
-        name: entryData.name || '',
-        phone_number: entryData.phone_number || '',
-        email: entryData.email,
-        department: entryData.department,
-        extension: entryData.extension,
-        category_id: entryData.category_id || 'support',
-        notes: entryData.notes,
-        is_active: true,
-        created_at: editingEntry?.created_at || new Date().toISOString()
-      };
+      // If receptionistAgentId is provided, save to database
+      if (receptionistAgentId) {
+        const token = localStorage.getItem('jwt_token');
+        const categoryName = localCategories.find(c => c.id === entryData.category_id)?.name || 'Staff';
+        
+        const payload = {
+          name: entryData.name || '',
+          phone_number: entryData.phone_number || '',
+          email: entryData.email,
+          department: entryData.department,
+          category: categoryName,
+          category_id: entryData.category_id || 'support',
+          extension: entryData.extension,
+          notes: entryData.notes
+        };
 
-      if (editingEntry) {
-        setLocalEntries(localEntries.map(e => e.id === editingEntry.id ? newEntry : e));
+        const url = editingEntry
+          ? `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/${receptionistAgentId}/phone-book/entries/${editingEntry.id}`
+          : `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/${receptionistAgentId}/phone-book/entries`;
+
+        console.log('[PhoneBook] Saving entry:', {
+          method: editingEntry ? 'PUT' : 'POST',
+          url,
+          payload,
+          hasToken: !!token,
+          organizationId
+        });
+
+        const response = await fetch(url, {
+          method: editingEntry ? 'PUT' : 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-Organization-ID': organizationId,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        console.log('[PhoneBook] Response status:', response.status, response.statusText);
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error('[PhoneBook] Error response:', errorText);
+          throw new Error(`Failed to save contact: ${response.status} ${errorText}`);
+        }
+
+        // Refetch entries after successful save
+        const refetchResponse = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/${receptionistAgentId}/phone-book/entries`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'X-Organization-ID': organizationId
+            }
+          }
+        );
+
+        if (refetchResponse.ok) {
+          const result = await refetchResponse.json();
+          if (result.success && result.data) {
+            const fetchedEntries = Array.isArray(result.data) ? result.data : (result.data.entries || []);
+            setLocalEntries(fetchedEntries);
+          }
+        }
       } else {
-        setLocalEntries([...localEntries, newEntry]);
+        // Local-only mode (for creation wizard)
+        const newEntry: PhoneBookEntry = {
+          id: editingEntry?.id || Date.now().toString(),
+          name: entryData.name || '',
+          phone_number: entryData.phone_number || '',
+          email: entryData.email,
+          department: entryData.department,
+          extension: entryData.extension,
+          category_id: entryData.category_id || 'support',
+          notes: entryData.notes,
+          is_active: true,
+          created_at: editingEntry?.created_at || new Date().toISOString()
+        };
+
+        if (editingEntry) {
+          setLocalEntries(localEntries.map(e => e.id === editingEntry.id ? newEntry : e));
+        } else {
+          setLocalEntries([...localEntries, newEntry]);
+        }
       }
 
       setShowAddForm(false);
@@ -123,8 +191,52 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, onSave, initia
     }
   };
 
-  const handleDeleteEntry = (entryId: string) => {
-    setLocalEntries(localEntries.filter(e => e.id !== entryId));
+  const handleDeleteEntry = async (entryId: string) => {
+    try {
+      // If receptionistAgentId is provided, delete from database
+      if (receptionistAgentId) {
+        const token = localStorage.getItem('jwt_token');
+        const response = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/${receptionistAgentId}/phone-book/entries/${entryId}`,
+          {
+            method: 'DELETE',
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'X-Organization-ID': organizationId
+            }
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error('Failed to delete contact from database');
+        }
+
+        // Refetch entries after successful delete
+        const refetchResponse = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/${receptionistAgentId}/phone-book/entries`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'X-Organization-ID': organizationId
+            }
+          }
+        );
+
+        if (refetchResponse.ok) {
+          const result = await refetchResponse.json();
+          if (result.success && result.data) {
+            const fetchedEntries = Array.isArray(result.data) ? result.data : (result.data.entries || []);
+            setLocalEntries(fetchedEntries);
+          }
+        }
+      } else {
+        // Local-only mode (for creation wizard)
+        setLocalEntries(localEntries.filter(e => e.id !== entryId));
+      }
+    } catch (error) {
+      console.error('Error deleting entry:', error);
+      setError('Failed to delete contact');
+    }
   };
 
   const handleSave = () => {
