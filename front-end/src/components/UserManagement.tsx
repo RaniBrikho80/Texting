@@ -488,19 +488,23 @@ export function UserManagement() {
           
           <div className="flex items-center gap-2 sm:gap-4 w-full sm:w-auto">
             {isMasterAdmin && (
-              <button
-                disabled
+              <motion.button
+                onClick={() => setShowUserModal(true)}
+                whileHover={{ scale: 1.02, y: -2 }}
+                whileTap={{ scale: 0.98 }}
                 className="relative z-10 flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-3 sm:px-6 sm:py-3 
-                         bg-slate-700/30 text-slate-500 
+                         bg-gradient-to-r from-indigo-600 to-purple-600 text-white 
+                         hover:from-indigo-500 hover:to-purple-500
                          rounded-lg sm:rounded-xl 
                          font-semibold text-sm sm:text-base
-                         min-h-[44px] sm:min-h-[48px] cursor-not-allowed opacity-50"
-                title="Add User feature is temporarily disabled"
+                         min-h-[44px] sm:min-h-[48px]
+                         shadow-lg hover:shadow-xl
+                         transition-all duration-200"
                 type="button"
               >
                 <UserPlus className="w-4 h-4 sm:w-5 sm:h-5" />
                 <span>Add User</span>
-              </button>
+              </motion.button>
             )}
             <motion.button
               onClick={fetchUsers}
