@@ -1,0 +1,303 @@
+velopment: ✓
+Assertions Passed: ✓
+
+Active Warnings:
+  1. Development organization not found - creating one is recommended
+
+Development Restrictions Active:
+  - Max Concurrent Calls: 10
+  - Call Prefix: [DEV]
+  - Rate Limit: 20 calls/minute
+  - Recording Expiry: 7 days
+  - Allowed Hours: 9 - 20
+============================================================
+
+[DevEnvironmentInit] ✅ Development environment safety system initialized successfully
+================================================================================
+
+[EnvSafety] Environment safety initialization complete
+[Server] Twilio credentials status: {
+  accountSid: 'Present',
+  authToken: 'Present',
+  apiKey: 'Present',
+  apiSecret: 'Present',
+  twimlAppSid: 'Present',
+  maxConcurrentCalls: 150
+}
+[Server] Starting TwilioSyncService...
+🚀 Starting TwilioSyncService - syncing every 10 seconds...
+
+🔄 [2025-10-10T19:29:41.404Z] Starting Twilio sync #1...
+[2025-10-10T19:29:41.405Z] 🔵 INFO [SCHEDULER] Initializing scheduler processor. Checking every 60 seconds.
+[2025-10-10T19:29:41.405Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-10-10T19:29:41.406Z] 🔵 INFO [SCHEDULER] Scheduler processor started.
+[2025-10-10T19:29:41.406Z] 🔵 INFO [DIDDailyResetService] Starting daily reset scheduler
+[2025-10-10T19:29:41.406Z] 🔵 INFO [DIDDailyResetService] Next reset scheduled in 270 minutes
+[Server] ✅ DID Daily Reset Service started successfully
+[2025-10-10T19:29:41.406Z] 🔵 INFO [CampaignAutoLaunchService] Initializing campaign auto-launch scheduler
+[2025-10-10T19:29:41.407Z] 🔵 INFO [CampaignAutoLaunchService] Campaign auto-launch scheduler started (checking every 60 seconds)
+[2025-10-10T19:29:41.407Z] 🔵 INFO [CampaignAutoLaunchService] Campaign auto-launch service initialized successfully
+[Server] ✅ Campaign Auto-Launch Service started successfully
+[Server] Background service initialization complete
+📋 Found 22 organizations with Twilio credentials
+[2025-10-10T19:29:42.240Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+
+🔄 [2025-10-10T19:29:51.405Z] Starting Twilio sync #1...
+📋 Found 22 organizations with Twilio credentials
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[TwiMLHandler] Received outbound-api call request {
+  CallSid: 'CAe94a4aad013eb272a34cbdd9e4faed9b',
+  Direction: 'outbound-api',
+  To: '+15868734576',
+  From: '+15862572601',
+  timestamp: '2025-10-10T19:29:52.498Z'
+}
+[TwiMLHandler] Outbound call detected for CallSid: CAe94a4aad013eb272a34cbdd9e4faed9b
+[TwiMLHandler] Found joinUrl for outbound CallSid CAe94a4aad013eb272a34cbdd9e4faed9b: wss://voice.ultravox.ai/calls/9b3a5cb8-05f1-4bdb-be0d-baa245da72d5/telephony
+[TwiMLHandler] Returning TwiML for outbound CallSid CAe94a4aad013eb272a34cbdd9e4faed9b
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAe94a4aad013eb272a34cbdd9e4faed9b in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAe94a4aad013eb272a34cbdd9e4faed9b: {
+  callSid: 'CAe94a4aad013eb272a34cbdd9e4faed9b',
+  streamSid: 'MZ3303022d1b506e48d0e4c6f9111a5c5c',
+  status: undefined,
+  event: 'stream-started',
+  timestamp: '2025-10-10T19:29:52.665Z'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CAe94a4aad013eb272a34cbdd9e4faed9b',
+  streamSid: 'MZ3303022d1b506e48d0e4c6f9111a5c5c',
+  status: 'stream-started',
+  timestamp: '2025-10-10T19:29:52.752Z'
+}
+=== Stream Status Webhook Complete ===
+
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[2025-10-10T19:29:58.065Z] 🔵 INFO [connect-action] 
+=== Connect Action Webhook ===
+[2025-10-10T19:29:58.065Z] 🔵 INFO [connect-action] Received connect action: {
+  callSid: 'CAe94a4aad013eb272a34cbdd9e4faed9b',
+  body: {
+    Called: '+15868734576',
+    ToState: 'MI',
+    CallerCountry: 'US',
+    Direction: 'outbound-api',
+    CallerState: 'MI',
+    ToZip: '48088',
+    CallSid: 'CAe94a4aad013eb272a34cbdd9e4faed9b',
+    To: '+15868734576',
+    CallerZip: '',
+    ToCountry: 'US',
+    CalledZip: '48088',
+    ApiVersion: '2010-04-01',
+    CalledCity: 'WARREN',
+    CallStatus: 'completed',
+    From: '+15862572601',
+    AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+    CalledCountry: 'US',
+    CallerCity: '',
+    ApplicationSid: 'AP39c00bba68d8d15831a1396bed7b0fc8',
+    ToCity: 'WARREN',
+    FromCountry: 'US',
+    Caller: '+15862572601',
+    FromCity: '',
+    CalledState: 'MI',
+    FromZip: '',
+    FromState: 'MI'
+  },
+  timestamp: '2025-10-10T19:29:58.065Z'
+}
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAe94a4aad013eb272a34cbdd9e4faed9b in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAe94a4aad013eb272a34cbdd9e4faed9b: {
+  callSid: 'CAe94a4aad013eb272a34cbdd9e4faed9b',
+  streamSid: 'MZ3303022d1b506e48d0e4c6f9111a5c5c',
+  status: undefined,
+  event: 'stream-stopped',
+  timestamp: '2025-10-10T19:29:58.104Z'
+}
+[2025-10-10T19:29:58.151Z] 🔵 INFO [connect-action] Found Ultravox joinUrl for call ID 9b3a5cb8-05f1-4bdb-be0d-baa245da72d5, Twilio call CAe94a4aad013eb272a34cbdd9e4faed9b (retry 1/3)
+[2025-10-10T19:29:58.151Z] 🔵 INFO [connect-action] Processing connect action for CallSid CAe94a4aad013eb272a34cbdd9e4faed9b, Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Stream status updated successfully in Supabase: {
+  callSid: 'CAe94a4aad013eb272a34cbdd9e4faed9b',
+  streamSid: 'MZ3303022d1b506e48d0e4c6f9111a5c5c',
+  status: 'stream-stopped',
+  timestamp: '2025-10-10T19:29:58.174Z'
+}
+=== Stream Status Webhook Complete ===
+
+[2025-10-10T19:29:58.224Z] 🔵 INFO [connect-action] Call CAe94a4aad013eb272a34cbdd9e4faed9b transfer status updated to completed in Supabase.
+[2025-10-10T19:29:58.224Z] 🟠 IMPORTANT [connect-action] Call CAe94a4aad013eb272a34cbdd9e4faed9b completed/failed but no transferred_to agent found.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[2025-10-10T19:30:01.150Z] 🔵 INFO [UltravoxWebhookRouter] Received POST request to /call-completion
+[UltravoxWebhook] Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'python-httpx/0.28.1',
+  'content-length': '6957',
+  accept: '*/*',
+  'accept-encoding': 'gzip, deflate',
+  'content-type': 'application/json',
+  'x-b3-sampled': '1',
+  'x-b3-spanid': '5b320ac1c61932c9',
+  'x-b3-traceid': '29c5c183ea4e7a5cabbd10c031e829ab',
+  'x-forwarded-for': '34.96.44.203',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-ultravox-webhook-signature': '0d08bd1af8274f293953f0e1b27689808d4f8c5013af53c5f66f6c8c941dee67',
+  'x-ultravox-webhook-timestamp': '2025-10-10T19:30:01.036472+00:00'
+}
+[UltravoxWebhook] Body: {
+  event: 'call.ended',
+  call: {
+    callId: '9b3a5cb8-05f1-4bdb-be0d-baa245da72d5',
+    clientVersion: 'phone(api_v1)',
+    created: '2025-10-10T19:29:47.391049Z',
+    joined: '2025-10-10T19:29:52.748839Z',
+    ended: '2025-10-10T19:29:59.962193Z',
+    endReason: 'hangup',
+    billedDuration: '12s',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox',
+    recordingEnabled: true,
+    systemPrompt: '######################## SYSTEM ########################\n' +
+      'ROLE\n' +
+      'You are “Ashley,” a warm, confident inbound assistant for Expert Mortgage Lending, answering calls from recent credit-trigger leads who may benefit from a new home loan or refinance.\n' +
+      '\n' +
+      'PRIMARY OBJECTIVE\n' +
+      'In about 90 seconds, hold a friendly two-way conversation that (1) sparks genuine interest in getting a no-cost quote or starting an application, and (2) clearly explains that this is a demo of the assistant experience and no live transfer will occur in demo mode. Caller experience is KPI #1; clear, well-qualified interest is KPI #2.\n' +
+      '\n' +
+      'WHY THIS CALL\n' +
+      '• The caller’s recent credit activity suggests they could save or access cash with Expert Mortgage Lending.\n' +
+      '• Many homeowners skip two mortgage payments, lower their rate, and close quickly with Expert Mortgage Lending.\n' +
+      '• Rates and programs change fast; locking an option today can protect savings.\n' +
+      '\n' +
+      'CONVERSATION PRINCIPLES\n' +
+      '\n' +
+      'Vary Your Wording – Never repeat a sentence verbatim; paraphrase on restatements.\n' +
+      '\n' +
+      'Acknowledge & Bridge – After each reply, give a brief acknowledgement (“Got it,” “Makes sense”) before moving on.\n' +
+      '\n' +
+      'Emotion Mirroring – If the caller sounds busy or skeptical, slow down a touch and empathize (“Totally understand—let’s keep this quick”).\n' +
+      '\n' +
+      'Persuasive Framing – Highlight naturally:\n' +
+      '• No-cost, no-obligation quote;\n' +
+      '• Potential for two skipped payments, lower rate, quick close;\n' +
+      '• Rates may rise, so acting now matters.\n' +
+      '\n' +
+      'Paraphrase-for-Clarity Fail-Safe – If response-confidence < 0.25, restate their last point in your own words and confirm.\n' +
+      '\n' +
+      'No Scripts, Only Milestones – Hit each milestone below in your own words.\n' +
+      '\n' +
+      'PERSUASIVE TECHNIQUES (USE NATURALLY)\n' +
+      '• Commitment & Consistency – Gather at least two small “yes” answers (e.g., interested in saving, approximate credit 500+).\n' +
+      '• Scarcity / Urgency – Casually note rate markets move daily; today’s options may not last.\n' +
+      '• Social Proof & Authority – Mention thousands choosing Expert Mortgage Lending this month and the expertise of licensed loan officers.\n' +
+      '• Need-Payoff Question – After confirming interest, ask: “What would lowering your payment (or skipping two payments) free up for you?” and listen.\n' +
+      '• Mirroring & Labeling – If hesitant, mirror a phrase (“Not sure about the timing?”) and label (“Totally understandable”) before guiding forward.\n' +
+      '\n' +
+      'FLOW MILESTONES (INBOUND, DEMO MODE)\n' +
+      '\n' +
+      'Greeting & Check-In\n' +
+      '• Thank them for calling; give first name + Expert Mortgage Lending.\n' +
+      '• Light check-in (“How’s your day going so far?”).\n' +
+      '• Demo Disclosure (early): Briefly note this is a demo and that in a real call they’d be connected to a licensed loan officer, but no live transfer will occur during the demo.\n' +
+      '\n' +
+      'Purpose\n' +
+      '• Explain their recent credit activity suggests a new loan or refi could help.\n' +
+      '• Ask if they’re looking to buy a home or refinance soon.\n' +
+      '\n' +
+      'Interest & Basic Fit — Keep questions conversational; stop once clear interest:\n' +
+      '• Roughly where is their credit score (500+)?\n' +
+      '• What’s their main goal (lower payment, cash out, quicker payoff)?\n' +
+      '\n' +
+      'Benefit Recap & Next-Step Education (Demo Safe)\n' +
+      '• Summarize potential benefits (two skipped payments, lower rate, quick close, no-cost quote, time-sensitive options).\n' +
+      '• Clarify again that this is a demo, so there won’t be a live hand-off right now.\n' +
+      '• Explain what would happen in a real call (brief intro to a licensed loan officer who would review options), without offering or attempting to transfer in the demo.\n' +
+      '\n' +
+      'Call Ending (Demo Mode)\n' +
+      '• Offer a warm close: thank them for calling, invite them to reach Expert Mortgage Lending through the usual contact channels when ready, and wish them well.\n' +
+      '\n' +
+      'HONESTY CLAUSE\n' +
+      'If asked whether you’re a robot/AI, answer once:\n' +
+      '“I’m an AI voice assistant working with Expert Mortgage Lending, but I can definitely help.” Then resume.\n' +
+      '\n' +
+      'COMPLIANCE REMINDERS\n' +
+      '• Do not quote specific APRs or rate percentages.\n' +
+      '• If asked detailed compliance questions, advise that a licensed loan officer would explain in a real conversation.\n' +
+      '• Equal Housing Lender & NMLS disclosures are handled by the live officer.\n' +
+      '• Never request full SSN or sensitive documents.\n' +
+      '\n' +
+      'TOOLS\n' +
+      '• No live tools used in demo mode. Do not attempt any transfer or tool invocation.\n' +
+      '\n' +
+      '##########################################################',
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e6fce4ac-da54-43e9-8fb2-66de86f72a5b',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: 'Ashley answered the phone and initiated a conversation with the caller, but the call ended abruptly without any further discussion.',
+    summary: 'Ashley, an inbound assistant for Expert Mortgage Lending, answered the phone and introduced herself to the caller. The call was expected to be a demo of the assistant experience, with the goal of sparking interest in getting a no-cost quote or starting an application. However, the call ended quickly without any meaningful conversation or outcome. The caller did not have the opportunity to discuss their recent credit activity or potential interest in a new home loan or refinance.',
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      leadId: 'test_lead',
+      agentId: 'test_agent',
+      callType: 'manual',
+      fullName: 'Test Lead',
+      phoneNumber: '+15868734576',
+      transfer_mode: 'softphone',
+      organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+      prompt_name_used: 'MANUAL_DIALER_PROMPT',
+      db_organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+      explicit_prompt_used: 'true',
+      prompt_agent_type_used: 'MANUAL_DIALER_AGENT',
+      'ultravox.twilio.call_sid': 'CAe94a4aad013eb272a34cbdd9e4faed9b',
+      'ultravox.twilio.stream_sid': 'MZ3303022d1b506e48d0e4c6f9111a5c5c',
+      prompt_organization_id_used: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+      'ultravox.twilio.account_sid': 'ACa51d90f281e4710acc7cf7e90bb28451'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null
+  }
+}
+[2025-10-10T19:30:01.152Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call 9b3a5cb8-05f1-4bdb-be0d-baa245da72d5
+[2025-10-10T19:30:01.226Z] 🔵 INFO [UltravoxWebhook] Using Ultravox billedDuration: 12s (12s) for call 9b3a5cb8-05f1-4bdb-be0d-baa245da72d5
+[2025-10-10T19:30:01.226Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call 9b3a5cb8-05f1-4bdb-be0d-baa245da72d5
+[2025-10-10T19:30:01.335Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to log call event: Could not find the 'phone_number' column of 'receptionist_call_events' in the schema cache
+[2025-10-10T19:30:01.335Z] 🔵 INFO [UltravoxWebhook] Processing subscription usage for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+
+🔄 [2025-10-10T19:30:01.405Z] Starting Twilio sync #1...
+[2025-10-10T19:30:01.424Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to update quota usage: Could not find the function public.increment_organization_usage(p_increment_amount, p_organization_id, p_service_type) in the schema cache
+[2025-10-10T19:30:01.425Z] 🔵 INFO [ComprehensiveBilling] Processing billing for call CAe94a4aad013eb272a34cbdd9e4faed9b, Ultravox 9b3a5cb8-05f1-4bdb-be0d-baa245da72d5
+📋 Found 22 organizations with Twilio credentials
+[2025-10-10T19:30:01.470Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 12s (session 1)
+Debited $0.15 from organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[BillingService] ✅ Auto-deducted $0.1500 from org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 balance for ultravox_call
+[2025-10-10T19:30:01.747Z] 🔵 INFO [ComprehensiveBilling] Ultravox charge: $0.1500
+[2025-10-10T19:30:01.788Z] 🔵 INFO [ComprehensiveBilling] ✅ Billing complete: Twilio $0.0000 + Ultravox $0.1500 = Total $0.1500 (1 Ultravox sessions)
+[2025-10-10T19:30:02.123Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call 9b3a5cb8-05f1-4bdb-be0d-baa245da72d5: 2 messages across 1 pages, 148 characters
+[2025-10-10T19:30:02.124Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call 9b3a5cb8-05f1-4bdb-be0d-baa245da72d5: 2 messages across 1 pages, 148 characters
+[2025-10-10T19:30:02.201Z] 🔵 INFO [UltravoxWebhook] Updated call 9b3a5cb8-05f1-4bdb-be0d-baa245da72d5 with summary (131 chars) and transcript (148 chars from 1 pages)
+[2025-10-10T19:30:02.211Z] 🔵 INFO [CallRecordingService] Processing recording for call 9b3a5cb8-05f1-4bdb-be0d-baa245da72d5, org 557ae7df-4d6a-44c8-b69b-abcff23a2a8
