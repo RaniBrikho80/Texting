@@ -772,6 +772,29 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     <h3 className="text-lg font-semibold text-gray-100">Call Configuration</h3>
                   </div>
 
+                  {/* Voice Selection - Moved to top for better UX */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      AI Voice (Optional)
+                    </label>
+                    <VoiceSelect
+                      value={voiceConfig}
+                      onChange={setVoiceConfig}
+                      className="w-full"
+                    />
+                    <p className="text-xs text-gray-400 mt-2">
+                      Choose the voice for your AI agent. If not selected, the default voice will be used.
+                    </p>
+                  </div>
+
+                  {/* Transfer Configuration */}
+                  <TransferModeSettings
+                    transferMode={transferMode}
+                    transferNumber={transferNumber}
+                    onTransferModeChange={setTransferMode}
+                    onTransferNumberChange={setTransferNumber}
+                  />
+
                   {/* Call Hours - Visual Group */}
                   <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-5 space-y-4">
                     <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
@@ -844,29 +867,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                         />
                       </div>
                     </div>
-                  </div>
-
-                  {/* Transfer Configuration */}
-                  <TransferModeSettings
-                    transferMode={transferMode}
-                    transferNumber={transferNumber}
-                    onTransferModeChange={setTransferMode}
-                    onTransferNumberChange={setTransferNumber}
-                  />
-
-                  {/* Voice Selection */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-2">
-                      AI Voice (Optional)
-                    </label>
-                    <VoiceSelect
-                      value={voiceConfig}
-                      onChange={setVoiceConfig}
-                      className="w-full"
-                    />
-                    <p className="text-xs text-gray-400 mt-2">
-                      Choose the voice for your AI agent. If not selected, the default voice will be used.
-                    </p>
                   </div>
 
                   {/* Timezone Selection */}
