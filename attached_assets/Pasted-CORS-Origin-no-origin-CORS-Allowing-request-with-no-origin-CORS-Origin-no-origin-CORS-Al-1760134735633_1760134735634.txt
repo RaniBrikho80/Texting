@@ -1,0 +1,87 @@
+CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[PermissionService] DENIED (cached): User 2dcd634a-63cd-4a2d-b61d-20240c48d223 lacks permission "reporting:read" in organization 7187482b-cf6e-4a5c-af77-d627e94e050c
+requirePermission: User 2dcd634a-63cd-4a2d-b61d-20240c48d223 lacks permission 'reporting:read' in organization 7187482b-cf6e-4a5c-af77-d627e94e050c
+[PermissionService] DENIED (cached): User 2dcd634a-63cd-4a2d-b61d-20240c48d223 lacks permission "reporting:read" in organization 7187482b-cf6e-4a5c-af77-d627e94e050c
+requirePermission: User 2dcd634a-63cd-4a2d-b61d-20240c48d223 lacks permission 'reporting:read' in organization 7187482b-cf6e-4a5c-af77-d627e94e050c
+
+=== Potential Deals Request ===
+Request headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36',
+  accept: 'application/json',
+  'accept-encoding': 'gzip, deflate, br, zstd',
+  'accept-language': 'en-US,en;q=0.9',
+  authorization: 'Bearer eyJhbGciOiJIUzI1NiIsImtpZCI6ImVxNEo0RHhGVFZYTXdNZHciLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL3Rsa251YWt1cXJxa3RyanJmb2d2LnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIyZGNkNjM0YS02M2NkLTRhMmQtYjYxZC0yMDI0MGM0OGQyMjMiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzYwMTM4MjU1LCJpYXQiOjE3NjAxMzQ2NTUsImVtYWlsIjoicGV0ZXJAZXhwZXJ0bXRnLmNvbSIsInBob25lIjoiIiwiYXBwX21ldGFkYXRhIjp7InByb3ZpZGVyIjoiZW1haWwiLCJwcm92aWRlcnMiOlsiZW1haWwiXX0sInVzZXJfbWV0YWRhdGEiOnsiY3JlYXRlZF9ieSI6IjFmZDQwOTkyLTU1NTAtNDRiYS05YTQ0LTMyZGM1ZmM3NzE0ZiIsImVtYWlsX3ZlcmlmaWVkIjp0cnVlLCJmdWxsX25hbWUiOiJQZXRlciIsInN5c3RlbV9yb2xlIjoidXNlciJ9LCJyb2xlIjoiYXV0aGVudGljYXRlZCIsImFhbCI6ImFhbDEiLCJhbXIiOlt7Im1ldGhvZCI6InBhc3N3b3JkIiwidGltZXN0YW1wIjoxNzYwMTM0NjU1fV0sInNlc3Npb25faWQiOiI2MGI3NDE1OC1hYWEzLTRiZWEtYjMzOS0wMTFhOTJkNjY3ZjIiLCJpc19hbm9ueW1vdXMiOmZhbHNlfQ._uY-TEdNSLejHJWUA0PetKisEVuHIS657qQI4ATG3HA',
+  cookie: '__stripe_mid=608f8970-ac93-4857-be42-1a9ec9886c86dd7f57; _ga=GA1.1.1791883562.1758042701; _ga_XS8X8C2WQC=GS2.1.s1760121606$o26$g1$t1760121927$j60$l0$h0; __stripe_sid=137298c2-c49d-4a77-adc6-f6ad9d23da78670ce7',
+  'if-none-match': 'W/"4e-H4MmAU81hwQnBkoSfDAaF9CVJ78"',
+  priority: 'u=1, i',
+  referer: 'https://app.lojiq.ai/transfers',
+  'sec-ch-ua': '"Google Chrome";v="141", "Not?A_Brand";v="8", "Chromium";v="141"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"Windows"',
+  'sec-fetch-dest': 'empty',
+  'sec-fetch-mode': 'cors',
+  'sec-fetch-site': 'same-origin',
+  'x-forwarded-for': '24.127.117.208',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-organization-id': '7187482b-cf6e-4a5c-af77-d627e94e050c'
+}
+Request query: { start_date: '2025-01-01', limit: '100' }
+Building Supabase query with params: {
+  contacted: undefined,
+  interested: undefined,
+  start_date: '2025-01-01',
+  end_date: undefined,
+  min_confidence: undefined,
+  limit: '100',
+  offset: 0,
+  sort_by: 'call_datetime',
+  sort_order: 'desc'
+}
+Executing Supabase query...
+[AdminStatus] Checking admin status for user: peter@expertmtg.com (ID: 2dcd634a-63cd-4a2d-b61d-20240c48d223)
+[2025-10-10T22:18:22.928Z] 🔵 INFO [SubscriptionRoutes] Checking subscription status { userId: '2dcd634a-63cd-4a2d-b61d-20240c48d223', systemRole: 'user' }
+Retrieved 0 potential deals { total: 0, dataPreview: [] }
+[AdminStatus] User data for peter@expertmtg.com: { systemRole: 'user', email: 'peter@expertmtg.com' }
+[2025-10-10T22:18:22.963Z] 🔵 INFO [SubscriptionRoutes] Enterprise billing detected - granting access {
+  userId: '2dcd634a-63cd-4a2d-b61d-20240c48d223',
+  organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+  organizationName: 'Expert Mortgage',
+  billingModel: 'per_minute',
+  perMinuteRate: 22
+}
+[AdminStatus] All roles for user peter@expertmtg.com: [
+  {
+    organizationId: '7187482b-cf6e-4a5c-af77-d627e94e050c',
+    organizationName: 'Expert Mortgage',
+    roleSlug: 'organization_member',
+    isActive: true,
+    orgStatus: 'active'
+  }
+]
+[AdminStatus] Organization admin roles for user peter@expertmtg.com: []
+[AdminStatus] User peter@expertmtg.com is NOT an admin - no organization_admin roles found
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[PermissionService] DENIED (cached): User 2dcd634a-63cd-4a2d-b61d-20240c48d223 lacks permission "reporting:read" in organization 7187482b-cf6e-4a5c-af77-d627e94e050c
+requirePermission: User 2dcd634a-63cd-4a2d-b61d-20240c48d223 lacks permission 'reporting:read' in organization 7187482b-cf6e-4a5c-af77-d627e94e050c
+✅ Sync #55 completed in 25235ms
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[PermissionService] DENIED (cached): User 2dcd634a-63cd-4a2d-b61d-20240c48d223 lacks permission "reporting:read" in organization 7187482b-cf6e-4a5c-af77-d627e94e050c
+requirePermission: User 2dcd634a-63cd-4a2d-b61d-20240c48d223 lacks permission 'reporting:read' in organization 7187482b-cf6e-4a5c-af77-d627e94e050c
+
+🔄 [2025-10-10T22:18:29.699Z] Starting Twilio sync #56...
+📋 Found 23 organizations with Twilio credentials
+[2025-10-10T22:18:30.811Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/51 active orgs
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #56 completed in 24943ms
+
+🔄 [2025-10-10T22:18:39.698Z] Starting Twilio sync #57...
+📋 Found 23 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #57 completed in 25552ms
