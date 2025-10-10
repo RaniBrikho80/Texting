@@ -555,20 +555,18 @@ export function ReceptionistManager() {
               {/* Enhanced Create Receptionist Button - Primary CTA */}
               <motion.button
                 onClick={handleCreateReceptionist}
-                disabled={true}
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.5, duration: 0.3 }}
-                whileHover={{}}
-                whileTap={{}}
-                aria-disabled="true"
-                title="Create AI Receptionist is currently disabled"
+                whileHover={{ scale: 1.02, y: -2 }}
+                whileTap={{ scale: 0.98 }}
                 className="group relative flex items-center justify-center gap-2 sm:gap-3 px-4 sm:px-8 py-3 sm:py-4 
-                         bg-gradient-to-r from-indigo-600/50 to-purple-600/50
-                         text-white/70 rounded-xl sm:rounded-2xl
-                         transition-all duration-300 shadow-lg
+                         bg-gradient-to-r from-indigo-600 to-purple-600
+                         hover:from-indigo-500 hover:to-purple-500
+                         text-white rounded-xl sm:rounded-2xl
+                         transition-all duration-300 shadow-lg hover:shadow-xl
                          font-semibold sm:font-bold text-sm sm:text-lg border border-indigo-500/30
-                         overflow-hidden flex-1 sm:flex-initial cursor-not-allowed opacity-50"
+                         overflow-hidden flex-1 sm:flex-initial"
               >
                 <div className="relative z-10 flex items-center gap-3">
                   <div>
@@ -890,16 +888,18 @@ export function ReceptionistManager() {
 
                 {/* Enhanced Primary CTA */}
                 <motion.button
-                  disabled={true}
-                  title="DISABLED"
-                  className="group relative inline-flex items-center gap-4 px-12 py-5 bg-gradient-to-r from-indigo-600/50 via-purple-600/50 to-indigo-700/50 
-                           text-white/50 rounded-2xl
-                           transition-all duration-300 shadow-2xl
+                  onClick={handleCreateReceptionist}
+                  whileHover={{ scale: 1.05, y: -3 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="group relative inline-flex items-center gap-4 px-12 py-5 bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 
+                           hover:from-indigo-500 hover:via-purple-500 hover:to-indigo-600
+                           text-white rounded-2xl
+                           transition-all duration-300 shadow-2xl hover:shadow-[0_20px_60px_rgba(79,70,229,0.4)]
                            text-xl font-bold border border-white/10
-                           overflow-hidden opacity-50 cursor-not-allowed"
+                           overflow-hidden"
                 >
                   <div className="relative z-10 flex items-center gap-4">
-                    <div className="w-8 h-8 bg-white/10 rounded-xl flex items-center justify-center">
+                    <div className="w-8 h-8 bg-white/10 rounded-xl flex items-center justify-center group-hover:bg-white/20 transition-colors">
                       <Plus className="w-5 h-5" />
                     </div>
                     <span>Create Your First AI Receptionist</span>
