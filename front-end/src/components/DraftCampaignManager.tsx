@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Target, Users, Play, Zap, CheckCircle2, AlertCircle, Upload, Eye, UserCheck, Settings, Phone, Clock, Trash2 } from 'lucide-react';
+import { Target, Users, Play, Zap, CheckCircle2, AlertCircle, Phone, Trash2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
@@ -192,12 +192,12 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
       <div className="flex items-center justify-between mb-8">
         <div className="flex items-center gap-6">
           <div className="relative">
-            <div className="w-16 h-16 bg-gradient-to-br from-amber-400 to-amber-600 
+            <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 
                          rounded-2xl flex items-center justify-center 
-                         shadow-[0_8px_24px_rgba(251,191,36,0.25)]">
+                         shadow-[0_8px_24px_rgba(59,130,246,0.25)]">
               <Target className="w-8 h-8 text-white" />
             </div>
-            <div className="absolute -top-1 -right-1 w-6 h-6 bg-amber-500 rounded-full 
+            <div className="absolute -top-1 -right-1 w-6 h-6 bg-blue-500 rounded-full 
                          flex items-center justify-center animate-pulse">
               <div className="w-2 h-2 bg-white rounded-full"></div>
             </div>
@@ -375,10 +375,10 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
         
         <div className="space-y-4 relative">
           {/* Connecting Line */}
-          <div className="absolute left-[30px] top-12 bottom-12 w-0.5 bg-gradient-to-b from-blue-500/50 via-indigo-500/50 to-purple-500/50" />
+          <div className="absolute left-[40px] top-12 bottom-12 w-0.5 bg-gradient-to-b from-blue-500/50 via-indigo-500/50 to-purple-500/50" />
           
           {/* Step 1: Prompt Engineer Approval */}
-          <div className={`relative pl-16 pr-4 py-4 rounded-xl transition-all duration-300 ${
+          <div className={`relative pl-20 pr-4 py-4 rounded-xl transition-all duration-300 ${
             isPromptEngineerAssigned 
               ? 'bg-green-500/10 border border-green-500/30' 
               : 'bg-slate-700/30 border border-slate-600/30'
@@ -418,7 +418,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
           </div>
 
           {/* Step 2: Agent Configuration */}
-          <div className={`relative pl-16 pr-4 py-4 rounded-xl transition-all duration-300 ${
+          <div className={`relative pl-20 pr-4 py-4 rounded-xl transition-all duration-300 ${
             isAgentConfigured 
               ? 'bg-green-500/10 border border-green-500/30' 
               : !isPromptEngineerAssigned 
@@ -462,7 +462,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
           </div>
 
           {/* Step 3: Test Calls */}
-          <div className={`relative pl-16 pr-4 py-4 rounded-xl transition-all duration-300 ${
+          <div className={`relative pl-20 pr-4 py-4 rounded-xl transition-all duration-300 ${
             isAgentTested 
               ? 'bg-green-500/10 border border-green-500/30' 
               : !isAgentConfigured 
