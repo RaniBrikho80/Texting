@@ -186,30 +186,24 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
             </div>
 
             {/* Call Handling Section */}
-            <div className="space-y-6">
+            <div className="space-y-6 opacity-60">
               {/* Section Header */}
               <div className="flex items-center justify-between">
-                <h2 className="text-2xl font-bold text-white">Call Management</h2>
+                <div className="flex items-center gap-4">
+                  <h2 className="text-2xl font-bold text-white">Call Management</h2>
+                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                    Coming Soon
+                  </span>
+                </div>
                 
-                {/* Synchronized Refresh for All Call Cards */}
+                {/* Synchronized Refresh for All Call Cards - Disabled */}
                 <motion.button
-                  onClick={() => {
-                    // Refresh all call-related data
-                    window.location.reload();
-                  }}
-                  whileHover={{ scale: 1.05, y: -2 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="flex items-center gap-2 px-6 py-3 text-slate-300 bg-slate-700/50 
-                           hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
-                           rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
-                           backdrop-blur-sm font-medium"
+                  disabled={true}
+                  className="flex items-center gap-2 px-6 py-3 text-slate-500 bg-slate-700/30 
+                           border border-slate-600/30 rounded-xl
+                           backdrop-blur-sm font-medium cursor-not-allowed opacity-50"
                 >
-                  <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-                  >
-                    <Phone className="w-5 h-5" />
-                  </motion.div>
+                  <Phone className="w-5 h-5" />
                   Refresh All
                 </motion.button>
               </div>
