@@ -5,7 +5,7 @@ import {
   Wallet, TrendingUp, Phone, Users, Zap, DollarSign, 
   CreditCard, RefreshCw, AlertCircle, ChevronRight,
   Clock, Activity, Loader2, Plus, Settings, Shield,
-  BarChart3, PhoneCall, PhoneOutgoing, Bot
+  BarChart3, PhoneCall, PhoneOutgoing, Bot, ChevronDown
 } from 'lucide-react';
 import { useOrganization } from '../../lib/context';
 
@@ -728,6 +728,9 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
 
 // Overview Tab Component
 const OverviewTab: React.FC<{ usage: UsageDetails | null; balance: OrganizationBalance | null; perMinuteRate: number }> = ({ usage, balance, perMinuteRate }) => {
+  // State for collapsible Recent Activity section
+  const [isRecentActivityExpanded, setIsRecentActivityExpanded] = useState(false);
+  
   // Check if there's any usage data
   const hasUsage = usage && usage.summary && usage.summary.total_calls > 0;
   
@@ -843,51 +846,76 @@ const OverviewTab: React.FC<{ usage: UsageDetails | null; balance: OrganizationB
         </div>
       </div>
 
-      {/* Recent Activity */}
+      {/* Recent Activity - Collapsible */}
       {usage?.recent_activity && usage.recent_activity.length > 0 && (
-        <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6">
-          <h3 className="text-xl font-bold text-white mb-6">Recent Activity</h3>
+        <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl overflow-hidden">
+          <button
+            onClick={() => setIsRecentActivityExpanded(!isRecentActivityExpanded)}
+            className="w-full p-6 flex items-center justify-between hover:bg-slate-700/20 transition-colors"
+          >
+            <h3 className="text-xl font-bold text-white">Recent Activity</h3>
+            <motion.div
+              animate={{ rotate: isRecentActivityExpanded ? 180 : 0 }}
+              transition={{ duration: 0.2 }}
+            >
+              <ChevronDown className="w-5 h-5 text-slate-400" />
+            </motion.div>
+          </button>
           
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
-                  <th className="pb-3">Service</th>
-                  <th className="pb-3">Time</th>
-                  <th className="pb-3">Duration</th>
-                  <th className="pb-3">Status</th>
-                  <th className="pb-3 text-right">Cost</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-700/50">
-                {usage.recent_activity.slice(0, 10).map((activity) => (
-                  <tr key={activity.id} className="hover:bg-slate-700/20 transition-colors">
-                    <td className="py-3">
-                      <span className="text-sm text-white capitalize">{activity.service}</span>
-                    </td>
-                    <td className="py-3 text-sm text-slate-300">
-                      {new Date(activity.timestamp).toLocaleString()}
-                    </td>
-                    <td className="py-3 text-sm text-slate-300">
-                      {Math.round(activity.duration / 60)}m
-                    </td>
-                    <td className="py-3">
-                      <span className={`text-xs px-2 py-1 rounded-full font-medium ${
-                        activity.status === 'completed' 
-                          ? 'bg-green-500/20 text-green-300'
-                          : 'bg-yellow-500/20 text-yellow-300'
-                      }`}>
-                        {activity.status}
-                      </span>
-                    </td>
-                    <td className="py-3 text-sm font-medium text-white text-right">
-                      ${activity.cost.toFixed(2)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <AnimatePresence>
+            {isRecentActivityExpanded && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.3 }}
+                className="overflow-hidden"
+              >
+                <div className="px-6 pb-6">
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead>
+                        <tr className="text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
+                          <th className="pb-3">Service</th>
+                          <th className="pb-3">Time</th>
+                          <th className="pb-3">Duration</th>
+                          <th className="pb-3">Status</th>
+                          <th className="pb-3 text-right">Cost</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-700/50">
+                        {usage.recent_activity.slice(0, 10).map((activity) => (
+                          <tr key={activity.id} className="hover:bg-slate-700/20 transition-colors">
+                            <td className="py-3">
+                              <span className="text-sm text-white capitalize">{activity.service}</span>
+                            </td>
+                            <td className="py-3 text-sm text-slate-300">
+                              {new Date(activity.timestamp).toLocaleString()}
+                            </td>
+                            <td className="py-3 text-sm text-slate-300">
+                              {Math.round(activity.duration / 60)}m
+                            </td>
+                            <td className="py-3">
+                              <span className={`text-xs px-2 py-1 rounded-full font-medium ${
+                                activity.status === 'completed' 
+                                  ? 'bg-green-500/20 text-green-300'
+                                  : 'bg-yellow-500/20 text-yellow-300'
+                              }`}>
+                                {activity.status}
+                              </span>
+                            </td>
+                            <td className="py-3 text-sm font-medium text-white text-right">
+                              ${activity.cost.toFixed(2)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       )}
     </div>
