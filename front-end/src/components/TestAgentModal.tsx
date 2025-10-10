@@ -9,9 +9,6 @@ import {
   XCircle,
   Loader2, 
   AlertCircle,
-  Building2,
-  User,
-  FileText,
   Volume2,
   RefreshCw,
   ThumbsUp,
@@ -58,8 +55,6 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
   const [isCallInProgress, setIsCallInProgress] = useState(false);
   const [callResult, setCallResult] = useState<TestCallResult | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [promptPreview, setPromptPreview] = useState('');
-  const [loadingPrompt, setLoadingPrompt] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
   const [isRequestingChanges, setIsRequestingChanges] = useState(false);
   const [changeMessage, setChangeMessage] = useState('');
@@ -97,7 +92,6 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
       setIsCallInProgress(false);
       setCallResult(null);
       setError(null);
-      setPromptPreview('');
       setChangeMessage('');
       setIsApproving(false);
       setIsRequestingChanges(false);
@@ -107,32 +101,8 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
         clearInterval(pollingIntervalRef.current);
         pollingIntervalRef.current = null;
       }
-    } else if (campaign) {
-      loadPromptPreview();
     }
   }, [isOpen, campaign]);
-
-  const loadPromptPreview = async () => {
-    if (!campaign) return;
-    
-    try {
-      setLoadingPrompt(true);
-      const response = await fetchWithAuth(
-        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/prompt`
-      );
-      
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success && data.prompt) {
-          setPromptPreview(data.prompt.prompt_content || '');
-        }
-      }
-    } catch (error) {
-      console.error('Error loading prompt preview:', error);
-    } finally {
-      setLoadingPrompt(false);
-    }
-  };
 
   const formatPhoneNumber = (value: string) => {
     const phoneNumber = value.replace(/\D/g, '');
@@ -490,53 +460,6 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
           </div>
 
           <div className="p-6 space-y-6">
-            {/* Campaign Context - Only show for first test */}
-            {!campaign.agent_tested && (
-              <div className="bg-slate-700/30 rounded-xl p-4 space-y-3">
-                <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                  <Building2 className="w-5 h-5 text-blue-400" />
-                  Campaign Context
-                </h3>
-                
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <User className="w-4 h-4 text-slate-400" />
-                    <span className="text-slate-300">{campaign.organization.name}</span>
-                    <span className="text-xs px-2 py-1 bg-slate-600 rounded-full text-slate-300">
-                      {campaign.organization.industry}
-                    </span>
-                  </div>
-                  
-                  <div className="flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-slate-400" />
-                    <span className="text-slate-300">{campaign.name}</span>
-                  </div>
-                </div>
-
-                {/* Prompt Preview */}
-                <div className="mt-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium text-slate-300">Configured Prompt Preview</span>
-                    {loadingPrompt && <Loader2 className="w-4 h-4 animate-spin text-slate-400" />}
-                  </div>
-                  <div className="bg-slate-800/50 rounded-lg p-3 text-sm text-slate-300 max-h-32 overflow-y-auto">
-                    {promptPreview ? (
-                      <div className="whitespace-pre-wrap">
-                        {promptPreview.length > 200 
-                          ? `${promptPreview.substring(0, 200)}...` 
-                          : promptPreview
-                        }
-                      </div>
-                    ) : (
-                      <div className="text-slate-500 italic">
-                        {loadingPrompt ? 'Loading prompt...' : 'No prompt configured'}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )}
-
             {/* Phone Number Input */}
             <div className="space-y-3">
               <label className="block text-sm font-medium text-slate-300">
