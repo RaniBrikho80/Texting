@@ -49,7 +49,8 @@ router.use(cors({
         // Allow production domains
         const allowedOrigins = [
             'https://brilliant-bublanina-ad8817.netlify.app', 
-            'https://clearaivoice.com'
+            'https://clearaivoice.com',
+            'https://app.lojiq.ai'
         ];
         
         // Allow development environments (localhost and Replit domains)

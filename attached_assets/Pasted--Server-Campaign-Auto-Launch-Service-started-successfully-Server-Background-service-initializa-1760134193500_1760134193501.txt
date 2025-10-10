@@ -1,0 +1,69 @@
+[Server] ✅ Campaign Auto-Launch Service started successfully
+[Server] Background service initialization complete
+📋 Found 23 organizations with Twilio credentials
+[2025-10-10T22:09:00.503Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/51 active orgs
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+requireAnyPermission: Checking user role for 2dcd634a-63cd-4a2d-b61d-20240c48d223 in org 7187482b-cf6e-4a5c-af77-d627e94e050c: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'autodialer:read', 'autodialer:read_own' ],
+  userEmail: 'peter@expertmtg.com'
+}
+[CORS] Origin: https://app.lojiq.ai
+[CORS] Allowing whitelisted origin: https://app.lojiq.ai
+Error: Not allowed by CORS
+    at origin (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:62:25)
+    at /root/ClearVoice-Backend-Server/node_modules/.pnpm/cors@2.8.5/node_modules/cors/lib/index.js:219:13
+    at optionsCallback (/root/ClearVoice-Backend-Server/node_modules/.pnpm/cors@2.8.5/node_modules/cors/lib/index.js:199:9)
+    at corsMiddleware (/root/ClearVoice-Backend-Server/node_modules/.pnpm/cors@2.8.5/node_modules/cors/lib/index.js:204:7)
+    at Layer.handle [as handle_request] (/root/ClearVoice-Backend-Server/node_modules/.pnpm/express@4.21.2/node_modules/express/lib/router/layer.js:95:5)
+    at trim_prefix (/root/ClearVoice-Backend-Server/node_modules/.pnpm/express@4.21.2/node_modules/express/lib/router/index.js:328:13)
+    at /root/ClearVoice-Backend-Server/node_modules/.pnpm/express@4.21.2/node_modules/express/lib/router/index.js:286:9
+    at Function.process_params (/root/ClearVoice-Backend-Server/node_modules/.pnpm/express@4.21.2/node_modules/express/lib/router/index.js:346:12)
+    at next (/root/ClearVoice-Backend-Server/node_modules/.pnpm/express@4.21.2/node_modules/express/lib/router/index.js:280:10)
+    at Function.handle (/root/ClearVoice-Backend-Server/node_modules/.pnpm/express@4.21.2/node_modules/express/lib/router/index.js:175:3)
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+requireAnyPermission: Checking user role for 2dcd634a-63cd-4a2d-b61d-20240c48d223 in org 7187482b-cf6e-4a5c-af77-d627e94e050c: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'autodialer:read', 'autodialer:read_own' ],
+  userEmail: 'peter@expertmtg.com'
+}
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+requireAnyPermission: Checking user role for 2dcd634a-63cd-4a2d-b61d-20240c48d223 in org 7187482b-cf6e-4a5c-af77-d627e94e050c: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'autodialer:read', 'autodialer:read_own' ],
+  userEmail: 'peter@expertmtg.com'
+}
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+requireAnyPermission: Checking user role for 2dcd634a-63cd-4a2d-b61d-20240c48d223 in org 7187482b-cf6e-4a5c-af77-d627e94e050c: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'autodialer:read', 'autodialer:read_own' ],
+  userEmail: 'peter@expertmtg.com'
+}
