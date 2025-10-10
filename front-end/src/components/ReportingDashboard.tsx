@@ -249,8 +249,10 @@ export function ReportingDashboard() {
         </div>
 
         {/* KPI Stats Cards - Updated with Analytics Data */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
-          {analyticsData && Object.entries(analyticsData.metricCards).map(([key, metric]) => {
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
+          {analyticsData && Object.entries(analyticsData.metricCards)
+            .filter(([key]) => key !== 'aiAgents') // Exclude AI Agents card
+            .map(([key, metric]) => {
             const IconComponent = getIconComponent(metric.icon);
             
             return (
