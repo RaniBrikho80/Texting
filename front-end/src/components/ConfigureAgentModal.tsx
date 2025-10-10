@@ -283,7 +283,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
         const voiceResponse = await fetchWithAuth(
           `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/voice-config`,
           {
-            method: 'POST',
+            method: 'PATCH',
             headers: {
               'Content-Type': 'application/json',
             },
