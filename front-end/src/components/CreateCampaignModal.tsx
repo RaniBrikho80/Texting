@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Target, Phone, Zap, Sparkles, Building2, Calendar, Upload, AlertCircle, CheckCircle, Info } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -15,6 +15,7 @@ interface CreateCampaignModalProps {
 export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampaignModalProps) {
   const { organization } = useOrganization();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   
   // Campaign Details
   const [name, setName] = useState('');
@@ -56,7 +57,12 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [parseResults, setParseResults] = useState<any>(null);
   const [isParsingAI, setIsParsingAI] = useState(false);
 
-
+  // Auto-scroll to top when step changes
+  useEffect(() => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [currentStep]);
 
   const handleAddDealOffer = () => {
     setDealsOffers([...dealsOffers, '']);
@@ -401,7 +407,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
           </div>
 
           {/* Scrollable Content */}
-          <div className="flex-1 overflow-y-auto min-h-0">
+          <div ref={scrollContainerRef} className="flex-1 overflow-y-auto min-h-0">
             <form onSubmit={handleSubmit} className="p-6 space-y-6">
               {/* Step 1: Campaign Details */}
               {currentStep === 1 && (
