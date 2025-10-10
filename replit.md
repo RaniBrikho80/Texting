@@ -92,7 +92,8 @@ Supabase (PostgreSQL) serves as the primary database, implementing comprehensive
   - **Completion Flow**: Each step must be completed before the next unlocks, creating clear progression toward campaign launch
 - **Campaign Messaging System (Oct 2025)**: Campaign messaging uses strict sender_interface validation for security and audit trails:
   - **Valid Sender Interfaces**: Only `'organization'` or `'prompt_engineer'` are permitted (validated in CampaignMessagingService.js line 160-162)
-  - **Request Changes Flow**: When organizations request changes via Test Agent modal, sender_interface is set to `'organization'` (fixed Oct 2025 - was incorrectly using `'customer'`)
+  - **sendMessage Function Signature**: Takes 6 parameters: (campaignId, senderId, recipientId, senderRole, body, senderInterface)
+  - **Request Changes Flow**: When organizations request changes via Test Agent modal, passes senderRole='customer' (user's system role) and senderInterface='organization' (interface used) as 6th parameter (fixed Oct 2025 - was missing senderInterface parameter)
   - **Message API**: Frontend sends messages via POST /api/v1/admin/campaigns/:campaignId/messages with explicit sender_interface in request body, validated server-side
 
 ## External Dependencies
