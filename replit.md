@@ -75,6 +75,11 @@ Supabase (PostgreSQL) serves as the primary database, implementing comprehensive
 - **Transcript/Summary Separation**: AI-generated summaries (`calls.summary`) are stored separately from full conversation transcripts (`calls.transcript`), with robust Ultravox integration to fetch and assemble complete conversation texts, ensuring data resilience during webhook processing.
 - **Deployment Configuration (Oct 2025)**: Backend deployed as **Reserved VM** (not Autoscale) to support continuous background jobs (Twilio syncs every 10s, autodialer loops, schedulers). Server startup optimized: `server.listen()` runs immediately for instant health checks, while expensive operations (cleanup, autodialer init, campaign auto-start) defer to `setImmediate()` post-listen. Lightweight `/` health endpoint returns simple JSON with no DB queries.
 - **RLS Bypass for Webhooks (Oct 2025)**: All webhook database operations use `supabaseServiceRole` (service role key) instead of anon client to bypass Row Level Security policies. This ensures webhooks can read/update call records for billing without RLS blocking. Critical for campaign billing where webhooks need organization_id lookups. Twilio signature validation provides security layer.
+- **Dual Billing System (Twilio + Ultravox)**: Comprehensive billing for all call types (manual dialer, campaign autodialer, AI receptionist) with dual webhook processing:
+  - **Twilio Billing**: $0.02/minute with per-second accuracy and $0.01 minimum charge. Billed on call completion webhook.
+  - **Ultravox Billing**: $0.15/minute with 1-minute minimum charge. Uses Ultravox's official `billedDuration` field (provided in 6-second increments) to ensure exact billing accuracy matching Ultravox's charges. Falls back to timestamp calculation if `billedDuration` is unavailable.
+  - **Billing Flow**: Call completion triggers both Twilio and Ultravox billing via `ComprehensiveBilling` service, with auto-deduction from organization balance and detailed billing metadata tracking.
+  - **Critical Implementation**: Ultravox completion webhook (`ultravox-call-completion.js`) parses `billedDuration` format (e.g., "24s", "1m36s") via `parseUltravoxBilledDuration()` utility function to match Ultravox's 6-second billing increments exactly.
 
 ## External Dependencies
 
