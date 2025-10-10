@@ -158,7 +158,7 @@ router.post('/', requirePermission('organizations:create'), async (req, res) => 
 
     // 4. Create TwiML Application in the new subaccount
     const appBaseUrl = process.env.APP_BASE_URL || 'http://localhost:3000'; // Fallback for local dev
-    const voiceUrl = `${appBaseUrl}/api/v1/ai-agents/incoming`; // Updated to use new API v1 endpoint
+    const voiceUrl = `${appBaseUrl}/api/v1/voice`; // Correct voice URL endpoint
     
     console.log(`[POST /organizations] Creating TwiML Application for subaccount ${newSubaccountSid} with friendlyName: ${name.substring(0, 55)} TwiML App, voiceUrl: ${voiceUrl}`);
     const twimlAppData = await subaccountTwilioClient.applications.create({
