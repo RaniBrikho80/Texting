@@ -1198,7 +1198,6 @@ export function CampaignDashboard() {
               </thead>
               <tbody className="divide-y divide-slate-600/30">
                 {campaigns
-                  .filter((campaign) => campaign.status !== "draft")
                   .map((campaign, index) => (
                     <motion.tr
                       key={campaign.id}
