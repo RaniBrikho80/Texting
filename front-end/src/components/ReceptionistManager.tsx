@@ -1050,19 +1050,15 @@ export function ReceptionistManager() {
                     {/* Enhanced Action Buttons */}
                     <div className="grid grid-cols-3 sm:flex items-center gap-2 sm:gap-4">
                       <motion.button
-                        onClick={() => handleConfigureReceptionist(receptionist)}
-                        whileHover={{ scale: 1.02, y: -1 }}
-                        whileTap={{ scale: 0.98 }}
-                        className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-indigo-400 bg-indigo-500/20 
-                                 hover:bg-indigo-500/30 border border-indigo-400/50 rounded-lg sm:rounded-xl transition-all duration-200
-                                 shadow-lg hover:shadow-xl text-xs sm:text-sm font-medium"
+                        disabled={true}
+                        title="Configuration disabled"
+                        className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-indigo-400/50 bg-indigo-500/10 
+                                 border border-indigo-400/30 rounded-lg sm:rounded-xl transition-all duration-200
+                                 shadow-lg text-xs sm:text-sm font-medium opacity-50 cursor-not-allowed"
                       >
-                        <motion.div
-                          whileHover={{ rotate: 90 }}
-                          transition={{ type: "spring", stiffness: 300 }}
-                        >
+                        <div>
                           <Edit2 className="w-4 h-4" />
-                        </motion.div>
+                        </div>
                         <span className="hidden sm:inline">Configure</span>
                         <span className="sm:hidden">Edit</span>
                       </motion.button>
@@ -1108,22 +1104,15 @@ export function ReceptionistManager() {
                       </motion.button>
 
                       <motion.button
-                        onClick={() => {
-                          setAnalyticsReceptionist(receptionist);
-                          setShowAnalytics(true);
-                        }}
-                        whileHover={{ scale: 1.02, y: -1 }}
-                        whileTap={{ scale: 0.98 }}
-                        className="flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-emerald-400 bg-emerald-500/20 
-                                 hover:bg-emerald-500/30 border border-emerald-400/50 rounded-lg sm:rounded-xl transition-all duration-200 
-                                 shadow-lg hover:shadow-xl text-xs sm:text-sm font-medium"
+                        disabled={true}
+                        title="Analytics disabled"
+                        className="flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-emerald-400/50 bg-emerald-500/10 
+                                 border border-emerald-400/30 rounded-lg sm:rounded-xl transition-all duration-200 
+                                 shadow-lg text-xs sm:text-sm font-medium opacity-50 cursor-not-allowed"
                       >
-                        <motion.div
-                          whileHover={{ scale: 1.1 }}
-                          transition={{ type: "spring", stiffness: 300 }}
-                        >
+                        <div>
                           <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5" />
-                        </motion.div>
+                        </div>
                         Analytics
                       </motion.button>
 
