@@ -263,6 +263,41 @@ class PhoneBookService {
                 throw new Error(`Failed to get categories: ${error.message}`);
             }
 
+            // Auto-create default categories if none exist for receptionist
+            if (receptionistConfigId && (!data || data.length === 0)) {
+                logInfo('PhoneBookService', 'No categories found, creating defaults', { 
+                    organizationId, 
+                    receptionistConfigId 
+                });
+
+                const defaultCategories = [
+                    { name: 'Staff', description: 'Internal employees', color: '#3B82F6', icon: 'users', display_order: 1 },
+                    { name: 'External', description: 'External partners and clients', color: '#10B981', icon: 'building', display_order: 2 },
+                    { name: 'Emergency', description: 'Emergency contacts', color: '#EF4444', icon: 'exclamation-triangle', display_order: 3 },
+                    { name: 'Vendors', description: 'Service providers and vendors', color: '#F59E0B', icon: 'truck', display_order: 4 }
+                ];
+
+                const createdCategories = [];
+                for (const categoryData of defaultCategories) {
+                    const categoryPayload = {
+                        ...categoryData,
+                        organization_id: organizationId,
+                        receptionist_config_id: receptionistConfigId,
+                        is_active: true
+                    };
+
+                    const result = await this.createCategory(organizationId, categoryPayload);
+                    if (result.success) {
+                        createdCategories.push(result.data);
+                    }
+                }
+
+                // Clear cache and return created categories
+                this.categoryCache.delete(cacheKey);
+                logInfo('PhoneBookService', 'Default categories created', { count: createdCategories.length });
+                return { success: true, data: createdCategories };
+            }
+
             // Cache the result
             this.categoryCache.set(cacheKey, data || []);
 
