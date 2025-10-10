@@ -320,14 +320,13 @@ export function OutboundCallingPage({
               <CampaignDashboard />
             </div>
 
-            {/* Manual Dial Section */}
-            <div
+            {/* Manual Dial Section - Hidden */}
+            {/* <div
               className="bg-gradient-to-br from-slate-800/50 via-blue-900/20 to-indigo-900/30 
                           rounded-2xl border border-white/10 flex items-center gap-8 p-4 md:p-5 
                           shadow-md hover:shadow-lg
                           transition-shadow duration-200 backdrop-blur-xl"
             >
-              {/* Video Container - Left Side */}
               <div className="flex-shrink-0">
                 <div
                   className="relative w-48 pb-[60%] rounded-2xl overflow-hidden
@@ -345,7 +344,6 @@ export function OutboundCallingPage({
                 </div>
               </div>
 
-              {/* Content Area - Right Side */}
               <div className="flex-1 flex flex-col justify-center">
                 <div className="mb-6">
                   <h3 className="text-2xl md:text-3xl font-bold text-white mb-3">
@@ -372,7 +370,7 @@ export function OutboundCallingPage({
                   Manual Dial
                 </motion.button>
               </div>
-            </div>
+            </div> */}
           </div>
         </div>
 
