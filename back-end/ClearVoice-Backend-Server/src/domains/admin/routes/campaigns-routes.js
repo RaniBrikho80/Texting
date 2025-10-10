@@ -1381,8 +1381,9 @@ router.post('/:campaignId/request-changes', authenticateToken, async (req, res) 
         campaignId,
         req.user.id,
         campaign.assigned_prompt_engineer_id,
-        'organization',
-        'Hi, I need assistance with modifying my AI Agent.'
+        'customer',
+        'Hi, I need assistance with modifying my AI Agent.',
+        'organization'
       );
 
       // Emit Socket.IO events
