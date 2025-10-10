@@ -285,7 +285,7 @@ export function ReportingDashboard() {
             <h3 className="text-lg font-semibold text-white">Call Completion Rate</h3>
           </div>
           <div className="h-48 sm:h-64 lg:h-80">
-            {analyticsData?.chartData?.chartData?.length ? (
+            {analyticsData?.chartData?.chartData?.some((item: any) => item.value > 0) ? (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
