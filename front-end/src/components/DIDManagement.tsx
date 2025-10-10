@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Phone, Search, Plus, Trash2, DollarSign, TrendingUp, Loader2, RefreshCcw, MapPin, Eye, MoreVertical, Filter } from 'lucide-react';
+import { Phone, Search, Plus, Trash2, DollarSign, TrendingUp, Loader2, RefreshCcw, MapPin, Filter } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import { DID, BillingBalance, BillingTransaction, CoverageAnalysis } from '../types';
 import { formatPhoneNumber } from '../utils/format';
@@ -486,17 +486,12 @@ export function DIDManagement() {
                             </td>
                             <td className="px-8 py-6">
                               <div className="flex items-center gap-2">
-                                <button className="p-2 text-slate-400 hover:text-cyan-400 transition-colors">
-                                  <Eye className="w-4 h-4" />
-                                </button>
                                 <button
                                   onClick={() => handleReleaseDID(did.id)}
                                   className="p-2 text-slate-400 hover:text-red-400 transition-colors"
+                                  title="Delete phone number"
                                 >
                                   <Trash2 className="w-4 h-4" />
-                                </button>
-                                <button className="p-2 text-slate-400 hover:text-slate-300 transition-colors">
-                                  <MoreVertical className="w-4 h-4" />
                                 </button>
                               </div>
                             </td>
