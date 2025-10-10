@@ -460,14 +460,14 @@ router.post('/receptionists/:receptionistId/phone-book/entries',
       const organizationId = req.organization.id;
       
       // First, get receptionist config ID from agent ID
-      const { data: agent, error: agentError } = await supabase
-        .from('ai_agents')
-        .select('config_id')
+      const { data: receptionistConfig, error: configError } = await supabase
+        .from('receptionist_configs')
+        .select('id')
         .eq('agent_id', receptionistId)
         .eq('organization_id', organizationId)
         .single();
 
-      if (agentError || !agent || !agent.config_id) {
+      if (configError || !receptionistConfig) {
         return res.status(404).json({
           success: false,
           error: 'Receptionist configuration not found'
@@ -478,7 +478,7 @@ router.post('/receptionists/:receptionistId/phone-book/entries',
         name: req.body.name,
         phoneNumber: req.body.phone_number,
         categoryId: req.body.category_id,
-        receptionistConfigId: agent.config_id,
+        receptionistConfigId: receptionistConfig.id,
         department: req.body.department || null,
         email: req.body.email || null,
         notes: req.body.notes || null,
