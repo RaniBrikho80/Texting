@@ -69,60 +69,28 @@ export function TransferModeSettings({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <motion.button
               type="button"
-              onClick={() => onTransferModeChange('softphone')}
-              disabled={disabled}
-              whileHover={{ scale: 1.02, y: -2 }}
-              whileTap={{ scale: 0.98 }}
-              className={`relative p-6 rounded-2xl border-2 text-left transition-all duration-300 group overflow-hidden ${
-                transferMode === 'softphone'
-                  ? 'border-purple-400 bg-purple-500/20 text-purple-100 shadow-[0_8px_24px_rgba(168,85,247,0.3)]'
-                  : 'border-white/20 bg-slate-700/30 text-slate-300 hover:border-white/30 hover:bg-slate-600/30'
-              } ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:shadow-md'}`}
+              onClick={() => {}}
+              disabled={true}
+              className={`relative p-6 rounded-2xl border-2 text-left transition-all duration-300 group overflow-hidden
+                border-white/10 bg-slate-700/20 text-slate-400 opacity-60 cursor-not-allowed`}
             >
-              {/* Selection glow effect */}
-              {transferMode === 'softphone' && (
-                <motion.div
-                  className="absolute inset-0 bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-2xl"
-                  animate={{
-                    opacity: [0.3, 0.6, 0.3]
-                  }}
-                  transition={{
-                    duration: 2,
-                    repeat: Infinity,
-                    ease: "easeInOut"
-                  }}
-                />
-              )}
-              
               <div className="relative z-10">
                 <div className="flex items-center gap-4 mb-3">
                   <motion.div 
-                    className={`w-12 h-12 rounded-xl flex items-center justify-center shadow-lg ${
-                      transferMode === 'softphone' 
-                        ? 'bg-purple-500/40 border border-purple-400/50' 
-                        : 'bg-slate-600/50 border border-slate-500/50'
-                    }`}
-                    whileHover={{ scale: 1.1, rotate: 5 }}
+                    className="w-12 h-12 rounded-xl flex items-center justify-center shadow-lg bg-slate-600/30 border border-slate-500/30"
                   >
-                    <Users className={`w-6 h-6 ${
-                      transferMode === 'softphone' ? 'text-purple-200' : 'text-slate-400'
-                    }`} />
+                    <Users className="w-6 h-6 text-slate-500" />
                   </motion.div>
-                  <div>
-                    <span className="font-bold text-lg">Panel-Based Transfer</span>
-                    {transferMode === 'softphone' && (
-                      <motion.div
-                        initial={{ scale: 0 }}
-                        animate={{ scale: 1 }}
-                        className="flex items-center gap-1 mt-1"
-                      >
-                        <div className="w-2 h-2 bg-purple-400 rounded-full" />
-                        <span className="text-xs text-purple-300 font-medium">SELECTED</span>
-                      </motion.div>
-                    )}
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-bold text-lg">Panel-Based Transfer</span>
+                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                        Coming Soon
+                      </span>
+                    </div>
                   </div>
                 </div>
-                <p className="text-sm text-slate-400 leading-relaxed">
+                <p className="text-sm text-slate-500 leading-relaxed">
                   Route qualified leads to available agents through the intelligent panel system
                 </p>
               </div>
