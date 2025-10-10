@@ -261,7 +261,7 @@ class MasterOrganizationService {
         
         // Create TwiML Application
         const appBaseUrl = process.env.APP_BASE_URL || 'http://localhost:6000';
-        const voiceUrl = `${appBaseUrl}/api/v1/ai-agents/incoming`;
+        const voiceUrl = `${appBaseUrl}/api/v1/voice`;
         const twimlAppData = await subaccountTwilioClient.applications.create({
           friendlyName: `${name.substring(0, 55)} TwiML App`,
           voiceUrl: voiceUrl,
