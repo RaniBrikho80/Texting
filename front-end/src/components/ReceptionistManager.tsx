@@ -17,7 +17,6 @@ import {
   TrendingUp,
   Users,
   Clock,
-  Sparkles,
   Bot,
   Target,
   Voicemail,
@@ -518,21 +517,6 @@ export function ReceptionistManager() {
                 >
                   <Headphones className="w-7 h-7 sm:w-10 sm:h-10 text-white" />
                 </div>
-                <motion.div
-                  animate={{
-                    scale: [1, 1.2, 1],
-                    rotate: [0, 10, -10, 0],
-                  }}
-                  transition={{
-                    duration: 2,
-                    repeat: Infinity,
-                    repeatDelay: 3,
-                  }}
-                  className="absolute -top-1 -right-1 sm:-top-2 sm:-right-2 w-6 h-6 sm:w-8 sm:h-8 bg-gradient-to-r from-cyan-400 to-blue-500 
-                           rounded-full flex items-center justify-center shadow-lg"
-                >
-                  <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 text-white" />
-                </motion.div>
               </motion.div>
               <div>
                 <motion.h1
