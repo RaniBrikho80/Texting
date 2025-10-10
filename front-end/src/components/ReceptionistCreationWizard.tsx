@@ -148,35 +148,59 @@ export function ReceptionistCreationWizard({
     const loadInitialData = async () => {
       setIsLoading(true);
       try {
-        // Mock data for voices since API might not be available yet
-        const mockVoices: Voice[] = [
+        // Fetch voices from API
+        const voicesResponse = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/telephony/receptionists/voices`,
           {
-            id: "237e3a96-3330-4857-a702-2ffb4cea3c52",
-            voice_id: "kyle_001",
-            name: "Kyle",
-            gender: "male",
-            age: 35,
-            description: "Professional male voice with clear articulation",
-            language: "en-US",
-            personality_traits: {
-              traits: ["professional", "confident", "clear", "articulate"]
-            },
-            is_active: true
-          },
-          {
-            id: "2a643d79-bb04-4a9a-9a60-f013d1a83fc7",
-            voice_id: "sophia_001", 
-            name: "Sophia",
-            gender: "female",
-            age: 23,
-            description: "Friendly female voice with warm tone",
-            language: "en-US",
-            personality_traits: {
-              traits: ["friendly", "warm", "approachable", "energetic"]
-            },
-            is_active: true
+            headers: {
+              'Authorization': `Bearer ${localStorage.getItem('jwt_token')}`,
+              'X-Organization-ID': organization?.id || ''
+            }
           }
-        ];
+        );
+
+        let loadedVoices: Voice[] = [];
+        if (voicesResponse.ok) {
+          const voicesData = await voicesResponse.json();
+          loadedVoices = Array.isArray(voicesData) ? voicesData : (voicesData.voices || []);
+          console.log('[ReceptionistCreationWizard] Loaded voices from API:', loadedVoices);
+        } else {
+          console.warn('[ReceptionistCreationWizard] Failed to fetch voices, using fallback');
+          // Fallback voices if API fails
+          loadedVoices = [
+            {
+              id: "237e3a96-3330-4857-a702-2ffb4cea3c52",
+              voice_id: "Conversationalist-English",
+              name: "Kyle",
+              gender: "male",
+              age: 35,
+              description: "Professional male voice with clear articulation",
+              language: "en-US",
+              personality_traits: {
+                traits: ["professional", "confident", "clear", "articulate"]
+              },
+              is_active: true
+            },
+            {
+              id: "2a643d79-bb04-4a9a-9a60-f013d1a83fc7",
+              voice_id: "e5562b04-3d9b-401d-95de-27817ef40083",
+              name: "Sophia",
+              gender: "female",
+              age: 23,
+              description: "Friendly female voice with warm tone",
+              language: "en-US",
+              personality_traits: {
+                traits: ["friendly", "warm", "approachable", "energetic"]
+              },
+              is_active: true
+            }
+          ];
+        }
+
+        // Determine default voice (prefer Sophia for mortgage, Kyle otherwise)
+        const defaultVoice = organization?.organization_type === 'mortgage'
+          ? loadedVoices.find(v => v.name === 'Kyle') || loadedVoices[0]
+          : loadedVoices.find(v => v.name === 'Sophia') || loadedVoices[0];
 
         const mockDefaults: IndustryDefaults = {
           defaultPrompt: `You are a professional AI receptionist for ${organization?.name || 'our company'}. Your role is to:
@@ -188,7 +212,7 @@ export function ReceptionistCreationWizard({
 - Provide basic company information
 
 Always maintain a helpful, courteous tone and ensure callers feel valued.`,
-          defaultVoiceId: organization?.organization_type === 'mortgage' ? "237e3a96-3330-4857-a702-2ffb4cea3c52" : "2a643d79-bb04-4a9a-9a60-f013d1a83fc7",
+          defaultVoiceId: defaultVoice?.id || loadedVoices[0]?.id || '',
           greetingVariations: [
             `Thank you for calling ${organization?.name || 'our company'}, this is your AI assistant. How may I help you today?`,
             `Good morning! You've reached ${organization?.name || 'our company'}. How can I assist you?`,
@@ -196,7 +220,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
           ]
         };
 
-        setVoices(mockVoices);
+        setVoices(loadedVoices);
         setIndustryDefaults(mockDefaults);
         
         // Auto-select recommended voice and defaults if not editing
