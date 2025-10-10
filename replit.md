@@ -86,7 +86,9 @@ Supabase (PostgreSQL) serves as the primary database, implementing comprehensive
     - Step 1: Prompt Engineer Approval (assigned/pending status)
     - Step 2: Agent Configuration (locked until Step 1 complete)
     - Step 3: Test Calls (locked until Step 2 complete, includes "Start Test" button)
-  - **Visual Design**: Step numbers (1, 2, 3) always visible with checkmark badges overlaying numbers when complete, vertical connecting line shows progression, locked states display reduced opacity
+  - **Visual Design**: Step numbers (1, 2, 3) always visible with checkmark badges overlaying numbers when complete, vertical connecting line centered between step circles, locked states display reduced opacity
+  - **Brand Consistency**: Draft campaign icons use platform blue/indigo gradient (from-blue-500 to-indigo-600) instead of yellow/amber for brand alignment
+  - **Spacing**: Text content has 80px left padding (pl-20) for comfortable spacing from step circles, connecting line positioned at left-[40px] to center on 48px circles
   - **Completion Flow**: Each step must be completed before the next unlocks, creating clear progression toward campaign launch
 
 ## External Dependencies
