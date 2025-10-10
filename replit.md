@@ -75,7 +75,8 @@ Supabase (PostgreSQL) is the primary database, implementing comprehensive row-le
 - **Campaign Draft Progressive Workflow**: Redesigned campaign setup UX with a 3-step workflow (Prompt Engineer Approval, Agent Configuration, Test Calls) for clear progression.
 - **Campaign Messaging System**: Uses strict `sender_interface` validation (`'organization'` or `'prompt_engineer'`) for security and audit trails.
 - **Campaign Deletion with Cleanup**: Deletes dependent `temp_call_details` records before deleting the campaign to prevent foreign key constraint violations.
-- **Voice Configuration System**: Comprehensive AI voice selection across campaign creation, test calls, and prompt engineer configuration. `voices` table stores available Ultravox voices. `resolveVoiceId()` converts various voice input formats to Ultravox voice_id.
+- **Voice Configuration System (Oct 2025)**: Comprehensive AI voice selection with database persistence across campaign creation and prompt engineer configuration. Available voices: Kyle, Sophia, Ashley, Deborah. Voice selection saved via `CampaignService.createCampaign()` (line 117) and `ConfigureAgentModal` PATCH endpoint. `resolveVoiceId()` converts various voice input formats to Ultravox voice_id for API calls.
+- **Test Call Race Condition Fix (Oct 2025)**: Fixed intermittent "unable to connect" errors on first test call attempt. TwiML handler (`/api/v1/voice`) now falls back to `temp_call_details` lookup + Ultravox API when call not in callTracker, eliminating race condition where Twilio webhook fires before callTracker update (index.js lines 368-396).
 
 ## External Dependencies
 

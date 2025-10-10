@@ -360,7 +360,38 @@ app.post('/api/v1/voice', async (req, res) => {
         console.log(`[TwiMLHandler] Outbound call detected for CallSid: ${CallSid}`);
         
         const allCalls = await callTracker.getActiveCalls();
-        const callData = allCalls.find(call => call.call_sid === CallSid);
+        let callData = allCalls.find(call => call.call_sid === CallSid);
+        
+        // Race condition fix: If call not found in callTracker, check temp_call_details
+        // This handles the case where Twilio webhook fires before callTracker is updated
+        if (!callData) {
+            console.log(`[TwiMLHandler] Call not in callTracker, checking temp_call_details for To: ${To}, From: ${From}`);
+            
+            const { data: tempCall, error: tempError } = await supabaseServiceRole
+                .from('temp_call_details')
+                .select('ultravox_call_id')
+                .eq('to_number', To)
+                .eq('from_did', From)
+                .gte('expires_at', new Date().toISOString())
+                .order('created_at', { ascending: false })
+                .limit(1)
+                .single();
+            
+            if (tempCall && tempCall.ultravox_call_id) {
+                console.log(`[TwiMLHandler] Found temp_call_details with Ultravox call ID: ${tempCall.ultravox_call_id}`);
+                
+                // Get joinUrl from Ultravox
+                const { getUltravoxCallDetails } = await import('./src/domains/telephony/services/ultravox.js');
+                const ultravoxCall = await getUltravoxCallDetails(tempCall.ultravox_call_id);
+                
+                if (ultravoxCall?.joinUrl) {
+                    console.log(`[TwiMLHandler] Retrieved joinUrl from Ultravox: ${ultravoxCall.joinUrl}`);
+                    callData = {
+                        metadata: { joinUrl: ultravoxCall.joinUrl }
+                    };
+                }
+            }
+        }
         
         if (!callData) {
             console.error(`[TwiMLHandler] No call found for CallSid ${CallSid}`);
