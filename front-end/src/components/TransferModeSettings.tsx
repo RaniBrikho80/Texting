@@ -172,7 +172,7 @@ export function TransferModeSettings({
                 </label>
                 <motion.div
                   whileFocus={{ scale: 1.02 }}
-                  className="relative group"
+                  className="relative group max-w-sm"
                 >
                   <input
                     type="tel"
@@ -182,7 +182,7 @@ export function TransferModeSettings({
                     placeholder="+1 (555) 123-4567"
                     disabled={disabled}
                     className={`w-full px-6 py-4 border-2 rounded-xl focus:outline-none focus:ring-4 transition-all duration-300
-                             bg-slate-700/50 border-white/20 text-white font-mono text-lg text-center
+                             bg-slate-700/50 border-white/20 text-white font-mono text-lg text-left
                              shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]
                              focus:ring-purple-500/20 focus:border-purple-400
                              ${transferMode === 'phone' && transferNumber && !isValidPhoneNumber(transferNumber)
