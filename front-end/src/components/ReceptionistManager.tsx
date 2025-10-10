@@ -632,9 +632,9 @@ export function ReceptionistManager() {
                   }
                   return "0";
                 })(),
-                placeholder: receptionists.some((r) => r.calls_today !== null)
-                  ? undefined
-                  : "Getting ready",
+                placeholder: receptionists.length > 0 && !receptionists.some((r) => r.calls_today !== null)
+                  ? "Getting ready"
+                  : undefined,
                 placeholderColor: "text-blue-400",
                 gradient: "from-emerald-500 to-teal-600",
                 glow: "shadow-[0_0_20px_rgba(16,185,129,0.5)]",
@@ -658,11 +658,11 @@ export function ReceptionistManager() {
                     const minutes = Math.round(avgDuration / 60);
                     return minutes > 0 ? `${minutes}m` : "< 1m";
                   }
-                  return "Learning";
+                  return "0m";
                 })(),
-                placeholder: receptionists.some((r) => r.avg_duration !== null)
-                  ? undefined
-                  : "Analyzing",
+                placeholder: receptionists.length > 0 && !receptionists.some((r) => r.avg_duration !== null)
+                  ? "Analyzing"
+                  : undefined,
                 placeholderColor: "text-purple-400",
                 gradient: "from-purple-500 to-violet-600",
                 glow: "shadow-[0_0_20px_rgba(147,51,234,0.5)]",
@@ -686,9 +686,9 @@ export function ReceptionistManager() {
                   }
                   return "0";
                 })(),
-                placeholder: receptionists.some((r) => r.total_calls !== null)
-                  ? undefined
-                  : "Awaiting",
+                placeholder: receptionists.length > 0 && !receptionists.some((r) => r.total_calls !== null)
+                  ? "Awaiting"
+                  : undefined,
                 placeholderColor: "text-amber-400",
                 gradient: "from-amber-500 to-orange-600",
                 glow: "shadow-[0_0_20px_rgba(245,158,11,0.5)]",
