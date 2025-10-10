@@ -175,7 +175,9 @@ class OrganizationalAnalyticsService {
     analyzeCallData(calls) {
         const totalCalls = calls.length;
         const answeredCalls = calls.filter(c => c.answered_by && c.answered_by !== 'machine');
-        const successfulCalls = calls.filter(c => c.status === 'completed' && c.duration > 30);
+        // FIXED: Consider calls successful if they completed, regardless of duration
+        // This includes AMD-detected calls, no-answers, and completed conversations
+        const successfulCalls = calls.filter(c => c.status === 'completed');
         const transferredCalls = calls.filter(c => c.transfer_status === 'completed');
         const campaignCalls = calls.filter(c => c.campaign_id);
         
