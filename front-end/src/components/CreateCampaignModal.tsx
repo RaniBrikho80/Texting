@@ -736,81 +736,29 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     )}
                   </div>
 
-                  {/* Scheduled Launch Date (Optional) */}
+                  {/* Scheduled Launch Date - Coming Soon */}
                   <div className="space-y-3 border-t border-[#2A3F5F] pt-6">
-                    <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-[#6A8AAF]" />
-                      <label className="block text-sm font-medium text-gray-300">
-                        Scheduled Launch Date (Optional)
-                      </label>
+                    <div className="flex items-center gap-2 justify-between">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="w-4 h-4 text-[#6A8AAF]" />
+                        <label className="block text-sm font-medium text-gray-300">
+                          Scheduled Launch Date
+                        </label>
+                      </div>
+                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                        Coming Soon
+                      </span>
                     </div>
                     
-                    <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-4">
-                      <div className="flex items-start gap-3 mb-4">
+                    <div className="bg-[#1A2332]/50 border border-[#3D5573]/50 rounded-xl p-4 opacity-60">
+                      <div className="flex items-start gap-3">
                         <Info className="w-5 h-5 text-[#6A8AAF] flex-shrink-0 mt-0.5" />
                         <div>
                           <p className="text-sm text-gray-400">
-                            Schedule when this campaign should be ready to launch. Must be at least 36 hours in advance. 
-                            Leave blank to launch manually after approval.
+                            Schedule when this campaign should be ready to launch. This feature will be available soon.
                           </p>
                         </div>
                       </div>
-
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-xs font-medium text-gray-400 mb-2">
-                            Launch Date
-                          </label>
-                          <input
-                            type="date"
-                            value={scheduledLaunchDate}
-                            onChange={(e) => setScheduledLaunchDate(e.target.value)}
-                            min={new Date(Date.now() + 36 * 60 * 60 * 1000).toISOString().split('T')[0]}
-                            className="w-full px-3 py-2 bg-[#2A3F5F]/50 border border-[#3D5573] 
-                                     text-gray-100 rounded-lg focus:ring-2 focus:ring-[#5B7A9F] 
-                                     focus:border-[#5B7A9F] transition-all"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-medium text-gray-400 mb-2">
-                            Launch Time
-                          </label>
-                          <input
-                            type="time"
-                            value={scheduledLaunchTime}
-                            onChange={(e) => setScheduledLaunchTime(e.target.value)}
-                            disabled={!scheduledLaunchDate}
-                            className="w-full px-3 py-2 bg-[#2A3F5F]/50 border border-[#3D5573] 
-                                     text-gray-100 rounded-lg focus:ring-2 focus:ring-[#5B7A9F] 
-                                     focus:border-[#5B7A9F] transition-all disabled:opacity-50"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Auto-Start Checkbox */}
-                      {scheduledLaunchDate && scheduledLaunchTime && (
-                        <div className="mt-4 p-3 bg-[#2A3F5F]/30 border border-[#3D5573] rounded-lg">
-                          <label className="flex items-start gap-3 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={autoStartEnabled}
-                              onChange={(e) => setAutoStartEnabled(e.target.checked)}
-                              className="mt-1 w-4 h-4 text-[#5B7A9F] bg-[#2A3F5F] border-[#3D5573] 
-                                       rounded focus:ring-[#5B7A9F] focus:ring-2"
-                            />
-                            <div className="flex-1">
-                              <span className="text-sm font-medium text-gray-200">
-                                Auto-start on launch date
-                              </span>
-                              <p className="text-xs text-gray-400 mt-1">
-                                Automatically transition campaign from draft to active on the scheduled date 
-                                (requires test call approval)
-                              </p>
-                            </div>
-                          </label>
-                        </div>
-                      )}
                     </div>
                   </div>
                 </div>
