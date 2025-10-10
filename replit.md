@@ -95,6 +95,11 @@ Supabase (PostgreSQL) serves as the primary database, implementing comprehensive
   - **sendMessage Function Signature**: Takes 6 parameters: (campaignId, senderId, recipientId, senderRole, body, senderInterface)
   - **Request Changes Flow**: When organizations request changes via Test Agent modal, passes senderRole='customer' (user's system role) and senderInterface='organization' (interface used) as 6th parameter (fixed Oct 2025 - was missing senderInterface parameter)
   - **Message API**: Frontend sends messages via POST /api/v1/admin/campaigns/:campaignId/messages with explicit sender_interface in request body, validated server-side
+- **Campaign Deletion with Cleanup (Oct 2025)**: Campaign deletion now properly cleans up dependent records to prevent foreign key constraint violations:
+  - **Cleanup Order**: Deletes all `temp_call_details` records (from test calls) before deleting the campaign itself
+  - **Error Handling**: Logs cleanup failures but continues with deletion to surface any remaining constraint issues
+  - **Data Integrity**: Prevents "violates foreign key constraint temp_call_details_campaign_id_fkey" errors during draft campaign deletion
+  - **Implementation**: CampaignService.deleteCampaign() performs dependency cleanup before campaign removal (CampaignService.js lines 284-292)
 
 ## External Dependencies
 
