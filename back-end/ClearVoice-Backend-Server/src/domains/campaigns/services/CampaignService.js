@@ -111,6 +111,7 @@ class CampaignService {
                 transfer_phone_number: campaignData.transfer_phone_number || campaignData.transfer_number || null,
                 scheduled_launch_date: campaignData.scheduled_launch_date || null,
                 auto_start_enabled: campaignData.auto_start_enabled || false,
+                voice_config: campaignData.voice_config || null,
                 created_by: userId
             };
 
