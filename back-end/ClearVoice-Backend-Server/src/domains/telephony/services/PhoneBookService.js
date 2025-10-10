@@ -282,7 +282,7 @@ class PhoneBookService {
                     const categoryPayload = {
                         ...categoryData,
                         organization_id: organizationId,
-                        receptionist_config_id: receptionistConfigId,
+                        receptionistConfigId: receptionistConfigId,
                         is_active: true
                     };
 
