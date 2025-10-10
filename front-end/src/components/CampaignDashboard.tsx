@@ -890,7 +890,7 @@ export function CampaignDashboard() {
           {/* Status Card */}
           <div
             className="bg-gradient-to-br from-slate-800/60 via-amber-900/20 to-orange-900/30 
-                        backdrop-blur-xl rounded-3xl border border-white/10 p-8 text-center
+                        backdrop-blur-xl rounded-3xl border border-white/10 p-12 text-center
                         shadow-[0_20px_60px_rgba(0,0,0,0.4)]
                         hover:shadow-[0_24px_80px_rgba(245,158,11,0.3)]
                         transition-all duration-500"
@@ -909,15 +909,70 @@ export function CampaignDashboard() {
             <h3 className="text-3xl font-bold text-white mb-4">
               No Active Campaign
             </h3>
-            <p className="text-xl text-white/80 mb-8 max-w-lg mx-auto leading-relaxed">
-              You have{" "}
+            <p className="text-xl text-white/80 mb-10 max-w-lg mx-auto leading-relaxed">
+              You have ran{" "}
               <span className="font-semibold text-amber-300">
                 {campaigns.length}
               </span>{" "}
-              campaign{campaigns.length === 1 ? "" : "s"} ready to go. Start one
-              now or create a new campaign.
+              campaign{campaigns.length === 1 ? "" : "s"}. Start one now or
+              create a new campaign.
             </p>
 
+            {/* Feature Highlights */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+              <div
+                className="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10
+                            hover:bg-white/10 transition-all duration-300"
+              >
+                <img
+                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/AI-Powered-Dialing-OutboundPageV2.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvQUktUG93ZXJlZC1EaWFsaW5nLU91dGJvdW5kUGFnZVYyLnBuZyIsImlhdCI6MTc1OTc4MDQ0NiwiZXhwIjozMzY4MTE2NDQ2fQ.06a7mrpk69YfIG7FfkUZAuetS4Dg1-dKeGRnlojroOM"
+                  alt="AI-Powered Dialing"
+                  className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
+                />
+                <h4 className="text-lg font-semibold text-white mb-2">
+                  AI-Powered Dialing
+                </h4>
+                <p className="text-white/70 text-sm">
+                  Intelligent call routing and automated conversations
+                </p>
+              </div>
+
+              <div
+                className="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10
+                            hover:bg-white/10 transition-all duration-300"
+              >
+                <img
+                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/Real-Time-Analytics-OutboundPageV2.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvUmVhbC1UaW1lLUFuYWx5dGljcy1PdXRib3VuZFBhZ2VWMi5wbmciLCJpYXQiOjE3NTk3ODA2NDYsImV4cCI6MzM2ODExNjY0Nn0.vMKq5dC0oB8FJHEG3JaslxR57iN4LMNn48TO9Hr2ir0"
+                  alt="Real-time Analytics"
+                  className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
+                />
+                <h4 className="text-lg font-semibold text-white mb-2">
+                  Real-time Analytics
+                </h4>
+                <p className="text-white/70 text-sm">
+                  Track performance and optimize campaigns instantly
+                </p>
+              </div>
+
+              <div
+                className="bg-white/5 backdrop-blur-sm rounded-2xl p-6 border border-white/10
+                            hover:bg-white/10 transition-all duration-300"
+              >
+                <img
+                  src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/Smart-Targeting-OutboundPageV2.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvU21hcnQtVGFyZ2V0aW5nLU91dGJvdW5kUGFnZVYyLnBuZyIsImlhdCI6MTc1OTc4MDgxNywiZXhwIjozMzY4MTE2ODE3fQ._Yw_3pKNYxv90PdFqZpZRWmV-i6oBshr3bX3pJrM4oA"
+                  alt="Smart Targeting"
+                  className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
+                />
+                <h4 className="text-lg font-semibold text-white mb-2">
+                  Smart Targeting
+                </h4>
+                <p className="text-white/70 text-sm">
+                  Reach the right prospects at the optimal time
+                </p>
+              </div>
+            </div>
+
+            {/* CTA Button */}
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <motion.button
                 onClick={() => setShowCreateModal(true)}
