@@ -11,6 +11,38 @@ const supabase = createClient(
 );
 
 /**
+ * Parse Ultravox billedDuration format to seconds
+ * Ultravox bills in 6-second increments and provides duration in formats like:
+ * - "24s" (24 seconds)
+ * - "1m36s" (1 minute 36 seconds)
+ * - "2m" (2 minutes)
+ * @param {string} billedDuration - Duration string from Ultravox (e.g., "24s", "1m36s")
+ * @returns {number} Duration in seconds
+ */
+function parseUltravoxBilledDuration(billedDuration) {
+    if (!billedDuration) {
+        return 0;
+    }
+    
+    let totalSeconds = 0;
+    const durationStr = billedDuration.toString().trim();
+    
+    // Match minutes (e.g., "1m" or "2m")
+    const minutesMatch = durationStr.match(/(\d+)m/);
+    if (minutesMatch) {
+        totalSeconds += parseInt(minutesMatch[1]) * 60;
+    }
+    
+    // Match seconds (e.g., "24s" or "36s")
+    const secondsMatch = durationStr.match(/(\d+)s/);
+    if (secondsMatch) {
+        totalSeconds += parseInt(secondsMatch[1]);
+    }
+    
+    return totalSeconds;
+}
+
+/**
  * Handle Ultravox call completion webhook
  * This is called when an Ultravox AI call ends
  */
@@ -43,10 +75,20 @@ export async function handleUltravoxCallCompletion(req, res) {
         const twilioCallSid = existingCall.call_sid;
         const metadata = existingCall.metadata || {};
         
-        // Calculate duration in seconds from call timestamps
-        const startTime = new Date(callData.joined || callData.created);
-        const endTime = new Date(callData.ended);
-        const durationSeconds = Math.floor((endTime - startTime) / 1000);
+        // Use Ultravox's official billedDuration (in 6-second increments)
+        // This ensures we bill exactly what Ultravox charges
+        const billedDurationStr = callData.billedDuration;
+        let durationSeconds = parseUltravoxBilledDuration(billedDurationStr);
+        
+        // Fallback to timestamp calculation if billedDuration is not available
+        if (!durationSeconds || durationSeconds === 0) {
+            const startTime = new Date(callData.joined || callData.created);
+            const endTime = new Date(callData.ended);
+            durationSeconds = Math.floor((endTime - startTime) / 1000);
+            logWarn('UltravoxWebhook', `No billedDuration found for call ${ultravoxCallId}, using calculated duration: ${durationSeconds}s`);
+        } else {
+            logInfo('UltravoxWebhook', `Using Ultravox billedDuration: ${billedDurationStr} (${durationSeconds}s) for call ${ultravoxCallId}`);
+        }
         
         const callStartTime = callData.created;
         const callEndTime = callData.ended;

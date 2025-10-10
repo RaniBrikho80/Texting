@@ -1,0 +1,62 @@
+[2025-10-10T13:52:41.055Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call 6e8212fa-24cc-4e35-83da-a195d6be00f1
+[2025-10-10T13:52:41.097Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call 6e8212fa-24cc-4e35-83da-a195d6be00f1
+[2025-10-10T13:52:41.172Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to log call event: Could not find the 'phone_number' column of 'receptionist_call_events' in the schema cache
+[2025-10-10T13:52:41.172Z] 🔵 INFO [UltravoxWebhook] Processing subscription usage for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[2025-10-10T13:52:41.228Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to update quota usage: Could not find the function public.increment_organization_usage(p_increment_amount, p_organization_id, p_service_type) in the schema cache
+[2025-10-10T13:52:41.228Z] 🔵 INFO [ComprehensiveBilling] Processing billing for call CAdd7693101df4bdf7a4398bc01784f1c0, Ultravox 6e8212fa-24cc-4e35-83da-a195d6be00f1
+[2025-10-10T13:52:41.262Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 26s
+Debited $0.01 from organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+
+🔄 [2025-10-10T13:52:41.453Z] Starting Twilio sync #12...
+[BillingService] ✅ Auto-deducted $0.0100 from org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 balance for twilio_call
+[2025-10-10T13:52:41.477Z] 🔵 INFO [ComprehensiveBilling] Twilio charge: $0.0100
+[2025-10-10T13:52:41.477Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 24s (session 1)
+📋 Found 22 organizations with Twilio credentials
+Debited $0.15 from organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[BillingService] ✅ Auto-deducted $0.1500 from org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 balance for ultravox_call
+[2025-10-10T13:52:41.700Z] 🔵 INFO [ComprehensiveBilling] Ultravox charge: $0.1500
+[2025-10-10T13:52:41.737Z] 🔵 INFO [ComprehensiveBilling] ✅ Billing complete: Twilio $0.0100 + Ultravox $0.1500 = Total $0.1600 (1 Ultravox sessions)
+[2025-10-10T13:52:41.852Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call 6e8212fa-24cc-4e35-83da-a195d6be00f1: 8 messages across 1 pages, 343 characters
+[2025-10-10T13:52:41.853Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call 6e8212fa-24cc-4e35-83da-a195d6be00f1: 8 messages across 1 pages, 343 characters
+[2025-10-10T13:52:41.898Z] 🔵 INFO [UltravoxWebhook] Updated call 6e8212fa-24cc-4e35-83da-a195d6be00f1 with summary (101 chars) and transcript (343 chars from 1 pages)
+[2025-10-10T13:52:41.899Z] 🔵 INFO [CallRecordingService] Processing recording for call 6e8212fa-24cc-4e35-83da-a195d6be00f1, org 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[2025-10-10T13:52:42.710Z] 🔵 INFO [CallRecordingService] Stored recording reference for call 6e8212fa-24cc-4e35-83da-a195d6be00f1
+[2025-10-10T13:52:42.710Z] 🔵 INFO [CallRecordingService] Successfully processed recording for call 6e8212fa-24cc-4e35-83da-a195d6be00f1
+[2025-10-10T13:52:42.710Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call 6e8212fa-24cc-4e35-83da-a195d6be00f1
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-10T13:52:42.756Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to store transcript in call_transcripts: undefined
+[2025-10-10T13:52:42.757Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for 6e8212fa-24cc-4e35-83da-a195d6be00f1 in 27008ms
+[Campaign Analysis] No transcript available yet for call CAdd7693101df4bdf7a4398bc01784f1c0, will retry in 30s (attempt 1/4)
+✅ Sync #12 completed in 24396ms
+
+🔄 [2025-10-10T13:52:51.453Z] Starting Twilio sync #13...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #13 completed in 27454ms
+
+🔄 [2025-10-10T13:53:01.454Z] Starting Twilio sync #14...
+📋 Found 22 organizations with Twilio credentials
+[2025-10-10T13:53:02.363Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #14 completed in 25634ms
+
+🔄 [2025-10-10T13:53:11.452Z] Starting Twilio sync #15...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[Campaign Analysis] Starting analysis for call CAdd7693101df4bdf7a4398bc01784f1c0, campaign 544e0f0c-31dc-4089-8064-4aa0035bc923 (attempt 2/4)
+✅ Sync #15 completed in 26306ms
+[Campaign Analysis] No transcript available yet for call CAdd7693101df4bdf7a4398bc01784f1c0, will retry in 30s (attempt 2/4)
+
+🔄 [2025-10-10T13:53:21.454Z] Starting Twilio sync #16...
+📋 Found 22 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #16 completed in 27294ms
+[2025-10-10T13:53:31.449Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-10T13:53:31.454Z] Starting Twilio sync #17...
+📋 Found 22 organizations with Twilio credentials
+[2025-10-10T13:53:32.388Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/50 active orgs
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #17 completed in 26975ms
+
+🔄 [2025-10-10T13:53:41.456Z] Starting Twilio sync #18...
