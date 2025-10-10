@@ -63,39 +63,7 @@ export function TransferModeSettings({
         )}
         
         <div className="mb-8">
-          <label className="block text-sm font-bold text-slate-200 mb-4 uppercase tracking-wider">
-            Transfer Mode
-          </label>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <motion.button
-              type="button"
-              onClick={() => {}}
-              disabled={true}
-              className={`relative p-6 rounded-2xl border-2 text-left transition-all duration-300 group overflow-hidden
-                border-white/10 bg-slate-700/20 text-slate-400 opacity-60 cursor-not-allowed`}
-            >
-              <div className="relative z-10">
-                <div className="flex items-center gap-4 mb-3">
-                  <motion.div 
-                    className="w-12 h-12 rounded-xl flex items-center justify-center shadow-lg bg-slate-600/30 border border-slate-500/30"
-                  >
-                    <Users className="w-6 h-6 text-slate-500" />
-                  </motion.div>
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="font-bold text-lg">Panel-Based Transfer</span>
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/20 text-blue-300 border border-blue-400/30">
-                        Coming Soon
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <p className="text-sm text-slate-500 leading-relaxed">
-                  Route qualified leads to available agents through the intelligent panel system
-                </p>
-              </div>
-            </motion.button>
-            
             <motion.button
               type="button"
               onClick={() => onTransferModeChange('phone')}
@@ -153,6 +121,35 @@ export function TransferModeSettings({
                 </div>
                 <p className="text-sm text-slate-400 leading-relaxed">
                   Connect qualified leads directly to your personal phone or cell number
+                </p>
+              </div>
+            </motion.button>
+            
+            <motion.button
+              type="button"
+              onClick={() => {}}
+              disabled={true}
+              className={`relative p-6 rounded-2xl border-2 text-left transition-all duration-300 group overflow-hidden
+                border-white/10 bg-slate-700/20 text-slate-400 opacity-60 cursor-not-allowed`}
+            >
+              <div className="relative z-10">
+                <div className="flex items-center gap-4 mb-3">
+                  <motion.div 
+                    className="w-12 h-12 rounded-xl flex items-center justify-center shadow-lg bg-slate-600/30 border border-slate-500/30"
+                  >
+                    <Users className="w-6 h-6 text-slate-500" />
+                  </motion.div>
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-bold text-lg">Panel-Based Transfer</span>
+                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                        Coming Soon
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <p className="text-sm text-slate-500 leading-relaxed">
+                  Route qualified leads to available agents through the intelligent panel system
                 </p>
               </div>
             </motion.button>
