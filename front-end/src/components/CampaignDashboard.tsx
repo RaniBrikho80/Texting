@@ -1242,27 +1242,23 @@ export function CampaignDashboard() {
                         <div className="flex items-center gap-3">
                           {campaign.status === "draft" && (
                             <motion.button
-                              onClick={() =>
-                                handleCampaignAction("launch", campaign.id)
-                              }
-                              disabled={actionLoading === "launch"}
-                              whileHover={{ scale: 1.1, y: -2 }}
-                              whileTap={{ scale: 0.95 }}
-                              className="p-2 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/20 
-                                     rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
+                              onClick={() => {}}
+                              disabled={true}
+                              className="p-2 text-emerald-400/30 rounded-lg cursor-not-allowed opacity-50"
                             >
-                              {actionLoading === "launch" ? (
-                                <Loader2 className="w-5 h-5 animate-spin" />
-                              ) : (
-                                <Play className="w-5 h-5" />
-                              )}
+                              <Play className="w-5 h-5" />
                             </motion.button>
                           )}
                           <motion.button
-                            whileHover={{ scale: 1.1, y: -2 }}
-                            whileTap={{ scale: 0.95 }}
-                            className="p-2 text-blue-400 hover:text-blue-300 hover:bg-blue-500/20 
-                                   rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
+                            onClick={() => {}}
+                            disabled={campaign.status === "draft"}
+                            whileHover={campaign.status !== "draft" ? { scale: 1.1, y: -2 } : {}}
+                            whileTap={campaign.status !== "draft" ? { scale: 0.95 } : {}}
+                            className={`p-2 rounded-lg transition-all duration-200 ${
+                              campaign.status === "draft"
+                                ? "text-blue-400/30 cursor-not-allowed opacity-50"
+                                : "text-blue-400 hover:text-blue-300 hover:bg-blue-500/20 shadow-sm hover:shadow-md"
+                            }`}
                           >
                             <Settings className="w-5 h-5" />
                           </motion.button>
