@@ -388,7 +388,12 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
                 ? 'bg-green-500 border-green-400 text-white' 
                 : 'bg-slate-700 border-slate-600 text-slate-400'
             }`}>
-              {isPromptEngineerAssigned ? <CheckCircle2 className="w-6 h-6" /> : '1'}
+              1
+              {isPromptEngineerAssigned && (
+                <div className="absolute -top-1 -right-1 w-5 h-5 bg-green-400 rounded-full flex items-center justify-center">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-white" />
+                </div>
+              )}
             </div>
             <div className="flex items-center justify-between">
               <div>
@@ -427,7 +432,12 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
                   ? 'bg-slate-800 border-slate-700 text-slate-500' 
                   : 'bg-slate-700 border-slate-600 text-slate-400'
             }`}>
-              {isAgentConfigured ? <CheckCircle2 className="w-6 h-6" /> : '2'}
+              2
+              {isAgentConfigured && (
+                <div className="absolute -top-1 -right-1 w-5 h-5 bg-green-400 rounded-full flex items-center justify-center">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-white" />
+                </div>
+              )}
             </div>
             <div className="flex items-center justify-between">
               <div>
@@ -466,7 +476,12 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
                   ? 'bg-slate-800 border-slate-700 text-slate-500' 
                   : 'bg-blue-600 border-blue-500 text-white'
             }`}>
-              {isAgentTested ? <CheckCircle2 className="w-6 h-6" /> : '3'}
+              3
+              {isAgentTested && (
+                <div className="absolute -top-1 -right-1 w-5 h-5 bg-green-400 rounded-full flex items-center justify-center">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-white" />
+                </div>
+              )}
             </div>
             <div className="flex items-center justify-between">
               <div className="flex-1">
