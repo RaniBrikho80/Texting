@@ -80,6 +80,14 @@ Supabase (PostgreSQL) serves as the primary database, implementing comprehensive
   - **Ultravox Billing**: $0.15/minute with 1-minute minimum charge. Uses Ultravox's official `billedDuration` field (provided in 6-second increments) to ensure exact billing accuracy matching Ultravox's charges. Falls back to timestamp calculation if `billedDuration` is unavailable.
   - **Billing Flow**: Call completion triggers both Twilio and Ultravox billing via `ComprehensiveBilling` service, with auto-deduction from organization balance and detailed billing metadata tracking.
   - **Critical Implementation**: Ultravox completion webhook (`ultravox-call-completion.js`) parses `billedDuration` format (e.g., "24s", "1m36s") via `parseUltravoxBilledDuration()` utility function to match Ultravox's 6-second billing increments exactly.
+- **Campaign Draft Progressive Workflow (Oct 2025)**: Redesigned campaign setup UX with clear step-by-step progression:
+  - **Lead Management**: Moved to header button (between Delete and Launch Campaign) for quick access, showing lead count
+  - **3-Step Workflow Cards**: Sequential setup steps with visual hierarchy:
+    - Step 1: Prompt Engineer Approval (assigned/pending status)
+    - Step 2: Agent Configuration (locked until Step 1 complete)
+    - Step 3: Test Calls (locked until Step 2 complete, includes "Start Test" button)
+  - **Visual Design**: Step numbers (1, 2, 3) always visible with checkmark badges overlaying numbers when complete, vertical connecting line shows progression, locked states display reduced opacity
+  - **Completion Flow**: Each step must be completed before the next unlocks, creating clear progression toward campaign launch
 
 ## External Dependencies
 
