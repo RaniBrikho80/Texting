@@ -5,6 +5,8 @@ import { X, Settings, Save, Loader2, AlertCircle, CheckCircle2, Phone, User, Mic
 import { useOrganization } from '../lib/context';
 import VIPNumbersManager from './VIPNumbersManager';
 import { PhoneBookModal } from './PhoneBookModal';
+import { VoiceSelectionModal } from './voice/VoiceSelectionModal';
+import type { Voice as VoiceSelectionVoice } from './voice/VoiceCard';
 
 interface Voice {
   id: string;
@@ -67,6 +69,8 @@ export function ReceptionistConfigurationModal({
   const [activeTab, setActiveTab] = useState<'general' | 'features' | 'routing' | 'vip' | 'voicemail'>('general');
   const [showPhoneBookModal, setShowPhoneBookModal] = useState(false);
   const [phoneBookData, setPhoneBookData] = useState<{ totalEntries: number; categories: number; entries: any[] } | null>(null);
+  const [showVoiceLibrary, setShowVoiceLibrary] = useState(false);
+  const [availableVoices, setAvailableVoices] = useState<VoiceSelectionVoice[]>([]);
 
   useEffect(() => {
     if (isOpen && receptionist) {
@@ -115,6 +119,36 @@ export function ReceptionistConfigurationModal({
 
     fetchPhoneBookData();
   }, [isOpen, receptionist?.id, organization?.id]);
+
+  // Fetch available voices
+  useEffect(() => {
+    const fetchVoices = async () => {
+      if (!isOpen) return;
+      
+      try {
+        const token = localStorage.getItem('jwt_token');
+        const response = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/voices`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`
+            }
+          }
+        );
+        
+        if (response.ok) {
+          const result = await response.json();
+          if (result.success && result.data) {
+            setAvailableVoices(result.data);
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching voices:', error);
+      }
+    };
+
+    fetchVoices();
+  }, [isOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -233,6 +267,44 @@ export function ReceptionistConfigurationModal({
       }
     } catch (error) {
       console.error('Error refetching phone book data:', error);
+    }
+  };
+
+  const handleVoiceChange = async (voice: VoiceSelectionVoice) => {
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token || !organization?.id) {
+        throw new Error('Authentication required');
+      }
+
+      const response = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/ai-agents/${receptionist.id}/voice`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-Organization-ID': organization.id,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            voice_id: voice.id
+          })
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to update voice');
+      }
+
+      const updatedReceptionist = { ...receptionist, voice_id: voice.id, voice: voice as any };
+      onSuccess(updatedReceptionist);
+      setSuccess(true);
+      setTimeout(() => setSuccess(false), 3000);
+      
+    } catch (error) {
+      console.error('Error updating voice:', error);
+      setError(error instanceof Error ? error.message : 'Failed to update voice');
     }
   };
 
@@ -517,7 +589,9 @@ export function ReceptionistConfigurationModal({
                             )}
                           </div>
                         </div>
-                        <button className="px-4 py-2 text-blue-400 hover:text-blue-300 bg-blue-500/20 
+                        <button 
+                          onClick={() => setShowVoiceLibrary(true)}
+                          className="px-4 py-2 text-blue-400 hover:text-blue-300 bg-blue-500/20 
                                          hover:bg-blue-500/30 rounded-lg transition-all duration-200
                                          text-sm font-medium">
                           Change Voice
@@ -532,7 +606,9 @@ export function ReceptionistConfigurationModal({
                           <div className="font-bold text-white text-lg">No Voice Configured</div>
                           <div className="text-sm text-slate-400">Configure a voice for this receptionist</div>
                         </div>
-                        <button className="px-4 py-2 text-blue-400 hover:text-blue-300 bg-blue-500/20 
+                        <button 
+                          onClick={() => setShowVoiceLibrary(true)}
+                          className="px-4 py-2 text-blue-400 hover:text-blue-300 bg-blue-500/20 
                                          hover:bg-blue-500/30 rounded-lg transition-all duration-200
                                          text-sm font-medium">
                           Configure Voice
@@ -873,6 +949,15 @@ export function ReceptionistConfigurationModal({
         receptionistAgentId={receptionist.id}
         onSave={handlePhoneBookSave}
         initialData={phoneBookData}
+      />
+
+      {/* Voice Selection Modal */}
+      <VoiceSelectionModal
+        isOpen={showVoiceLibrary}
+        onClose={() => setShowVoiceLibrary(false)}
+        currentVoiceId={receptionist.voice?.id}
+        voices={availableVoices}
+        onVoiceSelect={handleVoiceChange}
       />
     </>
   );

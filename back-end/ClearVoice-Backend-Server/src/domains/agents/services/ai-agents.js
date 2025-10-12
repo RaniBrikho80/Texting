@@ -742,6 +742,71 @@ router.patch('/:agent_id', authenticateToken, requirePermission('ai_agents:updat
 });
 
 /**
+ * PATCH /ai-agents/:agent_id/voice - update agent voice
+ */
+router.patch('/:agent_id/voice', authenticateToken, requirePermission('ai_agents:update'), async (req, res) => {
+  try {
+    const req_organization_id = req.organization_id;
+    const { agent_id } = req.params;
+    const { voice_id } = req.body;
+
+    if (!req_organization_id) {
+      return res.status(400).json({ status: 'error', message: 'X-Organization-ID header is required.' });
+    }
+
+    if (!voice_id) {
+      return res.status(400).json({ status: 'error', message: 'voice_id is required' });
+    }
+
+    // Verify the agent exists and belongs to this organization
+    const { data: agent, error: agentError } = await supabase
+      .from('ai_agents')
+      .select('agent_id, agent_type')
+      .eq('agent_id', agent_id)
+      .eq('organization_id', req_organization_id)
+      .single();
+
+    if (agentError || !agent) {
+      return res.status(404).json({ status: 'error', message: 'Agent not found' });
+    }
+
+    // Verify the voice exists and is active
+    const { data: voice, error: voiceError } = await supabase
+      .from('voices')
+      .select('*')
+      .eq('id', voice_id)
+      .eq('is_active', true)
+      .single();
+
+    if (voiceError || !voice) {
+      return res.status(404).json({ status: 'error', message: 'Voice not found or inactive' });
+    }
+
+    // Update the voice in receptionist_configs if it's a receptionist
+    if (agent.agent_type === 'receptionist') {
+      const { error: updateError } = await supabase
+        .from('receptionist_configs')
+        .update({ voice_id: voice_id })
+        .eq('agent_id', agent_id);
+
+      if (updateError) {
+        console.error('Error updating receptionist voice:', updateError);
+        return res.status(500).json({ status: 'error', message: 'Failed to update voice' });
+      }
+    }
+
+    return res.json({ 
+      status: 'success', 
+      message: 'Voice updated successfully',
+      voice: voice
+    });
+  } catch (err) {
+    console.error('Error updating agent voice:', err);
+    return res.status(500).json({ status: 'error', message: 'Internal server error' });
+  }
+});
+
+/**
  * DELETE /ai-agents/:agent_id - delete agent
  */
 router.delete('/:agent_id', authenticateToken, requirePermission('ai_agents:delete'), async (req, res) => {

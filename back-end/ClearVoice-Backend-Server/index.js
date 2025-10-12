@@ -971,6 +971,7 @@ async function getOrganizationIdForWebhook(req, callSidFromPath = null) {
 import autodialerRoutes from './src/domains/campaigns/routes/autodialer-routes.js';
 import campaignRoutes from './src/domains/campaigns/routes/campaign-routes.js';
 import aiAgentsRouter from './src/domains/agents/services/ai-agents.js';
+import voiceRoutes from './src/routes/voice-routes.js';
 import aiSchedulerRouter from './src/domains/telephony/routes/ai-scheduler-routes.js';
 import calendarIntegrationRouter from './src/domains/telephony/routes/calendar-integration-routes.js';
 import documentCollectionRouter from './src/domains/document-collection/routes/ai5-document-collection-routes.js';
@@ -994,6 +995,7 @@ await autodialer.StopAllOrgs(); // Call the new method to ensure all autodialers
 app.use('/api/v1/autodialer', authenticateToken, autodialerRoutes); // Added authenticateToken middleware
 app.use('/api/v1/campaigns', authenticateToken, campaignRoutes); // Campaign management routes
 app.use('/api/v1/ai-agents', aiAgentsRouter); // No auth middleware - /incoming endpoint is a Twilio webhook
+app.use('/api/v1', voiceRoutes); // Voice library routes
 app.use('/api/v1/ai-scheduler', aiSchedulerRouter);
 app.use('/api/v1/calendar-integration', calendarIntegrationRouter);
 app.use('/api/v1/document-collection', documentCollectionRouter);
