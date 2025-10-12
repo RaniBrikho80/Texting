@@ -192,9 +192,10 @@ router.post('/', authenticateToken, requirePermission('campaigns:create'), async
     }
 });
 
-// Get all campaigns for organization (admin only)
+// Get all campaigns for organization (admin only - unrestricted)
 router.get('/', authenticateToken, requirePermission('campaigns:read'), async (req, res) => {
     const organization_id = req.organization_id;
+    
     if (!organization_id) {
         return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
     }
@@ -202,16 +203,51 @@ router.get('/', authenticateToken, requirePermission('campaigns:read'), async (r
     try {
         const filters = {
             status: req.query.status,
-            search: req.query.search
+            search: req.query.search,
+            configuration_status: req.query.configuration_status
         };
 
         const campaigns = await campaignService.listCampaigns(organization_id, filters);
+        
         res.json({
             success: true,
             campaigns: campaigns
         });
     } catch (error) {
         logError('CampaignRoutes', `Error listing campaigns for organization ${organization_id}`, error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to list campaigns',
+            error: error.message
+        });
+    }
+});
+
+// Get published campaigns for organization (customer view - no permission required)
+router.get('/published', authenticateToken, async (req, res) => {
+    const organization_id = req.organization_id;
+    
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        const filters = {
+            status: req.query.status,
+            search: req.query.search,
+            configuration_status: 'published' // Always filter to published only
+        };
+
+        const campaigns = await campaignService.listCampaigns(organization_id, filters);
+        
+        logDebug('CampaignRoutes', `Customer view: listed ${campaigns.length} published campaigns for org ${organization_id}`);
+        
+        res.json({
+            success: true,
+            campaigns: campaigns
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error listing published campaigns for organization ${organization_id}`, error);
         res.status(500).json({
             success: false,
             message: 'Failed to list campaigns',
