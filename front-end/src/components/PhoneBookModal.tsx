@@ -297,7 +297,7 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
         extension: entry.extension
       })),
       totalEntries: localEntries.length,
-      totalCategories: localCategories.length
+      categories: localCategories.length
     };
     
     onSave?.({
@@ -750,13 +750,21 @@ function PhoneBookEntryForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!validateForm()) return;
+    console.log('[PhoneBookForm] Submit triggered:', formData);
+    
+    if (!validateForm()) {
+      console.log('[PhoneBookForm] Validation failed:', errors);
+      return;
+    }
     
     setSaving(true);
+    console.log('[PhoneBookForm] Starting save...');
     
     try {
       await onSave(formData);
+      console.log('[PhoneBookForm] Save successful!');
     } catch (error) {
+      console.error('[PhoneBookForm] Save error:', error);
       setErrors({ submit: 'Failed to save contact' });
     } finally {
       setSaving(false);
