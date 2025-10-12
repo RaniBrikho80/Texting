@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Settings, Save, Loader2, AlertCircle, CheckCircle2, Phone, User, Mic, Clock, Shield, MessageSquare, Route, Zap, Star, Bot, Trash2, ToggleLeft as Toggle, Users, BookOpen, Edit2 } from 'lucide-react';
+import { X, Settings, Save, Loader2, AlertCircle, CheckCircle2, Phone, User, Mic, Route, Zap, Star, Bot, Trash2, Users, BookOpen, Edit2 } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import VIPNumbersManager from './VIPNumbersManager';
 import { PhoneBookModal } from './PhoneBookModal';
@@ -487,7 +487,7 @@ export function ReceptionistConfigurationModal({
                       Voice Configuration
                     </h3>
                     
-                    {receptionist.voice && (
+                    {receptionist.voice ? (
                       <div className="flex items-center gap-4 p-6 bg-slate-700/30 rounded-xl border border-slate-600/50">
                         <div className={`w-16 h-16 rounded-xl flex items-center justify-center ${
                           receptionist.voice.gender === 'male' 
@@ -499,24 +499,43 @@ export function ReceptionistConfigurationModal({
                           }`} />
                         </div>
                         <div className="flex-1">
-                          <div className="font-bold text-white text-lg">{receptionist.voice.name}</div>
-                          <div className="text-sm text-slate-400 mb-2">{receptionist.voice.description}</div>
+                          <div className="font-bold text-white text-lg">{receptionist.voice.name || 'Unknown Voice'}</div>
+                          <div className="text-sm text-slate-400 mb-2">{receptionist.voice.description || 'No description available'}</div>
                           <div className="flex flex-wrap gap-2">
-                            {receptionist.voice.personality_traits.traits.map((trait) => (
-                              <span
-                                key={trait}
-                                className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium 
-                                         bg-slate-600/50 text-slate-300 border border-slate-500/50"
-                              >
-                                {trait}
-                              </span>
-                            ))}
+                            {receptionist.voice.personality_traits?.traits?.length > 0 ? (
+                              receptionist.voice.personality_traits.traits.map((trait) => (
+                                <span
+                                  key={trait}
+                                  className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium 
+                                           bg-slate-600/50 text-slate-300 border border-slate-500/50"
+                                >
+                                  {trait}
+                                </span>
+                              ))
+                            ) : (
+                              <span className="text-xs text-slate-500 italic">No personality traits available</span>
+                            )}
                           </div>
                         </div>
                         <button className="px-4 py-2 text-blue-400 hover:text-blue-300 bg-blue-500/20 
                                          hover:bg-blue-500/30 rounded-lg transition-all duration-200
                                          text-sm font-medium">
                           Change Voice
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-4 p-6 bg-slate-700/30 rounded-xl border border-slate-600/50">
+                        <div className="w-16 h-16 rounded-xl flex items-center justify-center bg-slate-600/30 border border-slate-500/30">
+                          <User className="w-8 h-8 text-slate-500" />
+                        </div>
+                        <div className="flex-1">
+                          <div className="font-bold text-white text-lg">No Voice Configured</div>
+                          <div className="text-sm text-slate-400">Configure a voice for this receptionist</div>
+                        </div>
+                        <button className="px-4 py-2 text-blue-400 hover:text-blue-300 bg-blue-500/20 
+                                         hover:bg-blue-500/30 rounded-lg transition-all duration-200
+                                         text-sm font-medium">
+                          Configure Voice
                         </button>
                       </div>
                     )}
