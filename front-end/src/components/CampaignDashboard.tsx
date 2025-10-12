@@ -160,11 +160,26 @@ export function CampaignDashboard() {
 
       // Create all fetch promises to run concurrently
       const fetchPromises = [
-        // 1. Fetch draft campaigns
-        axios.get("/api/v1/campaigns/draft/current", { headers }),
+        // 1. Fetch draft campaigns (may fail for non-admin users - gracefully handle)
+        axios.get("/api/v1/campaigns/draft/current", { headers }).catch(error => {
+          // If 403 Forbidden, customer doesn't have access to drafts - return empty
+          if (error.response?.status === 403) {
+            console.log("[CampaignDashboard] Draft endpoint forbidden (customer user)");
+            return { data: { success: true, draftCampaigns: [] } };
+          }
+          throw error;
+        }),
 
-        // 2. Fetch all campaigns
-        axios.get("/api/v1/campaigns", { headers }),
+        // 2. Fetch campaigns - use published endpoint for customers, all campaigns for admins
+        // Try admin endpoint first, fallback to published if permission denied
+        axios.get("/api/v1/campaigns", { headers }).catch(error => {
+          // If 403 Forbidden, try customer endpoint
+          if (error.response?.status === 403) {
+            console.log("[CampaignDashboard] Admin endpoint forbidden, trying customer endpoint");
+            return axios.get("/api/v1/campaigns/published", { headers });
+          }
+          throw error;
+        }),
       ];
 
       // Execute all requests concurrently

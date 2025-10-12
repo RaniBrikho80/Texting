@@ -201,6 +201,9 @@ class CampaignService {
             if (filters.status) {
                 query = query.eq('status', filters.status);
             }
+            if (filters.configuration_status) {
+                query = query.eq('configuration_status', filters.configuration_status);
+            }
             if (filters.search) {
                 query = query.or(`name.ilike.%${filters.search}%,description.ilike.%${filters.search}%`);
             }
