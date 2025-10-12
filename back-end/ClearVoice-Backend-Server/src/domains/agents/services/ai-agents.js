@@ -546,9 +546,28 @@ router.get('/', authenticateToken, requirePermission('ai_agents:view'), async (r
       const agentIds = receptionistAgents.map(a => a.agent_id);
       
       // CRITICAL SECURITY FIX: Add organization filter to prevent cross-org data leakage
+      // VOICE FIX: Include voice_id and join voices table to get actual voice data
       const { data: configs, error: configError } = await supabase
         .from('receptionist_configs')
-        .select('agent_id, receptionist_name, business_name, industry_type, formality_level')
+        .select(`
+          agent_id, 
+          receptionist_name, 
+          business_name, 
+          industry_type, 
+          formality_level,
+          voice_id,
+          voices (
+            id,
+            voice_id,
+            name,
+            gender,
+            age,
+            description,
+            personality_traits,
+            language,
+            is_active
+          )
+        `)
         .in('agent_id', agentIds)
         .eq('organization_id', organization_id); // ← SECURITY FIX: Scope to organization
 
@@ -559,10 +578,13 @@ router.get('/', authenticateToken, requirePermission('ai_agents:view'), async (r
           return acc;
         }, {});
 
-        // Add config summaries to agents
+        // Add config summaries to agents with voice data
         agents.forEach(agent => {
           if (agent.agent_type === 'receptionist' && configMap[agent.agent_id]) {
-            agent.receptionist_config_summary = configMap[agent.agent_id];
+            const config = configMap[agent.agent_id];
+            agent.receptionist_config_summary = config;
+            // Add voice data directly to agent for easy frontend access
+            agent.voice = config.voices;
           }
         });
       }
