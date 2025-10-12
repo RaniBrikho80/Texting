@@ -9,6 +9,7 @@ import { logInfo, logError, logDebug } from '../../../shared/logger.js';
 import { storeLeadsInSupabase } from '../../leads/services/leads.js';
 import autodialer, { clearQueueForOrganization } from '../services/autodialer.js';
 import AILeadParsingService from '../../../shared/services/AILeadParsingService.js';
+import notificationService from '../../organizations/services/NotificationService.js';
 
 const router = express.Router();
 
@@ -346,6 +347,162 @@ router.put('/:campaignId', authenticateToken, requirePermission('campaigns:updat
             res.status(500).json({
                 success: false,
                 message: 'Failed to update campaign',
+                error: error.message
+            });
+        }
+    }
+});
+
+// Update campaign configuration (draft save - no customer notification)
+router.patch('/:campaignId/config', authenticateToken, requirePermission('campaigns:update'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        // Prepare update data with workflow tracking
+        const updateData = {
+            ...req.body,
+            configuration_status: 'draft',
+            last_configured_by: req.user?.id,
+            prompt_engineer_last_action_at: new Date().toISOString()
+        };
+
+        const campaign = await campaignService.updateCampaign(organization_id, campaignId, updateData);
+        
+        // Clear cache for this campaign since it was updated
+        campaignEngine.clearCampaignCache(organization_id, campaignId);
+        logInfo('CampaignRoutes', `Draft configuration saved for campaign ${campaignId} - no customer notification`);
+        
+        res.json({
+            success: true,
+            message: 'Configuration saved as draft',
+            campaign: campaign,
+            notification: 'Customer will not be notified until you publish'
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error saving draft config for campaign ${campaignId}`, error);
+        
+        if (error.message.includes('not found')) {
+            res.status(404).json({
+                success: false,
+                message: 'Campaign not found'
+            });
+        } else {
+            res.status(500).json({
+                success: false,
+                message: 'Failed to save configuration',
+                error: error.message
+            });
+        }
+    }
+});
+
+// Publish campaign to customer (triggers email notification)
+router.post('/:campaignId/publish', authenticateToken, requirePermission('campaigns:update'), async (req, res) => {
+    const organization_id = req.organization_id;
+    const { campaignId } = req.params;
+    const { notes } = req.body; // Optional notes from prompt engineer
+
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        // Get current campaign to validate and get voice info
+        const campaign = await campaignService.getCampaign(organization_id, campaignId);
+        
+        // Validation: Ensure agent is configured
+        if (!campaign.voice_config) {
+            return res.status(400).json({
+                success: false,
+                message: 'Cannot publish: Voice configuration is required'
+            });
+        }
+
+        // Get organization details for email
+        const { data: org, error: orgError } = await campaignService.supabase
+            .from('organizations')
+            .select('name, email, contact_email')
+            .eq('id', organization_id)
+            .single();
+
+        if (orgError || !org) {
+            throw new Error('Failed to fetch organization details');
+        }
+
+        // Determine recipient email (prefer contact_email, fallback to email)
+        const recipientEmail = org.contact_email || org.email;
+        
+        if (!recipientEmail) {
+            return res.status(400).json({
+                success: false,
+                message: 'Cannot publish: Organization email not configured'
+            });
+        }
+
+        // Get voice name from voice_config
+        const voiceName = campaign.voice_config?.voiceName || campaign.voice_config?.voice_id || 'AI Voice';
+
+        // Update campaign to published status
+        const updateData = {
+            configuration_status: 'published',
+            published_at: new Date().toISOString(),
+            last_published_by: req.user?.id,
+            agent_configured: true
+        };
+
+        const updatedCampaign = await campaignService.updateCampaign(organization_id, campaignId, updateData);
+        
+        // Send email notification to customer
+        try {
+            await notificationService.sendAgentPublishedEmail({
+                organizationId: organization_id,
+                organizationEmail: recipientEmail,
+                organizationName: org.name,
+                agentName: campaign.name,
+                voiceName: voiceName,
+                campaignId: campaignId,
+                promptEngineerNotes: notes || null
+            });
+            
+            logInfo('CampaignRoutes', `Agent published and email sent for campaign ${campaignId}`, {
+                organization: org.name,
+                email: recipientEmail,
+                voice: voiceName
+            });
+        } catch (emailError) {
+            logError('CampaignRoutes', `Published campaign but failed to send email for ${campaignId}`, emailError);
+            // Don't fail the publish if email fails - campaign is still published
+        }
+        
+        // Clear cache
+        campaignEngine.clearCampaignCache(organization_id, campaignId);
+        
+        res.json({
+            success: true,
+            message: 'Campaign published successfully',
+            campaign: updatedCampaign,
+            notification: {
+                sent: true,
+                recipient: recipientEmail
+            }
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error publishing campaign ${campaignId}`, error);
+        
+        if (error.message.includes('not found')) {
+            res.status(404).json({
+                success: false,
+                message: 'Campaign not found'
+            });
+        } else {
+            res.status(500).json({
+                success: false,
+                message: 'Failed to publish campaign',
                 error: error.message
             });
         }

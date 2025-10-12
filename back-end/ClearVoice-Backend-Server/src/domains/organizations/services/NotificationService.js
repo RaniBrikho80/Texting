@@ -1196,6 +1196,500 @@ This is an automated message from ClearVoice AI.
     }
 
     /**
+     * Send campaign assignment email to prompt engineer
+     * @param {Object} params - Email parameters
+     * @param {string} params.promptEngineerEmail - PE's email address
+     * @param {string} params.promptEngineerName - PE's name
+     * @param {string} params.campaignName - Name of the campaign
+     * @param {string} params.organizationName - Customer organization name
+     * @param {string} params.campaignId - Campaign ID for dashboard link
+     * @param {string} params.deadline - Optional deadline
+     * @returns {Promise<Object>} Send result
+     */
+    async sendCampaignAssignmentEmail({ promptEngineerEmail, promptEngineerName, campaignName, organizationName, campaignId, deadline }) {
+        try {
+            const html = this.generateCampaignAssignmentHTML({
+                promptEngineerName,
+                campaignName,
+                organizationName,
+                campaignId,
+                deadline
+            });
+
+            const text = this.generateCampaignAssignmentText({
+                promptEngineerName,
+                campaignName,
+                organizationName,
+                campaignId,
+                deadline
+            });
+
+            const emailData = {
+                to: promptEngineerEmail,
+                subject: `New Voice Agent Assignment - ${organizationName}`,
+                html,
+                text
+            };
+
+            if (this.sendGridEnabled) {
+                await this._sendEmail(emailData);
+                logInfo('NotificationService', 'Campaign assignment email sent successfully', {
+                    to: promptEngineerEmail,
+                    campaignId
+                });
+            } else {
+                this.queueNotification({
+                    type: 'email',
+                    organizationId: null,
+                    data: emailData
+                });
+            }
+
+            // Log email to database
+            await this.supabase
+                .from('email_logs')
+                .insert({
+                    campaign_id: campaignId,
+                    email_type: 'campaign_assignment',
+                    recipient_email: promptEngineerEmail,
+                    subject: emailData.subject,
+                    status: 'sent',
+                    metadata: { campaignName, organizationName }
+                });
+
+            return { success: true, queued: !this.sendGridEnabled };
+        } catch (error) {
+            logError('NotificationService', 'Failed to send campaign assignment email', {
+                error: error.message,
+                campaignId
+            });
+            throw error;
+        }
+    }
+
+    /**
+     * Send agent published email to customer organization
+     * @param {Object} params - Email parameters
+     * @param {string} params.organizationId - Organization ID
+     * @param {string} params.organizationEmail - Customer's email
+     * @param {string} params.organizationName - Customer organization name
+     * @param {string} params.agentName - Name of the AI agent/campaign
+     * @param {string} params.voiceName - Selected voice name (Kyle, Sophia, etc.)
+     * @param {string} params.campaignId - Campaign ID
+     * @param {string} params.promptEngineerNotes - Optional notes from PE
+     * @returns {Promise<Object>} Send result
+     */
+    async sendAgentPublishedEmail({ organizationId, organizationEmail, organizationName, agentName, voiceName, campaignId, promptEngineerNotes }) {
+        try {
+            const html = this.generateAgentPublishedHTML({
+                organizationName,
+                agentName,
+                voiceName,
+                campaignId,
+                promptEngineerNotes
+            });
+
+            const text = this.generateAgentPublishedText({
+                organizationName,
+                agentName,
+                voiceName,
+                campaignId,
+                promptEngineerNotes
+            });
+
+            const emailData = {
+                to: organizationEmail,
+                subject: `Your AI Voice Agent "${agentName}" is Ready to Test`,
+                html,
+                text
+            };
+
+            if (this.sendGridEnabled) {
+                await this._sendEmail(emailData);
+                logInfo('NotificationService', 'Agent published email sent successfully', {
+                    organizationId,
+                    to: organizationEmail,
+                    campaignId
+                });
+            } else {
+                this.queueNotification({
+                    type: 'email',
+                    organizationId,
+                    data: emailData
+                });
+            }
+
+            // Log email to database
+            await this.supabase
+                .from('email_logs')
+                .insert({
+                    organization_id: organizationId,
+                    campaign_id: campaignId,
+                    email_type: 'agent_published',
+                    recipient_email: organizationEmail,
+                    subject: emailData.subject,
+                    status: 'sent',
+                    metadata: { agentName, voiceName }
+                });
+
+            return { success: true, queued: !this.sendGridEnabled };
+        } catch (error) {
+            logError('NotificationService', 'Failed to send agent published email', {
+                error: error.message,
+                organizationId,
+                campaignId
+            });
+            throw error;
+        }
+    }
+
+    /**
+     * Send agent reverted email to customer organization
+     * @param {Object} params - Email parameters
+     * @param {string} params.organizationId - Organization ID
+     * @param {string} params.organizationEmail - Customer's email
+     * @param {string} params.organizationName - Customer organization name
+     * @param {string} params.agentName - Name of the AI agent/campaign
+     * @param {string} params.campaignId - Campaign ID
+     * @param {string} params.reason - Reason for reversion
+     * @returns {Promise<Object>} Send result
+     */
+    async sendAgentRevertedEmail({ organizationId, organizationEmail, organizationName, agentName, campaignId, reason }) {
+        try {
+            const html = this.generateAgentRevertedHTML({
+                organizationName,
+                agentName,
+                reason
+            });
+
+            const text = this.generateAgentRevertedText({
+                organizationName,
+                agentName,
+                reason
+            });
+
+            const emailData = {
+                to: organizationEmail,
+                subject: `Voice Agent Configuration Update - ${agentName}`,
+                html,
+                text
+            };
+
+            if (this.sendGridEnabled) {
+                await this._sendEmail(emailData);
+                logInfo('NotificationService', 'Agent reverted email sent successfully', {
+                    organizationId,
+                    to: organizationEmail,
+                    campaignId
+                });
+            } else {
+                this.queueNotification({
+                    type: 'email',
+                    organizationId,
+                    data: emailData
+                });
+            }
+
+            // Log email to database
+            await this.supabase
+                .from('email_logs')
+                .insert({
+                    organization_id: organizationId,
+                    campaign_id: campaignId,
+                    email_type: 'agent_reverted',
+                    recipient_email: organizationEmail,
+                    subject: emailData.subject,
+                    status: 'sent',
+                    metadata: { agentName, reason }
+                });
+
+            return { success: true, queued: !this.sendGridEnabled };
+        } catch (error) {
+            logError('NotificationService', 'Failed to send agent reverted email', {
+                error: error.message,
+                organizationId,
+                campaignId
+            });
+            throw error;
+        }
+    }
+
+    /**
+     * Generate HTML for campaign assignment email
+     * @private
+     */
+    generateCampaignAssignmentHTML({ promptEngineerName, campaignName, organizationName, campaignId, deadline }) {
+        const dashboardUrl = `${process.env.FRONTEND_URL || 'https://app.lojiq.ai'}/admin/campaigns/${campaignId}`;
+
+        return `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Campaign Assignment</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background-color: #2563eb; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
+        .content { background-color: #f8fafc; padding: 30px; border-radius: 0 0 8px 8px; }
+        .button { display: inline-block; background-color: #10b981; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 20px 0; }
+        .info-box { background-color: #e0f2fe; border-left: 4px solid #0284c7; padding: 15px; margin: 20px 0; }
+        .footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #e2e8f0; font-size: 14px; color: #64748b; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎯 New Voice Agent Assignment</h1>
+    </div>
+    <div class="content">
+        <h2>Hi ${promptEngineerName}!</h2>
+        <p>You've been assigned a new voice agent configuration project:</p>
+        
+        <div class="info-box">
+            <strong>Campaign:</strong> ${campaignName}<br>
+            <strong>Customer:</strong> ${organizationName}
+            ${deadline ? `<br><strong>Deadline:</strong> ${deadline}` : ''}
+        </div>
+        
+        <p>Your tasks:</p>
+        <ul>
+            <li>Configure the AI voice agent settings</li>
+            <li>Select and test the appropriate voice</li>
+            <li>Configure prompts and conversation flows</li>
+            <li>Run test calls to ensure quality</li>
+            <li>Publish to customer when ready</li>
+        </ul>
+        
+        <div style="text-align: center;">
+            <a href="${dashboardUrl}" class="button">Start Configuration</a>
+        </div>
+        
+        <p><strong>Important:</strong> The customer will not be notified until you explicitly publish the agent. Feel free to test and iterate as needed.</p>
+        
+        <p>Best regards,<br>The ClearVoice Team</p>
+    </div>
+    <div class="footer">
+        <p>© ${new Date().getFullYear()} ClearVoice AI. All rights reserved.</p>
+    </div>
+</body>
+</html>
+        `;
+    }
+
+    /**
+     * Generate text for campaign assignment email
+     * @private
+     */
+    generateCampaignAssignmentText({ promptEngineerName, campaignName, organizationName, campaignId, deadline }) {
+        const dashboardUrl = `${process.env.FRONTEND_URL || 'https://app.lojiq.ai'}/admin/campaigns/${campaignId}`;
+
+        return `
+New Voice Agent Assignment
+
+Hi ${promptEngineerName}!
+
+You've been assigned a new voice agent configuration project:
+
+Campaign: ${campaignName}
+Customer: ${organizationName}
+${deadline ? `Deadline: ${deadline}` : ''}
+
+Your tasks:
+• Configure the AI voice agent settings
+• Select and test the appropriate voice
+• Configure prompts and conversation flows
+• Run test calls to ensure quality
+• Publish to customer when ready
+
+Start Configuration: ${dashboardUrl}
+
+Important: The customer will not be notified until you explicitly publish the agent. Feel free to test and iterate as needed.
+
+Best regards,
+The ClearVoice Team
+
+© ${new Date().getFullYear()} ClearVoice AI. All rights reserved.
+        `.trim();
+    }
+
+    /**
+     * Generate HTML for agent published email
+     * @private
+     */
+    generateAgentPublishedHTML({ organizationName, agentName, voiceName, campaignId, promptEngineerNotes }) {
+        const dashboardUrl = `${process.env.FRONTEND_URL || 'https://app.lojiq.ai'}/agentic-calling/outbound`;
+
+        return `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your AI Voice Agent is Ready</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background-color: #10b981; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
+        .content { background-color: #f8fafc; padding: 30px; border-radius: 0 0 8px 8px; }
+        .button { display: inline-block; background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin: 20px 0; }
+        .voice-box { background-color: #f0fdf4; border: 2px solid #10b981; border-radius: 8px; padding: 20px; margin: 20px 0; text-align: center; }
+        .notes-box { background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin: 20px 0; }
+        .footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #e2e8f0; font-size: 14px; color: #64748b; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎉 Your AI Voice Agent is Ready!</h1>
+    </div>
+    <div class="content">
+        <h2>Great news, ${organizationName}!</h2>
+        <p>Your AI voice agent <strong>"${agentName}"</strong> has been configured and is ready for testing.</p>
+        
+        <div class="voice-box">
+            <h3 style="margin-top: 0; color: #10b981;">🎤 Voice Configuration</h3>
+            <p style="font-size: 18px; margin: 10px 0;"><strong>${voiceName}</strong></p>
+            <p style="color: #64748b; margin: 0;">Your selected AI voice</p>
+        </div>
+        
+        ${promptEngineerNotes ? `
+        <div class="notes-box">
+            <strong>Configuration Notes:</strong><br>
+            ${promptEngineerNotes}
+        </div>
+        ` : ''}
+        
+        <p><strong>What's Next?</strong></p>
+        <ul>
+            <li>Test your agent by making a call</li>
+            <li>Review the conversation flow</li>
+            <li>Provide feedback if adjustments are needed</li>
+            <li>Launch your campaign when satisfied</li>
+        </ul>
+        
+        <div style="text-align: center;">
+            <a href="${dashboardUrl}" class="button">Test Your Agent Now</a>
+        </div>
+        
+        <p>If you have any questions or need adjustments, please don't hesitate to reach out to our team.</p>
+        
+        <p>Best regards,<br>The ClearVoice Team</p>
+    </div>
+    <div class="footer">
+        <p>© ${new Date().getFullYear()} ClearVoice AI. All rights reserved.</p>
+    </div>
+</body>
+</html>
+        `;
+    }
+
+    /**
+     * Generate text for agent published email
+     * @private
+     */
+    generateAgentPublishedText({ organizationName, agentName, voiceName, campaignId, promptEngineerNotes }) {
+        const dashboardUrl = `${process.env.FRONTEND_URL || 'https://app.lojiq.ai'}/agentic-calling/outbound`;
+
+        return `
+Your AI Voice Agent is Ready!
+
+Great news, ${organizationName}!
+
+Your AI voice agent "${agentName}" has been configured and is ready for testing.
+
+Voice Configuration: ${voiceName}
+${promptEngineerNotes ? `\nConfiguration Notes:\n${promptEngineerNotes}\n` : ''}
+
+What's Next?
+• Test your agent by making a call
+• Review the conversation flow
+• Provide feedback if adjustments are needed
+• Launch your campaign when satisfied
+
+Test Your Agent Now: ${dashboardUrl}
+
+If you have any questions or need adjustments, please don't hesitate to reach out to our team.
+
+Best regards,
+The ClearVoice Team
+
+© ${new Date().getFullYear()} ClearVoice AI. All rights reserved.
+        `.trim();
+    }
+
+    /**
+     * Generate HTML for agent reverted email
+     * @private
+     */
+    generateAgentRevertedHTML({ organizationName, agentName, reason }) {
+        return `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Agent Configuration Update</title>
+    <style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background-color: #f59e0b; color: white; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
+        .content { background-color: #f8fafc; padding: 30px; border-radius: 0 0 8px 8px; }
+        .info-box { background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin: 20px 0; }
+        .footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #e2e8f0; font-size: 14px; color: #64748b; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>⚙️ Configuration Update</h1>
+    </div>
+    <div class="content">
+        <h2>Hi ${organizationName},</h2>
+        <p>Your AI voice agent <strong>"${agentName}"</strong> is being updated by our configuration team.</p>
+        
+        ${reason ? `
+        <div class="info-box">
+            <strong>Update Reason:</strong><br>
+            ${reason}
+        </div>
+        ` : ''}
+        
+        <p>The agent is temporarily unavailable for testing while our team makes improvements. We'll notify you as soon as the updates are complete and the agent is ready for testing again.</p>
+        
+        <p>Thank you for your patience!</p>
+        
+        <p>Best regards,<br>The ClearVoice Team</p>
+    </div>
+    <div class="footer">
+        <p>© ${new Date().getFullYear()} ClearVoice AI. All rights reserved.</p>
+    </div>
+</body>
+</html>
+        `;
+    }
+
+    /**
+     * Generate text for agent reverted email
+     * @private
+     */
+    generateAgentRevertedText({ organizationName, agentName, reason }) {
+        return `
+Configuration Update
+
+Hi ${organizationName},
+
+Your AI voice agent "${agentName}" is being updated by our configuration team.
+
+${reason ? `Update Reason:\n${reason}\n` : ''}
+
+The agent is temporarily unavailable for testing while our team makes improvements. We'll notify you as soon as the updates are complete and the agent is ready for testing again.
+
+Thank you for your patience!
+
+Best regards,
+The ClearVoice Team
+
+© ${new Date().getFullYear()} ClearVoice AI. All rights reserved.
+        `.trim();
+    }
+
+    /**
      * Send test notification (for testing purposes)
      * @param {string} type - 'email' or 'sms'
      * @param {Object} config - Test configuration
