@@ -16,10 +16,10 @@ import csv from 'csv-parser';
 import { Readable } from 'stream';
 import { createClient } from '@supabase/supabase-js';
 
-// Initialize Supabase client
+// Initialize Supabase client with service role key to bypass RLS
 const supabase = createClient(
   process.env.SUPABASE_URL,
-  process.env.SUPABASE_ANON_KEY
+  process.env.SUPABASE_SERVICE_ROLE_KEY
 );
 
 // Create logger object for compatibility
