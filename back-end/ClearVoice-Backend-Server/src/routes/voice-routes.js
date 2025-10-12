@@ -1,9 +1,15 @@
-const express = require('express');
-const router = express.Router();
-const { supabase } = require('../config/supabase');
-const { authenticate } = require('../middleware/auth');
+import express from 'express';
+import { createClient } from '@supabase/supabase-js';
+import { authenticateToken } from '../shared/middleware/auth.js';
 
-router.get('/voices', authenticate, async (req, res) => {
+const router = express.Router();
+
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_ANON_KEY
+);
+
+router.get('/voices', authenticateToken, async (req, res) => {
   try {
     const { data: voices, error } = await supabase
       .from('voices')
@@ -34,4 +40,4 @@ router.get('/voices', authenticate, async (req, res) => {
   }
 });
 
-module.exports = router;
+export default router;
