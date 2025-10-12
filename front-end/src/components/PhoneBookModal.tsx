@@ -755,9 +755,7 @@ function PhoneBookEntryForm({
     setSaving(true);
     
     try {
-      // Simulate save delay
-      await new Promise(resolve => setTimeout(resolve, 500));
-      onSave(formData);
+      await onSave(formData);
     } catch (error) {
       setErrors({ submit: 'Failed to save contact' });
     } finally {
