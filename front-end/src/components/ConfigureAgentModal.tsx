@@ -22,6 +22,7 @@ interface Campaign {
   id: string;
   name: string;
   description: string;
+  configuration_status?: 'draft' | 'published' | 'ready_for_review';
   organization: {
     id: string;
     name: string;
@@ -63,8 +64,11 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
   // State management
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'editor' | 'templates' | 'variables' | 'preview'>('editor');
+  const [configurationStatus, setConfigurationStatus] = useState<'draft' | 'published' | null>(null);
+  const [showPublishConfirm, setShowPublishConfirm] = useState(false);
   
   // Prompt data
   const [promptContent, setPromptContent] = useState('');
@@ -88,6 +92,8 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
       loadCampaignPrompt();
       loadCampaignVoiceConfig();
       loadIndustryTemplates();
+      // Set initial configuration status
+      setConfigurationStatus(campaign.configuration_status === 'published' ? 'published' : 'draft');
     }
   }, [isOpen, campaign]);
 
@@ -246,7 +252,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
     });
   };
 
-  const handleSave = async () => {
+  const handleSaveDraft = async () => {
     if (!campaign || !promptContent.trim()) {
       setError('Prompt content is required');
       return;
@@ -256,11 +262,11 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
       setSaving(true);
       setError(null);
 
-      // Save prompt
+      // Save configuration as draft using new endpoint
       const response = await fetchWithAuth(
-        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/prompt`,
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/config`,
         {
-          method: 'POST',
+          method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',
           },
@@ -268,70 +274,122 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
             prompt_content: promptContent,
             prompt_type: promptType,
             agent_type: agentType,
-            template_variables: templateVariables
+            template_variables: templateVariables,
+            voice_config: voiceConfig || null
           })
         }
       );
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to save prompt');
+        throw new Error(errorData.message || 'Failed to save draft');
       }
 
-      // Save voice config if selected
-      if (voiceConfig) {
-        const voiceResponse = await fetchWithAuth(
-          `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/voice-config`,
-          {
-            method: 'PATCH',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ voice_config: voiceConfig })
-          }
-        );
-
-        if (!voiceResponse.ok) {
-          console.error('Failed to save voice config, but prompt was saved');
-        }
-      }
-
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success) {
-          addNotification({
-            type: 'success',
-            title: 'Agent Configured',
-            message: 'Campaign prompt has been saved successfully',
-            duration: 5000,
-            campaign: {
-              id: campaign.id,
-              name: campaign.name,
-              organization_name: campaign.organization.name
-            }
-          });
-          
-          // Call onSuccess to refresh parent component
-          onSuccess();
-          onClose();
-        } else {
-          throw new Error(data.error || 'Failed to save prompt');
-        }
+      const data = await response.json();
+      if (data.success) {
+        setConfigurationStatus('draft');
+        addNotification({
+          type: 'info',
+          title: 'Draft Saved',
+          message: data.notification || 'Configuration saved as draft. Customer will not be notified.',
+          duration: 5000
+        });
+        
+        // Refresh parent component but don't close modal
+        onSuccess();
+        return true;
       } else {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to save prompt');
+        throw new Error(data.message || 'Failed to save draft');
       }
     } catch (error) {
-      console.error('Error saving prompt:', error);
-      setError(error instanceof Error ? error.message : 'Failed to save prompt');
+      console.error('Error saving draft:', error);
+      setError(error instanceof Error ? error.message : 'Failed to save draft');
       addNotification({
         type: 'error',
-        title: 'Save Failed',
-        message: error instanceof Error ? error.message : 'Failed to save prompt',
+        title: 'Draft Save Failed',
+        message: error instanceof Error ? error.message : 'Failed to save draft',
+        duration: 5000
+      });
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handlePublish = async () => {
+    if (!campaign || !promptContent.trim()) {
+      setError('Prompt content is required');
+      return;
+    }
+
+    if (!voiceConfig) {
+      setError('Please select a voice before publishing');
+      return;
+    }
+
+    try {
+      setPublishing(true);
+      setError(null);
+
+      // Step 1: Save current configuration as draft first
+      const saveSuccess = await handleSaveDraft();
+      if (!saveSuccess) {
+        setPublishing(false);
+        return; // Stop if save failed
+      }
+
+      // Step 2: Publish campaign to customer using new endpoint
+      const response = await fetchWithAuth(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/publish`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            notes: null // Optional: can add UI for PE notes later
+          })
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to publish campaign');
+      }
+
+      const data = await response.json();
+      if (data.success) {
+        setConfigurationStatus('published');
+        setShowPublishConfirm(false);
+        addNotification({
+          type: 'success',
+          title: 'Agent Published',
+          message: `Campaign published successfully. Email sent to ${data.notification?.recipient || 'customer'}`,
+          duration: 7000,
+          campaign: {
+            id: campaign.id,
+            name: campaign.name,
+            organization_name: campaign.organization.name
+          }
+        });
+        
+        // Call onSuccess and close modal
+        onSuccess();
+        onClose();
+      } else {
+        throw new Error(data.message || 'Failed to publish campaign');
+      }
+    } catch (error) {
+      console.error('Error publishing campaign:', error);
+      setError(error instanceof Error ? error.message : 'Failed to publish campaign');
+      addNotification({
+        type: 'error',
+        title: 'Publish Failed',
+        message: error instanceof Error ? error.message : 'Failed to publish campaign',
         duration: 5000
       });
     } finally {
-      setSaving(false);
+      setPublishing(false);
     }
   };
 
@@ -723,7 +781,18 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
               </motion.button>
             </div>
 
-            <div className="flex gap-3">
+            <div className="flex items-center gap-3">
+              {/* Status Badge */}
+              {configurationStatus && (
+                <div className={`px-3 py-1 rounded-full text-xs font-medium ${
+                  configurationStatus === 'published' 
+                    ? 'bg-green-500/20 text-green-300' 
+                    : 'bg-yellow-500/20 text-yellow-300'
+                }`}>
+                  {configurationStatus === 'published' ? '✓ Published' : '● Draft'}
+                </div>
+              )}
+              
               <motion.button
                 onClick={onClose}
                 whileHover={{ scale: 1.02 }}
@@ -732,13 +801,15 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
               >
                 Cancel
               </motion.button>
+              
+              {/* Save Draft Button */}
               <motion.button
-                onClick={handleSave}
-                disabled={saving || !promptContent.trim()}
-                whileHover={{ scale: saving ? 1 : 1.02 }}
-                whileTap={{ scale: saving ? 1 : 0.98 }}
-                className="px-6 py-2 bg-gradient-to-r from-purple-500 to-indigo-600 text-white rounded-lg 
-                         font-medium shadow-lg hover:from-purple-600 hover:to-indigo-700 
+                onClick={handleSaveDraft}
+                disabled={saving || publishing || !promptContent.trim()}
+                whileHover={{ scale: (saving || publishing) ? 1 : 1.02 }}
+                whileTap={{ scale: (saving || publishing) ? 1 : 0.98 }}
+                className="px-6 py-2 bg-slate-700 text-white rounded-lg 
+                         font-medium shadow-lg hover:bg-slate-600
                          disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200
                          flex items-center gap-2"
               >
@@ -750,7 +821,32 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
                 ) : (
                   <>
                     <Save className="w-4 h-4" />
-                    Save Configuration
+                    Save Draft
+                  </>
+                )}
+              </motion.button>
+              
+              {/* Publish Button */}
+              <motion.button
+                onClick={() => setShowPublishConfirm(true)}
+                disabled={saving || publishing || !promptContent.trim() || !voiceConfig}
+                whileHover={{ scale: (saving || publishing) ? 1 : 1.02 }}
+                whileTap={{ scale: (saving || publishing) ? 1 : 0.98 }}
+                title={!voiceConfig ? 'Please select a voice before publishing' : ''}
+                className="px-6 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg 
+                         font-medium shadow-lg hover:from-green-600 hover:to-emerald-700 
+                         disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200
+                         flex items-center gap-2"
+              >
+                {publishing ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Publishing...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4" />
+                    Publish to Customer
                   </>
                 )}
               </motion.button>
@@ -758,6 +854,75 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
           </div>
         </motion.div>
       </motion.div>
+
+      {/* Publish Confirmation Dialog */}
+      <AnimatePresence>
+        {showPublishConfirm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[60] flex items-center justify-center p-4"
+            style={{ backgroundColor: 'rgba(0, 0, 0, 0.7)' }}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-slate-800 rounded-xl shadow-2xl max-w-md w-full border border-slate-700/50 p-6"
+            >
+              <div className="flex items-start gap-4">
+                <div className="flex-shrink-0">
+                  <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center">
+                    <Sparkles className="w-6 h-6 text-green-400" />
+                  </div>
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-lg font-semibold text-white mb-2">
+                    Publish Agent to Customer?
+                  </h3>
+                  <p className="text-sm text-slate-300 mb-4">
+                    This will:
+                  </p>
+                  <ul className="text-sm text-slate-300 space-y-2 mb-6 list-disc list-inside">
+                    <li>Mark the agent as published and ready for use</li>
+                    <li>Send an email notification to the customer</li>
+                    <li>Grant customer access to configure and use the agent</li>
+                  </ul>
+                  <div className="flex gap-3 justify-end">
+                    <button
+                      onClick={() => setShowPublishConfirm(false)}
+                      className="px-4 py-2 text-slate-300 hover:text-white hover:bg-slate-700/50 rounded-lg transition-all duration-200"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handlePublish}
+                      disabled={publishing}
+                      className="px-6 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg 
+                               font-medium shadow-lg hover:from-green-600 hover:to-emerald-700 
+                               disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200
+                               flex items-center gap-2"
+                    >
+                      {publishing ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Publishing...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-4 h-4" />
+                          Confirm & Publish
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </AnimatePresence>
   );
 }
