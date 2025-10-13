@@ -493,7 +493,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
                 <p className="text-sm text-slate-400">
                   {isAgentTested 
                     ? 'Test calls completed successfully' 
-                    : isAgentConfigured ? 'Ready for test calls' : 'Complete Step 2 first'}
+                    : isAgentConfigured ? 'Awaiting prompt engineer approval' : 'Complete Step 2 first'}
                 </p>
               </div>
               <div className="flex items-center gap-3">
@@ -505,13 +505,13 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
                 )}
                 <button
                   onClick={handleTestCall}
-                  disabled={!canManageTestCalls || !isAgentConfigured}
+                  disabled={!canManageTestCalls || !isAgentTested}
                   className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
                     isAgentTested 
                       ? 'bg-blue-500/20 text-blue-300 border border-blue-400/30 hover:bg-blue-500/30 hover:border-blue-300'
                       : 'bg-blue-600/80 text-white border border-blue-500 hover:bg-blue-500'
                   }`}
-                  title={!canManageTestCalls ? "Admin access required for test calls" : !isAgentConfigured ? "Agent configuration required before testing" : "Test the campaign agent"}
+                  title={!canManageTestCalls ? "Admin access required for test calls" : !isAgentTested ? "Agent must be published by prompt engineer before testing" : "Test the campaign agent"}
                 >
                   <Phone className="w-4 h-4" />
                   {isAgentTested ? 'Test Again' : 'Start Test'}
