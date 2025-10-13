@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { X, BarChart3, TrendingUp, Phone, Users, Clock, Target, Download, RefreshCcw, Play, Pause, Square, ChevronDown, Calendar, Activity, Zap, CheckCircle2, PhoneCall, Voicemail, PhoneOff, AlertCircle, Timer, Sparkles } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { X, BarChart3, Phone, Users, Clock, Target, Download, RefreshCcw, ChevronDown, CheckCircle2, PhoneCall, Voicemail, PhoneOff, AlertCircle, Timer, Sparkles } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import { normalizeAnalytics } from '../models/analytics';
-import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, AreaChart, Area } from 'recharts';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface Campaign {
@@ -107,12 +107,12 @@ interface CampaignAnalytics {
     failed: number;
     pending: number;
   };
-  trends: {
+  trends?: {
     callsPerDay: Array<{ date: string; calls: number; success: number; }>;
     hourlyPerformance: Array<{ hour: number; calls: number; successRate: number; }>;
     attemptAnalysis: Array<{ attempt: number; count: number; successRate: number; }>;
   };
-  performance: {
+  performance?: {
     durationDistribution: Array<{ range: string; count: number; }>;
     bestCallingHours: Array<{ hour: number; day: string; performance: number; }>;
   };
@@ -126,19 +126,13 @@ interface CampaignAnalyticsModalProps {
   stats?: any;
 }
 
-const COLORS = ['#00FFFF', '#9F00FF', '#39FF14', '#FFD700', '#FF6B35', '#EC4899', '#06B6D4'];
-
-export function CampaignAnalyticsModal({ isOpen, onClose, campaign, stats }: CampaignAnalyticsModalProps) {
-  // Initialize with empty structure so all sections always render
+export function CampaignAnalyticsModal({ isOpen, onClose, campaign }: CampaignAnalyticsModalProps) {
   const [analytics, setAnalytics] = useState<CampaignAnalytics | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'performance' | 'trends'>('overview');
-  const [isTransitioning, setIsTransitioning] = useState(false);
 
   const { organization } = useOrganization();
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
@@ -154,7 +148,6 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign, stats }: Cam
   // Mouse tracking for parallax effects
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
-      const rect = document.body.getBoundingClientRect();
       setMousePosition({
         x: (e.clientX / window.innerWidth) * 100,
         y: (e.clientY / window.innerHeight) * 100
@@ -343,7 +336,7 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign, stats }: Cam
     visible: { opacity: 1, y: 0 }
   };
 
-  return (
+  return createPortal(
     <AnimatePresence>
       <motion.div
         variants={containerVariants}
@@ -386,14 +379,14 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign, stats }: Cam
           ))}
         </div>
 
-        <div className="flex items-start justify-center p-4 pt-8 overflow-y-auto h-full">
+        <div className="flex items-center justify-center overflow-y-auto h-full p-8">
           <motion.div
             variants={modalVariants}
             initial="hidden"
             animate="visible"
             exit="exit"
             className="bg-slate-800/20 backdrop-blur-xl rounded-3xl border border-slate-700/50
-                     w-full max-w-7xl max-h-[95vh] overflow-hidden
+                     w-full h-full overflow-hidden
                      shadow-[0_32px_80px_rgba(0,0,0,0.3)]"
             onClick={(e) => e.stopPropagation()}
           >
@@ -535,52 +528,17 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign, stats }: Cam
               </div>
             </motion.div>
 
-            {/* Premium Tab Navigation */}
-            <motion.div 
-              variants={cardVariants}
-              className="border-b border-slate-700/50 bg-slate-800/20 backdrop-blur-sm"
-            >
-              <nav className="flex px-8">
-                {[
-                  { id: 'overview', label: 'Overview', icon: Target },
-                  { id: 'performance', label: 'Performance', icon: Activity },
-                  { id: 'trends', label: 'Trends', icon: TrendingUp }
-                ].map((tab) => {
-                  const Icon = tab.icon;
-                  const isActive = activeTab === tab.id;
-                  
-                  return (
-                    <motion.button
-                      key={tab.id}
-                      onClick={() => setActiveTab(tab.id as any)}
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      className={`flex items-center gap-3 px-8 py-6 border-b-2 font-semibold text-base transition-all duration-300 ${
-                        isActive
-                          ? 'border-cyan-400 text-cyan-400 bg-cyan-500/10'
-                          : 'border-transparent text-slate-400 hover:text-white hover:bg-slate-700/30'
-                      }`}
-                    >
-                      <Icon className="w-5 h-5" />
-                      <span>{tab.label}</span>
-                    </motion.button>
-                  );
-                })}
-              </nav>
-            </motion.div>
-
             {/* Content Area */}
-            <div className="flex-1 overflow-y-auto p-8" style={{ maxHeight: 'calc(95vh - 200px)' }}>
+            <div className="flex-1 overflow-y-auto p-8" style={{ maxHeight: 'calc(100vh - 200px)' }}>
               <AnimatePresence mode="wait">
-                {!isTransitioning && (
-                  <motion.div
-                    key={activeTab}
-                    variants={stepContentVariants}
-                    initial="initial"
-                    animate="animate"
-                    exit="exit"
-                  >
-                    {activeTab === 'overview' && (
+                <motion.div
+                  variants={stepContentVariants}
+                  initial="initial"
+                  animate="animate"
+                  exit="exit"
+                >
+                  {/* Overview Content */}
+                  {(
                       <motion.div
                         variants={containerVariants}
                         initial="hidden"
@@ -657,7 +615,7 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign, stats }: Cam
                             <div className="w-14 h-14 bg-gradient-to-br from-cyan-400 to-blue-500 
                                          rounded-2xl flex items-center justify-center
                                          shadow-[0_0_20px_rgba(0,255,255,0.5)]">
-                              <TrendingUp className="w-7 h-7 text-slate-900" />
+                              <Target className="w-7 h-7 text-slate-900" />
                             </div>
                             <div>
                               <h2 className="text-2xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 
@@ -839,46 +797,7 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign, stats }: Cam
                         </motion.div>
                       </motion.div>
                     )}
-
-                    {activeTab === 'performance' && (
-                      <motion.div
-                        variants={containerVariants}
-                        initial="hidden"
-                        animate="visible"
-                        className="space-y-8"
-                      >
-                        {/* Performance charts would go here */}
-                        <motion.div
-                          variants={itemVariants}
-                          className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50
-                                   text-center"
-                        >
-                          <h3 className="text-2xl font-bold text-white mb-4">Performance Analytics</h3>
-                          <p className="text-slate-400">Detailed performance metrics coming soon</p>
-                        </motion.div>
-                      </motion.div>
-                    )}
-
-                    {activeTab === 'trends' && (
-                      <motion.div
-                        variants={containerVariants}
-                        initial="hidden"
-                        animate="visible"
-                        className="space-y-8"
-                      >
-                        {/* Trends charts would go here */}
-                        <motion.div
-                          variants={itemVariants}
-                          className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50
-                                   text-center"
-                        >
-                          <h3 className="text-2xl font-bold text-white mb-4">Trend Analysis</h3>
-                          <p className="text-slate-400">Historical trend analysis coming soon</p>
-                        </motion.div>
-                      </motion.div>
-                    )}
-                  </motion.div>
-                )}
+                </motion.div>
               </AnimatePresence>
             </div>
 
@@ -1033,6 +952,7 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign, stats }: Cam
           </motion.div>
         </div>
       </motion.div>
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }
