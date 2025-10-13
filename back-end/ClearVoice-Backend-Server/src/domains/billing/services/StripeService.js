@@ -83,8 +83,8 @@ export class StripeService {
                 throw new Error(`Amount ${amountInCents} cents ($${amountInCents/100}) exceeds temporary safety limit of $100`);
             }
             
-            if (amountInCents < 1000) { // < $10
-                throw new Error(`Amount ${amountInCents} cents ($${amountInCents/100}) is below minimum of $10`);
+            if (amountInCents < 100) { // < $1
+                throw new Error(`Amount ${amountInCents} cents ($${amountInCents/100}) is below minimum of $1`);
             }
 
             const paymentIntent = await this.stripe.paymentIntents.create({
