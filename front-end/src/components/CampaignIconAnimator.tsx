@@ -195,7 +195,7 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
             
             {/* Power down text overlay */}
             {showPowerDownText && (
-              <div className="absolute -bottom-6 left-1/2 transform -translate-x-1/2 whitespace-nowrap">
+              <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 whitespace-nowrap bg-gray-900/80 px-3 py-1 rounded-full">
                 <span className="text-xs font-medium text-red-400">
                   Powering Down...
                 </span>
