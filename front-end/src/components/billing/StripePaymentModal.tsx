@@ -103,14 +103,19 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
           <div className="space-y-4">
             {console.log('[CheckoutForm] About to render PaymentElement')}
             <PaymentElement 
+              onReady={() => console.log('[PaymentElement] Successfully mounted and ready!')}
+              onLoadError={(error) => console.error('[PaymentElement] Load error:', error)}
               options={{
                 layout: {
                   type: 'tabs',
                   defaultCollapsed: false,
+                },
+                fields: {
+                  billingDetails: 'auto',
                 }
               }}
             />
-            {console.log('[CheckoutForm] PaymentElement rendered')}
+            {console.log('[CheckoutForm] PaymentElement JSX rendered')}
           </div>
 
           {error && (
