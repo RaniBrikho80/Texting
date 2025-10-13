@@ -8,8 +8,12 @@ export class StripeService {
         if (!process.env.STRIPE_SECRET_KEY) {
             console.warn('StripeService: STRIPE_SECRET_KEY not configured. Stripe functionality will be disabled.');
             this.stripe = null;
+            this.isLiveMode = false;
         } else {
             this.stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+            // Detect if we're in live or test mode based on the secret key
+            this.isLiveMode = process.env.STRIPE_SECRET_KEY.startsWith('sk_live_');
+            console.log(`🔑 Stripe initialized in ${this.isLiveMode ? 'LIVE' : 'TEST'} mode`);
         }
 
         if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -24,6 +28,13 @@ export class StripeService {
 
         this.webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
         this.billingService = new BillingService();
+    }
+
+    /**
+     * Get the correct customer ID field name based on environment
+     */
+    _getCustomerIdField() {
+        return this.isLiveMode ? 'stripe_customer_id_live' : 'stripe_customer_id_test';
     }
 
     _ensureStripeConfigured() {
@@ -50,16 +61,19 @@ export class StripeService {
                 email,
                 name,
                 metadata: {
-                    organization_id: organizationId
+                    organization_id: organizationId,
+                    environment: this.isLiveMode ? 'live' : 'test'
                 }
             });
 
-            // Update organization with Stripe customer ID
+            // Update organization with Stripe customer ID in the correct field
+            const customerIdField = this._getCustomerIdField();
             await this.supabase
                 .from('organizations')
-                .update({ stripe_customer_id: customer.id })
+                .update({ [customerIdField]: customer.id })
                 .eq('id', organizationId);
 
+            console.log(`✅ Created ${this.isLiveMode ? 'LIVE' : 'TEST'} customer: ${customer.id} for org ${organizationId}`);
             return customer;
         } catch (error) {
             console.error('Error creating Stripe customer:', error);
@@ -87,32 +101,39 @@ export class StripeService {
                 throw new Error(`Amount ${amountInCents} cents ($${amountInCents/100}) is below minimum of $1`);
             }
 
-            // Verify customer exists, create if necessary
-            let validCustomerId = customerId;
-            if (customerId) {
+            // Get the correct customer ID based on environment (test vs live)
+            const customerIdField = this._getCustomerIdField();
+            const { data: org } = await this.supabase
+                .from('organizations')
+                .select(`name, owner_user_id, ${customerIdField}`)
+                .eq('id', organizationId)
+                .single();
+
+            let validCustomerId = org?.[customerIdField];
+
+            // If no customer ID exists for this environment, create one
+            if (!validCustomerId && org) {
+                console.log(`⚙️ No ${this.isLiveMode ? 'LIVE' : 'TEST'} customer found, creating new customer...`);
+                const newCustomer = await this.createCustomer(
+                    organizationId,
+                    `billing@${org.name.toLowerCase().replace(/\s+/g, '-')}.clearvoice.ai`,
+                    org.name
+                );
+                validCustomerId = newCustomer.id;
+            } else if (validCustomerId) {
+                // Verify the customer still exists in Stripe
                 try {
-                    await this.stripe.customers.retrieve(customerId);
-                    console.log(`✅ Customer ${customerId} exists in Stripe`);
+                    await this.stripe.customers.retrieve(validCustomerId);
+                    console.log(`✅ ${this.isLiveMode ? 'LIVE' : 'TEST'} customer ${validCustomerId} verified`);
                 } catch (error) {
                     if (error.code === 'resource_missing') {
-                        console.warn(`⚠️ Customer ${customerId} not found in Stripe, creating new customer...`);
-                        
-                        // Get organization details to create customer
-                        const { data: org } = await this.supabase
-                            .from('organizations')
-                            .select('name, owner_user_id')
-                            .eq('id', organizationId)
-                            .single();
-                        
-                        if (org) {
-                            const newCustomer = await this.createCustomer(
-                                organizationId,
-                                `billing@${org.name.toLowerCase().replace(/\s+/g, '-')}.clearvoice.ai`,
-                                org.name
-                            );
-                            validCustomerId = newCustomer.id;
-                            console.log(`✅ Created new customer: ${validCustomerId}`);
-                        }
+                        console.warn(`⚠️ Customer ${validCustomerId} not found in Stripe, creating new...`);
+                        const newCustomer = await this.createCustomer(
+                            organizationId,
+                            `billing@${org.name.toLowerCase().replace(/\s+/g, '-')}.clearvoice.ai`,
+                            org.name
+                        );
+                        validCustomerId = newCustomer.id;
                     } else {
                         throw error;
                     }
