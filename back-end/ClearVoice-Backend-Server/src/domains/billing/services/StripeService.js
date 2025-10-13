@@ -87,10 +87,42 @@ export class StripeService {
                 throw new Error(`Amount ${amountInCents} cents ($${amountInCents/100}) is below minimum of $1`);
             }
 
+            // Verify customer exists, create if necessary
+            let validCustomerId = customerId;
+            if (customerId) {
+                try {
+                    await this.stripe.customers.retrieve(customerId);
+                    console.log(`✅ Customer ${customerId} exists in Stripe`);
+                } catch (error) {
+                    if (error.code === 'resource_missing') {
+                        console.warn(`⚠️ Customer ${customerId} not found in Stripe, creating new customer...`);
+                        
+                        // Get organization details to create customer
+                        const { data: org } = await this.supabase
+                            .from('organizations')
+                            .select('name, owner_user_id')
+                            .eq('id', organizationId)
+                            .single();
+                        
+                        if (org) {
+                            const newCustomer = await this.createCustomer(
+                                organizationId,
+                                `billing@${org.name.toLowerCase().replace(/\s+/g, '-')}.clearvoice.ai`,
+                                org.name
+                            );
+                            validCustomerId = newCustomer.id;
+                            console.log(`✅ Created new customer: ${validCustomerId}`);
+                        }
+                    } else {
+                        throw error;
+                    }
+                }
+            }
+
             const paymentIntent = await this.stripe.paymentIntents.create({
                 amount: amountInCents,
                 currency: 'usd',
-                customer: customerId,
+                customer: validCustomerId,
                 automatic_payment_methods: {
                     enabled: true,
                 },
