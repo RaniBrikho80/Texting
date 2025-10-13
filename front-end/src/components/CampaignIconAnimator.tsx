@@ -14,7 +14,11 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
   onPowerUpComplete,
   onPowerDownComplete,
 }) => {
-  const [animationState, setAnimationState] = useState<AnimationState>('idle');
+  const [animationState, setAnimationState] = useState<AnimationState>(() => {
+    // On initial mount, if campaign is already active, start in 'active' state
+    // This skips the power-up animation for already-running campaigns
+    return campaignStatus === 'active' ? 'active' : 'idle';
+  });
   const [showPowerDownText, setShowPowerDownText] = useState(false);
   
   const video1Ref = useRef<HTMLVideoElement>(null);
@@ -22,6 +26,7 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
   const powerUpCallbackRef = useRef(onPowerUpComplete);
   const powerDownCallbackRef = useRef(onPowerDownComplete);
   const hasHandledStatusChangeRef = useRef(false);
+  const isInitialMountRef = useRef(true);
 
   const STILL_IMAGE = 'https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/StillFrameCampaigns.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvU3RpbGxGcmFtZUNhbXBhaWducy5wbmciLCJpYXQiOjE3NjAzNjgzOTAsImV4cCI6MzM2ODcwNDM5MH0.nPqLwkD_IIDEBrRnTaLxRzRPyYbvwYFLILVGTrrTtEg';
   const VIDEO_1 = 'https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/videos/Video1Campaigns-1.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aWRlb3MvVmlkZW8xQ2FtcGFpZ25zLTEubXA0IiwiaWF0IjoxNzYwMzY4MzEzLCJleHAiOjMzNjg3MDQzMTN9.oZPpRTb8BAgss20sKsqb2HFiCZydfe89c_DuVLlEi9E';
@@ -40,6 +45,13 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
     const timer = setTimeout(() => {
       if (hasHandledStatusChangeRef.current) return;
       hasHandledStatusChangeRef.current = true;
+
+      // Skip transitions on initial mount - we already set the correct initial state
+      if (isInitialMountRef.current) {
+        isInitialMountRef.current = false;
+        console.log('[🎬 CampaignIconAnimator] Initial mount, skipping transition');
+        return;
+      }
 
       console.log('[🎬 CampaignIconAnimator] Status change:', { campaignStatus, animationState });
       
