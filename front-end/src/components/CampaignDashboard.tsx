@@ -421,7 +421,7 @@ export function CampaignDashboard() {
         },
       );
 
-      await fetchCampaigns();
+      await fetchCampaigns(false);
     } catch (error) {
       console.error(`Error ${action}ing campaign:`, error);
       setError(`Failed to ${action} campaign`);
