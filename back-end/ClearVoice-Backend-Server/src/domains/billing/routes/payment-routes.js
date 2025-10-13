@@ -122,27 +122,46 @@ router.post('/create-payment-intent', authenticateToken, async (req, res) => {
 // Stripe webhook handler
 router.post('/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
     const sig = req.headers['stripe-signature'];
+    console.log('🔔 WEBHOOK RECEIVED:', { 
+        hasSignature: !!sig, 
+        bodySize: req.body?.length,
+        headers: Object.keys(req.headers)
+    });
     
     try {
         ensureSupabaseConfigured();
         const event = await stripeService.handleWebhook(req.body, sig);
+        console.log('✅ WEBHOOK EVENT:', event.type, event.id);
         
         // Handle the event
         switch (event.type) {
             case 'payment_intent.succeeded':
+                console.log('💰 PAYMENT SUCCEEDED WEBHOOK');
                 const paymentIntent = event.data.object;
+                console.log('💳 Payment Intent:', {
+                    id: paymentIntent.id,
+                    amount: paymentIntent.amount,
+                    status: paymentIntent.status
+                });
                 
                 // Process successful payment
                 await stripeService.processSuccessfulPayment(paymentIntent);
+                console.log('✅ Processed successful payment');
                 
                 // Add balance to organization
-                const { data: payment } = await supabase
+                const { data: payment, error: paymentLookupError } = await supabase
                     .from('stripe_payments')
                     .select('organization_id, amount')
                     .eq('payment_intent_id', paymentIntent.id)
                     .single();
                 
+                console.log('🔍 Payment lookup result:', { payment, paymentLookupError });
+                
                 if (payment) {
+                    console.log('💵 Adding credit:', {
+                        orgId: payment.organization_id,
+                        amountDollars: payment.amount / 100
+                    });
                     await billingService.addCredit(
                         payment.organization_id,
                         payment.amount / 100, // Convert from cents
@@ -152,6 +171,9 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
                         null, // processedBy
                         { stripePaymentIntentId: paymentIntent.id }
                     );
+                    console.log('✅ Credit added successfully');
+                } else {
+                    console.error('❌ No payment record found for:', paymentIntent.id);
                 }
                 break;
                 
