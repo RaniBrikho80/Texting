@@ -25,7 +25,6 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
-  const [isReady, setIsReady] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,16 +97,7 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
           </div>
 
           <div className="space-y-4">
-            <PaymentElement 
-              onChange={(e) => {
-                setIsReady(e.complete);
-                if (e.error) {
-                  setError(e.error.message);
-                } else {
-                  setError(null);
-                }
-              }}
-            />
+            <PaymentElement />
           </div>
 
           {error && (
@@ -133,7 +123,7 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
             </button>
             <button
               type="submit"
-              disabled={!stripe || !isReady || processing}
+              disabled={!stripe || processing}
               className="flex-1 px-4 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 
                        hover:from-indigo-600 hover:to-purple-700 text-white rounded-lg 
                        font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed
