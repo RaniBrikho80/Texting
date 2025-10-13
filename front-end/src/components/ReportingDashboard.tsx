@@ -5,6 +5,7 @@ import { useOrganization } from '../lib/context';
 import { motion } from 'framer-motion';
 import { withTimeout } from '../lib/auth';
 import { organizationalAnalyticsAPI, mapOverviewToMetricCards, mapCallCompletionChart, mapDailyActivityChart } from '../services/organizationalAnalyticsApi';
+import { ReportsSkeleton } from './ReportsSkeleton';
 
 const COLORS = ['#10B981', '#EF4444'];
 
@@ -182,17 +183,7 @@ export function ReportingDashboard() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-center">
-          <div className="w-16 h-16 bg-slate-700 
-                       rounded-xl flex items-center justify-center mx-auto mb-4">
-            <Loader2 className="w-8 h-8 text-slate-400 animate-spin" />
-          </div>
-          <p className="text-slate-400">Loading analytics dashboard...</p>
-        </div>
-      </div>
-    );
+    return <ReportsSkeleton />;
   }
 
   return (

@@ -7,6 +7,7 @@ import { UserManagementModal } from './UserManagementModal';
 import { DeleteUserModal } from './DeleteUserModal';
 import { RoleModal } from './RoleModal';
 import { motion } from 'framer-motion';
+import { UsersSkeleton } from './UsersSkeleton';
 
 export function UserManagement() {
   const { organization } = useOrganization();
@@ -621,16 +622,7 @@ export function UserManagement() {
 
       {/* Loading State */}
       {loading ? (
-        <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <div className="w-16 h-16 bg-gradient-to-br from-indigo-100 to-indigo-200 
-                         rounded-2xl flex items-center justify-center mx-auto mb-4
-                         shadow-[0_8px_24px_rgba(79,70,229,0.15)]">
-              <Loader2 className="w-8 h-8 text-indigo-600 animate-spin" />
-            </div>
-            <p className="text-gray-600 font-medium">Loading {activeTab}...</p>
-          </div>
-        </div>
+        <UsersSkeleton />
       ) : (
         <>
           {/* Users Management View */}
