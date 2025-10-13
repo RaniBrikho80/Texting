@@ -431,6 +431,12 @@ export function CampaignDashboard() {
   };
 
   const handleResumeClick = (campaignId: string) => {
+    // Don't allow resume if pause is in progress (animation not complete)
+    if (pendingPauseId) {
+      console.log('[CampaignDashboard] Ignoring resume - pause animation in progress');
+      return;
+    }
+    
     // Set pending resume to trigger animation
     setPendingResumeId(campaignId);
     setActionLoading("resume");
@@ -445,6 +451,12 @@ export function CampaignDashboard() {
   };
 
   const handlePauseClick = (campaignId: string) => {
+    // Don't allow pause if resume is in progress (animation not complete)
+    if (pendingResumeId) {
+      console.log('[CampaignDashboard] Ignoring pause - resume animation in progress');
+      return;
+    }
+    
     // Set pending pause to trigger power-down animation
     setPendingPauseId(campaignId);
     setActionLoading("pause");
