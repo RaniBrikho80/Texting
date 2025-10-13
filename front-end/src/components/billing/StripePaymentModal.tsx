@@ -26,6 +26,10 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
+  useEffect(() => {
+    console.log('[CheckoutForm] Mounted with stripe:', !!stripe, 'elements:', !!elements);
+  }, [stripe, elements]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -97,7 +101,16 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
           </div>
 
           <div className="space-y-4">
-            <PaymentElement />
+            {console.log('[CheckoutForm] About to render PaymentElement')}
+            <PaymentElement 
+              options={{
+                layout: {
+                  type: 'tabs',
+                  defaultCollapsed: false,
+                }
+              }}
+            />
+            {console.log('[CheckoutForm] PaymentElement rendered')}
           </div>
 
           {error && (
