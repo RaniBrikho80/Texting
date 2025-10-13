@@ -619,7 +619,7 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign }: CampaignAn
                             </div>
                             <div>
                               <h2 className="text-2xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 
-                                           bg-clip-text text-transparent">
+                                           bg-clip-text text-transparent pb-1 leading-normal">
                                 Campaign Progress
                               </h2>
                               <p className="text-slate-400">Real-time campaign performance metrics</p>
