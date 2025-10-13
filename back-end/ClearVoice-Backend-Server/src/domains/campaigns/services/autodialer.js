@@ -1109,52 +1109,77 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
             // Store call details temporarily instead of creating Ultravox call immediately
             let tempRecord; // Declare outside try block for later use
             try {
-                // --- Select AI Agent/Prompt for Autodialer ---
+                // --- Select AI Agent/Prompt for Campaign ---
                 let selectedPrompt = null;
-                const autodialerAgentType = 'AUTODIALER_AGENT'; // Look for AUTODIALER_AGENT prompts
-
-                // 1. Try to find a prompt specific to this organization
-                const { data: orgPrompt, error: orgPromptError } = await supabase
+                
+                // CRITICAL FIX: Load campaign-specific approved prompt
+                // Campaign prompts are saved with name pattern: campaign_{campaignId}
+                const campaignPromptName = `campaign_${lead._campaign_id}`;
+                
+                console.log(`🔍 [CAMPAIGN PROMPT] Loading approved prompt for campaign ${lead._campaign_id}:`, {
+                    expectedPromptName: campaignPromptName,
+                    organizationId: organization_id
+                });
+                
+                // 1. Try to load the campaign-specific approved prompt
+                const { data: campaignPrompt, error: campaignPromptError } = await supabase
                     .from('organization_prompts')
                     .select('*')
                     .eq('organization_id', organization_id)
-                    .eq('agent_type', autodialerAgentType)
+                    .eq('prompt_name', campaignPromptName)
                     .maybeSingle();
 
-                if (orgPromptError) {
-                    logError('Campaign', `Error fetching organization-specific autodialer prompt for org ${organization_id}:`, orgPromptError);
-                    // Continue to try system-level, or handle error more strictly if needed
+                if (campaignPromptError) {
+                    logError('Campaign', `Error fetching campaign-specific prompt for campaign ${lead._campaign_id}:`, campaignPromptError);
                 }
-                if (orgPrompt) {
-                    selectedPrompt = orgPrompt;
-                    logInfo('Campaign', `Using organization-specific autodialer prompt ${selectedPrompt.prompt_name} for org ${organization_id}`);
+                
+                if (campaignPrompt) {
+                    selectedPrompt = campaignPrompt;
+                    console.log(`✅ [CAMPAIGN PROMPT] Using approved campaign prompt:`, {
+                        promptName: selectedPrompt.prompt_name,
+                        campaignId: lead._campaign_id,
+                        hasContent: !!selectedPrompt.prompt_content
+                    });
                 } else {
-                    // 2. If no org-specific prompt, try to find a system-level (null organization_id) autodialer prompt
-                    const { data: systemPrompt, error: systemPromptError } = await supabase
+                    // Fallback: Try generic autodialer prompt
+                    console.log(`⚠️ [CAMPAIGN PROMPT] No campaign-specific prompt found, trying fallback autodialer prompt`);
+                    const autodialerAgentType = 'AUTODIALER_AGENT';
+                    
+                    const { data: orgPrompt, error: orgPromptError } = await supabase
                         .from('organization_prompts')
                         .select('*')
-                        .is('organization_id', null)
+                        .eq('organization_id', organization_id)
                         .eq('agent_type', autodialerAgentType)
                         .maybeSingle();
 
-                    if (systemPromptError) {
-                        logError('Campaign', `Error fetching system-level autodialer prompt:`, systemPromptError);
-                    }
-                    if (systemPrompt) {
-                        selectedPrompt = systemPrompt;
-                        logInfo('Campaign', `Using system-level autodialer prompt ${selectedPrompt.prompt_name} for org ${organization_id}`);
+                    if (orgPrompt) {
+                        selectedPrompt = orgPrompt;
+                        logInfo('Campaign', `Using organization-specific autodialer prompt ${selectedPrompt.prompt_name}`);
+                    } else {
+                        // Last resort: system-level prompt
+                        const { data: systemPrompt, error: systemPromptError } = await supabase
+                            .from('organization_prompts')
+                            .select('*')
+                            .is('organization_id', null)
+                            .eq('agent_type', autodialerAgentType)
+                            .maybeSingle();
+
+                        if (systemPrompt) {
+                            selectedPrompt = systemPrompt;
+                            logInfo('Campaign', `Using system-level autodialer prompt ${selectedPrompt.prompt_name}`);
+                        }
                     }
                 }
 
                 if (!selectedPrompt) {
-                    logError('Campaign', `No suitable autodialer prompt with agent_type '${autodialerAgentType}' found for organization ${organization_id} or system-wide. Cannot initiate autodialer call.`);
+                    logError('Campaign', `No prompt found for campaign ${lead._campaign_id} (expected: ${campaignPromptName}). Cannot initiate call.`);
                     orgConfig.metrics.errors++;
                     await supabase.from('leads').update({
-                        status: 'error_no_autodialer_prompt',
+                        status: 'error_no_campaign_prompt',
                         last_call_attempt: new Date().toISOString(),
-                        notes: (lead.notes ? lead.notes + '\n' : '') + `No autodialer prompt configured (agent_type: ${autodialerAgentType}).`
+                        notes: (lead.notes ? lead.notes + '\n' : '') + `No approved prompt found for campaign ${lead._campaign_id}.`
                     }).eq('id', lead.id);
-                    return { success: false, reason: 'No autodialer prompt configured' };
+                    return { success: false, reason: 'No campaign prompt configured' };
                 }
                 // --- End Select AI Agent ---
 
@@ -1187,10 +1212,19 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                     organization_id: organization_id,
                     from_did: fromDID,
                     campaign_id: lead._campaign_id,
+                    voice_config: lead._campaign_voice_config || null, // Include approved voice configuration
                     transfer_mode: campaignSettings?.transfer_mode || 'softphone',
                     transfer_number: campaignSettings?.transfer_number || null,
                     enable_amd: lead._campaign_enable_amd !== false // Store AMD setting for webhook handlers
                 };
+                
+                console.log(`✅ [CAMPAIGN CALL] Call details prepared:`, {
+                    leadId: lead.id,
+                    campaignId: lead._campaign_id,
+                    hasPrompt: !!selectedPrompt.prompt_content,
+                    hasVoiceConfig: !!lead._campaign_voice_config,
+                    voiceConfig: lead._campaign_voice_config
+                });
                 
                 // 🔍 CRITICAL DEBUG: Log BEFORE attempting database insert
                 logInfo('Campaign', `🟢🟢🟢 STEP 3: About to create temp_call_details record for lead ${lead.id}`, {

@@ -755,8 +755,8 @@ export async function createUltravoxCall(callDetails) {
     // The agentObject is the first parameter passed to this function and contains voice overrides
     // Always prefer agentObject.voice (special numbers), then database agent, campaign voice, then base config
     // FIXED: Also check callDetails.agent directly in case agentObject extraction failed
-    // CAMPAIGN VOICE FIX: Check for campaign voice_config from lead data
-    const campaignVoiceId = callDetails.lead?._campaign_voice_config?.voice_id || null;
+    // CAMPAIGN VOICE FIX: Check for campaign voice_config from callDetails or lead data
+    const campaignVoiceId = callDetails.voice_config?.voice_id || callDetails.lead?._campaign_voice_config?.voice_id || null;
     const voiceInput = agentObject?.voice || callDetails.agent?.voice || campaignVoiceId || effectiveAgent?.voice_persona || effectiveAgent?.voice || baseCallConfig.voice;
     
     // CRITICAL FIX: Resolve voice input to correct voice_id for Ultravox
