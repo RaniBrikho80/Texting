@@ -1368,7 +1368,7 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
     // Get campaign and verify access
     const { data: campaign, error: campaignError } = await supabase
       .from('campaigns')
-      .select('organization_id, name, assigned_prompt_engineer_id')
+      .select('organization_id, name, assigned_prompt_engineer_id, agent_tested')
       .eq('id', campaignId)
       .single();
 
@@ -1379,14 +1379,25 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
       });
     }
 
-    // Verify user has access (assigned prompt engineer or master admin)
+    // Verify user has access: assigned prompt engineer, master admin, OR customer (if agent tested)
     const isAssignedEngineer = campaign.assigned_prompt_engineer_id === req.user.id;
     const isMasterAdmin = req.user.system_role === 'master_admin' || req.user.system_role === 'prompt_engineer';
+    
+    // Check if user is a customer (organization member) - may have multiple roles
+    const { data: userRoles } = await supabase
+      .from('user_roles')
+      .select('organization_id')
+      .eq('user_id', req.user.id)
+      .eq('organization_id', campaign.organization_id);
+    
+    const isCustomer = userRoles && userRoles.length > 0;
+    const agentTested = campaign.agent_tested === true;
 
-    if (!isAssignedEngineer && !isMasterAdmin) {
+    // Allow: PE, Admin, OR Customer (only if agent is tested/published)
+    if (!isAssignedEngineer && !isMasterAdmin && (!isCustomer || !agentTested)) {
       return res.status(403).json({
         success: false,
-        error: 'Access denied: Only assigned prompt engineers or admins can perform this action'
+        error: 'Access denied: Only assigned prompt engineers, admins, or customers (after agent is tested) can approve campaigns'
       });
     }
 
@@ -1458,15 +1469,14 @@ router.post('/:campaignId/request-changes', authenticateToken, async (req, res) 
     const isAssignedEngineer = campaign.assigned_prompt_engineer_id === req.user.id;
     const hasSystemRole = req.user.system_role === 'master_admin' || req.user.system_role === 'prompt_engineer';
 
-    // Also check organization membership
-    const { data: userRole } = await supabase
+    // Also check organization membership (may have multiple roles)
+    const { data: userRoles } = await supabase
       .from('user_roles')
       .select('organization_id')
       .eq('user_id', req.user.id)
-      .eq('organization_id', campaign.organization_id)
-      .single();
+      .eq('organization_id', campaign.organization_id);
 
-    const hasOrgMembership = !!userRole;
+    const hasOrgMembership = userRoles && userRoles.length > 0;
 
     const isAuthorized = isCampaignCreator || isAssignedEngineer || hasSystemRole || hasOrgMembership;
 
