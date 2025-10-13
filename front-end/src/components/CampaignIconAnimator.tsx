@@ -119,7 +119,7 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
   }, [animationState]);
 
   return (
-    <div className="relative w-48 h-48">
+    <div className="relative w-48 h-48 rounded-xl overflow-hidden">
       <AnimatePresence mode="wait">
         {/* Idle State - Still Image */}
         {animationState === 'idle' && (
