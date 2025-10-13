@@ -457,13 +457,13 @@ router.patch('/:campaignId/progress', authenticateToken, requirePromptEngineer, 
   }
 });
 
-// POST /api/v1/admin/campaigns/:campaignId/publish - Publish configuration to customer
+// POST /api/v1/admin/campaigns/:campaignId/publish - Mark configuration as ready for customer testing
 router.post('/:campaignId/publish', authenticateToken, requirePromptEngineer, async (req, res) => {
   try {
     const { campaignId } = req.params;
     const { notes } = req.body;
 
-    // Verify campaign exists and belongs to organization accessible by this prompt engineer
+    // Verify campaign exists
     const { data: campaign, error: campaignError } = await supabase
       .from('campaigns')
       .select('id, name, organization_id, agent_configured, organizations(id, name, customer_email)')
@@ -485,13 +485,21 @@ router.post('/:campaignId/publish', authenticateToken, requirePromptEngineer, as
       });
     }
 
+    // Mark campaign as ready for testing by updating agent_tested flag
+    // This allows the customer to proceed to test calls
+    await campaignService.updateCampaignProgress(
+      campaignId,
+      { agent_tested: true },
+      req.user.id
+    );
+
     // Send notification message to customer via campaign messaging system
     try {
       await campaignMessagingService.createMessage(
         campaignId,
         req.user.id,
         'prompt_engineer',
-        `Your AI agent for campaign "${campaign.name}" has been configured and is ready for launch.${notes ? '\n\nNotes: ' + notes : ''}`
+        `Your AI agent for campaign "${campaign.name}" has been configured and is ready for testing.${notes ? '\n\nNotes: ' + notes : ''}`
       );
     } catch (messageError) {
       console.error('Error sending publish notification to customer:', messageError);
@@ -500,7 +508,7 @@ router.post('/:campaignId/publish', authenticateToken, requirePromptEngineer, as
 
     res.json({
       success: true,
-      message: 'Campaign published successfully',
+      message: 'Campaign published successfully - customer can now test the agent',
       notification: {
         recipient: campaign.organizations?.customer_email || 'customer',
         campaignName: campaign.name
