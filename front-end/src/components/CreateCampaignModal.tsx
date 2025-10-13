@@ -1,10 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Target, Phone, Zap, Sparkles, Building2, Calendar, Upload, AlertCircle, CheckCircle, Info } from 'lucide-react';
+import { X, Target, Phone, Zap, Sparkles, Building2, Calendar, Upload, AlertCircle, CheckCircle, Info, Mic } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrganization } from '../lib/context';
 import { TransferModeSettings } from './TransferModeSettings';
-import { VoiceSelect } from './VoiceSelect';
+import { VoiceSelectionModal } from './voice/VoiceSelectionModal';
+import type { Voice } from './voice/VoiceCard';
 
 interface CreateCampaignModalProps {
   isOpen: boolean;
@@ -40,6 +41,11 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [transferNumber, setTransferNumber] = useState('');
   const [voiceConfig, setVoiceConfig] = useState<{ voice_id: string; voice_name: string } | null>(null);
   
+  // Voice Selection
+  const [showVoiceLibrary, setShowVoiceLibrary] = useState(false);
+  const [availableVoices, setAvailableVoices] = useState<Voice[]>([]);
+  const [selectedVoice, setSelectedVoice] = useState<Voice | null>(null);
+  
   // Scheduled Launch Features
   const [scheduledLaunchDate, setScheduledLaunchDate] = useState('');
   const [scheduledLaunchTime, setScheduledLaunchTime] = useState('');
@@ -64,6 +70,36 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     }
   }, [currentStep]);
 
+  // Fetch available voices when modal opens
+  useEffect(() => {
+    const fetchVoices = async () => {
+      if (!isOpen) return;
+      
+      try {
+        const token = localStorage.getItem('jwt_token');
+        const response = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/voices`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`
+            }
+          }
+        );
+        
+        if (response.ok) {
+          const result = await response.json();
+          if (result.success && result.data) {
+            setAvailableVoices(result.data);
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching voices:', error);
+      }
+    };
+
+    fetchVoices();
+  }, [isOpen]);
+
   const handleAddDealOffer = () => {
     setDealsOffers([...dealsOffers, '']);
   };
@@ -78,6 +114,14 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     const updated = [...dealsOffers];
     updated[index] = value;
     setDealsOffers(updated);
+  };
+
+  const handleVoiceSelect = (voice: Voice) => {
+    setSelectedVoice(voice);
+    setVoiceConfig({
+      voice_id: voice.voice_id,
+      voice_name: voice.name
+    });
   };
 
   const handleLeadListUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -779,16 +823,40 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     <h3 className="text-lg font-semibold text-gray-100">Call Configuration</h3>
                   </div>
 
-                  {/* Voice Selection - Moved to top for better UX */}
+                  {/* Voice Selection - Premium Voice Library */}
                   <div>
                     <label className="block text-sm font-medium text-gray-300 mb-2">
                       AI Voice (Optional)
                     </label>
-                    <VoiceSelect
-                      value={voiceConfig}
-                      onChange={setVoiceConfig}
-                      className="w-full"
-                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowVoiceLibrary(true)}
+                      className="w-full px-4 py-4 bg-gradient-to-r from-purple-500/10 to-indigo-500/10 
+                               border-2 border-purple-500/30 hover:border-purple-500/50
+                               rounded-xl text-left transition-all duration-200
+                               hover:shadow-lg hover:shadow-purple-500/20 group"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-gradient-to-r from-purple-500 to-indigo-500 
+                                       rounded-lg flex items-center justify-center
+                                       group-hover:scale-110 transition-transform duration-200">
+                            <Mic className="w-5 h-5 text-white" />
+                          </div>
+                          <div>
+                            <div className="text-gray-200 font-medium">
+                              {selectedVoice ? selectedVoice.name : 'Select a Voice'}
+                            </div>
+                            <div className="text-xs text-gray-400 mt-0.5">
+                              {selectedVoice 
+                                ? `${selectedVoice.gender} • ${selectedVoice.age}`
+                                : 'Choose your AI assistant\'s voice'}
+                            </div>
+                          </div>
+                        </div>
+                        <Sparkles className="w-5 h-5 text-purple-400 group-hover:text-purple-300 transition-colors" />
+                      </div>
+                    </button>
                     <p className="text-xs text-gray-400 mt-2">
                       Choose the voice for your AI agent. If not selected, the default voice will be used.
                     </p>
@@ -979,6 +1047,15 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
             </div>
           </div>
         </motion.div>
+        
+        {/* Voice Selection Modal */}
+        <VoiceSelectionModal
+          isOpen={showVoiceLibrary}
+          onClose={() => setShowVoiceLibrary(false)}
+          currentVoiceId={selectedVoice?.id}
+          onVoiceSelect={handleVoiceSelect}
+          voices={availableVoices}
+        />
         </>
       )}
     </AnimatePresence>
