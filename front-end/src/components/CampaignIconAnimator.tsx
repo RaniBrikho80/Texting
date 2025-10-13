@@ -119,28 +119,26 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
   }, [animationState]);
 
   return (
-    <div className="relative w-48 h-48" style={{ borderRadius: '0.75rem', overflow: 'hidden' }}>
+    <div className="relative max-w-[192px]" style={{ borderRadius: '0.75rem', overflow: 'hidden' }}>
       <AnimatePresence mode="wait">
         {/* Idle State - Still Image */}
         {animationState === 'idle' && (
-          <div key="idle" className="absolute inset-0">
+          <div key="idle">
             <img 
               src={STILL_IMAGE} 
               alt="Campaign Idle" 
-              className="w-full h-full object-cover"
-              style={{ borderRadius: '0.75rem' }}
+              className="block w-full h-auto"
             />
           </div>
         )}
 
         {/* Power-Up State - Video 1 */}
         {animationState === 'powering-up' && (
-          <div key="powering-up" className="absolute inset-0">
+          <div key="powering-up">
             <video
               ref={video1Ref}
               src={VIDEO_1}
-              className="w-full h-full object-cover"
-              style={{ borderRadius: '0.75rem' }}
+              className="block w-full h-auto"
               onEnded={handleVideo1End}
               onLoadedData={() => console.log('[🎬 CampaignIconAnimator] ✅ Video 1 loaded')}
               onError={(e) => console.error('[🎬 CampaignIconAnimator] ❌ Video 1 error:', e)}
@@ -153,12 +151,11 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
 
         {/* Active State - Video 2 (looping) */}
         {animationState === 'active' && (
-          <div key="active" className="absolute inset-0">
+          <div key="active">
             <video
               ref={video2Ref}
               src={VIDEO_2}
-              className="w-full h-full object-cover"
-              style={{ borderRadius: '0.75rem' }}
+              className="block w-full h-auto"
               onEnded={handleVideo2End}
               onLoadedData={() => console.log('[🎬 CampaignIconAnimator] ✅ Video 2 loaded')}
               onError={(e) => console.error('[🎬 CampaignIconAnimator] ❌ Video 2 error:', e)}
@@ -172,12 +169,11 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
 
         {/* Power-Down State - Video 2 completing */}
         {animationState === 'powering-down' && (
-          <div key="powering-down" className="absolute inset-0">
+          <div key="powering-down" className="relative">
             <video
               ref={video2Ref}
               src={VIDEO_2}
-              className="w-full h-full object-cover"
-              style={{ borderRadius: '0.75rem' }}
+              className="block w-full h-auto"
               onEnded={handleVideo2End}
               onLoadedData={() => console.log('[🎬 CampaignIconAnimator] ✅ Video 2 loaded (power-down)')}
               onError={(e) => console.error('[🎬 CampaignIconAnimator] ❌ Video 2 error (power-down):', e)}
