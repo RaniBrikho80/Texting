@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 
 type AnimationState = 'idle' | 'powering-up' | 'active' | 'powering-down';
 
@@ -35,7 +35,6 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
 
   // Handle campaign status changes with debouncing
   useEffect(() => {
-    // Reset the flag when status changes
     hasHandledStatusChangeRef.current = false;
     
     const timer = setTimeout(() => {
@@ -52,7 +51,7 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
         setAnimationState('powering-up');
         setShowPowerDownText(false);
       }
-    }, 50); // Debounce 50ms to avoid rapid re-renders
+    }, 50);
 
     return () => clearTimeout(timer);
   }, [campaignStatus, animationState]);
@@ -72,17 +71,12 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
   const handlePowerDown = useCallback(() => {
     setShowPowerDownText(true);
     setAnimationState('powering-down');
-    
-    if (video2Ref.current) {
-      video2Ref.current.loop = false;
-    }
   }, []);
 
   const handleVideo1End = useCallback(() => {
     console.log('[🎬 CampaignIconAnimator] ✅ Video 1 ended, transitioning to active');
     setAnimationState('active');
     
-    // Call the power-up complete callback
     if (powerUpCallbackRef.current) {
       console.log('[🎬 CampaignIconAnimator] 📞 Calling onPowerUpComplete');
       powerUpCallbackRef.current();
@@ -95,7 +89,6 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
       setAnimationState('idle');
       setShowPowerDownText(false);
       
-      // Call the power-down complete callback to trigger actual pause
       if (powerDownCallbackRef.current) {
         console.log('[🎬 CampaignIconAnimator] 📞 Calling onPowerDownComplete');
         powerDownCallbackRef.current();
@@ -114,35 +107,34 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
     }
   }, [animationState]);
 
+  // Play Video 2 when entering power-down state  
+  useEffect(() => {
+    if (animationState === 'powering-down' && video2Ref.current) {
+      console.log('[🎬 CampaignIconAnimator] ▶️  Playing Video 2 (power-down, no loop)');
+      const video = video2Ref.current;
+      video.loop = false;
+      video.currentTime = 0;
+      video.play().catch(console.error);
+    }
+  }, [animationState]);
+
   return (
-    <div className="relative w-12 h-12">
+    <div className="relative w-24 h-24">
       <AnimatePresence mode="wait">
         {/* Idle State - Still Image */}
         {animationState === 'idle' && (
-          <motion.div
-            key="idle"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0"
-          >
+          <div key="idle" className="absolute inset-0">
             <img 
               src={STILL_IMAGE} 
               alt="Campaign Idle" 
               className="w-full h-full object-contain"
             />
-          </motion.div>
+          </div>
         )}
 
         {/* Power-Up State - Video 1 */}
         {animationState === 'powering-up' && (
-          <motion.div
-            key="powering-up"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0"
-          >
+          <div key="powering-up" className="absolute inset-0">
             <video
               ref={video1Ref}
               src={VIDEO_1}
@@ -154,18 +146,12 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
               muted
               autoPlay
             />
-          </motion.div>
+          </div>
         )}
 
         {/* Active State - Video 2 (looping) */}
         {animationState === 'active' && (
-          <motion.div
-            key="active"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0"
-          >
+          <div key="active" className="absolute inset-0">
             <video
               ref={video2Ref}
               src={VIDEO_2}
@@ -178,40 +164,33 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
               loop
               autoPlay
             />
-          </motion.div>
+          </div>
         )}
 
         {/* Power-Down State - Video 2 completing */}
         {animationState === 'powering-down' && (
-          <motion.div
-            key="powering-down"
-            initial={{ opacity: 1 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0"
-          >
+          <div key="powering-down" className="absolute inset-0">
             <video
               ref={video2Ref}
               src={VIDEO_2}
               className="w-full h-full object-contain"
               onEnded={handleVideo2End}
+              onLoadedData={() => console.log('[🎬 CampaignIconAnimator] ✅ Video 2 loaded (power-down)')}
+              onError={(e) => console.error('[🎬 CampaignIconAnimator] ❌ Video 2 error (power-down):', e)}
               playsInline
               muted
+              autoPlay
             />
             
             {/* Power down text overlay */}
             {showPowerDownText && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="absolute -bottom-6 left-1/2 transform -translate-x-1/2 whitespace-nowrap"
-              >
+              <div className="absolute -bottom-6 left-1/2 transform -translate-x-1/2 whitespace-nowrap">
                 <span className="text-xs font-medium text-red-400">
                   Powering Down...
                 </span>
-              </motion.div>
+              </div>
             )}
-          </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </div>
