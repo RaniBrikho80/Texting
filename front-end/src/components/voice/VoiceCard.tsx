@@ -50,8 +50,10 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const voiceAsset = getVoiceAsset(voice.voice_id);
-  const gradient = VOICE_GRADIENTS[voice.voice_id.toLowerCase() as keyof typeof VOICE_GRADIENTS] || 'from-slate-500 to-slate-700';
-  const colors = VOICE_COLORS[voice.voice_id.toLowerCase() as keyof typeof VOICE_COLORS] || VOICE_COLORS.kyle;
+  // Use voice name (not voice_id UUID) to look up colors and gradients
+  const voiceNameKey = voice.name.toLowerCase() as keyof typeof VOICE_GRADIENTS;
+  const gradient = VOICE_GRADIENTS[voiceNameKey] || 'from-slate-500 to-slate-700';
+  const colors = VOICE_COLORS[voiceNameKey] || VOICE_COLORS.kyle;
 
   useEffect(() => {
     if (videoRef.current && isHovered && videoLoaded) {
