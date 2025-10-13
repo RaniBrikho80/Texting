@@ -100,8 +100,12 @@ const CampaignManagement: React.FC = () => {
   const fetchEngineers = async () => {
     try {
       const token = localStorage.getItem('jwt_token');
-      if (!token) return;
+      if (!token) {
+        console.error('[CampaignManagement] No JWT token found');
+        return;
+      }
 
+      console.log('[CampaignManagement] Fetching engineers from:', `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/users/engineers`);
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/users/engineers`, {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -109,9 +113,13 @@ const CampaignManagement: React.FC = () => {
         }
       });
 
+      console.log('[CampaignManagement] Engineers response status:', response.status, response.ok);
       if (response.ok) {
         const data = await response.json();
+        console.log('[CampaignManagement] Engineers data:', data);
         setEngineers(data.engineers || []);
+      } else {
+        console.error('[CampaignManagement] Failed to fetch engineers, status:', response.status);
       }
     } catch (error) {
       console.error('Failed to fetch engineers:', error);
@@ -119,12 +127,18 @@ const CampaignManagement: React.FC = () => {
   };
 
   const assignEngineer = async (campaignId: string, engineerId: string, notes: string) => {
+    console.log('[CampaignManagement] assignEngineer called:', { campaignId, engineerId, notes });
     setAssignmentLoading(true);
     try {
       const token = localStorage.getItem('jwt_token');
-      if (!token) return;
+      if (!token) {
+        console.error('[CampaignManagement] No JWT token for assignment');
+        return;
+      }
 
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaignId}/assign`, {
+      const url = `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaignId}/assign`;
+      console.log('[CampaignManagement] Sending assignment request to:', url);
+      const response = await fetch(url, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -136,9 +150,11 @@ const CampaignManagement: React.FC = () => {
         })
       });
 
+      console.log('[CampaignManagement] Assignment response:', response.status, response.ok);
       if (response.ok) {
         // Show success notification
         const engineerName = engineers.find(e => e.id === engineerId)?.full_name || 'Unknown';
+        console.log('[CampaignManagement] Assignment successful, engineer:', engineerName);
         addNotification(createCampaignNotification.assigned(
           selectedCampaign ? {
             id: selectedCampaign.id,
@@ -152,6 +168,7 @@ const CampaignManagement: React.FC = () => {
         setShowAssignModal(false);
         setSelectedCampaign(null);
       } else {
+        console.error('[CampaignManagement] Assignment failed, status:', response.status);
         addNotification({
           type: 'error',
           title: 'Assignment Failed',
@@ -454,8 +471,12 @@ const AssignmentModal: React.FC<{
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    console.log('[AssignmentModal] Form submitted:', { campaign: campaign?.id, selectedEngineer, notes });
     if (campaign && selectedEngineer) {
+      console.log('[AssignmentModal] Calling onAssign with:', { campaignId: campaign.id, engineerId: selectedEngineer, notes });
       onAssign(campaign.id, selectedEngineer, notes);
+    } else {
+      console.warn('[AssignmentModal] Missing data:', { hasCampaign: !!campaign, selectedEngineer });
     }
   };
 
