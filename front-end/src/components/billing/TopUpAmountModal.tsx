@@ -16,15 +16,15 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
   const [customAmount, setCustomAmount] = useState<string>('100');
 
   const presetAmounts = [
+    { value: 1, label: '$1' },
     { value: 25, label: '$25' },
     { value: 50, label: '$50' },
-    { value: 75, label: '$75' },
     { value: 100, label: '$100' },
   ];
 
   const handleProceed = () => {
     const amount = parseFloat(customAmount);
-    if (amount >= 10 && amount <= 100) {
+    if (amount >= 1 && amount <= 100) {
       onProceed(amount);
     }
   };
@@ -106,13 +106,13 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
                            text-white focus:border-emerald-500 focus:outline-none focus:ring-2 
                            focus:ring-emerald-500/20 transition-all"
                   placeholder="100"
-                  min="10"
+                  min="1"
                   max="100"
-                  step="10"
+                  step="1"
                 />
               </div>
               <p className="text-xs text-slate-400 mt-2">
-                Minimum: $10 • Maximum: $100 per transaction
+                Minimum: $1 • Maximum: $100 per transaction
               </p>
             </div>
 
@@ -135,7 +135,7 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
               </button>
               <button
                 onClick={handleProceed}
-                disabled={!customAmount || parseFloat(customAmount) < 10 || parseFloat(customAmount) > 100}
+                disabled={!customAmount || parseFloat(customAmount) < 1 || parseFloat(customAmount) > 100}
                 className="flex-1 px-4 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 
                          hover:from-emerald-600 hover:to-teal-700 text-white rounded-lg 
                          font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed
