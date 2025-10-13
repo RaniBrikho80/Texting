@@ -262,6 +262,7 @@ router.get('/:campaignId/prompt', authenticateToken, requirePromptEngineer, asyn
         organization_id,
         name,
         description,
+        voice_config,
         organizations!inner(id, name, industry)
       `)
       .eq('id', campaignId)
@@ -290,6 +291,7 @@ router.get('/:campaignId/prompt', authenticateToken, requirePromptEngineer, asyn
         created_at: prompt.created_at,
         updated_at: prompt.updated_at
       } : null,
+      voice_config: campaign.voice_config || null,
       campaign: {
         id: campaign.id,
         name: campaign.name,
@@ -314,7 +316,8 @@ router.post('/:campaignId/prompt', authenticateToken, requirePromptEngineer, asy
       prompt_content, 
       prompt_type = 'outbound', 
       agent_type = 'sales',
-      template_variables = {} 
+      template_variables = {},
+      voice_config = null
     } = req.body;
 
     if (!prompt_content) {
@@ -374,6 +377,19 @@ router.post('/:campaignId/prompt', authenticateToken, requirePromptEngineer, asy
         template_variables,
         is_active: true
       });
+    }
+
+    // Save voice_config to campaigns table if provided
+    if (voice_config) {
+      const { error: voiceUpdateError } = await supabase
+        .from('campaigns')
+        .update({ voice_config })
+        .eq('id', campaignId);
+      
+      if (voiceUpdateError) {
+        console.error('Error updating campaign voice_config:', voiceUpdateError);
+        // Don't fail the whole operation, just log the error
+      }
     }
 
     // Update campaign progress - mark agent as configured when prompt is saved

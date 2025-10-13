@@ -753,9 +753,11 @@ export async function createUltravoxCall(callDetails) {
     
     // IMPORTANT: For special numbers, the voice override is in the agentObject parameter
     // The agentObject is the first parameter passed to this function and contains voice overrides
-    // Always prefer agentObject.voice (special numbers), then database agent, then base config
+    // Always prefer agentObject.voice (special numbers), then database agent, campaign voice, then base config
     // FIXED: Also check callDetails.agent directly in case agentObject extraction failed
-    const voiceInput = agentObject?.voice || callDetails.agent?.voice || effectiveAgent?.voice_persona || effectiveAgent?.voice || baseCallConfig.voice;
+    // CAMPAIGN VOICE FIX: Check for campaign voice_config from lead data
+    const campaignVoiceId = callDetails.lead?._campaign_voice_config?.voice_id || null;
+    const voiceInput = agentObject?.voice || callDetails.agent?.voice || campaignVoiceId || effectiveAgent?.voice_persona || effectiveAgent?.voice || baseCallConfig.voice;
     
     // CRITICAL FIX: Resolve voice input to correct voice_id for Ultravox
     const resolvedVoiceId = await resolveVoiceId(voiceInput);
@@ -765,6 +767,8 @@ export async function createUltravoxCall(callDetails) {
     console.log('🎯 VOICE SELECTION FIXED DEBUG:', {
         agentObjectVoice: agentObject?.voice || 'null',
         callDetailsAgentVoice: callDetails.agent?.voice || 'null',
+        campaignVoiceId: campaignVoiceId || 'null',
+        campaignVoiceConfig: callDetails.lead?._campaign_voice_config || 'null',
         effectiveAgentVoice: effectiveAgent?.voice || 'null',
         baseConfigVoice: baseCallConfig.voice,
         voiceInput: voiceInput,
