@@ -159,12 +159,14 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    console.log('[PaymentModal] useEffect triggered:', { isOpen, amount });
     if (isOpen && amount > 0) {
       createPaymentIntent();
     }
   }, [isOpen, amount]);
 
   const createPaymentIntent = async () => {
+    console.log('[PaymentModal] Creating payment intent for amount:', amount);
     setLoading(true);
     setError(null);
 
@@ -174,9 +176,14 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
         amount: amount,
       });
 
+      console.log('[PaymentModal] Payment intent response:', {
+        hasClientSecret: !!response.data.clientSecret,
+        clientSecretLength: response.data.clientSecret?.length
+      });
       setClientSecret(response.data.clientSecret);
     } catch (err: any) {
-      console.error('Create payment intent error:', err);
+      console.error('[PaymentModal] Create payment intent error:', err);
+      console.error('[PaymentModal] Error response:', err.response?.data);
       setError(err.response?.data?.error || 'Failed to initialize payment');
     } finally {
       setLoading(false);
@@ -244,27 +251,38 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
                 </button>
               </div>
             ) : clientSecret ? (
-              <Elements 
-                stripe={stripePromise} 
-                options={{ 
-                  clientSecret,
-                  appearance: {
-                    theme: 'night',
-                    variables: {
-                      colorPrimary: '#6366f1',
-                      colorBackground: '#1e293b',
-                      colorText: '#f1f5f9',
-                      colorDanger: '#ef4444',
-                      fontFamily: 'Inter, system-ui, sans-serif',
-                      spacingUnit: '4px',
-                      borderRadius: '8px',
+              <>
+                {console.log('[PaymentModal] Rendering Elements with clientSecret:', {
+                  hasClientSecret: !!clientSecret,
+                  clientSecretLength: clientSecret.length
+                })}
+                <Elements 
+                  stripe={stripePromise} 
+                  options={{ 
+                    clientSecret,
+                    appearance: {
+                      theme: 'night',
+                      variables: {
+                        colorPrimary: '#6366f1',
+                        colorBackground: '#1e293b',
+                        colorText: '#f1f5f9',
+                        colorDanger: '#ef4444',
+                        fontFamily: 'Inter, system-ui, sans-serif',
+                        spacingUnit: '4px',
+                        borderRadius: '8px',
+                      },
                     },
-                  },
-                }}
-              >
-                <CheckoutForm amount={amount} onSuccess={onSuccess} onClose={onClose} />
-              </Elements>
-            ) : null}
+                  }}
+                >
+                  <CheckoutForm amount={amount} onSuccess={onSuccess} onClose={onClose} />
+                </Elements>
+              </>
+            ) : (
+              <>
+                {console.log('[PaymentModal] No clientSecret yet, current state:', { loading, error, clientSecret })}
+                <div className="text-center py-8 text-slate-400">Waiting for payment setup...</div>
+              </>
+            )}
           </div>
         </motion.div>
       </div>
