@@ -157,10 +157,30 @@ export function PromptEngineerWorkspace() {
   const refreshCampaigns = async () => {
     try {
       setRefreshing(true);
-      await fetchAssignedCampaigns();
+      const token = localStorage.getItem('jwt_token');
+      
+      if (!token) {
+        navigate('/login');
+        return;
+      }
+
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/all?assignedEngineerId=${user?.id}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch assigned campaigns');
+      }
+
+      const data = await response.json();
+      const freshCampaigns = data.campaigns || [];
+      setCampaigns(freshCampaigns);
+      
       // Update selected campaign with fresh data if one is selected
       if (selectedCampaign) {
-        const updatedCampaign = campaigns.find(c => c.id === selectedCampaign.id);
+        const updatedCampaign = freshCampaigns.find((c: Campaign) => c.id === selectedCampaign.id);
         if (updatedCampaign) {
           setSelectedCampaign(updatedCampaign);
         }
