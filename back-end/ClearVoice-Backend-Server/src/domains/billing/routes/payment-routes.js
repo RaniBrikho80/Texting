@@ -143,11 +143,14 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
                     .single();
                 
                 if (payment) {
-                    await billingService.addBalance(
+                    await billingService.addCredit(
                         payment.organization_id,
                         payment.amount / 100, // Convert from cents
+                        `Stripe payment: ${paymentIntent.id}`,
                         'stripe_payment',
-                        `Stripe payment: ${paymentIntent.id}`
+                        paymentIntent.id,
+                        null, // processedBy
+                        { stripePaymentIntentId: paymentIntent.id }
                     );
                 }
                 break;
