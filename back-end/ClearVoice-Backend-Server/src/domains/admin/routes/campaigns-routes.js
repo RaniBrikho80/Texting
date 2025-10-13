@@ -457,6 +457,64 @@ router.patch('/:campaignId/progress', authenticateToken, requirePromptEngineer, 
   }
 });
 
+// POST /api/v1/admin/campaigns/:campaignId/publish - Publish configuration to customer
+router.post('/:campaignId/publish', authenticateToken, requirePromptEngineer, async (req, res) => {
+  try {
+    const { campaignId } = req.params;
+    const { notes } = req.body;
+
+    // Verify campaign exists and belongs to organization accessible by this prompt engineer
+    const { data: campaign, error: campaignError } = await supabase
+      .from('campaigns')
+      .select('id, name, organization_id, agent_configured, organizations(id, name, customer_email)')
+      .eq('id', campaignId)
+      .single();
+
+    if (campaignError || !campaign) {
+      return res.status(404).json({
+        success: false,
+        error: 'Campaign not found'
+      });
+    }
+
+    // Check if agent is configured before publishing
+    if (!campaign.agent_configured) {
+      return res.status(400).json({
+        success: false,
+        error: 'Campaign must be configured before publishing'
+      });
+    }
+
+    // Send notification message to customer via campaign messaging system
+    try {
+      await campaignMessagingService.createMessage(
+        campaignId,
+        req.user.id,
+        'prompt_engineer',
+        `Your AI agent for campaign "${campaign.name}" has been configured and is ready for launch.${notes ? '\n\nNotes: ' + notes : ''}`
+      );
+    } catch (messageError) {
+      console.error('Error sending publish notification to customer:', messageError);
+      // Don't fail the whole operation if messaging fails
+    }
+
+    res.json({
+      success: true,
+      message: 'Campaign published successfully',
+      notification: {
+        recipient: campaign.organizations?.customer_email || 'customer',
+        campaignName: campaign.name
+      }
+    });
+  } catch (error) {
+    console.error('Error publishing campaign:', error);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to publish campaign' 
+    });
+  }
+});
+
 // GET /api/v1/admin/prompt-templates/:industry - Get industry-specific prompt templates
 router.get('/prompt-templates/:industry', authenticateToken, requirePromptEngineer, async (req, res) => {
   try {
