@@ -455,7 +455,7 @@ class Autodialer {
             logInfo('Campaign', `[FETCH] Step 1: Fetching active campaigns for org ${organization_id}...`);
             const { data: activeCampaigns, error: campaignError } = await supabase
                 .from('campaigns')
-                .select('id, name, max_concurrent_calls, transfer_mode, transfer_phone_number, enable_amd')
+                .select('id, name, max_concurrent_calls, transfer_mode, transfer_phone_number, enable_amd, voice_config')
                 .eq('organization_id', organization_id)
                 .eq('status', 'active');
 
@@ -518,7 +518,8 @@ class Autodialer {
                             _is_campaign_lead: true,
                             _campaign_transfer_mode: campaign.transfer_mode || 'softphone',
                             _campaign_transfer_number: campaign.transfer_phone_number || null,
-                            _campaign_enable_amd: campaign.enable_amd !== false // Default to true if undefined
+                            _campaign_enable_amd: campaign.enable_amd !== false, // Default to true if undefined
+                            _campaign_voice_config: campaign.voice_config || null // Include voice configuration
                         }));
                         
                         allFetchedLeads = allFetchedLeads.concat(markedLeads);
