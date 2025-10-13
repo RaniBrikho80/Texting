@@ -41,9 +41,11 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
   const [messageCount, setMessageCount] = useState<number>(0);
 
   // Helper functions for workflow status
+  // Workflow: PE assigns → PE configures (agent_configured=true) → PE publishes (agent_tested=true) 
+  //           → Customer tests → Customer approves (ready_for_launch=true) → Customer launches
   const isPromptEngineerAssigned = Boolean(campaign.assigned_prompt_engineer_id);
   const isAgentConfigured = campaign.agent_configured || false;
-  const isAgentTested = campaign.agent_tested || false;
+  const isAgentTested = campaign.agent_tested || false; // PE has published (customer CAN test)
   // Fix launch logic with proper boolean handling and nullish coalescing
   const computedCanLaunch = Boolean(
     campaign.hasLeads && 
@@ -514,7 +516,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
                   title={!canManageTestCalls ? "Admin access required for test calls" : !isAgentTested ? "Agent must be published by prompt engineer before testing" : "Test the campaign agent"}
                 >
                   <Phone className="w-4 h-4" />
-                  {isAgentTested ? 'Test Again' : 'Start Test'}
+                  {campaign.ready_for_launch ? 'Test Again' : (isAgentTested ? 'Test Agent' : 'Start Test')}
                 </button>
               </div>
             </div>
