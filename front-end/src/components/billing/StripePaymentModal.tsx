@@ -25,11 +25,13 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [isReady, setIsReady] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!stripe || !elements) {
+      console.error('Stripe or Elements not loaded');
       return;
     }
 
@@ -37,7 +39,17 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
     setError(null);
 
     try {
-      const { error: submitError } = await stripe.confirmPayment({
+      // Submit the PaymentElement to create the payment method
+      const { error: submitError } = await elements.submit();
+      
+      if (submitError) {
+        setError(submitError.message || 'Failed to process payment details');
+        setProcessing(false);
+        return;
+      }
+
+      // Confirm the payment with the server
+      const { error: confirmError } = await stripe.confirmPayment({
         elements,
         confirmParams: {
           return_url: `${window.location.origin}/billing`,
@@ -45,8 +57,8 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
         redirect: 'if_required',
       });
 
-      if (submitError) {
-        setError(submitError.message || 'Payment failed');
+      if (confirmError) {
+        setError(confirmError.message || 'Payment failed');
         setProcessing(false);
       } else {
         setSuccess(true);
@@ -86,7 +98,16 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
           </div>
 
           <div className="space-y-4">
-            <PaymentElement />
+            <PaymentElement 
+              onChange={(e) => {
+                setIsReady(e.complete);
+                if (e.error) {
+                  setError(e.error.message);
+                } else {
+                  setError(null);
+                }
+              }}
+            />
           </div>
 
           {error && (
@@ -112,7 +133,7 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
             </button>
             <button
               type="submit"
-              disabled={!stripe || processing}
+              disabled={!stripe || !isReady || processing}
               className="flex-1 px-4 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 
                        hover:from-indigo-600 hover:to-purple-700 text-white rounded-lg 
                        font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed
