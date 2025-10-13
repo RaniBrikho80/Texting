@@ -51,25 +51,23 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
         console.log('[🎬 CampaignIconAnimator] 🟢 Starting power up');
         setAnimationState('powering-up');
         setShowPowerDownText(false);
-        
-        if (video1Ref.current) {
-          console.log('[🎬 CampaignIconAnimator] ▶️  Playing Video 1');
-          video1Ref.current.currentTime = 0;
-          video1Ref.current.play().catch((e) => {
-            console.error('[🎬 CampaignIconAnimator] ❌ Video 1 play failed:', e);
-          });
-        }
-        
-        if (video2Ref.current) {
-          video2Ref.current.loop = true;
-          video2Ref.current.pause();
-          video2Ref.current.currentTime = 0;
-        }
       }
     }, 50); // Debounce 50ms to avoid rapid re-renders
 
     return () => clearTimeout(timer);
   }, [campaignStatus, animationState]);
+
+  // Play Video 1 when entering power-up state
+  useEffect(() => {
+    if (animationState === 'powering-up' && video1Ref.current) {
+      console.log('[🎬 CampaignIconAnimator] ▶️  Playing Video 1 (ref exists)');
+      const video = video1Ref.current;
+      video.currentTime = 0;
+      video.play().catch((e) => {
+        console.error('[🎬 CampaignIconAnimator] ❌ Video 1 play failed:', e);
+      });
+    }
+  }, [animationState]);
 
   const handlePowerDown = useCallback(() => {
     setShowPowerDownText(true);
@@ -83,12 +81,6 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
   const handleVideo1End = useCallback(() => {
     console.log('[🎬 CampaignIconAnimator] ✅ Video 1 ended, transitioning to active');
     setAnimationState('active');
-    
-    if (video2Ref.current) {
-      video2Ref.current.currentTime = 0;
-      video2Ref.current.loop = true;
-      video2Ref.current.play().catch(console.error);
-    }
     
     // Call the power-up complete callback
     if (powerUpCallbackRef.current) {
@@ -106,6 +98,17 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
       if (powerDownCallbackRef.current) {
         powerDownCallbackRef.current();
       }
+    }
+  }, [animationState]);
+
+  // Play Video 2 when entering active state
+  useEffect(() => {
+    if (animationState === 'active' && video2Ref.current) {
+      console.log('[🎬 CampaignIconAnimator] ▶️  Playing Video 2 (active loop)');
+      const video = video2Ref.current;
+      video.currentTime = 0;
+      video.loop = true;
+      video.play().catch(console.error);
     }
   }, [animationState]);
 
@@ -143,8 +146,11 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
               src={VIDEO_1}
               className="w-full h-full object-contain"
               onEnded={handleVideo1End}
+              onLoadedData={() => console.log('[🎬 CampaignIconAnimator] ✅ Video 1 loaded')}
+              onError={(e) => console.error('[🎬 CampaignIconAnimator] ❌ Video 1 error:', e)}
               playsInline
               muted
+              autoPlay
             />
           </motion.div>
         )}
@@ -163,9 +169,12 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
               src={VIDEO_2}
               className="w-full h-full object-contain"
               onEnded={handleVideo2End}
+              onLoadedData={() => console.log('[🎬 CampaignIconAnimator] ✅ Video 2 loaded')}
+              onError={(e) => console.error('[🎬 CampaignIconAnimator] ❌ Video 2 error:', e)}
               playsInline
               muted
               loop
+              autoPlay
             />
           </motion.div>
         )}
