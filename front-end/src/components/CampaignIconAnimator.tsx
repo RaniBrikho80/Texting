@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Phone } from 'lucide-react';
 
 type AnimationState = 'idle' | 'powering-up' | 'active' | 'powering-down';
 
@@ -17,171 +16,184 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
 }) => {
   const [animationState, setAnimationState] = useState<AnimationState>('idle');
   const [showPowerDownText, setShowPowerDownText] = useState(false);
+  
+  const video1Ref = useRef<HTMLVideoElement>(null);
+  const video2Ref = useRef<HTMLVideoElement>(null);
+
+  const STILL_IMAGE = 'https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/images/StillFrameCampaigns.png';
+  const VIDEO_1 = 'https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/videos/Video1Campaigns-1.mp4';
+  const VIDEO_2 = 'https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/public/videos/Video2Campaigns-1.mp4';
+
+  // Preload videos and image
+  useEffect(() => {
+    const img = new Image();
+    img.src = STILL_IMAGE;
+
+    if (video1Ref.current) {
+      video1Ref.current.load();
+    }
+    if (video2Ref.current) {
+      video2Ref.current.load();
+    }
+  }, []);
 
   // Handle campaign status changes
   useEffect(() => {
-    if (campaignStatus === 'active' && animationState === 'idle') {
-      // Start power up sequence
-      setAnimationState('powering-up');
-      
-      // After power-up animation completes, transition to active
-      const timer = setTimeout(() => {
-        setAnimationState('active');
-        onPowerUpComplete?.();
-      }, 1000); // 1 second power-up animation
-      
-      return () => clearTimeout(timer);
-    } else if (campaignStatus === 'paused' && animationState === 'active') {
+    if (campaignStatus === 'paused' && animationState === 'active') {
       // Start power down sequence
-      setShowPowerDownText(true);
-      setAnimationState('powering-down');
+      handlePowerDown();
+    } else if (campaignStatus === 'active' && (animationState === 'idle' || animationState === 'powering-down')) {
+      // Start power up sequence (handles both idle and interrupted power-down states)
+      setAnimationState('powering-up');
+      setShowPowerDownText(false);
       
-      // After power-down animation completes, transition to idle
-      const timer = setTimeout(() => {
-        setAnimationState('idle');
-        setShowPowerDownText(false);
-        onPowerDownComplete?.();
-      }, 1000); // 1 second power-down animation
+      // Play Video 1
+      if (video1Ref.current) {
+        video1Ref.current.currentTime = 0;
+        video1Ref.current.play().catch(console.error);
+      }
       
-      return () => clearTimeout(timer);
+      // Reset Video 2 for next cycle
+      if (video2Ref.current) {
+        video2Ref.current.loop = true;
+        video2Ref.current.pause();
+        video2Ref.current.currentTime = 0;
+      }
+    } else if (campaignStatus === 'paused' && animationState === 'idle') {
+      // Already idle, do nothing
+    } else if (campaignStatus === 'active' && animationState === 'active') {
+      // Already active, do nothing
     }
-  }, [campaignStatus, animationState, onPowerUpComplete, onPowerDownComplete]);
+  }, [campaignStatus, animationState]);
+
+  const handlePowerUp = async () => {
+    setAnimationState('powering-up');
+    
+    // Play Video 1
+    if (video1Ref.current) {
+      video1Ref.current.currentTime = 0;
+      await video1Ref.current.play().catch(console.error);
+    }
+    
+    // Reset Video 2
+    if (video2Ref.current) {
+      video2Ref.current.loop = true;
+      video2Ref.current.pause();
+      video2Ref.current.currentTime = 0;
+    }
+  };
+
+  const handlePowerDown = () => {
+    setShowPowerDownText(true);
+    setAnimationState('powering-down');
+    
+    // Stop looping Video 2 so it plays to completion
+    if (video2Ref.current) {
+      video2Ref.current.loop = false;
+    }
+  };
+
+  const handleVideo1End = () => {
+    // When Video 1 (power-up) completes, start Video 2 (active loop)
+    setAnimationState('active');
+    
+    if (video2Ref.current) {
+      video2Ref.current.currentTime = 0;
+      video2Ref.current.loop = true;
+      video2Ref.current.play().catch(console.error);
+    }
+    
+    // Notify parent that power-up is complete
+    onPowerUpComplete?.();
+  };
+
+  const handleVideo2End = () => {
+    // When Video 2 (active loop) completes in non-loop mode, go to idle
+    if (animationState === 'powering-down') {
+      setAnimationState('idle');
+      setShowPowerDownText(false);
+      onPowerDownComplete?.();
+    }
+  };
 
   return (
-    <div className="relative w-12 h-12 flex items-center justify-center">
+    <div className="relative w-12 h-12">
       <AnimatePresence mode="wait">
-        {/* Idle State - Static Phone Icon */}
+        {/* Idle State - Still Image */}
         {animationState === 'idle' && (
           <motion.div
             key="idle"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.8 }}
-            className="absolute inset-0 flex items-center justify-center"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0"
           >
-            <Phone className="w-8 h-8 text-slate-400" />
+            <img 
+              src={STILL_IMAGE} 
+              alt="Campaign Idle" 
+              className="w-full h-full object-contain"
+            />
           </motion.div>
         )}
 
-        {/* Powering Up State - Pulsing with Energy */}
+        {/* Power-Up State - Video 1 */}
         {animationState === 'powering-up' && (
           <motion.div
             key="powering-up"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 flex items-center justify-center"
+            className="absolute inset-0"
           >
-            {/* Outer glow ring */}
-            <motion.div
-              className="absolute inset-0 rounded-full bg-blue-500/20"
-              animate={{
-                scale: [1, 1.5, 1],
-                opacity: [0.5, 0, 0.5],
-              }}
-              transition={{
-                duration: 1,
-                repeat: 0,
-                ease: "easeOut"
-              }}
+            <video
+              ref={video1Ref}
+              src={VIDEO_1}
+              className="w-full h-full object-contain"
+              onEnded={handleVideo1End}
+              playsInline
+              muted
             />
-            
-            {/* Phone icon with energy */}
-            <motion.div
-              animate={{
-                scale: [1, 1.1, 1],
-              }}
-              transition={{
-                duration: 0.5,
-                repeat: 1,
-                ease: "easeInOut"
-              }}
-            >
-              <Phone className="w-8 h-8 text-blue-500" />
-            </motion.div>
           </motion.div>
         )}
 
-        {/* Active State - Animated Conversation */}
+        {/* Active State - Video 2 (looping) */}
         {animationState === 'active' && (
           <motion.div
             key="active"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            className="absolute inset-0 flex items-center justify-center"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0"
           >
-            {/* Pulsing ring effect */}
-            <motion.div
-              className="absolute inset-0 rounded-full bg-green-500/10"
-              animate={{
-                scale: [1, 1.3, 1],
-                opacity: [0.3, 0, 0.3],
-              }}
-              transition={{
-                duration: 2,
-                repeat: Infinity,
-                ease: "easeInOut"
-              }}
+            <video
+              ref={video2Ref}
+              src={VIDEO_2}
+              className="w-full h-full object-contain"
+              onEnded={handleVideo2End}
+              playsInline
+              muted
+              loop
             />
-            
-            {/* Phone icon with subtle bounce */}
-            <motion.div
-              animate={{
-                y: [-2, 2, -2],
-              }}
-              transition={{
-                duration: 2,
-                repeat: Infinity,
-                ease: "easeInOut"
-              }}
-            >
-              <Phone className="w-8 h-8 text-green-500" />
-            </motion.div>
-            
-            {/* Sound wave indicators */}
-            <motion.div
-              className="absolute -right-1 top-2"
-              animate={{
-                opacity: [0.5, 1, 0.5],
-              }}
-              transition={{
-                duration: 1.5,
-                repeat: Infinity,
-                ease: "easeInOut"
-              }}
-            >
-              <div className="flex gap-0.5">
-                <motion.div 
-                  className="w-0.5 h-2 bg-green-400 rounded-full"
-                  animate={{ scaleY: [1, 1.5, 1] }}
-                  transition={{ duration: 0.5, repeat: Infinity, delay: 0 }}
-                />
-                <motion.div 
-                  className="w-0.5 h-2 bg-green-400 rounded-full"
-                  animate={{ scaleY: [1, 1.5, 1] }}
-                  transition={{ duration: 0.5, repeat: Infinity, delay: 0.1 }}
-                />
-                <motion.div 
-                  className="w-0.5 h-2 bg-green-400 rounded-full"
-                  animate={{ scaleY: [1, 1.5, 1] }}
-                  transition={{ duration: 0.5, repeat: Infinity, delay: 0.2 }}
-                />
-              </div>
-            </motion.div>
           </motion.div>
         )}
 
-        {/* Powering Down State - Fading Energy */}
+        {/* Power-Down State - Video 2 completing */}
         {animationState === 'powering-down' && (
           <motion.div
             key="powering-down"
-            initial={{ opacity: 1, scale: 1 }}
-            animate={{ opacity: 0, scale: 0.8 }}
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 flex items-center justify-center"
+            className="absolute inset-0"
           >
-            <Phone className="w-8 h-8 text-green-500" />
+            <video
+              ref={video2Ref}
+              src={VIDEO_2}
+              className="w-full h-full object-contain"
+              onEnded={handleVideo2End}
+              playsInline
+              muted
+            />
             
             {/* Power down text overlay */}
             {showPowerDownText && (
