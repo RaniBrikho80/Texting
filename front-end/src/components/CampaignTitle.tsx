@@ -1,13 +1,15 @@
 import React from 'react';
-import { Target } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { CampaignIconAnimator } from './CampaignIconAnimator';
 
 interface CampaignTitleProps {
   name: string;
   state: 'paused' | 'active' | 'completed' | 'draft';
+  onPowerUpComplete?: () => void;
+  onPowerDownComplete?: () => void;
 }
 
-export function CampaignTitle({ name, state }: CampaignTitleProps) {
+export function CampaignTitle({ name, state, onPowerUpComplete, onPowerDownComplete }: CampaignTitleProps) {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'active': return 'bg-emerald-500/20 text-emerald-400 border-emerald-400/50';
@@ -26,15 +28,11 @@ export function CampaignTitle({ name, state }: CampaignTitleProps) {
         transition={{ delay: 0.2, duration: 0.5, type: "spring", stiffness: 200, damping: 15 }}
         className="relative"
       >
-        <div className="w-16 h-16 bg-gradient-to-br from-emerald-400 to-emerald-600 
-                     rounded-2xl flex items-center justify-center 
-                     shadow-[0_8px_24px_rgba(16,185,129,0.25)]">
-          <div className="text-2xl font-bold text-white">⚡</div>
-        </div>
-        <div className="absolute -top-1 -right-1 w-6 h-6 bg-emerald-500 rounded-full 
-                     flex items-center justify-center animate-pulse">
-          <div className="w-2 h-2 bg-white rounded-full"></div>
-        </div>
+        <CampaignIconAnimator 
+          campaignStatus={state} 
+          onPowerUpComplete={onPowerUpComplete}
+          onPowerDownComplete={onPowerDownComplete}
+        />
       </motion.div>
       
       <div>
