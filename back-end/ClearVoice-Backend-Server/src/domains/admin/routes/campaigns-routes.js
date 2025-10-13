@@ -733,6 +733,26 @@ router.post('/:campaignId/test-call', authenticateToken, async (req, res) => {
     const isCustomer = req.user.organization_id === campaign.organization_id;
     const agentPublished = campaign.agent_tested === true;
 
+    console.log(`[TestCall] Authorization check:`, {
+      user: {
+        id: req.user.id,
+        email: req.user.email,
+        system_role: req.user.system_role,
+        organization_id: req.user.organization_id
+      },
+      campaign: {
+        id: campaign.id,
+        organization_id: campaign.organization_id,
+        agent_tested: campaign.agent_tested
+      },
+      checks: {
+        isMasterAdmin,
+        isPromptEngineer,
+        isCustomer,
+        agentPublished
+      }
+    });
+
     if (!isMasterAdmin && !isPromptEngineer && (!isCustomer || !agentPublished)) {
       return res.status(403).json({
         success: false,
