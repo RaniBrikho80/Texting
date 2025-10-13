@@ -464,7 +464,7 @@ router.post('/:campaignId/publish', authenticateToken, requirePromptEngineer, as
     const { notes } = req.body;
 
     // Verify campaign exists (use service role to bypass RLS for admin operations)
-    const { data: campaign, error: campaignError } = await supabaseServiceRole
+    const { data: campaign, error: campaignError } = await supabase
       .from('campaigns')
       .select('id, name, organization_id, agent_configured, organizations(id, name, customer_email)')
       .eq('id', campaignId)
