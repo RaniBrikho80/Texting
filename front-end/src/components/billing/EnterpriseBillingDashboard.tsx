@@ -8,6 +8,8 @@ import {
   BarChart3, PhoneCall, PhoneOutgoing, Bot, ChevronDown
 } from 'lucide-react';
 import { useOrganization } from '../../lib/context';
+import StripePaymentModal from './StripePaymentModal';
+import TopUpAmountModal from './TopUpAmountModal';
 
 interface OrganizationBalance {
   balance: number;
@@ -67,8 +69,9 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
   const [usage, setUsage] = useState<UsageDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [topUpAmount, setTopUpAmount] = useState<string>('100');
-  const [showTopUpModal, setShowTopUpModal] = useState(false);
+  const [topUpAmount, setTopUpAmount] = useState<number>(100);
+  const [showAmountModal, setShowAmountModal] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showAutoRechargeModal, setShowAutoRechargeModal] = useState(false);
   const [processingPayment, setProcessingPayment] = useState(false);
   const [usageData, setUsageData] = useState<{
@@ -403,10 +406,10 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
           </div>
           <div className="flex gap-3">
             <button
-              disabled
-              className="flex items-center gap-2 px-5 py-2.5 bg-slate-700/30 
-                       text-slate-500 rounded-lg font-medium cursor-not-allowed opacity-50"
-              title="Top Up feature is disabled"
+              onClick={() => setShowAmountModal(true)}
+              className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600
+                       hover:from-emerald-600 hover:to-teal-700 text-white rounded-lg font-medium 
+                       transition-all shadow-lg hover:shadow-xl transform hover:scale-105"
             >
               <Plus className="w-4 h-4" />
               Top Up
@@ -553,87 +556,26 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
         </motion.div>
       </AnimatePresence>
 
-      {/* Top Up Modal */}
-      <AnimatePresence>
-        {showTopUpModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-            onClick={() => setShowTopUpModal(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-md w-full shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h3 className="text-xl font-bold text-white mb-4">Top Up Account</h3>
-              
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">
-                    Amount (USD)
-                  </label>
-                  <div className="relative">
-                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
-                    <input
-                      type="number"
-                      value={topUpAmount}
-                      onChange={(e) => setTopUpAmount(e.target.value)}
-                      className="w-full pl-10 pr-4 py-3 bg-slate-900 border border-slate-700 rounded-lg
-                               text-white focus:border-indigo-500 focus:outline-none"
-                      placeholder="100"
-                      min="10"
-                      step="10"
-                    />
-                  </div>
-                </div>
+      {/* Top Up Amount Selection Modal */}
+      <TopUpAmountModal
+        isOpen={showAmountModal}
+        onClose={() => setShowAmountModal(false)}
+        onProceed={(amount) => {
+          setTopUpAmount(amount);
+          setShowAmountModal(false);
+          setShowPaymentModal(true);
+        }}
+      />
 
-                <div className="grid grid-cols-4 gap-2">
-                  {['50', '100', '250', '500'].map((amount) => (
-                    <button
-                      key={amount}
-                      onClick={() => setTopUpAmount(amount)}
-                      className="py-2 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 
-                               rounded-lg text-sm font-medium transition-colors"
-                    >
-                      ${amount}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex gap-3 mt-6">
-                  <button
-                    onClick={() => setShowTopUpModal(false)}
-                    className="flex-1 py-3 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 
-                             rounded-lg font-medium transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleTopUp}
-                    disabled={processingPayment || !topUpAmount || parseFloat(topUpAmount) < 10}
-                    className="flex-1 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 
-                             hover:from-emerald-600 hover:to-teal-700 text-white rounded-lg 
-                             font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed
-                             flex items-center justify-center gap-2"
-                  >
-                    {processingPayment ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <CreditCard className="w-4 h-4" />
-                    )}
-                    Add Funds
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Stripe Payment Modal */}
+      <StripePaymentModal
+        isOpen={showPaymentModal}
+        onClose={() => setShowPaymentModal(false)}
+        amount={topUpAmount}
+        onSuccess={() => {
+          fetchAllData();
+        }}
+      />
 
       {/* Auto-Recharge Modal */}
       <AnimatePresence>

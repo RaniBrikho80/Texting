@@ -158,6 +158,7 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
     setError(null);
 
     try {
+      // Organization context is required by backend for payment intent creation
       const response = await axios.post('/api/v1/payments/create-payment-intent', {
         amount: amount,
       });
