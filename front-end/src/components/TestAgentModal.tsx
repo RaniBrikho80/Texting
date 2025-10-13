@@ -558,8 +558,8 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
 
               {(callResult?.status === 'in_progress' || callResult?.status === 'completed') && (
                 <>
-                  {/* Approval workflow - Only for first test */}
-                  {!campaign.agent_tested ? (
+                  {/* Approval workflow - Show until customer approves */}
+                  {!campaign.ready_for_launch ? (
                     <>
                       {/* Optional message for request changes */}
                       <div className="space-y-2">
