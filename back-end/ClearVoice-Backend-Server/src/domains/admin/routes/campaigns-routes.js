@@ -459,9 +459,11 @@ router.patch('/:campaignId/progress', authenticateToken, requirePromptEngineer, 
 
 // POST /api/v1/admin/campaigns/:campaignId/publish - Mark configuration as ready for customer testing
 router.post('/:campaignId/publish', authenticateToken, requirePromptEngineer, async (req, res) => {
+  console.log('🔵 [PUBLISH] Endpoint hit! CampaignId:', req.params.campaignId, 'User:', req.user?.email);
   try {
     const { campaignId } = req.params;
     const { notes } = req.body;
+    console.log('🔵 [PUBLISH] Request body:', { notes });
 
     // Verify campaign exists (use service role to bypass RLS for admin operations)
     const { data: campaign, error: campaignError } = await supabase
