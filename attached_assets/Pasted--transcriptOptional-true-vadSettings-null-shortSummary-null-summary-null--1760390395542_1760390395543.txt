@@ -1,0 +1,452 @@
+ transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: null,
+    summary: null,
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      leadId: 'test_lead',
+      agentId: 'test_agent',
+      callType: 'manual',
+      fullName: 'Test Lead',
+      phoneNumber: '+15868734576',
+      transfer_mode: 'softphone',
+      organization_id: 'b20ddd3f-758d-4618-8c3a-454ecbaf5c53',
+      prompt_name_used: 'MANUAL_DIALER_PROMPT',
+      db_organization_id: 'b20ddd3f-758d-4618-8c3a-454ecbaf5c53',
+      explicit_prompt_used: 'true',
+      prompt_agent_type_used: 'MANUAL_DIALER_AGENT',
+      prompt_organization_id_used: 'b20ddd3f-758d-4618-8c3a-454ecbaf5c53'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null
+  }
+}
+[2025-10-13T21:19:18.191Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call 763bbed1-2642-4c24-a317-02c2f0db66ff
+[2025-10-13T21:19:18.225Z] 🟠 IMPORTANT [UltravoxWebhook] No billedDuration found for call 763bbed1-2642-4c24-a317-02c2f0db66ff, using calculated duration: 39s
+[2025-10-13T21:19:18.225Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call 763bbed1-2642-4c24-a317-02c2f0db66ff
+[2025-10-13T21:19:18.292Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to log call event: Could not find the 'phone_number' column of 'receptionist_call_events' in the schema cache
+[2025-10-13T21:19:18.292Z] 🔵 INFO [UltravoxWebhook] Processing enterprise billing for organization b20ddd3f-758d-4618-8c3a-454ecbaf5c53
+[2025-10-13T21:19:18.330Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to track enterprise usage: Could not choose the best candidate function between: public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => character varying, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb), public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => uuid, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb)
+[2025-10-13T21:19:18.330Z] 🔵 INFO [ComprehensiveBilling] Processing billing for call CA480740d905aa29791bdf5ae8407204b3, Ultravox 763bbed1-2642-4c24-a317-02c2f0db66ff
+[2025-10-13T21:19:18.373Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 3s
+Debited $0.01 from organization b20ddd3f-758d-4618-8c3a-454ecbaf5c53
+[BillingService] ✅ Auto-deducted $0.0100 from org b20ddd3f-758d-4618-8c3a-454ecbaf5c53 balance for twilio_call
+[2025-10-13T21:19:18.609Z] 🔵 INFO [ComprehensiveBilling] Twilio charge: $0.0100
+[2025-10-13T21:19:18.609Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 39s (session 1)
+Debited $0.15 from organization b20ddd3f-758d-4618-8c3a-454ecbaf5c53
+[BillingService] ✅ Auto-deducted $0.1500 from org b20ddd3f-758d-4618-8c3a-454ecbaf5c53 balance for ultravox_call
+[2025-10-13T21:19:18.855Z] 🔵 INFO [ComprehensiveBilling] Ultravox charge: $0.1500
+[2025-10-13T21:19:18.896Z] 🔵 INFO [ComprehensiveBilling] ✅ Billing complete: Twilio $0.0100 + Ultravox $0.1500 = Total $0.1600 (1 Ultravox sessions)
+[2025-10-13T21:19:18.985Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call 763bbed1-2642-4c24-a317-02c2f0db66ff: 1 messages across 1 pages, 59 characters
+[2025-10-13T21:19:18.985Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call 763bbed1-2642-4c24-a317-02c2f0db66ff: 1 messages across 1 pages, 59 characters
+[2025-10-13T21:19:19.048Z] 🔵 INFO [UltravoxWebhook] Updated call 763bbed1-2642-4c24-a317-02c2f0db66ff with summary (0 chars) and transcript (59 chars from 1 pages)
+[2025-10-13T21:19:19.049Z] 🔵 INFO [CallRecordingService] Processing recording for call 763bbed1-2642-4c24-a317-02c2f0db66ff, org b20ddd3f-758d-4618-8c3a-454ecbaf5c53
+[2025-10-13T21:19:19.243Z] 🟠 IMPORTANT [CallRecordingService] No recording found for call 763bbed1-2642-4c24-a317-02c2f0db66ff
+[2025-10-13T21:19:19.243Z] 🟠 IMPORTANT [CallRecordingService] No recording available for call 763bbed1-2642-4c24-a317-02c2f0db66ff
+[2025-10-13T21:19:19.243Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call 763bbed1-2642-4c24-a317-02c2f0db66ff
+[2025-10-13T21:19:19.277Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to store transcript in call_transcripts: undefined
+[2025-10-13T21:19:19.278Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for 763bbed1-2642-4c24-a317-02c2f0db66ff in 1087ms
+✅ Sync #5 completed in 27086ms
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+requireAnyPermission: Checking user role for cd705567-3fb0-4e73-882d-644aecaeb764 in org b20ddd3f-758d-4618-8c3a-454ecbaf5c53: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'autodialer:read', 'autodialer:read_own' ],
+  userEmail: 'ryanq@extremeloans.com'
+}
+[CORS] Origin: https://app.lojiq.ai
+[CORS] Allowing whitelisted origin: https://app.lojiq.ai
+[TestCall] Authorization check: {
+  user: {
+    id: 'cd705567-3fb0-4e73-882d-644aecaeb764',
+    email: 'ryanq@extremeloans.com',
+    system_role: 'user'
+  },
+  campaign: {
+    id: '25d0ea72-6f44-4cd8-b299-2cba7592f95f',
+    organization_id: 'b20ddd3f-758d-4618-8c3a-454ecbaf5c53',
+    agent_tested: true
+  },
+  checks: {
+    isMasterAdmin: false,
+    isPromptEngineer: false,
+    isCustomer: true,
+    agentPublished: true,
+    userRolesCount: 2
+  }
+}
+[TestCall] Using voice configuration: {
+  voice_id: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  voice_name: 'Sophia'
+}
+[TestCall] Initiating test call for campaign 25d0ea72-6f44-4cd8-b299-2cba7592f95f to +15868734576
+🔍 ULTRAVOX DEBUG: Received callDetails: {
+  hasAgent: true,
+  hasAiAgent: false,
+  agentKeys: [
+    'agent_id',
+    'agent_name',
+    'agent_role',
+    'organization_id',
+    'voice'
+  ],
+  agentVoice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  aiAgentVoice: 'no ai_agent voice',
+  callType: 'manual',
+  calledNumber: '+15868734576'
+}
+🔍 ULTRAVOX DEBUG: agentObject after extraction: {
+  isNull: false,
+  isUndefined: false,
+  hasVoice: true,
+  voice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  agentId: 'test_agent'
+}
+[2025-10-13T21:19:20.468Z] 🟠 IMPORTANT [AI Agent test_agent is missing default_prompt_name. Falling back to call_type/role-based prompt name.] undefined
+🎯 VOICE SELECTION FIXED DEBUG: {
+  agentObjectVoice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  callDetailsAgentVoice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  campaignVoiceId: 'null',
+  campaignVoiceConfig: 'null',
+  effectiveAgentVoice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  baseConfigVoice: 'Conversationalist-English',
+  voiceInput: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  resolvedVoiceId: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  calledNumber: '+15868734576'
+}
+🎤 Voice Selection Debug: {
+  step1_agentObjectFull: {
+    hasVoice: true,
+    voice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+    agentId: 'test_agent'
+  },
+  step2_effectiveAgentVoice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  step3_baseConfigVoice: 'Conversationalist-English',
+  step4_voiceInput: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  step5_resolvedVoiceId: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  step6_configVoiceAfterSet: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  calledNumber: '+15868734576',
+  isSpecialNumber: false
+}
+🔍 Final Voice Check Before Request: {
+  configVoice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  configKeys: [
+    'model',
+    'voice',
+    'recordingEnabled',
+    'temperature',
+    'firstSpeaker',
+    'medium',
+    'experimentalSettings',
+    'selectedTools'
+  ],
+  willBeUsedInRequest: 'e5562b04-3d9b-401d-95de-27817ef40083'
+}
+🎤 Voice Selection Summary:
+   Phone Number: +15868734576
+   Voice Input: e5562b04-3d9b-401d-95de-27817ef40083
+   Resolved Voice ID: e5562b04-3d9b-401d-95de-27817ef40083
+   Config Voice Before Spread: e5562b04-3d9b-401d-95de-27817ef40083
+   RequestBody Voice After Spread: e5562b04-3d9b-401d-95de-27817ef40083
+   Model: fixie-ai/ultravox
+[TestCall] Temp call details created with id b756f2fa-713a-4f99-b4c0-bd2ad05bdf1c
+[TestCall] Placing Twilio call from +18106721598 to +15868734576 using TwiML App
+[TestCall] Twilio call placed successfully. CallSid: CAe76001c5d06bac41a425a8c27524b9e7
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[TestCall] Error creating call record: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'call_type' column of 'calls' in the schema cache"
+}
+
+=== Adding Call to Tracker ===
+Call details: {
+  callSid: 'CAe76001c5d06bac41a425a8c27524b9e7',
+  phoneNumber: '+15868734576',
+  leadId: 'test_lead',
+  ultravoxCallId: '9d415ba0-bc3f-4cff-b71e-2d63d9ad940c',
+  organization_id: 'b20ddd3f-758d-4618-8c3a-454ecbaf5c53',
+  transferMode: 'softphone',
+  transferNumber: null,
+  timestamp: '2025-10-13T21:19:21.722Z'
+}
+Adding Ultravox to Twilio mapping: {
+  ultravoxCallId: '9d415ba0-bc3f-4cff-b71e-2d63d9ad940c',
+  twilioCallSid: 'CAe76001c5d06bac41a425a8c27524b9e7',
+  timestamp: '2025-10-13T21:19:21.722Z'
+}
+[2025-10-13T21:19:21.758Z] 🟠 IMPORTANT [ADD_CALL] Error checking lead existence for test_lead {
+  code: '22P02',
+  details: null,
+  hint: null,
+  message: 'invalid input syntax for type uuid: "test_lead"'
+}
+[2025-10-13T21:19:21.797Z] 🔵 INFO [ADD_CALL] Call CAe76001c5d06bac41a425a8c27524b9e7 (org: b20ddd3f-758d-4618-8c3a-454ecbaf5c53) successfully stored in Supabase. { phoneNumber: '+15868734576', leadId: 'test_lead' }
+[2025-10-13T21:19:21.797Z] 🔵 INFO [ADD_CALL] Call CAe76001c5d06bac41a425a8c27524b9e7 (org: b20ddd3f-758d-4618-8c3a-454ecbaf5c53) processing complete. Status: initiated.
+[TestCall] Call mapping stored in callTracker for CallSid: CAe76001c5d06bac41a425a8c27524b9e7
+requireAnyPermission: Checking user role for cd705567-3fb0-4e73-882d-644aecaeb764 in org b20ddd3f-758d-4618-8c3a-454ecbaf5c53: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'autodialer:read', 'autodialer:read_own' ],
+  userEmail: 'ryanq@extremeloans.com'
+}
+Error logging test call (table may not exist): {}
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[2025-10-13T21:19:21.897Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CAe76001c5d06bac41a425a8c27524b9e7 added to check queue for org b20ddd3f-758d-4618-8c3a-454ecbaf5c53
+requireAnyPermission: Checking user role for cd705567-3fb0-4e73-882d-644aecaeb764 in org b20ddd3f-758d-4618-8c3a-454ecbaf5c53: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'calls:read', 'calls:read_own' ],
+  userEmail: 'ryanq@extremeloans.com'
+}
+[PermissionService] User cd705567-3fb0-4e73-882d-644aecaeb764 has admin role (organization_admin) in organization b20ddd3f-758d-4618-8c3a-454ecbaf5c53 - granting permission "calls:read"
+[PermissionService] User cd705567-3fb0-4e73-882d-644aecaeb764 has admin role (organization_admin) in organization b20ddd3f-758d-4618-8c3a-454ecbaf5c53 - granting permission "calls:read_own"
+[2025-10-13T21:19:22.082Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CAe76001c5d06bac41a425a8c27524b9e7 { organizationId: 'b20ddd3f-758d-4618-8c3a-454ecbaf5c53' }
+
+🔄 [2025-10-13T21:19:22.508Z] Starting Twilio sync #6...
+📋 Found 23 organizations with Twilio credentials
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+requireAnyPermission: Checking user role for cd705567-3fb0-4e73-882d-644aecaeb764 in org b20ddd3f-758d-4618-8c3a-454ecbaf5c53: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'calls:read', 'calls:read_own' ],
+  userEmail: 'ryanq@extremeloans.com'
+}
+[2025-10-13T21:19:23.029Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CAe76001c5d06bac41a425a8c27524b9e7 { organizationId: 'b20ddd3f-758d-4618-8c3a-454ecbaf5c53' }
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+requireAnyPermission: Checking user role for cd705567-3fb0-4e73-882d-644aecaeb764 in org b20ddd3f-758d-4618-8c3a-454ecbaf5c53: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'autodialer:read', 'autodialer:read_own' ],
+  userEmail: 'ryanq@extremeloans.com'
+}
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+requireAnyPermission: Checking user role for cd705567-3fb0-4e73-882d-644aecaeb764 in org b20ddd3f-758d-4618-8c3a-454ecbaf5c53: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'calls:read', 'calls:read_own' ],
+  userEmail: 'ryanq@extremeloans.com'
+}
+[2025-10-13T21:19:24.030Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CAe76001c5d06bac41a425a8c27524b9e7 { organizationId: 'b20ddd3f-758d-4618-8c3a-454ecbaf5c53' }
+[2025-10-13T21:19:24.716Z] 🔵 INFO [CALL] Call CAe76001c5d06bac41a425a8c27524b9e7 (org: b20ddd3f-758d-4618-8c3a-454ecbaf5c53) status changed: initiated -> ringing { duration: '0', answeredBy: null }
+[2025-10-13T21:19:24.716Z] 🔵 INFO [CALL_CHECK_QUEUE] Re-scheduling check for CAe76001c5d06bac41a425a8c27524b9e7 (org: b20ddd3f-758d-4618-8c3a-454ecbaf5c53), attempts left: 24, current Twilio status: ringing
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+requireAnyPermission: Checking user role for cd705567-3fb0-4e73-882d-644aecaeb764 in org b20ddd3f-758d-4618-8c3a-454ecbaf5c53: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'calls:read', 'calls:read_own' ],
+  userEmail: 'ryanq@extremeloans.com'
+}
+[2025-10-13T21:19:25.064Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CAe76001c5d06bac41a425a8c27524b9e7 { organizationId: 'b20ddd3f-758d-4618-8c3a-454ecbaf5c53' }
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+requireAnyPermission: Checking user role for cd705567-3fb0-4e73-882d-644aecaeb764 in org b20ddd3f-758d-4618-8c3a-454ecbaf5c53: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'autodialer:read', 'autodialer:read_own' ],
+  userEmail: 'ryanq@extremeloans.com'
+}
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+requireAnyPermission: Checking user role for cd705567-3fb0-4e73-882d-644aecaeb764 in org b20ddd3f-758d-4618-8c3a-454ecbaf5c53: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'calls:read', 'calls:read_own' ],
+  userEmail: 'ryanq@extremeloans.com'
+}
+[2025-10-13T21:19:26.037Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CAe76001c5d06bac41a425a8c27524b9e7 { organizationId: 'b20ddd3f-758d-4618-8c3a-454ecbaf5c53' }
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[2025-10-13T21:19:26.731Z] 🔵 INFO [AI_AGENTS] [CAe76001c5d06bac41a425a8c27524b9e7] Incoming webhook received {
+  to: '+15868734576',
+  from: '+18106721598',
+  callSid: 'CAe76001c5d06bac41a425a8c27524b9e7',
+  timestamp: '2025-10-13T21:19:26.731Z'
+}
+No organization found for called number +15868734576. Cannot route call.
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+requireAnyPermission: Checking user role for cd705567-3fb0-4e73-882d-644aecaeb764 in org b20ddd3f-758d-4618-8c3a-454ecbaf5c53: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'calls:read', 'calls:read_own' ],
+  userEmail: 'ryanq@extremeloans.com'
+}
+[2025-10-13T21:19:27.040Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CAe76001c5d06bac41a425a8c27524b9e7 { organizationId: 'b20ddd3f-758d-4618-8c3a-454ecbaf5c53' }
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+requireAnyPermission: Checking user role for cd705567-3fb0-4e73-882d-644aecaeb764 in org b20ddd3f-758d-4618-8c3a-454ecbaf5c53: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'autodialer:read', 'autodialer:read_own' ],
+  userEmail: 'ryanq@extremeloans.com'
+}
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+requireAnyPermission: Checking user role for cd705567-3fb0-4e73-882d-644aecaeb764 in org b20ddd3f-758d-4618-8c3a-454ecbaf5c53: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'calls:read', 'calls:read_own' ],
+  userEmail: 'ryanq@extremeloans.com'
+}
+[2025-10-13T21:19:28.034Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CAe76001c5d06bac41a425a8c27524b9e7 { organizationId: 'b20ddd3f-758d-4618-8c3a-454ecbaf5c53' }
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+requireAnyPermission: Checking user role for cd705567-3fb0-4e73-882d-644aecaeb764 in org b20ddd3f-758d-4618-8c3a-454ecbaf5c53: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'calls:read', 'calls:read_own' ],
+  userEmail: 'ryanq@extremeloans.com'
+}
+[2025-10-13T21:19:29.159Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CAe76001c5d06bac41a425a8c27524b9e7 { organizationId: 'b20ddd3f-758d-4618-8c3a-454ecbaf5c53' }
+[2025-10-13T21:19:29.691Z] 🔵 INFO [CALL] Call CAe76001c5d06bac41a425a8c27524b9e7 (org: b20ddd3f-758d-4618-8c3a-454ecbaf5c53) status changed: ringing -> in-progress { duration: '0', answeredBy: null }
+[2025-10-13T21:19:29.691Z] 🟠 IMPORTANT [CALL] Call CAe76001c5d06bac41a425a8c27524b9e7 (org: b20ddd3f-758d-4618-8c3a-454ecbaf5c53) is active (in-progress) - keeping alive for transfers
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+✅ Sync #6 completed in 27208ms
+requireAnyPermission: Checking user role for cd705567-3fb0-4e73-882d-644aecaeb764 in org b20ddd3f-758d-4618-8c3a-454ecbaf5c53: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'autodialer:read', 'autodialer:read_own' ],
+  userEmail: 'ryanq@extremeloans.com'
+}
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+requireAnyPermission: Checking user role for cd705567-3fb0-4e73-882d-644aecaeb764 in org b20ddd3f-758d-4618-8c3a-454ecbaf5c53: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'calls:read', 'calls:read_own' ],
+  userEmail: 'ryanq@extremeloans.com'
+}
+[2025-10-13T21:19:30.088Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CAe76001c5d06bac41a425a8c27524b9e7 { organizationId: 'b20ddd3f-758d-4618-8c3a-454ecbaf5c53' }
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+requireAnyPermission: Checking user role for cd705567-3fb0-4e73-882d-644aecaeb764 in org b20ddd3f-758d-4618-8c3a-454ecbaf5c53: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'calls:read', 'calls:read_own' ],
+  userEmail: 'ryanq@extremeloans.com'
+}
+[2025-10-13T21:19:31.032Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CAe76001c5d06bac41a425a8c27524b9e7 { organizationId: 'b20ddd3f-758d-4618-8c3a-454ecbaf5c53' }
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+requireAnyPermission: Checking user role for cd705567-3fb0-4e73-882d-644aecaeb764 in org b20ddd3f-758d-4618-8c3a-454ecbaf5c53: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'autodialer:read', 'autodialer:read_own' ],
+  userEmail: 'ryanq@extremeloans.com'
+}
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+requireAnyPermission: Checking user role for cd705567-3fb0-4e73-882d-644aecaeb764 in org b20ddd3f-758d-4618-8c3a-454ecbaf5c53: {
+  userRole: null,
+  roleError: {
+    code: 'PGRST116',
+    details: 'Results contain 2 rows, application/vnd.pgrst.object+json requires 1 row',
+    hint: null,
+    message: 'JSON object requested, multiple (or no) rows returned'
+  },
+  permissions: [ 'calls:read', 'calls:read_own' ],
+  userEmail: 'ryanq@extremeloans.com'
+}
+[2025-10-13T21:19:32.037Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CAe76001c5d06bac41a425a8c27524b9e7 { organizationId: 'b20ddd3f-758d-4618-8c3a-454ecbaf5c53' }
+
+🔄 [2025-10-13T21:19:32.508Z] Starting Twilio sync #7...
+📋 Found 23 organizations with Twilio credenti
