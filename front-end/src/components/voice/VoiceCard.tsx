@@ -44,7 +44,6 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
   onSelect,
   onPlayToggle,
 }) => {
-  const [isHovered, setIsHovered] = useState(false);
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [videoError, setVideoError] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -56,14 +55,13 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
   const colors = VOICE_COLORS[voiceNameKey] || VOICE_COLORS.kyle;
 
   useEffect(() => {
-    if (videoRef.current && isHovered && videoLoaded) {
+    // Autoplay videos as soon as they're loaded (no hover required)
+    if (videoRef.current && videoLoaded) {
       videoRef.current.play().catch(() => {
         console.log('Video autoplay prevented');
       });
-    } else if (videoRef.current && !isHovered) {
-      videoRef.current.pause();
     }
-  }, [isHovered, videoLoaded]);
+  }, [videoLoaded]);
 
   const traits = voice.personality_traits?.traits || [];
   const displayTraits = traits.slice(0, 3);
@@ -79,8 +77,6 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
         }
         hover:-translate-y-2 hover:shadow-2xl hover:shadow-slate-900/50
       `}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
       onClick={onSelect}
     >
       {voiceAsset && !videoError ? (
@@ -103,7 +99,7 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
         </div>
       )}
 
-      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
 
       {isSelected && (
         <div className={`absolute top-4 right-4 w-10 h-10 rounded-full ${colors.bg} 
@@ -123,28 +119,6 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
         </div>
 
         <div>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onPlayToggle();
-            }}
-            className={`
-              w-16 h-16 rounded-full flex items-center justify-center mb-6
-              transition-all duration-300 mx-auto
-              ${isPlaying 
-                ? `${colors.bg} border-2 ${colors.border} scale-110` 
-                : 'bg-white/10 backdrop-blur-md border-2 border-white/20 hover:bg-white/20'
-              }
-              ${isHovered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}
-            `}
-          >
-            {isPlaying ? (
-              <Pause className="w-8 h-8 text-white" />
-            ) : (
-              <Play className="w-8 h-8 text-white ml-1" />
-            )}
-          </button>
-
           {isPlaying && (
             <div className="mb-6 animate-fade-in">
               <VoiceWaveform isPlaying={isPlaying} color={colors.waveform} />
@@ -179,6 +153,29 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Play button - positioned in bottom-right */}
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          onPlayToggle();
+        }}
+        className={`
+          absolute bottom-4 right-4 w-12 h-12 rounded-full 
+          flex items-center justify-center
+          transition-all duration-300 z-10
+          ${isPlaying 
+            ? `${colors.bg} border-2 ${colors.border} scale-110` 
+            : 'bg-white/10 backdrop-blur-md border-2 border-white/20 hover:bg-white/20 hover:scale-110'
+          }
+        `}
+      >
+        {isPlaying ? (
+          <Pause className="w-6 h-6 text-white" />
+        ) : (
+          <Play className="w-6 h-6 text-white ml-0.5" />
+        )}
+      </button>
 
       <style>{`
         @keyframes scale-in {
