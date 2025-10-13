@@ -57,7 +57,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
   const canLaunch = campaign.ready_for_launch ?? computedCanLaunch;
   
   // Role-based access controls
-  const canManageTestCalls = isAdmin;
+  const canManageTestCalls = isAdmin || isAgentTested; // Customers can test once PE publishes
   const canLaunchCampaign = isAdmin;
   const canDeleteCampaign = isAdmin;
 
