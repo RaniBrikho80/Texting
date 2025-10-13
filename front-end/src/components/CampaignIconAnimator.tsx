@@ -26,31 +26,55 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
 
   // Preload videos and image
   useEffect(() => {
+    console.log('[CampaignIcon] Preloading assets...');
     const img = new Image();
     img.src = STILL_IMAGE;
+    img.onload = () => console.log('[CampaignIcon] Still image loaded successfully');
+    img.onerror = (e) => console.error('[CampaignIcon] Failed to load still image:', e);
 
     if (video1Ref.current) {
+      video1Ref.current.addEventListener('loadeddata', () => {
+        console.log('[CampaignIcon] Video 1 loaded successfully');
+      });
+      video1Ref.current.addEventListener('error', (e) => {
+        console.error('[CampaignIcon] Video 1 failed to load:', e);
+      });
       video1Ref.current.load();
     }
     if (video2Ref.current) {
+      video2Ref.current.addEventListener('loadeddata', () => {
+        console.log('[CampaignIcon] Video 2 loaded successfully');
+      });
+      video2Ref.current.addEventListener('error', (e) => {
+        console.error('[CampaignIcon] Video 2 failed to load:', e);
+      });
       video2Ref.current.load();
     }
   }, []);
 
   // Handle campaign status changes
   useEffect(() => {
+    console.log('[CampaignIcon] Status effect:', { campaignStatus, animationState });
+    
     if (campaignStatus === 'paused' && animationState === 'active') {
       // Start power down sequence
+      console.log('[CampaignIcon] Starting power down sequence');
       handlePowerDown();
     } else if (campaignStatus === 'active' && (animationState === 'idle' || animationState === 'powering-down')) {
       // Start power up sequence (handles both idle and interrupted power-down states)
+      console.log('[CampaignIcon] Starting power up sequence');
       setAnimationState('powering-up');
       setShowPowerDownText(false);
       
       // Play Video 1
       if (video1Ref.current) {
+        console.log('[CampaignIcon] Playing Video 1...');
         video1Ref.current.currentTime = 0;
-        video1Ref.current.play();
+        video1Ref.current.play().then(() => {
+          console.log('[CampaignIcon] Video 1 playback started');
+        }).catch((e) => {
+          console.error('[CampaignIcon] Video 1 playback failed:', e);
+        });
       }
       
       // Reset Video 2 for next cycle
@@ -61,8 +85,10 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
       }
     } else if (campaignStatus === 'paused' && animationState === 'idle') {
       // Already idle, do nothing
+      console.log('[CampaignIcon] Already idle');
     } else if (campaignStatus === 'active' && animationState === 'active') {
       // Already active, do nothing
+      console.log('[CampaignIcon] Already active');
     }
   }, [campaignStatus, animationState]);
 
