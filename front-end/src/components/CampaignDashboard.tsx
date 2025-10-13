@@ -88,6 +88,7 @@ export function CampaignDashboard() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [showStopConfirmation, setShowStopConfirmation] = useState(false);
   const [campaignToStop, setCampaignToStop] = useState<string | null>(null);
+  const [pendingResumeId, setPendingResumeId] = useState<string | null>(null);
 
   // Use custom interval hook for more reliable polling
   useEffect(() => {
@@ -410,6 +411,25 @@ export function CampaignDashboard() {
     }
   };
 
+  const handleResumeClick = (campaignId: string) => {
+    // Set pending resume to trigger animation
+    setPendingResumeId(campaignId);
+    setActionLoading("resume");
+  };
+
+  const handlePowerUpComplete = () => {
+    // Animation complete, now actually resume the campaign
+    if (pendingResumeId) {
+      handleCampaignAction("resume", pendingResumeId);
+      setPendingResumeId(null);
+    }
+  };
+
+  const handlePauseClick = (campaignId: string) => {
+    // Directly pause - animation will handle the power down
+    handleCampaignAction("pause", campaignId);
+  };
+
   const handleStopCampaign = (campaignId: string) => {
     setCampaignToStop(campaignId);
     setShowStopConfirmation(true);
@@ -547,95 +567,89 @@ export function CampaignDashboard() {
             <CampaignTitle
               name={activeCampaign.name}
               state={
-                activeCampaign.status as
+                pendingResumeId ? "active" : (activeCampaign.status as
                   | "paused"
                   | "active"
                   | "completed"
-                  | "draft"
+                  | "draft")
               }
+              onPowerUpComplete={handlePowerUpComplete}
             />
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
               <motion.button
                 onClick={() => setShowAnalyticsModal(true)}
-                whileHover={{ scale: 1.02, y: -1 }}
-                whileTap={{ scale: 0.98 }}
-                transition={{ duration: 0.12 }}
-                className="flex items-center gap-2 px-5 py-3 text-white bg-blue-600/90 
-                         border-2 border-blue-500/50 hover:bg-blue-500 hover:border-blue-400
-                         rounded-xl transition-all duration-200 shadow-sm hover:shadow-lg
-                         backdrop-blur-sm"
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white 
+                         bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors duration-150
+                         shadow-lg hover:shadow-xl"
                 title="View campaign analytics and insights"
               >
-                <BarChart3 className="w-5 h-5" />
+                <BarChart3 className="w-4 h-4" />
                 Analytics
               </motion.button>
               <motion.button
                 onClick={() => setShowLeadsModal(true)}
-                whileHover={{ scale: 1.02, y: -1 }}
-                whileTap={{ scale: 0.98 }}
-                transition={{ duration: 0.12 }}
-                className="flex items-center gap-2 px-5 py-3 text-white bg-emerald-600/90 
-                         border-2 border-emerald-500/50 hover:bg-emerald-500 hover:border-emerald-400
-                         rounded-xl transition-all duration-200 shadow-sm hover:shadow-lg
-                         backdrop-blur-sm"
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white 
+                         bg-emerald-600 hover:bg-emerald-500 rounded-lg transition-colors duration-150
+                         shadow-lg hover:shadow-xl"
                 title="Manage campaign leads"
               >
-                <Users className="w-5 h-5" />
+                <Users className="w-4 h-4" />
                 Leads
               </motion.button>
               <motion.button
                 onClick={() => setShowSettingsModal(true)}
-                whileHover={{ scale: 1.02, y: -1 }}
-                whileTap={{ scale: 0.98 }}
-                transition={{ duration: 0.12 }}
-                className="flex items-center gap-2 px-5 py-3 text-white bg-slate-600/90 
-                         border-2 border-slate-500/50 hover:bg-slate-500 hover:border-slate-400
-                         rounded-xl transition-all duration-200 shadow-sm hover:shadow-lg
-                         backdrop-blur-sm"
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white 
+                         bg-slate-600 hover:bg-slate-500 rounded-lg transition-colors duration-150
+                         shadow-lg hover:shadow-xl"
                 title="Configure campaign settings"
               >
-                <Settings className="w-5 h-5" />
+                <Settings className="w-4 h-4" />
                 Settings
               </motion.button>
 
               {activeCampaign.status === "active" ? (
                 <motion.button
                   onClick={() =>
-                    handleCampaignAction("pause", activeCampaign.id)
+                    handlePauseClick(activeCampaign.id)
                   }
-                  whileHover={{ scale: 1.02, y: -1 }}
-                  whileTap={{ scale: 0.98 }}
-                  transition={{ duration: 0.12 }}
-                  className="flex items-center gap-2 px-5 py-3 bg-amber-600/90 
-                           text-white hover:bg-amber-500 border-2 border-amber-500/50 hover:border-amber-400
-                           rounded-xl transition-all duration-200 shadow-sm hover:shadow-lg"
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white 
+                           bg-amber-600 hover:bg-amber-500 rounded-lg transition-colors duration-150
+                           shadow-lg hover:shadow-xl"
                   title="Pause campaign"
                 >
                   {actionLoading === "pause" ? (
-                    <Loader2 className="w-5 h-5 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
-                    <Pause className="w-5 h-5" />
+                    <Pause className="w-4 h-4" />
                   )}
                   Pause
                 </motion.button>
               ) : activeCampaign.status === "paused" ? (
                 <motion.button
                   onClick={() =>
-                    handleCampaignAction("resume", activeCampaign.id)
+                    handleResumeClick(activeCampaign.id)
                   }
-                  whileHover={{ scale: 1.02, y: -1 }}
-                  whileTap={{ scale: 0.98 }}
-                  transition={{ duration: 0.12 }}
-                  className="flex items-center gap-2 px-5 py-3 bg-green-600/90 
-                           text-white hover:bg-green-500 border-2 border-green-500/50 hover:border-green-400
-                           rounded-xl transition-all duration-200 shadow-sm hover:shadow-lg"
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white 
+                           bg-green-600 hover:bg-green-500 rounded-lg transition-colors duration-150
+                           shadow-lg hover:shadow-xl"
                   title="Resume campaign"
+                  disabled={!!pendingResumeId}
                 >
                   {actionLoading === "resume" ? (
-                    <Loader2 className="w-5 h-5 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
-                    <Play className="w-5 h-5" />
+                    <Play className="w-4 h-4" />
                   )}
                   Resume
                 </motion.button>
@@ -643,18 +657,17 @@ export function CampaignDashboard() {
 
               <motion.button
                 onClick={() => handleStopCampaign(activeCampaign.id)}
-                whileHover={{ scale: 1.02, y: -1 }}
-                whileTap={{ scale: 0.98 }}
-                transition={{ duration: 0.12 }}
-                className="flex items-center gap-2 px-5 py-3 bg-red-600/90 
-                         text-white hover:bg-red-500 border-2 border-red-500/50 hover:border-red-400
-                         rounded-xl transition-all duration-200 shadow-sm hover:shadow-lg"
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white 
+                         bg-red-600 hover:bg-red-500 rounded-lg transition-colors duration-150
+                         shadow-lg hover:shadow-xl"
                 title="Stop campaign permanently"
               >
                 {actionLoading === "complete" ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <Square className="w-5 h-5" />
+                  <Square className="w-4 h-4" />
                 )}
                 Stop
               </motion.button>
