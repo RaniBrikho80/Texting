@@ -463,8 +463,8 @@ router.post('/:campaignId/publish', authenticateToken, requirePromptEngineer, as
     const { campaignId } = req.params;
     const { notes } = req.body;
 
-    // Verify campaign exists
-    const { data: campaign, error: campaignError } = await supabase
+    // Verify campaign exists (use service role to bypass RLS for admin operations)
+    const { data: campaign, error: campaignError } = await supabaseServiceRole
       .from('campaigns')
       .select('id, name, organization_id, agent_configured, organizations(id, name, customer_email)')
       .eq('id', campaignId)
