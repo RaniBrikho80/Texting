@@ -1,0 +1,70 @@
+equest URL
+https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/api/v1/admin/campaigns/8ab3ea9b-24a1-4f62-b81c-8e2710e7c157/publish
+Request Method
+POST
+Status Code
+500 Internal Server Error
+Remote Address
+35.226.206.236:443
+Referrer Policy
+strict-origin-when-cross-origin
+access-control-allow-credentials
+true
+access-control-allow-origin
+https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev
+content-length
+54
+content-type
+application/json; charset=utf-8
+date
+Mon, 13 Oct 2025 19:02:45 GMT
+etag
+W/"36-DQ17d2gA3P68Hk5EpuPXPjKZsdo"
+replit-cluster
+picard
+vary
+Origin
+x-powered-by
+Express
+x-robots-tag
+none, noindex, noarchive, nofollow, nositelinkssearchbox, noimageindex
+x-robots-tag
+none, noindex, noarchive, nofollow, nositelinkssearchbox, noimageindex
+accept
+*/*
+accept-encoding
+gzip, deflate, br, zstd
+accept-language
+en-US,en;q=0.9
+authorization
+Bearer eyJhbGciOiJIUzI1NiIsImtpZCI6ImVxNEo0RHhGVFZYTXdNZHciLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL3Rsa251YWt1cXJxa3RyanJmb2d2LnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIxZmQ0MDk5Mi01NTUwLTQ0YmEtOWE0NC0zMmRjNWZjNzcxNGYiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzYwMzg0NjEwLCJpYXQiOjE3NjAzODEwMTAsImVtYWlsIjoiem9vbXZvaWNlQGNsZWFydm9pY2UuYWkiLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc2MDEzNTE3NX1dLCJzZXNzaW9uX2lkIjoiNWNmNzE4NjYtOTg5Zi00ODA4LTk1ZTMtZmQ4M2E4ZjQwMmQ0IiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.yhPlTpxQbl_XBJUXXFYJ0PvgrlXEVJX4KuWCcEDjiaA
+connection
+keep-alive
+content-length
+14
+content-type
+application/json
+host
+ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev
+origin
+https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev
+referer
+https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/prompt-engineer
+sec-ch-ua
+"Google Chrome";v="141", "Not?A_Brand";v="8", "Chromium";v="141"
+sec-ch-ua-mobile
+?0
+sec-ch-ua-platform
+"Windows"
+sec-fetch-dest
+empty
+sec-fetch-mode
+cors
+sec-fetch-site
+same-origin
+sec-fetch-storage-access
+active
+user-agent
+Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36
+x-organization-id
+557ae7df-4d6a-44c8-b69b-abcff23a2a88
