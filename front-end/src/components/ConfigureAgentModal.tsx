@@ -262,11 +262,11 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
       setSaving(true);
       setError(null);
 
-      // Save configuration as draft using new endpoint
+      // Save configuration as draft using correct endpoint
       const response = await fetchWithAuth(
-        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/config`,
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/prompt`,
         {
-          method: 'PATCH',
+          method: 'POST',
           headers: {
             'Content-Type': 'application/json',
           },
