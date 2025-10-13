@@ -91,11 +91,13 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
 
   const handleVideo2End = useCallback(() => {
     if (animationState === 'powering-down') {
-      console.log('[🎬 CampaignIconAnimator] ✅ Video 2 ended, transitioning to idle');
+      console.log('[🎬 CampaignIconAnimator] ✅ Video 2 ended (power-down), calling onPowerDownComplete');
       setAnimationState('idle');
       setShowPowerDownText(false);
       
+      // Call the power-down complete callback to trigger actual pause
       if (powerDownCallbackRef.current) {
+        console.log('[🎬 CampaignIconAnimator] 📞 Calling onPowerDownComplete');
         powerDownCallbackRef.current();
       }
     }

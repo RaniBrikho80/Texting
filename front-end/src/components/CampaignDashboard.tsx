@@ -89,6 +89,7 @@ export function CampaignDashboard() {
   const [showStopConfirmation, setShowStopConfirmation] = useState(false);
   const [campaignToStop, setCampaignToStop] = useState<string | null>(null);
   const [pendingResumeId, setPendingResumeId] = useState<string | null>(null);
+  const [pendingPauseId, setPendingPauseId] = useState<string | null>(null);
 
   // Use custom interval hook for more reliable polling
   useEffect(() => {
@@ -132,6 +133,24 @@ export function CampaignDashboard() {
       fetchCampaignStats(activeCampaign.id);
     }
   }, [activeCampaign]);
+
+  // Clear pendingResumeId when database confirms campaign is active
+  useEffect(() => {
+    if (pendingResumeId && activeCampaign?.id === pendingResumeId && activeCampaign.status === 'active') {
+      console.log('[CampaignDashboard] Database confirmed active, clearing pendingResumeId');
+      setPendingResumeId(null);
+      setActionLoading(null);
+    }
+  }, [activeCampaign?.status, pendingResumeId]);
+
+  // Clear pendingPauseId when database confirms campaign is paused
+  useEffect(() => {
+    if (pendingPauseId && activeCampaign?.id === pendingPauseId && activeCampaign.status === 'paused') {
+      console.log('[CampaignDashboard] Database confirmed paused, clearing pendingPauseId');
+      setPendingPauseId(null);
+      setActionLoading(null);
+    }
+  }, [activeCampaign?.status, pendingPauseId]);
 
   const fetchCampaigns = async (showLoadingState = true) => {
     if (!organization?.id) return;
@@ -419,15 +438,24 @@ export function CampaignDashboard() {
 
   const handlePowerUpComplete = () => {
     // Animation complete, now actually resume the campaign
+    // DON'T clear pendingResumeId here - wait for database to confirm
     if (pendingResumeId) {
       handleCampaignAction("resume", pendingResumeId);
-      setPendingResumeId(null);
     }
   };
 
   const handlePauseClick = (campaignId: string) => {
-    // Directly pause - animation will handle the power down
-    handleCampaignAction("pause", campaignId);
+    // Set pending pause to trigger power-down animation
+    setPendingPauseId(campaignId);
+    setActionLoading("pause");
+  };
+
+  const handlePowerDownComplete = () => {
+    // Animation complete, now actually pause the campaign
+    // DON'T clear pendingPauseId here - wait for database to confirm
+    if (pendingPauseId) {
+      handleCampaignAction("pause", pendingPauseId);
+    }
   };
 
   const handleStopCampaign = (campaignId: string) => {
@@ -567,13 +595,12 @@ export function CampaignDashboard() {
             <CampaignTitle
               name={activeCampaign.name}
               state={
-                pendingResumeId ? "active" : (activeCampaign.status as
-                  | "paused"
-                  | "active"
-                  | "completed"
-                  | "draft")
+                pendingResumeId ? "active" : 
+                pendingPauseId ? "paused" : 
+                (activeCampaign.status as "paused" | "active" | "completed" | "draft")
               }
               onPowerUpComplete={handlePowerUpComplete}
+              onPowerDownComplete={handlePowerDownComplete}
             />
 
             <div className="flex items-center gap-3">
