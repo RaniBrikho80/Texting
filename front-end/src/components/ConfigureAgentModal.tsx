@@ -353,8 +353,14 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
       );
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to publish campaign');
+        let errorMessage = 'Failed to publish campaign';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.message || errorMessage;
+        } catch (e) {
+          errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+        }
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
@@ -381,11 +387,17 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
       }
     } catch (error) {
       console.error('Error publishing campaign:', error);
-      setError(error instanceof Error ? error.message : 'Failed to publish campaign');
+      const errorMessage = error instanceof Error ? error.message : 'Failed to publish campaign';
+      console.error('Full error details:', {
+        error,
+        message: errorMessage,
+        stack: error instanceof Error ? error.stack : undefined
+      });
+      setError(errorMessage);
       addNotification({
         type: 'error',
         title: 'Publish Failed',
-        message: error instanceof Error ? error.message : 'Failed to publish campaign',
+        message: errorMessage,
         duration: 5000
       });
     } finally {
