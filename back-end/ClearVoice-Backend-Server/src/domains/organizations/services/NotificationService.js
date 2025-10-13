@@ -36,10 +36,17 @@ class NotificationService {
             this.supabase = supabase;
         }
 
-        // Initialize SendGrid
-        if (process.env.SENDGRID_API_KEY) {
+        // Email feature flag (allows disabling emails without removing API key)
+        // Set DISABLE_EMAILS=true to prevent all email sending
+        this.emailsDisabled = process.env.DISABLE_EMAILS === 'true';
+        
+        if (this.emailsDisabled) {
+            logWarn('NotificationService', '⚠️  EMAILS DISABLED: DISABLE_EMAILS flag is set to true. No emails will be sent.');
+            this.sendGridEnabled = false;
+        } else if (process.env.SENDGRID_API_KEY) {
             sgMail.setApiKey(process.env.SENDGRID_API_KEY);
             this.sendGridEnabled = true;
+            logInfo('NotificationService', '✅ Email sending enabled via SendGrid');
         } else {
             logWarn('NotificationService', 'SENDGRID_API_KEY not configured. Email functionality will be disabled.');
             this.sendGridEnabled = false;
