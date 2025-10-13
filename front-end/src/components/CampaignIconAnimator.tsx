@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 type AnimationState = 'idle' | 'powering-up' | 'active' | 'powering-down';
@@ -14,102 +14,74 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
   onPowerUpComplete,
   onPowerDownComplete,
 }) => {
-  console.log('[🎬 CampaignIconAnimator] Component rendered with status:', campaignStatus);
-  
   const [animationState, setAnimationState] = useState<AnimationState>('idle');
   const [showPowerDownText, setShowPowerDownText] = useState(false);
   
   const video1Ref = useRef<HTMLVideoElement>(null);
   const video2Ref = useRef<HTMLVideoElement>(null);
+  const powerUpCallbackRef = useRef(onPowerUpComplete);
+  const powerDownCallbackRef = useRef(onPowerDownComplete);
+  const hasHandledStatusChangeRef = useRef(false);
 
   const STILL_IMAGE = 'https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/StillFrameCampaigns.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvU3RpbGxGcmFtZUNhbXBhaWducy5wbmciLCJpYXQiOjE3NjAzNjgzOTAsImV4cCI6MzM2ODcwNDM5MH0.nPqLwkD_IIDEBrRnTaLxRzRPyYbvwYFLILVGTrrTtEg';
   const VIDEO_1 = 'https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/videos/Video1Campaigns-1.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aWRlb3MvVmlkZW8xQ2FtcGFpZ25zLTEubXA0IiwiaWF0IjoxNzYwMzY4MzEzLCJleHAiOjMzNjg3MDQzMTN9.oZPpRTb8BAgss20sKsqb2HFiCZydfe89c_DuVLlEi9E';
   const VIDEO_2 = 'https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/videos/Video2Campaigns-1.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aWRlb3MvVmlkZW8yQ2FtcGFpZ25zLTEubXA0IiwiaWF0IjoxNzYwMzY4MzY2LCJleHAiOjMzNjg3MDQzNjZ9.hkelNU6e8lr82q1ocoO9Tpi0NrVyJZCVQe7NoPSzGEU';
 
-  // Preload videos and image
+  // Update callback refs when they change
   useEffect(() => {
-    console.log('[🎬 CampaignIconAnimator] Preloading assets...');
-    
-    const img = new Image();
-    img.onload = () => console.log('[🎬 CampaignIconAnimator] ✅ Still image loaded');
-    img.onerror = (e) => console.error('[🎬 CampaignIconAnimator] ❌ Still image failed to load:', e);
-    img.src = STILL_IMAGE;
+    powerUpCallbackRef.current = onPowerUpComplete;
+    powerDownCallbackRef.current = onPowerDownComplete;
+  }, [onPowerUpComplete, onPowerDownComplete]);
 
-    if (video1Ref.current) {
-      video1Ref.current.onloadeddata = () => console.log('[🎬 CampaignIconAnimator] ✅ Video 1 loaded');
-      video1Ref.current.onerror = (e) => console.error('[🎬 CampaignIconAnimator] ❌ Video 1 failed to load:', e);
-      video1Ref.current.load();
-    }
-    if (video2Ref.current) {
-      video2Ref.current.onloadeddata = () => console.log('[🎬 CampaignIconAnimator] ✅ Video 2 loaded');
-      video2Ref.current.onerror = (e) => console.error('[🎬 CampaignIconAnimator] ❌ Video 2 failed to load:', e);
-      video2Ref.current.load();
-    }
-  }, []);
-
-  // Handle campaign status changes
+  // Handle campaign status changes with debouncing
   useEffect(() => {
-    console.log('[🎬 CampaignIconAnimator] Status effect triggered:', { campaignStatus, animationState });
+    // Reset the flag when status changes
+    hasHandledStatusChangeRef.current = false;
     
-    if (campaignStatus === 'paused' && animationState === 'active') {
-      console.log('[🎬 CampaignIconAnimator] 🔴 Starting power down (active → paused)');
-      handlePowerDown();
-    } else if (campaignStatus === 'active' && (animationState === 'idle' || animationState === 'powering-down')) {
-      console.log('[🎬 CampaignIconAnimator] 🟢 Starting power up (paused → active)');
-      setAnimationState('powering-up');
-      setShowPowerDownText(false);
+    const timer = setTimeout(() => {
+      if (hasHandledStatusChangeRef.current) return;
+      hasHandledStatusChangeRef.current = true;
+
+      console.log('[🎬 CampaignIconAnimator] Status change:', { campaignStatus, animationState });
       
-      // Play Video 1
-      if (video1Ref.current) {
-        console.log('[🎬 CampaignIconAnimator] ▶️  Playing Video 1 (power-up)');
-        video1Ref.current.currentTime = 0;
-        video1Ref.current.play().catch((e) => {
-          console.error('[🎬 CampaignIconAnimator] ❌ Video 1 play failed:', e);
-        });
+      if (campaignStatus === 'paused' && animationState === 'active') {
+        console.log('[🎬 CampaignIconAnimator] 🔴 Starting power down');
+        handlePowerDown();
+      } else if (campaignStatus === 'active' && (animationState === 'idle' || animationState === 'powering-down')) {
+        console.log('[🎬 CampaignIconAnimator] 🟢 Starting power up');
+        setAnimationState('powering-up');
+        setShowPowerDownText(false);
+        
+        if (video1Ref.current) {
+          console.log('[🎬 CampaignIconAnimator] ▶️  Playing Video 1');
+          video1Ref.current.currentTime = 0;
+          video1Ref.current.play().catch((e) => {
+            console.error('[🎬 CampaignIconAnimator] ❌ Video 1 play failed:', e);
+          });
+        }
+        
+        if (video2Ref.current) {
+          video2Ref.current.loop = true;
+          video2Ref.current.pause();
+          video2Ref.current.currentTime = 0;
+        }
       }
-      
-      // Reset Video 2 for next cycle
-      if (video2Ref.current) {
-        video2Ref.current.loop = true;
-        video2Ref.current.pause();
-        video2Ref.current.currentTime = 0;
-      }
-    } else if (campaignStatus === 'paused' && animationState === 'idle') {
-      console.log('[🎬 CampaignIconAnimator] ⏸️  Already idle, no change');
-    } else if (campaignStatus === 'active' && animationState === 'active') {
-      console.log('[🎬 CampaignIconAnimator] ✅ Already active, no change');
-    }
+    }, 50); // Debounce 50ms to avoid rapid re-renders
+
+    return () => clearTimeout(timer);
   }, [campaignStatus, animationState]);
 
-  const handlePowerUp = async () => {
-    setAnimationState('powering-up');
-    
-    // Play Video 1
-    if (video1Ref.current) {
-      video1Ref.current.currentTime = 0;
-      await video1Ref.current.play().catch(console.error);
-    }
-    
-    // Reset Video 2
-    if (video2Ref.current) {
-      video2Ref.current.loop = true;
-      video2Ref.current.pause();
-      video2Ref.current.currentTime = 0;
-    }
-  };
-
-  const handlePowerDown = () => {
+  const handlePowerDown = useCallback(() => {
     setShowPowerDownText(true);
     setAnimationState('powering-down');
     
-    // Stop looping Video 2 so it plays to completion
     if (video2Ref.current) {
       video2Ref.current.loop = false;
     }
-  };
+  }, []);
 
-  const handleVideo1End = () => {
-    // When Video 1 (power-up) completes, start Video 2 (active loop)
+  const handleVideo1End = useCallback(() => {
+    console.log('[🎬 CampaignIconAnimator] ✅ Video 1 ended, transitioning to active');
     setAnimationState('active');
     
     if (video2Ref.current) {
@@ -118,18 +90,24 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
       video2Ref.current.play().catch(console.error);
     }
     
-    // Notify parent that power-up is complete
-    onPowerUpComplete?.();
-  };
+    // Call the power-up complete callback
+    if (powerUpCallbackRef.current) {
+      console.log('[🎬 CampaignIconAnimator] 📞 Calling onPowerUpComplete');
+      powerUpCallbackRef.current();
+    }
+  }, []);
 
-  const handleVideo2End = () => {
-    // When Video 2 (active loop) completes in non-loop mode, go to idle
+  const handleVideo2End = useCallback(() => {
     if (animationState === 'powering-down') {
+      console.log('[🎬 CampaignIconAnimator] ✅ Video 2 ended, transitioning to idle');
       setAnimationState('idle');
       setShowPowerDownText(false);
-      onPowerDownComplete?.();
+      
+      if (powerDownCallbackRef.current) {
+        powerDownCallbackRef.current();
+      }
     }
-  };
+  }, [animationState]);
 
   return (
     <div className="relative w-12 h-12">
