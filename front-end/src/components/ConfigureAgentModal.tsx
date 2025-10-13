@@ -339,8 +339,11 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
       }
 
       // Step 2: Publish campaign to customer using new endpoint
+      const publishUrl = `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/publish`;
+      console.log('[Publish] Making request to:', publishUrl);
+      
       const response = await fetchWithAuth(
-        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/publish`,
+        publishUrl,
         {
           method: 'POST',
           headers: {
@@ -350,7 +353,10 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
             notes: null // Optional: can add UI for PE notes later
           })
         }
-      );
+      ).catch(fetchError => {
+        console.error('[Publish] Fetch error:', fetchError);
+        throw new Error(`Network error: ${fetchError.message || 'Unable to connect to server'}`);
+      });
 
       if (!response.ok) {
         let errorMessage = 'Failed to publish campaign';
