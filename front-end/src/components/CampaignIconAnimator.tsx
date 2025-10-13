@@ -119,7 +119,7 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
   }, [animationState]);
 
   return (
-    <div className="relative w-24 h-24">
+    <div className="relative w-48 h-48">
       <AnimatePresence mode="wait">
         {/* Idle State - Still Image */}
         {animationState === 'idle' && (
@@ -127,7 +127,7 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
             <img 
               src={STILL_IMAGE} 
               alt="Campaign Idle" 
-              className="w-full h-full object-contain"
+              className="w-full h-full object-contain rounded-xl"
             />
           </div>
         )}
@@ -138,7 +138,7 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
             <video
               ref={video1Ref}
               src={VIDEO_1}
-              className="w-full h-full object-contain"
+              className="w-full h-full object-contain rounded-xl"
               onEnded={handleVideo1End}
               onLoadedData={() => console.log('[🎬 CampaignIconAnimator] ✅ Video 1 loaded')}
               onError={(e) => console.error('[🎬 CampaignIconAnimator] ❌ Video 1 error:', e)}
@@ -155,7 +155,7 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
             <video
               ref={video2Ref}
               src={VIDEO_2}
-              className="w-full h-full object-contain"
+              className="w-full h-full object-contain rounded-xl"
               onEnded={handleVideo2End}
               onLoadedData={() => console.log('[🎬 CampaignIconAnimator] ✅ Video 2 loaded')}
               onError={(e) => console.error('[🎬 CampaignIconAnimator] ❌ Video 2 error:', e)}
@@ -173,7 +173,7 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
             <video
               ref={video2Ref}
               src={VIDEO_2}
-              className="w-full h-full object-contain"
+              className="w-full h-full object-contain rounded-xl"
               onEnded={handleVideo2End}
               onLoadedData={() => console.log('[🎬 CampaignIconAnimator] ✅ Video 2 loaded (power-down)')}
               onError={(e) => console.error('[🎬 CampaignIconAnimator] ❌ Video 2 error (power-down):', e)}
