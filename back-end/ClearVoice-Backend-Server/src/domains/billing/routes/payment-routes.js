@@ -102,32 +102,9 @@ router.post('/create-payment-intent', authenticateToken, async (req, res) => {
         // Use the normalized amount for the rest of the function
         const validatedAmount = normalizedAmount;
 
-        // Create payment intent
-        const { data: org, error: orgError } = await supabase
-            .from('organizations')
-            .select('stripe_customer_id, name')
-            .eq('id', organizationId)
-            .single();
-            
-        if (orgError || !org) {
-            console.error('Organization not found:', orgError);
-            return res.status(400).json({ error: 'Organization not found' });
-        }
-
-        let customerId = org?.stripe_customer_id;
-
-        // Create customer if doesn't exist
-        if (!customerId) {
-            const customer = await stripeService.createCustomer(
-                organizationId,
-                req.user.email,
-                org.name
-            );
-            customerId = customer.id;
-        }
-
+        // Create payment intent - service will handle customer ID based on environment
         const paymentIntent = await stripeService.createPaymentIntent(
-            customerId,
+            null, // Service will get correct customer ID based on test/live mode
             validatedAmount,
             organizationId
         );
