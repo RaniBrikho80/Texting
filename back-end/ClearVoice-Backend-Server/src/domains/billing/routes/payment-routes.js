@@ -71,7 +71,7 @@ router.post('/create-payment-intent', authenticateToken, async (req, res) => {
             
             // TEMPORARY SAFETY LIMITS - $100 max to prevent overcharge issues
             const MAX_AMOUNT = 100;   // $100 maximum (TEMPORARY LIMIT)
-            const MIN_AMOUNT = 10;    // $10 minimum
+            const MIN_AMOUNT = 1;     // $1 minimum
             
             if (normalizedAmount > MAX_AMOUNT) {
                 return res.status(400).json({
