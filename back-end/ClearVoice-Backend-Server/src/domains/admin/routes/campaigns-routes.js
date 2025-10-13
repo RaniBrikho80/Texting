@@ -730,15 +730,23 @@ router.post('/:campaignId/test-call', authenticateToken, async (req, res) => {
     // Authorization: Allow admins, prompt engineers, or customers (if agent is published)
     const isMasterAdmin = req.user.email === 'zoomvoice@clearvoice.ai';
     const isPromptEngineer = req.user.system_role === 'prompt_engineer' || isMasterAdmin;
-    const isCustomer = req.user.organization_id === campaign.organization_id;
+    
+    // Check if user belongs to the campaign's organization
+    const { data: userRole } = await supabase
+      .from('user_roles')
+      .select('organization_id')
+      .eq('user_id', req.user.id)
+      .eq('organization_id', campaign.organization_id)
+      .single();
+    
+    const isCustomer = !!userRole;
     const agentPublished = campaign.agent_tested === true;
 
     console.log(`[TestCall] Authorization check:`, {
       user: {
         id: req.user.id,
         email: req.user.email,
-        system_role: req.user.system_role,
-        organization_id: req.user.organization_id
+        system_role: req.user.system_role
       },
       campaign: {
         id: campaign.id,
@@ -749,7 +757,8 @@ router.post('/:campaignId/test-call', authenticateToken, async (req, res) => {
         isMasterAdmin,
         isPromptEngineer,
         isCustomer,
-        agentPublished
+        agentPublished,
+        userRole: !!userRole
       }
     });
 
