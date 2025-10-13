@@ -119,14 +119,13 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
     }
   }, [animationState]);
 
-  // Play Video 2 when entering power-down state  
+  // Finish current loop when entering power-down state  
   useEffect(() => {
     if (animationState === 'powering-down' && video2Ref.current) {
-      console.log('[🎬 CampaignIconAnimator] ▶️  Playing Video 2 (power-down, no loop)');
+      console.log('[🎬 CampaignIconAnimator] 🔴 Power-down: finishing current loop');
       const video = video2Ref.current;
       video.loop = false;
-      video.currentTime = 0;
-      video.play().catch(console.error);
+      // Don't restart - let it finish the current iteration
     }
   }, [animationState]);
 
