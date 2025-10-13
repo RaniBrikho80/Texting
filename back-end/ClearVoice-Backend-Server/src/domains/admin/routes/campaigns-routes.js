@@ -692,8 +692,8 @@ function extractTemplateVariables(template) {
   return Array.from(variables).sort();
 }
 
-// Test call endpoint for prompt engineers
-router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, async (req, res) => {
+// Test call endpoint - allows prompt engineers and customers (once PE publishes)
+router.post('/:campaignId/test-call', authenticateToken, async (req, res) => {
   try {
     const { campaignId } = req.params;
     const { phone_number } = req.body;
@@ -705,7 +705,7 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
       });
     }
 
-    // Get campaign and its organization including voice_config
+    // Get campaign and its organization including voice_config and agent_tested status
     const { data: campaign, error: campaignError } = await supabase
       .from('campaigns')
       .select(`
@@ -714,6 +714,7 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
         description,
         organization_id,
         voice_config,
+        agent_tested,
         organizations!inner(id, name, industry)
       `)
       .eq('id', campaignId)
@@ -723,6 +724,19 @@ router.post('/:campaignId/test-call', authenticateToken, requirePromptEngineer, 
       return res.status(404).json({
         success: false,
         error: 'Campaign not found'
+      });
+    }
+
+    // Authorization: Allow admins, prompt engineers, or customers (if agent is published)
+    const isMasterAdmin = req.user.email === 'zoomvoice@clearvoice.ai';
+    const isPromptEngineer = req.user.system_role === 'prompt_engineer' || isMasterAdmin;
+    const isCustomer = req.user.organization_id === campaign.organization_id;
+    const agentPublished = campaign.agent_tested === true;
+
+    if (!isMasterAdmin && !isPromptEngineer && (!isCustomer || !agentPublished)) {
+      return res.status(403).json({
+        success: false,
+        error: 'Forbidden: Only admins, prompt engineers, or customers (after agent is published) can test campaigns'
       });
     }
 
