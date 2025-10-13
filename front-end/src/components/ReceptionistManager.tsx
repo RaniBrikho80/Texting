@@ -554,20 +554,26 @@ export function ReceptionistManager() {
             <div className="flex flex-row items-center gap-2 sm:gap-6 w-full sm:w-auto">
               {/* Enhanced Create Receptionist Button - Primary CTA */}
               <motion.button
-                disabled
+                onClick={handleCreateReceptionist}
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.5, duration: 0.3 }}
+                whileHover={{ scale: 1.02, y: -2 }}
+                whileTap={{ scale: 0.98 }}
                 className="group relative flex items-center justify-center gap-2 sm:gap-3 px-4 sm:px-8 py-3 sm:py-4 
-                         bg-gradient-to-r from-indigo-600/50 to-purple-600/50
-                         text-slate-400 rounded-xl sm:rounded-2xl
-                         shadow-lg font-semibold sm:font-bold text-sm sm:text-lg border border-indigo-500/20
-                         overflow-hidden flex-1 sm:flex-initial cursor-not-allowed opacity-50"
+                         bg-gradient-to-r from-indigo-600 to-purple-600
+                         hover:from-indigo-500 hover:to-purple-500
+                         text-white rounded-xl sm:rounded-2xl
+                         shadow-lg hover:shadow-xl font-semibold sm:font-bold text-sm sm:text-lg border border-indigo-500/50
+                         overflow-hidden flex-1 sm:flex-initial transition-all duration-200"
               >
                 <div className="relative z-10 flex items-center gap-3">
-                  <div>
+                  <motion.div
+                    whileHover={{ rotate: 90 }}
+                    transition={{ type: "spring", stiffness: 300 }}
+                  >
                     <Plus className="w-5 h-5 sm:w-6 sm:h-6" />
-                  </div>
+                  </motion.div>
                   <span className="hidden sm:inline">
                     Create AI Receptionist
                   </span>
