@@ -472,10 +472,14 @@ router.post('/:campaignId/publish', authenticateToken, requirePromptEngineer, as
       .eq('id', campaignId)
       .single();
 
+    console.log('🔵 [PUBLISH] Campaign query result:', { campaign, campaignError });
+
     if (campaignError || !campaign) {
+      console.error('🔴 [PUBLISH] Campaign not found. Error:', campaignError);
       return res.status(404).json({
         success: false,
-        error: 'Campaign not found'
+        error: 'Campaign not found',
+        details: campaignError?.message || 'No campaign data returned'
       });
     }
 
