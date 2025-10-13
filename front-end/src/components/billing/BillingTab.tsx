@@ -1,6 +1,7 @@
 import React from 'react';
 import EnterpriseBillingDashboard from './EnterpriseBillingDashboard';
 import { MultiServiceDashboard } from './MultiServiceDashboard';
+import { BillingSkeleton } from '../BillingSkeleton';
 
 interface BillingTabProps {
   billingData: any;
@@ -10,11 +11,7 @@ interface BillingTabProps {
 export function BillingTab({ billingData, loading }: BillingTabProps) {
   // Show loading state while data is being fetched
   if (loading || !billingData) {
-    return (
-      <div className="flex items-center justify-center h-32">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
-      </div>
-    );
+    return <BillingSkeleton />;
   }
   
   // Check if this is an enterprise account based on the billing data
