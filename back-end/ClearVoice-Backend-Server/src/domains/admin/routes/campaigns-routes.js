@@ -379,25 +379,26 @@ router.post('/:campaignId/prompt', authenticateToken, requirePromptEngineer, asy
       });
     }
 
-    // Save voice_config to campaigns table if provided
-    if (voice_config) {
-      const { error: voiceUpdateError } = await supabase
-        .from('campaigns')
-        .update({ voice_config })
-        .eq('id', campaignId);
-      
-      if (voiceUpdateError) {
-        console.error('Error updating campaign voice_config:', voiceUpdateError);
-        // Don't fail the whole operation, just log the error
-      }
+    // Update campaign with voice_config and configuration_status
+    const campaignUpdates = {
+      configuration_status: 'draft',
+      last_configured_by: req.user.id,
+      ...(voice_config && { voice_config })
+    };
+    
+    const { error: campaignUpdateError } = await supabase
+      .from('campaigns')
+      .update(campaignUpdates)
+      .eq('id', campaignId);
+    
+    if (campaignUpdateError) {
+      console.error('Error updating campaign:', campaignUpdateError);
+      // Don't fail the whole operation, just log the error
     }
 
-    // Update campaign progress - mark agent as configured when prompt is saved
-    await campaignService.updateCampaignProgress(
-      campaignId,
-      { agent_configured: true },
-      req.user.id
-    );
+    // NOTE: We do NOT set agent_configured=true here (on save draft)
+    // agent_configured is only set to true when PE publishes (POST /publish endpoint)
+    // This allows intermediate "configuration in progress" state
 
     res.json({
       success: true,
@@ -499,19 +500,29 @@ router.post('/:campaignId/publish', authenticateToken, requirePromptEngineer, as
       });
     }
 
-    // Check if agent is configured before publishing
-    if (!campaign.agent_configured) {
+    // Check if prompt exists before publishing
+    const promptName = `campaign_${campaignId}`;
+    const existingPrompt = await promptManagementService.getPrompt(campaign.organization_id, promptName);
+    
+    if (!existingPrompt) {
       return res.status(400).json({
         success: false,
-        error: 'Campaign must be configured before publishing'
+        error: 'Campaign must have a saved prompt before publishing. Please save your configuration first.'
       });
     }
 
-    // Mark campaign as ready for testing by updating agent_tested flag
-    // This allows the customer to proceed to test calls
+    // Mark campaign as configured (step 2 complete) and ready for customer testing
+    // agent_configured=true: Shows step 2 complete, enables step 3 testing
+    // agent_tested remains false until customer actually tests
+    // NOTE: Despite the confusing name "agent_tested", we only set it after customer tests,
+    // not when PE publishes. This allows proper workflow progression.
     await campaignService.updateCampaignProgress(
       campaignId,
-      { agent_tested: true },
+      { 
+        agent_configured: true,
+        configuration_status: 'published',
+        published_at: new Date().toISOString()
+      },
       req.user.id
     );
 

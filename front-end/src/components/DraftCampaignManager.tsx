@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Target, Users, Play, Zap, CheckCircle2, AlertCircle, Phone, Trash2 } from 'lucide-react';
+import { Target, Users, Play, Zap, CheckCircle2, AlertCircle, Phone, Trash2, Loader2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
@@ -23,6 +23,7 @@ interface DraftCampaignManagerProps {
     agent_configured?: boolean;
     agent_tested?: boolean;
     ready_for_launch?: boolean;
+    configuration_status?: 'draft' | 'published' | null;
   };
   onRefresh: () => void;
 }
@@ -41,9 +42,10 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
   const [messageCount, setMessageCount] = useState<number>(0);
 
   // Helper functions for workflow status
-  // Workflow: PE assigns → PE configures (agent_configured=true) → PE publishes (agent_tested=true) 
+  // Workflow: PE assigns → PE saves draft (config_status='draft') → PE publishes (agent_configured=true, agent_tested=true) 
   //           → Customer tests → Customer approves (ready_for_launch=true) → Customer launches
   const isPromptEngineerAssigned = Boolean(campaign.assigned_prompt_engineer_id);
+  const isConfigurationInProgress = campaign.configuration_status === 'draft' && !campaign.agent_configured;
   const isAgentConfigured = campaign.agent_configured || false;
   const isAgentTested = campaign.agent_tested || false; // PE has published (customer CAN test)
   // Fix launch logic with proper boolean handling and nullish coalescing
@@ -57,7 +59,6 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
   const canLaunch = campaign.ready_for_launch ?? computedCanLaunch;
   
   // Role-based access controls
-  const canManageTestCalls = isAdmin || isAgentTested; // Customers can test once PE publishes
   const canLaunchCampaign = isAdmin || canLaunch; // Allow admins or anyone if campaign is approved
   const canDeleteCampaign = isAdmin;
 
@@ -428,6 +429,8 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
           <div className={`relative pl-20 pr-4 py-4 rounded-xl transition-all duration-300 ${
             isAgentConfigured 
               ? 'bg-green-500/10 border border-green-500/30' 
+              : isConfigurationInProgress
+                ? 'bg-amber-500/10 border border-amber-500/30'
               : !isPromptEngineerAssigned 
                 ? 'bg-slate-800/50 border border-slate-700/50 opacity-60' 
                 : 'bg-slate-700/30 border border-slate-600/30'
@@ -435,6 +438,8 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
             <div className={`absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg border-2 transition-all duration-300 ${
               isAgentConfigured 
                 ? 'bg-green-500 border-green-400 text-white' 
+                : isConfigurationInProgress
+                  ? 'bg-amber-500 border-amber-400 text-white'
                 : !isPromptEngineerAssigned 
                   ? 'bg-slate-800 border-slate-700 text-slate-500' 
                   : 'bg-slate-700 border-slate-600 text-slate-400'
@@ -445,24 +450,43 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
                   <CheckCircle2 className="w-3.5 h-3.5 text-white" />
                 </div>
               )}
+              {isConfigurationInProgress && (
+                <div className="absolute -top-1 -right-1 w-5 h-5 bg-amber-400 rounded-full flex items-center justify-center">
+                  <Loader2 className="w-3 h-3 text-white animate-spin" />
+                </div>
+              )}
             </div>
             <div className="flex items-center justify-between">
               <div>
                 <h5 className={`text-lg font-semibold mb-1 ${
-                  isAgentConfigured ? 'text-green-300' : !isPromptEngineerAssigned ? 'text-slate-500' : 'text-slate-300'
+                  isAgentConfigured 
+                    ? 'text-green-300' 
+                    : isConfigurationInProgress
+                      ? 'text-amber-300'
+                    : !isPromptEngineerAssigned 
+                      ? 'text-slate-500' 
+                      : 'text-slate-300'
                 }`}>
                   Agent Configuration
                 </h5>
                 <p className="text-sm text-slate-400">
                   {isAgentConfigured 
                     ? 'AI agent configured and ready' 
-                    : isPromptEngineerAssigned ? 'Configuration in progress' : 'Complete Step 1 first'}
+                    : isConfigurationInProgress
+                      ? 'Prompt engineer is working on configuration'
+                    : isPromptEngineerAssigned ? 'Awaiting configuration' : 'Complete Step 1 first'}
                 </p>
               </div>
               {isAgentConfigured && (
                 <div className="flex items-center gap-2 px-3 py-1.5 bg-green-500/20 text-green-300 border border-green-400/30 rounded-lg">
                   <CheckCircle2 className="w-4 h-4" />
                   <span className="text-sm font-semibold">Complete</span>
+                </div>
+              )}
+              {isConfigurationInProgress && (
+                <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-500/20 text-amber-300 border border-amber-400/30 rounded-lg">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span className="text-sm font-semibold">In Progress</span>
                 </div>
               )}
             </div>
@@ -500,7 +524,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
                 <p className="text-sm text-slate-400">
                   {isAgentTested 
                     ? 'Test calls completed successfully' 
-                    : isAgentConfigured ? 'Awaiting prompt engineer approval' : 'Complete Step 2 first'}
+                    : isAgentConfigured ? 'Ready for testing - click Start Test to begin' : 'Complete Step 2 first'}
                 </p>
               </div>
               <div className="flex items-center gap-3">
@@ -512,13 +536,15 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
                 )}
                 <button
                   onClick={handleTestCall}
-                  disabled={!canManageTestCalls || !isAgentTested}
+                  disabled={!isAgentConfigured}
                   className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
                     isAgentTested 
                       ? 'bg-blue-500/20 text-blue-300 border border-blue-400/30 hover:bg-blue-500/30 hover:border-blue-300'
-                      : 'bg-blue-600/80 text-white border border-blue-500 hover:bg-blue-500'
+                      : isAgentConfigured
+                        ? 'bg-blue-600 text-white border border-blue-500 hover:bg-blue-500'
+                        : 'bg-slate-600 text-slate-400 border border-slate-500'
                   }`}
-                  title={!canManageTestCalls ? "Admin access required for test calls" : !isAgentTested ? "Agent must be published by prompt engineer before testing" : "Test the campaign agent"}
+                  title={!isAgentConfigured ? "Agent must be configured and published by prompt engineer before testing" : "Test the campaign agent"}
                 >
                   <Phone className="w-4 h-4" />
                   {campaign.ready_for_launch ? 'Test Again' : (isAgentTested ? 'Test Agent' : 'Start Test')}
