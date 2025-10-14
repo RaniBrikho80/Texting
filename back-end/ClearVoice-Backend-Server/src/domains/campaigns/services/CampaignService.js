@@ -167,16 +167,11 @@ class CampaignService {
                     const promptData = {
                         organization_id: organizationId,
                         prompt_name: `campaign_${data.id}`,
-                        prompt_content: libraryAgent.system_prompt,
+                        prompt_content: libraryAgent.prompt,
                         prompt_type: 'outbound',
                         agent_type: libraryAgent.industry || 'sales',
                         template_variables: {
-                            campaign_name: data.name,
-                            agent_goal: libraryAgent.agent_goal,
-                            agent_personality: libraryAgent.agent_personality,
-                            compliance_requirements: libraryAgent.compliance_requirements,
-                            key_features: libraryAgent.key_features,
-                            escalation_criteria: libraryAgent.escalation_criteria
+                            campaign_name: data.name
                         },
                         is_active: true
                     };
