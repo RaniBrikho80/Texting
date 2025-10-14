@@ -236,14 +236,21 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
       const formData = new FormData();
       formData.append('leadList', file);
 
+      // Create abort controller for timeout
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/parse-lead-list`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization.id,
         },
-        body: formData
+        body: formData,
+        signal: controller.signal
       });
+
+      clearTimeout(timeoutId);
 
       if (!response.ok) {
         const errorData = await response.json();
@@ -267,7 +274,11 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
       
     } catch (error) {
       console.error('Error parsing lead list with AI:', error);
-      setError(`AI Parsing failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      if (error instanceof Error && error.name === 'AbortError') {
+        setError('Upload timeout - please try again with a smaller file or check your connection');
+      } else {
+        setError(`AI Parsing failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
       setParsedLeads([]);
       setParseResults(null);
     } finally {
