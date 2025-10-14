@@ -1213,7 +1213,8 @@ class PhoneBookService {
                 title: contact.title || '',
                 department: contact.department || '',
                 phoneNumber: contact.phone_number,
-                notes: contact.notes || ''
+                notes: contact.notes || '',
+                keywords: contact.search_keywords || []  // ✅ FIX: Include search keywords for AI matching
             }));
 
             // Prepare AI prompt for intelligent matching
@@ -1258,9 +1259,9 @@ IMPORTANT: The "name" field MUST be the exact full name as it appears in the con
                     content: `TRANSFER REQUEST: "${query}"
 
 AVAILABLE CONTACTS:
-${contactList.map(c => `- ${c.name}${c.title ? ` (${c.title})` : ''}${c.department ? ` - ${c.department}` : ''}`).join('\n')}
+${contactList.map(c => `- ${c.name}${c.title ? ` (${c.title})` : ''}${c.department ? ` - ${c.department}` : ''}${c.keywords && c.keywords.length > 0 ? ` [Keywords: ${c.keywords.join(', ')}]` : ''}`).join('\n')}
 
-Please analyze this transfer request and find the best matching contact. Return the EXACT full name from the list above. Consider phonetic similarities, name variations, and context.`
+Please analyze this transfer request and find the best matching contact. Return the EXACT full name from the list above. Match keywords from the request to the [Keywords] lists. Consider phonetic similarities, name variations, and context.`
                 }
             ];
 

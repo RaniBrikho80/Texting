@@ -87,6 +87,7 @@ Supabase (PostgreSQL) is the primary database, implementing comprehensive row-le
 - **Campaign Test Access Control Fix (Oct 13, 2025)**: Fixed overly restrictive test call authorization blocking customers. Updated both frontend and backend:
   - **Frontend**: Changed `canManageTestCalls` in DraftCampaignManager from `isAdmin` only to `isAdmin || isAgentTested` to enable "Test Agent" button once PE publishes
   - **Backend**: Removed `requirePromptEngineer` middleware from `/api/v1/admin/campaigns/:campaignId/test-call` endpoint and added custom authorization logic allowing admins, prompt engineers, or customers (only after agent_tested=true). Customers can now test, approve, and launch campaigns through the complete workflow as designed.
+- **PhoneBook Keyword AI Matching Fix (Oct 14, 2025)**: Fixed critical bug where AI receptionist transfer logic couldn't see search_keywords despite them being in the database. The `findAIMatch()` method in PhoneBookService.js was preparing contact data for the LLM but excluded the `search_keywords` array. Fixed by: (1) Adding `keywords: contact.search_keywords || []` to the contactList mapping (line 1220), and (2) Including keywords in the AI prompt template as `[Keywords: ${c.keywords.join(', ')}]` so the LLM can match caller phrases like "new case" to entries with ["new", "case"] keywords. This enables proper routing (e.g., "new case" → Intake Team vs "existing client" → Home Office) for law firm receptionists.
 
 ## External Dependencies
 
