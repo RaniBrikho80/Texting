@@ -86,6 +86,7 @@ Supabase (PostgreSQL) is the primary database, implementing comprehensive row-le
 - **Voice Card Video Display Fix**: `VoiceCard` component now uses `voice.name` for consistent video display across all voice selection modals.
 - **Campaign Test Access Control Fix**: Updated both frontend and backend to allow customers to test, approve, and launch campaigns after the agent is tested.
 - **PhoneBook Keyword AI Matching Fix**: The `findAIMatch()` method in `PhoneBookService.js` now includes `search_keywords` in the contact data and AI prompt template for proper routing.
+- **Campaign Workflow State Display Fix (Oct 14, 2025)**: Fixed UI bug where Step 2 (Agent Configuration) was incorrectly showing as "In Progress" before Step 1 (Prompt Engineer Assignment) was complete. Added `isPromptEngineerAssigned` requirement to `isConfigurationInProgress` logic in DraftCampaignManager.tsx to ensure proper workflow progression visibility.
 
 ## External Dependencies
 
