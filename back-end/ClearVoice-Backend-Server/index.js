@@ -280,7 +280,7 @@ const organizationIdMiddleware = async (req, res, next) => {
         '/api/v1/ultravox/webhooks/',   // Base path for all Ultravox webhooks. Add specific sub-paths if needed.
         '/api/v1/webhooks/ultravox/',   // Actual Ultravox webhook paths (includes call-ended)
         '/api/v1/ai-agents/incoming',   // AI agent incoming call webhook, org ID derived from phone number (To field)
-        '/api/v1/billing/payment/webhook', // Stripe webhook - org ID derived from payment_intent metadata
+        '/api/v1/payments/webhook', // Stripe webhook - org ID derived from payment_intent metadata
         '/api/v1/auth',              // Authentication routes - no org context needed for signup/signin
         '/api/v1/organizations',     // Organization CRUD, POST doesn't need existing org ID
         '/api/v1/organizations/me',  // Get organizations for the current user
