@@ -1433,35 +1433,53 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
     // Auto-save campaign agent to library for reuse (non-breaking enhancement)
     try {
       // Get campaign prompt from organization_prompts
-      const { data: promptData } = await supabase
+      const { data: promptData, error: promptError } = await supabase
         .from('organization_prompts')
-        .select('prompt_text')
+        .select('prompt_content')
         .eq('organization_id', campaign.organization_id)
-        .eq('name', `campaign_${campaignId}`)
+        .eq('prompt_name', `campaign_${campaignId}`)
         .single();
 
+      if (promptError) {
+        console.log(`[Agent Library] No prompt found for campaign ${campaignId}:`, promptError.message);
+      }
+
       // Get voice configuration
-      const { data: voiceConfig } = await supabase
+      const { data: voiceConfig, error: voiceError } = await supabase
         .from('campaigns')
         .select('voice_config')
         .eq('id', campaignId)
         .single();
 
+      if (voiceError) {
+        console.log(`[Agent Library] Error fetching voice config:`, voiceError.message);
+      }
+
       if (promptData && voiceConfig && voiceConfig.voice_config) {
         // Save to agent library
-        await supabaseServiceRole
+        const { error: insertError } = await supabaseServiceRole
           .from('campaign_agent_library')
           .insert({
             organization_id: campaign.organization_id,
             name: `${campaign.name} Agent`,
-            prompt: promptData.prompt_text,
+            prompt: promptData.prompt_content,
             voice_config: voiceConfig.voice_config,
             source_campaign_id: campaignId,
             created_by: req.user.id,
             approved_at: new Date().toISOString()
           });
 
-        console.log(`[Agent Library] Saved agent from campaign ${campaign.name} to library`);
+        if (insertError) {
+          console.error(`[Agent Library] Failed to insert agent:`, insertError);
+        } else {
+          console.log(`[Agent Library] ✅ Saved agent from campaign ${campaign.name} to library`);
+        }
+      } else {
+        console.log(`[Agent Library] Skipping save - missing data:`, {
+          hasPrompt: !!promptData,
+          hasVoiceConfig: !!(voiceConfig && voiceConfig.voice_config),
+          campaignId
+        });
       }
     } catch (libraryError) {
       // Log but don't fail the approval - this is an enhancement
