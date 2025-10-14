@@ -1,0 +1,87 @@
+pment organization not found - creating one is recommended
+
+Development Restrictions Active:
+  - Max Concurrent Calls: 10
+  - Call Prefix: [DEV]
+  - Rate Limit: 20 calls/minute
+  - Recording Expiry: 7 days
+  - Allowed Hours: 9 - 20
+============================================================
+
+[DevEnvironmentInit] ✅ Development environment safety system initialized successfully
+================================================================================
+
+[EnvSafety] Environment safety initialization complete
+[Server] Twilio credentials status: {
+  accountSid: 'Present',
+  authToken: 'Present',
+  apiKey: 'Present',
+  apiSecret: 'Present',
+  twimlAppSid: 'Present',
+  maxConcurrentCalls: 150
+}
+[Server] Starting TwilioSyncService...
+🚀 Starting TwilioSyncService - syncing every 10 seconds...
+
+🔄 [2025-10-14T21:49:37.304Z] Starting Twilio sync #1...
+[2025-10-14T21:49:37.304Z] 🔵 INFO [SCHEDULER] Initializing scheduler processor. Checking every 60 seconds.
+[2025-10-14T21:49:37.305Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-10-14T21:49:37.305Z] 🔵 INFO [SCHEDULER] Scheduler processor started.
+[2025-10-14T21:49:37.305Z] 🔵 INFO [DIDDailyResetService] Starting daily reset scheduler
+[2025-10-14T21:49:37.305Z] 🔵 INFO [DIDDailyResetService] Next reset scheduled in 130 minutes
+[Server] ✅ DID Daily Reset Service started successfully
+[2025-10-14T21:49:37.305Z] 🔵 INFO [CampaignAutoLaunchService] Initializing campaign auto-launch scheduler
+[2025-10-14T21:49:37.306Z] 🔵 INFO [CampaignAutoLaunchService] Campaign auto-launch scheduler started (checking every 60 seconds)
+[2025-10-14T21:49:37.306Z] 🔵 INFO [CampaignAutoLaunchService] Campaign auto-launch service initialized successfully
+[Server] ✅ Campaign Auto-Launch Service started successfully
+[Server] Background service initialization complete
+📋 Found 24 organizations with Twilio credentials
+[2025-10-14T21:49:38.127Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/52 active orgs
+
+🔄 [2025-10-14T21:49:47.304Z] Starting Twilio sync #1...
+📋 Found 24 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+
+🔄 [2025-10-14T21:49:57.304Z] Starting Twilio sync #1...
+📋 Found 24 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #1 completed in 28215ms
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+🔔 Applying raw body parser for Stripe webhook
+🔔 WEBHOOK RECEIVED: {
+  hasSignature: true,
+  bodySize: 2459,
+  headers: [
+    'host',
+    'user-agent',
+    'content-length',
+    'accept',
+    'cache-control',
+    'content-type',
+    'stripe-signature',
+    'x-forwarded-for',
+    'x-forwarded-host',
+    'x-forwarded-proto',
+    'accept-encoding'
+  ]
+}
+✅ WEBHOOK EVENT: payment_intent.succeeded evt_3SIENyFy93f5gRY31IDXUamC
+💰 PAYMENT SUCCEEDED WEBHOOK
+💳 Payment Intent: { id: 'pi_3SIENyFy93f5gRY31aZNN7Ij', amount: 100, status: 'succeeded' }
+✅ Payment pi_3SIENyFy93f5gRY31aZNN7Ij marked as succeeded
+✅ Processed successful payment
+🔍 Payment lookup result: {
+  payment: {
+    organization_id: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+    amount: 100
+  },
+  paymentLookupError: null
+}
+💵 Adding credit: { orgId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6', amountDollars: 1 }
+Added credit of $1 to organization 2285e5ba-7b4a-4c2b-8661-a4336924eec6
+✅ Credit added successfully
+
+🔄 [2025-10-14T21:50:07.304Z] Starting Twilio sync #2...
+📋 Found 24 organizations with Twilio credentials
+[2025-10-14T21:
