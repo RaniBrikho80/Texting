@@ -45,7 +45,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
   // Workflow: PE assigns → PE saves draft (config_status='draft') → PE publishes (agent_configured=true, agent_tested=true) 
   //           → Customer tests → Customer approves (ready_for_launch=true) → Customer launches
   const isPromptEngineerAssigned = Boolean(campaign.assigned_prompt_engineer_id);
-  const isConfigurationInProgress = campaign.configuration_status === 'draft' && !campaign.agent_configured;
+  const isConfigurationInProgress = isPromptEngineerAssigned && campaign.configuration_status === 'draft' && !campaign.agent_configured;
   const isAgentConfigured = campaign.agent_configured || false;
   const isAgentTested = campaign.agent_tested || false; // PE has published (customer CAN test)
   // Fix launch logic with proper boolean handling and nullish coalescing
