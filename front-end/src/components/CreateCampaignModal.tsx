@@ -957,6 +957,94 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     </div>
                   )}
 
+                  {/* Transfer Configuration for reuse mode */}
+                  {agentMode === 'reuse' && (
+                    <TransferModeSettings
+                      transferMode={transferMode}
+                      transferNumber={transferNumber}
+                      onTransferModeChange={setTransferMode}
+                      onTransferNumberChange={setTransferNumber}
+                    />
+                  )}
+
+                  {/* Call Hours for reuse mode */}
+                  {agentMode === 'reuse' && (
+                    <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-5 space-y-4">
+                      <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
+                        <Calendar className="w-4 h-4 text-[#6A8AAF]" />
+                        Call Schedule
+                      </h4>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-300 mb-2">
+                            Call Hours Start
+                          </label>
+                          <input
+                            type="time"
+                            value={callHoursStart}
+                            onChange={(e) => setCallHoursStart(e.target.value)}
+                            className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                                     text-gray-100 focus:border-[#5B7A9F] focus:outline-none transition-colors"
+                          />
+                        </div>
+                        
+                        <div>
+                          <label className="block text-sm font-medium text-gray-300 mb-2">
+                            Call Hours End
+                          </label>
+                          <input
+                            type="time"
+                            value={callHoursEnd}
+                            onChange={(e) => setCallHoursEnd(e.target.value)}
+                            className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                                     text-gray-100 focus:border-[#5B7A9F] focus:outline-none transition-colors"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Retry Settings for reuse mode */}
+                  {agentMode === 'reuse' && (
+                    <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-5 space-y-4">
+                      <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
+                        <Zap className="w-4 h-4 text-[#6A8AAF]" />
+                        Retry Configuration
+                      </h4>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-300 mb-2">
+                            Max Attempts per Lead
+                          </label>
+                          <input
+                            type="number"
+                            value={maxAttempts}
+                            onChange={(e) => setMaxAttempts(parseInt(e.target.value) || 3)}
+                            min="1"
+                            max="10"
+                            className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                                     text-gray-100 focus:border-[#5B7A9F] focus:outline-none transition-colors"
+                          />
+                        </div>
+                        
+                        <div>
+                          <label className="block text-sm font-medium text-gray-300 mb-2">
+                            Retry Spacing (minutes)
+                          </label>
+                          <input
+                            type="number"
+                            value={attemptSpacing}
+                            onChange={(e) => setAttemptSpacing(parseInt(e.target.value) || 60)}
+                            min="15"
+                            max="1440"
+                            className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                                     text-gray-100 focus:border-[#5B7A9F] focus:outline-none transition-colors"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Campaign Info */}
                   <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-4">
                     <div className="flex items-start gap-3">
@@ -1419,7 +1507,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       onClick={handleSubmit}
                       disabled={loading || 
                                (agentMode === 'new' && (!name.trim() || !targetAudience.trim() || (transferMode === 'phone' && !transferNumber.trim()))) ||
-                               (agentMode === 'reuse' && !selectedAgent)}
+                               (agentMode === 'reuse' && (!selectedAgent || !name.trim() || !targetAudience.trim() || (transferMode === 'phone' && !transferNumber.trim())))}
                       className="px-6 py-2.5 bg-gradient-to-r from-[#5B7A9F] to-[#4A6B8A] 
                                text-white rounded-xl hover:from-[#6A8AAF] hover:to-[#5B7A9F] 
                                hover:shadow-lg hover:shadow-[#5B7A9F]/30 hover:scale-105
