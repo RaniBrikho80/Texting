@@ -32,18 +32,23 @@ router.get('/', authenticateToken, async (req, res) => {
       });
     }
 
-    // Verify user has access to this organization
-    const { data: userRoles } = await supabase
-      .from('user_roles')
-      .select('organization_id')
-      .eq('user_id', req.user.id)
-      .eq('organization_id', organizationId);
+    // Check if user is master admin or prompt engineer (system-level access)
+    const isMasterAdmin = req.user.system_role === 'master_admin' || req.user.system_role === 'prompt_engineer';
 
-    if (!userRoles || userRoles.length === 0) {
-      return res.status(403).json({
-        success: false,
-        error: 'Access denied to this organization'
-      });
+    // Verify user has access to this organization (skip for master admins)
+    if (!isMasterAdmin) {
+      const { data: userRoles } = await supabase
+        .from('user_roles')
+        .select('organization_id')
+        .eq('user_id', req.user.id)
+        .eq('organization_id', organizationId);
+
+      if (!userRoles || userRoles.length === 0) {
+        return res.status(403).json({
+          success: false,
+          error: 'Access denied to this organization'
+        });
+      }
     }
 
     // Fetch agents for this organization (ordered by most recently approved)
@@ -92,6 +97,25 @@ router.get('/:agentId', authenticateToken, async (req, res) => {
         success: false,
         error: 'Organization ID is required'
       });
+    }
+
+    // Check if user is master admin or prompt engineer (system-level access)
+    const isMasterAdmin = req.user.system_role === 'master_admin' || req.user.system_role === 'prompt_engineer';
+
+    // Verify user has access to this organization (skip for master admins)
+    if (!isMasterAdmin) {
+      const { data: userRoles } = await supabase
+        .from('user_roles')
+        .select('organization_id')
+        .eq('user_id', req.user.id)
+        .eq('organization_id', organizationId);
+
+      if (!userRoles || userRoles.length === 0) {
+        return res.status(403).json({
+          success: false,
+          error: 'Access denied to this organization'
+        });
+      }
     }
 
     // Fetch agent with organization verification
