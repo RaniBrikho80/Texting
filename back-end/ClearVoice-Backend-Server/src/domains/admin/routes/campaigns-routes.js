@@ -1439,9 +1439,9 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
     // Save campaign agent to library for reuse (if requested)
     if (save_to_library) {
       try {
-        // Use supabaseServiceRole for ALL library queries to bypass RLS
+        // Use supabase (already has SERVICE_ROLE_KEY) for ALL library queries to bypass RLS
         // (customers may not have read permissions on organization_prompts)
-        const { data: promptData, error: promptError } = await supabaseServiceRole
+        const { data: promptData, error: promptError } = await supabase
           .from('organization_prompts')
           .select('prompt_content')
           .eq('organization_id', campaign.organization_id)
@@ -1454,7 +1454,7 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
         }
 
         // Get voice configuration using service role
-        const { data: voiceConfig, error: voiceError } = await supabaseServiceRole
+        const { data: voiceConfig, error: voiceError } = await supabase
           .from('campaigns')
           .select('voice_config')
           .eq('id', campaignId)
@@ -1467,7 +1467,7 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
 
         if (promptData && voiceConfig && voiceConfig.voice_config) {
           // Save to agent library
-          const { error: insertError } = await supabaseServiceRole
+          const { error: insertError } = await supabase
             .from('campaign_agent_library')
             .insert({
               organization_id: campaign.organization_id,
