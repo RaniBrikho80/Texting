@@ -243,7 +243,10 @@ app.use(cors({
 
 // Stripe webhook needs raw body for signature verification
 app.use((req, res, next) => {
-    if (req.path === '/api/v1/payments/webhook') {
+    const isStripeWebhook = req.path === '/api/v1/payments/webhook' || req.originalUrl === '/api/v1/payments/webhook';
+    
+    if (isStripeWebhook) {
+        console.log('🔔 Applying raw body parser for Stripe webhook');
         // Apply raw body parser for Stripe webhook
         express.raw({ type: 'application/json' })(req, res, next);
     } else {
