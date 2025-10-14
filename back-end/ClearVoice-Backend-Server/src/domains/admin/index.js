@@ -18,3 +18,4 @@ export { default as adminAnalyticsRouter } from './routes/analytics-routes.js';
 export { default as adminAuditRouter } from './routes/audit-routes.js';
 export { default as adminCampaignsRouter } from './routes/campaigns-routes.js';
 export { default as adminUsersRouter } from './routes/users-routes.js';
+export { default as campaignAgentsRouter } from './routes/campaign-agents-routes.js';
