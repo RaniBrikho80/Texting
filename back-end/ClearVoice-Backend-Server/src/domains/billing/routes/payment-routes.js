@@ -167,7 +167,7 @@ router.post('/webhook', async (req, res) => {
                         payment.amount / 100, // Convert from cents
                         `Stripe payment: ${paymentIntent.id}`,
                         'stripe_payment',
-                        paymentIntent.id,
+                        null, // referenceId (UUID field, not applicable for Stripe payments)
                         null, // processedBy
                         { stripePaymentIntentId: paymentIntent.id }
                     );
