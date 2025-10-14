@@ -205,11 +205,8 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
             </div>
           </div>
           <div>
-            <div className="flex items-center gap-3">
+            <div>
               <h3 className="text-2xl font-bold text-white group-hover:text-blue-100 transition-colors mb-1">{campaign.name}</h3>
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold border bg-amber-400/20 text-amber-300 border-amber-400/30">
-                Draft
-              </span>
             </div>
             <p className="text-slate-400 font-medium mt-2 group-hover:text-slate-300 transition-colors">{campaign.description}</p>
           </div>
