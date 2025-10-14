@@ -29,6 +29,7 @@ interface Campaign {
   agent_configured: boolean;
   agent_tested: boolean;
   ready_for_launch: boolean;
+  configuration_status?: string;
 }
 
 interface TestAgentModalProps {
@@ -36,6 +37,7 @@ interface TestAgentModalProps {
   onClose: () => void;
   campaign: Campaign | null;
   onSuccess: () => void;
+  userRole?: string;
 }
 
 interface TestCallResult {
@@ -47,7 +49,8 @@ interface TestCallResult {
   error_message?: string;
 }
 
-export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAgentModalProps) {
+export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole }: TestAgentModalProps) {
+  const isPromptEngineer = userRole === 'prompt_engineer';
   const { addNotification } = useNotifications();
 
   // State management
@@ -220,7 +223,7 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
       return;
     }
 
-    if (!campaign.agent_configured) {
+    if (!campaign.agent_configured && !campaign.configuration_status) {
       setError('Agent must be configured before testing');
       return;
     }
@@ -544,7 +547,11 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
                 <div className="flex items-center gap-3">
                   <button
                     onClick={initiateTestCall}
-                    disabled={isCallInProgress || !phoneNumber.trim() || !campaign.agent_configured}
+                    disabled={
+                      isCallInProgress || 
+                      !phoneNumber.trim() || 
+                      (!campaign.agent_configured && !campaign.configuration_status)
+                    }
                     className="flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 
                              disabled:bg-slate-600 disabled:cursor-not-allowed text-white 
                              rounded-xl font-medium transition-all duration-200 flex-1"
@@ -574,8 +581,8 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
                 </div>
               )}
 
-              {/* Approval workflow - Show buttons immediately but disable until call is in progress */}
-              {!campaign.ready_for_launch && (
+              {/* Approval workflow - Only show to customers, not prompt engineers */}
+              {!isPromptEngineer && !campaign.ready_for_launch && (
                 <>
                   {/* Save to library checkbox - prominently displayed */}
                   <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4">

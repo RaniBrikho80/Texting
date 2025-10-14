@@ -647,6 +647,7 @@ export function PromptEngineerWorkspace() {
         onClose={() => setShowTestModal(false)}
         campaign={selectedCampaign}
         onSuccess={handleModalSuccess}
+        userRole={systemRole}
       />
     </div>
   );
