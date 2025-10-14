@@ -36,6 +36,7 @@ interface Campaign {
   agent_tested: boolean;
   ready_for_launch: boolean;
   setup_progress: string;
+  configuration_status?: 'draft' | 'published' | null;
   created_at: string;
   total_leads: number;
 }
@@ -556,13 +557,13 @@ export function PromptEngineerWorkspace() {
                               }
                             }
                           }}
-                          disabled={updating || (key === 'agent_tested' && !selectedCampaign?.agent_configured) || (key === 'ready_for_launch' && (!selectedCampaign?.agent_configured || !selectedCampaign?.agent_tested))}
+                          disabled={updating || (key === 'agent_tested' && !selectedCampaign?.agent_configured && !selectedCampaign?.configuration_status) || (key === 'ready_for_launch' && (!selectedCampaign?.agent_configured || !selectedCampaign?.agent_tested))}
                           whileHover={{ scale: 1.05 }}
                           whileTap={{ scale: 0.95 }}
                           className={`px-4 py-2 rounded-lg font-medium transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
                             completed
                               ? 'bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-400/30'
-                              : (updating || (key === 'agent_tested' && !selectedCampaign?.agent_configured) || (key === 'ready_for_launch' && (!selectedCampaign?.agent_configured || !selectedCampaign?.agent_tested)))
+                              : (updating || (key === 'agent_tested' && !selectedCampaign?.agent_configured && !selectedCampaign?.configuration_status) || (key === 'ready_for_launch' && (!selectedCampaign?.agent_configured || !selectedCampaign?.agent_tested)))
                                 ? 'bg-slate-600/30 text-slate-500 border border-slate-500/30 cursor-not-allowed'
                                 : 'bg-green-500/20 hover:bg-green-500/30 text-green-300 border border-green-400/30'
                           }`}
@@ -593,7 +594,7 @@ export function PromptEngineerWorkspace() {
                   
                   <motion.button
                     onClick={handleTestAgent}
-                    disabled={!selectedCampaign?.agent_configured}
+                    disabled={!selectedCampaign?.agent_configured && !selectedCampaign?.configuration_status}
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     className="px-6 py-3 bg-green-600 hover:bg-green-700 disabled:bg-slate-600 
