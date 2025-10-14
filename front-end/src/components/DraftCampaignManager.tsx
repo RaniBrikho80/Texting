@@ -214,30 +214,30 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
           </div>
         </div>
         
-        <div className="flex items-center gap-4">
-          {canDeleteCampaign && (
+        <div className="flex flex-col items-end gap-2">
+          <div className="flex items-center gap-3">
+            {canDeleteCampaign && (
+              <button
+                onClick={() => setShowDeleteConfirmation(true)}
+                disabled={isDeleting}
+                className="flex items-center gap-2 px-4 py-2 bg-red-500/20 text-red-300 rounded-lg 
+                         hover:bg-red-500/30 border border-red-500/30 hover:border-red-400 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Delete campaign"
+              >
+                <Trash2 className="w-4 h-4" />
+                Delete
+              </button>
+            )}
+            
             <button
-              onClick={() => setShowDeleteConfirmation(true)}
-              disabled={isDeleting}
-              className="flex items-center gap-2 px-4 py-2 bg-red-500/20 text-red-300 rounded-lg 
-                       hover:bg-red-500/30 border border-red-500/30 hover:border-red-400 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-              title="Delete campaign"
+              onClick={() => setShowLeadsModal(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-500/20 text-blue-300 rounded-lg 
+                       hover:bg-blue-500/30 border border-blue-400/30 hover:border-blue-300 transition-all duration-200"
             >
-              <Trash2 className="w-4 h-4" />
-              Delete
+              <Users className="w-4 h-4" />
+              Manage Leads {campaign.leadCount ? `(${campaign.leadCount})` : ''}
             </button>
-          )}
-          
-          <button
-            onClick={() => setShowLeadsModal(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-500/20 text-blue-300 rounded-lg 
-                     hover:bg-blue-500/30 border border-blue-400/30 hover:border-blue-300 transition-all duration-200"
-          >
-            <Users className="w-4 h-4" />
-            Manage Leads {campaign.leadCount ? `(${campaign.leadCount})` : ''}
-          </button>
-          
-          <div className="flex flex-col items-end gap-2">
+            
             <button
               onClick={handleLaunchCampaign}
               disabled={isLaunching || !canLaunch || !campaign.hasLeads || !campaign.leadCount || !canLaunchCampaign}
@@ -260,13 +260,14 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
                 </>
               )}
             </button>
-            {!isAgentTested && (
-              <p className="text-sm text-amber-400 flex items-center gap-1">
-                <AlertCircle className="w-4 h-4" />
-                You must complete a test call before launching this campaign
-              </p>
-            )}
           </div>
+          
+          {!isAgentTested && (
+            <p className="text-sm text-amber-400 flex items-center gap-1 mr-1">
+              <AlertCircle className="w-4 h-4" />
+              You must complete a test call before launching this campaign
+            </p>
+          )}
         </div>
       </div>
 
