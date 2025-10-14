@@ -1,0 +1,281 @@
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+🔔 Applying raw body parser for Stripe webhook
+🔔 WEBHOOK RECEIVED: {
+  hasSignature: true,
+  bodySize: 2459,
+  headers: [
+    'host',
+    'user-agent',
+    'content-length',
+    'accept',
+    'cache-control',
+    'content-type',
+    'stripe-signature',
+    'x-forwarded-for',
+    'x-forwarded-host',
+    'x-forwarded-proto',
+    'accept-encoding'
+  ]
+}
+Webhook signature verification failed: StripeSignatureVerificationError: No signatures found matching the expected signature for payload. Are you passing the raw request body you received from Stripe? 
+ If a webhook request is being forwarded by a third-party tool, ensure that the exact request body, including JSON formatting and new line style, is preserved.
+
+Learn more about webhook signing and explore webhook integration examples for various frameworks at https://github.com/stripe/stripe-node#webhook-signing
+
+    at validateComputedSignature (file:///root/ClearVoice-Backend-Server/node_modules/.pnpm/stripe@14.25.0/node_modules/stripe/esm/Webhooks.js:146:19)
+    at Object.verifyHeader (file:///root/ClearVoice-Backend-Server/node_modules/.pnpm/stripe@14.25.0/node_modules/stripe/esm/Webhooks.js:69:13)
+    at Object.constructEvent (file:///root/ClearVoice-Backend-Server/node_modules/.pnpm/stripe@14.25.0/node_modules/stripe/esm/Webhooks.js:10:32)
+    at StripeService.handleWebhook (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/StripeService.js:389:48)
+    at file:///root/ClearVoice-Backend-Server/src/domains/billing/routes/payment-routes.js:133:43
+    at Layer.handle [as handle_request] (/root/ClearVoice-Backend-Server/node_modules/.pnpm/express@4.21.2/node_modules/express/lib/router/layer.js:95:5)
+    at next (/root/ClearVoice-Backend-Server/node_modules/.pnpm/express@4.21.2/node_modules/express/lib/router/route.js:149:13)
+    at Route.dispatch (/root/ClearVoice-Backend-Server/node_modules/.pnpm/express@4.21.2/node_modules/express/lib/router/route.js:119:3)
+    at Layer.handle [as handle_request] (/root/ClearVoice-Backend-Server/node_modules/.pnpm/express@4.21.2/node_modules/express/lib/router/layer.js:95:5)
+    at /root/ClearVoice-Backend-Server/node_modules/.pnpm/express@4.21.2/node_modules/express/lib/router/index.js:284:15 {
+  type: 'StripeSignatureVerificationError',
+  raw: {
+    message: 'No signatures found matching the expected signature for payload. Are you passing the raw request body you received from Stripe? \n' +
+      ' If a webhook request is being forwarded by a third-party tool, ensure that the exact request body, including JSON formatting and new line style, is preserved.\n' +
+      '\n' +
+      'Learn more about webhook signing and explore webhook integration examples for various frameworks at https://github.com/stripe/stripe-node#webhook-signing\n'
+  },
+  rawType: undefined,
+  code: undefined,
+  doc_url: undefined,
+  param: undefined,
+  detail: undefined,
+  headers: undefined,
+  requestId: undefined,
+  statusCode: undefined,
+  charge: undefined,
+  decline_code: undefined,
+  payment_intent: undefined,
+  payment_method: undefined,
+  payment_method_type: undefined,
+  setup_intent: undefined,
+  source: undefined,
+  header: 't=1760474267,v1=5e90ff90d337015998042534c2629d15f5bffe81aced0ba87e702e93a4994333',
+  payload: '{\n' +
+    '  "id": "evt_3SIENyFy93f5gRY31IDXUamC",\n' +
+    '  "object": "event",\n' +
+    '  "api_version": "2025-05-28.basil",\n' +
+    '  "created": 1760472051,\n' +
+    '  "data": {\n' +
+    '    "object": {\n' +
+    '      "id": "pi_3SIENyFy93f5gRY31aZNN7Ij",\n' +
+    '      "object": "payment_intent",\n' +
+    '      "amount": 100,\n' +
+    '      "amount_capturable": 0,\n' +
+    '      "amount_details": {\n' +
+    '        "tip": {}\n' +
+    '      },\n' +
+    '      "amount_received": 100,\n' +
+    '      "application": null,\n' +
+    '      "application_fee_amount": null,\n' +
+    '      "automatic_payment_methods": {\n' +
+    '        "allow_redirects": "always",\n' +
+    '        "enabled": true\n' +
+    '      },\n' +
+    '      "canceled_at": null,\n' +
+    '      "cancellation_reason": null,\n' +
+    '      "capture_method": "automatic",\n' +
+    '      "client_secret": "pi_3SIENyFy93f5gRY31aZNN7Ij_secret_QtUQR1jAJkKyaVA3Mr9jnCmUG",\n' +
+    '      "confirmation_method": "automatic",\n' +
+    '      "created": 1760471994,\n' +
+    '      "currency": "usd",\n' +
+    '      "customer": "cus_TEF7qLFdzszfip",\n' +
+    '      "description": null,\n' +
+    '      "excluded_payment_method_types": null,\n' +
+    '      "last_payment_error": null,\n' +
+    '      "latest_charge": "ch_3SIENyFy93f5gRY31mxlEpTz",\n' +
+    '      "livemode": true,\n' +
+    '      "metadata": {\n' +
+    '        "type": "balance_addition"\n' +
+    '      },\n' +
+    '      "next_action": null,\n' +
+    '      "on_behalf_of": null,\n' +
+    '      "payment_method": "pm_1SIEOrFy93f5gRY3HS6wPQKs",\n' +
+    '      "payment_method_configuration_details": {\n' +
+    '        "id": "pmc_1RbRmkFy93f5gRY3cB6bv0Ff",\n' +
+    '        "parent": null\n' +
+    '      },\n' +
+    '      "payment_method_options": {\n' +
+    '        "amazon_pay": {\n' +
+    '          "express_checkout_element_session_id": null\n' +
+    '        },\n' +
+    '        "card": {\n' +
+    '          "installments": null,\n' +
+    '          "mandate_options": null,\n' +
+    '          "network": null,\n' +
+    '          "request_three_d_secure": "automatic"\n' +
+    '        },\n' +
+    '        "cashapp": {},\n' +
+    '        "klarna": {\n' +
+    '          "preferred_locale": null\n' +
+    '        },\n' +
+    '        "link": {\n' +
+    '          "persistent_token": null\n' +
+    '        }\n' +
+    '      },\n' +
+    '      "payment_method_types": [\n' +
+    '        "card",\n' +
+    '        "klarna",\n' +
+    '        "link",\n' +
+    '        "cashapp",\n' +
+    '        "amazon_pay"\n' +
+    '      ],\n' +
+    '      "processing": null,\n' +
+    '      "receipt_email": null,\n' +
+    '      "review": null,\n' +
+    '      "setup_future_usage": null,\n' +
+    '      "shipping": null,\n' +
+    '      "source": null,\n' +
+    '      "statement_descriptor": null,\n' +
+    '      "statement_descriptor_suffix": null,\n' +
+    '      "status": "succeeded",\n' +
+    '      "transfer_data": null,\n' +
+    '      "transfer_group": null\n' +
+    '    }\n' +
+    '  },\n' +
+    '  "livemode": true,\n' +
+    '  "pending_webhooks": 1,\n' +
+    '  "request": {\n' +
+    '    "id": "req_pJpUcRtoWvaGuq",\n' +
+    '    "idempotency_key": "ce2d3e06-4598-48fb-9289-3187d2fd7d65"\n' +
+    '  },\n' +
+    '  "type": "payment_intent.succeeded"\n' +
+    '}'
+}
+Webhook error: StripeSignatureVerificationError: No signatures found matching the expected signature for payload. Are you passing the raw request body you received from Stripe? 
+ If a webhook request is being forwarded by a third-party tool, ensure that the exact request body, including JSON formatting and new line style, is preserved.
+
+Learn more about webhook signing and explore webhook integration examples for various frameworks at https://github.com/stripe/stripe-node#webhook-signing
+
+    at validateComputedSignature (file:///root/ClearVoice-Backend-Server/node_modules/.pnpm/stripe@14.25.0/node_modules/stripe/esm/Webhooks.js:146:19)
+    at Object.verifyHeader (file:///root/ClearVoice-Backend-Server/node_modules/.pnpm/stripe@14.25.0/node_modules/stripe/esm/Webhooks.js:69:13)
+    at Object.constructEvent (file:///root/ClearVoice-Backend-Server/node_modules/.pnpm/stripe@14.25.0/node_modules/stripe/esm/Webhooks.js:10:32)
+    at StripeService.handleWebhook (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/StripeService.js:389:48)
+    at file:///root/ClearVoice-Backend-Server/src/domains/billing/routes/payment-routes.js:133:43
+    at Layer.handle [as handle_request] (/root/ClearVoice-Backend-Server/node_modules/.pnpm/express@4.21.2/node_modules/express/lib/router/layer.js:95:5)
+    at next (/root/ClearVoice-Backend-Server/node_modules/.pnpm/express@4.21.2/node_modules/express/lib/router/route.js:149:13)
+    at Route.dispatch (/root/ClearVoice-Backend-Server/node_modules/.pnpm/express@4.21.2/node_modules/express/lib/router/route.js:119:3)
+    at Layer.handle [as handle_request] (/root/ClearVoice-Backend-Server/node_modules/.pnpm/express@4.21.2/node_modules/express/lib/router/layer.js:95:5)
+    at /root/ClearVoice-Backend-Server/node_modules/.pnpm/express@4.21.2/node_modules/express/lib/router/index.js:284:15 {
+  type: 'StripeSignatureVerificationError',
+  raw: {
+    message: 'No signatures found matching the expected signature for payload. Are you passing the raw request body you received from Stripe? \n' +
+      ' If a webhook request is being forwarded by a third-party tool, ensure that the exact request body, including JSON formatting and new line style, is preserved.\n' +
+      '\n' +
+      'Learn more about webhook signing and explore webhook integration examples for various frameworks at https://github.com/stripe/stripe-node#webhook-signing\n'
+  },
+  rawType: undefined,
+  code: undefined,
+  doc_url: undefined,
+  param: undefined,
+  detail: undefined,
+  headers: undefined,
+  requestId: undefined,
+  statusCode: undefined,
+  charge: undefined,
+  decline_code: undefined,
+  payment_intent: undefined,
+  payment_method: undefined,
+  payment_method_type: undefined,
+  setup_intent: undefined,
+  source: undefined,
+  header: 't=1760474267,v1=5e90ff90d337015998042534c2629d15f5bffe81aced0ba87e702e93a4994333',
+  payload: '{\n' +
+    '  "id": "evt_3SIENyFy93f5gRY31IDXUamC",\n' +
+    '  "object": "event",\n' +
+    '  "api_version": "2025-05-28.basil",\n' +
+    '  "created": 1760472051,\n' +
+    '  "data": {\n' +
+    '    "object": {\n' +
+    '      "id": "pi_3SIENyFy93f5gRY31aZNN7Ij",\n' +
+    '      "object": "payment_intent",\n' +
+    '      "amount": 100,\n' +
+    '      "amount_capturable": 0,\n' +
+    '      "amount_details": {\n' +
+    '        "tip": {}\n' +
+    '      },\n' +
+    '      "amount_received": 100,\n' +
+    '      "application": null,\n' +
+    '      "application_fee_amount": null,\n' +
+    '      "automatic_payment_methods": {\n' +
+    '        "allow_redirects": "always",\n' +
+    '        "enabled": true\n' +
+    '      },\n' +
+    '      "canceled_at": null,\n' +
+    '      "cancellation_reason": null,\n' +
+    '      "capture_method": "automatic",\n' +
+    '      "client_secret": "pi_3SIENyFy93f5gRY31aZNN7Ij_secret_QtUQR1jAJkKyaVA3Mr9jnCmUG",\n' +
+    '      "confirmation_method": "automatic",\n' +
+    '      "created": 1760471994,\n' +
+    '      "currency": "usd",\n' +
+    '      "customer": "cus_TEF7qLFdzszfip",\n' +
+    '      "description": null,\n' +
+    '      "excluded_payment_method_types": null,\n' +
+    '      "last_payment_error": null,\n' +
+    '      "latest_charge": "ch_3SIENyFy93f5gRY31mxlEpTz",\n' +
+    '      "livemode": true,\n' +
+    '      "metadata": {\n' +
+    '        "type": "balance_addition"\n' +
+    '      },\n' +
+    '      "next_action": null,\n' +
+    '      "on_behalf_of": null,\n' +
+    '      "payment_method": "pm_1SIEOrFy93f5gRY3HS6wPQKs",\n' +
+    '      "payment_method_configuration_details": {\n' +
+    '        "id": "pmc_1RbRmkFy93f5gRY3cB6bv0Ff",\n' +
+    '        "parent": null\n' +
+    '      },\n' +
+    '      "payment_method_options": {\n' +
+    '        "amazon_pay": {\n' +
+    '          "express_checkout_element_session_id": null\n' +
+    '        },\n' +
+    '        "card": {\n' +
+    '          "installments": null,\n' +
+    '          "mandate_options": null,\n' +
+    '          "network": null,\n' +
+    '          "request_three_d_secure": "automatic"\n' +
+    '        },\n' +
+    '        "cashapp": {},\n' +
+    '        "klarna": {\n' +
+    '          "preferred_locale": null\n' +
+    '        },\n' +
+    '        "link": {\n' +
+    '          "persistent_token": null\n' +
+    '        }\n' +
+    '      },\n' +
+    '      "payment_method_types": [\n' +
+    '        "card",\n' +
+    '        "klarna",\n' +
+    '        "link",\n' +
+    '        "cashapp",\n' +
+    '        "amazon_pay"\n' +
+    '      ],\n' +
+    '      "processing": null,\n' +
+    '      "receipt_email": null,\n' +
+    '      "review": null,\n' +
+    '      "setup_future_usage": null,\n' +
+    '      "shipping": null,\n' +
+    '      "source": null,\n' +
+    '      "statement_descriptor": null,\n' +
+    '      "statement_descriptor_suffix": null,\n' +
+    '      "status": "succeeded",\n' +
+    '      "transfer_data": null,\n' +
+    '      "transfer_group": null\n' +
+    '    }\n' +
+    '  },\n' +
+    '  "livemode": true,\n' +
+    '  "pending_webhooks": 1,\n' +
+    '  "request": {\n' +
+    '    "id": "req_pJpUcRtoWvaGuq",\n' +
+    '    "idempotency_key": "ce2d3e06-4598-48fb-9289-3187d2fd7d65"\n' +
+    '  },\n' +
+    '  "type": "payment_intent.succeeded"\n' +
+    '}'
+}
+
+🔄 [2025-10-14T20:37:49.257Z] Starting Twilio sync #1...
+📋 Found 24 org
