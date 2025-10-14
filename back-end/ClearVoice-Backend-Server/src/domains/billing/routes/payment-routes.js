@@ -119,8 +119,8 @@ router.post('/create-payment-intent', authenticateToken, async (req, res) => {
     }
 });
 
-// Stripe webhook handler
-router.post('/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+// Stripe webhook handler (raw body applied at global middleware level)
+router.post('/webhook', async (req, res) => {
     const sig = req.headers['stripe-signature'];
     console.log('🔔 WEBHOOK RECEIVED:', { 
         hasSignature: !!sig, 

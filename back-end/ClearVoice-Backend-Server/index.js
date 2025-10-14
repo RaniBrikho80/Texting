@@ -241,11 +241,13 @@ app.use(cors({
     optionsSuccessStatus: 204
 }));
 
-// Stripe webhook needs raw body for signature verification - exclude it from JSON parsing
+// Stripe webhook needs raw body for signature verification
 app.use((req, res, next) => {
     if (req.path === '/api/v1/payments/webhook') {
-        next(); // Skip body parsing for Stripe webhook
+        // Apply raw body parser for Stripe webhook
+        express.raw({ type: 'application/json' })(req, res, next);
     } else {
+        // Apply JSON parser for all other routes
         bodyParser.json({ limit: '50mb' })(req, res, next);
     }
 });
