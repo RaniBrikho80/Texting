@@ -58,6 +58,8 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
   const [isApproving, setIsApproving] = useState(false);
   const [isRequestingChanges, setIsRequestingChanges] = useState(false);
   const [changeMessage, setChangeMessage] = useState('');
+  const [saveToLibrary, setSaveToLibrary] = useState(true);
+  const [showSaveConfirmation, setShowSaveConfirmation] = useState(false);
 
   // Polling reference
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -95,6 +97,8 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
       setChangeMessage('');
       setIsApproving(false);
       setIsRequestingChanges(false);
+      setSaveToLibrary(true);
+      setShowSaveConfirmation(false);
       
       // Stop polling when modal closes
       if (pollingIntervalRef.current) {
@@ -284,12 +288,19 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
     }
   };
 
-  const handleApprove = async () => {
+  const handleApprove = async (skipConfirmation = false) => {
     if (!campaign) return;
+
+    // If user hasn't checked the box and hasn't confirmed, show confirmation
+    if (!saveToLibrary && !skipConfirmation) {
+      setShowSaveConfirmation(true);
+      return;
+    }
 
     try {
       setIsApproving(true);
       setError(null);
+      setShowSaveConfirmation(false);
 
       const response = await fetchWithAuth(
         `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/approve`,
@@ -297,15 +308,22 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-          }
+          },
+          body: JSON.stringify({
+            save_to_library: saveToLibrary
+          })
         }
       );
 
       if (response.ok) {
+        const successMessage = saveToLibrary 
+          ? `${campaign.name} has been approved and saved to your agent library for future use`
+          : `${campaign.name} has been approved and marked as ready for launch`;
+          
         addNotification({
           type: 'success',
           title: 'Campaign Approved',
-          message: `${campaign.name} has been approved and marked as ready for launch`,
+          message: successMessage,
           duration: 5000
         });
         
@@ -559,6 +577,27 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
               {/* Approval workflow - Show buttons immediately but disable until call is in progress */}
               {!campaign.ready_for_launch && (
                 <>
+                  {/* Save to library checkbox - prominently displayed */}
+                  <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4">
+                    <label className="flex items-start gap-3 cursor-pointer group">
+                      <input
+                        type="checkbox"
+                        checked={saveToLibrary}
+                        onChange={(e) => setSaveToLibrary(e.target.checked)}
+                        className="mt-1 w-5 h-5 rounded border-blue-500 bg-slate-700 text-blue-600 
+                                 focus:ring-2 focus:ring-blue-500/50 cursor-pointer"
+                      />
+                      <div className="flex-1">
+                        <span className="text-white font-medium block mb-1">
+                          Save this agent to my library for future campaigns
+                        </span>
+                        <span className="text-slate-400 text-sm">
+                          Approved agents can be instantly reused in future campaigns, skipping the configuration and testing workflow entirely.
+                        </span>
+                      </div>
+                    </label>
+                  </div>
+
                   {/* Optional message for request changes */}
                   <div className="space-y-2">
                     <label className="block text-sm font-medium text-slate-300">
@@ -680,6 +719,72 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
               )}
             </div>
           </div>
+
+          {/* Confirmation Dialog for Save to Library */}
+          <AnimatePresence>
+            {showSaveConfirmation && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="absolute inset-0 z-10 flex items-center justify-center bg-black/60 backdrop-blur-sm rounded-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <motion.div
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.9, opacity: 0 }}
+                  className="bg-slate-800 border border-slate-700 rounded-xl p-6 max-w-md mx-4 shadow-2xl"
+                >
+                  <div className="flex items-start gap-3 mb-4">
+                    <div className="flex items-center justify-center w-10 h-10 bg-blue-500/20 rounded-lg flex-shrink-0">
+                      <AlertCircle className="w-6 h-6 text-blue-400" />
+                    </div>
+                    <div>
+                      <h3 className="text-lg font-bold text-white mb-1">
+                        Save Agent to Library?
+                      </h3>
+                      <p className="text-slate-400 text-sm">
+                        You haven't checked the option to save this agent to your library. 
+                        Saving it will allow you to instantly reuse it in future campaigns without 
+                        going through configuration and testing again.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-2">
+                    <button
+                      onClick={() => {
+                        setSaveToLibrary(true);
+                        handleApprove(true);
+                      }}
+                      className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 
+                               hover:bg-blue-700 text-white rounded-lg font-medium transition-all"
+                    >
+                      <CheckCircle2 className="w-5 h-5" />
+                      <span>Yes, Save to Library & Approve</span>
+                    </button>
+                    
+                    <button
+                      onClick={() => handleApprove(true)}
+                      className="w-full px-4 py-3 bg-slate-600 hover:bg-slate-500 text-white 
+                               rounded-lg font-medium transition-all"
+                    >
+                      Approve Without Saving
+                    </button>
+                    
+                    <button
+                      onClick={() => setShowSaveConfirmation(false)}
+                      className="w-full px-4 py-2 text-slate-400 hover:text-white 
+                               transition-colors text-sm"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </motion.div>
       </motion.div>
     </AnimatePresence>
