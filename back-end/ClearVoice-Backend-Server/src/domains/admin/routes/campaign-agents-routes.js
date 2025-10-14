@@ -1,7 +1,16 @@
-const express = require('express');
+import express from 'express';
+import { createClient } from '@supabase/supabase-js';
+import { authenticateToken } from '../../../shared/middleware/auth.js';
+
 const router = express.Router();
-const { supabase, supabaseServiceRole } = require('../../../config/supabase');
-const authenticateToken = require('../../../middleware/auth');
+
+// Create Supabase client for agent library operations
+const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+  auth: {
+    autoRefreshToken: false,
+    persistSession: false
+  }
+});
 
 // ============================================================================
 // CAMPAIGN AGENT LIBRARY ENDPOINTS
@@ -123,4 +132,4 @@ router.get('/:agentId', authenticateToken, async (req, res) => {
   }
 });
 
-module.exports = router;
+export default router;

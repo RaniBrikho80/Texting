@@ -46,6 +46,12 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [availableVoices, setAvailableVoices] = useState<Voice[]>([]);
   const [selectedVoice, setSelectedVoice] = useState<Voice | null>(null);
   
+  // Agent Library - Reuse approved agents
+  const [agentMode, setAgentMode] = useState<'new' | 'reuse' | null>(null);
+  const [savedAgents, setSavedAgents] = useState<any[]>([]);
+  const [selectedAgent, setSelectedAgent] = useState<any | null>(null);
+  const [loadingAgents, setLoadingAgents] = useState(false);
+  
   // Scheduled Launch Features
   const [scheduledLaunchDate, setScheduledLaunchDate] = useState('');
   const [scheduledLaunchTime, setScheduledLaunchTime] = useState('');
@@ -69,6 +75,40 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
       scrollContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [currentStep]);
+
+  // Fetch saved agents when modal opens
+  useEffect(() => {
+    const fetchSavedAgents = async () => {
+      if (!isOpen || !organization?.id) return;
+      
+      setLoadingAgents(true);
+      try {
+        const token = localStorage.getItem('jwt_token');
+        const response = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/campaign-agents`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'X-Organization-ID': organization.id
+            }
+          }
+        );
+        
+        if (response.ok) {
+          const result = await response.json();
+          if (result.success && result.agents) {
+            setSavedAgents(result.agents);
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching saved agents:', error);
+      } finally {
+        setLoadingAgents(false);
+      }
+    };
+
+    fetchSavedAgents();
+  }, [isOpen, organization?.id]);
 
   // Fetch available voices when modal opens
   useEffect(() => {
@@ -122,6 +162,29 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
       voice_id: voice.voice_id,
       voice_name: voice.name
     });
+  };
+
+  const handleAgentSelect = (agent: any) => {
+    setSelectedAgent(agent);
+    
+    // Pre-fill voice config if available
+    if (agent.voice_config) {
+      setVoiceConfig(agent.voice_config);
+      
+      // Find the matching voice from available voices
+      const matchingVoice = availableVoices.find(v => v.voice_id === agent.voice_config.voice_id);
+      if (matchingVoice) {
+        setSelectedVoice(matchingVoice);
+      }
+    }
+    
+    // Pre-fill transfer settings if available
+    if (agent.transfer_mode) {
+      setTransferMode(agent.transfer_mode);
+    }
+    if (agent.transfer_phone_number) {
+      setTransferNumber(agent.transfer_phone_number);
+    }
   };
 
   const handleLeadListUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -240,7 +303,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         }
       }
 
-      // Only include fields supported by CampaignService.createCampaign
+      // Build campaign data based on agent mode
       const campaignData: any = {
         name,
         description,
@@ -255,6 +318,18 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         auto_flag_non_responsive: true,
         voice_config: voiceConfig,
       };
+
+      // If reusing an agent, mark as configured and ready
+      if (agentMode === 'reuse' && selectedAgent) {
+        campaignData.agent_configured = true;
+        campaignData.agent_tested = true;
+        campaignData.ready_for_launch = true;
+        
+        // Include prompt from selected agent if available
+        if (selectedAgent.prompt) {
+          campaignData.prompt = selectedAgent.prompt;
+        }
+      }
 
       // Add scheduled launch fields if provided
       if (scheduledLaunchDateTime) {
@@ -278,6 +353,29 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
       }
 
       const result = await response.json();
+      
+      // Save agent prompt to organization_prompts if reusing an agent
+      if (agentMode === 'reuse' && selectedAgent?.prompt && result.campaign?.id) {
+        try {
+          const promptName = `campaign_${result.campaign.id}`;
+          await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/prompts`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'X-Organization-ID': organization.id,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              name: promptName,
+              prompt: selectedAgent.prompt,
+              campaign_id: result.campaign.id
+            })
+          });
+        } catch (promptError) {
+          console.error('Error saving prompt to organization_prompts:', promptError);
+          // Don't fail the campaign creation if prompt save fails
+        }
+      }
       
       // Upload lead list if provided and parsed
       if (parsedLeads.length > 0 && result.campaign?.id) {
@@ -399,7 +497,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
               </div>
               <div>
                 <h2 className="text-xl font-bold text-gray-100">Create Campaign</h2>
-                <p className="text-sm text-gray-400">Step {currentStep} of 3 - Build your outbound campaign</p>
+                <p className="text-sm text-gray-400">Step {currentStep} of {agentMode === 'reuse' ? '3' : '4'} - Build your outbound campaign</p>
               </div>
             </div>
             <button
@@ -413,11 +511,19 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
           {/* Enhanced Progress Indicator */}
           <div className="px-6 py-4 bg-[#1A2332] border-b border-[#2A3F5F]/70">
             <div className="flex items-center justify-between">
-              {[
-                { step: 1, label: 'Campaign Details', icon: Building2 },
-                { step: 2, label: 'Scheduling & Leads', icon: Calendar },
-                { step: 3, label: 'Call Configuration', icon: Phone }
-              ].map(({ step, label }, index) => (
+              {(agentMode === 'reuse' 
+                ? [
+                    { step: 1, label: 'Select Agent', icon: Sparkles },
+                    { step: 2, label: 'Scheduling & Leads', icon: Calendar },
+                    { step: 3, label: 'Review & Launch', icon: Phone }
+                  ]
+                : [
+                    { step: 1, label: 'Agent Setup', icon: Sparkles },
+                    { step: 2, label: 'Campaign Details', icon: Building2 },
+                    { step: 3, label: 'Scheduling & Leads', icon: Calendar },
+                    { step: 4, label: 'Call Configuration', icon: Phone }
+                  ]
+              ).map(({ step, label }, index, array) => (
                 <React.Fragment key={step}>
                   <div className="flex items-center gap-2">
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium transition-all duration-300 ${
@@ -453,8 +559,161 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
           {/* Scrollable Content */}
           <div ref={scrollContainerRef} className="flex-1 overflow-y-auto min-h-0">
             <form onSubmit={handleSubmit} className="p-6 space-y-6">
-              {/* Step 1: Campaign Details */}
-              {currentStep === 1 && (
+              {/* Step 1: Agent Mode Selection */}
+              {currentStep === 1 && agentMode === null && (
+                <div className="space-y-6">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Sparkles className="w-5 h-5 text-[#6A8AAF]" />
+                    <h3 className="text-lg font-semibold text-gray-100">Choose Agent Configuration</h3>
+                  </div>
+
+                  <p className="text-gray-400 mb-6">
+                    Start by selecting whether to configure a new agent or reuse a previously tested agent from your library.
+                  </p>
+
+                  {/* Agent Mode Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Configure New Agent Card */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAgentMode('new');
+                        setCurrentStep(2);
+                      }}
+                      className="p-6 bg-gradient-to-br from-[#2A3F5F] to-[#1E2A3A] border-2 border-[#3D5573] 
+                               hover:border-[#5B7A9F] rounded-xl transition-all duration-200 hover:scale-105
+                               group cursor-pointer text-left"
+                    >
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="w-12 h-12 bg-gradient-to-br from-[#5B7A9F] to-[#4A6B8A] 
+                                     rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                          <Sparkles className="w-6 h-6 text-white" />
+                        </div>
+                        <h4 className="text-lg font-semibold text-gray-100">Configure New Agent</h4>
+                      </div>
+                      <p className="text-sm text-gray-400">
+                        Set up a new AI agent with custom voice, script, and call configuration for this campaign.
+                      </p>
+                    </button>
+
+                    {/* Use Previous Agent Card */}
+                    <button
+                      type="button"
+                      onClick={() => setAgentMode('reuse')}
+                      className="p-6 bg-gradient-to-br from-[#2A3F5F] to-[#1E2A3A] border-2 border-[#3D5573] 
+                               hover:border-[#5B7A9F] rounded-xl transition-all duration-200 hover:scale-105
+                               group cursor-pointer text-left"
+                    >
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className="w-12 h-12 bg-gradient-to-br from-[#6A8AAF] to-[#5B7A9F] 
+                                     rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                          <CheckCircle className="w-6 h-6 text-white" />
+                        </div>
+                        <h4 className="text-lg font-semibold text-gray-100">Use Previous Agent</h4>
+                      </div>
+                      <p className="text-sm text-gray-400">
+                        Select a pre-configured, tested agent from your library to speed up campaign launch.
+                      </p>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Agent Selection Dropdown (when reuse mode is selected) */}
+              {currentStep === 1 && agentMode === 'reuse' && (
+                <div className="space-y-6">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Sparkles className="w-5 h-5 text-[#6A8AAF]" />
+                    <h3 className="text-lg font-semibold text-gray-100">Select Agent from Library</h3>
+                  </div>
+
+                  {loadingAgents ? (
+                    <div className="flex items-center justify-center py-8">
+                      <div className="w-8 h-8 border-2 border-[#5B7A9F] border-t-transparent rounded-full animate-spin"></div>
+                      <span className="ml-3 text-gray-400">Loading saved agents...</span>
+                    </div>
+                  ) : savedAgents.length > 0 ? (
+                    <>
+                      <p className="text-gray-400 mb-4">
+                        Choose a previously configured agent to use for this campaign. The agent's voice and settings will be applied automatically.
+                      </p>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-300 mb-2">
+                          Saved Agents *
+                        </label>
+                        <select
+                          value={selectedAgent?.id || ''}
+                          onChange={(e) => {
+                            const agent = savedAgents.find(a => a.id === e.target.value);
+                            if (agent) {
+                              handleAgentSelect(agent);
+                            }
+                          }}
+                          className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                                   text-gray-100 focus:border-[#5B7A9F] focus:outline-none transition-colors"
+                          required
+                        >
+                          <option value="">Select an agent...</option>
+                          {savedAgents.map((agent) => (
+                            <option key={agent.id} value={agent.id}>
+                              {agent.name || `Agent ${agent.id}`} - {agent.voice_config?.voice_name || 'No voice'}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      {selectedAgent && (
+                        <div className="p-4 bg-[#1A2332] border border-[#2A3F5F] rounded-xl">
+                          <div className="flex items-center gap-2 mb-3">
+                            <Info className="w-4 h-4 text-[#6A8AAF]" />
+                            <h4 className="text-sm font-semibold text-gray-100">Agent Details</h4>
+                          </div>
+                          <div className="space-y-2 text-sm">
+                            <div className="flex justify-between">
+                              <span className="text-gray-400">Voice:</span>
+                              <span className="text-gray-100">{selectedAgent.voice_config?.voice_name || 'Not set'}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-gray-400">Transfer Mode:</span>
+                              <span className="text-gray-100 capitalize">{selectedAgent.transfer_mode || 'Not set'}</span>
+                            </div>
+                            {selectedAgent.created_at && (
+                              <div className="flex justify-between">
+                                <span className="text-gray-400">Created:</span>
+                                <span className="text-gray-100">
+                                  {new Date(selectedAgent.created_at).toLocaleDateString()}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="p-8 bg-[#1A2332] border-2 border-dashed border-[#2A3F5F] rounded-xl text-center">
+                      <AlertCircle className="w-12 h-12 text-gray-500 mx-auto mb-3" />
+                      <h4 className="text-lg font-semibold text-gray-100 mb-2">No saved agents yet</h4>
+                      <p className="text-gray-400 mb-4">Configure your first agent to start building your library</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAgentMode('new');
+                          setCurrentStep(2);
+                        }}
+                        className="px-4 py-2 bg-gradient-to-r from-[#5B7A9F] to-[#4A6B8A] 
+                                 text-white rounded-xl hover:from-[#6A8AAF] hover:to-[#5B7A9F] 
+                                 transition-all duration-200"
+                      >
+                        Configure New Agent
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Step 2: Campaign Details (only for new agents) */}
+              {currentStep === 2 && agentMode === 'new' && (
                 <div className="space-y-6">
                   <div className="flex items-center gap-2 mb-4">
                     <Building2 className="w-5 h-5 text-[#6A8AAF]" />
@@ -626,8 +885,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                 </div>
               )}
 
-              {/* Step 2: Scheduling & Leads */}
-              {currentStep === 2 && (
+              {/* Step 3 for new agents, Step 2 for reuse: Scheduling & Leads */}
+              {((currentStep === 3 && agentMode === 'new') || (currentStep === 2 && agentMode === 'reuse')) && (
                 <div className="space-y-6">
                   <div className="flex items-center gap-2 mb-4">
                     <Calendar className="w-5 h-5 text-[#6A8AAF]" />
@@ -815,8 +1074,52 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                 </div>
               )}
 
-              {/* Step 3: Call Configuration */}
-              {currentStep === 3 && (
+              {/* Step 3 for reuse: Review & Launch */}
+              {currentStep === 3 && agentMode === 'reuse' && (
+                <div className="space-y-6">
+                  <div className="flex items-center gap-2 mb-4">
+                    <CheckCircle className="w-5 h-5 text-[#6A8AAF]" />
+                    <h3 className="text-lg font-semibold text-gray-100">Review & Launch</h3>
+                  </div>
+
+                  <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-6">
+                    <div className="flex items-start gap-3 mb-4">
+                      <Info className="w-5 h-5 text-[#6A8AAF] flex-shrink-0 mt-0.5" />
+                      <div>
+                        <h4 className="text-sm font-medium text-gray-200 mb-2">Ready to Launch</h4>
+                        <p className="text-sm text-gray-400">
+                          Your campaign is configured with a pre-tested agent. Review the details below and click "Create Campaign" to launch.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3 mt-4">
+                      <div className="flex justify-between items-center py-2 border-b border-[#2A3F5F]">
+                        <span className="text-sm text-gray-400">Agent:</span>
+                        <span className="text-sm text-gray-100 font-medium">{selectedAgent?.name || 'Selected Agent'}</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-[#2A3F5F]">
+                        <span className="text-sm text-gray-400">Voice:</span>
+                        <span className="text-sm text-gray-100">{selectedAgent?.voice_config?.voice_name || 'Not set'}</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2 border-b border-[#2A3F5F]">
+                        <span className="text-sm text-gray-400">Leads:</span>
+                        <span className="text-sm text-gray-100">{parsedLeads.length} contacts</span>
+                      </div>
+                      <div className="flex justify-between items-center py-2">
+                        <span className="text-sm text-gray-400">Status:</span>
+                        <span className="text-sm text-emerald-400 flex items-center gap-1">
+                          <CheckCircle className="w-4 h-4" />
+                          Agent Tested & Ready
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Step 4 for new agents only: Call Configuration (hidden for reuse) */}
+              {currentStep === 4 && agentMode === 'new' && (
                 <div className="space-y-6">
                   <div className="flex items-center gap-2 mb-4">
                     <Phone className="w-5 h-5 text-[#6A8AAF]" />
@@ -993,7 +1296,20 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                 {currentStep > 1 && (
                   <button
                     type="button"
-                    onClick={() => setCurrentStep(currentStep - 1)}
+                    onClick={() => {
+                      // Handle back button based on agent mode
+                      if (currentStep === 2 && agentMode === 'reuse') {
+                        // Going back to agent selection
+                        setAgentMode(null);
+                        setCurrentStep(1);
+                      } else if (currentStep === 2 && agentMode === 'new') {
+                        // Going back to agent mode selection
+                        setAgentMode(null);
+                        setCurrentStep(1);
+                      } else {
+                        setCurrentStep(currentStep - 1);
+                      }
+                    }}
                     className="px-6 py-2.5 text-gray-300 hover:text-gray-100 bg-[#2A3F5F]/50 
                              hover:bg-[#2A3F5F] border border-[#3D5573] hover:border-[#5B7A9F]
                              rounded-xl transition-all duration-200 font-medium hover:scale-105"
@@ -1002,47 +1318,63 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                   </button>
                 )}
                 
-                {currentStep < 3 ? (
-                  <button
-                    type="button"
-                    onClick={() => setCurrentStep(currentStep + 1)}
-                    disabled={currentStep === 1 && (!name.trim() || !targetAudience.trim()) || currentStep === 2 && parsedLeads.length === 0}
-                    className="px-6 py-2.5 bg-gradient-to-r from-[#5B7A9F] to-[#4A6B8A] 
-                             text-white rounded-xl hover:from-[#6A8AAF] hover:to-[#5B7A9F] 
-                             hover:shadow-lg hover:shadow-[#5B7A9F]/30 hover:scale-105
-                             transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
-                             disabled:hover:scale-100 disabled:hover:shadow-none
-                             flex items-center gap-2 font-medium"
-                  >
-                    Next Step
-                    <Zap className="w-4 h-4" />
-                  </button>
-                ) : (
-                  <button
-                    type="submit"
-                    onClick={handleSubmit}
-                    disabled={loading || !name.trim() || !targetAudience.trim() || 
-                             (transferMode === 'phone' && !transferNumber.trim())}
-                    className="px-6 py-2.5 bg-gradient-to-r from-[#5B7A9F] to-[#4A6B8A] 
-                             text-white rounded-xl hover:from-[#6A8AAF] hover:to-[#5B7A9F] 
-                             hover:shadow-lg hover:shadow-[#5B7A9F]/30 hover:scale-105
-                             transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
-                             disabled:hover:scale-100 disabled:hover:shadow-none
-                             flex items-center gap-2 font-medium"
-                  >
-                    {loading || leadListUploading ? (
-                      <>
-                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        {leadListUploading ? 'Uploading...' : 'Creating...'}
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="w-4 h-4" />
-                        Create Campaign
-                      </>
-                    )}
-                  </button>
-                )}
+                {/* Determine if this is the final step */}
+                {(() => {
+                  const finalStep = agentMode === 'reuse' ? 3 : 4;
+                  const isValidStep1 = currentStep === 1 && (agentMode === null || (agentMode === 'reuse' && !selectedAgent));
+                  const isValidStep2New = currentStep === 2 && agentMode === 'new' && (!name.trim() || !targetAudience.trim());
+                  const isValidStep3 = ((currentStep === 3 && agentMode === 'new') || (currentStep === 2 && agentMode === 'reuse')) && parsedLeads.length === 0;
+                  
+                  return currentStep < finalStep ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        // Step 1 agent mode selection - advance to step 2 if agent selected
+                        if (currentStep === 1 && agentMode === 'reuse' && selectedAgent) {
+                          setCurrentStep(2);
+                        } else {
+                          setCurrentStep(currentStep + 1);
+                        }
+                      }}
+                      disabled={isValidStep1 || isValidStep2New || isValidStep3}
+                      className="px-6 py-2.5 bg-gradient-to-r from-[#5B7A9F] to-[#4A6B8A] 
+                               text-white rounded-xl hover:from-[#6A8AAF] hover:to-[#5B7A9F] 
+                               hover:shadow-lg hover:shadow-[#5B7A9F]/30 hover:scale-105
+                               transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
+                               disabled:hover:scale-100 disabled:hover:shadow-none
+                               flex items-center gap-2 font-medium"
+                    >
+                      Next Step
+                      <Zap className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      onClick={handleSubmit}
+                      disabled={loading || !name.trim() || !targetAudience.trim() || 
+                               (agentMode === 'new' && transferMode === 'phone' && !transferNumber.trim()) ||
+                               (agentMode === 'reuse' && !selectedAgent)}
+                      className="px-6 py-2.5 bg-gradient-to-r from-[#5B7A9F] to-[#4A6B8A] 
+                               text-white rounded-xl hover:from-[#6A8AAF] hover:to-[#5B7A9F] 
+                               hover:shadow-lg hover:shadow-[#5B7A9F]/30 hover:scale-105
+                               transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
+                               disabled:hover:scale-100 disabled:hover:shadow-none
+                               flex items-center gap-2 font-medium"
+                    >
+                      {loading || leadListUploading ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          {leadListUploading ? 'Uploading...' : 'Creating...'}
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-4 h-4" />
+                          Create Campaign
+                        </>
+                      )}
+                    </button>
+                  );
+                })()}
               </div>
             </div>
           </div>
