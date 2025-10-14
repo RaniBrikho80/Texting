@@ -176,12 +176,11 @@ export class StripeService {
      */
     async processSuccessfulPayment(paymentIntent) {
         try {
-            // Update payment status to succeeded
+            // Update payment status to succeeded (updated_at will be auto-updated)
             const { error: updateError } = await this.supabase
                 .from('stripe_payments')
                 .update({
-                    status: 'succeeded',
-                    paid_at: new Date().toISOString()
+                    status: 'succeeded'
                 })
                 .eq('payment_intent_id', paymentIntent.id);
 
