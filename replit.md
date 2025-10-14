@@ -87,6 +87,7 @@ Supabase (PostgreSQL) is the primary database, implementing comprehensive row-le
 - **Campaign Test Access Control Fix**: Updated both frontend and backend to allow customers to test, approve, and launch campaigns after the agent is tested.
 - **PhoneBook Keyword AI Matching Fix**: The `findAIMatch()` method in `PhoneBookService.js` now includes `search_keywords` in the contact data and AI prompt template for proper routing.
 - **Campaign Workflow State Display Fix (Oct 14, 2025)**: Fixed UI bug where Step 2 (Agent Configuration) was incorrectly showing as "In Progress" before Step 1 (Prompt Engineer Assignment) was complete. Added `isPromptEngineerAssigned` requirement to `isConfigurationInProgress` logic in DraftCampaignManager.tsx to ensure proper workflow progression visibility.
+- **Campaign Workflow UX Enhancement (Oct 14, 2025)**: Enhanced Step 1 (Prompt Engineer Approval) to show active amber/yellow styling with animated spinner when leads are uploaded and awaiting assignment. This replaces the passive gray state with an "In Progress" visual that communicates work is being done, improving user perception of system responsiveness during the PE assignment queue.
 
 ## External Dependencies
 

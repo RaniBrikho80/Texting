@@ -45,6 +45,7 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
   // Workflow: PE assigns → PE saves draft (config_status='draft') → PE publishes (agent_configured=true, agent_tested=true) 
   //           → Customer tests → Customer approves (ready_for_launch=true) → Customer launches
   const isPromptEngineerAssigned = Boolean(campaign.assigned_prompt_engineer_id);
+  const isAwaitingAssignment = Boolean(campaign.hasLeads && campaign.leadCount && !isPromptEngineerAssigned);
   const isConfigurationInProgress = isPromptEngineerAssigned && campaign.configuration_status === 'draft' && !campaign.agent_configured;
   const isAgentConfigured = campaign.agent_configured || false;
   const isAgentTested = campaign.agent_tested || false; // PE has published (customer CAN test)
@@ -389,11 +390,15 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
           <div className={`relative pl-20 pr-4 py-4 rounded-xl transition-all duration-300 ${
             isPromptEngineerAssigned 
               ? 'bg-green-500/10 border border-green-500/30' 
+              : isAwaitingAssignment
+                ? 'bg-amber-500/10 border border-amber-500/30'
               : 'bg-slate-700/30 border border-slate-600/30'
           }`}>
             <div className={`absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg border-2 transition-all duration-300 ${
               isPromptEngineerAssigned 
                 ? 'bg-green-500 border-green-400 text-white' 
+                : isAwaitingAssignment
+                  ? 'bg-amber-500 border-amber-400 text-white'
                 : 'bg-slate-700 border-slate-600 text-slate-400'
             }`}>
               1
@@ -402,11 +407,20 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
                   <CheckCircle2 className="w-3.5 h-3.5 text-white" />
                 </div>
               )}
+              {isAwaitingAssignment && (
+                <div className="absolute -top-1 -right-1 w-5 h-5 bg-amber-400 rounded-full flex items-center justify-center">
+                  <Loader2 className="w-3 h-3 text-white animate-spin" />
+                </div>
+              )}
             </div>
             <div className="flex items-center justify-between">
               <div>
                 <h5 className={`text-lg font-semibold mb-1 ${
-                  isPromptEngineerAssigned ? 'text-green-300' : 'text-slate-300'
+                  isPromptEngineerAssigned 
+                    ? 'text-green-300' 
+                    : isAwaitingAssignment
+                      ? 'text-amber-300'
+                    : 'text-slate-300'
                 }`}>
                   Prompt Engineer Approval
                 </h5>
@@ -416,12 +430,17 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
                     : 'Awaiting prompt engineer assignment'}
                 </p>
               </div>
-              {isPromptEngineerAssigned && (
+              {isPromptEngineerAssigned ? (
                 <div className="flex items-center gap-2 px-3 py-1.5 bg-green-500/20 text-green-300 border border-green-400/30 rounded-lg">
                   <CheckCircle2 className="w-4 h-4" />
                   <span className="text-sm font-semibold">Complete</span>
                 </div>
-              )}
+              ) : isAwaitingAssignment ? (
+                <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-500/20 text-amber-300 border border-amber-400/30 rounded-lg">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span className="text-sm font-semibold">In Progress</span>
+                </div>
+              ) : null}
             </div>
           </div>
 
