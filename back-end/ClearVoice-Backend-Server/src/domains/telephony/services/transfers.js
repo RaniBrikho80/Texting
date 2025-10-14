@@ -2421,8 +2421,9 @@ class CallTracker {
      * @param {string} transferMode - 'softphone' or 'phone' (optional, defaults to 'softphone')
      * @param {string} transferNumber - Phone number to transfer to when transferMode is 'phone'
      * @param {boolean} screened - Whether to use call screening (optional, defaults to false)
+     * @param {string} phoneBookEntryId - Phone book entry ID for matched contact (optional)
      */
-    async initiateTransfer(callId, agentId = null, transferNotes = null, organization_id, transferMode = 'softphone', transferNumber = null, screened = false) {
+    async initiateTransfer(callId, agentId = null, transferNotes = null, organization_id, transferMode = 'softphone', transferNumber = null, screened = false, phoneBookEntryId = null) {
         console.log('\n=== Transfer Initiation Details ===');
         console.log('Transfer request:', {
             callId,
