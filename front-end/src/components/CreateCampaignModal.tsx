@@ -918,8 +918,44 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                 <div className="space-y-6">
                   <div className="flex items-center gap-2 mb-4">
                     <Calendar className="w-5 h-5 text-[#6A8AAF]" />
-                    <h3 className="text-lg font-semibold text-gray-100">Scheduling & Lead Lists</h3>
+                    <h3 className="text-lg font-semibold text-gray-100">Campaign Details & Scheduling</h3>
                   </div>
+
+                  {/* Campaign Name for reuse mode */}
+                  {agentMode === 'reuse' && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">
+                        Campaign Name *
+                      </label>
+                      <input
+                        type="text"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="e.g., Q1 Outreach Campaign"
+                        className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                                 text-gray-100 placeholder-gray-500 focus:border-[#5B7A9F] focus:outline-none transition-colors"
+                        required
+                      />
+                    </div>
+                  )}
+
+                  {/* Target Audience for reuse mode */}
+                  {agentMode === 'reuse' && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">
+                        Target Audience *
+                      </label>
+                      <input
+                        type="text"
+                        value={targetAudience}
+                        onChange={(e) => setTargetAudience(e.target.value)}
+                        placeholder="e.g., Property owners in Florida"
+                        className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
+                                 text-gray-100 placeholder-gray-500 focus:border-[#5B7A9F] focus:outline-none transition-colors"
+                        required
+                      />
+                    </div>
+                  )}
 
                   {/* Campaign Info */}
                   <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-4">
@@ -928,9 +964,10 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       <div>
                         <h4 className="text-sm font-medium text-gray-200 mb-2">Campaign Setup Process</h4>
                         <p className="text-sm text-gray-400">
-                          Your campaign will be created as a draft and assigned to a prompt engineer for setup. 
-                          They will configure the AI agent and schedule according to your requirements. 
-                          You'll be notified when it's ready for testing and launch.
+                          {agentMode === 'reuse' 
+                            ? 'Your campaign will be created using the selected pre-configured agent and will be ready to launch immediately after uploading your lead list.'
+                            : 'Your campaign will be created as a draft and assigned to a prompt engineer for setup. They will configure the AI agent and schedule according to your requirements. You\'ll be notified when it\'s ready for testing and launch.'
+                          }
                         </p>
                       </div>
                     </div>
@@ -1351,7 +1388,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                   const finalStep = agentMode === 'reuse' ? 3 : 4;
                   const isValidStep1 = currentStep === 1 && (agentMode === null || (agentMode === 'reuse' && !selectedAgent));
                   const isValidStep2New = currentStep === 2 && agentMode === 'new' && (!name.trim() || !targetAudience.trim());
-                  const isValidStep3 = ((currentStep === 3 && agentMode === 'new') || (currentStep === 2 && agentMode === 'reuse')) && parsedLeads.length === 0;
+                  const isValidStep2Reuse = currentStep === 2 && agentMode === 'reuse' && (!name.trim() || !targetAudience.trim() || parsedLeads.length === 0);
+                  const isValidStep3 = currentStep === 3 && agentMode === 'new' && parsedLeads.length === 0;
                   
                   return currentStep < finalStep ? (
                     <button
@@ -1364,7 +1402,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                           setCurrentStep(currentStep + 1);
                         }
                       }}
-                      disabled={isValidStep1 || isValidStep2New || isValidStep3}
+                      disabled={isValidStep1 || isValidStep2New || isValidStep2Reuse || isValidStep3}
                       className="px-6 py-2.5 bg-gradient-to-r from-[#5B7A9F] to-[#4A6B8A] 
                                text-white rounded-xl hover:from-[#6A8AAF] hover:to-[#5B7A9F] 
                                hover:shadow-lg hover:shadow-[#5B7A9F]/30 hover:scale-105
@@ -1379,8 +1417,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     <button
                       type="submit"
                       onClick={handleSubmit}
-                      disabled={loading || !name.trim() || !targetAudience.trim() || 
-                               (agentMode === 'new' && transferMode === 'phone' && !transferNumber.trim()) ||
+                      disabled={loading || 
+                               (agentMode === 'new' && (!name.trim() || !targetAudience.trim() || (transferMode === 'phone' && !transferNumber.trim()))) ||
                                (agentMode === 'reuse' && !selectedAgent)}
                       className="px-6 py-2.5 bg-gradient-to-r from-[#5B7A9F] to-[#4A6B8A] 
                                text-white rounded-xl hover:from-[#6A8AAF] hover:to-[#5B7A9F] 
