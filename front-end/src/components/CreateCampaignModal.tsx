@@ -69,6 +69,23 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [parseResults, setParseResults] = useState<any>(null);
   const [isParsingAI, setIsParsingAI] = useState(false);
 
+  // Reset state when modal opens to prevent stale state from previous sessions
+  useEffect(() => {
+    if (isOpen) {
+      // Reset upload-related state
+      setIsParsingAI(false);
+      setLeadListFile(null);
+      setParsedLeads([]);
+      setParseResults(null);
+      setError(null);
+      
+      // Reset file input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  }, [isOpen]);
+
   // Auto-scroll to top when step changes
   useEffect(() => {
     if (scrollContainerRef.current) {
