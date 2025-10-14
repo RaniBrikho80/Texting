@@ -1,0 +1,168 @@
+Event
+payment_intent.succeeded
+Event ID
+Origin date
+Oct 14, 2025, 4:00:51 PM
+Source
+API
+View logs
+API version
+2025-05-28.basil
+Description
+The payment pi_3SIENyFy93f5gRY31aZNN7Ij for USD 1.00 has succeeded
+Deliveries to webhook endpoints
+Attempts to send this event to your webhook endpoints in the past 15 days.
+All
+Succeeded
+Failed
+
+404 ERR
+https://app.lojiq.ai/api/v1/billing/payment/webhook
+Next retry in in 57 minutes
+Resend
+404 ERR
+Not Found
+Oct 14, 2025, 4:00:51 PM
+Deliveries to connected platforms
+Attempts to send this event to connected platform endpoints in the past 15 days.
+All
+Succeeded
+Failed
+No recent delivery attempts
+Deliveries to local listeners
+Attempts to send this event to your CLI local listeners in the past 7 days.
+All
+Succeeded
+Failed
+No recent delivery attempts
+Event data
+{
+"object": {
+"id": 
+"pi_3SIENyFy93f5gRY31aZNN7Ij"
+,
+"object": 
+"payment_intent",
+"amount": 
+100,
+"amount_capturable": 
+0,
+"amount_details": {
+"tip": {},
+},
+"amount_received": 
+100,
+"application": 
+null,
+"application_fee_amount": 
+null,
+"automatic_payment_methods": {
+"allow_redirects": 
+"always",
+"enabled": 
+true,
+},
+"canceled_at": 
+null,
+"cancellation_reason": 
+null,
+"capture_method": 
+"automatic",
+"client_secret": 
+"pi_3SIENyFy93f5gRY31aZNN7Ij_secret_QtUQR1jAJkKyaVA3Mr9jnCmUG",
+"confirmation_method": 
+"automatic",
+"created": 
+1760471994
+,
+"currency": 
+"usd",
+"customer": 
+"cus_TEF7qLFdzszfip"
+,
+"description": 
+null,
+"excluded_payment_method_types": 
+null,
+"last_payment_error": 
+null,
+"latest_charge": 
+"ch_3SIENyFy93f5gRY31mxlEpTz"
+,
+"livemode": 
+true,
+"metadata": {
+"type": 
+"balance_addition",
+},
+"next_action": 
+null,
+"on_behalf_of": 
+null,
+"payment_method": 
+"pm_1SIEOrFy93f5gRY3HS6wPQKs"
+,
+"payment_method_configuration_details": {
+"id": 
+"pmc_1RbRmkFy93f5gRY3cB6bv0Ff"
+,
+"parent": 
+null,
+},
+"payment_method_options": {
+"amazon_pay": {
+"express_checkout_element_session_id": 
+null,
+},
+"card": {
+"installments": 
+null,
+"mandate_options": 
+null,
+"network": 
+null,
+"request_three_d_secure": 
+"automatic",
+},
+"cashapp": {},
+"klarna": {
+"preferred_locale": 
+null,
+},
+"link": {
+"persistent_token": 
+null,
+},
+},
+"payment_method_types": [
+"card",
+"klarna",
+"link",
+"cashapp",
+"amazon_pay",
+],
+"processing": 
+null,
+"receipt_email": 
+null,
+"review": 
+null,
+"setup_future_usage": 
+null,
+"shipping": 
+null,
+"source": 
+null,
+"statement_descriptor": 
+null,
+"statement_descriptor_suffix": 
+null,
+"status": 
+"succeeded",
+"transfer_data": 
+null,
+"transfer_group": 
+null,
+},
+"previous_attributes": 
+null,
