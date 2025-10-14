@@ -1375,6 +1375,7 @@ router.get('/:campaignId/participants', authenticateToken, async (req, res) => {
 router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
   try {
     const { campaignId } = req.params;
+    const { save_to_library = true } = req.body;
 
     // Get campaign and verify access
     const { data: campaign, error: campaignError } = await supabase
@@ -1429,9 +1430,11 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
     if (updateError) throw updateError;
 
     console.log(`[Approval] Campaign ${campaign.name} (${campaignId}) approved by user ${req.user.id}`);
+    console.log(`[Approval] Save to library preference: ${save_to_library}`);
 
-    // Auto-save campaign agent to library for reuse (non-breaking enhancement)
-    try {
+    // Save campaign agent to library for reuse (if requested)
+    if (save_to_library) {
+      try {
       // Get campaign prompt from organization_prompts
       const { data: promptData, error: promptError } = await supabase
         .from('organization_prompts')
@@ -1455,35 +1458,38 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
         console.log(`[Agent Library] Error fetching voice config:`, voiceError.message);
       }
 
-      if (promptData && voiceConfig && voiceConfig.voice_config) {
-        // Save to agent library
-        const { error: insertError } = await supabaseServiceRole
-          .from('campaign_agent_library')
-          .insert({
-            organization_id: campaign.organization_id,
-            name: `${campaign.name} Agent`,
-            prompt: promptData.prompt_content,
-            voice_config: voiceConfig.voice_config,
-            source_campaign_id: campaignId,
-            created_by: req.user.id,
-            approved_at: new Date().toISOString()
-          });
+        if (promptData && voiceConfig && voiceConfig.voice_config) {
+          // Save to agent library
+          const { error: insertError } = await supabaseServiceRole
+            .from('campaign_agent_library')
+            .insert({
+              organization_id: campaign.organization_id,
+              name: `${campaign.name} Agent`,
+              prompt: promptData.prompt_content,
+              voice_config: voiceConfig.voice_config,
+              source_campaign_id: campaignId,
+              created_by: req.user.id,
+              approved_at: new Date().toISOString()
+            });
 
-        if (insertError) {
-          console.error(`[Agent Library] Failed to insert agent:`, insertError);
+          if (insertError) {
+            console.error(`[Agent Library] Failed to insert agent:`, insertError);
+          } else {
+            console.log(`[Agent Library] ✅ Saved agent from campaign ${campaign.name} to library`);
+          }
         } else {
-          console.log(`[Agent Library] ✅ Saved agent from campaign ${campaign.name} to library`);
+          console.log(`[Agent Library] Skipping save - missing data:`, {
+            hasPrompt: !!promptData,
+            hasVoiceConfig: !!(voiceConfig && voiceConfig.voice_config),
+            campaignId
+          });
         }
-      } else {
-        console.log(`[Agent Library] Skipping save - missing data:`, {
-          hasPrompt: !!promptData,
-          hasVoiceConfig: !!(voiceConfig && voiceConfig.voice_config),
-          campaignId
-        });
+      } catch (libraryError) {
+        // Log but don't fail the approval - this is an enhancement
+        console.error('[Agent Library] Non-critical error saving to library:', libraryError.message);
       }
-    } catch (libraryError) {
-      // Log but don't fail the approval - this is an enhancement
-      console.error('[Agent Library] Non-critical error saving to library:', libraryError.message);
+    } else {
+      console.log(`[Agent Library] User opted not to save agent to library for campaign ${campaignId}`);
     }
 
     // Emit Socket.IO event
