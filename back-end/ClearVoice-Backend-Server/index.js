@@ -241,7 +241,14 @@ app.use(cors({
     optionsSuccessStatus: 204
 }));
 
-app.use(bodyParser.json({ limit: '50mb' }));
+// Stripe webhook needs raw body for signature verification - exclude it from JSON parsing
+app.use((req, res, next) => {
+    if (req.path === '/api/v1/payments/webhook') {
+        next(); // Skip body parsing for Stripe webhook
+    } else {
+        bodyParser.json({ limit: '50mb' })(req, res, next);
+    }
+});
 app.use(bodyParser.urlencoded({ extended: true, limit: '50mb' }));  // Required for Twilio webhooks
 
 // Health check endpoint for Cloud Run deployment
