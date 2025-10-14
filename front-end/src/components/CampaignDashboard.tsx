@@ -1412,30 +1412,34 @@ export function CampaignDashboard() {
 
       {/* Enhanced Stop Campaign Confirmation Modal */}
       {showStopConfirmation && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 overflow-y-auto">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 overflow-y-auto">
           <div className="fixed inset-0 flex items-start justify-center p-4 pt-24">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md border-2 border-gray-100/60">
-              <div className="p-8">
+            <div className="bg-gradient-to-br from-slate-800 via-slate-900 to-slate-800 rounded-2xl shadow-2xl w-full max-w-md border border-slate-700/50 relative overflow-hidden">
+              {/* Subtle gradient overlay */}
+              <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 to-transparent pointer-events-none" />
+              
+              <div className="relative p-8">
                 <div className="flex items-center justify-center mb-6">
                   <div
-                    className="w-16 h-16 bg-gradient-to-br from-red-100 to-red-200 rounded-2xl 
-                               flex items-center justify-center shadow-lg"
+                    className="w-16 h-16 bg-gradient-to-br from-red-500/20 to-red-600/20 rounded-2xl 
+                               flex items-center justify-center shadow-lg border border-red-500/30 backdrop-blur-sm"
                   >
-                    <Square className="w-8 h-8 text-red-600" />
+                    <Square className="w-8 h-8 text-red-400" />
                   </div>
                 </div>
-                <h3 className="text-2xl font-bold text-gray-900 text-center mb-3">
+                <h3 className="text-2xl font-bold text-white text-center mb-3">
                   Stop Campaign
                 </h3>
-                <p className="text-gray-600 text-center mb-6 leading-relaxed">
+                <p className="text-slate-300 text-center mb-6 leading-relaxed">
                   Are you sure you want to stop this campaign? This will end all
                   active calls and mark the campaign as completed.
                 </p>
-                <div className="flex justify-end gap-4">
+                <div className="flex justify-end gap-3">
                   <button
                     onClick={() => setShowStopConfirmation(false)}
-                    className="px-6 py-3 text-gray-700 bg-gray-100 hover:bg-gray-200 
-                             rounded-xl transition-all duration-200 font-medium"
+                    className="px-6 py-3 text-slate-300 bg-slate-700/50 hover:bg-slate-700 
+                             rounded-xl transition-all duration-200 font-medium border border-slate-600/50
+                             hover:border-slate-500/50"
                   >
                     Cancel
                   </button>
@@ -1445,8 +1449,8 @@ export function CampaignDashboard() {
                     className="px-8 py-3 bg-gradient-to-r from-red-600 to-red-700 text-white 
                              rounded-xl hover:from-red-700 hover:to-red-800 
                              transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed 
-                             flex items-center gap-2 shadow-lg hover:shadow-xl
-                             transform hover:-translate-y-0.5 font-semibold"
+                             flex items-center gap-2 shadow-lg hover:shadow-red-500/25
+                             transform hover:-translate-y-0.5 font-semibold border border-red-500/50"
                   >
                     {actionLoading === "complete" ? (
                       <>
