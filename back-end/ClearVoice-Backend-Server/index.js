@@ -117,7 +117,8 @@ import {
   adminAnalyticsRouter, 
   adminAuditRouter,
   adminCampaignsRouter,
-  adminUsersRouter 
+  adminUsersRouter,
+  campaignAgentsRouter 
 } from './src/domains/admin/index.js';
 import transferEventLogsRouter from './src/domains/admin/routes/transfer-event-logs-routes.js';
 const { VoiceResponse } = twilio.twiml;
@@ -1110,6 +1111,7 @@ app.use('/api/v1/admin/audit', authenticateToken, adminAuditRouter);
 app.use('/api/v1/admin/campaigns', authenticateToken, adminCampaignsRouter);
 app.use('/api/v1/admin/users', authenticateToken, adminUsersRouter);
 app.use('/api/v1/admin/transfer-event-logs', authenticateToken, transferEventLogsRouter);
+app.use('/api/v1/campaign-agents', authenticateToken, campaignAgentsRouter);
 
 // Add reporting routes
 app.use('/api/v1/master/reporting', authenticateToken, reportingRouter); // Master Admin reporting

@@ -238,28 +238,36 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
             Manage Leads {campaign.leadCount ? `(${campaign.leadCount})` : ''}
           </button>
           
-          <button
-            onClick={handleLaunchCampaign}
-            disabled={isLaunching || !canLaunch || !campaign.hasLeads || !campaign.leadCount || !canLaunchCampaign}
-            title={!canLaunchCampaign ? "Admin access required to launch campaigns" : undefined}
-            className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-emerald-500/80 to-teal-500/80 
-                     text-white rounded-xl hover:from-emerald-400 hover:to-teal-400 
-                     border border-emerald-400/30 hover:border-emerald-300
-                     transition-all duration-200 disabled:opacity-50 shadow-lg hover:shadow-xl
-                     transform hover:-translate-y-0.5 backdrop-blur-sm"
-          >
-            {isLaunching ? (
-              <>
-                <Zap className="w-5 h-5 animate-pulse" />
-                Launching...
-              </>
-            ) : (
-              <>
-                <Play className="w-5 h-5" />
-                Launch Campaign
-              </>
+          <div className="flex flex-col items-end gap-2">
+            <button
+              onClick={handleLaunchCampaign}
+              disabled={isLaunching || !canLaunch || !campaign.hasLeads || !campaign.leadCount || !canLaunchCampaign}
+              title={!canLaunchCampaign ? "Admin access required to launch campaigns" : undefined}
+              className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-emerald-500/80 to-teal-500/80 
+                       text-white rounded-xl hover:from-emerald-400 hover:to-teal-400 
+                       border border-emerald-400/30 hover:border-emerald-300
+                       transition-all duration-200 disabled:opacity-50 shadow-lg hover:shadow-xl
+                       transform hover:-translate-y-0.5 backdrop-blur-sm"
+            >
+              {isLaunching ? (
+                <>
+                  <Zap className="w-5 h-5 animate-pulse" />
+                  Launching...
+                </>
+              ) : (
+                <>
+                  <Play className="w-5 h-5" />
+                  Launch Campaign
+                </>
+              )}
+            </button>
+            {!isAgentTested && (
+              <p className="text-sm text-amber-400 flex items-center gap-1">
+                <AlertCircle className="w-4 h-4" />
+                You must complete a test call before launching this campaign
+              </p>
             )}
-          </button>
+          </div>
         </div>
       </div>
 

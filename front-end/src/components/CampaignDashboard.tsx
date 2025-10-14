@@ -1038,18 +1038,32 @@ export function CampaignDashboard() {
 
             {/* CTA Button */}
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <motion.button
-                onClick={() => setShowCreateModal(true)}
-                whileHover={{ scale: 1.05, y: -2 }}
-                whileTap={{ scale: 0.95 }}
-                className="inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-emerald-500 to-blue-600 
-                         text-white rounded-2xl hover:from-emerald-600 hover:to-blue-700 
-                         transition-all duration-200 shadow-lg hover:shadow-xl
-                         text-lg font-semibold border border-white/10"
-              >
-                <Plus className="w-6 h-6" />
-                Create New Campaign
-              </motion.button>
+              <div className="relative group">
+                <motion.button
+                  onClick={() => !activeCampaign && setShowCreateModal(true)}
+                  disabled={!!activeCampaign}
+                  whileHover={!activeCampaign ? { scale: 1.05, y: -2 } : {}}
+                  whileTap={!activeCampaign ? { scale: 0.95 } : {}}
+                  className={`inline-flex items-center gap-3 px-8 py-4 rounded-2xl 
+                           transition-all duration-200 shadow-lg
+                           text-lg font-semibold border border-white/10
+                           ${activeCampaign 
+                             ? 'bg-slate-600/50 text-slate-400 cursor-not-allowed' 
+                             : 'bg-gradient-to-r from-emerald-500 to-blue-600 text-white hover:from-emerald-600 hover:to-blue-700 hover:shadow-xl'
+                           }`}
+                >
+                  <Plus className="w-6 h-6" />
+                  Create New Campaign
+                </motion.button>
+                {activeCampaign && (
+                  <div className="absolute -bottom-12 left-1/2 transform -translate-x-1/2 whitespace-nowrap
+                               opacity-0 group-hover:opacity-100 transition-opacity duration-200
+                               bg-slate-800 text-slate-200 text-sm px-4 py-2 rounded-lg
+                               border border-slate-600 shadow-xl pointer-events-none z-10">
+                    Stop current campaign to create a new one
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>

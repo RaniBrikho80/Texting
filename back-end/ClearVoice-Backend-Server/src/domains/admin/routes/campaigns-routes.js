@@ -1419,6 +1419,44 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
 
     console.log(`[Approval] Campaign ${campaign.name} (${campaignId}) approved by user ${req.user.id}`);
 
+    // Auto-save campaign agent to library for reuse (non-breaking enhancement)
+    try {
+      // Get campaign prompt from organization_prompts
+      const { data: promptData } = await supabase
+        .from('organization_prompts')
+        .select('prompt_text')
+        .eq('organization_id', campaign.organization_id)
+        .eq('name', `campaign_${campaignId}`)
+        .single();
+
+      // Get voice configuration
+      const { data: voiceConfig } = await supabase
+        .from('campaigns')
+        .select('voice_config')
+        .eq('id', campaignId)
+        .single();
+
+      if (promptData && voiceConfig && voiceConfig.voice_config) {
+        // Save to agent library
+        await supabaseServiceRole
+          .from('campaign_agent_library')
+          .insert({
+            organization_id: campaign.organization_id,
+            name: `${campaign.name} Agent`,
+            prompt: promptData.prompt_text,
+            voice_config: voiceConfig.voice_config,
+            source_campaign_id: campaignId,
+            created_by: req.user.id,
+            approved_at: new Date().toISOString()
+          });
+
+        console.log(`[Agent Library] Saved agent from campaign ${campaign.name} to library`);
+      }
+    } catch (libraryError) {
+      // Log but don't fail the approval - this is an enhancement
+      console.error('[Agent Library] Non-critical error saving to library:', libraryError.message);
+    }
+
     // Emit Socket.IO event
     if (req.app.io) {
       req.app.io.to(`campaign:${campaignId}`).emit('campaign:approved', {
