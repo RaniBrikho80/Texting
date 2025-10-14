@@ -170,7 +170,7 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
           // Update call result with new status
           setCallResult(prev => ({
             call_id: prev?.call_id || callId,
-            join_url: prev?.join_url,
+            join_url: prev?.join_url || '',
             status: uiStatus,
             duration: callData.duration,
             error_message: callData.failure_reason
@@ -556,87 +556,103 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess }: TestAge
                 </div>
               )}
 
-              {(callResult?.status === 'in_progress' || callResult?.status === 'completed') && (
+              {/* Approval workflow - Show buttons immediately but disable until call is in progress */}
+              {!campaign.ready_for_launch && (
                 <>
-                  {/* Approval workflow - Show until customer approves */}
-                  {!campaign.ready_for_launch ? (
-                    <>
-                      {/* Optional message for request changes */}
-                      <div className="space-y-2">
-                        <label className="block text-sm font-medium text-slate-300">
-                          Optional: Add a note for requested changes
-                        </label>
-                        <textarea
-                          value={changeMessage}
-                          onChange={(e) => setChangeMessage(e.target.value)}
-                          placeholder="Describe what needs to be changed..."
-                          rows={3}
-                          className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600 rounded-xl 
-                                   text-white placeholder-slate-400 focus:outline-none focus:ring-2 
-                                   focus:ring-blue-500/50 focus:border-blue-500/50 resize-none"
-                        />
-                      </div>
+                  {/* Optional message for request changes */}
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium text-slate-300">
+                      Optional: Add a note for requested changes
+                    </label>
+                    <textarea
+                      value={changeMessage}
+                      onChange={(e) => setChangeMessage(e.target.value)}
+                      placeholder="Describe what needs to be changed..."
+                      rows={3}
+                      className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600 rounded-xl 
+                               text-white placeholder-slate-400 focus:outline-none focus:ring-2 
+                               focus:ring-blue-500/50 focus:border-blue-500/50 resize-none"
+                    />
+                  </div>
 
-                      <div className="flex items-center gap-3">
-                        <button
-                          onClick={handleApprove}
-                          disabled={isApproving || isRequestingChanges}
-                          className="flex items-center gap-2 px-6 py-3 bg-green-600 hover:bg-green-700 
-                                   disabled:bg-slate-600 disabled:cursor-not-allowed text-white 
-                                   rounded-xl font-medium transition-all duration-200 flex-1"
-                        >
-                          {isApproving ? (
-                            <>
-                              <Loader2 className="w-5 h-5 animate-spin" />
-                              <span>Approving...</span>
-                            </>
-                          ) : (
-                            <>
-                              <ThumbsUp className="w-5 h-5" />
-                              <span>Approve & Launch</span>
-                            </>
-                          )}
-                        </button>
-                        
-                        <button
-                          onClick={handleRequestChanges}
-                          disabled={isApproving || isRequestingChanges}
-                          className="flex items-center gap-2 px-6 py-3 bg-orange-600 hover:bg-orange-700 
-                                   disabled:bg-slate-600 disabled:cursor-not-allowed text-white 
-                                   rounded-xl font-medium transition-all duration-200 flex-1"
-                        >
-                          {isRequestingChanges ? (
-                            <>
-                              <Loader2 className="w-5 h-5 animate-spin" />
-                              <span>Requesting...</span>
-                            </>
-                          ) : (
-                            <>
-                              <MessageSquare className="w-5 h-5" />
-                              <span>Request Changes</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </>
-                  ) : null}
-
-                  {/* Test Again button - Always show */}
-                  <button
-                    onClick={() => {
-                      setCallResult(null);
-                      setPhoneNumber('');
-                      setChangeMessage('');
-                    }}
-                    disabled={isApproving || isRequestingChanges}
-                    className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-slate-600 hover:bg-slate-500 
-                             disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-medium 
-                             transition-all duration-200"
-                  >
-                    <RefreshCw className="w-5 h-5" />
-                    <span>Test Again with Different Number</span>
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={handleApprove}
+                      disabled={
+                        isApproving || 
+                        isRequestingChanges || 
+                        (callResult?.status !== 'in_progress' && callResult?.status !== 'completed')
+                      }
+                      className="flex items-center gap-2 px-6 py-3 bg-green-600 hover:bg-green-700 
+                               disabled:bg-slate-600 disabled:cursor-not-allowed text-white 
+                               rounded-xl font-medium transition-all duration-200 flex-1"
+                      title={
+                        (callResult?.status !== 'in_progress' && callResult?.status !== 'completed')
+                          ? "Complete a test call before approving"
+                          : "Approve campaign and mark as ready for launch"
+                      }
+                    >
+                      {isApproving ? (
+                        <>
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                          <span>Approving...</span>
+                        </>
+                      ) : (
+                        <>
+                          <ThumbsUp className="w-5 h-5" />
+                          <span>Approve & Launch</span>
+                        </>
+                      )}
+                    </button>
+                    
+                    <button
+                      onClick={handleRequestChanges}
+                      disabled={
+                        isApproving || 
+                        isRequestingChanges || 
+                        (callResult?.status !== 'in_progress' && callResult?.status !== 'completed')
+                      }
+                      className="flex items-center gap-2 px-6 py-3 bg-orange-600 hover:bg-orange-700 
+                               disabled:bg-slate-600 disabled:cursor-not-allowed text-white 
+                               rounded-xl font-medium transition-all duration-200 flex-1"
+                      title={
+                        (callResult?.status !== 'in_progress' && callResult?.status !== 'completed')
+                          ? "Complete a test call before requesting changes"
+                          : "Request changes to campaign configuration"
+                      }
+                    >
+                      {isRequestingChanges ? (
+                        <>
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                          <span>Requesting...</span>
+                        </>
+                      ) : (
+                        <>
+                          <MessageSquare className="w-5 h-5" />
+                          <span>Request Changes</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </>
+              )}
+
+              {/* Test Again button - Show after a call has been made */}
+              {callResult && (
+                <button
+                  onClick={() => {
+                    setCallResult(null);
+                    setPhoneNumber('');
+                    setChangeMessage('');
+                  }}
+                  disabled={isApproving || isRequestingChanges}
+                  className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-slate-600 hover:bg-slate-500 
+                           disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl font-medium 
+                           transition-all duration-200"
+                >
+                  <RefreshCw className="w-5 h-5" />
+                  <span>Test Again with Different Number</span>
+                </button>
               )}
 
               {callResult?.status === 'failed' && (
