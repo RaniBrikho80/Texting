@@ -1432,31 +1432,38 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
     console.log(`[Approval] Campaign ${campaign.name} (${campaignId}) approved by user ${req.user.id}`);
     console.log(`[Approval] Save to library preference: ${save_to_library}`);
 
+    // Track library save result
+    let librarySaved = false;
+    let libraryError = null;
+
     // Save campaign agent to library for reuse (if requested)
     if (save_to_library) {
       try {
-      // Get campaign prompt from organization_prompts
-      const { data: promptData, error: promptError } = await supabase
-        .from('organization_prompts')
-        .select('prompt_content')
-        .eq('organization_id', campaign.organization_id)
-        .eq('prompt_name', `campaign_${campaignId}`)
-        .single();
+        // Use supabaseServiceRole for ALL library queries to bypass RLS
+        // (customers may not have read permissions on organization_prompts)
+        const { data: promptData, error: promptError } = await supabaseServiceRole
+          .from('organization_prompts')
+          .select('prompt_content')
+          .eq('organization_id', campaign.organization_id)
+          .eq('prompt_name', `campaign_${campaignId}`)
+          .single();
 
-      if (promptError) {
-        console.log(`[Agent Library] No prompt found for campaign ${campaignId}:`, promptError.message);
-      }
+        if (promptError) {
+          console.error(`[Agent Library] Error fetching prompt for campaign ${campaignId}:`, promptError.message);
+          libraryError = 'Failed to retrieve campaign prompt';
+        }
 
-      // Get voice configuration
-      const { data: voiceConfig, error: voiceError } = await supabase
-        .from('campaigns')
-        .select('voice_config')
-        .eq('id', campaignId)
-        .single();
+        // Get voice configuration using service role
+        const { data: voiceConfig, error: voiceError } = await supabaseServiceRole
+          .from('campaigns')
+          .select('voice_config')
+          .eq('id', campaignId)
+          .single();
 
-      if (voiceError) {
-        console.log(`[Agent Library] Error fetching voice config:`, voiceError.message);
-      }
+        if (voiceError) {
+          console.error(`[Agent Library] Error fetching voice config:`, voiceError.message);
+          libraryError = libraryError || 'Failed to retrieve voice configuration';
+        }
 
         if (promptData && voiceConfig && voiceConfig.voice_config) {
           // Save to agent library
@@ -1474,19 +1481,25 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
 
           if (insertError) {
             console.error(`[Agent Library] Failed to insert agent:`, insertError);
+            libraryError = 'Failed to save agent to library';
           } else {
             console.log(`[Agent Library] ✅ Saved agent from campaign ${campaign.name} to library`);
+            librarySaved = true;
           }
         } else {
           console.log(`[Agent Library] Skipping save - missing data:`, {
             hasPrompt: !!promptData,
             hasVoiceConfig: !!(voiceConfig && voiceConfig.voice_config),
-            campaignId
+            campaignId,
+            promptError: promptError?.message,
+            voiceError: voiceError?.message
           });
+          libraryError = 'Missing required data (prompt or voice configuration)';
         }
-      } catch (libraryError) {
+      } catch (error) {
         // Log but don't fail the approval - this is an enhancement
-        console.error('[Agent Library] Non-critical error saving to library:', libraryError.message);
+        console.error('[Agent Library] Non-critical error saving to library:', error.message);
+        libraryError = error.message;
       }
     } else {
       console.log(`[Agent Library] User opted not to save agent to library for campaign ${campaignId}`);
@@ -1500,10 +1513,22 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
       });
     }
 
+    // Build response message with library save status
+    let message = 'Campaign agent approved successfully';
+    if (save_to_library) {
+      if (librarySaved) {
+        message += ' and saved to agent library';
+      } else {
+        message += ` but could not save to library: ${libraryError}`;
+      }
+    }
+
     res.json({
       success: true,
-      message: 'Campaign agent approved successfully',
-      campaign: updated
+      message,
+      campaign: updated,
+      library_saved: librarySaved,
+      library_error: libraryError
     });
 
   } catch (error) {
