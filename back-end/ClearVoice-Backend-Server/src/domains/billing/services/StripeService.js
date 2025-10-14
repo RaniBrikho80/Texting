@@ -176,22 +176,8 @@ export class StripeService {
      */
     async processSuccessfulPayment(paymentIntent) {
         try {
-            // Get the organization ID from the payment record
-            const { data: payment, error: paymentError } = await this.supabase
-                .from('stripe_payments')
-                .select('organization_id')
-                .eq('payment_intent_id', paymentIntent.id)
-                .single();
-
-            if (paymentError || !payment) {
-                console.error('Error finding payment record:', paymentError);
-                throw new Error(`Payment record not found for intent ${paymentIntent.id}`);
-            }
-
-            const organizationId = payment.organization_id;
-
-            // Update payment status
-            await this.supabase
+            // Update payment status to succeeded
+            const { error: updateError } = await this.supabase
                 .from('stripe_payments')
                 .update({
                     status: 'succeeded',
@@ -199,14 +185,12 @@ export class StripeService {
                 })
                 .eq('payment_intent_id', paymentIntent.id);
 
-            const balance = await this.billingService.getBalance(organizationId);
-            const autoRechargeSettings = await this.getAutoRechargeSettings(organizationId);
-            
-            // Check if balance is below threshold after adding funds
-            if (autoRechargeSettings?.enabled && balance < autoRechargeSettings.threshold) {
-                console.log(`Balance still below threshold after payment, may need additional recharge`);
+            if (updateError) {
+                console.error('Error updating payment status:', updateError);
+                throw updateError;
             }
 
+            console.log(`✅ Payment ${paymentIntent.id} marked as succeeded`);
             return true;
         } catch (error) {
             console.error('Error processing successful payment:', error);
