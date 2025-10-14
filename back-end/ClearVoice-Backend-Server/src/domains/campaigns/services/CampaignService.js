@@ -93,6 +93,27 @@ class CampaignService {
                 throw new Error('Campaign name is required');
             }
 
+            // Check if creating from library agent
+            const isLibraryAgent = !!campaignData.library_agent_id;
+            let libraryAgent = null;
+
+            if (isLibraryAgent) {
+                // Fetch library agent configuration
+                const { data: agentData, error: agentError } = await this.supabase
+                    .from('campaign_agent_library')
+                    .select('*')
+                    .eq('id', campaignData.library_agent_id)
+                    .eq('organization_id', organizationId)
+                    .single();
+
+                if (agentError || !agentData) {
+                    throw new Error('Library agent not found');
+                }
+
+                libraryAgent = agentData;
+                logInfo('CampaignService', `Using library agent: ${libraryAgent.name}`);
+            }
+
             // Prepare campaign data with defaults
             const campaign = {
                 organization_id: organizationId,
@@ -111,9 +132,19 @@ class CampaignService {
                 transfer_phone_number: campaignData.transfer_phone_number || campaignData.transfer_number || null,
                 scheduled_launch_date: campaignData.scheduled_launch_date || null,
                 auto_start_enabled: campaignData.auto_start_enabled || false,
-                voice_config: campaignData.voice_config || null,
+                voice_config: campaignData.voice_config || (libraryAgent ? libraryAgent.voice_config : null),
                 created_by: userId
             };
+
+            // If using library agent, set campaign to ready-for-testing state
+            if (isLibraryAgent) {
+                campaign.agent_configured = true;
+                campaign.configuration_status = 'published';
+                campaign.configuration_completed_at = new Date().toISOString();
+                campaign.assigned_prompt_engineer_id = libraryAgent.created_by || userId;
+                campaign.assigned_at = new Date().toISOString();
+                campaign.enable_amd = libraryAgent.enable_amd !== undefined ? libraryAgent.enable_amd : true;
+            }
 
             // Validate transfer configuration
             if (campaign.transfer_mode === 'phone' && !campaign.transfer_phone_number) {
@@ -130,10 +161,46 @@ class CampaignService {
                 throw new Error(`Failed to create campaign: ${error.message}`);
             }
 
+            // If using library agent, create prompt from library configuration
+            if (isLibraryAgent && libraryAgent) {
+                try {
+                    const promptData = {
+                        organization_id: organizationId,
+                        prompt_name: `campaign_${data.id}`,
+                        prompt_content: libraryAgent.system_prompt,
+                        prompt_type: 'outbound',
+                        agent_type: libraryAgent.industry || 'sales',
+                        template_variables: {
+                            campaign_name: data.name,
+                            agent_goal: libraryAgent.agent_goal,
+                            agent_personality: libraryAgent.agent_personality,
+                            compliance_requirements: libraryAgent.compliance_requirements,
+                            key_features: libraryAgent.key_features,
+                            escalation_criteria: libraryAgent.escalation_criteria
+                        },
+                        is_active: true
+                    };
+
+                    const { error: promptError } = await this.supabase
+                        .from('organization_prompts')
+                        .insert(promptData);
+
+                    if (promptError) {
+                        logError('CampaignService', `Failed to create prompt for library agent campaign: ${promptError.message}`);
+                        // Continue anyway - prompt can be created later
+                    } else {
+                        logInfo('CampaignService', `Created prompt from library agent for campaign ${data.id}`);
+                    }
+                } catch (promptError) {
+                    logError('CampaignService', `Error creating prompt from library agent:`, promptError);
+                    // Continue anyway - prompt can be created later
+                }
+            }
+
             // Clear cache
             this._clearCampaignCache(organizationId);
 
-            logInfo('CampaignService', `Campaign created successfully: ${data.id}`);
+            logInfo('CampaignService', `Campaign created successfully: ${data.id}${isLibraryAgent ? ' (from library agent)' : ''}`);
             return data;
         } catch (error) {
             logError('CampaignService', `Failed to create campaign for organization ${organizationId}`, error);

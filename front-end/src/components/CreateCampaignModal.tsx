@@ -347,16 +347,10 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         voice_config: voiceConfig,
       };
 
-      // If reusing an agent, mark as configured and ready
+      // If reusing an agent, pass library_agent_id to backend
+      // Backend will handle configuration, prompt creation, and workflow state
       if (agentMode === 'reuse' && selectedAgent) {
-        campaignData.agent_configured = true;
-        campaignData.agent_tested = true;
-        campaignData.ready_for_launch = true;
-        
-        // Include prompt from selected agent if available
-        if (selectedAgent.prompt) {
-          campaignData.prompt = selectedAgent.prompt;
-        }
+        campaignData.library_agent_id = selectedAgent.id;
       }
 
       // Add scheduled launch fields if provided
@@ -381,29 +375,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
       }
 
       const result = await response.json();
-      
-      // Save agent prompt to organization_prompts if reusing an agent
-      if (agentMode === 'reuse' && selectedAgent?.prompt && result.campaign?.id) {
-        try {
-          const promptName = `campaign_${result.campaign.id}`;
-          await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/prompts`, {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'X-Organization-ID': organization.id,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              name: promptName,
-              prompt: selectedAgent.prompt,
-              campaign_id: result.campaign.id
-            })
-          });
-        } catch (promptError) {
-          console.error('Error saving prompt to organization_prompts:', promptError);
-          // Don't fail the campaign creation if prompt save fails
-        }
-      }
       
       // Upload lead list if provided and parsed
       if (parsedLeads.length > 0 && result.campaign?.id) {
