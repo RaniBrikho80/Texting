@@ -319,12 +319,17 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole 
       );
 
       if (response.ok) {
-        const successMessage = saveToLibrary 
-          ? `${campaign.name} has been approved and saved to your agent library for future use`
-          : `${campaign.name} has been approved and marked as ready for launch`;
+        const responseData = await response.json();
+        
+        // Use the backend's actual message which reflects the real save status
+        const successMessage = responseData.message || 
+          `${campaign.name} has been approved and marked as ready for launch`;
+        
+        // Determine notification type based on actual library save result
+        const notificationType = (saveToLibrary && responseData.library_error) ? 'warning' : 'success';
           
         addNotification({
-          type: 'success',
+          type: notificationType,
           title: 'Campaign Approved',
           message: successMessage,
           duration: 5000
