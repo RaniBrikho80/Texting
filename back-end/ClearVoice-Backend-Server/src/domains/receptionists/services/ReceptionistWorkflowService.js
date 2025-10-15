@@ -300,16 +300,24 @@ class ReceptionistWorkflowService {
                 .select(`
                     agent_id,
                     agent_name,
+                    phone_number,
+                    organization_id,
                     configuration_status,
                     assigned_prompt_engineer_id,
                     created_at,
                     updated_at,
-                    receptionist_configs(*)
+                    receptionist_configs(*),
+                    organizations(name)
                 `)
-                .eq('organization_id', organizationId)
                 .eq('agent_type', 'receptionist')
                 .eq('configuration_status', 'pending_review');
 
+            // Filter by organization only if specified (prompt engineers can see all organizations)
+            if (organizationId) {
+                query = query.eq('organization_id', organizationId);
+            }
+
+            // Filter by assigned prompt engineer if specified
             if (promptEngineerId) {
                 query = query.eq('assigned_prompt_engineer_id', promptEngineerId);
             }
@@ -320,7 +328,14 @@ class ReceptionistWorkflowService {
                 throw new Error(`Failed to get pending reviews: ${error.message}`);
             }
 
-            return data || [];
+            // Transform data to include organization name
+            const transformed = (data || []).map(agent => ({
+                ...agent,
+                organization_name: agent.organizations?.name,
+                organizations: undefined // Remove nested object
+            }));
+
+            return transformed;
         } catch (error) {
             logError('ReceptionistWorkflowService', `Error getting pending reviews: ${error.message}`);
             throw error;
