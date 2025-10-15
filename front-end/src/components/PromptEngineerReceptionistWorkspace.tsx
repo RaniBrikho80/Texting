@@ -534,6 +534,7 @@ export function PromptEngineerReceptionistWorkspace() {
                     campaignName={selectedReceptionist.agent_name}
                     currentUserId={user?.id || ''}
                     currentUserRole="prompt_engineer"
+                    entityType="receptionist"
                   />
                 </div>
               </motion.div>
