@@ -21,7 +21,7 @@ import { VoiceSelect } from './VoiceSelect';
 interface Campaign {
   id: string;
   name: string;
-  description: string;
+  description?: string;
   configuration_status?: 'draft' | 'published' | 'ready_for_review';
   organization: {
     id: string;
@@ -56,10 +56,16 @@ interface ConfigureAgentModalProps {
   onClose: () => void;
   campaign: Campaign | null;
   onSuccess: () => void;
+  entityType?: 'campaign' | 'receptionist'; // Add entity type detection
 }
 
-export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: ConfigureAgentModalProps) {
+export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, entityType = 'campaign' }: ConfigureAgentModalProps) {
   const { addNotification } = useNotifications();
+
+  // Determine if this is a receptionist or campaign
+  const isReceptionist = entityType === 'receptionist';
+  const entityLabel = isReceptionist ? 'receptionist' : 'campaign';
+  const entityLabelCap = isReceptionist ? 'Receptionist' : 'Campaign';
 
   // State management
   const [loading, setLoading] = useState(false);
@@ -74,7 +80,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
   const [promptContent, setPromptContent] = useState('');
   const [originalPrompt, setOriginalPrompt] = useState<PromptData | null>(null);
   const [templateVariables, setTemplateVariables] = useState<Record<string, any>>({});
-  const [promptType, setPromptType] = useState('outbound');
+  const [promptType, setPromptType] = useState(isReceptionist ? 'receptionist' : 'outbound');
   const [agentType, setAgentType] = useState('sales');
   const [voiceConfig, setVoiceConfig] = useState<{ voice_id: string; voice_name: string } | null>(null);
   
@@ -89,8 +95,8 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
   // Load existing prompt and templates when modal opens
   useEffect(() => {
     if (isOpen && campaign) {
-      loadCampaignPrompt();
-      loadCampaignVoiceConfig();
+      loadEntityPrompt();
+      loadEntityVoiceConfig();
       loadIndustryTemplates();
       // Set initial configuration status
       setConfigurationStatus(campaign.configuration_status === 'published' ? 'published' : 'draft');
@@ -102,16 +108,19 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
     updatePreview();
   }, [promptContent, templateVariables]);
 
-  const loadCampaignPrompt = async () => {
+  const loadEntityPrompt = async () => {
     if (!campaign) return;
     
     try {
       setLoading(true);
       setError(null);
       
-      const response = await fetchWithAuth(
-        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/prompt`
-      );
+      // Use different endpoint based on entity type
+      const endpoint = isReceptionist 
+        ? `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/${campaign.id}/prompt`
+        : `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/prompt`;
+      
+      const response = await fetchWithAuth(endpoint);
       
       if (response.ok) {
         const data = await response.json();
@@ -120,33 +129,36 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
           setOriginalPrompt(prompt);
           setPromptContent(prompt.prompt_content || '');
           setTemplateVariables(prompt.template_variables || {});
-          setPromptType(prompt.prompt_type || 'outbound');
+          setPromptType(prompt.prompt_type || (isReceptionist ? 'receptionist' : 'outbound'));
           setAgentType(prompt.agent_type || 'sales');
         } else {
           // No existing prompt - set defaults
           setPromptContent('');
           setTemplateVariables({
             company_name: campaign.organization.name,
-            campaign_name: campaign.name,
+            [isReceptionist ? 'receptionist_name' : 'campaign_name']: campaign.name,
             industry: campaign.organization.industry
           });
         }
       }
     } catch (error) {
-      console.error('Error loading campaign prompt:', error);
+      console.error(`Error loading ${entityLabel} prompt:`, error);
       setError('Failed to load existing prompt');
     } finally {
       setLoading(false);
     }
   };
 
-  const loadCampaignVoiceConfig = async () => {
+  const loadEntityVoiceConfig = async () => {
     if (!campaign) return;
     
     try {
-      const response = await fetchWithAuth(
-        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/voice-config`
-      );
+      // Use different endpoint based on entity type
+      const endpoint = isReceptionist
+        ? `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/${campaign.id}/voice-config`
+        : `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/voice-config`;
+      
+      const response = await fetchWithAuth(endpoint);
       
       if (response.ok) {
         const data = await response.json();
@@ -155,7 +167,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
         }
       }
     } catch (error) {
-      console.error('Error loading voice config:', error);
+      console.error(`Error loading ${entityLabel} voice config:`, error);
       // Don't show error - voice config is optional
     }
   };
@@ -262,9 +274,13 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
       setSaving(true);
       setError(null);
 
-      // Save configuration as draft using correct endpoint
+      // Use different endpoint based on entity type
+      const endpoint = isReceptionist
+        ? `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/${campaign.id}/prompt`
+        : `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/prompt`;
+
       const response = await fetchWithAuth(
-        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/prompt`,
+        endpoint,
         {
           method: 'POST',
           headers: {
@@ -291,7 +307,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
         addNotification({
           type: 'info',
           title: 'Draft Saved',
-          message: data.notification || 'Configuration saved as draft. Customer will not be notified.',
+          message: data.notification || `Configuration saved as draft. ${isReceptionist ? 'Organization' : 'Customer'} will not be notified.`,
           duration: 5000
         });
         
@@ -338,9 +354,12 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
         return; // Stop if save failed
       }
 
-      // Step 2: Publish campaign to customer using new endpoint
-      const publishUrl = `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/publish`;
-      console.log('[Publish] Making request to:', publishUrl);
+      // Step 2: Publish using correct endpoint based on entity type
+      const publishUrl = isReceptionist
+        ? `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/${campaign.id}/publish`
+        : `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/publish`;
+      
+      console.log(`[Publish] Making request to:`, publishUrl);
       
       const response = await fetchWithAuth(
         publishUrl,
@@ -359,7 +378,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
       });
 
       if (!response.ok) {
-        let errorMessage = 'Failed to publish campaign';
+        let errorMessage = `Failed to publish ${entityLabel}`;
         try {
           const errorData = await response.json();
           errorMessage = errorData.message || errorMessage;
@@ -376,7 +395,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
         addNotification({
           type: 'success',
           title: 'Agent Published',
-          message: `Campaign published successfully. Email sent to ${data.notification?.recipient || 'customer'}`,
+          message: `${entityLabelCap} published successfully. ${isReceptionist ? 'Organization' : 'Email sent to ' + (data.notification?.recipient || 'customer')}`,
           duration: 7000,
           campaign: {
             id: campaign.id,
@@ -389,11 +408,11 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
         onSuccess();
         onClose();
       } else {
-        throw new Error(data.message || 'Failed to publish campaign');
+        throw new Error(data.message || `Failed to publish ${entityLabel}`);
       }
     } catch (error) {
-      console.error('Error publishing campaign:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Failed to publish campaign';
+      console.error(`Error publishing ${entityLabel}:`, error);
+      const errorMessage = error instanceof Error ? error.message : `Failed to publish ${entityLabel}`;
       console.error('Full error details:', {
         error,
         message: errorMessage,
@@ -459,7 +478,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
               </div>
               <div>
                 <h2 className="text-xl font-bold text-white">Configure Agent</h2>
-                <p className="text-slate-400">Set up AI agent prompt for campaign</p>
+                <p className="text-slate-400">Set up AI agent prompt for {entityLabel}</p>
               </div>
             </div>
             
@@ -473,7 +492,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess }: Co
             </motion.button>
           </div>
 
-          {/* Campaign Context */}
+          {/* Entity Context */}
           <div className="p-6 bg-slate-800/30 border-b border-slate-700/30 flex-shrink-0">
             <div className="flex items-center gap-4">
               <Building2 className="w-5 h-5 text-slate-400" />
