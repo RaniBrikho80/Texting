@@ -942,7 +942,7 @@ export function ReceptionistManager() {
                          shadow-[0_8px_32px_rgba(0,0,0,0.3)]
                          hover:shadow-[0_12px_40px_rgba(79,70,229,0.3)] transition-all duration-300"
               >
-                {/* Status Badges - Top Right */}
+                {/* Status Badge - Top Right (only show ONE badge) */}
                 <div className="absolute top-4 right-4 z-10 flex flex-col gap-2 items-end">
                   <motion.div
                     initial={{ scale: 0 }}
@@ -950,7 +950,8 @@ export function ReceptionistManager() {
                     transition={{ delay: 0.3, type: "spring", stiffness: 200 }}
                     whileHover={{ scale: 1.05 }}
                   >
-                    {receptionist.status === "active" ? (
+                    {/* Show Live & Ready ONLY if status is active AND published */}
+                    {receptionist.status === "active" && receptionist.configuration_status === 'published' ? (
                       <motion.span
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-emerald-500 to-emerald-600 
                                  text-white rounded-lg text-xs font-bold border border-emerald-400/30 shadow-lg"
@@ -981,6 +982,24 @@ export function ReceptionistManager() {
                         />
                         <span>Live & Ready</span>
                       </motion.span>
+                    ) : receptionist.configuration_status === 'draft' ? (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-yellow-500/20 
+                                     text-yellow-400 rounded-lg text-xs font-semibold border border-yellow-400/50">
+                        <Clock className="w-3 h-3" />
+                        <span>Draft</span>
+                      </span>
+                    ) : receptionist.configuration_status === 'pending_review' ? (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-500/20 
+                                     text-blue-400 rounded-lg text-xs font-semibold border border-blue-400/50">
+                        <Clock className="w-3 h-3" />
+                        <span>In Review</span>
+                      </span>
+                    ) : receptionist.configuration_status === 'published' && receptionist.library_agent_id ? (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-500/20 
+                                     text-purple-400 rounded-lg text-xs font-semibold border border-purple-400/50">
+                        <Bot className="w-3 h-3" />
+                        <span>From Library</span>
+                      </span>
                     ) : (
                       <span
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-600/50 
@@ -991,37 +1010,6 @@ export function ReceptionistManager() {
                       </span>
                     )}
                   </motion.div>
-
-                  {/* Workflow Status Badge */}
-                  {receptionist.configuration_status && (
-                    <motion.div
-                      initial={{ scale: 0, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      transition={{ delay: 0.4, type: "spring", stiffness: 200 }}
-                    >
-                      {receptionist.configuration_status === 'draft' && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-yellow-500/20 
-                                       text-yellow-400 rounded-lg text-xs font-semibold border border-yellow-400/50">
-                          <Clock className="w-3 h-3" />
-                          <span>Draft</span>
-                        </span>
-                      )}
-                      {receptionist.configuration_status === 'pending_review' && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-500/20 
-                                       text-blue-400 rounded-lg text-xs font-semibold border border-blue-400/50">
-                          <Clock className="w-3 h-3" />
-                          <span>In Review</span>
-                        </span>
-                      )}
-                      {receptionist.configuration_status === 'published' && receptionist.library_agent_id && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-500/20 
-                                       text-purple-400 rounded-lg text-xs font-semibold border border-purple-400/50">
-                          <Bot className="w-3 h-3" />
-                          <span>From Library</span>
-                        </span>
-                      )}
-                    </motion.div>
-                  )}
                 </div>
 
                 <div className="p-4 sm:p-8">
