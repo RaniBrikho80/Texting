@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ArrowRight, ArrowLeft, CheckCircle2, Sparkles, Settings, Mic, Bot, Play, Pause, Star, User, Volume2, AlertCircle, Search } from 'lucide-react';
 import { useAuth } from '../lib/auth';
-import { VoiceSelectionStep } from './VoiceSelectionStep';
+import { VoiceSelectionModal } from './voice/VoiceSelectionModal';
+import type { Voice as VoiceModalVoice } from './voice/VoiceCard';
 import { PersonalityStep } from './PersonalityStep';
 import { ConfigurationStep } from './ConfigurationStep';
 import { PhoneNumberStep } from './PhoneNumberStep';
@@ -105,6 +106,7 @@ export function ReceptionistCreationWizard({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const [showVoiceLibrary, setShowVoiceLibrary] = useState(false);
 
   // Mouse tracking for parallax effects - REMOVED TO FIX FLICKERING
   // The constant mouse position updates were causing backdrop-filter re-renders
@@ -536,145 +538,67 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                 className="h-full overflow-y-auto"
               >
                 {currentStep === 0 && (
-                  <div className="space-y-4 sm:space-y-6 max-w-4xl mx-auto">
-                    {/* Compact Header */}
-                    <div className="text-center space-y-3">
-                      <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-blue-500 to-indigo-600 
-                                   rounded-lg sm:rounded-xl flex items-center justify-center mx-auto shadow-lg">
-                        <Mic className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
+                  <div className="space-y-6 max-w-4xl mx-auto flex flex-col items-center justify-center min-h-[400px]">
+                    {/* Voice Selection Button */}
+                    <div className="text-center space-y-6">
+                      <div className="w-20 h-20 bg-gradient-to-br from-purple-500 to-indigo-600 
+                                   rounded-3xl flex items-center justify-center mx-auto shadow-2xl">
+                        <Mic className="w-10 h-10 text-white" />
                       </div>
+                      
                       <div>
-                        <h2 className="text-lg sm:text-xl font-bold text-white mb-1">Choose Your AI Voice</h2>
-                        <p className="text-blue-100/80 text-xs sm:text-sm leading-relaxed">
+                        <h2 className="text-3xl font-bold text-white mb-3">Choose Your AI Voice</h2>
+                        <p className="text-slate-300 text-lg leading-relaxed max-w-xl mx-auto">
                           Select the perfect voice that represents your brand
                         </p>
                       </div>
-                    </div>
 
-                    {/* Compact Search and Filters */}
-                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4 bg-slate-800/50 backdrop-blur-xl rounded-lg sm:rounded-xl p-3 border border-slate-700/50">
-                      <div className="flex-1 relative">
-                        <Search className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                        <input
-                          type="text"
-                          placeholder="Search voices..."
-                          className="w-full pl-8 sm:pl-9 pr-3 sm:pr-4 py-1.5 sm:py-2 bg-slate-700/50 border border-slate-600/50 rounded-lg
-                                   text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none
-                                   transition-all duration-300 text-xs sm:text-sm"
-                        />
-                      </div>
-                      
-                      <div className="flex items-center gap-1 sm:gap-2">
-                        <button className="flex-1 sm:flex-none px-2 sm:px-3 py-1.5 sm:py-2 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 hover:text-white
-                                         border border-slate-600/50 rounded-lg transition-all duration-200 text-[11px] sm:text-sm font-medium">
-                          All Voices
-                        </button>
-                        <button className="flex-1 sm:flex-none px-2 sm:px-3 py-1.5 sm:py-2 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 hover:text-white
-                                         border border-slate-600/50 rounded-lg transition-all duration-200 text-[11px] sm:text-sm font-medium">
-                          Male
-                        </button>
-                        <button className="flex-1 sm:flex-none px-2 sm:px-3 py-1.5 sm:py-2 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 hover:text-white
-                                         border border-slate-600/50 rounded-lg transition-all duration-200 text-[11px] sm:text-sm font-medium">
-                          Female
-                        </button>
-                      </div>
-                    </div>
-                    {/* Voice Selection Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {voices.map((voice) => {
-                        const isSelected = formData.voiceId === voice.id;
-                        const isRecommended = voice.id === industryDefaults?.defaultVoiceId;
-                        
-                        return (
-                          <motion.button
-                            key={voice.id}
-                            onClick={() => updateFormData({ voiceId: voice.id })}
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
-                            className={`relative p-3 sm:p-4 rounded-lg sm:rounded-xl border sm:border-2 text-left transition-all duration-200 ${
-                              isSelected
-                                ? 'border-indigo-400 bg-indigo-500/20 text-indigo-300'
-                                : 'border-slate-600/50 hover:border-slate-500/50 bg-slate-700/30 text-slate-300'
-                            }`}
-                          >
-                            {/* Recommended Badge */}
-                            {isRecommended && (
-                              <div className="absolute -top-2 -right-2 bg-emerald-500 text-white px-1.5 sm:px-2 py-0.5 sm:py-1 
-                                           rounded-full text-[10px] sm:text-xs font-medium">
-                                Recommended
-                              </div>
-                            )}
-                            
-                            {/* Selection Indicator */}
-                            {isSelected && (
-                              <div className="absolute top-2 right-2 sm:top-3 sm:right-3 w-4 h-4 sm:w-5 sm:h-5 bg-indigo-500 rounded-full 
-                                           flex items-center justify-center">
-                                <CheckCircle2 className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-white" />
-                              </div>
-                            )}
-
-                            <div className="flex items-start gap-3 sm:gap-4">
-                              <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl flex items-center justify-center ${
-                                voice.gender === 'male' 
-                                  ? 'bg-gradient-to-br from-blue-500/20 to-blue-600/20 border border-blue-400/30' 
-                                  : 'bg-gradient-to-br from-pink-500/20 to-pink-600/20 border border-pink-400/30'
-                              }`}>
-                                <User className={`w-5 h-5 sm:w-6 sm:h-6 ${
-                                  voice.gender === 'male' ? 'text-blue-400' : 'text-pink-400'
-                                }`} />
-                              </div>
-                              
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-1.5 sm:gap-2 mb-0.5 sm:mb-1">
-                                  <span className="font-bold text-sm sm:text-base text-white">{voice.name}</span>
-                                  <span className="text-[10px] sm:text-xs text-slate-400">Age {voice.age}</span>
-                                </div>
-                                <p className="text-xs sm:text-sm text-slate-400 mb-1.5 sm:mb-2 line-clamp-2">{voice.description}</p>
-                                
-                                {/* Compact Personality Traits */}
-                                <div className="flex flex-wrap gap-1">
-                                  {voice.personality_traits.traits.slice(0, 3).map((trait) => (
-                                    <span
-                                      key={trait}
-                                      className="inline-flex items-center px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-medium 
-                                               bg-slate-600/50 text-slate-300 border border-slate-500/50"
-                                    >
-                                      {trait}
-                                    </span>
-                                  ))}
-                                  {voice.personality_traits.traits.length > 3 && (
-                                    <span className="text-[10px] sm:text-xs text-slate-500">
-                                      +{voice.personality_traits.traits.length - 3}
-                                    </span>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          </motion.button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Selected Voice Preview */}
-                    {formData.voiceId && (
-                      <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="bg-slate-800/50 backdrop-blur-xl rounded-lg sm:rounded-xl p-3 sm:p-4 border border-slate-700/50"
+                      <motion.button
+                        onClick={() => setShowVoiceLibrary(true)}
+                        whileHover={{ scale: 1.05, y: -2 }}
+                        whileTap={{ scale: 0.95 }}
+                        className="px-8 py-4 bg-gradient-to-r from-purple-500 to-indigo-600 
+                                 hover:from-purple-600 hover:to-indigo-700 text-white font-bold 
+                                 rounded-2xl shadow-2xl shadow-purple-500/30 transition-all duration-200
+                                 flex items-center gap-3 mx-auto text-lg"
                       >
-                        <div className="flex items-center gap-2 sm:gap-3">
-                          <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400 flex-shrink-0" />
-                          <div className="min-w-0">
-                            <h4 className="font-medium text-sm sm:text-base text-white truncate">
-                              {voices.find(v => v.id === formData.voiceId)?.name} Selected
-                            </h4>
-                            <p className="text-xs sm:text-sm text-slate-400 line-clamp-1">
-                              {voices.find(v => v.id === formData.voiceId)?.description}
-                            </p>
+                        <Sparkles className="w-6 h-6" />
+                        Open Voice Library
+                      </motion.button>
+
+                      {/* Selected Voice Preview */}
+                      {formData.voiceId && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 20 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 max-w-md mx-auto"
+                        >
+                          <div className="flex items-center gap-4">
+                            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                              voices.find(v => v.id === formData.voiceId)?.gender === 'male'
+                                ? 'bg-gradient-to-br from-blue-500/20 to-blue-600/20 border-2 border-blue-400/30'
+                                : 'bg-gradient-to-br from-pink-500/20 to-pink-600/20 border-2 border-pink-400/30'
+                            }`}>
+                              <User className={`w-8 h-8 ${
+                                voices.find(v => v.id === formData.voiceId)?.gender === 'male' ? 'text-blue-400' : 'text-pink-400'
+                              }`} />
+                            </div>
+                            
+                            <div className="flex-1 text-left">
+                              <div className="flex items-center gap-2 mb-1">
+                                <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                                <h4 className="font-bold text-lg text-white">
+                                  {voices.find(v => v.id === formData.voiceId)?.name}
+                                </h4>
+                              </div>
+                              <p className="text-sm text-slate-400">
+                                {voices.find(v => v.id === formData.voiceId)?.description}
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                      </motion.div>
-                    )}
+                        </motion.div>
+                      )}
+                    </div>
                   </div>
                 )}
                 
@@ -798,6 +722,18 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
           </div>
         )}
       </motion.div>
+
+      {/* Voice Selection Modal */}
+      <VoiceSelectionModal
+        isOpen={showVoiceLibrary}
+        onClose={() => setShowVoiceLibrary(false)}
+        currentVoiceId={formData.voiceId}
+        onVoiceSelect={(voice: VoiceModalVoice) => {
+          updateFormData({ voiceId: voice.id });
+          setShowVoiceLibrary(false);
+        }}
+        voices={voices.map(v => ({ ...v, age: String(v.age) })) as VoiceModalVoice[]}
+      />
     </motion.div>
   );
 }
