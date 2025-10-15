@@ -1,6 +1,11 @@
 import express from 'express';
 import { createClient } from '@supabase/supabase-js';
 import { authenticateToken } from '../../../shared/middleware/auth.js';
+import {
+  sendNewTicketEmailNotification,
+  sendNewTicketSMSNotification,
+  sendNewMessageNotification
+} from '../services/notification-service.js';
 
 const router = express.Router();
 
@@ -91,6 +96,12 @@ router.post('/tickets', authenticateToken, async (req, res) => {
         message
       });
     }
+
+    // Send notifications (non-blocking)
+    Promise.all([
+      sendNewTicketEmailNotification(ticket, organizationId),
+      sendNewTicketSMSNotification(ticket, organizationId)
+    ]).catch(err => console.error('[SupportRoutes] Notification error:', err));
 
     res.json({ ticket });
   } catch (error) {
@@ -278,6 +289,19 @@ router.post('/tickets/:ticketId/messages', authenticateToken, async (req, res) =
         ticketId,
         message: messageData
       });
+    }
+
+    // Get ticket details for notification
+    const { data: ticketDetails } = await supabaseServiceRole
+      .from('support_tickets')
+      .select('*')
+      .eq('id', ticketId)
+      .single();
+
+    // Send notification (non-blocking)
+    if (ticketDetails) {
+      sendNewMessageNotification(messageData, ticketDetails, organizationId)
+        .catch(err => console.error('[SupportRoutes] Message notification error:', err));
     }
 
     res.json({ message: messageData });
