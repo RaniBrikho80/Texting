@@ -69,23 +69,12 @@ interface ReceptionistConfig {
   assigned_prompt_engineer_id?: string;
 }
 
-interface ReceptionistManagerProps {
-  openCreateModal?: boolean;
-}
-
-export function ReceptionistManager({ openCreateModal }: ReceptionistManagerProps = {}) {
+export function ReceptionistManager() {
   const { organization } = useOrganization();
   const [receptionists, setReceptionists] = useState<ReceptionistConfig[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
-
-  // Open create modal if navigated with openCreateModal prop
-  useEffect(() => {
-    if (openCreateModal) {
-      setIsCreating(true);
-    }
-  }, [openCreateModal]);
   const [configuringReceptionist, setConfiguringReceptionist] =
     useState<ReceptionistConfig | null>(null);
   const [editingReceptionist, setEditingReceptionist] =
