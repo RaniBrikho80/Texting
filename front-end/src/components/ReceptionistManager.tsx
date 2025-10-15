@@ -1309,7 +1309,7 @@ export function ReceptionistManager() {
                   {receptionist.configuration_status && (() => {
                     const isPromptEngineerAssigned = Boolean(receptionist.assigned_prompt_engineer_id);
                     const isAwaitingAssignment = !isPromptEngineerAssigned;
-                    const isConfigurationInProgress = isPromptEngineerAssigned && receptionist.configuration_status === 'draft' && !receptionist.agent_configured;
+                    const isConfigurationInProgress = isPromptEngineerAssigned && !receptionist.agent_configured;
                     const isAgentConfigured = receptionist.agent_configured || false;
                     const isReadyForTesting = isAgentConfigured && receptionist.configuration_status === 'published';
 
