@@ -62,7 +62,7 @@ interface ReceptionistConfig {
   total_calls: number;
   business_hours?: object;
   voice?: Voice;
-  configuration_status?: 'draft' | 'pending_review' | 'published';
+  configuration_status?: 'draft' | 'pending_review' | 'published' | 'approved';
   agent_configured?: boolean;
   approval_notes?: string;
   library_agent_id?: string;
@@ -1302,8 +1302,8 @@ export function ReceptionistManager() {
                     </div>
                   </div>
 
-                  {/* Inline Workflow Section - Only show if receptionist has workflow status */}
-                  {receptionist.configuration_status && (() => {
+                  {/* Inline Workflow Section - Only show if receptionist is NOT yet approved/live */}
+                  {receptionist.configuration_status && receptionist.configuration_status !== 'approved' && (() => {
                     const isPromptEngineerAssigned = Boolean(receptionist.assigned_prompt_engineer_id);
                     const isAwaitingAssignment = !isPromptEngineerAssigned;
                     const isConfigurationInProgress = isPromptEngineerAssigned && !receptionist.agent_configured;
