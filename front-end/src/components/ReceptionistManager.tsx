@@ -238,6 +238,10 @@ export function ReceptionistManager() {
             },
             is_active: true,
           },
+          configuration_status: agent.configuration_status,
+          agent_configured: agent.agent_configured,
+          approval_notes: agent.approval_notes,
+          library_agent_id: agent.library_agent_id,
         }),
       );
 
