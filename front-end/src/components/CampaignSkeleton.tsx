@@ -28,21 +28,17 @@ const CampaignTableRowSkeleton = ({ delay = 0 }: { delay?: number }) => (
     initial={{ opacity: 0, y: 20 }}
     animate={{ opacity: 1, y: 0 }}
     transition={{ delay, duration: 0.4 }}
-    className="border-l-4 border-transparent relative overflow-hidden"
+    className="border-l-4 border-transparent"
   >
-    {/* Shimmer Effect */}
-    <td colSpan={4} className="absolute inset-0 pointer-events-none z-10">
+    {/* Campaign Name & Description */}
+    <td className="px-8 py-6 relative overflow-hidden">
       <motion.div
         variants={shimmerVariants}
         animate="animate"
-        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/8 to-transparent"
+        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/8 to-transparent pointer-events-none"
         style={{ transform: 'translateX(-100%)' }}
       />
-    </td>
-
-    {/* Campaign Name & Description */}
-    <td className="px-8 py-6">
-      <div className="space-y-2">
+      <div className="space-y-2 relative">
         <motion.div
           variants={pulseVariants}
           animate="animate"
@@ -57,26 +53,44 @@ const CampaignTableRowSkeleton = ({ delay = 0 }: { delay?: number }) => (
     </td>
 
     {/* Status Badge */}
-    <td className="px-8 py-6 whitespace-nowrap">
+    <td className="px-8 py-6 whitespace-nowrap relative overflow-hidden">
+      <motion.div
+        variants={shimmerVariants}
+        animate="animate"
+        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/8 to-transparent pointer-events-none"
+        style={{ transform: 'translateX(-100%)' }}
+      />
       <motion.div
         variants={pulseVariants}
         animate="animate"
-        className="h-8 w-24 bg-slate-600/60 rounded-full"
+        className="h-8 w-24 bg-slate-600/60 rounded-full relative"
       />
     </td>
 
     {/* Created Date */}
-    <td className="px-8 py-6 whitespace-nowrap">
+    <td className="px-8 py-6 whitespace-nowrap relative overflow-hidden">
+      <motion.div
+        variants={shimmerVariants}
+        animate="animate"
+        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/8 to-transparent pointer-events-none"
+        style={{ transform: 'translateX(-100%)' }}
+      />
       <motion.div
         variants={pulseVariants}
         animate="animate"
-        className="h-5 w-32 bg-slate-700/50 rounded"
+        className="h-5 w-32 bg-slate-700/50 rounded relative"
       />
     </td>
 
     {/* Actions */}
-    <td className="px-8 py-6 whitespace-nowrap">
-      <div className="flex items-center gap-3">
+    <td className="px-8 py-6 whitespace-nowrap relative overflow-hidden">
+      <motion.div
+        variants={shimmerVariants}
+        animate="animate"
+        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/8 to-transparent pointer-events-none"
+        style={{ transform: 'translateX(-100%)' }}
+      />
+      <div className="flex items-center gap-3 relative">
         {[1, 2].map((i) => (
           <motion.div
             key={i}
