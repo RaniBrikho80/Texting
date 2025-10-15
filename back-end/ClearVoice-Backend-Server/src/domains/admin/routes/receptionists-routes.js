@@ -416,17 +416,45 @@ router.post('/:agentId/prompt', authenticateToken, requirePromptEngineer, async 
       });
     }
 
-    // Upsert receptionist_configs with custom prompt
-    const { error: configError } = await supabase
+    // Check if config exists for this agent
+    const { data: existingConfig } = await supabase
       .from('receptionist_configs')
-      .upsert({
-        agent_id: agentId,
-        custom_prompt: prompt_content,
-        voice_id: voice_config?.voice_id || null,
-        updated_at: new Date().toISOString()
-      }, {
-        onConflict: 'agent_id'
-      });
+      .select('id')
+      .eq('agent_id', agentId)
+      .single();
+
+    let configError;
+    if (existingConfig) {
+      // Update existing config
+      const { error } = await supabase
+        .from('receptionist_configs')
+        .update({
+          custom_prompt: prompt_content,
+          voice_id: voice_config?.voice_id || null,
+          updated_at: new Date().toISOString()
+        })
+        .eq('agent_id', agentId);
+      configError = error;
+    } else {
+      // Insert new config (get required fields from ai_agents)
+      const { data: agentData } = await supabase
+        .from('ai_agents')
+        .select('agent_name, organization_id')
+        .eq('agent_id', agentId)
+        .single();
+
+      const { error } = await supabase
+        .from('receptionist_configs')
+        .insert({
+          agent_id: agentId,
+          organization_id: agentData?.organization_id,
+          receptionist_name: agentData?.agent_name,
+          custom_prompt: prompt_content,
+          voice_id: voice_config?.voice_id || null,
+          updated_at: new Date().toISOString()
+        });
+      configError = error;
+    }
 
     if (configError) {
       logError('ReceptionistsRoutes', `Error saving prompt: ${configError.message}`);
