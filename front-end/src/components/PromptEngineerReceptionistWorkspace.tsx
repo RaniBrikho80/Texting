@@ -59,7 +59,7 @@ export function PromptEngineerReceptionistWorkspace() {
       const token = localStorage.getItem('jwt_token');
       
       const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/all?assignedEngineerId=${user?.id}`,
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/all`,
         {
           headers: {
             'Authorization': `Bearer ${token}`,
@@ -85,7 +85,7 @@ export function PromptEngineerReceptionistWorkspace() {
       const token = localStorage.getItem('jwt_token');
       
       const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/all?assignedEngineerId=${user?.id}`,
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/all`,
         {
           headers: {
             'Authorization': `Bearer ${token}`,
