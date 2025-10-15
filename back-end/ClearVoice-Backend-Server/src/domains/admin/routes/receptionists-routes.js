@@ -711,14 +711,15 @@ router.get('/:agentId/messages', authenticateToken, async (req, res) => {
 
     const organizationOwner = org?.owner_user_id;
 
-    // Build query for receptionist messages (using entity_id pattern)
+    // Build query for receptionist messages (using entity pattern)
     let query = supabase
-      .from('campaign_messages')
+      .from('prompt_engineering_messages')
       .select(`
         *,
         sender:sender_id(id, email, full_name)
       `)
       .eq('entity_id', agentId)
+      .eq('entity_type', 'receptionist')
       .order('created_at', { ascending: true });
 
     if (since) {
@@ -811,7 +812,7 @@ router.post('/:agentId/messages', authenticateToken, async (req, res) => {
 
     // Insert message for receptionist
     const { data: message, error: messageError } = await supabase
-      .from('campaign_messages')
+      .from('prompt_engineering_messages')
       .insert({
         entity_id: agentId,
         entity_type: 'receptionist',
@@ -863,7 +864,7 @@ router.patch('/:agentId/messages/:messageId/read', authenticateToken, async (req
     const { messageId } = req.params;
 
     const { data: message, error } = await supabase
-      .from('campaign_messages')
+      .from('prompt_engineering_messages')
       .update({ read_at: new Date().toISOString() })
       .eq('id', messageId)
       .eq('recipient_id', req.user.id)

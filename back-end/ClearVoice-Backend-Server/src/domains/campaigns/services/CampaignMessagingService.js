@@ -68,11 +68,11 @@ class CampaignMessagingService {
 
       // Build query
       let query = supabase
-        .from('campaign_messages')
+        .from('prompt_engineering_messages')
         .select(`
           *,
-          sender:users!campaign_messages_sender_id_fkey(id, email, full_name),
-          recipient:users!campaign_messages_recipient_id_fkey(id, email, full_name)
+          sender:users!prompt_engineering_messages_sender_id_fkey(id, email, full_name),
+          recipient:users!prompt_engineering_messages_recipient_id_fkey(id, email, full_name)
         `)
         .eq('campaign_id', campaignId)
         .order('created_at', { ascending: true });
@@ -163,9 +163,11 @@ class CampaignMessagingService {
 
       // Insert message
       const { data: message, error } = await supabase
-        .from('campaign_messages')
+        .from('prompt_engineering_messages')
         .insert({
           campaign_id: campaignId,
+          entity_id: campaignId,
+          entity_type: 'campaign',
           organization_id: campaign.organization_id,
           sender_id: senderId,
           sender_role: senderRole,
@@ -175,8 +177,8 @@ class CampaignMessagingService {
         })
         .select(`
           *,
-          sender:users!campaign_messages_sender_id_fkey(id, email, full_name),
-          recipient:users!campaign_messages_recipient_id_fkey(id, email, full_name)
+          sender:users!prompt_engineering_messages_sender_id_fkey(id, email, full_name),
+          recipient:users!prompt_engineering_messages_recipient_id_fkey(id, email, full_name)
         `)
         .single();
 
@@ -199,7 +201,7 @@ class CampaignMessagingService {
     try {
       // Update all unread messages where user is recipient
       const { data, error } = await supabase
-        .from('campaign_messages')
+        .from('prompt_engineering_messages')
         .update({ read_at: new Date().toISOString() })
         .eq('campaign_id', campaignId)
         .eq('recipient_id', userId)
@@ -226,7 +228,7 @@ class CampaignMessagingService {
   async getUnreadCounts(userId) {
     try {
       const { data, error } = await supabase
-        .from('campaign_messages')
+        .from('prompt_engineering_messages')
         .select('campaign_id')
         .eq('recipient_id', userId)
         .is('read_at', null);
