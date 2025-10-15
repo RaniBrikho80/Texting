@@ -233,7 +233,7 @@ class ReceptionistWorkflowService {
                 throw new Error(`Failed to save to library: ${error.message}`);
             }
 
-            // Update agent with library reference
+            // Update receptionist with library reference
             await this.supabase
                 .from('ai_agents')
                 .update({
