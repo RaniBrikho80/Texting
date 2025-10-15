@@ -552,4 +552,130 @@ router.post('/:agentId/publish', authenticateToken, requirePromptEngineer, async
   }
 });
 
+/**
+ * @route POST /api/v1/admin/receptionists/:agentId/test-call
+ * @desc Initiate test call for receptionist
+ * @access Protected - Prompt Engineer
+ */
+router.post('/:agentId/test-call', authenticateToken, requirePromptEngineer, async (req, res) => {
+  try {
+    const { agentId } = req.params;
+    const { phone_number } = req.body;
+
+    if (!phone_number) {
+      return res.status(400).json({
+        success: false,
+        error: 'Phone number is required'
+      });
+    }
+
+    // Get receptionist details
+    const { data: agent, error: agentError } = await supabase
+      .from('ai_agents')
+      .select('agent_name, phone_number, organization_id')
+      .eq('agent_id', agentId)
+      .single();
+
+    if (agentError || !agent) {
+      throw new Error('Receptionist not found');
+    }
+
+    // For test calls, we'll use Twilio directly
+    // TODO: Implement actual test call logic using Twilio
+    // For now, return a mock response
+    const mockCallId = `test_${Date.now()}`;
+    
+    res.json({
+      success: true,
+      call_id: mockCallId,
+      join_url: '',
+      message: 'Test call initiated (mock implementation)'
+    });
+  } catch (error) {
+    logError('ReceptionistsRoutes', `Error initiating test call: ${error.message}`);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to initiate test call' 
+    });
+  }
+});
+
+/**
+ * @route POST /api/v1/admin/receptionists/:agentId/approve
+ * @desc Approve receptionist after testing
+ * @access Protected - Prompt Engineer
+ */
+router.post('/:agentId/approve', authenticateToken, requirePromptEngineer, async (req, res) => {
+  try {
+    const { agentId } = req.params;
+
+    // Mark receptionist as ready for launch
+    const { data: agent, error } = await supabase
+      .from('ai_agents')
+      .update({
+        agent_configured: true,
+        configuration_status: 'published',
+        updated_at: new Date().toISOString()
+      })
+      .eq('agent_id', agentId)
+      .select('agent_name')
+      .single();
+
+    if (error) {
+      logError('ReceptionistsRoutes', `Error approving receptionist: ${error.message}`);
+      throw error;
+    }
+
+    res.json({
+      success: true,
+      message: `${agent.agent_name} has been approved and is ready for launch`
+    });
+  } catch (error) {
+    logError('ReceptionistsRoutes', `Error approving receptionist: ${error.message}`);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to approve receptionist' 
+    });
+  }
+});
+
+/**
+ * @route POST /api/v1/admin/receptionists/:agentId/request-changes
+ * @desc Request changes to receptionist configuration
+ * @access Protected - Prompt Engineer
+ */
+router.post('/:agentId/request-changes', authenticateToken, requirePromptEngineer, async (req, res) => {
+  try {
+    const { agentId } = req.params;
+    const { message } = req.body;
+
+    // Mark receptionist back to pending_review with notes
+    const { error } = await supabase
+      .from('ai_agents')
+      .update({
+        configuration_status: 'pending_review',
+        approval_notes: message || 'Changes requested',
+        updated_at: new Date().toISOString()
+      })
+      .eq('agent_id', agentId);
+
+    if (error) {
+      logError('ReceptionistsRoutes', `Error requesting changes: ${error.message}`);
+      throw error;
+    }
+
+    res.json({
+      success: true,
+      chatAlreadyActive: false,
+      message: 'Changes requested successfully'
+    });
+  } catch (error) {
+    logError('ReceptionistsRoutes', `Error requesting changes: ${error.message}`);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to request changes' 
+    });
+  }
+});
+
 export default router;
