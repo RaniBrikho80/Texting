@@ -66,6 +66,7 @@ interface ReceptionistConfig {
   agent_configured?: boolean;
   approval_notes?: string;
   library_agent_id?: string;
+  assigned_prompt_engineer_id?: string;
 }
 
 export function ReceptionistManager() {
@@ -238,6 +239,7 @@ export function ReceptionistManager() {
           agent_configured: agent.agent_configured,
           approval_notes: agent.approval_notes,
           library_agent_id: agent.library_agent_id,
+          assigned_prompt_engineer_id: agent.assigned_prompt_engineer_id,
         }),
       );
 
