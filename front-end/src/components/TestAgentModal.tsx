@@ -38,6 +38,7 @@ interface TestAgentModalProps {
   campaign: Campaign | null;
   onSuccess: () => void;
   userRole?: string;
+  entityType?: 'campaign' | 'receptionist'; // Add entity type detection
 }
 
 interface TestCallResult {
@@ -49,8 +50,11 @@ interface TestCallResult {
   error_message?: string;
 }
 
-export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole }: TestAgentModalProps) {
+export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole, entityType = 'campaign' }: TestAgentModalProps) {
   const isPromptEngineer = userRole === 'prompt_engineer';
+  const isReceptionist = entityType === 'receptionist';
+  const entityLabel = isReceptionist ? 'receptionist' : 'campaign';
+  const entityLabelCap = isReceptionist ? 'Receptionist' : 'Campaign';
   const { addNotification } = useNotifications();
 
   // State management
@@ -235,7 +239,10 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole 
 
       const cleanPhone = phoneNumber.replace(/\D/g, '');
 
-      const apiUrl = `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/test-call`;
+      // Use different endpoint based on entity type
+      const apiUrl = isReceptionist
+        ? `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/${campaign.id}/test-call`
+        : `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/test-call`;
 
       const response = await fetchWithAuth(
         apiUrl,
@@ -294,8 +301,8 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole 
   const handleApprove = async (skipConfirmation = false) => {
     if (!campaign) return;
 
-    // If user hasn't checked the box and hasn't confirmed, show confirmation
-    if (!saveToLibrary && !skipConfirmation) {
+    // If user hasn't checked the box and hasn't confirmed, show confirmation (only for campaigns)
+    if (!isReceptionist && !saveToLibrary && !skipConfirmation) {
       setShowSaveConfirmation(true);
       return;
     }
@@ -305,15 +312,20 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole 
       setError(null);
       setShowSaveConfirmation(false);
 
+      // Use different endpoint based on entity type
+      const endpoint = isReceptionist
+        ? `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/${campaign.id}/approve`
+        : `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/approve`;
+
       const response = await fetchWithAuth(
-        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/approve`,
+        endpoint,
         {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            save_to_library: saveToLibrary
+            save_to_library: isReceptionist ? false : saveToLibrary // Only campaigns use library
           })
         }
       );
@@ -326,11 +338,11 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole 
           `${campaign.name} has been approved and marked as ready for launch`;
         
         // Determine notification type based on actual library save result
-        const notificationType = (saveToLibrary && responseData.library_error) ? 'warning' : 'success';
+        const notificationType = (!isReceptionist && saveToLibrary && responseData.library_error) ? 'warning' : 'success';
           
         addNotification({
           type: notificationType,
-          title: 'Campaign Approved',
+          title: `${entityLabelCap} Approved`,
           message: successMessage,
           duration: 5000
         });
@@ -339,15 +351,15 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole 
         onClose();
       } else {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to approve campaign');
+        throw new Error(errorData.error || `Failed to approve ${entityLabel}`);
       }
     } catch (error) {
-      console.error('Error approving campaign:', error);
-      setError(error instanceof Error ? error.message : 'Failed to approve campaign');
+      console.error(`Error approving ${entityLabel}:`, error);
+      setError(error instanceof Error ? error.message : `Failed to approve ${entityLabel}`);
       addNotification({
         type: 'error',
         title: 'Approval Failed',
-        message: error instanceof Error ? error.message : 'Failed to approve campaign',
+        message: error instanceof Error ? error.message : `Failed to approve ${entityLabel}`,
         duration: 5000
       });
     } finally {
@@ -362,8 +374,13 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole 
       setIsRequestingChanges(true);
       setError(null);
 
+      // Use different endpoint based on entity type
+      const endpoint = isReceptionist
+        ? `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/${campaign.id}/request-changes`
+        : `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/request-changes`;
+
       const response = await fetchWithAuth(
-        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/request-changes`,
+        endpoint,
         {
           method: 'POST',
           headers: {
