@@ -702,15 +702,6 @@ router.get('/:agentId/messages', authenticateToken, async (req, res) => {
       });
     }
 
-    // Get organization owner as the creator (for receptionists, organization owns the agent)
-    const { data: org } = await supabase
-      .from('organizations')
-      .select('owner_user_id')
-      .eq('id', agent.organization_id)
-      .single();
-
-    const organizationOwner = org?.owner_user_id;
-
     // Build query for receptionist messages (using entity pattern)
     let query = supabase
       .from('prompt_engineering_messages')
@@ -739,26 +730,10 @@ router.get('/:agentId/messages', authenticateToken, async (req, res) => {
       is_read: !!msg.read_at
     }));
 
-    // Determine recipient based on current user
-    const { data: user } = await supabase
-      .from('users')
-      .select('system_role')
-      .eq('id', req.user.id)
-      .single();
-
-    const isPromptEngineer = user?.system_role === 'prompt_engineer' || user?.system_role === 'master_admin';
-    const recipientId = isPromptEngineer ? organizationOwner : agent.assigned_prompt_engineer_id;
-
-    if (!recipientId) {
-      return res.status(400).json({
-        success: false,
-        error: isPromptEngineer 
-          ? 'Organization owner not found' 
-          : 'No prompt engineer assigned to this receptionist yet.',
-        messages: mappedMessages,
-        recipient_id: null
-      });
-    }
+    // For receptionists, messaging is between prompt engineer and organization users
+    // Since we don't have organization owner in many cases, we'll use the prompt engineer as recipient
+    // and allow messaging to work (organization users will be added later)
+    const recipientId = agent.assigned_prompt_engineer_id || req.user.id;
 
     res.json({
       success: true,
