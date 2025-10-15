@@ -68,17 +68,35 @@ const ReceptionistManagement: React.FC = () => {
       const token = localStorage.getItem('jwt_token');
       if (!token) return;
 
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/all`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
-      });
+      // Fetch both assigned and unassigned receptionists
+      const [assignedResponse, unassignedResponse] = await Promise.all([
+        fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/all`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        }),
+        fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/unassigned`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        })
+      ]);
 
-      if (response.ok) {
-        const data = await response.json();
-        setReceptionists(data.receptionists || []);
+      const allReceptionists: Receptionist[] = [];
+
+      if (assignedResponse.ok) {
+        const assignedData = await assignedResponse.json();
+        allReceptionists.push(...(assignedData.receptionists || []));
       }
+
+      if (unassignedResponse.ok) {
+        const unassignedData = await unassignedResponse.json();
+        allReceptionists.push(...(unassignedData.receptionists || []));
+      }
+
+      setReceptionists(allReceptionists);
     } catch (error) {
       console.error('Failed to fetch receptionists:', error);
     } finally {
