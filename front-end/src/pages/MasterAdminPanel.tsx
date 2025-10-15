@@ -13,6 +13,7 @@ import OrganizationsList from './MasterAdmin/Organizations/OrganizationsList';
 import CreateOrganizationWizard from './MasterAdmin/Organizations/CreateOrganizationWizard';
 import ServerAnalytics from './MasterAdmin/Analytics/ServerAnalytics';
 import CampaignManagement from './MasterAdmin/Campaigns/CampaignManagement';
+import ReceptionistManagement from './MasterAdmin/Receptionists/ReceptionistManagement';
 import PromptEngineersManager from './MasterAdmin/Users/PromptEngineersManager';
 import TransferEventLogsDashboard from './MasterAdmin/Telephony/TransferEventLogsDashboard';
 
@@ -22,7 +23,7 @@ interface SidebarItem {
   icon: any;
   description: string;
   color: string;
-  section: 'dashboard' | 'organizations' | 'campaigns' | 'analytics' | 'system' | 'users' | 'telephony';
+  section: 'dashboard' | 'organizations' | 'agent-management' | 'analytics' | 'system' | 'users' | 'telephony';
 }
 
 const sidebarItems: SidebarItem[] = [
@@ -52,14 +53,22 @@ const sidebarItems: SidebarItem[] = [
     color: 'green',
     section: 'organizations'
   },
-  // Campaign Management Section
+  // Agent Management Section
   {
     id: 'campaigns',
-    label: 'Campaign Management',
+    label: 'Campaigns',
     icon: PhoneCall,
-    description: 'Assign engineers and track campaigns',
+    description: 'Manage campaign assignments',
     color: 'purple',
-    section: 'campaigns'
+    section: 'agent-management'
+  },
+  {
+    id: 'receptionists',
+    label: 'Receptionists',
+    icon: PhoneIncoming,
+    description: 'Manage receptionist assignments',
+    color: 'violet',
+    section: 'agent-management'
   },
   // User Management Section
   {
@@ -174,6 +183,8 @@ const MasterAdminPanel: React.FC = () => {
         return <CreateOrganizationWizard />;
       case 'campaigns':
         return <CampaignManagement />;
+      case 'receptionists':
+        return <ReceptionistManagement />;
       case 'prompt-engineers':
         return <PromptEngineersManager />;
       case 'analytics':
@@ -257,13 +268,13 @@ const MasterAdminPanel: React.FC = () => {
             />
           ))}
 
-          {/* Campaign Management Section */}
+          {/* Agent Management Section */}
           {!isSidebarCollapsed && (
             <div className="px-4 py-2 mt-4">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Campaigns</p>
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Agent Management</p>
             </div>
           )}
-          {getSectionItems('campaigns').map((item) => (
+          {getSectionItems('agent-management').map((item) => (
             <SidebarButton
               key={item.id}
               item={item}

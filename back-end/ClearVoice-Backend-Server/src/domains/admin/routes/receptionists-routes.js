@@ -1,7 +1,7 @@
 import express from 'express';
 import { createClient } from '@supabase/supabase-js';
 import { authenticateToken, requireMasterAdmin, requirePromptEngineer } from '../../../shared/middleware/auth.js';
-import { logError, logInfo } from '../../../shared/utils/logger.js';
+import { logError, logInfo } from '../../../shared/logger.js';
 
 const router = express.Router();
 
@@ -12,7 +12,7 @@ const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SER
   }
 });
 
-router.get('/all', authenticateToken, requirePromptEngineer, async (req, res) => {
+router.get('/all', authenticateToken, requireMasterAdmin, async (req, res) => {
   try {
     const { page = 1, limit = 50, status, organizationId, assignedEngineerId } = req.query;
 
