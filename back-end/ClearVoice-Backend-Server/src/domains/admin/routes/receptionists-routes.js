@@ -678,4 +678,203 @@ router.post('/:agentId/request-changes', authenticateToken, requirePromptEnginee
   }
 });
 
+/**
+ * @route GET /api/v1/admin/receptionists/:agentId/messages
+ * @desc Get messages for a receptionist
+ * @access Protected
+ */
+router.get('/:agentId/messages', authenticateToken, async (req, res) => {
+  try {
+    const { agentId } = req.params;
+    const { since } = req.query;
+
+    // Get receptionist details (which is an AI agent)
+    const { data: agent, error: agentError } = await supabase
+      .from('ai_agents')
+      .select('assigned_prompt_engineer_id, created_by')
+      .eq('agent_id', agentId)
+      .single();
+
+    if (agentError || !agent) {
+      return res.status(404).json({
+        success: false,
+        error: 'Receptionist not found'
+      });
+    }
+
+    // Build query for receptionist messages (using entity_id pattern)
+    let query = supabase
+      .from('campaign_messages')
+      .select(`
+        *,
+        sender:sender_id(id, email, full_name)
+      `)
+      .eq('entity_id', agentId)
+      .order('created_at', { ascending: true });
+
+    if (since) {
+      query = query.gt('created_at', since);
+    }
+
+    const { data: messages, error: messagesError } = await query;
+
+    if (messagesError) throw messagesError;
+
+    // Map messages to frontend format
+    const mappedMessages = (messages || []).map(msg => ({
+      ...msg,
+      message: msg.body,
+      sender_name: msg.sender?.full_name || msg.sender?.email || 'Unknown',
+      sender_role: msg.sender_role === 'customer' ? 'user' : msg.sender_role,
+      is_read: !!msg.read_at
+    }));
+
+    // Determine recipient based on current user
+    const { data: user } = await supabase
+      .from('users')
+      .select('system_role')
+      .eq('id', req.user.id)
+      .single();
+
+    const isPromptEngineer = user?.system_role === 'prompt_engineer' || user?.system_role === 'master_admin';
+    const recipientId = isPromptEngineer ? agent.created_by : agent.assigned_prompt_engineer_id;
+
+    if (!recipientId) {
+      return res.status(400).json({
+        success: false,
+        error: isPromptEngineer 
+          ? 'Receptionist creator not found' 
+          : 'No prompt engineer assigned to this receptionist yet.',
+        messages: mappedMessages,
+        recipient_id: null
+      });
+    }
+
+    res.json({
+      success: true,
+      messages: mappedMessages,
+      recipient_id: recipientId
+    });
+
+  } catch (error) {
+    logError('ReceptionistsRoutes', `Error fetching messages: ${error.message}`);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch messages'
+    });
+  }
+});
+
+/**
+ * @route POST /api/v1/admin/receptionists/:agentId/messages
+ * @desc Send a message for a receptionist
+ * @access Protected
+ */
+router.post('/:agentId/messages', authenticateToken, async (req, res) => {
+  try {
+    const { agentId } = req.params;
+    const { body, recipient_id, sender_interface } = req.body;
+
+    if (!body || !recipient_id) {
+      return res.status(400).json({
+        success: false,
+        error: 'body and recipient_id are required'
+      });
+    }
+
+    if (!sender_interface || !['organization', 'prompt_engineer'].includes(sender_interface)) {
+      return res.status(400).json({
+        success: false,
+        error: 'sender_interface is required and must be "organization" or "prompt_engineer"'
+      });
+    }
+
+    // Determine sender role
+    const { data: user } = await supabase
+      .from('users')
+      .select('system_role')
+      .eq('id', req.user.id)
+      .single();
+
+    let senderRole = 'customer';
+    if (user.system_role === 'prompt_engineer') senderRole = 'prompt_engineer';
+    if (user.system_role === 'master_admin') senderRole = 'master_admin';
+
+    // Insert message for receptionist
+    const { data: message, error: messageError } = await supabase
+      .from('campaign_messages')
+      .insert({
+        entity_id: agentId,
+        entity_type: 'receptionist',
+        sender_id: req.user.id,
+        recipient_id,
+        sender_role: senderRole,
+        sender_interface,
+        body,
+        created_at: new Date().toISOString()
+      })
+      .select(`
+        *,
+        sender:sender_id(id, email, full_name)
+      `)
+      .single();
+
+    if (messageError) throw messageError;
+
+    // Map message to frontend format
+    const mappedMessage = {
+      ...message,
+      message: message.body,
+      sender_name: message.sender?.full_name || message.sender?.email || 'Unknown',
+      sender_role: message.sender_role === 'customer' ? 'user' : message.sender_role,
+      is_read: !!message.read_at
+    };
+
+    res.json({
+      success: true,
+      message: mappedMessage
+    });
+
+  } catch (error) {
+    logError('ReceptionistsRoutes', `Error sending message: ${error.message}`);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to send message'
+    });
+  }
+});
+
+/**
+ * @route PATCH /api/v1/admin/receptionists/:agentId/messages/:messageId/read
+ * @desc Mark a message as read
+ * @access Protected
+ */
+router.patch('/:agentId/messages/:messageId/read', authenticateToken, async (req, res) => {
+  try {
+    const { messageId } = req.params;
+
+    const { data: message, error } = await supabase
+      .from('campaign_messages')
+      .update({ read_at: new Date().toISOString() })
+      .eq('id', messageId)
+      .eq('recipient_id', req.user.id)
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    res.json({
+      success: true,
+      message
+    });
+
+  } catch (error) {
+    logError('ReceptionistsRoutes', `Error marking message as read: ${error.message}`);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to mark message as read'
+    });
+  }
+});
+
 export default router;
