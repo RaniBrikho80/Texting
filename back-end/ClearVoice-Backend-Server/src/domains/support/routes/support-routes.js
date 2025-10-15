@@ -45,8 +45,8 @@ router.post('/tickets', authenticateToken, async (req, res) => {
         });
     }
 
-    // Create the ticket
-    const { data: ticket, error: ticketError } = await supabase
+    // Create the ticket (use service role to bypass RLS)
+    const { data: ticket, error: ticketError } = await supabaseServiceRole
       .from('support_tickets')
       .insert({
         organization_id: organizationId,
@@ -66,9 +66,9 @@ router.post('/tickets', authenticateToken, async (req, res) => {
       return res.status(500).json({ error: 'Failed to create ticket' });
     }
 
-    // Create the first message
+    // Create the first message (use service role to bypass RLS)
     if (message) {
-      const { error: messageError } = await supabase
+      const { error: messageError } = await supabaseServiceRole
         .from('support_messages')
         .insert({
           ticket_id: ticket.id,
@@ -109,7 +109,7 @@ router.get('/tickets', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: 'Organization ID is required' });
     }
 
-    let query = supabase
+    let query = supabaseServiceRole
       .from('support_tickets')
       .select(`
         *,
@@ -146,7 +146,7 @@ router.get('/tickets/:ticketId', authenticateToken, async (req, res) => {
     const { ticketId } = req.params;
     const organizationId = req.headers['x-organization-id'];
 
-    const { data: ticket, error: ticketError } = await supabase
+    const { data: ticket, error: ticketError } = await supabaseServiceRole
       .from('support_tickets')
       .select('*')
       .eq('id', ticketId)
@@ -158,7 +158,7 @@ router.get('/tickets/:ticketId', authenticateToken, async (req, res) => {
       return res.status(500).json({ error: 'Failed to fetch ticket' });
     }
 
-    const { data: messages, error: messagesError } = await supabase
+    const { data: messages, error: messagesError } = await supabaseServiceRole
       .from('support_messages')
       .select('*')
       .eq('ticket_id', ticketId)
@@ -183,7 +183,7 @@ router.patch('/tickets/:ticketId', authenticateToken, async (req, res) => {
     const organizationId = req.headers['x-organization-id'];
     const updates = req.body;
 
-    const { data: ticket, error } = await supabase
+    const { data: ticket, error } = await supabaseServiceRole
       .from('support_tickets')
       .update(updates)
       .eq('id', ticketId)
@@ -237,7 +237,7 @@ router.post('/tickets/:ticketId/messages', authenticateToken, async (req, res) =
     const isStaff = userRole?.roles?.slug?.includes('admin') || userRole?.roles?.slug?.includes('owner');
     const senderType = isStaff ? 'staff' : 'user';
 
-    const { data: messageData, error } = await supabase
+    const { data: messageData, error } = await supabaseServiceRole
       .from('support_messages')
       .insert({
         ticket_id: ticketId,
@@ -257,14 +257,14 @@ router.post('/tickets/:ticketId/messages', authenticateToken, async (req, res) =
 
     // Update ticket's first_response_at if this is first staff response
     if (senderType === 'staff') {
-      const { data: ticket } = await supabase
+      const { data: ticket } = await supabaseServiceRole
         .from('support_tickets')
         .select('first_response_at')
         .eq('id', ticketId)
         .single();
 
       if (!ticket?.first_response_at) {
-        await supabase
+        await supabaseServiceRole
           .from('support_tickets')
           .update({ first_response_at: new Date().toISOString() })
           .eq('id', ticketId);
@@ -296,7 +296,7 @@ router.get('/settings', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: 'Organization ID is required' });
     }
 
-    let { data: settings, error } = await supabase
+    let { data: settings, error } = await supabaseServiceRole
       .from('support_settings')
       .select('*')
       .eq('organization_id', organizationId)
@@ -338,7 +338,7 @@ router.patch('/settings', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: 'Organization ID is required' });
     }
 
-    const { data: settings, error } = await supabase
+    const { data: settings, error } = await supabaseServiceRole
       .from('support_settings')
       .update(updates)
       .eq('organization_id', organizationId)

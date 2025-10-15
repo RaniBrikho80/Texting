@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import jwt from 'jsonwebtoken';
 
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY);
+const supabaseServiceRole = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 
 export function initializeSupportSocket(io) {
   // Support chat namespace
@@ -41,7 +42,7 @@ export function initializeSupportSocket(io) {
     socket.on('join_ticket', async (ticketId) => {
       try {
         // Verify user has access to this ticket
-        const { data: ticket, error } = await supabase
+        const { data: ticket, error } = await supabaseServiceRole
           .from('support_tickets')
           .select('organization_id')
           .eq('id', ticketId)
@@ -56,7 +57,7 @@ export function initializeSupportSocket(io) {
         console.log(`[SupportSocket] User ${socket.userId} joined ticket room: ticket:${ticketId}`);
 
         // Mark messages as read by staff if applicable
-        const { data: userRole } = await supabase
+        const { data: userRole } = await supabaseServiceRole
           .from('user_roles')
           .select('role_id, roles(slug)')
           .eq('user_id', socket.userId)
@@ -66,13 +67,13 @@ export function initializeSupportSocket(io) {
         const isStaff = userRole?.roles?.slug?.includes('admin') || userRole?.roles?.slug?.includes('owner');
 
         if (isStaff) {
-          await supabase
+          await supabaseServiceRole
             .from('support_messages')
             .update({ read_by_staff: true })
             .eq('ticket_id', ticketId)
             .eq('read_by_staff', false);
         } else {
-          await supabase
+          await supabaseServiceRole
             .from('support_messages')
             .update({ read_by_user: true })
             .eq('ticket_id', ticketId)
@@ -108,7 +109,7 @@ export function initializeSupportSocket(io) {
       
       try {
         // Verify user is staff
-        const { data: userRole } = await supabase
+        const { data: userRole } = await supabaseServiceRole
           .from('user_roles')
           .select('role_id, roles(slug)')
           .eq('user_id', socket.userId)
@@ -123,7 +124,7 @@ export function initializeSupportSocket(io) {
         }
 
         // Update ticket assignment
-        const { data: ticket, error } = await supabase
+        const { data: ticket, error } = await supabaseServiceRole
           .from('support_tickets')
           .update({ 
             assigned_to: assignedToUserId,
@@ -153,7 +154,7 @@ export function initializeSupportSocket(io) {
       
       try {
         // Mark ticket as AI handled
-        const { data: ticket, error } = await supabase
+        const { data: ticket, error } = await supabaseServiceRole
           .from('support_tickets')
           .update({ 
             ai_handled: true,
