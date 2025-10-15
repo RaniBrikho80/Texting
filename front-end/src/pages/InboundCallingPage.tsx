@@ -11,13 +11,12 @@ export function InboundCallingPage() {
   const location = useLocation();
   const openCreateModal = location.state?.openCreateModal;
 
-  // Clear navigation state after reading it to prevent reopening on refresh
-  // Wait for organization to be ready before processing
+  // Clear navigation state immediately after reading it to prevent reopening on refresh
   useEffect(() => {
-    if (openCreateModal && organization?.id) {
+    if (openCreateModal) {
       navigate(location.pathname, { replace: true });
     }
-  }, [openCreateModal, navigate, location.pathname, organization]);
+  }, [openCreateModal, navigate, location.pathname]);
   // Animation variants
   const pageVariants = {
     initial: { 
