@@ -72,6 +72,7 @@ Supabase (PostgreSQL) is the primary database, implementing comprehensive row-le
 - **Campaign Messaging System**: Uses strict `sender_interface` validation for security and audit trails.
 - **Campaign Deletion with Cleanup**: Deletes dependent `temp_call_details` records before deleting the campaign.
 - **Voice Configuration System**: Comprehensive AI voice selection with database persistence. Available voices: Kyle, Sophia, Ashley, Deborah.
+- **Unified Prompt Engineer Interface** (Oct 15, 2025): Integrated receptionist and campaign prompt engineering into a single workspace accessible via the green button on organization selection page. Features tab-based navigation to switch between "Campaigns" and "Receptionists", centralizing all prompt engineering work in one dedicated interface.
 
 ## External Dependencies
 
