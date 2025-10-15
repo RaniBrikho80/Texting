@@ -1536,6 +1536,105 @@ class ReceptionistService {
             return { success: false, error: error.message };
         }
     }
+
+    /**
+     * Approve receptionist after user testing
+     * Marks the receptionist as approved and ready for live use
+     */
+    async approveReceptionist(agentId, organizationId, userId, notes = null) {
+        try {
+            logInfo('ReceptionistService', 'Approving receptionist after testing', {
+                agentId,
+                organizationId,
+                userId,
+                hasNotes: !!notes
+            });
+
+            // Update agent status to mark as approved
+            const { data: agent, error: updateError } = await this.supabase
+                .from('ai_agents')
+                .update({
+                    ready_for_launch: true,
+                    approval_notes: notes,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('agent_id', agentId)
+                .eq('organization_id', organizationId)
+                .select()
+                .single();
+
+            if (updateError) {
+                throw updateError;
+            }
+
+            logInfo('ReceptionistService', 'Receptionist approved successfully', {
+                agentId,
+                organizationId
+            });
+
+            return {
+                success: true,
+                receptionist: agent
+            };
+        } catch (error) {
+            logError('ReceptionistService', 'Error approving receptionist', {
+                agentId,
+                organizationId,
+                error: error.message
+            });
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Request changes to receptionist after user testing
+     * Sends the receptionist back to prompt engineer for modifications
+     */
+    async requestChanges(agentId, organizationId, userId, notes) {
+        try {
+            logInfo('ReceptionistService', 'Requesting changes to receptionist', {
+                agentId,
+                organizationId,
+                userId,
+                notes
+            });
+
+            // Update agent to send back for changes
+            const { data: agent, error: updateError} = await this.supabase
+                .from('ai_agents')
+                .update({
+                    configuration_status: 'pending_review',
+                    agent_configured: false,
+                    approval_notes: notes,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('agent_id', agentId)
+                .eq('organization_id', organizationId)
+                .select()
+                .single();
+
+            if (updateError) {
+                throw updateError;
+            }
+
+            logInfo('ReceptionistService', 'Change request submitted successfully', {
+                agentId,
+                organizationId
+            });
+
+            return {
+                success: true,
+                receptionist: agent
+            };
+        } catch (error) {
+            logError('ReceptionistService', 'Error requesting changes', {
+                agentId,
+                organizationId,
+                error: error.message
+            });
+            return { success: false, error: error.message };
+        }
+    }
 }
 
 export default new ReceptionistService();

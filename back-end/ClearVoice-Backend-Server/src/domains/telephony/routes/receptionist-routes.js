@@ -723,4 +723,107 @@ router.delete('/:id/unassign-phone', authenticateToken, async (req, res) => {
     }
 });
 
+/**
+ * @route POST /api/v1/telephony/receptionists/:id/approve
+ * @desc User approves receptionist after testing
+ * @access Protected - Requires receptionist.update permission
+ */
+router.post('/:id/approve', authenticateToken, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { organizationId, notes } = req.body;
+        
+        if (!organizationId) {
+            return res.status(400).json({ error: 'Organization ID is required' });
+        }
+        
+        // Check permission
+        const hasPermission = await RBACService.hasOrganizationPermission(
+            req.user.id,
+            organizationId,
+            'receptionist.update'
+        );
+        
+        if (!hasPermission) {
+            return res.status(403).json({ error: 'You do not have permission to approve this receptionist' });
+        }
+        
+        // Mark receptionist as approved (ready for live use)
+        const result = await ReceptionistService.approveReceptionist(id, organizationId, req.user.id, notes);
+        
+        if (!result.success) {
+            return res.status(400).json({ error: result.error });
+        }
+        
+        logInfo('receptionist-routes', 'Receptionist approved by user', {
+            receptionistId: id,
+            userId: req.user.id,
+            organizationId
+        });
+        
+        res.json({
+            success: true,
+            receptionist: result.receptionist,
+            message: 'Receptionist approved successfully'
+        });
+    } catch (error) {
+        logError('receptionist-routes', 'Error approving receptionist:', error);
+        res.status(500).json({ error: 'Failed to approve receptionist' });
+    }
+});
+
+/**
+ * @route POST /api/v1/telephony/receptionists/:id/request-changes
+ * @desc User requests changes to receptionist after testing
+ * @access Protected - Requires receptionist.update permission
+ */
+router.post('/:id/request-changes', authenticateToken, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { organizationId, notes } = req.body;
+        
+        if (!organizationId) {
+            return res.status(400).json({ error: 'Organization ID is required' });
+        }
+        
+        if (!notes) {
+            return res.status(400).json({ error: 'Please provide notes about what changes you would like' });
+        }
+        
+        // Check permission
+        const hasPermission = await RBACService.hasOrganizationPermission(
+            req.user.id,
+            organizationId,
+            'receptionist.update'
+        );
+        
+        if (!hasPermission) {
+            return res.status(403).json({ error: 'You do not have permission to request changes to this receptionist' });
+        }
+        
+        // Send receptionist back for changes
+        const result = await ReceptionistService.requestChanges(id, organizationId, req.user.id, notes);
+        
+        if (!result.success) {
+            return res.status(400).json({ error: result.error });
+        }
+        
+        logInfo('receptionist-routes', 'Changes requested for receptionist', {
+            receptionistId: id,
+            userId: req.user.id,
+            organizationId,
+            notes
+        });
+        
+        res.json({
+            success: true,
+            receptionist: result.receptionist,
+            message: 'Change request submitted successfully'
+        });
+    } catch (error) {
+        logError('receptionist-routes', 'Error requesting changes:', error);
+        res.status(500).json({ error: 'Failed to request changes' });
+    }
+});
+
 export default router;

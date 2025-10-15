@@ -29,7 +29,6 @@ import { ReceptionistConfigurationModal } from "./ReceptionistConfigurationModal
 import { ReceptionistAnalytics } from "./ReceptionistAnalytics";
 import { VoicemailModal } from "./VoicemailModal";
 import { ReceptionistCallHistoryModal } from "./ReceptionistCallHistoryModal";
-import { ReceptionistWorkflowModal } from "./ReceptionistWorkflowModal";
 import aiReceptionistIcon from "../assets/ai-receptionist-icon.png";
 
 interface Voice {
@@ -88,9 +87,6 @@ export function ReceptionistManager() {
   const [callHistoryReceptionist, setCallHistoryReceptionist] =
     useState<ReceptionistConfig | null>(null);
   const [showCallHistory, setShowCallHistory] = useState(false);
-  const [workflowReceptionist, setWorkflowReceptionist] =
-    useState<ReceptionistConfig | null>(null);
-  const [showWorkflow, setShowWorkflow] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
   const formatPhoneNumber = (phone: string) => {
@@ -1137,28 +1133,6 @@ export function ReceptionistManager() {
                         <span>Voicemail</span>
                       </motion.button>
 
-                      {receptionist.configuration_status && (
-                        <motion.button
-                          onClick={() => {
-                            setWorkflowReceptionist(receptionist);
-                            setShowWorkflow(true);
-                          }}
-                          whileHover={{ scale: 1.02, y: -1 }}
-                          whileTap={{ scale: 0.98 }}
-                          className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-blue-400 bg-blue-500/20 
-                                   hover:bg-blue-500/30 border border-blue-400/50 rounded-lg sm:rounded-xl transition-all duration-200
-                                   shadow-lg hover:shadow-xl text-xs sm:text-sm font-medium"
-                        >
-                          <motion.div
-                            whileHover={{ scale: 1.1 }}
-                            transition={{ type: "spring", stiffness: 300 }}
-                          >
-                            <Target className="w-4 h-4" />
-                          </motion.div>
-                          <span>Workflow</span>
-                        </motion.button>
-                      )}
-
                       <motion.button
                         disabled
                         className="flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-emerald-400/50 bg-emerald-500/10 
@@ -1324,6 +1298,229 @@ export function ReceptionistManager() {
                       </div>
                     </div>
                   </div>
+
+                  {/* Inline Workflow Section - Only show if receptionist has workflow status */}
+                  {receptionist.configuration_status && (() => {
+                    const isPromptEngineerAssigned = Boolean(receptionist.assigned_prompt_engineer_id);
+                    const isAwaitingAssignment = !isPromptEngineerAssigned;
+                    const isConfigurationInProgress = isPromptEngineerAssigned && receptionist.configuration_status === 'draft' && !receptionist.agent_configured;
+                    const isAgentConfigured = receptionist.agent_configured || false;
+                    const isReadyForTesting = isAgentConfigured && receptionist.configuration_status === 'published';
+
+                    return (
+                      <div className="mt-6 bg-gradient-to-br from-slate-700/40 to-slate-800/40 backdrop-blur-sm rounded-2xl p-6 border border-slate-600/50 shadow-lg">
+                        <h4 className="text-lg font-bold text-white mb-4 flex items-center gap-3">
+                          <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
+                            <Bot className="w-4 h-4 text-white" />
+                          </div>
+                          Receptionist Setup
+                        </h4>
+                        
+                        <div className="space-y-3 relative">
+                          {/* Connecting Line */}
+                          <div className="absolute left-[20px] top-6 bottom-6 w-0.5 bg-gradient-to-b from-blue-500/50 via-indigo-500/50 to-purple-500/50" />
+                          
+                          {/* Step 1: Prompt Engineer Assignment */}
+                          <div className={`relative pl-12 pr-4 py-3 rounded-xl transition-all duration-300 ${
+                            isPromptEngineerAssigned 
+                              ? 'bg-green-500/10 border border-green-500/30' 
+                              : 'bg-amber-500/10 border border-amber-500/30'
+                          }`}>
+                            <div className={`absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm border-2 transition-all duration-300 ${
+                              isPromptEngineerAssigned 
+                                ? 'bg-green-500 border-green-400 text-white' 
+                                : 'bg-amber-500 border-amber-400 text-white'
+                            }`}>
+                              1
+                              {isPromptEngineerAssigned && (
+                                <div className="absolute -top-1 -right-1 w-4 h-4 bg-green-400 rounded-full flex items-center justify-center">
+                                  <CheckCircle2 className="w-2.5 h-2.5 text-white" />
+                                </div>
+                              )}
+                              {isAwaitingAssignment && (
+                                <div className="absolute -top-1 -right-1 w-4 h-4 bg-amber-400 rounded-full flex items-center justify-center">
+                                  <Loader2 className="w-2 h-2 text-white animate-spin" />
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <h5 className={`text-sm font-semibold mb-0.5 ${
+                                  isPromptEngineerAssigned ? 'text-green-300' : 'text-amber-300'
+                                }`}>
+                                  Awaiting Prompt Engineer Assignment
+                                </h5>
+                                <p className="text-xs text-slate-400">
+                                  {isPromptEngineerAssigned 
+                                    ? 'Assigned to prompt engineer' 
+                                    : 'Waiting for assignment'}
+                                </p>
+                              </div>
+                              {isPromptEngineerAssigned && (
+                                <div className="flex items-center gap-1.5 px-2 py-1 bg-green-500/20 text-green-300 border border-green-400/30 rounded-lg">
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  <span className="text-xs font-semibold">Complete</span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Step 2: Agent Configuration */}
+                          <div className={`relative pl-12 pr-4 py-3 rounded-xl transition-all duration-300 ${
+                            isAgentConfigured 
+                              ? 'bg-green-500/10 border border-green-500/30' 
+                              : isConfigurationInProgress
+                                ? 'bg-amber-500/10 border border-amber-500/30'
+                              : 'bg-slate-800/50 border border-slate-700/50 opacity-60'
+                          }`}>
+                            <div className={`absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm border-2 transition-all duration-300 ${
+                              isAgentConfigured 
+                                ? 'bg-green-500 border-green-400 text-white' 
+                                : isConfigurationInProgress
+                                  ? 'bg-amber-500 border-amber-400 text-white'
+                                : 'bg-slate-800 border-slate-700 text-slate-500'
+                            }`}>
+                              2
+                              {isAgentConfigured && (
+                                <div className="absolute -top-1 -right-1 w-4 h-4 bg-green-400 rounded-full flex items-center justify-center">
+                                  <CheckCircle2 className="w-2.5 h-2.5 text-white" />
+                                </div>
+                              )}
+                              {isConfigurationInProgress && (
+                                <div className="absolute -top-1 -right-1 w-4 h-4 bg-amber-400 rounded-full flex items-center justify-center">
+                                  <Loader2 className="w-2 h-2 text-white animate-spin" />
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <h5 className={`text-sm font-semibold mb-0.5 ${
+                                  isAgentConfigured ? 'text-green-300' : isConfigurationInProgress ? 'text-amber-300' : 'text-slate-500'
+                                }`}>
+                                  {isConfigurationInProgress ? 'Your prompt engineer is configuring your agent' : 'Agent Configuration'}
+                                </h5>
+                                <p className="text-xs text-slate-400">
+                                  {isAgentConfigured 
+                                    ? 'Configuration complete' 
+                                    : isConfigurationInProgress
+                                      ? 'Please wait while configuration is being set up'
+                                    : 'Complete Step 1 first'}
+                                </p>
+                              </div>
+                              {isAgentConfigured && (
+                                <div className="flex items-center gap-1.5 px-2 py-1 bg-green-500/20 text-green-300 border border-green-400/30 rounded-lg">
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  <span className="text-xs font-semibold">Complete</span>
+                                </div>
+                              )}
+                              {isConfigurationInProgress && (
+                                <div className="flex items-center gap-1.5 px-2 py-1 bg-amber-500/20 text-amber-300 border border-amber-400/30 rounded-lg">
+                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                  <span className="text-xs font-semibold">In Progress</span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Step 3: Testing */}
+                          <div className={`relative pl-12 pr-4 py-3 rounded-xl transition-all duration-300 ${
+                            !isAgentConfigured 
+                              ? 'bg-slate-800/50 border border-slate-700/50 opacity-60' 
+                              : 'bg-blue-500/10 border border-blue-500/30'
+                          }`}>
+                            <div className={`absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm border-2 transition-all duration-300 ${
+                              !isAgentConfigured 
+                                ? 'bg-slate-800 border-slate-700 text-slate-500' 
+                                : 'bg-blue-600 border-blue-500 text-white'
+                            }`}>
+                              3
+                            </div>
+                            <div className="flex flex-col gap-3">
+                              <div>
+                                <h5 className={`text-sm font-semibold mb-0.5 ${
+                                  !isAgentConfigured ? 'text-slate-500' : 'text-blue-300'
+                                }`}>
+                                  Test Your Receptionist
+                                </h5>
+                                <p className="text-xs text-slate-400">
+                                  {isReadyForTesting 
+                                    ? 'Ready for testing - call the number below' 
+                                    : 'Complete Step 2 first'}
+                                </p>
+                              </div>
+                              {isReadyForTesting && (
+                                <div className="flex flex-col gap-3">
+                                  <div className="flex items-center gap-2 p-3 bg-blue-500/10 border border-blue-400/30 rounded-lg">
+                                    <Phone className="w-4 h-4 text-blue-300" />
+                                    <div>
+                                      <div className="text-xs text-blue-300 font-medium">Test Number</div>
+                                      <div className="font-mono text-sm text-white font-bold">{formatPhoneNumber(receptionist.phone_number || '')}</div>
+                                    </div>
+                                  </div>
+                                  <div className="text-xs text-blue-300 font-medium">
+                                    Please call this number to test your receptionist
+                                  </div>
+                                  <div className="flex gap-2">
+                                    <button
+                                      onClick={async () => {
+                                        try {
+                                          const token = localStorage.getItem("jwt_token");
+                                          await axios.post(
+                                            `/api/v1/telephony/receptionists/${receptionist.id}/approve`,
+                                            { organizationId: organization.id },
+                                            {
+                                              headers: {
+                                                Authorization: `Bearer ${token}`,
+                                                "X-Organization-ID": organization.id,
+                                              },
+                                            }
+                                          );
+                                          fetchReceptionists();
+                                        } catch (error) {
+                                          console.error("Error approving receptionist:", error);
+                                        }
+                                      }}
+                                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-500 border border-green-500 transition-all duration-200"
+                                    >
+                                      <CheckCircle2 className="w-4 h-4" />
+                                      <span className="text-sm font-semibold">Approve</span>
+                                    </button>
+                                    <button
+                                      onClick={async () => {
+                                        const notes = prompt("Please describe what changes you'd like:");
+                                        if (!notes) return;
+                                        
+                                        try {
+                                          const token = localStorage.getItem("jwt_token");
+                                          await axios.post(
+                                            `/api/v1/telephony/receptionists/${receptionist.id}/request-changes`,
+                                            { organizationId: organization.id, notes },
+                                            {
+                                              headers: {
+                                                Authorization: `Bearer ${token}`,
+                                                "X-Organization-ID": organization.id,
+                                              },
+                                            }
+                                          );
+                                          fetchReceptionists();
+                                        } catch (error) {
+                                          console.error("Error requesting changes:", error);
+                                        }
+                                      }}
+                                      className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-amber-500/20 text-amber-300 rounded-lg hover:bg-amber-500/30 border border-amber-400/30 transition-all duration-200"
+                                    >
+                                      <AlertCircle className="w-4 h-4" />
+                                      <span className="text-sm font-semibold">Request Changes</span>
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
                 </div>
               </motion.div>
             ))
@@ -1393,29 +1590,6 @@ export function ReceptionistManager() {
             />
           )}
         </AnimatePresence>
-
-        {/* Workflow Modal */}
-        {showWorkflow && workflowReceptionist && (
-          <ReceptionistWorkflowModal
-            isOpen={showWorkflow}
-            onClose={() => {
-              setShowWorkflow(false);
-              setWorkflowReceptionist(null);
-            }}
-            receptionist={{
-              agent_id: workflowReceptionist.id,
-              agent_name: workflowReceptionist.name,
-              phone_number: workflowReceptionist.phone_number || '',
-              configuration_status: workflowReceptionist.configuration_status || 'draft',
-              agent_configured: workflowReceptionist.agent_configured || false,
-              approval_notes: workflowReceptionist.approval_notes,
-              library_agent_id: workflowReceptionist.library_agent_id
-            }}
-            onSuccess={() => {
-              fetchReceptionists();
-            }}
-          />
-        )}
 
         {/* Enhanced Error Message */}
         {error && (
