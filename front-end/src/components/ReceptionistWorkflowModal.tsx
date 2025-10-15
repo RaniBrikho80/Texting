@@ -8,7 +8,7 @@ interface Receptionist {
   agent_id: string;
   agent_name: string;
   phone_number: string;
-  configuration_status: 'draft' | 'pending_review' | 'published';
+  configuration_status: 'draft' | 'pending_review' | 'published' | 'approved';
   agent_configured: boolean;
   approval_notes?: string;
   library_agent_id?: string;

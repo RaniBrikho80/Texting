@@ -73,6 +73,7 @@ Supabase (PostgreSQL) is the primary database, implementing comprehensive row-le
 - **Campaign Deletion with Cleanup**: Deletes dependent `temp_call_details` records before deleting the campaign.
 - **Voice Configuration System**: Comprehensive AI voice selection with database persistence. Available voices: Kyle, Sophia, Ashley, Deborah.
 - **Unified Prompt Engineer Interface** (Oct 15, 2025): Integrated receptionist and campaign prompt engineering into a single workspace accessible via the green button on organization selection page. Features tab-based navigation to switch between "Campaigns" and "Receptionists", centralizing all prompt engineering work in one dedicated interface.
+- **Receptionist Workflow Status System** (Oct 15, 2025): Four-stage workflow for receptionist lifecycle management with configuration_status field: (1) 'draft' - Initial creation, (2) 'pending_review' - Prompt engineer working on configuration, (3) 'published' - Ready for customer testing (shows "Ready to Test" badge), (4) 'approved' - Customer approved after testing, receptionist is live (shows "Live & Ready" badge). Workflow steps UI only displays for in-progress receptionists (draft/pending_review/published), hiding completely for approved/live receptionists to provide clean production view.
 
 ## External Dependencies
 
