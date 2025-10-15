@@ -691,7 +691,7 @@ router.get('/:agentId/messages', authenticateToken, async (req, res) => {
     // Get receptionist details (which is an AI agent)
     const { data: agent, error: agentError } = await supabase
       .from('ai_agents')
-      .select('assigned_prompt_engineer_id, created_by')
+      .select('assigned_prompt_engineer_id, organization_id')
       .eq('agent_id', agentId)
       .single();
 
@@ -701,6 +701,15 @@ router.get('/:agentId/messages', authenticateToken, async (req, res) => {
         error: 'Receptionist not found'
       });
     }
+
+    // Get organization owner as the creator (for receptionists, organization owns the agent)
+    const { data: org } = await supabase
+      .from('organizations')
+      .select('owner_user_id')
+      .eq('id', agent.organization_id)
+      .single();
+
+    const organizationOwner = org?.owner_user_id;
 
     // Build query for receptionist messages (using entity_id pattern)
     let query = supabase
@@ -737,13 +746,13 @@ router.get('/:agentId/messages', authenticateToken, async (req, res) => {
       .single();
 
     const isPromptEngineer = user?.system_role === 'prompt_engineer' || user?.system_role === 'master_admin';
-    const recipientId = isPromptEngineer ? agent.created_by : agent.assigned_prompt_engineer_id;
+    const recipientId = isPromptEngineer ? organizationOwner : agent.assigned_prompt_engineer_id;
 
     if (!recipientId) {
       return res.status(400).json({
         success: false,
         error: isPromptEngineer 
-          ? 'Receptionist creator not found' 
+          ? 'Organization owner not found' 
           : 'No prompt engineer assigned to this receptionist yet.',
         messages: mappedMessages,
         recipient_id: null
