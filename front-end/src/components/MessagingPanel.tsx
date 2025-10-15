@@ -30,14 +30,18 @@ interface MessagingPanelProps {
   campaignName: string;
   currentUserId: string;
   currentUserRole: 'prompt_engineer' | 'user';
+  entityType?: 'campaign' | 'receptionist'; // Add entity type detection
 }
 
 export function MessagingPanel({ 
   campaignId, 
   campaignName,
   currentUserId,
-  currentUserRole 
+  currentUserRole,
+  entityType = 'campaign'
 }: MessagingPanelProps) {
+  const isReceptionist = entityType === 'receptionist';
+  const entityLabel = isReceptionist ? 'receptionist' : 'campaign';
   const { addNotification } = useNotifications();
   
   const [messages, setMessages] = useState<Message[]>([]);
@@ -152,9 +156,12 @@ export function MessagingPanel({
       setLoading(true);
       setError(null);
 
-      const response = await fetchWithAuth(
-        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaignId}/messages`
-      );
+      // Use different endpoint based on entity type
+      const endpoint = isReceptionist
+        ? `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/${campaignId}/messages`
+        : `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaignId}/messages`;
+
+      const response = await fetchWithAuth(endpoint);
 
       if (response.ok) {
         const data = await response.json();
@@ -208,12 +215,14 @@ export function MessagingPanel({
 
   const markMessageAsRead = async (messageId: string) => {
     try {
-      await fetchWithAuth(
-        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaignId}/messages/${messageId}/read`,
-        {
-          method: 'PATCH'
-        }
-      );
+      // Use different endpoint based on entity type
+      const endpoint = isReceptionist
+        ? `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/${campaignId}/messages/${messageId}/read`
+        : `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaignId}/messages/${messageId}/read`;
+      
+      await fetchWithAuth(endpoint, {
+        method: 'PATCH'
+      });
     } catch (error) {
       console.error('Error marking message as read:', error);
     }
@@ -242,8 +251,13 @@ export function MessagingPanel({
       // Determine which interface is sending the message
       const senderInterface = currentUserRole === 'prompt_engineer' ? 'prompt_engineer' : 'organization';
 
+      // Use different endpoint based on entity type
+      const endpoint = isReceptionist
+        ? `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/${campaignId}/messages`
+        : `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaignId}/messages`;
+
       const response = await fetchWithAuth(
-        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaignId}/messages`,
+        endpoint,
         {
           method: 'POST',
           headers: {
