@@ -47,10 +47,11 @@ const SupportChatWidget: React.FC = () => {
     if (!user || !organizationId) return;
 
     const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
+    const token = localStorage.getItem('jwt_token');
     const socket = io(`${API_BASE_URL}/support`, {
       path: '/api/v1/socket.io/',
       auth: {
-        token: localStorage.getItem('supabase.auth.token')
+        token
       },
       query: {
         organizationId
@@ -91,11 +92,12 @@ const SupportChatWidget: React.FC = () => {
 
     setIsLoading(true);
     try {
+      const token = localStorage.getItem('jwt_token');
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/support/tickets`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('supabase.auth.token')}`,
+          'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organizationId
         },
         body: JSON.stringify({
@@ -146,11 +148,12 @@ const SupportChatWidget: React.FC = () => {
     setInputMessage('');
 
     try {
+      const token = localStorage.getItem('jwt_token');
       await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/support/tickets/${currentTicket.id}/messages`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('supabase.auth.token')}`,
+          'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organizationId
         },
         body: JSON.stringify({
@@ -338,7 +341,8 @@ const SupportChatWidget: React.FC = () => {
                       placeholder={currentTicket ? 'Type your message...' : 'Describe your issue...'}
                       disabled={isLoading}
                       className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 
-                               focus:ring-purple-500 focus:border-transparent outline-none"
+                               focus:ring-purple-500 focus:border-transparent outline-none
+                               text-gray-900 placeholder-gray-400"
                     />
                     <button
                       onClick={currentTicket ? sendMessage : createTicket}
