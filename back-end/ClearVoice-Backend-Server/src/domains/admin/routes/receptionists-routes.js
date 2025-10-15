@@ -14,7 +14,8 @@ const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SER
 
 router.get('/all', authenticateToken, requirePromptEngineer, async (req, res) => {
   try {
-    const { page = 1, limit = 50, status, organizationId, assignedEngineerId } = req.query;
+    const { page = 1, limit = 50, status, organizationId } = req.query;
+    const assignedEngineerId = req.user.id;
 
     let query = supabase
       .from('ai_agents')
@@ -35,6 +36,7 @@ router.get('/all', authenticateToken, requirePromptEngineer, async (req, res) =>
         organizations!inner(id, name, industry)
       `)
       .eq('agent_type', 'receptionist')
+      .eq('assigned_prompt_engineer_id', assignedEngineerId)
       .order('created_at', { ascending: false });
 
     if (status) {
@@ -43,10 +45,6 @@ router.get('/all', authenticateToken, requirePromptEngineer, async (req, res) =>
 
     if (organizationId) {
       query = query.eq('organization_id', organizationId);
-    }
-
-    if (assignedEngineerId) {
-      query = query.eq('assigned_prompt_engineer_id', assignedEngineerId);
     }
 
     const offset = (parseInt(page) - 1) * parseInt(limit);
