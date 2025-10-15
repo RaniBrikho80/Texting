@@ -101,17 +101,20 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
 
       {isSelected && (
-        <div className={`absolute top-4 right-4 w-10 h-10 rounded-full ${colors.bg} 
+        <div className={`absolute top-4 right-4 w-10 h-10 rounded-full 
+                        ${voice.gender === 'male' ? 'bg-blue-500/90' : 'bg-pink-500/90'}
                         border-2 ${colors.border} flex items-center justify-center
-                        animate-scale-in z-10`}>
-          <Check className={`w-6 h-6 ${colors.text}`} />
+                        animate-scale-in z-10 shadow-lg`}>
+          <Check className="w-6 h-6 text-white" />
         </div>
       )}
 
       <div className="relative h-full p-6 flex flex-col justify-between">
         <div className="flex justify-between items-start">
-          <div className={`px-3 py-1.5 rounded-full ${colors.bg} border ${colors.border} backdrop-blur-sm`}>
-            <span className={`text-xs font-medium ${colors.text} uppercase tracking-wider`}>
+          <div className={`px-3 py-1.5 rounded-full 
+                          ${voice.gender === 'male' ? 'bg-blue-500/90' : 'bg-pink-500/90'}
+                          border ${colors.border} backdrop-blur-sm shadow-lg`}>
+            <span className="text-xs font-medium text-white uppercase tracking-wider">
               {voice.gender} • {voice.age}
             </span>
           </div>
