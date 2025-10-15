@@ -29,6 +29,7 @@ import { ReceptionistConfigurationModal } from "./ReceptionistConfigurationModal
 import { ReceptionistAnalytics } from "./ReceptionistAnalytics";
 import { VoicemailModal } from "./VoicemailModal";
 import { ReceptionistCallHistoryModal } from "./ReceptionistCallHistoryModal";
+import { ReceptionistSkeleton } from "./ReceptionistSkeleton";
 import aiReceptionistIcon from "../assets/ai-receptionist-icon.png";
 
 interface Voice {
@@ -379,37 +380,6 @@ export function ReceptionistManager() {
              `,
         }}
       >
-        <div className="flex items-center justify-center min-h-[500px] w-full relative z-10">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="text-center"
-          >
-            <motion.div
-              className="w-20 h-20 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 
-                       rounded-3xl flex items-center justify-center mx-auto mb-6
-                       shadow-[0_12px_32px_rgba(79,70,229,0.25)] border border-indigo-400/30"
-              animate={{
-                scale: [1, 1.05, 1],
-                rotate: [0, 5, 0, -5, 0],
-              }}
-              transition={{
-                duration: 2,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-            >
-              <Loader2 className="w-10 h-10 text-indigo-400 animate-spin" />
-            </motion.div>
-            <h3 className="text-2xl font-bold text-white mb-2">
-              Loading AI Receptionists
-            </h3>
-            <p className="text-slate-300 font-medium">
-              Initializing intelligent virtual assistants...
-            </p>
-          </motion.div>
-        </div>
-
         {/* Background particles */}
         <div className="absolute inset-0 overflow-hidden">
           {Array.from({ length: 30 }).map((_, i) => (
@@ -433,6 +403,10 @@ export function ReceptionistManager() {
               }}
             />
           ))}
+        </div>
+
+        <div className="relative z-10 p-8">
+          <ReceptionistSkeleton />
         </div>
       </div>
     );
