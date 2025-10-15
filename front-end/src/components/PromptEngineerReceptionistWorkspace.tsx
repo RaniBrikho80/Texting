@@ -28,11 +28,6 @@ export function PromptEngineerReceptionistWorkspace() {
   }, [organization]);
 
   const fetchPendingReceptionists = async () => {
-    if (!organization) {
-      setLoading(false);
-      return;
-    }
-
     try {
       setLoading(true);
       setError(null);
@@ -43,8 +38,7 @@ export function PromptEngineerReceptionistWorkspace() {
         {
           headers: {
             'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-            'X-Organization-ID': organization.id
+            'Content-Type': 'application/json'
           }
         }
       );
