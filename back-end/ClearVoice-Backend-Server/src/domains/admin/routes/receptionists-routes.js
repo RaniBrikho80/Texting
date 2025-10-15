@@ -352,4 +352,204 @@ router.patch('/:receptionistId/progress', authenticateToken, requirePromptEngine
   }
 });
 
+/**
+ * @route GET /api/v1/admin/receptionists/:agentId/prompt
+ * @desc Get receptionist prompt configuration
+ * @access Protected - Prompt Engineer
+ */
+router.get('/:agentId/prompt', authenticateToken, requirePromptEngineer, async (req, res) => {
+  try {
+    const { agentId } = req.params;
+
+    // Get custom prompt from receptionist_configs
+    const { data: config, error } = await supabase
+      .from('receptionist_configs')
+      .select('custom_prompt, voice_id')
+      .eq('agent_id', agentId)
+      .single();
+
+    if (error && error.code !== 'PGRST116') {
+      logError('ReceptionistsRoutes', `Error loading prompt: ${error.message}`);
+      throw error;
+    }
+
+    if (config && config.custom_prompt) {
+      res.json({
+        success: true,
+        prompt: {
+          prompt_content: config.custom_prompt,
+          prompt_type: 'receptionist',
+          agent_type: 'receptionist',
+          template_variables: {},
+          is_active: true
+        }
+      });
+    } else {
+      res.json({
+        success: true,
+        prompt: null
+      });
+    }
+  } catch (error) {
+    logError('ReceptionistsRoutes', `Error getting receptionist prompt: ${error.message}`);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to load prompt configuration' 
+    });
+  }
+});
+
+/**
+ * @route POST /api/v1/admin/receptionists/:agentId/prompt
+ * @desc Save receptionist prompt configuration (draft)
+ * @access Protected - Prompt Engineer
+ */
+router.post('/:agentId/prompt', authenticateToken, requirePromptEngineer, async (req, res) => {
+  try {
+    const { agentId } = req.params;
+    const { prompt_content, voice_config } = req.body;
+
+    if (!prompt_content) {
+      return res.status(400).json({
+        success: false,
+        error: 'Prompt content is required'
+      });
+    }
+
+    // Upsert receptionist_configs with custom prompt
+    const { error: configError } = await supabase
+      .from('receptionist_configs')
+      .upsert({
+        agent_id: agentId,
+        custom_prompt: prompt_content,
+        voice_id: voice_config?.voice_id || null,
+        updated_at: new Date().toISOString()
+      }, {
+        onConflict: 'agent_id'
+      });
+
+    if (configError) {
+      logError('ReceptionistsRoutes', `Error saving prompt: ${configError.message}`);
+      throw configError;
+    }
+
+    // Update ai_agents configuration_status to 'draft'
+    const { error: agentError } = await supabase
+      .from('ai_agents')
+      .update({
+        configuration_status: 'draft',
+        agent_configured: true,
+        updated_at: new Date().toISOString()
+      })
+      .eq('agent_id', agentId);
+
+    if (agentError) {
+      logError('ReceptionistsRoutes', `Error updating agent status: ${agentError.message}`);
+      throw agentError;
+    }
+
+    res.json({
+      success: true,
+      notification: 'Configuration saved as draft. Organization will not be notified.'
+    });
+  } catch (error) {
+    logError('ReceptionistsRoutes', `Error saving receptionist prompt: ${error.message}`);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to save prompt configuration' 
+    });
+  }
+});
+
+/**
+ * @route GET /api/v1/admin/receptionists/:agentId/voice-config
+ * @desc Get receptionist voice configuration
+ * @access Protected - Prompt Engineer
+ */
+router.get('/:agentId/voice-config', authenticateToken, requirePromptEngineer, async (req, res) => {
+  try {
+    const { agentId } = req.params;
+
+    const { data: config, error } = await supabase
+      .from('receptionist_configs')
+      .select('voice_id')
+      .eq('agent_id', agentId)
+      .single();
+
+    if (error && error.code !== 'PGRST116') {
+      logError('ReceptionistsRoutes', `Error loading voice config: ${error.message}`);
+      throw error;
+    }
+
+    if (config && config.voice_id) {
+      // Map voice_id to voice_name
+      const voiceMap = {
+        'kyle': 'Kyle',
+        'sophia': 'Sophia',
+        'ashley': 'Ashley',
+        'deborah': 'Deborah'
+      };
+
+      res.json({
+        success: true,
+        voice_config: {
+          voice_id: config.voice_id,
+          voice_name: voiceMap[config.voice_id] || config.voice_id
+        }
+      });
+    } else {
+      res.json({
+        success: true,
+        voice_config: null
+      });
+    }
+  } catch (error) {
+    logError('ReceptionistsRoutes', `Error getting voice config: ${error.message}`);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to load voice configuration' 
+    });
+  }
+});
+
+/**
+ * @route POST /api/v1/admin/receptionists/:agentId/publish
+ * @desc Publish receptionist configuration to organization
+ * @access Protected - Prompt Engineer
+ */
+router.post('/:agentId/publish', authenticateToken, requirePromptEngineer, async (req, res) => {
+  try {
+    const { agentId } = req.params;
+
+    // Update configuration_status to 'published'
+    const { data: agent, error } = await supabase
+      .from('ai_agents')
+      .update({
+        configuration_status: 'published',
+        updated_at: new Date().toISOString()
+      })
+      .eq('agent_id', agentId)
+      .select('agent_name, organization_id, organizations(name)')
+      .single();
+
+    if (error) {
+      logError('ReceptionistsRoutes', `Error publishing receptionist: ${error.message}`);
+      throw error;
+    }
+
+    res.json({
+      success: true,
+      notification: {
+        recipient: agent.organizations?.name
+      }
+    });
+  } catch (error) {
+    logError('ReceptionistsRoutes', `Error publishing receptionist: ${error.message}`);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to publish receptionist configuration' 
+    });
+  }
+});
+
 export default router;
