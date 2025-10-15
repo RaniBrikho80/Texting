@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { io, Socket } from 'socket.io-client';
 
@@ -39,8 +40,9 @@ interface Organization {
 
 export default function StaffSupportPortal() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [organizations, setOrganizations] = useState<Organization[]>([]);
-  const [selectedOrg, setSelectedOrg] = useState<string>('');
+  const [selectedOrg, setSelectedOrg] = useState<string>('all');
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [selectedTicket, setSelectedTicket] = useState<SupportTicket | null>(null);
   const [messages, setMessages] = useState<SupportMessage[]>([]);
@@ -69,10 +71,7 @@ export default function StaffSupportPortal() {
           // API returns array directly, not wrapped in { organizations: ... }
           const orgs = Array.isArray(data) ? data : [];
           setOrganizations(orgs);
-          // Auto-select first org if available
-          if (orgs.length > 0) {
-            setSelectedOrg(orgs[0].id);
-          }
+          // Default to "All Organizations" - no auto-select
           setLoading(false);
         }
       } catch (error) {
@@ -88,7 +87,7 @@ export default function StaffSupportPortal() {
 
   // Initialize Socket.io
   useEffect(() => {
-    if (!user || !selectedOrg) return;
+    if (!user || !selectedOrg || selectedOrg === 'all') return;
 
     const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
     const token = localStorage.getItem('jwt_token');
@@ -142,14 +141,19 @@ export default function StaffSupportPortal() {
         params.append('status', statusFilter);
       }
 
+      // When "all" is selected, fetch tickets across all organizations
+      const headers: Record<string, string> = {
+        'Authorization': `Bearer ${token}`
+      };
+      
+      // Only add org header if a specific org is selected
+      if (selectedOrg !== 'all') {
+        headers['X-Organization-ID'] = selectedOrg;
+      }
+
       const response = await fetch(
         `${import.meta.env.VITE_API_BASE_URL}/api/v1/support/tickets?${params}`,
-        {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'X-Organization-ID': selectedOrg
-          }
-        }
+        { headers }
       );
 
       if (response.ok) {
@@ -169,8 +173,6 @@ export default function StaffSupportPortal() {
 
   // Fetch ticket messages
   const fetchMessages = async (ticketId: string) => {
-    if (!selectedOrg) return;
-    
     try {
       const token = localStorage.getItem('jwt_token');
       const response = await fetch(
@@ -278,6 +280,15 @@ export default function StaffSupportPortal() {
       <div className="bg-gray-900/50 backdrop-blur-sm border-b border-gray-800/50 px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate('/select-org')}
+              className="p-2 hover:bg-gray-800/50 rounded-lg transition-all group"
+              title="Back to Organization Selection"
+            >
+              <svg className="w-5 h-5 text-gray-400 group-hover:text-purple-400 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+              </svg>
+            </button>
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
               <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
@@ -296,7 +307,7 @@ export default function StaffSupportPortal() {
               onChange={(e) => setSelectedOrg(e.target.value)}
               className="px-4 py-2 bg-gray-800/50 border border-gray-700/50 rounded-lg text-sm text-gray-200 focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 outline-none transition-all"
             >
-              <option value="">Select Organization</option>
+              <option value="all">All Organizations</option>
               {organizations.map((org) => (
                 <option key={org.id} value={org.id}>{org.name}</option>
               ))}

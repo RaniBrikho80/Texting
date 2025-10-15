@@ -110,24 +110,26 @@ router.post('/tickets', authenticateToken, async (req, res) => {
   }
 });
 
-// Get tickets for organization
+// Get tickets for organization (or all organizations if no header provided)
 router.get('/tickets', authenticateToken, async (req, res) => {
   try {
     const organizationId = req.headers['x-organization-id'];
     const { status, assigned_to } = req.query;
-
-    if (!organizationId) {
-      return res.status(400).json({ error: 'Organization ID is required' });
-    }
 
     let query = supabaseServiceRole
       .from('support_tickets')
       .select(`
         *,
         messages:support_messages(count)
-      `)
-      .eq('organization_id', organizationId)
-      .order('created_at', { ascending: false });
+      `);
+
+    // If organization ID is provided, filter by it
+    // Otherwise, fetch tickets across all organizations
+    if (organizationId) {
+      query = query.eq('organization_id', organizationId);
+    }
+
+    query = query.order('created_at', { ascending: false });
 
     if (status) {
       query = query.eq('status', status);
