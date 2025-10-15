@@ -1587,7 +1587,7 @@ router.post('/:campaignId/request-changes', authenticateToken, async (req, res) 
 
     // Check if messages already exist for this campaign
     const { data: existingMessages, error: messagesError } = await supabase
-      .from('campaign_messages')
+      .from('prompt_engineering_messages')
       .select('id')
       .eq('campaign_id', campaignId)
       .limit(1);
