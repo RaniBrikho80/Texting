@@ -123,6 +123,8 @@ import {
 import transferEventLogsRouter from './src/domains/admin/routes/transfer-event-logs-routes.js';
 import receptionistWorkflowRoutes from './src/domains/admin/routes/receptionist-workflow-routes.js';
 import adminReceptionistsRouter from './src/domains/admin/routes/receptionists-routes.js';
+import supportRoutes from './src/domains/support/routes/support-routes.js';
+import { initializeSupportSocket } from './src/domains/support/services/support-socket-handler.js';
 const { VoiceResponse } = twilio.twiml;
 
 // Debug mode configuration
@@ -1048,6 +1050,9 @@ app.use('/api/v1/admin/organizations', authenticateToken, organizationIndustryAd
 
 // Developer Tools Routes (for development organizations only)
 app.use('/api/v1/dev', authenticateToken, developerRoutes);
+
+// Support Chat Routes
+app.use('/api/v1/support', authenticateToken, supportRoutes);
 
 // Authentication Test Endpoint for Debugging
 app.get('/api/v1/test/auth', async (req, res) => {
@@ -7148,8 +7153,9 @@ const io = new SocketIOServer(server, {
     path: '/api/v1/socket.io/'
 });
 
-// Attach io to app so routes can access it
+// Attach io to app and make it global so routes can access it
 app.io = io;
+global.io = io;
 
 // Socket.IO authentication middleware
 io.use(async (socket, next) => {
@@ -7262,6 +7268,10 @@ io.on('connection', (socket) => {
 });
 
 console.log('[Server] Socket.IO server initialized for chat');
+
+// Initialize Support Chat Socket Handler
+initializeSupportSocket(io);
+console.log('[Server] Support chat socket handler initialized');
 
 console.log('[IndexJS] About to define startServer function...'); // New Log 1
 // Define an async function to handle startup
