@@ -25,7 +25,9 @@ export function OutboundCallingPage() {
 
   // Capture intent to open modal from navigation state
   useEffect(() => {
+    console.log('[OutboundPage] Navigation state:', location.state);
     if (location.state?.openCreateModal) {
+      console.log('[OutboundPage] Setting pendingModalOpen to true');
       setPendingModalOpen(true);
       // Clear the navigation state immediately
       navigate(location.pathname, { replace: true });
@@ -34,7 +36,9 @@ export function OutboundCallingPage() {
 
   // Open modal when organization is ready
   useEffect(() => {
+    console.log('[OutboundPage] Checking modal open:', { pendingModalOpen, hasOrg: !!organization?.id });
     if (pendingModalOpen && organization?.id) {
+      console.log('[OutboundPage] Opening create campaign modal');
       setShowCreateCampaignModal(true);
       setPendingModalOpen(false);
     }
