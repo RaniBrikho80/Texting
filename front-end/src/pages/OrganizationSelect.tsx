@@ -439,6 +439,21 @@ export function OrganizationSelect() {
                 </motion.button>
               )}
               
+              {(isAdmin || isMasterAdmin) && (
+                <motion.button
+                  onClick={() => navigate('/staff-support')}
+                  whileHover={{ scale: 1.05, y: -2 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="flex items-center gap-1 sm:gap-2 px-3 sm:px-6 py-2 sm:py-3 bg-cyan-500/20 hover:bg-cyan-500/30 
+                           text-cyan-200 hover:text-white border border-cyan-400/30 hover:border-cyan-400/50
+                           rounded-lg sm:rounded-xl backdrop-blur-sm transition-all duration-300
+                           shadow-lg hover:shadow-cyan-500/25 text-xs sm:text-base"
+                >
+                  <span className="font-medium hidden sm:block">Staff Support</span>
+                  <span className="font-medium sm:hidden">Support</span>
+                </motion.button>
+              )}
+              
               <motion.button
                 onClick={handleSignOut}
                 whileHover={{ scale: 1.05, y: -2 }}

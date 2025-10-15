@@ -34,6 +34,7 @@ import OrganizationsList from './pages/MasterAdmin/Organizations/OrganizationsLi
 import CreateOrganizationWizard from './pages/MasterAdmin/Organizations/CreateOrganizationWizard.tsx';
 import { PromptEngineerWorkspace } from './pages/PromptEngineerWorkspace.tsx';
 import { NotificationProvider } from './components/NotificationSystem.tsx';
+import StaffSupportPortal from './pages/StaffSupportPortal.tsx';
 import './index.css';
 import './styles/design-system.css';
 
@@ -56,6 +57,7 @@ createRoot(document.getElementById('root')!).render(
                       <Routes>
                         <Route path="/select-org" element={<OrganizationSelect />} />
                         <Route path="/prompt-engineer" element={<PromptEngineerWorkspace />} />
+                        <Route path="/staff-support" element={<StaffSupportPortal />} />
                         <Route path="/" element={<Navigate to="/transfers" replace />} />
                         <Route path="/transfers" element={<UserDashboard />} />
                         <Route path="/agent" element={<Agent />} />

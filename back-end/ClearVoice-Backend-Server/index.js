@@ -125,6 +125,7 @@ import receptionistWorkflowRoutes from './src/domains/admin/routes/receptionist-
 import adminReceptionistsRouter from './src/domains/admin/routes/receptionists-routes.js';
 import supportRoutes from './src/domains/support/routes/support-routes.js';
 import { initializeSupportSocket } from './src/domains/support/services/support-socket-handler.js';
+import { startAIFallbackMonitoring } from './src/domains/support/services/ai-fallback-service.js';
 const { VoiceResponse } = twilio.twiml;
 
 // Debug mode configuration
@@ -7272,6 +7273,10 @@ console.log('[Server] Socket.IO server initialized for chat');
 // Initialize Support Chat Socket Handler
 initializeSupportSocket(io);
 console.log('[Server] Support chat socket handler initialized');
+
+// Start AI Fallback Monitoring for Support Chat
+startAIFallbackMonitoring();
+console.log('[Server] AI fallback monitoring started');
 
 console.log('[IndexJS] About to define startServer function...'); // New Log 1
 // Define an async function to handle startup
