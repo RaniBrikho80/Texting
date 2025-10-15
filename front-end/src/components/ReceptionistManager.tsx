@@ -29,6 +29,7 @@ import { ReceptionistConfigurationModal } from "./ReceptionistConfigurationModal
 import { ReceptionistAnalytics } from "./ReceptionistAnalytics";
 import { VoicemailModal } from "./VoicemailModal";
 import { ReceptionistCallHistoryModal } from "./ReceptionistCallHistoryModal";
+import { ReceptionistWorkflowModal } from "./ReceptionistWorkflowModal";
 import aiReceptionistIcon from "../assets/ai-receptionist-icon.png";
 
 interface Voice {
@@ -62,6 +63,10 @@ interface ReceptionistConfig {
   total_calls: number;
   business_hours?: object;
   voice?: Voice;
+  configuration_status?: 'draft' | 'pending_review' | 'published';
+  agent_configured?: boolean;
+  approval_notes?: string;
+  library_agent_id?: string;
 }
 
 export function ReceptionistManager() {
@@ -83,6 +88,9 @@ export function ReceptionistManager() {
   const [callHistoryReceptionist, setCallHistoryReceptionist] =
     useState<ReceptionistConfig | null>(null);
   const [showCallHistory, setShowCallHistory] = useState(false);
+  const [workflowReceptionist, setWorkflowReceptionist] =
+    useState<ReceptionistConfig | null>(null);
+  const [showWorkflow, setShowWorkflow] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
   const formatPhoneNumber = (phone: string) => {
@@ -932,55 +940,87 @@ export function ReceptionistManager() {
                          shadow-[0_8px_32px_rgba(0,0,0,0.3)]
                          hover:shadow-[0_12px_40px_rgba(79,70,229,0.3)] transition-all duration-300"
               >
-                {/* Status Badge - Top Right */}
-                <motion.div
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ delay: 0.3, type: "spring", stiffness: 200 }}
-                  whileHover={{ scale: 1.05 }}
-                  className="absolute top-4 right-4 z-10"
-                >
-                  {receptionist.status === "active" ? (
-                    <motion.span
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-emerald-500 to-emerald-600 
-                               text-white rounded-lg text-xs font-bold border border-emerald-400/30 shadow-lg"
-                      animate={{
-                        boxShadow: [
-                          "0 0 0 rgba(16, 185, 129, 0)",
-                          "0 0 15px rgba(16, 185, 129, 0.6)",
-                          "0 0 0 rgba(16, 185, 129, 0)",
-                        ],
-                      }}
-                      transition={{
-                        duration: 2,
-                        repeat: Infinity,
-                        ease: "easeInOut",
-                      }}
-                    >
-                      <motion.div
-                        className="w-2 h-2 bg-emerald-300 rounded-full"
+                {/* Status Badges - Top Right */}
+                <div className="absolute top-4 right-4 z-10 flex flex-col gap-2 items-end">
+                  <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ delay: 0.3, type: "spring", stiffness: 200 }}
+                    whileHover={{ scale: 1.05 }}
+                  >
+                    {receptionist.status === "active" ? (
+                      <motion.span
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-emerald-500 to-emerald-600 
+                                 text-white rounded-lg text-xs font-bold border border-emerald-400/30 shadow-lg"
                         animate={{
-                          scale: [1, 1.2, 1],
-                          opacity: [0.8, 1, 0.8],
+                          boxShadow: [
+                            "0 0 0 rgba(16, 185, 129, 0)",
+                            "0 0 15px rgba(16, 185, 129, 0.6)",
+                            "0 0 0 rgba(16, 185, 129, 0)",
+                          ],
                         }}
                         transition={{
                           duration: 2,
                           repeat: Infinity,
                           ease: "easeInOut",
                         }}
-                      />
-                      <span>Live & Ready</span>
-                    </motion.span>
-                  ) : (
-                    <span
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-600/50 
-                                   text-slate-300 rounded-lg text-xs font-semibold border border-slate-500/50"
+                      >
+                        <motion.div
+                          className="w-2 h-2 bg-emerald-300 rounded-full"
+                          animate={{
+                            scale: [1, 1.2, 1],
+                            opacity: [0.8, 1, 0.8],
+                          }}
+                          transition={{
+                            duration: 2,
+                            repeat: Infinity,
+                            ease: "easeInOut",
+                          }}
+                        />
+                        <span>Live & Ready</span>
+                      </motion.span>
+                    ) : (
+                      <span
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-600/50 
+                                     text-slate-300 rounded-lg text-xs font-semibold border border-slate-500/50"
+                      >
+                        <div className="w-2 h-2 bg-slate-400 rounded-full" />
+                        <span>Offline</span>
+                      </span>
+                    )}
+                  </motion.div>
+
+                  {/* Workflow Status Badge */}
+                  {receptionist.configuration_status && (
+                    <motion.div
+                      initial={{ scale: 0, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ delay: 0.4, type: "spring", stiffness: 200 }}
                     >
-                      <div className="w-2 h-2 bg-slate-400 rounded-full" />
-                      <span>Offline</span>
-                    </span>
+                      {receptionist.configuration_status === 'draft' && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-yellow-500/20 
+                                       text-yellow-400 rounded-lg text-xs font-semibold border border-yellow-400/50">
+                          <Clock className="w-3 h-3" />
+                          <span>Draft</span>
+                        </span>
+                      )}
+                      {receptionist.configuration_status === 'pending_review' && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-500/20 
+                                       text-blue-400 rounded-lg text-xs font-semibold border border-blue-400/50">
+                          <Clock className="w-3 h-3" />
+                          <span>In Review</span>
+                        </span>
+                      )}
+                      {receptionist.configuration_status === 'published' && receptionist.library_agent_id && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-500/20 
+                                       text-purple-400 rounded-lg text-xs font-semibold border border-purple-400/50">
+                          <Bot className="w-3 h-3" />
+                          <span>From Library</span>
+                        </span>
+                      )}
+                    </motion.div>
                   )}
-                </motion.div>
+                </div>
 
                 <div className="p-4 sm:p-8">
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 gap-4">
@@ -1092,6 +1132,28 @@ export function ReceptionistManager() {
                         </motion.div>
                         <span>Voicemail</span>
                       </motion.button>
+
+                      {receptionist.configuration_status && (
+                        <motion.button
+                          onClick={() => {
+                            setWorkflowReceptionist(receptionist);
+                            setShowWorkflow(true);
+                          }}
+                          whileHover={{ scale: 1.02, y: -1 }}
+                          whileTap={{ scale: 0.98 }}
+                          className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-blue-400 bg-blue-500/20 
+                                   hover:bg-blue-500/30 border border-blue-400/50 rounded-lg sm:rounded-xl transition-all duration-200
+                                   shadow-lg hover:shadow-xl text-xs sm:text-sm font-medium"
+                        >
+                          <motion.div
+                            whileHover={{ scale: 1.1 }}
+                            transition={{ type: "spring", stiffness: 300 }}
+                          >
+                            <Target className="w-4 h-4" />
+                          </motion.div>
+                          <span>Workflow</span>
+                        </motion.button>
+                      )}
 
                       <motion.button
                         disabled
@@ -1327,6 +1389,29 @@ export function ReceptionistManager() {
             />
           )}
         </AnimatePresence>
+
+        {/* Workflow Modal */}
+        {showWorkflow && workflowReceptionist && (
+          <ReceptionistWorkflowModal
+            isOpen={showWorkflow}
+            onClose={() => {
+              setShowWorkflow(false);
+              setWorkflowReceptionist(null);
+            }}
+            receptionist={{
+              agent_id: workflowReceptionist.id,
+              agent_name: workflowReceptionist.name,
+              phone_number: workflowReceptionist.phone_number || '',
+              configuration_status: workflowReceptionist.configuration_status || 'draft',
+              agent_configured: workflowReceptionist.agent_configured || false,
+              approval_notes: workflowReceptionist.approval_notes,
+              library_agent_id: workflowReceptionist.library_agent_id
+            }}
+            onSuccess={() => {
+              fetchReceptionists();
+            }}
+          />
+        )}
 
         {/* Enhanced Error Message */}
         {error && (
