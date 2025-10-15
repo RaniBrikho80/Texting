@@ -13,12 +13,15 @@ import {
   Calendar,
   AlertCircle,
   PlayCircle,
-  RefreshCw
+  RefreshCw,
+  Megaphone,
+  Bot
 } from 'lucide-react';
 import { useNotifications, createCampaignNotification } from '../components/NotificationSystem';
 import { ConfigureAgentModal } from '../components/ConfigureAgentModal';
 import { TestAgentModal } from '../components/TestAgentModal';
 import { MessagingPanel } from '../components/MessagingPanel';
+import { PromptEngineerReceptionistWorkspace } from '../components/PromptEngineerReceptionistWorkspace';
 
 interface Campaign {
   id: string;
@@ -41,10 +44,13 @@ interface Campaign {
   total_leads: number;
 }
 
+type WorkspaceTab = 'campaigns' | 'receptionists';
+
 export function PromptEngineerWorkspace() {
   const { user, systemRole } = useAuth();
   const navigate = useNavigate();
   const { addNotification } = useNotifications();
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('campaigns');
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCampaign, setSelectedCampaign] = useState<Campaign | null>(null);
@@ -340,12 +346,39 @@ export function PromptEngineerWorkspace() {
               </div>
             </div>
           </div>
+
+          {/* Tabs */}
+          <div className="flex border-t border-white/10">
+            <motion.button
+              onClick={() => setActiveTab('campaigns')}
+              className={`flex items-center gap-2 px-6 py-3 border-b-2 transition-all duration-200 ${
+                activeTab === 'campaigns'
+                  ? 'border-green-400 text-green-400 bg-green-400/5'
+                  : 'border-transparent text-slate-400 hover:text-slate-300 hover:bg-slate-700/30'
+              }`}
+            >
+              <Megaphone className="w-5 h-5" />
+              <span className="font-medium">Campaigns</span>
+            </motion.button>
+            <motion.button
+              onClick={() => setActiveTab('receptionists')}
+              className={`flex items-center gap-2 px-6 py-3 border-b-2 transition-all duration-200 ${
+                activeTab === 'receptionists'
+                  ? 'border-green-400 text-green-400 bg-green-400/5'
+                  : 'border-transparent text-slate-400 hover:text-slate-300 hover:bg-slate-700/30'
+              }`}
+            >
+              <Bot className="w-5 h-5" />
+              <span className="font-medium">Receptionists</span>
+            </motion.button>
+          </div>
         </div>
       </motion.header>
 
-      <div className="flex h-[calc(100vh-88px)]">
-        {/* Campaigns List */}
-        <div className="w-1/3 border-r border-slate-700/50 bg-slate-800/30 overflow-y-auto">
+      {activeTab === 'campaigns' ? (
+        <div className="flex h-[calc(100vh-146px)]">
+          {/* Campaigns List */}
+          <div className="w-1/3 border-r border-slate-700/50 bg-slate-800/30 overflow-y-auto">
           <div className="p-6">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-lg font-semibold text-white">Assigned Campaigns</h2>
@@ -632,6 +665,9 @@ export function PromptEngineerWorkspace() {
           )}
         </div>
       </div>
+      ) : (
+        <PromptEngineerReceptionistWorkspace />
+      )}
 
       {/* Configure Agent Modal */}
       <ConfigureAgentModal
