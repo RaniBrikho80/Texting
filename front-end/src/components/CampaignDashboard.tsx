@@ -34,6 +34,7 @@ import { CampaignAnalyticsModal } from "./CampaignAnalyticsModal";
 import CampaignLeadsModal from "./CampaignLeadsModal";
 import { DraftCampaignManager } from "./DraftCampaignManager";
 import { normalizeAnalytics, DEFAULT_ANALYTICS } from "../models/analytics";
+import { CampaignSkeleton } from "./CampaignSkeleton";
 
 interface Campaign {
   id: string;
@@ -535,11 +536,7 @@ export function CampaignDashboard() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
-      </div>
-    );
+    return <CampaignSkeleton />;
   }
 
   return (
