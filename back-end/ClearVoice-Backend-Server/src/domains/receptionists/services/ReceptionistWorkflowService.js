@@ -1,0 +1,378 @@
+import { createClient } from '@supabase/supabase-js';
+import { logInfo, logError, logDebug } from '../../../shared/logger.js';
+
+/**
+ * Receptionist Workflow Service
+ * Handles workflow state transitions, prompt engineer assignment, and approval flow
+ */
+class ReceptionistWorkflowService {
+    constructor(supabase = null) {
+        if (!supabase) {
+            const supabaseUrl = process.env.SUPABASE_URL;
+            const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+            
+            if (!supabaseUrl || !serviceRoleKey) {
+                throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set in environment variables');
+            }
+            
+            this.supabase = createClient(
+                supabaseUrl,
+                serviceRoleKey,
+                {
+                    auth: {
+                        autoRefreshToken: false,
+                        persistSession: false
+                    }
+                }
+            );
+        } else {
+            this.supabase = supabase;
+        }
+    }
+
+    /**
+     * Submit receptionist for prompt engineer review
+     */
+    async submitForReview(agentId, organizationId, userId = null) {
+        try {
+            logInfo('ReceptionistWorkflowService', `Submitting receptionist ${agentId} for review`);
+
+            // Find an available prompt engineer for this organization
+            const { data: promptEngineers, error: peError } = await this.supabase
+                .from('user_roles')
+                .select('user_id')
+                .eq('organization_id', organizationId)
+                .eq('role', 'prompt_engineer')
+                .limit(1);
+
+            if (peError) {
+                throw new Error(`Failed to find prompt engineer: ${peError.message}`);
+            }
+
+            const assignedEngineerId = promptEngineers?.[0]?.user_id || null;
+
+            // Update agent status
+            const { data, error } = await this.supabase
+                .from('ai_agents')
+                .update({
+                    configuration_status: 'pending_review',
+                    assigned_prompt_engineer_id: assignedEngineerId,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('agent_id', agentId)
+                .eq('organization_id', organizationId)
+                .select()
+                .single();
+
+            if (error) {
+                throw new Error(`Failed to submit for review: ${error.message}`);
+            }
+
+            // Create audit log
+            await this.createAuditLog({
+                agent_id: agentId,
+                action: 'submit_for_review',
+                previous_status: 'draft',
+                new_status: 'pending_review',
+                performed_by: userId,
+                notes: assignedEngineerId ? `Assigned to prompt engineer ${assignedEngineerId}` : 'No prompt engineer available'
+            });
+
+            return data;
+        } catch (error) {
+            logError('ReceptionistWorkflowService', `Error submitting for review: ${error.message}`);
+            throw error;
+        }
+    }
+
+    /**
+     * Approve receptionist prompt
+     */
+    async approvePrompt(agentId, organizationId, userId, notes = null) {
+        try {
+            logInfo('ReceptionistWorkflowService', `Approving receptionist ${agentId}`);
+
+            const { data, error } = await this.supabase
+                .from('ai_agents')
+                .update({
+                    configuration_status: 'published',
+                    agent_configured: true,
+                    approval_notes: notes,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('agent_id', agentId)
+                .eq('organization_id', organizationId)
+                .select()
+                .single();
+
+            if (error) {
+                throw new Error(`Failed to approve prompt: ${error.message}`);
+            }
+
+            // Create audit log
+            await this.createAuditLog({
+                agent_id: agentId,
+                action: 'approve_prompt',
+                previous_status: 'pending_review',
+                new_status: 'published',
+                performed_by: userId,
+                notes: notes || 'Prompt approved'
+            });
+
+            return data;
+        } catch (error) {
+            logError('ReceptionistWorkflowService', `Error approving prompt: ${error.message}`);
+            throw error;
+        }
+    }
+
+    /**
+     * Request changes to receptionist prompt
+     */
+    async requestChanges(agentId, organizationId, userId, notes) {
+        try {
+            logInfo('ReceptionistWorkflowService', `Requesting changes for receptionist ${agentId}`);
+
+            if (!notes) {
+                throw new Error('Notes are required when requesting changes');
+            }
+
+            const { data, error } = await this.supabase
+                .from('ai_agents')
+                .update({
+                    configuration_status: 'draft',
+                    approval_notes: notes,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('agent_id', agentId)
+                .eq('organization_id', organizationId)
+                .select()
+                .single();
+
+            if (error) {
+                throw new Error(`Failed to request changes: ${error.message}`);
+            }
+
+            // Create audit log
+            await this.createAuditLog({
+                agent_id: agentId,
+                action: 'request_changes',
+                previous_status: 'pending_review',
+                new_status: 'draft',
+                performed_by: userId,
+                notes: notes
+            });
+
+            return data;
+        } catch (error) {
+            logError('ReceptionistWorkflowService', `Error requesting changes: ${error.message}`);
+            throw error;
+        }
+    }
+
+    /**
+     * Save approved receptionist to library
+     */
+    async saveToLibrary(agentId, organizationId, userId, libraryData) {
+        try {
+            logInfo('ReceptionistWorkflowService', `Saving receptionist ${agentId} to library`);
+
+            // Get receptionist configuration
+            const { data: agent, error: agentError } = await this.supabase
+                .from('ai_agents')
+                .select('*, receptionist_configs(*)')
+                .eq('agent_id', agentId)
+                .eq('organization_id', organizationId)
+                .single();
+
+            if (agentError || !agent) {
+                throw new Error('Receptionist not found');
+            }
+
+            const config = agent.receptionist_configs?.[0];
+            if (!config) {
+                throw new Error('Receptionist configuration not found');
+            }
+
+            // Get prompt template
+            const { data: prompt, error: promptError } = await this.supabase
+                .from('organization_prompts')
+                .select('prompt_content')
+                .eq('id', config.prompt_template_id)
+                .single();
+
+            if (promptError) {
+                throw new Error('Failed to fetch prompt template');
+            }
+
+            // Create library entry
+            const libraryEntry = {
+                organization_id: organizationId,
+                name: libraryData.name || agent.agent_name,
+                description: libraryData.description || `Approved receptionist configuration for ${agent.agent_name}`,
+                prompt: prompt.prompt_content,
+                voice_id: config.voice_id,
+                greeting_variations: config.greeting_variations || [],
+                transfer_settings: {
+                    transfer_mode: config.transfer_mode,
+                    transfer_phone_number: config.transfer_phone_number,
+                    sms_number: config.sms_number
+                },
+                business_hours: config.business_hours || {},
+                created_by: userId,
+                is_approved: true
+            };
+
+            const { data, error } = await this.supabase
+                .from('receptionist_agent_library')
+                .insert(libraryEntry)
+                .select()
+                .single();
+
+            if (error) {
+                throw new Error(`Failed to save to library: ${error.message}`);
+            }
+
+            // Update agent with library reference
+            await this.supabase
+                .from('ai_agents')
+                .update({
+                    library_agent_id: data.id,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('agent_id', agentId);
+
+            // Create audit log
+            await this.createAuditLog({
+                agent_id: agentId,
+                action: 'save_to_library',
+                performed_by: userId,
+                notes: `Saved to library as: ${data.name}`,
+                metadata: { library_id: data.id }
+            });
+
+            return data;
+        } catch (error) {
+            logError('ReceptionistWorkflowService', `Error saving to library: ${error.message}`);
+            throw error;
+        }
+    }
+
+    /**
+     * Get workflow status for receptionist
+     */
+    async getWorkflowStatus(agentId, organizationId) {
+        try {
+            const { data, error } = await this.supabase
+                .from('ai_agents')
+                .select(`
+                    agent_id,
+                    agent_name,
+                    configuration_status,
+                    agent_configured,
+                    assigned_prompt_engineer_id,
+                    approval_notes,
+                    library_agent_id,
+                    updated_at
+                `)
+                .eq('agent_id', agentId)
+                .eq('organization_id', organizationId)
+                .single();
+
+            if (error) {
+                throw new Error(`Failed to get workflow status: ${error.message}`);
+            }
+
+            return data;
+        } catch (error) {
+            logError('ReceptionistWorkflowService', `Error getting workflow status: ${error.message}`);
+            throw error;
+        }
+    }
+
+    /**
+     * Get all receptionists pending review for prompt engineers
+     */
+    async getPendingReviews(organizationId, promptEngineerId = null) {
+        try {
+            let query = this.supabase
+                .from('ai_agents')
+                .select(`
+                    agent_id,
+                    agent_name,
+                    configuration_status,
+                    assigned_prompt_engineer_id,
+                    created_at,
+                    updated_at,
+                    receptionist_configs(*)
+                `)
+                .eq('organization_id', organizationId)
+                .eq('agent_type', 'receptionist')
+                .eq('configuration_status', 'pending_review');
+
+            if (promptEngineerId) {
+                query = query.eq('assigned_prompt_engineer_id', promptEngineerId);
+            }
+
+            const { data, error } = await query.order('created_at', { ascending: false });
+
+            if (error) {
+                throw new Error(`Failed to get pending reviews: ${error.message}`);
+            }
+
+            return data || [];
+        } catch (error) {
+            logError('ReceptionistWorkflowService', `Error getting pending reviews: ${error.message}`);
+            throw error;
+        }
+    }
+
+    /**
+     * Create audit log entry
+     */
+    async createAuditLog(logData) {
+        try {
+            const { error } = await this.supabase
+                .from('receptionist_workflow_audit')
+                .insert({
+                    agent_id: logData.agent_id,
+                    action: logData.action,
+                    previous_status: logData.previous_status || null,
+                    new_status: logData.new_status || null,
+                    performed_by: logData.performed_by,
+                    notes: logData.notes || null,
+                    metadata: logData.metadata || {}
+                });
+
+            if (error) {
+                logError('ReceptionistWorkflowService', `Failed to create audit log: ${error.message}`);
+            }
+        } catch (error) {
+            logError('ReceptionistWorkflowService', `Error creating audit log: ${error.message}`);
+        }
+    }
+
+    /**
+     * Get audit trail for receptionist
+     */
+    async getAuditTrail(agentId) {
+        try {
+            const { data, error } = await this.supabase
+                .from('receptionist_workflow_audit')
+                .select('*')
+                .eq('agent_id', agentId)
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                throw new Error(`Failed to get audit trail: ${error.message}`);
+            }
+
+            return data || [];
+        } catch (error) {
+            logError('ReceptionistWorkflowService', `Error getting audit trail: ${error.message}`);
+            throw error;
+        }
+    }
+}
+
+export { ReceptionistWorkflowService };
