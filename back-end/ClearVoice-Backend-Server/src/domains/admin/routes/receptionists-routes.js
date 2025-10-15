@@ -30,8 +30,7 @@ router.get('/all', authenticateToken, requireMasterAdmin, async (req, res) => {
         updated_at,
         assigned_at,
         assignment_notes,
-        organizations!inner(id, name),
-        users!ai_agents_assigned_prompt_engineer_id_fkey(id, full_name)
+        organizations!inner(id, name)
       `)
       .eq('agent_type', 'receptionist')
       .order('created_at', { ascending: false });
@@ -57,6 +56,28 @@ router.get('/all', authenticateToken, requireMasterAdmin, async (req, res) => {
       throw error;
     }
 
+    // Fetch assigned engineers separately
+    const engineerIds = [...new Set(
+      (receptionists || [])
+        .map(r => r.assigned_prompt_engineer_id)
+        .filter(Boolean)
+    )];
+
+    let engineersMap = {};
+    if (engineerIds.length > 0) {
+      const { data: engineers } = await supabase
+        .from('users')
+        .select('id, full_name')
+        .in('id', engineerIds);
+      
+      if (engineers) {
+        engineersMap = engineers.reduce((acc, eng) => {
+          acc[eng.id] = eng.full_name;
+          return acc;
+        }, {});
+      }
+    }
+
     const transformedReceptionists = (receptionists || []).map(receptionist => ({
       agent_id: receptionist.agent_id,
       agent_name: receptionist.agent_name,
@@ -65,7 +86,7 @@ router.get('/all', authenticateToken, requireMasterAdmin, async (req, res) => {
       organization_name: receptionist.organizations?.name,
       configuration_status: receptionist.configuration_status,
       assigned_prompt_engineer_id: receptionist.assigned_prompt_engineer_id,
-      assigned_engineer_name: receptionist.users?.full_name,
+      assigned_engineer_name: engineersMap[receptionist.assigned_prompt_engineer_id] || null,
       assignment_notes: receptionist.assignment_notes,
       assigned_at: receptionist.assigned_at,
       agent_configured: receptionist.agent_configured,
