@@ -1,71 +1,26 @@
-import React, { useState, useEffect, useCallback } from "react";
-import {
-  Phone,
-  PhoneCall,
-  Building2,
-  Settings,
-  LogOut,
-  Plus,
-  Zap,
-} from "lucide-react";
-import { Device } from "@twilio/voice-sdk";
+import { useState, useEffect } from "react";
+import { Plus } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { useAuth } from "../lib/auth";
 import { DashboardLayout } from "../components/DashboardLayout";
 import { CampaignDashboard } from "../components/CampaignDashboard";
 import { ManualDialModal } from "../components/ManualDialModal";
 import { CreateCampaignModal } from "../components/CreateCampaignModal";
 import ActiveCallsDisplay from "../components/ActiveCallsDisplay";
 import { ActiveCallsDetailedViewModal } from "../components/ActiveCallsDetailedViewModal";
-import { Lead, CallLead, CallParameters } from "../types";
 import { useOrganization } from "../lib/context";
-import { fetchWithAuth } from "../lib/fetchWithAuth";
 
-interface OutboundCallingPageProps {
-  onDeviceRegistrationChange?: (isRegistered: boolean) => void;
-  initialHeartbeatState?: boolean;
-}
-
-export function OutboundCallingPage({
-  onDeviceRegistrationChange,
-  initialHeartbeatState,
-}: OutboundCallingPageProps) {
-  const [device, setDevice] = useState<Device | null>(null);
-  const [connection, setConnection] = useState<any>(null);
-  const [extension, setExtension] = useState<string | null>(null);
-  const [phoneNumber] = useState("(586) 930-6478");
-  const [error, setError] = useState<string | null>(null);
-  const [isInitialized, setIsInitialized] = useState(false);
-  const [isDeviceRegistered, setIsDeviceRegistered] = useState(false);
-  const [isUnregistering, setIsUnregistering] = useState(false);
-  const [lastHeartbeat, setLastHeartbeat] = useState<Date | null>(null);
-  const [isDeviceReady, setIsDeviceReady] = useState<boolean>(true);
-  const [isAdminView, setIsAdminView] = useState(false);
-  const [activeTab, setActiveTab] = useState("call_transfers");
-  const [isHeartbeatActive, setIsHeartbeatActive] = useState(
-    initialHeartbeatState || false,
-  );
-  const [activeSection, setActiveSection] = useState("Outbound");
-  const [callLead, setCallLead] = useState<CallLead>({
-    lead: null,
-    loading: false,
-    error: null,
-  });
-
+export function OutboundCallingPage() {
   // State for outbound functionality
   const [isManualDialOpen, setIsManualDialOpen] = useState(false);
   const [fullActiveCallsList, setFullActiveCallsList] = useState<any[]>([]);
   const [showDetailedActiveCalls, setShowDetailedActiveCalls] = useState(false);
   const [showCreateCampaignModal, setShowCreateCampaignModal] = useState(false);
-  const [campaignsRefreshTrigger, setCampaignsRefreshTrigger] =
-    useState<number>(0);
+  const [error, setError] = useState<string | null>(null);
 
-  const { user, signOut } = useAuth();
   const { organization } = useOrganization();
   const navigate = useNavigate();
   const location = useLocation();
-  const isAdmin = user?.email === "zoomvoice@clearvoice.ai";
 
   // Open create modal if navigated from dashboard CTA
   useEffect(() => {
@@ -103,34 +58,6 @@ export function OutboundCallingPage({
       },
     },
   };
-
-  const cardVariants = {
-    initial: { opacity: 0, y: 20 },
-    animate: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.4,
-        ease: [0.22, 1, 0.36, 1],
-      },
-    },
-  };
-
-  // Handle extension initialization
-  const handleExtensionInitialized = useCallback((newExtension: string) => {
-    console.log("[Extension] Initialized:", newExtension);
-    setExtension(newExtension);
-  }, []);
-
-  // Handle device initialization
-  const initializeDevice = useCallback(() => {
-    if (!extension) {
-      setError("Extension not available");
-      return;
-    }
-    setIsDeviceRegistered(true);
-    onDeviceRegistrationChange?.(true);
-  }, [extension, onDeviceRegistrationChange]);
 
   // Handle manual dial
   const handleManualDial = async (data: any) => {
