@@ -28,8 +28,6 @@ router.get('/all', authenticateToken, requireMasterAdmin, async (req, res) => {
         agent_configured,
         created_at,
         updated_at,
-        assigned_at,
-        assignment_notes,
         organizations!inner(id, name)
       `)
       .eq('agent_type', 'receptionist')
@@ -87,8 +85,6 @@ router.get('/all', authenticateToken, requireMasterAdmin, async (req, res) => {
       configuration_status: receptionist.configuration_status,
       assigned_prompt_engineer_id: receptionist.assigned_prompt_engineer_id,
       assigned_engineer_name: engineersMap[receptionist.assigned_prompt_engineer_id] || null,
-      assignment_notes: receptionist.assignment_notes,
-      assigned_at: receptionist.assigned_at,
       agent_configured: receptionist.agent_configured,
       created_at: receptionist.created_at,
       updated_at: receptionist.updated_at
@@ -208,9 +204,6 @@ router.post('/:receptionistId/assign', authenticateToken, requireMasterAdmin, as
       .from('ai_agents')
       .update({
         assigned_prompt_engineer_id: prompt_engineer_id,
-        assignment_notes: assignment_notes || null,
-        assigned_at: new Date().toISOString(),
-        assigned_by: req.user.id,
         configuration_status: 'pending_review'
       })
       .eq('agent_id', receptionistId)
@@ -231,9 +224,7 @@ router.post('/:receptionistId/assign', authenticateToken, requireMasterAdmin, as
         receptionist_id: updated.agent_id,
         receptionist_name: updated.agent_name,
         engineer_id: engineer.id,
-        engineer_name: engineer.full_name,
-        assignment_notes: updated.assignment_notes,
-        assigned_at: updated.assigned_at
+        engineer_name: engineer.full_name
       }
     });
   } catch (error) {
