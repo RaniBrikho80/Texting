@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth';
 import { useOrganization } from '../lib/context';
 import { DashboardNav } from './DashboardNav';
 import { motion, AnimatePresence } from 'framer-motion';
+import SupportChatWidget from './SupportChatWidget';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -484,6 +485,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           {children}
         </div>
       </main>
+
+      {/* Support Chat Widget */}
+      <SupportChatWidget />
     </div>
   );
 }
