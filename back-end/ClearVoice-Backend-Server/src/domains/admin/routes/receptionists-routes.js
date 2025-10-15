@@ -33,7 +33,7 @@ router.get('/all', authenticateToken, requirePromptEngineer, async (req, res) =>
         created_at,
         updated_at,
         organizations!inner(id, name, industry),
-        receptionist_config!left(custom_prompt)
+        receptionist_configs!left(custom_prompt)
       `)
       .eq('agent_type', 'receptionist')
       .eq('assigned_prompt_engineer_id', assignedEngineerId)
@@ -82,7 +82,7 @@ router.get('/all', authenticateToken, requirePromptEngineer, async (req, res) =>
       agent_id: receptionist.agent_id,
       agent_name: receptionist.agent_name,
       phone_number: receptionist.phone_number,
-      prompt: receptionist.receptionist_config?.custom_prompt || null,
+      prompt: receptionist.receptionist_configs?.custom_prompt || null,
       organization_id: receptionist.organization_id,
       organization_name: receptionist.organizations?.name,
       industry: receptionist.organizations?.industry,
