@@ -12,7 +12,7 @@ const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SER
   }
 });
 
-router.get('/all', authenticateToken, requireMasterAdmin, async (req, res) => {
+router.get('/all', authenticateToken, requirePromptEngineer, async (req, res) => {
   try {
     const { page = 1, limit = 50, status, organizationId, assignedEngineerId } = req.query;
 
@@ -22,13 +22,17 @@ router.get('/all', authenticateToken, requireMasterAdmin, async (req, res) => {
         agent_id,
         agent_name,
         phone_number,
+        prompt,
         organization_id,
         configuration_status,
         assigned_prompt_engineer_id,
         agent_configured,
+        agent_tested,
+        ready_for_launch,
+        approval_notes,
         created_at,
         updated_at,
-        organizations!inner(id, name)
+        organizations!inner(id, name, industry)
       `)
       .eq('agent_type', 'receptionist')
       .order('created_at', { ascending: false });
@@ -80,14 +84,20 @@ router.get('/all', authenticateToken, requireMasterAdmin, async (req, res) => {
       agent_id: receptionist.agent_id,
       agent_name: receptionist.agent_name,
       phone_number: receptionist.phone_number,
+      prompt: receptionist.prompt,
       organization_id: receptionist.organization_id,
       organization_name: receptionist.organizations?.name,
+      industry: receptionist.organizations?.industry,
       configuration_status: receptionist.configuration_status,
       assigned_prompt_engineer_id: receptionist.assigned_prompt_engineer_id,
       assigned_engineer_name: engineersMap[receptionist.assigned_prompt_engineer_id] || null,
       agent_configured: receptionist.agent_configured,
+      agent_tested: receptionist.agent_tested,
+      ready_for_launch: receptionist.ready_for_launch,
+      approval_notes: receptionist.approval_notes,
       created_at: receptionist.created_at,
-      updated_at: receptionist.updated_at
+      updated_at: receptionist.updated_at,
+      assigned_at: receptionist.created_at
     }));
 
     res.json({
@@ -293,6 +303,57 @@ router.patch('/:receptionistId/status', authenticateToken, requireMasterAdmin, a
     res.status(500).json({ 
       success: false,
       error: 'Failed to update receptionist status' 
+    });
+  }
+});
+
+router.patch('/:receptionistId/progress', authenticateToken, requirePromptEngineer, async (req, res) => {
+  try {
+    const { receptionistId } = req.params;
+    const { agent_configured, agent_tested, ready_for_launch } = req.body;
+
+    const updateData = {};
+    if (agent_configured !== undefined) updateData.agent_configured = agent_configured;
+    if (agent_tested !== undefined) updateData.agent_tested = agent_tested;
+    if (ready_for_launch !== undefined) updateData.ready_for_launch = ready_for_launch;
+    updateData.updated_at = new Date().toISOString();
+
+    const { data: updated, error } = await supabase
+      .from('ai_agents')
+      .update(updateData)
+      .eq('agent_id', receptionistId)
+      .eq('agent_type', 'receptionist')
+      .select()
+      .single();
+
+    if (error) {
+      logError('ReceptionistsRoutes', `Failed to update receptionist progress: ${error.message}`);
+      throw error;
+    }
+
+    if (!updated) {
+      return res.status(404).json({
+        success: false,
+        error: 'Receptionist not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Receptionist progress updated successfully',
+      receptionist: {
+        agent_id: updated.agent_id,
+        agent_configured: updated.agent_configured,
+        agent_tested: updated.agent_tested,
+        ready_for_launch: updated.ready_for_launch,
+        updated_at: updated.updated_at
+      }
+    });
+  } catch (error) {
+    logError('ReceptionistsRoutes', `Error updating receptionist progress: ${error.message}`);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to update receptionist progress' 
     });
   }
 });
