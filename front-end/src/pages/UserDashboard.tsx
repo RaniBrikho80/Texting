@@ -154,7 +154,7 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Create a Campaign CTA */}
               <motion.button
-                onClick={() => navigate('/outbound')}
+                onClick={() => navigate('/agentic-calling/outbound')}
                 whileHover={{ scale: 1.02, y: -2 }}
                 whileTap={{ scale: 0.98 }}
                 className="group relative overflow-hidden rounded-2xl p-6 
@@ -190,7 +190,7 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
 
               {/* Create a Receptionist CTA */}
               <motion.button
-                onClick={() => navigate('/inbound')}
+                onClick={() => navigate('/agentic-calling/inbound')}
                 whileHover={{ scale: 1.02, y: -2 }}
                 whileTap={{ scale: 0.98 }}
                 className="group relative overflow-hidden rounded-2xl p-6 
