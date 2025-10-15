@@ -9,7 +9,7 @@ import {
   Zap,
 } from "lucide-react";
 import { Device } from "@twilio/voice-sdk";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "../lib/auth";
 import { DashboardLayout } from "../components/DashboardLayout";
@@ -64,7 +64,17 @@ export function OutboundCallingPage({
   const { user, signOut } = useAuth();
   const { organization } = useOrganization();
   const navigate = useNavigate();
+  const location = useLocation();
   const isAdmin = user?.email === "zoomvoice@clearvoice.ai";
+
+  // Open create modal if navigated from dashboard CTA
+  useEffect(() => {
+    if (location.state?.openCreateModal) {
+      setShowCreateCampaignModal(true);
+      // Clear the state to prevent reopening on refresh
+      navigate(location.pathname, { replace: true });
+    }
+  }, [location.state, navigate, location.pathname]);
 
   // Animation variants
   const pageVariants = {
