@@ -950,8 +950,8 @@ export function ReceptionistManager() {
                     transition={{ delay: 0.3, type: "spring", stiffness: 200 }}
                     whileHover={{ scale: 1.05 }}
                   >
-                    {/* Show Live & Ready ONLY if status is active AND published */}
-                    {receptionist.status === "active" && receptionist.configuration_status === 'published' ? (
+                    {/* Show Live & Ready if configured and has phone number (ready to receive calls) */}
+                    {receptionist.agent_configured && receptionist.phone_number && receptionist.configuration_status === 'published' ? (
                       <motion.span
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-emerald-500 to-emerald-600 
                                  text-white rounded-lg text-xs font-bold border border-emerald-400/30 shadow-lg"
