@@ -950,8 +950,8 @@ export function ReceptionistManager() {
                     transition={{ delay: 0.3, type: "spring", stiffness: 200 }}
                     whileHover={{ scale: 1.05 }}
                   >
-                    {/* Show Live & Ready if configured and has phone number (ready to receive calls) */}
-                    {receptionist.agent_configured && receptionist.phone_number && receptionist.configuration_status === 'published' ? (
+                    {/* Show Live & Ready ONLY if customer has approved */}
+                    {receptionist.configuration_status === 'approved' ? (
                       <motion.span
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-emerald-500 to-emerald-600 
                                  text-white rounded-lg text-xs font-bold border border-emerald-400/30 shadow-lg"
@@ -982,6 +982,15 @@ export function ReceptionistManager() {
                         />
                         <span>Live & Ready</span>
                       </motion.span>
+                    ) : receptionist.configuration_status === 'published' && !receptionist.library_agent_id ? (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-500/20 
+                                     text-indigo-400 rounded-lg text-xs font-semibold border border-indigo-400/50">
+                        <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                          <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
+                          <path fillRule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clipRule="evenodd"/>
+                        </svg>
+                        <span>Ready to Test</span>
+                      </span>
                     ) : receptionist.configuration_status === 'draft' ? (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-yellow-500/20 
                                      text-yellow-400 rounded-lg text-xs font-semibold border border-yellow-400/50">
