@@ -1146,15 +1146,19 @@ export function ReceptionistManager() {
                       </motion.button>
 
                       <motion.button
-                        disabled={true}
-                        title="DISABLED"
-                        className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-red-400/50 bg-red-500/10 
-                                 border border-red-400/30 rounded-lg sm:rounded-xl transition-all duration-200
-                                 shadow-lg text-xs sm:text-sm font-medium opacity-50 cursor-not-allowed"
+                        onClick={() => handleDeleteReceptionist(receptionist.id)}
+                        whileHover={{ scale: 1.02, y: -1 }}
+                        whileTap={{ scale: 0.98 }}
+                        className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-red-400 bg-red-500/20 
+                                 hover:bg-red-500/30 border border-red-400/50 rounded-lg sm:rounded-xl transition-all duration-200
+                                 shadow-lg hover:shadow-xl text-xs sm:text-sm font-medium"
                       >
-                        <div>
+                        <motion.div
+                          whileHover={{ rotate: -15 }}
+                          transition={{ type: "spring", stiffness: 300 }}
+                        >
                           <X className="w-4 h-4" />
-                        </div>
+                        </motion.div>
                         <span className="hidden sm:inline">Delete</span>
                       </motion.button>
                     </div>
