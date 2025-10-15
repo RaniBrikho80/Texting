@@ -122,6 +122,7 @@ import {
 } from './src/domains/admin/index.js';
 import transferEventLogsRouter from './src/domains/admin/routes/transfer-event-logs-routes.js';
 import receptionistWorkflowRoutes from './src/domains/admin/routes/receptionist-workflow-routes.js';
+import adminReceptionistsRouter from './src/domains/admin/routes/receptionists-routes.js';
 const { VoiceResponse } = twilio.twiml;
 
 // Debug mode configuration
@@ -304,6 +305,7 @@ const organizationIdMiddleware = async (req, res, next) => {
         '/api/v1/admin/analytics',   // Master admin analytics
         '/api/v1/admin/audit',       // Master admin audit logs
         '/api/v1/admin/campaigns',   // Master admin campaign management
+        '/api/v1/admin/receptionists', // Master admin receptionist management
         '/api/v1/admin/users',       // Master admin user management
         '/api/v1/admin/receptionist-workflow', // Prompt engineer receptionist workflow - works across all organizations
         '/api/v1/master/prompts',    // Master admin prompt management
