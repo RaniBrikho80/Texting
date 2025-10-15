@@ -1,0 +1,288 @@
+import express from 'express';
+import { createClient } from '@supabase/supabase-js';
+import { authenticateToken, requireMasterAdmin, requirePromptEngineer } from '../../../shared/middleware/auth.js';
+import { logError, logInfo } from '../../../shared/utils/logger.js';
+
+const router = express.Router();
+
+const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+  auth: {
+    autoRefreshToken: false,
+    persistSession: false
+  }
+});
+
+router.get('/all', authenticateToken, requirePromptEngineer, async (req, res) => {
+  try {
+    const { page = 1, limit = 50, status, organizationId, assignedEngineerId } = req.query;
+
+    let query = supabase
+      .from('ai_agents')
+      .select(`
+        agent_id,
+        agent_name,
+        phone_number,
+        organization_id,
+        configuration_status,
+        assigned_prompt_engineer_id,
+        agent_configured,
+        created_at,
+        updated_at,
+        assigned_at,
+        assignment_notes,
+        organizations!inner(id, name),
+        users!ai_agents_assigned_prompt_engineer_id_fkey(id, full_name)
+      `)
+      .eq('agent_type', 'receptionist')
+      .order('created_at', { ascending: false });
+
+    if (status) {
+      query = query.eq('configuration_status', status);
+    }
+
+    if (organizationId) {
+      query = query.eq('organization_id', organizationId);
+    }
+
+    if (assignedEngineerId) {
+      query = query.eq('assigned_prompt_engineer_id', assignedEngineerId);
+    }
+
+    const offset = (parseInt(page) - 1) * parseInt(limit);
+    const { data: receptionists, error, count } = await query
+      .range(offset, offset + parseInt(limit) - 1);
+
+    if (error) {
+      logError('ReceptionistsRoutes', `Failed to fetch receptionists: ${error.message}`);
+      throw error;
+    }
+
+    const transformedReceptionists = (receptionists || []).map(receptionist => ({
+      agent_id: receptionist.agent_id,
+      agent_name: receptionist.agent_name,
+      phone_number: receptionist.phone_number,
+      organization_id: receptionist.organization_id,
+      organization_name: receptionist.organizations?.name,
+      configuration_status: receptionist.configuration_status,
+      assigned_prompt_engineer_id: receptionist.assigned_prompt_engineer_id,
+      assigned_engineer_name: receptionist.users?.full_name,
+      assignment_notes: receptionist.assignment_notes,
+      assigned_at: receptionist.assigned_at,
+      agent_configured: receptionist.agent_configured,
+      created_at: receptionist.created_at,
+      updated_at: receptionist.updated_at
+    }));
+
+    res.json({
+      success: true,
+      receptionists: transformedReceptionists,
+      pagination: {
+        page: parseInt(page),
+        limit: parseInt(limit),
+        total: count || 0,
+        totalPages: Math.ceil((count || 0) / parseInt(limit))
+      }
+    });
+  } catch (error) {
+    logError('ReceptionistsRoutes', `Error fetching all receptionists: ${error.message}`);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to fetch receptionists' 
+    });
+  }
+});
+
+router.get('/unassigned', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { data: receptionists, error } = await supabase
+      .from('ai_agents')
+      .select(`
+        agent_id,
+        agent_name,
+        phone_number,
+        organization_id,
+        configuration_status,
+        created_at,
+        organizations!inner(id, name)
+      `)
+      .eq('agent_type', 'receptionist')
+      .is('assigned_prompt_engineer_id', null)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      logError('ReceptionistsRoutes', `Failed to fetch unassigned receptionists: ${error.message}`);
+      throw error;
+    }
+
+    const transformedReceptionists = (receptionists || []).map(receptionist => ({
+      agent_id: receptionist.agent_id,
+      agent_name: receptionist.agent_name,
+      phone_number: receptionist.phone_number,
+      organization_id: receptionist.organization_id,
+      organization_name: receptionist.organizations?.name,
+      configuration_status: receptionist.configuration_status,
+      created_at: receptionist.created_at
+    }));
+
+    res.json({
+      success: true,
+      receptionists: transformedReceptionists
+    });
+  } catch (error) {
+    logError('ReceptionistsRoutes', `Error fetching unassigned receptionists: ${error.message}`);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to fetch unassigned receptionists' 
+    });
+  }
+});
+
+router.post('/:receptionistId/assign', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { receptionistId } = req.params;
+    const { prompt_engineer_id, assignment_notes } = req.body;
+
+    if (!prompt_engineer_id) {
+      return res.status(400).json({
+        success: false,
+        error: 'prompt_engineer_id is required'
+      });
+    }
+
+    const { data: receptionist, error: receptionistError } = await supabase
+      .from('ai_agents')
+      .select('agent_id, agent_name, organization_id')
+      .eq('agent_id', receptionistId)
+      .eq('agent_type', 'receptionist')
+      .single();
+
+    if (receptionistError || !receptionist) {
+      return res.status(404).json({
+        success: false,
+        error: 'Receptionist not found'
+      });
+    }
+
+    const { data: engineer, error: engineerError } = await supabase
+      .from('users')
+      .select('id, full_name, system_role')
+      .eq('id', prompt_engineer_id)
+      .single();
+
+    if (engineerError || !engineer) {
+      return res.status(404).json({
+        success: false,
+        error: 'Prompt engineer not found'
+      });
+    }
+
+    if (engineer.system_role !== 'prompt_engineer' && engineer.system_role !== 'master_admin') {
+      return res.status(400).json({
+        success: false,
+        error: 'User is not a prompt engineer'
+      });
+    }
+
+    const { data: updated, error: updateError } = await supabase
+      .from('ai_agents')
+      .update({
+        assigned_prompt_engineer_id: prompt_engineer_id,
+        assignment_notes: assignment_notes || null,
+        assigned_at: new Date().toISOString(),
+        assigned_by: req.user.id,
+        configuration_status: 'pending_review'
+      })
+      .eq('agent_id', receptionistId)
+      .select()
+      .single();
+
+    if (updateError) {
+      logError('ReceptionistsRoutes', `Failed to assign engineer: ${updateError.message}`);
+      throw updateError;
+    }
+
+    logInfo('ReceptionistsRoutes', `Assigned engineer ${engineer.full_name} to receptionist ${receptionist.agent_name}`);
+
+    res.json({
+      success: true,
+      message: 'Prompt engineer assigned successfully',
+      assignment: {
+        receptionist_id: updated.agent_id,
+        receptionist_name: updated.agent_name,
+        engineer_id: engineer.id,
+        engineer_name: engineer.full_name,
+        assignment_notes: updated.assignment_notes,
+        assigned_at: updated.assigned_at
+      }
+    });
+  } catch (error) {
+    logError('ReceptionistsRoutes', `Error assigning prompt engineer: ${error.message}`);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to assign prompt engineer' 
+    });
+  }
+});
+
+router.patch('/:receptionistId/status', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const { receptionistId } = req.params;
+    const { status } = req.body;
+
+    if (!status) {
+      return res.status(400).json({
+        success: false,
+        error: 'status is required'
+      });
+    }
+
+    const validStatuses = ['draft', 'pending_review', 'in_configuration', 'published', 'active', 'inactive', 'archived'];
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        error: `Invalid status. Must be one of: ${validStatuses.join(', ')}`
+      });
+    }
+
+    const { data: updated, error } = await supabase
+      .from('ai_agents')
+      .update({
+        configuration_status: status,
+        updated_at: new Date().toISOString()
+      })
+      .eq('agent_id', receptionistId)
+      .eq('agent_type', 'receptionist')
+      .select()
+      .single();
+
+    if (error) {
+      logError('ReceptionistsRoutes', `Failed to update receptionist status: ${error.message}`);
+      throw error;
+    }
+
+    if (!updated) {
+      return res.status(404).json({
+        success: false,
+        error: 'Receptionist not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Receptionist status updated successfully',
+      receptionist: {
+        agent_id: updated.agent_id,
+        configuration_status: updated.configuration_status,
+        updated_at: updated.updated_at
+      }
+    });
+  } catch (error) {
+    logError('ReceptionistsRoutes', `Error updating receptionist status: ${error.message}`);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to update receptionist status' 
+    });
+  }
+});
+
+export default router;
