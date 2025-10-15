@@ -322,7 +322,8 @@ const organizationIdMiddleware = async (req, res, next) => {
         '/api/v1/initiate-transfer', // Transfer endpoint - gets org ID from request body/call record
         '/api/v1/subscriptions/status', // Subscription status check - determines user's organization state
         '/api/v1/subscriptions',     // New subscription creation - creates organization as part of process
-        '/api/v1/onboarding'         // Onboarding routes - organization setup after subscription
+        '/api/v1/onboarding',        // Onboarding routes - organization setup after subscription
+        '/api/v1/support/tickets'    // Support tickets - header optional for "All Organizations" view
     ];
 
     // Check if the current request path starts with any of the noHeaderRequiredRoutes
