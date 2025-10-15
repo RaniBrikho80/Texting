@@ -1550,12 +1550,13 @@ class ReceptionistService {
                 hasNotes: !!notes
             });
 
-            // Update agent status to mark as approved
+            // Update agent status to mark as approved and hide workflow
             const { data: agent, error: updateError } = await this.supabase
                 .from('ai_agents')
                 .update({
                     ready_for_launch: true,
                     approval_notes: notes,
+                    configuration_status: null,  // Clear this to hide the workflow
                     updated_at: new Date().toISOString()
                 })
                 .eq('agent_id', agentId)
