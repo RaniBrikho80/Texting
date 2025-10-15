@@ -213,8 +213,48 @@ class ReceptionistService {
                 afterHoursAction = 'voicemail',
                 formalityLevel = 5,
                 smallTalkMode = 'balanced',
-                phoneBookData = null
+                phoneBookData = null,
+                library_agent_id = null,
+                userId = null
             } = data;
+            
+            // Check if creating from library agent
+            const isLibraryAgent = !!library_agent_id;
+            let libraryAgent = null;
+            
+            if (isLibraryAgent) {
+                logInfo('ReceptionistService', 'Creating receptionist from library agent', { library_agent_id, organizationId });
+                
+                const { data: agentData, error: agentError } = await this.supabase
+                    .from('receptionist_agent_library')
+                    .select('*')
+                    .eq('id', library_agent_id)
+                    .eq('organization_id', organizationId)
+                    .single();
+                
+                if (agentError || !agentData) {
+                    logError('ReceptionistService', 'Library agent not found', { library_agent_id, error: agentError });
+                    return { success: false, error: 'Library agent not found' };
+                }
+                
+                libraryAgent = agentData;
+                
+                // Increment library usage count
+                await this.supabase
+                    .rpc('increment_library_usage', { library_id: library_agent_id })
+                    .catch(() => {
+                        // Fallback if RPC doesn't exist
+                        this.supabase
+                            .from('receptionist_agent_library')
+                            .update({ usage_count: (libraryAgent.usage_count || 0) + 1 })
+                            .eq('id', library_agent_id);
+                    });
+                    
+                logInfo('ReceptionistService', 'Using library agent configuration', { 
+                    name: libraryAgent.name,
+                    library_agent_id 
+                });
+            }
             
             // CRITICAL FIX: Handle phone number ID resolution
             let phoneNumber = rawPhoneNumber;
@@ -303,7 +343,14 @@ class ReceptionistService {
             let finalPrompt = customPrompt;
             let promptTemplateId = null;
             
-            if (!customPrompt) {
+            // Use library agent prompt if available
+            if (isLibraryAgent && libraryAgent) {
+                finalPrompt = libraryAgent.prompt;
+                logInfo('ReceptionistService', 'Using library agent prompt', { 
+                    library_agent_id,
+                    promptLength: finalPrompt.length 
+                });
+            } else if (!customPrompt) {
                 logDebug('ReceptionistService', 'No custom prompt provided, fetching default template', { organizationId });
                 receptionistServiceLog('Fetching default prompt template for receptionist creation');
                 
@@ -348,18 +395,37 @@ class ReceptionistService {
             
             receptionistServiceLog(`[DATABASE_OPERATION] Attempting to create AI agent in ai_agents table`, 'RECEPTIONIST_DETAIL');
             
+            // Prepare agent data with workflow fields if using library agent
+            const agentData = {
+                organization_id: organizationId,
+                agent_name: agentName,
+                agent_type: 'receptionist',
+                agent_role: 'RECEPTIONIST', // Use uppercase for consistency with validation
+                phone_number: phoneNumber || 'TBD', // Now contains actual phone number string, not UUID
+                voice_persona: voiceId || libraryAgent?.voice_id, // Store voice_id in voice_persona field
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString()
+            };
+            
+            // If using library agent, set workflow to skip approval and go directly to testing
+            if (isLibraryAgent) {
+                agentData.configuration_status = 'published';
+                agentData.agent_configured = true;
+                agentData.library_agent_id = library_agent_id;
+                agentData.assigned_prompt_engineer_id = libraryAgent.created_by || userId;
+                logInfo('ReceptionistService', 'Setting receptionist to published state (library agent)', { 
+                    library_agent_id,
+                    configuration_status: 'published'
+                });
+            } else {
+                // New receptionist starts in draft state
+                agentData.configuration_status = 'draft';
+                agentData.agent_configured = false;
+            }
+            
             const { data: agent, error: agentError } = await this.supabase
                 .from('ai_agents')
-                .insert({
-                    organization_id: organizationId,
-                    agent_name: agentName,
-                    agent_type: 'receptionist',
-                    agent_role: 'RECEPTIONIST', // Use uppercase for consistency with validation
-                    phone_number: phoneNumber || 'TBD', // Now contains actual phone number string, not UUID
-                    voice_persona: voiceId, // Store voice_id in voice_persona field (flexible after constraint removal)
-                    created_at: new Date().toISOString(),
-                    updated_at: new Date().toISOString()
-                })
+                .insert(agentData)
                 .select()
                 .single();
 
