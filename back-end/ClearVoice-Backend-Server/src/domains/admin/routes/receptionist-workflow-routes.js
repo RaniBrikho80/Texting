@@ -1,5 +1,5 @@
 import express from 'express';
-import { authenticateToken, requireSystemRole } from '../../../shared/middleware/auth.js';
+import { authenticateToken, requirePromptEngineer } from '../../../shared/middleware/auth.js';
 import { ReceptionistWorkflowService } from '../../receptionists/services/ReceptionistWorkflowService.js';
 import { ReceptionistLibraryService } from '../../receptionists/services/ReceptionistLibraryService.js';
 import { logInfo, logError } from '../../../shared/logger.js';
@@ -15,7 +15,7 @@ const libraryService = new ReceptionistLibraryService();
  * @desc Get all receptionists pending prompt engineer review
  * @access Protected - Requires prompt_engineer or master_admin role
  */
-router.get('/pending-reviews', authenticateToken, requireSystemRole(['prompt_engineer', 'master_admin']), async (req, res) => {
+router.get('/pending-reviews', authenticateToken, requirePromptEngineer, async (req, res) => {
     try {
         const { organizationId } = req.query;
 
@@ -69,7 +69,7 @@ router.post('/:agentId/submit-review', authenticateToken, async (req, res) => {
  * @desc Approve receptionist prompt
  * @access Protected - Requires prompt_engineer or master_admin role
  */
-router.post('/:agentId/approve', authenticateToken, requireSystemRole(['prompt_engineer', 'master_admin']), async (req, res) => {
+router.post('/:agentId/approve', authenticateToken, requirePromptEngineer, async (req, res) => {
     try {
         const { agentId } = req.params;
         const { organizationId, notes } = req.body;
@@ -95,7 +95,7 @@ router.post('/:agentId/approve', authenticateToken, requireSystemRole(['prompt_e
  * @desc Request changes to receptionist prompt
  * @access Protected - Requires prompt_engineer or master_admin role
  */
-router.post('/:agentId/request-changes', authenticateToken, requireSystemRole(['prompt_engineer', 'master_admin']), async (req, res) => {
+router.post('/:agentId/request-changes', authenticateToken, requirePromptEngineer, async (req, res) => {
     try {
         const { agentId } = req.params;
         const { organizationId, notes } = req.body;
@@ -125,7 +125,7 @@ router.post('/:agentId/request-changes', authenticateToken, requireSystemRole(['
  * @desc Save approved receptionist to library
  * @access Protected - Requires prompt_engineer or master_admin role
  */
-router.post('/:agentId/save-to-library', authenticateToken, requireSystemRole(['prompt_engineer', 'master_admin']), async (req, res) => {
+router.post('/:agentId/save-to-library', authenticateToken, requirePromptEngineer, async (req, res) => {
     try {
         const { agentId } = req.params;
         const { organizationId, name, description } = req.body;
@@ -182,7 +182,7 @@ router.get('/:agentId/status', authenticateToken, async (req, res) => {
  * @desc Get audit trail for receptionist workflow
  * @access Protected - Requires prompt_engineer or master_admin role
  */
-router.get('/:agentId/audit-trail', authenticateToken, requireSystemRole(['prompt_engineer', 'master_admin']), async (req, res) => {
+router.get('/:agentId/audit-trail', authenticateToken, requirePromptEngineer, async (req, res) => {
     try {
         const { agentId } = req.params;
 
@@ -261,7 +261,7 @@ router.get('/library/:libraryId', authenticateToken, async (req, res) => {
  * @desc Create new library agent
  * @access Protected - Requires prompt_engineer or master_admin role
  */
-router.post('/library', authenticateToken, requireSystemRole(['prompt_engineer', 'master_admin']), async (req, res) => {
+router.post('/library', authenticateToken, requirePromptEngineer, async (req, res) => {
     try {
         const { organizationId, ...agentData } = req.body;
 
@@ -290,7 +290,7 @@ router.post('/library', authenticateToken, requireSystemRole(['prompt_engineer',
  * @desc Update library agent
  * @access Protected - Requires prompt_engineer or master_admin role
  */
-router.put('/library/:libraryId', authenticateToken, requireSystemRole(['prompt_engineer', 'master_admin']), async (req, res) => {
+router.put('/library/:libraryId', authenticateToken, requirePromptEngineer, async (req, res) => {
     try {
         const { libraryId } = req.params;
         const { organizationId, ...agentData } = req.body;
@@ -320,7 +320,7 @@ router.put('/library/:libraryId', authenticateToken, requireSystemRole(['prompt_
  * @desc Delete library agent
  * @access Protected - Requires prompt_engineer or master_admin role
  */
-router.delete('/library/:libraryId', authenticateToken, requireSystemRole(['prompt_engineer', 'master_admin']), async (req, res) => {
+router.delete('/library/:libraryId', authenticateToken, requirePromptEngineer, async (req, res) => {
     try {
         const { libraryId } = req.params;
         const { organizationId } = req.query;
@@ -346,7 +346,7 @@ router.delete('/library/:libraryId', authenticateToken, requireSystemRole(['prom
  * @desc Approve library agent
  * @access Protected - Requires prompt_engineer or master_admin role
  */
-router.post('/library/:libraryId/approve', authenticateToken, requireSystemRole(['prompt_engineer', 'master_admin']), async (req, res) => {
+router.post('/library/:libraryId/approve', authenticateToken, requirePromptEngineer, async (req, res) => {
     try {
         const { libraryId } = req.params;
         const { organizationId, notes } = req.body;
