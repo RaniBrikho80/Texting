@@ -568,6 +568,7 @@ export function PromptEngineerReceptionistWorkspace() {
           }
         } as any : null}
         onSuccess={handleModalSuccess}
+        entityType="receptionist"
       />
 
       {/* Test Agent Modal */}
@@ -585,6 +586,7 @@ export function PromptEngineerReceptionistWorkspace() {
         } as any : null}
         onSuccess={handleModalSuccess}
         userRole={systemRole}
+        entityType="receptionist"
       />
     </>
   );
