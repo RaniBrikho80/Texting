@@ -12,25 +12,22 @@ const libraryService = new ReceptionistLibraryService();
 
 /**
  * @route GET /api/v1/admin/receptionist-workflow/pending-reviews
- * @desc Get all receptionists pending prompt engineer review
+ * @desc Get all receptionists pending prompt engineer review (across all organizations)
  * @access Protected - Requires prompt_engineer or master_admin role
  */
 router.get('/pending-reviews', authenticateToken, requirePromptEngineer, async (req, res) => {
     try {
+        // Prompt engineers work across all organizations, so organizationId is optional
         const { organizationId } = req.query;
 
-        if (!organizationId) {
-            return res.status(400).json({ error: 'Organization ID is required' });
-        }
-
         const pendingReceptionists = await workflowService.getPendingReviews(
-            organizationId,
+            organizationId || null, // null means fetch from all organizations
             req.user.id // Filter by assigned prompt engineer
         );
 
         res.json({
             success: true,
-            receptionists: pendingReceptionists
+            data: pendingReceptionists
         });
     } catch (error) {
         logError('receptionist-workflow-routes', `Error getting pending reviews: ${error.message}`);
