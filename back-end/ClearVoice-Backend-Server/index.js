@@ -1125,6 +1125,7 @@ app.use('/api/v1/admin/billing', authenticateToken, adminBillingRouter);
 app.use('/api/v1/admin/analytics', authenticateToken, adminAnalyticsRouter);
 app.use('/api/v1/admin/audit', authenticateToken, adminAuditRouter);
 app.use('/api/v1/admin/campaigns', authenticateToken, adminCampaignsRouter);
+app.use('/api/v1/admin/receptionists', authenticateToken, adminReceptionistsRouter);
 app.use('/api/v1/admin/users', authenticateToken, adminUsersRouter);
 app.use('/api/v1/admin/transfer-event-logs', authenticateToken, transferEventLogsRouter);
 app.use('/api/v1/admin/receptionist-workflow', authenticateToken, receptionistWorkflowRoutes);
