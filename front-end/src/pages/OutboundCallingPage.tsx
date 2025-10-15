@@ -23,13 +23,14 @@ export function OutboundCallingPage() {
   const location = useLocation();
 
   // Open create modal if navigated from dashboard CTA
+  // Wait for organization to be ready before opening modal to prevent crashes
   useEffect(() => {
-    if (location.state?.openCreateModal) {
+    if (location.state?.openCreateModal && organization?.id) {
       setShowCreateCampaignModal(true);
       // Clear the state to prevent reopening on refresh
       navigate(location.pathname, { replace: true });
     }
-  }, [location.state, navigate, location.pathname]);
+  }, [location.state, navigate, location.pathname, organization]);
 
   // Animation variants
   const pageVariants = {
