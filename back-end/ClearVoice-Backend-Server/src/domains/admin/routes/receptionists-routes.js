@@ -462,11 +462,13 @@ router.post('/:agentId/prompt', authenticateToken, requirePromptEngineer, async 
     }
 
     // Update ai_agents configuration_status to 'draft'
+    // NOTE: We do NOT set agent_configured=true here (on save draft)
+    // agent_configured is only set to true when PE publishes (POST /publish endpoint)
+    // This allows intermediate "configuration in progress" state
     const { error: agentError } = await supabase
       .from('ai_agents')
       .update({
         configuration_status: 'draft',
-        agent_configured: true,
         updated_at: new Date().toISOString()
       })
       .eq('agent_id', agentId);
@@ -549,10 +551,12 @@ router.post('/:agentId/publish', authenticateToken, requirePromptEngineer, async
   try {
     const { agentId } = req.params;
 
-    // Update configuration_status to 'published'
+    // Mark receptionist as configured (step 2 complete) and ready for customer testing
+    // agent_configured=true: Shows step 2 complete, enables step 3 testing
     const { data: agent, error } = await supabase
       .from('ai_agents')
       .update({
+        agent_configured: true,
         configuration_status: 'published',
         updated_at: new Date().toISOString()
       })
