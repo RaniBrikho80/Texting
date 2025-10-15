@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Phone, PhoneIncoming, PhoneCall, Building2, Settings, LogOut, PhoneOff } from 'lucide-react';
+import { Phone, PhoneIncoming, PhoneCall, Building2, Settings, LogOut, PhoneOff, Rocket, Bot } from 'lucide-react';
 import { Device } from '@twilio/voice-sdk';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -146,6 +146,83 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
                   onChange={setDateRange}
                 />
               </div>
+            </div>
+          </div>
+
+          {/* CTA Buttons */}
+          <div className="mb-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Create a Campaign CTA */}
+              <motion.button
+                onClick={() => navigate('/outbound', { state: { openCreateModal: true } })}
+                whileHover={{ scale: 1.02, y: -2 }}
+                whileTap={{ scale: 0.98 }}
+                className="group relative overflow-hidden rounded-2xl p-6 
+                         bg-gradient-to-br from-purple-600 to-indigo-700
+                         hover:from-purple-500 hover:to-indigo-600
+                         border border-purple-500/20 hover:border-purple-400/30
+                         shadow-xl hover:shadow-2xl hover:shadow-purple-500/30
+                         transition-all duration-300"
+              >
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-xl bg-white/10 backdrop-blur-sm 
+                                flex items-center justify-center
+                                group-hover:bg-white/20 transition-colors duration-300">
+                    <Rocket className="w-7 h-7 text-white" />
+                  </div>
+                  <div className="flex-1 text-left">
+                    <h3 className="text-xl font-bold text-white mb-1">
+                      Create a Campaign
+                    </h3>
+                    <p className="text-sm text-purple-100/80">
+                      Launch your outbound calling strategy
+                    </p>
+                  </div>
+                  <div className="text-white/50 group-hover:text-white/80 transition-colors duration-300">
+                    →
+                  </div>
+                </div>
+                
+                {/* Animated gradient overlay */}
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent 
+                              -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
+              </motion.button>
+
+              {/* Create a Receptionist CTA */}
+              <motion.button
+                onClick={() => navigate('/inbound', { state: { openCreateModal: true } })}
+                whileHover={{ scale: 1.02, y: -2 }}
+                whileTap={{ scale: 0.98 }}
+                className="group relative overflow-hidden rounded-2xl p-6 
+                         bg-gradient-to-br from-blue-600 to-cyan-600
+                         hover:from-blue-500 hover:to-cyan-500
+                         border border-blue-500/20 hover:border-blue-400/30
+                         shadow-xl hover:shadow-2xl hover:shadow-blue-500/30
+                         transition-all duration-300"
+              >
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-xl bg-white/10 backdrop-blur-sm 
+                                flex items-center justify-center
+                                group-hover:bg-white/20 transition-colors duration-300">
+                    <Bot className="w-7 h-7 text-white" />
+                  </div>
+                  <div className="flex-1 text-left">
+                    <h3 className="text-xl font-bold text-white mb-1">
+                      Create a Receptionist
+                    </h3>
+                    <p className="text-sm text-blue-100/80">
+                      Set up your AI-powered assistant
+                    </p>
+                  </div>
+                  <div className="text-white/50 group-hover:text-white/80 transition-colors duration-300">
+                    →
+                  </div>
+                </div>
+                
+                {/* Animated gradient overlay */}
+                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent 
+                              -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
+              </motion.button>
             </div>
           </div>
 
