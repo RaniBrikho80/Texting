@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { AIReceptionists } from '../components/AIReceptionists';
 import { useOrganization } from '../lib/context';
@@ -8,15 +8,6 @@ import { useOrganization } from '../lib/context';
 export function InboundCallingPage() {
   const { organization } = useOrganization();
   const navigate = useNavigate();
-  const location = useLocation();
-  const openCreateModal = location.state?.openCreateModal;
-
-  // Clear navigation state immediately after reading it to prevent reopening on refresh
-  useEffect(() => {
-    if (openCreateModal) {
-      navigate(location.pathname, { replace: true });
-    }
-  }, [openCreateModal, navigate, location.pathname]);
   // Animation variants
   const pageVariants = {
     initial: { 
@@ -88,7 +79,7 @@ export function InboundCallingPage() {
 
       <DashboardLayout>
         <div className="px-4 sm:px-6 lg:px-8 relative z-10">
-          <AIReceptionists openCreateModal={openCreateModal} />
+          <AIReceptionists />
         </div>
       </DashboardLayout>
     </motion.div>

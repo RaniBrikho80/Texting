@@ -17,32 +17,9 @@ export function OutboundCallingPage() {
   const [showDetailedActiveCalls, setShowDetailedActiveCalls] = useState(false);
   const [showCreateCampaignModal, setShowCreateCampaignModal] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pendingModalOpen, setPendingModalOpen] = useState(false);
 
   const { organization } = useOrganization();
   const navigate = useNavigate();
-  const location = useLocation();
-
-  // Capture intent to open modal from navigation state
-  useEffect(() => {
-    console.log('[OutboundPage] Navigation state:', location.state);
-    if (location.state?.openCreateModal) {
-      console.log('[OutboundPage] Setting pendingModalOpen to true');
-      setPendingModalOpen(true);
-      // Clear the navigation state immediately
-      navigate(location.pathname, { replace: true });
-    }
-  }, [location.state, navigate, location.pathname]);
-
-  // Open modal when organization is ready
-  useEffect(() => {
-    console.log('[OutboundPage] Checking modal open:', { pendingModalOpen, hasOrg: !!organization?.id });
-    if (pendingModalOpen && organization?.id) {
-      console.log('[OutboundPage] Opening create campaign modal');
-      setShowCreateCampaignModal(true);
-      setPendingModalOpen(false);
-    }
-  }, [pendingModalOpen, organization]);
 
   // Animation variants
   const pageVariants = {
