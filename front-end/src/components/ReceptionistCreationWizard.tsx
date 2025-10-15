@@ -561,7 +561,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                 className="h-full overflow-y-auto"
               >
                 {currentStep === 0 && (
-                  <div className="space-y-6 max-w-6xl mx-auto">
+                  <div className="space-y-6 max-w-6xl mx-auto pr-4 sm:pr-6">
                     {/* Voice Selection Header */}
                     <div className="text-center space-y-3 mb-8">
                       <div className="w-20 h-20 bg-gradient-to-br from-purple-500 to-indigo-600 
