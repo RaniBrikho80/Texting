@@ -560,9 +560,8 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                         className="px-8 py-4 bg-gradient-to-r from-purple-500 to-indigo-600 
                                  hover:from-purple-600 hover:to-indigo-700 text-white font-bold 
                                  rounded-2xl shadow-2xl shadow-purple-500/30 transition-all duration-200
-                                 flex items-center gap-3 mx-auto text-lg"
+                                 mx-auto text-lg"
                       >
-                        <Sparkles className="w-6 h-6" />
                         Open Voice Library
                       </motion.button>
 
