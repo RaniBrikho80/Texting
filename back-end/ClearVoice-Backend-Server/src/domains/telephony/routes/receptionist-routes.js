@@ -141,7 +141,8 @@ router.post('/', authenticateToken, async (req, res) => {
             afterHoursAction,
             formalityLevel,
             smallTalkMode,
-            phoneBookData // New: Optional phone book configuration
+            phoneBookData, // New: Optional phone book configuration
+            library_agent_id // New: Create from library agent
         } = req.body;
         
         // Handle both camelCase and snake_case for voiceId
@@ -257,7 +258,9 @@ router.post('/', authenticateToken, async (req, res) => {
             afterHoursAction,
             formalityLevel,
             smallTalkMode,
-            phoneBookData
+            phoneBookData,
+            library_agent_id, // Pass library agent ID for workflow
+            userId: req.user.id // Pass user ID for audit trail
         });
         
         const duration = Date.now() - startTime;
