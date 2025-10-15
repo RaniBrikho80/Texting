@@ -34,7 +34,7 @@ export function PromptEngineerReceptionistWorkspace() {
       const token = localStorage.getItem('jwt_token');
       
       const response = await fetch(
-        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionist-workflow/pending`,
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionist-workflow/pending-reviews`,
         {
           headers: {
             'Authorization': `Bearer ${token}`,
