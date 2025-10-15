@@ -3,18 +3,21 @@ import { motion } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { AIReceptionists } from '../components/AIReceptionists';
+import { useOrganization } from '../lib/context';
 
 export function InboundCallingPage() {
+  const { organization } = useOrganization();
   const navigate = useNavigate();
   const location = useLocation();
   const openCreateModal = location.state?.openCreateModal;
 
   // Clear navigation state after reading it to prevent reopening on refresh
+  // Wait for organization to be ready before processing
   useEffect(() => {
-    if (openCreateModal) {
+    if (openCreateModal && organization?.id) {
       navigate(location.pathname, { replace: true });
     }
-  }, [openCreateModal, navigate, location.pathname]);
+  }, [openCreateModal, navigate, location.pathname, organization]);
   // Animation variants
   const pageVariants = {
     initial: { 
