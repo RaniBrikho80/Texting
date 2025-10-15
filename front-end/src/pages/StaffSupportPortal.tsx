@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../lib/auth';
 import { io, Socket } from 'socket.io-client';
-import { ChatBubbleLeftRightIcon, ClockIcon, CheckCircleIcon, XCircleIcon, ChevronLeftIcon, PaperAirplaneIcon } from '@heroicons/react/24/outline';
 
 interface SupportTicket {
   id: string;
@@ -56,7 +55,7 @@ export default function StaffSupportPortal() {
       try {
         const token = localStorage.getItem('jwt_token');
         const response = await fetch(
-          `${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations`,
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations/me`,
           {
             headers: {
               'Authorization': `Bearer ${token}`
@@ -66,14 +65,19 @@ export default function StaffSupportPortal() {
 
         if (response.ok) {
           const data = await response.json();
-          setOrganizations(data.organizations || []);
+          console.log('[StaffPortal] Organizations fetched:', data);
+          // API returns array directly, not wrapped in { organizations: ... }
+          const orgs = Array.isArray(data) ? data : [];
+          setOrganizations(orgs);
           // Auto-select first org if available
-          if (data.organizations && data.organizations.length > 0) {
-            setSelectedOrg(data.organizations[0].id);
+          if (orgs.length > 0) {
+            setSelectedOrg(orgs[0].id);
           }
+          setLoading(false);
         }
       } catch (error) {
         console.error('[StaffPortal] Error fetching organizations:', error);
+        setLoading(false);
       }
     };
 
@@ -154,8 +158,6 @@ export default function StaffSupportPortal() {
       }
     } catch (error) {
       console.error('[StaffPortal] Error fetching tickets:', error);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -251,42 +253,48 @@ export default function StaffSupportPortal() {
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
-      case 'urgent': return 'bg-red-100 text-red-800';
-      case 'high': return 'bg-orange-100 text-orange-800';
-      case 'medium': return 'bg-yellow-100 text-yellow-800';
-      case 'low': return 'bg-green-100 text-green-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'urgent': return 'bg-red-500/10 text-red-400 border-red-500/20';
+      case 'high': return 'bg-orange-500/10 text-orange-400 border-orange-500/20';
+      case 'medium': return 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20';
+      case 'low': return 'bg-green-500/10 text-green-400 border-green-500/20';
+      default: return 'bg-gray-500/10 text-gray-400 border-gray-500/20';
     }
   };
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'open': return 'bg-blue-100 text-blue-800';
-      case 'assigned': return 'bg-purple-100 text-purple-800';
-      case 'ai_handled': return 'bg-indigo-100 text-indigo-800';
-      case 'resolved': return 'bg-green-100 text-green-800';
-      case 'closed': return 'bg-gray-100 text-gray-800';
-      default: return 'bg-gray-100 text-gray-800';
+      case 'open': return 'bg-blue-500/10 text-blue-400 border-blue-500/20';
+      case 'assigned': return 'bg-purple-500/10 text-purple-400 border-purple-500/20';
+      case 'ai_handled': return 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20';
+      case 'resolved': return 'bg-green-500/10 text-green-400 border-green-500/20';
+      case 'closed': return 'bg-gray-500/10 text-gray-400 border-gray-500/20';
+      default: return 'bg-gray-500/10 text-gray-400 border-gray-500/20';
     }
   };
 
   return (
-    <div className="h-screen flex flex-col bg-gray-50">
+    <div className="h-screen flex flex-col bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4">
+      <div className="bg-gray-900/50 backdrop-blur-sm border-b border-gray-800/50 px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <ChatBubbleLeftRightIcon className="w-8 h-8 text-purple-600" />
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
+              <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+              </svg>
+            </div>
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Staff Support Portal</h1>
-              <p className="text-sm text-gray-500">Manage customer support tickets</p>
+              <h1 className="text-2xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+                Staff Support Portal
+              </h1>
+              <p className="text-sm text-gray-400">Manage customer support tickets</p>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-3">
             <select
               value={selectedOrg}
               onChange={(e) => setSelectedOrg(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500"
+              className="px-4 py-2 bg-gray-800/50 border border-gray-700/50 rounded-lg text-sm text-gray-200 focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 outline-none transition-all"
             >
               <option value="">Select Organization</option>
               {organizations.map((org) => (
@@ -296,7 +304,7 @@ export default function StaffSupportPortal() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500"
+              className="px-4 py-2 bg-gray-800/50 border border-gray-700/50 rounded-lg text-sm text-gray-200 focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 outline-none transition-all"
             >
               <option value="all">All Tickets</option>
               <option value="open">Open</option>
@@ -312,42 +320,47 @@ export default function StaffSupportPortal() {
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden">
         {/* Ticket List */}
-        <div className="w-1/3 bg-white border-r border-gray-200 overflow-y-auto">
+        <div className="w-1/3 bg-gray-900/30 border-r border-gray-800/50 overflow-y-auto">
           {loading ? (
             <div className="flex items-center justify-center h-full">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-purple-600"></div>
+              <div className="relative">
+                <div className="w-12 h-12 rounded-full border-4 border-gray-700 border-t-purple-500 animate-spin"></div>
+              </div>
             </div>
           ) : tickets.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-gray-400">
-              <ChatBubbleLeftRightIcon className="w-16 h-16 mb-4" />
-              <p>No tickets found</p>
+            <div className="flex flex-col items-center justify-center h-full text-gray-500">
+              <svg className="w-20 h-20 mb-4 opacity-50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+              </svg>
+              <p className="text-lg">No tickets found</p>
+              <p className="text-sm text-gray-600 mt-1">Tickets will appear here when customers reach out</p>
             </div>
           ) : (
-            <div className="divide-y divide-gray-200">
+            <div className="divide-y divide-gray-800/30">
               {tickets.map((ticket) => (
                 <button
                   key={ticket.id}
                   onClick={() => fetchMessages(ticket.id)}
-                  className={`w-full text-left p-4 hover:bg-gray-50 transition-colors ${
-                    selectedTicket?.id === ticket.id ? 'bg-purple-50' : ''
+                  className={`w-full text-left p-4 hover:bg-gray-800/30 transition-all duration-200 ${
+                    selectedTicket?.id === ticket.id ? 'bg-purple-500/10 border-l-4 border-purple-500' : 'border-l-4 border-transparent'
                   }`}
                 >
                   <div className="flex items-start justify-between mb-2">
                     <div className="flex-1">
-                      <p className="font-medium text-gray-900">{ticket.user_name}</p>
+                      <p className="font-semibold text-gray-200">{ticket.user_name}</p>
                       <p className="text-sm text-gray-500">{ticket.user_email}</p>
                     </div>
-                    <span className={`text-xs px-2 py-1 rounded-full ${getPriorityColor(ticket.priority)}`}>
+                    <span className={`text-xs px-2.5 py-1 rounded-full border ${getPriorityColor(ticket.priority)}`}>
                       {ticket.priority}
                     </span>
                   </div>
-                  <p className="text-sm text-gray-600 mb-2">{ticket.subject}</p>
+                  <p className="text-sm text-gray-300 mb-3 line-clamp-2">{ticket.subject}</p>
                   <div className="flex items-center justify-between">
-                    <span className={`text-xs px-2 py-1 rounded-full ${getStatusColor(ticket.status)}`}>
-                      {ticket.status}
+                    <span className={`text-xs px-2.5 py-1 rounded-full border ${getStatusColor(ticket.status)}`}>
+                      {ticket.status.replace('_', ' ')}
                     </span>
-                    <span className="text-xs text-gray-400">
-                      {new Date(ticket.created_at).toLocaleString()}
+                    <span className="text-xs text-gray-600">
+                      {new Date(ticket.created_at).toLocaleDateString()}
                     </span>
                   </div>
                 </button>
@@ -361,32 +374,36 @@ export default function StaffSupportPortal() {
           {selectedTicket ? (
             <>
               {/* Ticket Header */}
-              <div className="bg-white border-b border-gray-200 p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <h2 className="text-lg font-semibold text-gray-900">{selectedTicket.subject}</h2>
+              <div className="bg-gray-900/30 border-b border-gray-800/50 p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-lg font-semibold text-gray-100">{selectedTicket.subject}</h2>
                   <div className="flex gap-2">
                     <button
                       onClick={() => updateTicketStatus('resolved')}
-                      className="px-3 py-1 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700"
+                      className="px-4 py-2 text-sm bg-green-500/10 text-green-400 border border-green-500/20 rounded-lg hover:bg-green-500/20 transition-all duration-200 flex items-center gap-2"
                     >
-                      <CheckCircleIcon className="w-4 h-4 inline mr-1" />
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
                       Resolve
                     </button>
                     <button
                       onClick={() => updateTicketStatus('closed')}
-                      className="px-3 py-1 text-sm bg-gray-600 text-white rounded-lg hover:bg-gray-700"
+                      className="px-4 py-2 text-sm bg-gray-500/10 text-gray-400 border border-gray-500/20 rounded-lg hover:bg-gray-500/20 transition-all duration-200 flex items-center gap-2"
                     >
-                      <XCircleIcon className="w-4 h-4 inline mr-1" />
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                      </svg>
                       Close
                     </button>
                   </div>
                 </div>
-                <div className="flex items-center gap-4 text-sm text-gray-500">
-                  <span>{selectedTicket.user_name} ({selectedTicket.user_email})</span>
-                  <span>•</span>
-                  <span>{selectedTicket.category}</span>
-                  <span>•</span>
-                  <span className={getPriorityColor(selectedTicket.priority)}>
+                <div className="flex items-center gap-3 text-sm text-gray-400">
+                  <span className="text-gray-300">{selectedTicket.user_name}</span>
+                  <span className="text-gray-600">•</span>
+                  <span>{selectedTicket.user_email}</span>
+                  <span className="text-gray-600">•</span>
+                  <span className={`px-2 py-0.5 rounded-full border text-xs ${getPriorityColor(selectedTicket.priority)}`}>
                     {selectedTicket.priority}
                   </span>
                 </div>
@@ -400,21 +417,21 @@ export default function StaffSupportPortal() {
                     className={`flex ${message.sender_type === 'staff' ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
-                      className={`max-w-[70%] rounded-lg p-3 ${
+                      className={`max-w-[70%] rounded-2xl p-4 ${
                         message.sender_type === 'staff'
-                          ? 'bg-purple-600 text-white'
+                          ? 'bg-gradient-to-br from-purple-500 to-pink-500 text-white'
                           : message.sender_type === 'ai'
-                          ? 'bg-indigo-100 text-indigo-900'
-                          : 'bg-gray-100 text-gray-900'
+                          ? 'bg-indigo-500/10 text-indigo-300 border border-indigo-500/20'
+                          : 'bg-gray-800/50 text-gray-200 border border-gray-700/50'
                       }`}
                     >
-                      <p className="text-sm font-medium mb-1">
+                      <p className="text-sm font-medium mb-1 opacity-90">
                         {message.sender_name}
                         {message.sender_type === 'ai' && ' (AI Assistant)'}
                       </p>
-                      <p className="text-sm">{message.message_text}</p>
-                      <p className={`text-xs mt-1 ${
-                        message.sender_type === 'staff' ? 'text-purple-200' : 'text-gray-500'
+                      <p className="text-sm leading-relaxed">{message.message_text}</p>
+                      <p className={`text-xs mt-2 ${
+                        message.sender_type === 'staff' ? 'text-white/70' : 'text-gray-500'
                       }`}>
                         {new Date(message.created_at).toLocaleTimeString()}
                       </p>
@@ -424,20 +441,20 @@ export default function StaffSupportPortal() {
               </div>
 
               {/* Message Input */}
-              <div className="bg-white border-t border-gray-200 p-4">
-                <div className="flex gap-2">
+              <div className="bg-gray-900/30 border-t border-gray-800/50 p-4">
+                <div className="flex gap-3">
                   <input
                     type="text"
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
                     onKeyPress={(e) => e.key === 'Enter' && sendMessage()}
                     placeholder="Type your response..."
-                    className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent outline-none"
+                    className="flex-1 px-4 py-3 bg-gray-800/50 border border-gray-700/50 rounded-xl text-gray-200 placeholder-gray-500 focus:ring-2 focus:ring-purple-500/50 focus:border-purple-500/50 outline-none transition-all"
                   />
                   <button
                     onClick={sendMessage}
                     disabled={!newMessage.trim()}
-                    className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl hover:from-purple-600 hover:to-pink-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 font-medium"
                   >
                     Send
                   </button>
@@ -445,10 +462,15 @@ export default function StaffSupportPortal() {
               </div>
             </>
           ) : (
-            <div className="flex items-center justify-center h-full text-gray-400">
+            <div className="flex items-center justify-center h-full">
               <div className="text-center">
-                <ChatBubbleLeftRightIcon className="w-16 h-16 mx-auto mb-4" />
-                <p>Select a ticket to view conversation</p>
+                <div className="w-20 h-20 rounded-full bg-gray-800/30 flex items-center justify-center mx-auto mb-4">
+                  <svg className="w-10 h-10 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                  </svg>
+                </div>
+                <p className="text-lg text-gray-400">Select a ticket to view conversation</p>
+                <p className="text-sm text-gray-600 mt-1">Choose a ticket from the left panel</p>
               </div>
             </div>
           )}
