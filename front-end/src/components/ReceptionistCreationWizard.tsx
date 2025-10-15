@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ArrowRight, ArrowLeft, CheckCircle2, Sparkles, Settings, Mic, Bot, Play, Pause, Star, User, Volume2, AlertCircle, Search } from 'lucide-react';
+import { X, ArrowRight, ArrowLeft, CheckCircle2, Sparkles, Settings, Mic, Bot, User, AlertCircle } from 'lucide-react';
 import { useAuth } from '../lib/auth';
-import { VoiceSelectionModal } from './voice/VoiceSelectionModal';
+import { VoiceCard } from './voice/VoiceCard';
 import type { Voice as VoiceModalVoice } from './voice/VoiceCard';
+import { useVoicePlayer } from '../hooks/useVoicePlayer';
+import { getVoiceAsset } from '../config/voiceAssets';
 import { PersonalityStep } from './PersonalityStep';
 import { ConfigurationStep } from './ConfigurationStep';
 import { PhoneNumberStep } from './PhoneNumberStep';
@@ -105,8 +107,29 @@ export function ReceptionistCreationWizard({
   const [industryDefaults, setIndustryDefaults] = useState<IndustryDefaults | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  const [showVoiceLibrary, setShowVoiceLibrary] = useState(false);
+  const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
+
+  // Voice player hook
+  const voicePlayer = useVoicePlayer({
+    onEnded: () => setPlayingVoiceId(null),
+  });
+
+  // Handle voice play toggle
+  const handlePlayToggle = (voice: Voice) => {
+    const voiceAsset = getVoiceAsset(voice.voice_id);
+    if (!voiceAsset) return;
+
+    if (playingVoiceId === voice.id && voicePlayer.isPlaying) {
+      voicePlayer.pause();
+      setPlayingVoiceId(null);
+    } else {
+      if (playingVoiceId && playingVoiceId !== voice.id) {
+        voicePlayer.stop();
+      }
+      setPlayingVoiceId(voice.id);
+      voicePlayer.play(voiceAsset.audioSampleUrl);
+    }
+  };
 
   // Mouse tracking for parallax effects - REMOVED TO FIX FLICKERING
   // The constant mouse position updates were causing backdrop-filter re-renders
@@ -538,9 +561,9 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                 className="h-full overflow-y-auto"
               >
                 {currentStep === 0 && (
-                  <div className="space-y-6 max-w-4xl mx-auto flex flex-col items-center justify-center min-h-[400px]">
-                    {/* Voice Selection Button */}
-                    <div className="text-center space-y-6">
+                  <div className="space-y-6 max-w-6xl mx-auto">
+                    {/* Voice Selection Header */}
+                    <div className="text-center space-y-3 mb-8">
                       <div className="w-20 h-20 bg-gradient-to-br from-purple-500 to-indigo-600 
                                    rounded-3xl flex items-center justify-center mx-auto shadow-2xl">
                         <Mic className="w-10 h-10 text-white" />
@@ -552,52 +575,59 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                           Select the perfect voice that represents your brand
                         </p>
                       </div>
-
-                      <motion.button
-                        onClick={() => setShowVoiceLibrary(true)}
-                        whileHover={{ scale: 1.05, y: -2 }}
-                        whileTap={{ scale: 0.95 }}
-                        className="px-8 py-4 bg-gradient-to-r from-purple-500 to-indigo-600 
-                                 hover:from-purple-600 hover:to-indigo-700 text-white font-bold 
-                                 rounded-2xl shadow-2xl shadow-purple-500/30 transition-all duration-200
-                                 mx-auto text-lg"
-                      >
-                        Open Voice Library
-                      </motion.button>
-
-                      {/* Selected Voice Preview */}
-                      {formData.voiceId && (
-                        <motion.div
-                          initial={{ opacity: 0, y: 20 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 max-w-md mx-auto"
-                        >
-                          <div className="flex items-center gap-4">
-                            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
-                              voices.find(v => v.id === formData.voiceId)?.gender === 'male'
-                                ? 'bg-gradient-to-br from-blue-500/20 to-blue-600/20 border-2 border-blue-400/30'
-                                : 'bg-gradient-to-br from-pink-500/20 to-pink-600/20 border-2 border-pink-400/30'
-                            }`}>
-                              <User className={`w-8 h-8 ${
-                                voices.find(v => v.id === formData.voiceId)?.gender === 'male' ? 'text-blue-400' : 'text-pink-400'
-                              }`} />
-                            </div>
-                            
-                            <div className="flex-1 text-left">
-                              <div className="flex items-center gap-2 mb-1">
-                                <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                                <h4 className="font-bold text-lg text-white">
-                                  {voices.find(v => v.id === formData.voiceId)?.name}
-                                </h4>
-                              </div>
-                              <p className="text-sm text-slate-400">
-                                {voices.find(v => v.id === formData.voiceId)?.description}
-                              </p>
-                            </div>
-                          </div>
-                        </motion.div>
-                      )}
                     </div>
+
+                    {/* Inline Voice Library Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                      {voices.map((voice, index) => (
+                        <div
+                          key={voice.id}
+                          className="animate-card-in"
+                          style={{ animationDelay: `${index * 100}ms` }}
+                        >
+                          <VoiceCard
+                            voice={{...voice, age: String(voice.age)} as VoiceModalVoice}
+                            isSelected={formData.voiceId === voice.id}
+                            isPlaying={playingVoiceId === voice.id && voicePlayer.isPlaying}
+                            onSelect={() => updateFormData({ voiceId: voice.id })}
+                            onPlayToggle={() => handlePlayToggle(voice)}
+                          />
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Selected Voice Preview */}
+                    {formData.voiceId && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 max-w-md mx-auto mt-8"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                            voices.find(v => v.id === formData.voiceId)?.gender === 'male'
+                              ? 'bg-gradient-to-br from-blue-500/20 to-blue-600/20 border-2 border-blue-400/30'
+                              : 'bg-gradient-to-br from-pink-500/20 to-pink-600/20 border-2 border-pink-400/30'
+                          }`}>
+                            <User className={`w-8 h-8 ${
+                              voices.find(v => v.id === formData.voiceId)?.gender === 'male' ? 'text-blue-400' : 'text-pink-400'
+                            }`} />
+                          </div>
+                          
+                          <div className="flex-1 text-left">
+                            <div className="flex items-center gap-2 mb-1">
+                              <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                              <h4 className="font-bold text-lg text-white">
+                                {voices.find(v => v.id === formData.voiceId)?.name}
+                              </h4>
+                            </div>
+                            <p className="text-sm text-slate-400">
+                              {voices.find(v => v.id === formData.voiceId)?.description}
+                            </p>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
                   </div>
                 )}
                 
@@ -722,17 +752,6 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
         )}
       </motion.div>
 
-      {/* Voice Selection Modal */}
-      <VoiceSelectionModal
-        isOpen={showVoiceLibrary}
-        onClose={() => setShowVoiceLibrary(false)}
-        currentVoiceId={formData.voiceId}
-        onVoiceSelect={(voice: VoiceModalVoice) => {
-          updateFormData({ voiceId: voice.id });
-          setShowVoiceLibrary(false);
-        }}
-        voices={voices.map(v => ({ ...v, age: String(v.age) })) as VoiceModalVoice[]}
-      />
     </motion.div>
   );
 }
