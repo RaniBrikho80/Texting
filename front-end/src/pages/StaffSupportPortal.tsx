@@ -172,7 +172,7 @@ export default function StaffSupportPortal() {
   }, [statusFilter, selectedOrg]);
 
   // Fetch ticket messages
-  const fetchMessages = async (ticketId: string) => {
+  const fetchMessages = async (ticketId: string, organizationId: string) => {
     try {
       const token = localStorage.getItem('jwt_token');
       const response = await fetch(
@@ -180,7 +180,7 @@ export default function StaffSupportPortal() {
         {
           headers: {
             'Authorization': `Bearer ${token}`,
-            'X-Organization-ID': selectedOrg
+            'X-Organization-ID': organizationId
           }
         }
       );
@@ -274,6 +274,11 @@ export default function StaffSupportPortal() {
     }
   };
 
+  const getOrganizationName = (organizationId: string) => {
+    const org = organizations.find(o => o.id === organizationId);
+    return org ? org.name : 'Unknown Organization';
+  };
+
   return (
     <div className="h-screen flex flex-col bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950">
       {/* Header */}
@@ -351,7 +356,7 @@ export default function StaffSupportPortal() {
               {tickets.map((ticket) => (
                 <button
                   key={ticket.id}
-                  onClick={() => fetchMessages(ticket.id)}
+                  onClick={() => fetchMessages(ticket.id, ticket.organization_id)}
                   className={`w-full text-left p-4 hover:bg-gray-800/30 transition-all duration-200 ${
                     selectedTicket?.id === ticket.id ? 'bg-purple-500/10 border-l-4 border-purple-500' : 'border-l-4 border-transparent'
                   }`}
@@ -360,6 +365,14 @@ export default function StaffSupportPortal() {
                     <div className="flex-1">
                       <p className="font-semibold text-gray-200">{ticket.user_name}</p>
                       <p className="text-sm text-gray-500">{ticket.user_email}</p>
+                      {selectedOrg === 'all' && (
+                        <p className="text-xs text-purple-400 mt-1 flex items-center gap-1">
+                          <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                          </svg>
+                          {getOrganizationName(ticket.organization_id)}
+                        </p>
+                      )}
                     </div>
                     <span className={`text-xs px-2.5 py-1 rounded-full border ${getPriorityColor(ticket.priority)}`}>
                       {ticket.priority}
