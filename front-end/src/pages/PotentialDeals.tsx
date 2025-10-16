@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
 import { useOrganization } from '../lib/context';
-import { Clock, Phone, CheckCircle2, XCircle, Play, Pause, Volume2, MessageSquare, ChevronDown, ChevronUp, Loader2, Bot, Sparkles, Zap, User, Star } from 'lucide-react';
+import { Clock, CheckCircle2, XCircle, Play, Pause, Volume2, MessageSquare, ChevronDown, ChevronUp, Loader2, Bot, Sparkles, Zap, User, Star } from 'lucide-react';
 import { formatPhoneNumber, formatDuration } from '../utils/format';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { useAuth } from '../lib/auth';
