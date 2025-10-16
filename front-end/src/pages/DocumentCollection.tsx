@@ -60,9 +60,12 @@ export function DocumentCollection() {
       setLoading(true);
       const token = localStorage.getItem('jwt_token');
       const response = await axios.get(
-        `${API_BASE_URL}/api/v1/document-collection/requests`,
+        '/api/v1/document-collection/requests',
         {
-          headers: { Authorization: `Bearer ${token}` }
+          headers: { 
+            Authorization: `Bearer ${token}`,
+            'x-organization-id': organization?.id 
+          }
         }
       );
       setRequests(response.data.requests || []);
