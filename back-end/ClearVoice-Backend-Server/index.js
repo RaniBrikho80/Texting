@@ -6402,12 +6402,12 @@ app.get('/api/v1/potential_deals', async (req, res) => {
             include_discarded = false
         } = req.query;
 
-        // Get user info from database
+        // Get user info from database using service role to bypass RLS
         let user_id = null;
         let user_role = null;
         
         if (user_email) {
-            const { data: userData } = await supabase
+            const { data: userData } = await supabaseServiceRole
                 .from('users')
                 .select('id, system_role')
                 .eq('email', user_email)
