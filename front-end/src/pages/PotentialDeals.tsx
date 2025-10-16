@@ -263,8 +263,9 @@ export function PotentialDeals() {
       setTimeout(() => setSuccessMessage(null), 5000);
 
     } catch (error) {
-      console.error('Error grabbing deal:', error);
-      setError('Failed to grab deal. Please try again.');
+      console.error('[Claim] Error claiming deal:', error);
+      setError(error instanceof Error ? error.message : 'Failed to claim deal. Please try again.');
+      setTimeout(() => setError(null), 5000);
     } finally {
       setGrabLoading(null);
     }
