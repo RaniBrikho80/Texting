@@ -74,6 +74,33 @@ export async function handleUltravoxCallCompletion(req, res) {
         const organizationId = existingCall.organization_id;
         const twilioCallSid = existingCall.call_sid;
         const metadata = existingCall.metadata || {};
+
+        // === DEVELOPMENT ROUTING CHECK ===
+        // Import the dev webhook router
+        const { isDevOrganization, forwardToDevBackend, logRoutingDecision } = await import('../../../shared/middleware/dev-webhook-router.js');
+        
+        // Check if this is the development organization
+        if (isDevOrganization(organizationId)) {
+            logRoutingDecision(organizationId, '/api/v1/webhooks/ultravox/call-ended', true);
+            
+            try {
+                // Forward to development backend
+                const devResponse = await forwardToDevBackend(req, '/api/v1/webhooks/ultravox/call-ended');
+                
+                // Return the dev backend's response
+                return res.status(devResponse.status).json(devResponse.data);
+            } catch (error) {
+                logError('UltravoxWebhook', `Failed to route to dev backend for call ${ultravoxCallId}`, {
+                    error: error.message,
+                    organizationId
+                });
+                
+                // Fallback to production processing if dev backend is down
+                logWarn('UltravoxWebhook', `Falling back to production processing for dev org call ${ultravoxCallId}`);
+            }
+        } else {
+            logRoutingDecision(organizationId, '/api/v1/webhooks/ultravox/call-ended', false);
+        }
         
         // Use Ultravox's official billedDuration (in 6-second increments)
         // This ensures we bill exactly what Ultravox charges
