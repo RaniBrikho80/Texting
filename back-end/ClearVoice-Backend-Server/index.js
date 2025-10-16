@@ -1018,7 +1018,7 @@ import aiAgentsRouter from './src/domains/agents/services/ai-agents.js';
 import voiceRoutes from './src/routes/voice-routes.js';
 import aiSchedulerRouter from './src/domains/telephony/routes/ai-scheduler-routes.js';
 import calendarIntegrationRouter from './src/domains/telephony/routes/calendar-integration-routes.js';
-import documentCollectionRouter from './src/domains/document-collection/routes/ai5-document-collection-routes.js';
+import documentCollectionRouter from './src/domains/document-collection/routes/document-request-routes.js';
 import organizationPromptsRouter from './src/domains/organizations/routes/organization-prompts.js';
 
 // Import chat routes and WebSocket handler
