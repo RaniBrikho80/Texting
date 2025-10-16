@@ -862,33 +862,24 @@ export function PotentialDeals() {
                               ) : activeTab === 'myDeals' ? (
                                 <>
                                   <motion.button
-                                    onClick={() => handleStatusUpdate(deal.id, 'contacted')}
+                                    onClick={() => setSaveDealModal({ isOpen: true, deal })}
                                     whileHover={{ scale: 1.02 }}
                                     whileTap={{ scale: 0.98 }}
                                     className="flex items-center gap-2 px-4 py-2 text-emerald-400 bg-emerald-500/20
                                              hover:bg-emerald-500/30 border border-emerald-500/30 rounded-lg transition-all duration-300"
                                   >
                                     <CheckCircle2 className="w-5 h-5" />
-                                    Mark as Contacted
+                                    Save Deal
                                   </motion.button>
                                   <motion.button
-                                    onClick={() => {
-                                      // Mock release deal functionality
-                                      setDeals(prevDeals =>
-                                        prevDeals.map(d =>
-                                          d.id === deal.id
-                                            ? { ...d, status: 'pending' as const, snaggedBy: null }
-                                            : d
-                                        )
-                                      );
-                                    }}
+                                    onClick={() => setDiscardDealModal({ isOpen: true, deal })}
                                     whileHover={{ scale: 1.02 }}
                                     whileTap={{ scale: 0.98 }}
-                                    className="flex items-center gap-2 px-4 py-2 text-amber-400 bg-amber-500/20
-                                             hover:bg-amber-500/30 border border-amber-500/30 rounded-lg transition-all duration-300"
+                                    className="flex items-center gap-2 px-4 py-2 text-red-400 bg-red-500/20
+                                             hover:bg-red-500/30 border border-red-500/30 rounded-lg transition-all duration-300"
                                   >
                                     <XCircle className="w-5 h-5" />
-                                    Release Deal
+                                    Discard Deal
                                   </motion.button>
                                 </>
                               ) : null}
@@ -904,6 +895,290 @@ export function PotentialDeals() {
           </div>
         </div>
       </div>
+
+      {/* Save Deal Modal */}
+      <AnimatePresence>
+        {saveDealModal.isOpen && saveDealModal.deal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => !saveLoading && setSaveDealModal({ isOpen: false, deal: null })}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-2xl font-bold text-white flex items-center gap-2">
+                  <CheckCircle2 className="w-6 h-6 text-emerald-400" />
+                  Save Deal
+                </h3>
+                <button
+                  onClick={() => setSaveDealModal({ isOpen: false, deal: null })}
+                  disabled={saveLoading}
+                  className="text-slate-400 hover:text-white transition-colors disabled:opacity-50"
+                >
+                  <XCircle className="w-6 h-6" />
+                </button>
+              </div>
+
+              <form onSubmit={(e) => {
+                e.preventDefault();
+                const formData = new FormData(e.currentTarget);
+                handleSaveDeal({
+                  notes: formData.get('notes') as string,
+                  deal_value: formData.get('deal_value') as string,
+                  deal_stage: formData.get('deal_stage') as string,
+                  urgency: formData.get('urgency') as string,
+                  pain_points: formData.get('pain_points') as string,
+                  next_steps: formData.get('next_steps') as string,
+                });
+              }}>
+                <div className="space-y-4">
+                  {/* Lead Information (Read-only) */}
+                  <div className="bg-slate-900/50 rounded-lg p-4 border border-slate-700/30">
+                    <p className="text-slate-400 text-sm mb-1">Lead Name</p>
+                    <p className="text-white font-medium">{saveDealModal.deal.leadName}</p>
+                    <p className="text-slate-400 text-sm mt-2 mb-1">Phone</p>
+                    <p className="text-white">{formatPhoneNumber(saveDealModal.deal.phoneNumber)}</p>
+                  </div>
+
+                  {/* Deal Value */}
+                  <div>
+                    <label className="block text-slate-300 text-sm font-medium mb-2">
+                      Estimated Deal Value
+                    </label>
+                    <input
+                      type="text"
+                      name="deal_value"
+                      defaultValue={saveDealModal.deal.deal_value || ''}
+                      placeholder="e.g., $5,000"
+                      className="w-full px-4 py-2 bg-slate-900/50 border border-slate-700/50 rounded-lg
+                               text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50"
+                    />
+                  </div>
+
+                  {/* Deal Stage */}
+                  <div>
+                    <label className="block text-slate-300 text-sm font-medium mb-2">
+                      Deal Stage
+                    </label>
+                    <select
+                      name="deal_stage"
+                      defaultValue={saveDealModal.deal.deal_stage || 'new'}
+                      className="w-full px-4 py-2 bg-slate-900/50 border border-slate-700/50 rounded-lg
+                               text-white focus:outline-none focus:border-emerald-500/50"
+                    >
+                      <option value="new">New</option>
+                      <option value="contacted">Contacted</option>
+                      <option value="qualified">Qualified</option>
+                      <option value="proposal">Proposal</option>
+                      <option value="negotiation">Negotiation</option>
+                      <option value="closed_won">Closed Won</option>
+                      <option value="closed_lost">Closed Lost</option>
+                    </select>
+                  </div>
+
+                  {/* Urgency */}
+                  <div>
+                    <label className="block text-slate-300 text-sm font-medium mb-2">
+                      Urgency Level
+                    </label>
+                    <select
+                      name="urgency"
+                      defaultValue={saveDealModal.deal.urgency || 'medium'}
+                      className="w-full px-4 py-2 bg-slate-900/50 border border-slate-700/50 rounded-lg
+                               text-white focus:outline-none focus:border-emerald-500/50"
+                    >
+                      <option value="low">Low</option>
+                      <option value="medium">Medium</option>
+                      <option value="high">High</option>
+                      <option value="urgent">Urgent</option>
+                    </select>
+                  </div>
+
+                  {/* Pain Points */}
+                  <div>
+                    <label className="block text-slate-300 text-sm font-medium mb-2">
+                      Pain Points
+                    </label>
+                    <textarea
+                      name="pain_points"
+                      defaultValue={saveDealModal.deal.pain_points || ''}
+                      rows={3}
+                      placeholder="What challenges is this lead facing?"
+                      className="w-full px-4 py-2 bg-slate-900/50 border border-slate-700/50 rounded-lg
+                               text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50 resize-none"
+                    />
+                  </div>
+
+                  {/* Next Steps */}
+                  <div>
+                    <label className="block text-slate-300 text-sm font-medium mb-2">
+                      Recommended Next Steps
+                    </label>
+                    <textarea
+                      name="next_steps"
+                      defaultValue={saveDealModal.deal.next_steps || ''}
+                      rows={3}
+                      placeholder="What should be done next with this lead?"
+                      className="w-full px-4 py-2 bg-slate-900/50 border border-slate-700/50 rounded-lg
+                               text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50 resize-none"
+                    />
+                  </div>
+
+                  {/* Notes */}
+                  <div>
+                    <label className="block text-slate-300 text-sm font-medium mb-2">
+                      Additional Notes
+                    </label>
+                    <textarea
+                      name="notes"
+                      defaultValue={saveDealModal.deal.notes || ''}
+                      rows={4}
+                      placeholder="Add any additional notes about this deal..."
+                      className="w-full px-4 py-2 bg-slate-900/50 border border-slate-700/50 rounded-lg
+                               text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500/50 resize-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex gap-3 mt-6">
+                  <button
+                    type="button"
+                    onClick={() => setSaveDealModal({ isOpen: false, deal: null })}
+                    disabled={saveLoading}
+                    className="flex-1 px-4 py-3 bg-slate-700/50 text-white rounded-lg
+                             hover:bg-slate-700 transition-colors disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saveLoading}
+                    className="flex-1 px-4 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-lg
+                             hover:from-emerald-600 hover:to-teal-600 transition-all duration-200
+                             disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  >
+                    {saveLoading ? (
+                      <>
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="w-5 h-5" />
+                        Save to CRM
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Discard Deal Modal */}
+      <AnimatePresence>
+        {discardDealModal.isOpen && discardDealModal.deal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => !discardLoading && setDiscardDealModal({ isOpen: false, deal: null })}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6 max-w-md w-full"
+            >
+              <div className="flex items-center justify-between mb-6">
+                <h3 className="text-2xl font-bold text-white flex items-center gap-2">
+                  <XCircle className="w-6 h-6 text-red-400" />
+                  Discard Deal
+                </h3>
+                <button
+                  onClick={() => setDiscardDealModal({ isOpen: false, deal: null })}
+                  disabled={discardLoading}
+                  className="text-slate-400 hover:text-white transition-colors disabled:opacity-50"
+                >
+                  <XCircle className="w-6 h-6" />
+                </button>
+              </div>
+
+              <p className="text-slate-300 mb-4">
+                Are you sure you want to discard this deal? This action cannot be undone.
+              </p>
+
+              <div className="bg-slate-900/50 rounded-lg p-4 border border-slate-700/30 mb-6">
+                <p className="text-slate-400 text-sm mb-1">Lead</p>
+                <p className="text-white font-medium">{discardDealModal.deal.leadName}</p>
+                <p className="text-slate-400 text-sm mt-2 mb-1">Phone</p>
+                <p className="text-white">{formatPhoneNumber(discardDealModal.deal.phoneNumber)}</p>
+              </div>
+
+              <form onSubmit={(e) => {
+                e.preventDefault();
+                const formData = new FormData(e.currentTarget);
+                handleDiscardDeal(formData.get('reason') as string);
+              }}>
+                <div className="mb-6">
+                  <label className="block text-slate-300 text-sm font-medium mb-2">
+                    Reason for discarding (optional)
+                  </label>
+                  <textarea
+                    name="reason"
+                    rows={3}
+                    placeholder="Why are you discarding this deal?"
+                    className="w-full px-4 py-2 bg-slate-900/50 border border-slate-700/50 rounded-lg
+                             text-white placeholder-slate-500 focus:outline-none focus:border-red-500/50 resize-none"
+                  />
+                </div>
+
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setDiscardDealModal({ isOpen: false, deal: null })}
+                    disabled={discardLoading}
+                    className="flex-1 px-4 py-3 bg-slate-700/50 text-white rounded-lg
+                             hover:bg-slate-700 transition-colors disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={discardLoading}
+                    className="flex-1 px-4 py-3 bg-gradient-to-r from-red-500 to-rose-500 text-white rounded-lg
+                             hover:from-red-600 hover:to-rose-600 transition-all duration-200
+                             disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  >
+                    {discardLoading ? (
+                      <>
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        Discarding...
+                      </>
+                    ) : (
+                      <>
+                        <XCircle className="w-5 h-5" />
+                        Discard Deal
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </DashboardLayout>
   );
 }
