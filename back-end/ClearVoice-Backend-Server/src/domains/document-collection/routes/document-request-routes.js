@@ -197,6 +197,73 @@ router.post('/requests', authenticateToken, async (req, res) => {
 });
 
 /**
+ * POST /api/v1/document-collection/requests/:id/start
+ * Start the document collection workflow (calls + SMS)
+ */
+router.post('/requests/:id/start', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const organizationId = req.headers['x-organization-id'];
+    const userId = req.user?.id;
+
+    // Fetch the request
+    const { data: request, error: fetchError } = await supabaseServiceRole
+      .from('document_requests')
+      .select('*')
+      .eq('id', id)
+      .eq('organization_id', organizationId)
+      .single();
+
+    if (fetchError || !request) {
+      return res.status(404).json({ error: 'Request not found' });
+    }
+
+    if (request.status !== 'pending') {
+      return res.status(400).json({ error: 'Request is not in pending status' });
+    }
+
+    // Update status to in_progress
+    const { error: updateError } = await supabaseServiceRole
+      .from('document_requests')
+      .update({
+        status: 'in_progress',
+        last_contact_at: new Date().toISOString()
+      })
+      .eq('id', id);
+
+    if (updateError) {
+      console.error('[DocumentRequests] Failed to update status:', updateError);
+      return res.status(500).json({ error: 'Failed to start workflow' });
+    }
+
+    // Log activity
+    await supabaseServiceRole
+      .from('document_collection_activity_log')
+      .insert({
+        request_id: id,
+        activity_type: 'workflow_started',
+        activity_description: 'Document collection workflow started',
+        performed_by: userId,
+        performed_by_type: 'user'
+      });
+
+    // TODO: Trigger actual outreach (calls/SMS) based on intensity_level
+    // This would integrate with Twilio/Ultravox services
+
+    console.log('[DocumentRequests] Workflow started for request:', id);
+
+    res.json({
+      success: true,
+      message: 'Document collection workflow started'
+    });
+
+  } catch (error) {
+    console.error('[DocumentRequests] Start workflow error:', error);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+/**
  * GET /api/v1/document-collection/requests
  * List document requests for organization (with filters)
  */
