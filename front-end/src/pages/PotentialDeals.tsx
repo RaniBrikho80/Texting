@@ -54,6 +54,12 @@ export function PotentialDeals() {
   const [grabLoading, setGrabLoading] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
+  
+  // Save/Discard Deal Modals
+  const [saveDealModal, setSaveDealModal] = useState<{isOpen: boolean; deal: PotentialDeal | null}>({ isOpen: false, deal: null });
+  const [discardDealModal, setDiscardDealModal] = useState<{isOpen: boolean; deal: PotentialDeal | null}>({ isOpen: false, deal: null });
+  const [saveLoading, setSaveLoading] = useState(false);
+  const [discardLoading, setDiscardLoading] = useState(false);
 
   useEffect(() => {
     fetchDeals();
@@ -111,7 +117,7 @@ export function PotentialDeals() {
         });
         
         // Transform the data to match our interface
-        const transformedDeals = deals.map(deal => ({
+        const transformedDeals = deals.map((deal: any) => ({
           id: deal.id,
           timestamp: deal.call_datetime,
           leadName: deal.lead_name || 'Unknown Lead',
@@ -120,19 +126,29 @@ export function PotentialDeals() {
           aiConfidence: deal.ai_confidence,
           transcript: [deal.transcript], // Wrap in array since our interface expects string[]
           ultravox_call_id: deal.ultravox_call_id,
-          status: 'pending' as const,
-          snaggedBy: null
+          status: deal.contacted ? 'contacted' : 'pending' as const,
+          snaggedBy: deal.claimed_by || deal.assigned_to,
+          // Enhanced Meta-AI fields
+          deal_value: deal.deal_value,
+          urgency: deal.urgency,
+          pain_points: deal.pain_points,
+          next_steps: deal.next_steps,
+          custom_fields: deal.custom_fields,
+          // Claim tracking
+          claimed_by: deal.claimed_by,
+          claimed_at: deal.claimed_at,
+          claim_expires_at: deal.claim_expires_at,
+          claim_timeout_minutes: deal.claim_timeout_minutes,
+          // Deal management
+          notes: deal.notes,
+          deal_stage: deal.deal_stage,
+          contacted: deal.contacted,
+          assigned_to: deal.assigned_to,
+          discarded: deal.discarded,
+          campaign_id: deal.campaign_id,
+          campaign_name: deal.campaign_name,
+          meta_ai_used: deal.meta_ai_used
         }));
-        
-        // Add some mock deals assigned to current user for demo
-        if (transformedDeals.length > 0) {
-          // Assign first deal to current user if we have deals
-          transformedDeals[0] = {
-            ...transformedDeals[0],
-            status: 'assigned',
-            snaggedBy: user?.id || 'mock-user-id'
-          };
-        }
         
         setDeals(transformedDeals);
       } catch (e) {
@@ -183,7 +199,7 @@ export function PotentialDeals() {
 
   const handleGrabDeal = async (dealId: string) => {
     if (!user?.id) {
-      setError('User authentication required to grab deals');
+      setError('User authentication required to claim deals');
       return;
     }
 
@@ -191,21 +207,60 @@ export function PotentialDeals() {
       setGrabLoading(dealId);
       setError(null);
 
-      // Mock API call delay
-      await new Promise(resolve => setTimeout(resolve, 800));
+      console.log('[Claim] Claiming deal:', dealId);
+      
+      const token = localStorage.getItem('jwt_token');
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
 
-      // Update local state to assign deal to current user
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals/${dealId}/claim`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization?.id || '',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          timeout_minutes: 15 // 15-minute claim timeout
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        if (response.status === 409) {
+          throw new Error('This deal was just claimed by another user');
+        } else if (response.status === 400) {
+          throw new Error('This deal has been discarded');
+        }
+        throw new Error(errorData.message || 'Failed to claim deal');
+      }
+
+      const result = await response.json();
+      const claimedDeal = result.data;
+
+      console.log('[Claim] Successfully claimed deal:', claimedDeal);
+
+      // Update local state with claimed deal
       setDeals(prevDeals =>
         prevDeals.map(deal =>
           deal.id === dealId
-            ? { ...deal, status: 'assigned' as const, snaggedBy: user.id }
+            ? {
+                ...deal,
+                claimed_by: claimedDeal.claimed_by,
+                claimed_at: claimedDeal.claimed_at,
+                claim_expires_at: claimedDeal.claim_expires_at,
+                claim_timeout_minutes: claimedDeal.claim_timeout_minutes,
+                snaggedBy: claimedDeal.claimed_by
+              }
             : deal
         )
       );
 
       // Show success message
-      setSuccessMessage('Deal successfully added to your deal book!');
-      setTimeout(() => setSuccessMessage(null), 3000);
+      setSuccessMessage(`Deal claimed! You have ${claimedDeal.claim_timeout_minutes || 15} minutes to save or discard it.`);
+      setTimeout(() => setSuccessMessage(null), 5000);
 
     } catch (error) {
       console.error('Error grabbing deal:', error);
@@ -288,7 +343,7 @@ export function PotentialDeals() {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
-          'X-Organization-ID': organization.id,
+          'X-Organization-ID': organization?.id || '',
           'Content-Type': 'application/json',
           'Accept': 'application/json'
         },
@@ -304,6 +359,90 @@ export function PotentialDeals() {
       console.error('Error updating deal status:', error);
       // Revert optimistic update on error
       await fetchDeals();
+    }
+  };
+
+  const handleSaveDeal = async (dealData: Partial<PotentialDeal>) => {
+    setSaveLoading(true);
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals/${saveDealModal.deal?.id}/save`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization?.id || '',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify(dealData)
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to save deal');
+      }
+
+      const result = await response.json();
+      console.log('[Save] Deal saved:', result);
+
+      // Remove from deals list (it's now saved as a lead/opportunity)
+      setDeals(prev => prev.filter(deal => deal.id !== saveDealModal.deal?.id));
+
+      setSaveDealModal({ isOpen: false, deal: null });
+      setSuccessMessage('Deal successfully saved! It has been added to your CRM.');
+      setTimeout(() => setSuccessMessage(null), 5000);
+    } catch (error) {
+      console.error('[Save] Error saving deal:', error);
+      setError(error instanceof Error ? error.message : 'Failed to save deal');
+      setTimeout(() => setError(null), 5000);
+    } finally {
+      setSaveLoading(false);
+    }
+  };
+
+  const handleDiscardDeal = async (reason?: string) => {
+    setDiscardLoading(true);
+    try {
+      const token = localStorage.getItem('jwt_token');
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals/${discardDealModal.deal?.id}/discard`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization?.id || '',
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({ reason })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to discard deal');
+      }
+
+      const result = await response.json();
+      console.log('[Discard] Deal discarded:', result);
+
+      // Remove from deals list
+      setDeals(prev => prev.filter(deal => deal.id !== discardDealModal.deal?.id));
+
+      setDiscardDealModal({ isOpen: false, deal: null });
+      setSuccessMessage('Deal discarded successfully.');
+      setTimeout(() => setSuccessMessage(null), 3000);
+    } catch (error) {
+      console.error('[Discard] Error discarding deal:', error);
+      setError(error instanceof Error ? error.message : 'Failed to discard deal');
+      setTimeout(() => setError(null), 5000);
+    } finally {
+      setDiscardLoading(false);
     }
   };
 
