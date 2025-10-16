@@ -1,9 +1,22 @@
 import { useState, useEffect } from 'react';
-import { FileText, Plus, Phone, Calendar, AlertCircle, CheckCircle2, Clock, XCircle, Eye, RefreshCw, Loader2 } from 'lucide-react';
+import { FileText, Plus, Phone, Calendar, AlertCircle, CheckCircle2, Clock, XCircle, Eye, RefreshCw, Loader2, Search, Check } from 'lucide-react';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Combobox } from '@headlessui/react';
 import axios from 'axios';
 import { useOrganization } from '../lib/context';
+
+interface DocumentTemplate {
+  id: string;
+  name: string;
+  description?: string;
+  category?: string;
+  verificationPrompt: string;
+  requiredFields: string[];
+  qualityRequirements: any;
+  collectionHints: string[];
+  isSystemTemplate: boolean;
+}
 
 interface DocumentRequest {
   id: string;
@@ -38,10 +51,12 @@ export function DocumentCollection() {
   // Modal state
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [templates, setTemplates] = useState<DocumentTemplate[]>([]);
+  const [selectedTemplate, setSelectedTemplate] = useState<DocumentTemplate | null>(null);
+  const [templateQuery, setTemplateQuery] = useState('');
   const [formData, setFormData] = useState({
     phoneNumber: '',
     contactName: '',
-    documentType: '',
     documentDescription: '',
     intensityLevel: 'medium' as 'low' | 'medium' | 'high' | 'urgent'
   });
@@ -89,17 +104,42 @@ export function DocumentCollection() {
     }
   };
 
+  const fetchTemplates = async () => {
+    try {
+      const token = localStorage.getItem('jwt_token');
+      const response = await axios.get(
+        '/api/v1/document-collection/templates',
+        {
+          headers: { 
+            Authorization: `Bearer ${token}`,
+            'x-organization-id': organization?.id 
+          }
+        }
+      );
+      setTemplates(response.data.templates || []);
+    } catch (err: any) {
+      console.error('Failed to fetch document templates:', err);
+    }
+  };
+
   const createRequest = async () => {
     try {
       setCreating(true);
       const token = localStorage.getItem('jwt_token');
+      
+      if (!selectedTemplate) {
+        alert('Please select a document type');
+        return;
+      }
+      
       await axios.post(
         '/api/v1/document-collection/requests',
         {
           phoneNumber: formData.phoneNumber,
           contactName: formData.contactName,
-          documentType: formData.documentType,
+          documentType: selectedTemplate.name,
           documentDescription: formData.documentDescription || null,
+          templateId: selectedTemplate.id,
           intensityLevel: formData.intensityLevel
         },
         {
@@ -114,10 +154,11 @@ export function DocumentCollection() {
       setFormData({
         phoneNumber: '',
         contactName: '',
-        documentType: '',
         documentDescription: '',
         intensityLevel: 'medium'
       });
+      setSelectedTemplate(null);
+      setTemplateQuery('');
       setShowCreateModal(false);
       
       // Refresh requests
@@ -129,6 +170,14 @@ export function DocumentCollection() {
       setCreating(false);
     }
   };
+
+  // Filter templates based on search query
+  const filteredTemplates = templateQuery === ''
+    ? templates
+    : templates.filter((template) =>
+        template.name.toLowerCase().includes(templateQuery.toLowerCase()) ||
+        template.description?.toLowerCase().includes(templateQuery.toLowerCase())
+      );
 
   // Group requests by status for kanban columns
   const pendingRequests = requests.filter(r => r.status === 'pending');
@@ -323,7 +372,10 @@ export function DocumentCollection() {
                 Refresh
               </button>
               <button
-                onClick={() => setShowCreateModal(true)}
+                onClick={() => {
+                  setShowCreateModal(true);
+                  fetchTemplates();
+                }}
                 className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white px-6 py-2 rounded-lg transition-all shadow-lg shadow-indigo-500/25 flex items-center gap-2"
               >
                 <Plus className="w-4 h-4" />
@@ -489,13 +541,58 @@ export function DocumentCollection() {
                   <label className="block text-sm font-medium text-slate-300 mb-2">
                     Document Type *
                   </label>
-                  <input
-                    type="text"
-                    value={formData.documentType}
-                    onChange={(e) => setFormData({ ...formData, documentType: e.target.value })}
-                    placeholder="Insurance Card, W-2 Form, Medical Records, etc."
-                    className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
+                  <Combobox value={selectedTemplate} onChange={setSelectedTemplate}>
+                    <div className="relative">
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                        <Combobox.Input
+                          className="w-full bg-slate-800 border border-slate-700 rounded-lg pl-10 pr-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                          placeholder="Search document types..."
+                          displayValue={(template: DocumentTemplate | null) => template?.name || ''}
+                          onChange={(event) => setTemplateQuery(event.target.value)}
+                        />
+                      </div>
+                      <Combobox.Options className="absolute z-10 mt-2 w-full bg-slate-800 border border-slate-700 rounded-lg shadow-xl max-h-60 overflow-auto">
+                        {filteredTemplates.length === 0 && templateQuery !== '' ? (
+                          <div className="px-4 py-3 text-slate-400 text-sm">No templates found</div>
+                        ) : (
+                          filteredTemplates.map((template) => (
+                            <Combobox.Option
+                              key={template.id}
+                              value={template}
+                              className={({ active }) =>
+                                `px-4 py-3 cursor-pointer transition-colors ${
+                                  active ? 'bg-indigo-600 text-white' : 'text-slate-300'
+                                }`
+                              }
+                            >
+                              {({ selected }) => (
+                                <div className="flex items-center justify-between">
+                                  <div>
+                                    <div className="font-medium">{template.name}</div>
+                                    {template.description && (
+                                      <div className="text-sm opacity-75 mt-0.5">{template.description}</div>
+                                    )}
+                                  </div>
+                                  {selected && <Check className="w-5 h-5" />}
+                                </div>
+                              )}
+                            </Combobox.Option>
+                          ))
+                        )}
+                      </Combobox.Options>
+                    </div>
+                  </Combobox>
+                  {selectedTemplate && selectedTemplate.collectionHints && selectedTemplate.collectionHints.length > 0 && (
+                    <div className="mt-2 p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+                      <p className="text-xs font-medium text-blue-300 mb-1">Collection Tips:</p>
+                      <ul className="text-xs text-blue-200 space-y-1">
+                        {selectedTemplate.collectionHints.map((hint, i) => (
+                          <li key={i}>• {hint}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
 
                 {/* Document Description */}
@@ -552,7 +649,7 @@ export function DocumentCollection() {
                 </button>
                 <button
                   onClick={createRequest}
-                  disabled={creating || !formData.phoneNumber || !formData.contactName || !formData.documentType}
+                  disabled={creating || !formData.phoneNumber || !formData.contactName || !selectedTemplate}
                   className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white px-6 py-2 rounded-lg transition-all shadow-lg shadow-indigo-500/25 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {creating ? (
