@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { FileText, Plus, Phone, Calendar, AlertCircle, CheckCircle2, Clock, XCircle, Eye, RefreshCw, Loader2, Search, Check } from 'lucide-react';
+import { useState, useEffect, forwardRef } from 'react';
+import { FileText, Plus, Phone, Calendar, AlertCircle, CheckCircle2, Clock, XCircle, Eye, RefreshCw, Loader2, Search, Check, X } from 'lucide-react';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Combobox } from '@headlessui/react';
@@ -39,8 +39,6 @@ interface DocumentRequest {
   }>;
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
-
 export function DocumentCollection() {
   const { organization } = useOrganization();
   const [requests, setRequests] = useState<DocumentRequest[]>([]);
@@ -53,6 +51,8 @@ export function DocumentCollection() {
   const [templates, setTemplates] = useState<DocumentTemplate[]>([]);
   const [selectedTemplate, setSelectedTemplate] = useState<DocumentTemplate | null>(null);
   const [templateQuery, setTemplateQuery] = useState('');
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [selectedRequest, setSelectedRequest] = useState<DocumentRequest | null>(null);
   const [formData, setFormData] = useState({
     phoneNumber: '',
     contactName: '',
@@ -101,6 +101,32 @@ export function DocumentCollection() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleStartWorkflow = async (requestId: string) => {
+    try {
+      const token = localStorage.getItem('jwt_token');
+      await axios.post(
+        `/api/v1/document-collection/requests/${requestId}/start`,
+        {},
+        {
+          headers: { 
+            Authorization: `Bearer ${token}`,
+            'x-organization-id': organization?.id 
+          }
+        }
+      );
+      // Refresh requests to show updated status
+      fetchRequests();
+    } catch (err: any) {
+      console.error('Failed to start workflow:', err);
+      alert(err.response?.data?.message || 'Failed to start document collection workflow');
+    }
+  };
+
+  const handleViewDetails = (request: DocumentRequest) => {
+    setSelectedRequest(request);
+    setShowDetailsModal(true);
   };
 
   const fetchTemplates = async () => {
@@ -217,7 +243,7 @@ export function DocumentCollection() {
   };
 
   // Request card component
-  const RequestCard = ({ request }: { request: DocumentRequest }) => {
+  const RequestCard = forwardRef<HTMLDivElement, { request: DocumentRequest }>(({ request }, ref) => {
     const formatDate = (dateStr?: string) => {
       if (!dateStr) return 'N/A';
       const date = new Date(dateStr);
@@ -226,6 +252,7 @@ export function DocumentCollection() {
 
     return (
       <motion.div
+        ref={ref}
         layout
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -278,12 +305,24 @@ export function DocumentCollection() {
 
         {/* Quick actions on hover */}
         <div className="flex gap-2 mt-3 pt-3 border-t border-slate-700/30 opacity-0 group-hover:opacity-100 transition-opacity">
-          <button className="flex-1 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-xs py-1.5 rounded-lg transition-colors flex items-center justify-center gap-1">
+          <button 
+            onClick={(e) => {
+              e.stopPropagation();
+              handleViewDetails(request);
+            }}
+            className="flex-1 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-xs py-1.5 rounded-lg transition-colors flex items-center justify-center gap-1"
+          >
             <Eye className="w-3 h-3" />
             View
           </button>
           {request.status === 'pending' && (
-            <button className="flex-1 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs py-1.5 rounded-lg transition-colors flex items-center justify-center gap-1">
+            <button 
+              onClick={(e) => {
+                e.stopPropagation();
+                handleStartWorkflow(request.id);
+              }}
+              className="flex-1 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs py-1.5 rounded-lg transition-colors flex items-center justify-center gap-1"
+            >
               <Phone className="w-3 h-3" />
               Start
             </button>
@@ -291,7 +330,7 @@ export function DocumentCollection() {
         </div>
       </motion.div>
     );
-  };
+  });
 
   // Kanban column component
   const KanbanColumn = ({ 
@@ -663,6 +702,99 @@ export function DocumentCollection() {
                     </>
                   )}
                 </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+
+        {/* Details Modal */}
+        {showDetailsModal && selectedRequest && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setShowDetailsModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-slate-900 rounded-2xl p-6 max-w-2xl w-full border border-slate-700 max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-bold text-white">Request Details</h2>
+                <button
+                  onClick={() => setShowDetailsModal(false)}
+                  className="text-slate-400 hover:text-white transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="bg-slate-800/50 rounded-lg p-4">
+                    <p className="text-xs text-slate-400 mb-1">Contact Name</p>
+                    <p className="text-white font-medium">{selectedRequest.contactName}</p>
+                  </div>
+                  <div className="bg-slate-800/50 rounded-lg p-4">
+                    <p className="text-xs text-slate-400 mb-1">Phone Number</p>
+                    <p className="text-white font-medium">{selectedRequest.phoneNumber}</p>
+                  </div>
+                </div>
+
+                <div className="bg-slate-800/50 rounded-lg p-4">
+                  <p className="text-xs text-slate-400 mb-1">Document Type</p>
+                  <p className="text-white font-medium">{selectedRequest.documentType}</p>
+                </div>
+
+                {selectedRequest.documentDescription && (
+                  <div className="bg-slate-800/50 rounded-lg p-4">
+                    <p className="text-xs text-slate-400 mb-1">Description</p>
+                    <p className="text-white">{selectedRequest.documentDescription}</p>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="bg-slate-800/50 rounded-lg p-4">
+                    <p className="text-xs text-slate-400 mb-1">Status</p>
+                    <StatusBadge status={selectedRequest.status} intensityLevel={selectedRequest.intensityLevel} />
+                  </div>
+                  <div className="bg-slate-800/50 rounded-lg p-4">
+                    <p className="text-xs text-slate-400 mb-1">Contact Attempts</p>
+                    <p className="text-white font-medium">
+                      📞 {selectedRequest.totalCallAttempts} • 💬 {selectedRequest.totalSmsAttempts}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-slate-800/50 rounded-lg p-4">
+                  <p className="text-xs text-slate-400 mb-1">Created</p>
+                  <p className="text-white">{new Date(selectedRequest.createdAt).toLocaleString()}</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 mt-6">
+                <button
+                  onClick={() => setShowDetailsModal(false)}
+                  className="flex-1 bg-slate-800 hover:bg-slate-700 text-white px-6 py-2 rounded-lg transition-colors"
+                >
+                  Close
+                </button>
+                {selectedRequest.status === 'pending' && (
+                  <button
+                    onClick={() => {
+                      handleStartWorkflow(selectedRequest.id);
+                      setShowDetailsModal(false);
+                    }}
+                    className="flex-1 bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-700 hover:to-green-700 text-white px-6 py-2 rounded-lg transition-all shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2"
+                  >
+                    <Phone className="w-4 h-4" />
+                    Start Collection
+                  </button>
+                )}
               </div>
             </motion.div>
           </motion.div>
