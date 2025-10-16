@@ -34,6 +34,17 @@ export function DocumentCollection() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0});
+  
+  // Modal state
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [formData, setFormData] = useState({
+    phoneNumber: '',
+    contactName: '',
+    documentType: '',
+    documentDescription: '',
+    intensityLevel: 'medium' as 'low' | 'medium' | 'high' | 'urgent'
+  });
 
   // Mouse tracking for parallax
   useEffect(() => {
@@ -75,6 +86,47 @@ export function DocumentCollection() {
       setError(err.response?.data?.message || 'Failed to load document requests');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const createRequest = async () => {
+    try {
+      setCreating(true);
+      const token = localStorage.getItem('jwt_token');
+      await axios.post(
+        '/api/v1/document-collection/requests',
+        {
+          phoneNumber: formData.phoneNumber,
+          contactName: formData.contactName,
+          documentType: formData.documentType,
+          documentDescription: formData.documentDescription || null,
+          intensityLevel: formData.intensityLevel
+        },
+        {
+          headers: { 
+            Authorization: `Bearer ${token}`,
+            'x-organization-id': organization?.id 
+          }
+        }
+      );
+      
+      // Reset form and close modal
+      setFormData({
+        phoneNumber: '',
+        contactName: '',
+        documentType: '',
+        documentDescription: '',
+        intensityLevel: 'medium'
+      });
+      setShowCreateModal(false);
+      
+      // Refresh requests
+      await fetchRequests();
+    } catch (err: any) {
+      console.error('Failed to create document request:', err);
+      alert(err.response?.data?.message || 'Failed to create document request');
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -271,7 +323,7 @@ export function DocumentCollection() {
                 Refresh
               </button>
               <button
-                onClick={() => console.log('Create modal - coming soon')}
+                onClick={() => setShowCreateModal(true)}
                 className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white px-6 py-2 rounded-lg transition-all shadow-lg shadow-indigo-500/25 flex items-center gap-2"
               >
                 <Plus className="w-4 h-4" />
@@ -383,6 +435,143 @@ export function DocumentCollection() {
           background: rgba(99, 102, 241, 0.7);
         }
       `}</style>
+
+      {/* Create Request Modal */}
+      <AnimatePresence>
+        {showCreateModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setShowCreateModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+            >
+              <h2 className="text-2xl font-bold text-white mb-6">New Document Request</h2>
+              
+              <div className="space-y-4">
+                {/* Phone Number */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Phone Number *
+                  </label>
+                  <input
+                    type="tel"
+                    value={formData.phoneNumber}
+                    onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
+                    placeholder="+1 (555) 123-4567"
+                    className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                {/* Contact Name */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Contact Name *
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.contactName}
+                    onChange={(e) => setFormData({ ...formData, contactName: e.target.value })}
+                    placeholder="John Doe"
+                    className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                {/* Document Type */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Document Type *
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.documentType}
+                    onChange={(e) => setFormData({ ...formData, documentType: e.target.value })}
+                    placeholder="Insurance Card, W-2 Form, Medical Records, etc."
+                    className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                {/* Document Description */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Description (Optional)
+                  </label>
+                  <textarea
+                    value={formData.documentDescription}
+                    onChange={(e) => setFormData({ ...formData, documentDescription: e.target.value })}
+                    placeholder="Additional details about what's needed..."
+                    rows={3}
+                    className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+                  />
+                </div>
+
+                {/* Intensity Level */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Urgency Level *
+                  </label>
+                  <div className="grid grid-cols-4 gap-3">
+                    {(['low', 'medium', 'high', 'urgent'] as const).map((level) => (
+                      <button
+                        key={level}
+                        onClick={() => setFormData({ ...formData, intensityLevel: level })}
+                        className={`px-4 py-2 rounded-lg font-medium transition-all ${
+                          formData.intensityLevel === level
+                            ? level === 'urgent' ? 'bg-red-600 text-white border-2 border-red-400'
+                            : level === 'high' ? 'bg-orange-600 text-white border-2 border-orange-400'
+                            : level === 'medium' ? 'bg-indigo-600 text-white border-2 border-indigo-400'
+                            : 'bg-blue-600 text-white border-2 border-blue-400'
+                            : 'bg-slate-800 text-slate-400 border border-slate-700 hover:border-slate-600'
+                        }`}
+                      >
+                        {level.charAt(0).toUpperCase() + level.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-xs text-slate-400">
+                    Higher urgency = more frequent contact attempts
+                  </p>
+                </div>
+              </div>
+
+              {/* Modal Actions */}
+              <div className="flex items-center justify-end gap-3 mt-6">
+                <button
+                  onClick={() => setShowCreateModal(false)}
+                  disabled={creating}
+                  className="px-6 py-2 text-slate-300 hover:text-white transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={createRequest}
+                  disabled={creating || !formData.phoneNumber || !formData.contactName || !formData.documentType}
+                  className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white px-6 py-2 rounded-lg transition-all shadow-lg shadow-indigo-500/25 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {creating ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Creating...
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="w-4 h-4" />
+                      Create Request
+                    </>
+                  )}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </DashboardLayout>
   );
 }
