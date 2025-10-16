@@ -539,25 +539,20 @@ export function ReceptionistManager() {
               {/* Enhanced Create Receptionist Button - Primary CTA */}
               <motion.button
                 onClick={handleCreateReceptionist}
+                disabled
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.5, duration: 0.3 }}
-                whileHover={{ scale: 1.02, y: -2 }}
-                whileTap={{ scale: 0.98 }}
                 className="group relative flex items-center justify-center gap-2 sm:gap-3 px-4 sm:px-8 py-3 sm:py-4 
-                         bg-gradient-to-r from-indigo-600 to-purple-600
-                         hover:from-indigo-500 hover:to-purple-500
-                         text-white rounded-xl sm:rounded-2xl
-                         shadow-lg hover:shadow-xl font-semibold sm:font-bold text-sm sm:text-lg border border-indigo-500/50
-                         overflow-hidden flex-1 sm:flex-initial transition-all duration-200"
+                         bg-gradient-to-r from-indigo-600/50 to-purple-600/50
+                         text-white/50 rounded-xl sm:rounded-2xl
+                         shadow-lg font-semibold sm:font-bold text-sm sm:text-lg border border-indigo-500/30
+                         overflow-hidden flex-1 sm:flex-initial transition-all duration-200 cursor-not-allowed opacity-50"
               >
                 <div className="relative z-10 flex items-center gap-3">
-                  <motion.div
-                    whileHover={{ rotate: 90 }}
-                    transition={{ type: "spring", stiffness: 300 }}
-                  >
+                  <div>
                     <Plus className="w-5 h-5 sm:w-6 sm:h-6" />
-                  </motion.div>
+                  </div>
                   <span className="hidden sm:inline">
                     Create AI Receptionist
                   </span>
@@ -1050,18 +1045,14 @@ export function ReceptionistManager() {
                     <div className="grid grid-cols-3 sm:flex items-center gap-2 sm:gap-4">
                       <motion.button
                         onClick={() => handleConfigureReceptionist(receptionist)}
-                        whileHover={{ scale: 1.02, y: -1 }}
-                        whileTap={{ scale: 0.98 }}
-                        className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-indigo-400 bg-indigo-500/20 
-                                 hover:bg-indigo-500/30 border border-indigo-400/50 rounded-lg sm:rounded-xl transition-all duration-200
-                                 shadow-lg hover:shadow-xl text-xs sm:text-sm font-medium"
+                        disabled
+                        className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-indigo-400/50 bg-indigo-500/10 
+                                 border border-indigo-400/30 rounded-lg sm:rounded-xl transition-all duration-200
+                                 shadow-lg text-xs sm:text-sm font-medium opacity-50 cursor-not-allowed"
                       >
-                        <motion.div
-                          whileHover={{ rotate: -15 }}
-                          transition={{ type: "spring", stiffness: 300 }}
-                        >
+                        <div>
                           <Edit2 className="w-4 h-4" />
-                        </motion.div>
+                        </div>
                         <span className="hidden sm:inline">Configure</span>
                         <span className="sm:hidden">Edit</span>
                       </motion.button>
@@ -1120,18 +1111,14 @@ export function ReceptionistManager() {
 
                       <motion.button
                         onClick={() => handleDeleteReceptionist(receptionist.id)}
-                        whileHover={{ scale: 1.02, y: -1 }}
-                        whileTap={{ scale: 0.98 }}
-                        className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-red-400 bg-red-500/20 
-                                 hover:bg-red-500/30 border border-red-400/50 rounded-lg sm:rounded-xl transition-all duration-200
-                                 shadow-lg hover:shadow-xl text-xs sm:text-sm font-medium"
+                        disabled
+                        className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-red-400/50 bg-red-500/10 
+                                 border border-red-400/30 rounded-lg sm:rounded-xl transition-all duration-200
+                                 shadow-lg text-xs sm:text-sm font-medium opacity-50 cursor-not-allowed"
                       >
-                        <motion.div
-                          whileHover={{ rotate: -15 }}
-                          transition={{ type: "spring", stiffness: 300 }}
-                        >
+                        <div>
                           <X className="w-4 h-4" />
-                        </motion.div>
+                        </div>
                         <span className="hidden sm:inline">Delete</span>
                       </motion.button>
                     </div>
