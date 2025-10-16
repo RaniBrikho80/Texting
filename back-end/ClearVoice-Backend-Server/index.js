@@ -385,13 +385,18 @@ app.post('/api/v1/voice', async (req, res) => {
         if (isInbound) {
             // For inbound calls, delegate to the existing ai-agents incoming handler
             console.log(`[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming`);
-            // Forward the request to the existing incoming endpoint
-            // We'll need to import and use the handler directly
-            // For now, redirect to let the incoming endpoint handle it
+            
+            // Build the redirect URL using the current request's host
+            const protocol = req.protocol || 'https';
+            const host = req.get('host');
+            const baseUrl = process.env.BASE_URL || `${protocol}://${host}`;
+            
             const response = new VoiceResponse();
             response.redirect({
                 method: 'POST'
-            }, `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/ai-agents/incoming`);
+            }, `${baseUrl}/api/v1/ai-agents/incoming`);
+            
+            console.log(`[TwiMLHandler] Redirecting inbound call to: ${baseUrl}/api/v1/ai-agents/incoming`);
             return res.type('text/xml').send(response.toString());
         }
         
