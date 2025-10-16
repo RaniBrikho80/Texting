@@ -33,7 +33,9 @@ export async function forwardToDevBackend(req, endpoint) {
         throw new Error('Development webhook secret not configured');
     }
 
-    const targetUrl = `${DEV_BACKEND_URL}${endpoint}`;
+    // Remove trailing slash from DEV_BACKEND_URL to avoid double slashes
+    const baseUrl = DEV_BACKEND_URL.endsWith('/') ? DEV_BACKEND_URL.slice(0, -1) : DEV_BACKEND_URL;
+    const targetUrl = `${baseUrl}${endpoint}`;
     const contentType = req.headers['content-type'] || 'application/json';
     
     // Determine the request payload format based on content type

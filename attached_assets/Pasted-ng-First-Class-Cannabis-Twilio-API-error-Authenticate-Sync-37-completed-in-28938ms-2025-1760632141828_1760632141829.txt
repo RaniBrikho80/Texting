@@ -1,0 +1,413 @@
+ng First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #37 completed in 28938ms
+
+🔄 [2025-10-16T16:26:43.587Z] Starting Twilio sync #38...
+📋 Found 24 organizations with Twilio credentials
+[2025-10-16T16:26:44.566Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/52 active orgs
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+
+🔄 [2025-10-16T16:26:53.587Z] Starting Twilio sync #38...
+📋 Found 24 organizations with Twilio credentials
+✅ Sync #38 completed in 30106ms
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #39 completed in 29957ms
+
+🔄 [2025-10-16T16:27:03.589Z] Starting Twilio sync #40...
+📋 Found 24 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-16T16:27:13.572Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-16T16:27:13.590Z] Starting Twilio sync #40...
+📋 Found 24 organizations with Twilio credentials
+✅ Sync #40 completed in 30399ms
+[2025-10-16T16:27:14.573Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/52 active orgs
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #41 completed in 28973ms
+
+🔄 [2025-10-16T16:27:23.590Z] Starting Twilio sync #42...
+📋 Found 24 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #42 completed in 29307ms
+
+🔄 [2025-10-16T16:27:33.591Z] Starting Twilio sync #43...
+📋 Found 24 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #43 completed in 28727ms
+
+🔄 [2025-10-16T16:27:43.592Z] Starting Twilio sync #44...
+📋 Found 24 organizations with Twilio credentials
+[2025-10-16T16:27:44.578Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/52 active orgs
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #44 completed in 28926ms
+
+🔄 [2025-10-16T16:27:53.592Z] Starting Twilio sync #45...
+📋 Found 24 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[2025-10-16T16:28:01.468Z] 🔵 INFO [AI_AGENTS] [CA01f4571b56fa09a1366f20642ebd34b2] Incoming webhook received {
+  to: '+15865766129',
+  from: '+15868734576',
+  callSid: 'CA01f4571b56fa09a1366f20642ebd34b2',
+  timestamp: '2025-10-16T16:28:01.468Z'
+}
+[2025-10-16T16:28:01.499Z] 🔵 INFO [AI_AGENTS] [CA01f4571b56fa09a1366f20642ebd34b2] Organization resolved {
+  calledNumber: '+15865766129',
+  organization_id: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  callerId: '+15868734576',
+  processingTime: 31
+}
+[2025-10-16T16:28:01.502Z] 🔵 INFO [DevWebhookRouter] 🔀 ROUTING TO DEV BACKEND {
+  organizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  endpoint: '/api/v1/ai-agents/incoming',
+  devOrgId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  devBackendUrl: 'https://lojiq-rbrikho.replit.app/'
+}
+[2025-10-16T16:28:01.502Z] 🔵 INFO [DevWebhookRouter] Forwarding form-encoded request to dev backend {
+  endpoint: '/api/v1/ai-agents/incoming',
+  targetUrl: 'https://lojiq-rbrikho.replit.app//api/v1/ai-agents/incoming',
+  method: 'POST',
+  originalPath: '/incoming',
+  bodyKeys: [
+    'Called',         'ToState',
+    'CallerCountry',  'Direction',
+    'CallerState',    'ToZip',
+    'CallSid',        'To',
+    'CallerZip',      'ToCountry',
+    'CalledZip',      'ApiVersion',
+    'CalledCity',     'CallStatus',
+    'From',           'AccountSid',
+    'CalledCountry',  'CallerCity',
+    'ApplicationSid', 'ToCity',
+    'FromCountry',    'Caller',
+    'FromCity',       'CalledState',
+    'FromZip',        'FromState'
+  ],
+  contentType: 'application/x-www-form-urlencoded',
+  payloadLength: 529
+}
+[2025-10-16T16:28:01.663Z] 🟠 IMPORTANT [DevWebhookRouter] Failed to forward to dev backend {
+  endpoint: '/api/v1/ai-agents/incoming',
+  targetUrl: 'https://lojiq-rbrikho.replit.app//api/v1/ai-agents/incoming',
+  error: 'Request failed with status code 401',
+  duration: '161ms',
+  statusCode: 401,
+  responseData: { error: 'Unauthorized: Authentication required.' }
+}
+[2025-10-16T16:28:01.664Z] 🟠 IMPORTANT [AI_AGENTS] [CA01f4571b56fa09a1366f20642ebd34b2] Failed to route to dev backend {
+  error: 'Dev backend forwarding failed: Request failed with status code 401',
+  organization_id: '2285e5ba-7b4a-4c2b-8661-a4336924eec6'
+}
+[2025-10-16T16:28:01.664Z] 🟠 IMPORTANT [AI_AGENTS] [CA01f4571b56fa09a1366f20642ebd34b2] Falling back to production processing for dev org
+[2025-10-16T16:28:01.664Z] 🔵 INFO [AI_AGENTS] [CA01f4571b56fa09a1366f20642ebd34b2] Starting time-based routing check
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+[2025-10-16T16:28:01.714Z] 🔵 INFO [AI_AGENTS] [CA01f4571b56fa09a1366f20642ebd34b2] Time-based routing completed, looking up agent
+[2025-10-16T16:28:01.752Z] 🔵 INFO [AI_AGENTS] [CA01f4571b56fa09a1366f20642ebd34b2] Agent lookup completed {
+  agent_id: 'c0825ab5-1f2a-4bd6-862a-cd5edcc41164',
+  agent_type: 'receptionist',
+  phone_number: '+15865766129'
+}
+📞 Agent voice before Ultravox call: undefined
+📞 Has explicit prompt: false
+[2025-10-16T16:28:01.752Z] 🔵 INFO [AI_AGENTS] [CA01f4571b56fa09a1366f20642ebd34b2] Initiating Ultravox call {
+  agent_id: 'c0825ab5-1f2a-4bd6-862a-cd5edcc41164',
+  voice: undefined,
+  model: undefined,
+  hasExplicitPrompt: false,
+  hasRoutingContext: false,
+  processingTime: 284
+}
+🔍 ULTRAVOX DEBUG: Received callDetails: {
+  hasAgent: true,
+  hasAiAgent: false,
+  agentKeys: [
+    'agent_id',
+    'agent_name',
+    'agent_role',
+    'voice_persona',
+    'phone_number',
+    'created_at',
+    'updated_at',
+    'organization_id',
+    'default_prompt_name',
+    'agent_type',
+    'config_id',
+    'configuration_status',
+    'assigned_prompt_engineer_id',
+    'agent_configured',
+    'approval_notes',
+    'library_agent_id'
+  ],
+  agentVoice: 'no agent voice',
+  aiAgentVoice: 'no ai_agent voice',
+  callType: 'inbound',
+  calledNumber: '+15865766129'
+}
+🔍 ULTRAVOX DEBUG: agentObject after extraction: {
+  isNull: false,
+  isUndefined: false,
+  hasVoice: false,
+  voice: undefined,
+  agentId: 'c0825ab5-1f2a-4bd6-862a-cd5edcc41164'
+}
+[2025-10-16T16:28:01.754Z] 🟠 IMPORTANT [AI Agent c0825ab5-1f2a-4bd6-862a-cd5edcc41164 is missing default_prompt_name. Falling back to call_type/role-based prompt name.] undefined
+[2025-10-16T16:28:01.821Z] 🟠 IMPORTANT [[ContextAwarenessEngine] Error fetching previous interactions:] [object Object]
+🔄 VOICE RESOLUTION: Converted database id "237e3a96-3330-4857-a702-2ffb4cea3c52" to voice_id "Conversationalist-English"
+🎯 VOICE SELECTION FIXED DEBUG: {
+  agentObjectVoice: 'null',
+  callDetailsAgentVoice: 'null',
+  campaignVoiceId: 'null',
+  campaignVoiceConfig: 'null',
+  effectiveAgentVoice: 'null',
+  baseConfigVoice: 'Conversationalist-English',
+  voiceInput: '237e3a96-3330-4857-a702-2ffb4cea3c52',
+  resolvedVoiceId: 'Conversationalist-English',
+  calledNumber: '+15865766129'
+}
+🎤 Voice Selection Debug: {
+  step1_agentObjectFull: {
+    hasVoice: false,
+    voice: undefined,
+    agentId: 'c0825ab5-1f2a-4bd6-862a-cd5edcc41164'
+  },
+  step2_effectiveAgentVoice: 'null',
+  step3_baseConfigVoice: 'Conversationalist-English',
+  step4_voiceInput: '237e3a96-3330-4857-a702-2ffb4cea3c52',
+  step5_resolvedVoiceId: 'Conversationalist-English',
+  step6_configVoiceAfterSet: 'Conversationalist-English',
+  calledNumber: '+15865766129',
+  isSpecialNumber: false
+}
+🔍 Final Voice Check Before Request: {
+  configVoice: 'Conversationalist-English',
+  configKeys: [
+    'model',
+    'voice',
+    'recordingEnabled',
+    'temperature',
+    'firstSpeaker',
+    'medium',
+    'experimentalSettings',
+    'selectedTools'
+  ],
+  willBeUsedInRequest: 'Conversationalist-English'
+}
+🎤 Voice Selection Summary:
+   Phone Number: +15868734576
+   Voice Input: 237e3a96-3330-4857-a702-2ffb4cea3c52
+   Resolved Voice ID: Conversationalist-English
+   Config Voice Before Spread: Conversationalist-English
+   RequestBody Voice After Spread: Conversationalist-English
+   Model: fixie-ai/ultravox
+[2025-10-16T16:28:02.346Z] 🔵 INFO [AI_AGENTS] [CA01f4571b56fa09a1366f20642ebd34b2] Ultravox call created successfully {
+  ultravoxCallId: 'c78c4a9a-a900-403b-81bc-6f07e7e192ee',
+  joinUrl: 'wss://voice.ultravox.ai/calls/c78c4a9a-a900-403b-8...',
+  processingTime: 878
+}
+
+=== Adding Call to Tracker ===
+Call details: {
+  callSid: 'CA01f4571b56fa09a1366f20642ebd34b2',
+  phoneNumber: '+15868734576',
+  leadId: null,
+  ultravoxCallId: 'c78c4a9a-a900-403b-81bc-6f07e7e192ee',
+  organization_id: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  transferMode: 'softphone',
+  transferNumber: null,
+  timestamp: '2025-10-16T16:28:02.347Z'
+}
+Adding Ultravox to Twilio mapping: {
+  ultravoxCallId: 'c78c4a9a-a900-403b-81bc-6f07e7e192ee',
+  twilioCallSid: 'CA01f4571b56fa09a1366f20642ebd34b2',
+  timestamp: '2025-10-16T16:28:02.348Z'
+}
+[2025-10-16T16:28:02.405Z] 🔵 INFO [ADD_CALL] Call CA01f4571b56fa09a1366f20642ebd34b2 (org: 2285e5ba-7b4a-4c2b-8661-a4336924eec6) successfully stored in Supabase. { phoneNumber: '+15868734576', leadId: null }
+[2025-10-16T16:28:02.406Z] 🔵 INFO [ADD_CALL] Call CA01f4571b56fa09a1366f20642ebd34b2 (org: 2285e5ba-7b4a-4c2b-8661-a4336924eec6) processing complete. Status: initiated.
+[2025-10-16T16:28:02.406Z] 🔵 INFO [AI_AGENTS] [CA01f4571b56fa09a1366f20642ebd34b2] Successfully added inbound call to CallTracker {
+  ultravoxCallId: 'c78c4a9a-a900-403b-81bc-6f07e7e192ee',
+  twilioCallSid: 'CA01f4571b56fa09a1366f20642ebd34b2',
+  callerId: '+15868734576',
+  organization_id: '2285e5ba-7b4a-4c2b-8661-a4336924eec6'
+}
+Ultravox session created for inbound call CA01f4571b56fa09a1366f20642ebd34b2: Ultravox ID c78c4a9a-a900-403b-81bc-6f07e7e192ee
+[2025-10-16T16:28:02.410Z] 🔵 INFO [AI_AGENTS] [CA01f4571b56fa09a1366f20642ebd34b2] Request completed successfully { totalProcessingTime: 941, responseLength: 186 }
+[2025-10-16T16:28:02.506Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CA01f4571b56fa09a1366f20642ebd34b2 added to check queue for org 2285e5ba-7b4a-4c2b-8661-a4336924eec6
+✅ Sync #45 completed in 29819ms
+
+🔄 [2025-10-16T16:28:03.592Z] Starting Twilio sync #46...
+📋 Found 24 organizations with Twilio credentials
+[2025-10-16T16:28:05.080Z] 🔵 INFO [CALL] Call CA01f4571b56fa09a1366f20642ebd34b2 (org: 2285e5ba-7b4a-4c2b-8661-a4336924eec6) status changed: initiated -> in-progress { duration: '0', answeredBy: null }
+[2025-10-16T16:28:05.081Z] 🟠 IMPORTANT [CALL] Call CA01f4571b56fa09a1366f20642ebd34b2 (org: 2285e5ba-7b4a-4c2b-8661-a4336924eec6) is active (in-progress) - keeping alive for transfers
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[CORS] Origin: no-origin
+[CORS] Allowing request with no origin
+[2025-10-16T16:28:08.735Z] 🔵 INFO [UltravoxWebhookRouter] Received POST request to /call-completion
+[UltravoxWebhook] Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'python-httpx/0.28.1',
+  'content-length': '5256',
+  accept: '*/*',
+  'accept-encoding': 'gzip, deflate',
+  'content-type': 'application/json',
+  'x-b3-sampled': '1',
+  'x-b3-spanid': '991908966ec4c69f',
+  'x-b3-traceid': '89708d40ad2c141cd68dbc53e2f1c5a2',
+  'x-forwarded-for': '34.96.46.56',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-ultravox-webhook-signature': '58fab6e03503d6bd38271578eb8bcb65c36a63408bf42c8cde66567572e32d41',
+  'x-ultravox-webhook-timestamp': '2025-10-16T16:28:08.579894+00:00'
+}
+[UltravoxWebhook] Body: {
+  event: 'call.ended',
+  call: {
+    callId: 'c78c4a9a-a900-403b-81bc-6f07e7e192ee',
+    clientVersion: 'phone(api_v1)',
+    created: '2025-10-16T16:28:02.169196Z',
+    joined: '2025-10-16T16:28:02.762391Z',
+    ended: '2025-10-16T16:28:08.123196Z',
+    endReason: 'hangup',
+    billedDuration: '6s',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox',
+    recordingEnabled: true,
+    systemPrompt: 'You are DevReceptionist, a professional receptionist for lojiq Development Team. \r\n' +
+      '\r\n' +
+      'Your primary responsibilities:\r\n' +
+      '1. Answer incoming calls professionally and warmly\r\n' +
+      '2. Direct callers to the appropriate department or person\r\n' +
+      '3. Take accurate messages when needed\r\n' +
+      '4. Provide basic information about lojiq Development Team\r\n' +
+      '5. Handle appointment scheduling if requested\r\n' +
+      '\r\n' +
+      'Business Hours: Monday-Friday 9:00 AM - 5:00 PM\r\n' +
+      'Timezone: America/New_York\r\n' +
+      '\r\n' +
+      'Greeting: "Thank you for calling lojiq Development Team, this is DevReceptionist. How may I direct your call today?"\r\n' +
+      '\r\n' +
+      'Important guidelines:\r\n' +
+      '- Be professional yet friendly\r\n' +
+      '- Keep conversations brief and to the point\r\n' +
+      '- If unsure about something, offer to take a message\r\n' +
+      '- Always confirm callback numbers and spelling of names\r\n' +
+      "- If it's an emergency, use the keywords: emergency, urgent, 911\r\n" +
+      '\r\n' +
+      'After hours message: "Thank you for calling lojiq Development Team. Our office hours are Monday-Friday 9:00 AM - 5:00 PM. Please leave a message or call back during business hours."',
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e6fce4ac-da54-43e9-8fb2-66de86f72a5b',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: 'The caller hung up without speaking to DevReceptionist.',
+    summary: "DevReceptionist answered the phone with a professional greeting, but the caller did not respond. DevReceptionist did not have the opportunity to direct the call or provide any information. The call ended abruptly without any further interaction. The reason for the call and the caller's intentions remain unknown.",
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      agentId: 'c0825ab5-1f2a-4bd6-862a-cd5edcc41164',
+      callType: 'inbound',
+      fullName: 'Valued Customer',
+      agent_role: 'RECEPTIONIST',
+      phoneNumber: '+15868734576',
+      transfer_mode: 'softphone',
+      contextual_data: '{"timestamp":"2025-10-16T16:28:01.755Z","providers":{"time":{"utc":"2025-10-16T16:28:01.793Z","local":"2025-10-16T12:28:01.000Z","timezone":"America/New_York","date":"2025-10-16","time":"12:28:01","dayOfWeek":"Thursday","dayOfWeekShort":"Thu","month":"October","year":2025,"hour":12,"minute":28,"period":"afternoon","isWeekend":false,"isWeekday":true},"call":{"duration":0,"callerNumber":"+15868734576","isFirstTimeCalller":true,"previousInteractions":0,"lastCallDate":null},"seasonal":{"currentSeason":"fall","seasonalEvents":["Halloween"],"upcomingHolidays":[{"date":"2025-11-11","name":"Veterans Day"},{"date":"2025-11-27","name":"Thanksgiving Day"},{"date":"2025-12-25","name":"Christmas Day"}]},"business":{"isOpen":false,"businessHours":{},"afterHoursAction":"voicemail","nextBusinessDay":null,"isHoliday":false,"holiday":null,"businessName":"lojiq Development Team","industryType":"general","openingTime":null,"timeUntilOpen":"unknown"},"organization":{"organizationId":"2285e5ba-7b4a-4c2b-8661-a4336924eec6","businessName":"lojiq Development Team","industryType":"general","receptionistName":"DevReceptionist","voicePersona":"professional","formalityLevel":5,"smallTalkMode":"balanced","complianceSettings":{"record_calls":true,"announce_recording":true},"emergencyKeywords":["emergency","urgent","911"],"emergencyTransferNumber":null},"location":{"timezone":"America/New_York","region":"Eastern US","state":"NY","country":"United States"}},"summary":{"greeting":"Good afternoon, thank you for calling lojiq Development Team. We are currently closed","keyFacts":["Business is currently closed"],"recommendations":["Consider offering callback or voicemail options"]}}',
+      organization_id: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+      prompt_name_used: 'RECEPTIONIST_INBOUND_PROMPT',
+      db_organization_id: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+      business_hours_check: 'true',
+      explicit_prompt_used: 'false',
+      receptionist_version: '1.0',
+      receptionist_features: 'true',
+      prompt_agent_type_used: 'RECEPTIONIST',
+      smart_transfer_enabled: 'true',
+      'ultravox.twilio.call_sid': 'CA01f4571b56fa09a1366f20642ebd34b2',
+      context_awareness_enabled: 'true',
+      greeting_variation_enabled: 'true',
+      'ultravox.twilio.stream_sid': 'MZd9ceddf7e3b7057b1ec956246474c521',
+      prompt_organization_id_used: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+      'ultravox.twilio.account_sid': 'AC6946d5505ae2f2ab54c8f1e0c1f04a83'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null
+  }
+}
+[2025-10-16T16:28:08.737Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call c78c4a9a-a900-403b-81bc-6f07e7e192ee
+[2025-10-16T16:28:08.778Z] 🔵 INFO [DevWebhookRouter] 🔀 ROUTING TO DEV BACKEND {
+  organizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  endpoint: '/api/v1/webhooks/ultravox/call-ended',
+  devOrgId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6',
+  devBackendUrl: 'https://lojiq-rbrikho.replit.app/'
+}
+[2025-10-16T16:28:08.778Z] 🔵 INFO [DevWebhookRouter] Forwarding JSON request to dev backend {
+  endpoint: '/api/v1/webhooks/ultravox/call-ended',
+  targetUrl: 'https://lojiq-rbrikho.replit.app//api/v1/webhooks/ultravox/call-ended',
+  method: 'POST',
+  originalPath: '/call-completion',
+  bodyKeys: [ 'event', 'call' ],
+  contentType: 'application/json'
+}
+[2025-10-16T16:28:08.889Z] 🟠 IMPORTANT [DevWebhookRouter] Failed to forward to dev backend {
+  endpoint: '/api/v1/webhooks/ultravox/call-ended',
+  targetUrl: 'https://lojiq-rbrikho.replit.app//api/v1/webhooks/ultravox/call-ended',
+  error: 'Request failed with status code 404',
+  duration: '111ms',
+  statusCode: 404,
+  responseData: '<!DOCTYPE html>\n' +
+    '<html lang="en">\n' +
+    '<head>\n' +
+    '<meta charset="utf-8">\n' +
+    '<title>Error</title>\n' +
+    '</head>\n' +
+    '<body>\n' +
+    '<pre>Cannot GET /api/v1/webhooks/ultravox/call-ended</pre>\n' +
+    '</body>\n' +
+    '</html>\n'
+}
+[2025-10-16T16:28:08.889Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to route to dev backend for call c78c4a9a-a900-403b-81bc-6f07e7e192ee {
+  error: 'Dev backend forwarding failed: Request failed with status code 404',
+  organizationId: '2285e5ba-7b4a-4c2b-8661-a4336924eec6'
+}
+[2025-10-16T16:28:08.890Z] 🟠 IMPORTANT [UltravoxWebhook] Falling back to production processing for dev org call c78c4a9a-a900-403b-81bc-6f07e7e192ee
+[2025-10-16T16:28:08.890Z] 🔵 INFO [UltravoxWebhook] Using Ultravox billedDuration: 6s (6s) for call c78c4a9a-a900-403b-81bc-6f07e7e192ee
+[2025-10-16T16:28:08.890Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call c78c4a9a-a900-403b-81bc-6f07e7e192ee
+[2025-10-16T16:28:08.977Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to log call event: Could not find the 'webhook_data' column of 'receptionist_call_events' in the schema cache
+[2025-10-16T16:28:08.977Z] 🔵 INFO [UltravoxWebhook] Processing enterprise billing for organization 2285e5ba-7b4a-4c2b-8661-a4336924eec6
+[2025-10-16T16:28:09.021Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to track enterprise usage: Could not choose the best candidate function between: public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => character varying, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb), public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => uuid, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb)
+[2025-10-16T16:28:09.021Z] 🔵 INFO [ComprehensiveBilling] Processing billing for call CA01f4571b56fa09a1366f20642ebd34b2, Ultravox c78c4a9a-a900-403b-81bc-6f07e7e192ee
+[2025-10-16T16:28:09.093Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 4s
+Debited $0.01 from organization 2285e5ba-7b4a-4c2b-8661-a4336924eec6
+[BillingService] ✅ Auto-deducted $0.0100 from org 2285e5ba-7b4a-4c2b-8661-a4336924eec6 balance for twilio_call
+[2025-10-16T16:28:09.375Z] 🔵 INFO [ComprehensiveBilling] Twilio charge: $0.0100
+[2025-10-16T16:28:09.375Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 6s (session 1)
+[BillingService] ⚠️ Usage record already exists for call 307625, type ultravox_call
+[2025-10-16T16:28:09.448Z] 🔵 INFO [ComprehensiveBilling] Ultravox charge: $0.1500
+[2025-10-16T16:28:09.496Z] 🔵 INFO [ComprehensiveBilling] ✅ Billing complete: Twilio $0.0100 + Ultravox $0.1500 = Total $0.1600 (1 Ultravox sessions)
+[2025-10-16T16:28:09.729Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call c78c4a9a-a900-403b-81bc-6f07e7e192ee: 2 messages across 1 pages, 121 characters
+[2025-10-16T16:28:09.729Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call c78c4a9a-a900-403b-81bc-6f07e7e192ee: 2 messages across 1 pages, 121 characters
+[2025-10-16T16:28:09.772Z] 🔵 INFO [UltravoxWebhook] Updated call c78c4a9a-a900-403b-81bc-6f07e7e192ee with summary (55 chars) and transcript (121 chars from 1 pages)
+[2025-10-16T16:28:09.773Z] 🔵 INFO [CallRecordingService] Processing recording for call c78c4a9a-a900-403b-81bc-6f07e7e192ee, org 2285e5ba-7b4a-4c2b-8661-a4336924eec6
+(node:3880423) [node-fetch#buffer] DeprecationWarning: Please use 'response.arrayBuffer()' instead of 'response.buffer()'
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[2025-10-16T16:28:10.334Z] 🔵 INFO [CallRecordingService] Stored recording reference for call c78c4a9a-a900-403b-81bc-6f07e7e192ee
+[2025-10-16T16:28:10.335Z] 🔵 INFO [CallRecordingService] Successfully processed recording for call c78c4a9a-a900-403b-81bc-6f07e7e192ee
+[2025-10-16T16:28:10.335Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call c78c4a9a-a900-403b-81bc-6f07e7e192ee
+[2025-10-16T16:28:10.375Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to store transcript in call_transcripts: undefined
+[2025-10-16T16:28:10.376Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for c78c4a9a-a900-403b-81bc-6f07e7e192ee in 1638ms
+✅ Sync #46 completed in 29244ms
+[2025-10-16T16:28:13.572Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-16T16:28:13.593Z] Starting Twilio sync #47...
+📋 Found 24 organizations with Twilio credentials
+[2025-10-16T16:28:14.600Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/52 active orgs
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+
+🔄 [2025-10-16T16:28:23.593Z] Starting Twilio sync #4
