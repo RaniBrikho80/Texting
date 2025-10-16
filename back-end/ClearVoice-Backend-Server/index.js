@@ -164,6 +164,7 @@ console.log = function(...args) {
 };
 
 const app = express();
+// Use PORT from environment (set by Replit deployment), fallback to 6000 for local development
 const PORT = process.env.PORT || 6000;
 
 logDebug('IndexJS', '[IndexJS_MainBlock] Reached main block of code after imports and const definitions.');
