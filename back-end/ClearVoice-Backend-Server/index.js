@@ -163,20 +163,6 @@ console.log = function(...args) {
     originalConsoleLog.apply(console, args);
 };
 
-const app = express();
-const PORT = process.env.PORT || 6000;
-
-logDebug('IndexJS', '[IndexJS_MainBlock] Reached main block of code after imports and const definitions.'); // New Log B
-
-// Global request logger - VERY FIRST middleware
-app.use((req, res, next) => {
-  if (!DISABLE_HTTP_REQUEST_LOGS) {
-    console.log(`[GlobalEntryLog] Received request: ${req.method} ${req.originalUrl} from ${req.ip}`);
-    console.log(`[GlobalEntryLog] Origin: ${req.headers.origin || 'no-origin'}`);
-    console.log(`[GlobalEntryLog] Headers: ${JSON.stringify(req.headers, null, 2)}`);
-  }
-  next();
-});
 
 app.use(cors({
     origin: function (origin, callback) {
