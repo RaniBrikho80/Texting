@@ -43,7 +43,7 @@ interface PotentialDeal {
 
 export function PotentialDeals() {
   const { organization } = useOrganization();
-  const { user } = useAuth();
+  const { user, systemRole, isAdmin: userIsAdmin } = useAuth();
   const [deals, setDeals] = useState<PotentialDeal[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -64,8 +64,8 @@ export function PotentialDeals() {
   // Socket.io for real-time updates
   const socketRef = useRef<Socket | null>(null);
   
-  // Check if user is admin
-  const isAdmin = user?.role === 'master_admin' || user?.role === 'organization_admin' || user?.role === 'manager';
+  // Check if user is admin (master_admin, organization_admin, or manager)
+  const isAdmin = userIsAdmin || systemRole === 'master_admin' || systemRole === 'organization_admin' || systemRole === 'manager';
 
   useEffect(() => {
     fetchDeals();
