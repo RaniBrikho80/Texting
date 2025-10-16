@@ -58,7 +58,7 @@ export function DocumentCollection() {
   const fetchRequests = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('jwt_token');
       const response = await axios.get(
         `${API_BASE_URL}/api/v1/document-collection/requests`,
         {
