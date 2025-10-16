@@ -712,7 +712,7 @@ export function PotentialDeals() {
                     >
                       <div className="flex items-center justify-center gap-2">
                         <AlertCircle className="w-4 h-4" />
-                        <span>All Deals</span>
+                        <span>Admin</span>
                         <div className="w-5 h-5 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center">
                           <span className="text-xs font-bold">
                             {deals.length}
