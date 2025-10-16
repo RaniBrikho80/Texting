@@ -6396,12 +6396,28 @@ app.get('/api/v1/potential_deals', async (req, res) => {
             console.warn('Failed to release expired claims:', err.message);
         }
 
-        const user_id = req.user?.id;
-        const user_role = req.user?.role; // Assuming role is available in req.user
+        const user_email = req.user?.email;
         const { 
             view = 'available', // 'available', 'my_deals', 'all' (admin only)
             include_discarded = false
         } = req.query;
+
+        // Get user info from database
+        let user_id = null;
+        let user_role = null;
+        
+        if (user_email) {
+            const { data: userData } = await supabase
+                .from('users')
+                .select('id, system_role')
+                .eq('email', user_email)
+                .single();
+            
+            if (userData) {
+                user_id = userData.id;
+                user_role = userData.system_role;
+            }
+        }
 
         // AUTHORIZATION CHECK: Restrict view=all to admins/managers
         if (view === 'all') {
