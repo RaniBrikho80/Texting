@@ -1,6 +1,7 @@
 import dotenv from "dotenv";
 import https from "https";
-import { createClient } from '@supabase/supabase-js'; // Import Supabase client
+import { createClient } from '@supabase/supabase-js';
+import { generateCampaignSpecificDealPrompt, analyzeTranscriptWithCustomPrompt } from './meta-ai-prompt-generator.js';
 
 dotenv.config();
 
@@ -29,91 +30,234 @@ const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
 const HTTP_REFERER = "https://clearaivoice.com"; // Replace with your actual domain or app URL
 
 /**
- * Analyze a call transcript using OpenAI GPT to determine if it's a "potential deal".
- * @param {string} transcript - The call transcript.
- * @returns {Promise<{potentialDeal: boolean, confidence: number, reasoning: string}>}
+ * Enhanced campaign-specific transcript analysis using Meta-AI generated prompts
+ * This function retrieves or generates a custom analysis prompt for the campaign
+ * and uses it to provide more accurate potential deal detection
+ * 
+ * @param {string} organizationId - Organization ID
+ * @param {string} transcript - Call transcript
+ * @param {string} agentId - Campaign agent ID (optional)
+ * @param {string} promptVersionId - Prompt version ID (optional)
+ * @param {string} ultravoxCallId - Ultravox call ID for logging
+ * @returns {Promise<Object>} Enhanced analysis with campaign-specific insights
  */
-/**
- * Analyze a call transcript using OpenRouter GPT to determine if it's a "potential deal".
- * @param {string} transcript - The call transcript.
- * @returns {Promise<{potentialDeal: boolean, confidence: number, reasoning: string}>}
- */
-export async function analyzeTranscriptWithAI(transcript) {
+export async function analyzeTranscriptWithAI(organizationId, transcript, agentId = null, promptVersionId = null, ultravoxCallId = null) {
   if (!OPENROUTER_API_KEY) {
-    throw new Error("OPENROUTER_API_KEY not set in environment");
+    console.warn('OpenRouter API key not configured, using basic analysis');
+    return {
+      potentialDeal: false,
+      confidence: 50,
+      reasoning: 'API not configured',
+      dealValue: 'medium',
+      urgency: 'none',
+      painPoints: [],
+      nextSteps: []
+    };
   }
-  if (!transcript || typeof transcript !== "string" || transcript.length < 20) {
-    throw new Error("Transcript is too short or missing");
+
+  if (!transcript || transcript.length < 20) {
+    return {
+      potentialDeal: false,
+      confidence: 90,
+      reasoning: 'Transcript too short',
+      dealValue: 'low',
+      urgency: 'none',
+      painPoints: [],
+      nextSteps: []
+    };
   }
 
-  const systemPrompt = `
-  You are an expert sales call analyst. Your job is to review outbound mortgage sales call transcripts and determine if the conversation qualifies as a "Potential Deal" (i.e., the lead engaged meaningfully, showed interest, asked questions, or expressed positive sentiment or intent to move forward).
-  Return your answer as a JSON object with:
-  - potentialDeal: true/false
-  - confidence: integer (0-100, how confident you are this is a potential deal)
-  - reasoning: a short explanation (1-2 sentences)
-  Be strict: Only mark as a potential deal if there is clear evidence of interest or engagement.
-  `;
+  try {
+    // Try to get campaign-specific prompt from cache/database
+    let customPromptData = null;
+    
+    if (agentId) {
+      // Check if we have a cached Meta-AI prompt for this campaign
+      const { data: cachedPrompt } = await supabase
+        .from('campaign_deal_prompts')
+        .select('*')
+        .eq('agent_id', agentId)
+        .maybeSingle();
 
-  const messages = [
-    { role: "system", content: systemPrompt },
-    { role: "user", content: `Transcript:\n${transcript}` }
-  ];
+      if (cachedPrompt) {
+        customPromptData = {
+          dealDetectionPrompt: cachedPrompt.deal_detection_prompt,
+          confidenceThreshold: cachedPrompt.confidence_threshold,
+          extractionFields: cachedPrompt.extraction_fields || []
+        };
+        console.log(`[Meta-AI] Using cached prompt for agent ${agentId}`);
+      } else {
+        // Generate new campaign-specific prompt using Meta-AI
+        try {
+          // First get the campaign prompt/script
+          const { data: campaignPrompt } = await supabase
+            .from('organization_prompts')
+            .select('prompt_content, prompt_name')
+            .eq('id', promptVersionId || agentId)
+            .maybeSingle();
 
-  const body = JSON.stringify({
-    model: "openai/gpt-4.1-nano",
-    messages,
-    max_tokens: 256,
-    temperature: 0.2
-  });
-
-  return new Promise((resolve, reject) => {
-    const req = https.request(
-      OPENROUTER_API_URL,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
-          "HTTP-Referer": HTTP_REFERER
-        }
-      },
-      (res) => {
-        let data = "";
-        res.on("data", (chunk) => { data += chunk; });
-        res.on("end", () => {
-          if (res.statusCode !== 200) {
-            return reject(new Error(`OpenRouter API error: ${res.statusCode} - ${data.substring(0, 500)}`));
-          }
-          try {
-            const parsed = JSON.parse(data);
-            const content = parsed.choices?.[0]?.message?.content;
-            if (!content) throw new Error("No content in OpenRouter response");
-            // Try to parse the model's JSON output
-            const match = content.match(/\{[\s\S]*\}/);
-            const json = match ? JSON.parse(match[0]) : JSON.parse(content);
-            if (
-              typeof json.potentialDeal === "boolean" &&
-              typeof json.confidence === "number"
-            ) {
-              resolve({
-                potentialDeal: json.potentialDeal,
-                confidence: json.confidence,
-                reasoning: json.reasoning || ""
-              });
-            } else {
-              reject(new Error("OpenRouter response missing required fields"));
+          if (campaignPrompt && campaignPrompt.prompt_content) {
+            // Get campaign details for context
+            const campaignIdMatch = campaignPrompt.prompt_name?.match(/campaign_(.+)/);
+            let campaignMetadata = {};
+            
+            if (campaignIdMatch) {
+              const { data: campaign } = await supabase
+                .from('campaigns')
+                .select('name, description')
+                .eq('id', campaignIdMatch[1])
+                .maybeSingle();
+              
+              if (campaign) {
+                campaignMetadata = {
+                  name: campaign.name,
+                  description: campaign.description
+                };
+              }
             }
-          } catch (err) {
-            reject(new Error("Failed to parse OpenRouter response: " + err.message));
+
+            console.log(`[Meta-AI] Generating new campaign-specific prompt for agent ${agentId}`);
+            customPromptData = await generateCampaignSpecificDealPrompt(
+              campaignPrompt.prompt_content,
+              campaignMetadata
+            );
+
+            // Cache the generated prompt for future use
+            await supabase
+              .from('campaign_deal_prompts')
+              .insert({
+                agent_id: agentId,
+                deal_detection_prompt: customPromptData.dealDetectionPrompt,
+                confidence_threshold: customPromptData.confidenceThreshold,
+                key_indicators: customPromptData.keyIndicators,
+                disqualifiers: customPromptData.disqualifiers,
+                campaign_type: customPromptData.campaignType,
+                extraction_fields: customPromptData.extractionFields,
+                organization_id: organizationId
+              });
+
+            console.log(`[Meta-AI] Cached new prompt for agent ${agentId}`);
           }
-        });
+        } catch (metaAiError) {
+          console.error(`[Meta-AI] Failed to generate campaign-specific prompt:`, metaAiError.message);
+          // Fall through to generic analysis
+        }
       }
-    );
-    req.on("error", (err) => reject(err));
-    req.write(body);
-    req.end();
-  });
+    }
+
+    // Use custom prompt if available, otherwise fall back to generic
+    if (customPromptData) {
+      const analysis = await analyzeTranscriptWithCustomPrompt(
+        transcript,
+        customPromptData.dealDetectionPrompt,
+        customPromptData.confidenceThreshold,
+        customPromptData.extractionFields || []
+      );
+
+      console.log(`[Meta-AI] Campaign-specific analysis for ${ultravoxCallId}:`, {
+        potentialDeal: analysis.potentialDeal,
+        confidence: analysis.confidence,
+        dealValue: analysis.dealValue,
+        urgency: analysis.urgency
+      });
+
+      return analysis;
+    } else {
+      // Fall back to generic analysis (original function logic)
+      console.log(`[Meta-AI] Using generic analysis for ${ultravoxCallId} (no campaign prompt available)`);
+      
+      const systemPrompt = `
+You are an expert sales call analyst. Your job is to review outbound sales call transcripts and determine if the conversation qualifies as a "Potential Deal".
+
+A conversation is a Potential Deal if the lead:
+- Engaged meaningfully with questions or discussion
+- Showed interest or positive sentiment
+- Expressed intent to move forward
+- Asked for more information
+- Agreed to next steps
+
+Return JSON with:
+- potentialDeal: true/false
+- confidence: integer (0-100)
+- reasoning: brief explanation (1-2 sentences)
+- dealValue: estimated priority ("high", "medium", "low")
+- urgency: timeframe ("immediate", "short_term", "long_term", "none")
+- painPoints: array of identified needs
+- nextSteps: recommended follow-up actions
+`;
+
+      const messages = [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: `Transcript:\n${transcript}` }
+      ];
+
+      const body = JSON.stringify({
+        model: "openai/gpt-4o-mini",
+        messages,
+        max_tokens: 300,
+        temperature: 0.2
+      });
+
+      return new Promise((resolve, reject) => {
+        const req = https.request(
+          OPENROUTER_API_URL,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
+              "HTTP-Referer": HTTP_REFERER
+            }
+          },
+          (res) => {
+            let data = "";
+            res.on("data", (chunk) => { data += chunk; });
+            res.on("end", () => {
+              if (res.statusCode !== 200) {
+                return reject(new Error(`OpenRouter API error: ${res.statusCode} - ${data.substring(0, 500)}`));
+              }
+              try {
+                const parsed = JSON.parse(data);
+                const content = parsed.choices?.[0]?.message?.content;
+                if (!content) throw new Error("No content in OpenRouter response");
+                
+                const match = content.match(/\{[\s\S]*\}/);
+                const json = match ? JSON.parse(match[0]) : JSON.parse(content);
+                
+                resolve({
+                  potentialDeal: json.potentialDeal || false,
+                  confidence: json.confidence || 50,
+                  reasoning: json.reasoning || "",
+                  dealValue: json.dealValue || "medium",
+                  urgency: json.urgency || "none",
+                  painPoints: json.painPoints || [],
+                  nextSteps: json.nextSteps || [],
+                  customFields: {}
+                });
+              } catch (err) {
+                reject(new Error("Failed to parse response: " + err.message));
+              }
+            });
+          }
+        );
+        req.on("error", (err) => reject(err));
+        req.write(body);
+        req.end();
+      });
+    }
+  } catch (error) {
+    console.error(`[Meta-AI] Error in campaign-specific analysis:`, error.message);
+    // Return safe fallback
+    return {
+      potentialDeal: false,
+      confidence: 50,
+      reasoning: `Analysis error: ${error.message}`,
+      dealValue: 'medium',
+      urgency: 'none',
+      painPoints: [],
+      nextSteps: []
+    };
+  }
 }
 
 /**
