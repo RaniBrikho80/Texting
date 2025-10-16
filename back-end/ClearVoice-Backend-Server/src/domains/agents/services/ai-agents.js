@@ -929,6 +929,19 @@ router.post('/incoming', express.urlencoded({ extended: false }), async (req, re
   const requestStartTime = Date.now();
   const twilioCallSid = req.body.CallSid || `req_${Date.now()}`;
   
+  // === CHECK FOR DEV WEBHOOK FORWARDING ===
+  // If this request is forwarded from production, validate and process it
+  const { validateDevWebhookRequest } = await import('../../../shared/middleware/dev-webhook-router.js');
+  
+  if (req.headers['x-forwarded-from'] === 'production') {
+    const isValid = validateDevWebhookRequest(req);
+    if (!isValid) {
+      console.error('[DevWebhook] Invalid dev webhook forwarding request - authentication failed');
+      return res.status(401).json({ error: 'Unauthorized: Authentication required.' });
+    }
+    console.log('[DevWebhook] ✅ Valid dev webhook request from production - processing webhook');
+  }
+  
   // Declare variables outside try block to ensure they're available in error handler
   let calledNumber = req.body.To;
   let callerId = req.body.From;

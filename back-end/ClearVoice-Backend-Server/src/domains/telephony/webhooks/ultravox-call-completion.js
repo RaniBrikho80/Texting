@@ -49,6 +49,19 @@ function parseUltravoxBilledDuration(billedDuration) {
 export async function handleUltravoxCallCompletion(req, res) {
     const startTime = Date.now();
     
+    // === CHECK FOR DEV WEBHOOK FORWARDING ===
+    // If this request is forwarded from production, validate and process it
+    const { validateDevWebhookRequest } = await import('../../../shared/middleware/dev-webhook-router.js');
+    
+    if (req.headers['x-forwarded-from'] === 'production') {
+        const isValid = validateDevWebhookRequest(req);
+        if (!isValid) {
+            logError('UltravoxWebhook', '[DevWebhook] Invalid dev webhook forwarding request - authentication failed');
+            return res.status(401).json({ error: 'Unauthorized: Authentication required.' });
+        }
+        logInfo('UltravoxWebhook', '[DevWebhook] ✅ Valid dev webhook request from production - processing webhook');
+    }
+    
     try {
         // Parse Ultravox webhook payload (nested structure with event and call objects)
         const webhookEvent = req.body.event;
