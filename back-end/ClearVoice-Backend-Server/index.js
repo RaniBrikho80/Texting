@@ -6389,11 +6389,57 @@ app.get('/api/v1/potential_deals', async (req, res) => {
             sort_order
         });
         
+        // First, release any expired claims
+        await supabaseServiceRole.rpc('release_expired_deal_claims').catch(err => {
+            console.warn('Failed to release expired claims:', err.message);
+        });
+
+        const user_id = req.user?.id;
+        const user_role = req.user?.role; // Assuming role is available in req.user
+        const { 
+            view = 'available', // 'available', 'my_deals', 'all' (admin only)
+            include_discarded = false
+        } = req.query;
+
+        // AUTHORIZATION CHECK: Restrict view=all to admins/managers
+        if (view === 'all') {
+            // Check if user has admin/manager role
+            const { data: userRoles } = await supabase
+                .from('user_roles')
+                .select('role')
+                .eq('user_id', user_id)
+                .eq('organization_id', req.organization_id);
+
+            const hasAdminAccess = userRoles?.some(r => 
+                ['master_admin', 'organization_admin', 'manager'].includes(r.role)
+            ) || user_role === 'master_admin';
+
+            if (!hasAdminAccess) {
+                return res.status(403).json({
+                    status: "error",
+                    message: "Insufficient permissions to view all deals. Admin or manager role required."
+                });
+            }
+        }
+
         // Build the query
         let query = supabase
             .from('potential_deals')
             .select('*', { count: 'exact' })
             .eq('organization_id', req.organization_id);
+
+        // Filter based on view type
+        if (view === 'available') {
+            // Show unclaimed and not discarded deals
+            query = query.is('claimed_by', null);
+            if (!include_discarded) {
+                query = query.eq('discarded', false);
+            }
+        } else if (view === 'my_deals' && user_id) {
+            // Show deals claimed by or assigned to current user
+            query = query.or(`claimed_by.eq.${user_id},assigned_to.eq.${user_id}`);
+        }
+        // 'all' view shows everything (admin/manager view) - authorization checked above
 
         // Apply filters if provided (all ANDed with org scope)
         if (contacted !== undefined) {
@@ -6595,6 +6641,321 @@ app.put('/api/v1/potential_deals/:deal_id', async (req, res) => {
             stack: error.stack,
             timestamp: new Date().toISOString()
         });
+        res.status(500).json({
+            status: "error",
+            message: error.message
+        });
+    }
+});
+
+// POST /api/v1/potential_deals/:deal_id/claim - Claim a deal (lock it for current user)
+app.post('/api/v1/potential_deals/:deal_id/claim', async (req, res) => {
+    try {
+        const { deal_id } = req.params;
+        const organization_id = req.organization_id;
+        const user_id = req.user?.id;
+
+        if (!deal_id || !organization_id || !user_id) {
+            return res.status(400).json({
+                status: "error",
+                message: "Deal ID, organization_id, and user authentication are required"
+            });
+        }
+
+        const { timeout_minutes = 15 } = req.body;
+
+        // First, release any expired claims
+        await supabaseServiceRole.rpc('release_expired_deal_claims').catch(err => {
+            console.warn('Failed to release expired claims:', err.message);
+        });
+
+        // ATOMIC CLAIM: Update only if still unclaimed (prevents race conditions)
+        const claim_expires_at = new Date(Date.now() + timeout_minutes * 60 * 1000).toISOString();
+        
+        const { data: claimedDeal, error: claimError, count } = await supabase
+            .from('potential_deals')
+            .update({
+                claimed_by: user_id,
+                claimed_at: new Date().toISOString(),
+                claim_expires_at,
+                claim_timeout_minutes: timeout_minutes
+            })
+            .eq('id', deal_id)
+            .eq('organization_id', organization_id)
+            .eq('discarded', false) // Must not be discarded
+            .is('claimed_by', null) // CRITICAL: Must be unclaimed (atomic check)
+            .select()
+            .single();
+
+        // Handle concurrent claim attempt (row not updated)
+        if (claimError) {
+            if (claimError.code === 'PGRST116') {
+                // No rows updated - deal was already claimed or doesn't exist
+                // Check why it failed
+                const { data: existingDeal } = await supabase
+                    .from('potential_deals')
+                    .select('id, claimed_by, discarded')
+                    .eq('id', deal_id)
+                    .eq('organization_id', organization_id)
+                    .maybeSingle();
+
+                if (!existingDeal) {
+                    return res.status(404).json({
+                        status: "error",
+                        message: "Deal not found"
+                    });
+                }
+
+                if (existingDeal.discarded) {
+                    return res.status(400).json({
+                        status: "error",
+                        message: "This deal has been discarded"
+                    });
+                }
+
+                if (existingDeal.claimed_by) {
+                    return res.status(409).json({
+                        status: "error",
+                        message: "This deal was just claimed by another user",
+                        claimed_by: existingDeal.claimed_by
+                    });
+                }
+            }
+            throw claimError;
+        }
+
+        res.json({
+            status: "success",
+            data: claimedDeal,
+            message: "Deal claimed successfully",
+            expires_at: claim_expires_at
+        });
+    } catch (error) {
+        console.error(`Error claiming deal ${req.params.deal_id}:`, error.message);
+        res.status(500).json({
+            status: "error",
+            message: error.message
+        });
+    }
+});
+
+// POST /api/v1/potential_deals/:deal_id/release - Release a claimed deal back to the pool
+app.post('/api/v1/potential_deals/:deal_id/release', async (req, res) => {
+    try {
+        const { deal_id } = req.params;
+        const organization_id = req.organization_id;
+        const user_id = req.user?.id;
+
+        if (!deal_id || !organization_id || !user_id) {
+            return res.status(400).json({
+                status: "error",
+                message: "Deal ID, organization_id, and user authentication are required"
+            });
+        }
+
+        // Verify user owns the claim
+        const { data: deal, error: fetchError } = await supabase
+            .from('potential_deals')
+            .select('id, claimed_by')
+            .eq('id', deal_id)
+            .eq('organization_id', organization_id)
+            .single();
+
+        if (fetchError || !deal) {
+            return res.status(404).json({
+                status: "error",
+                message: "Deal not found"
+            });
+        }
+
+        if (deal.claimed_by !== user_id) {
+            return res.status(403).json({
+                status: "error",
+                message: "You do not own this claim"
+            });
+        }
+
+        // Release the claim
+        const { data: releasedDeal, error: releaseError } = await supabase
+            .from('potential_deals')
+            .update({
+                claimed_by: null,
+                claimed_at: null,
+                claim_expires_at: null
+            })
+            .eq('id', deal_id)
+            .eq('organization_id', organization_id)
+            .select()
+            .single();
+
+        if (releaseError) {
+            throw releaseError;
+        }
+
+        res.json({
+            status: "success",
+            data: releasedDeal,
+            message: "Deal released successfully"
+        });
+    } catch (error) {
+        console.error(`Error releasing deal ${req.params.deal_id}:`, error.message);
+        res.status(500).json({
+            status: "error",
+            message: error.message
+        });
+    }
+});
+
+// POST /api/v1/potential_deals/:deal_id/save - Save deal (convert to permanent lead/opportunity)
+app.post('/api/v1/potential_deals/:deal_id/save', async (req, res) => {
+    try {
+        const { deal_id } = req.params;
+        const organization_id = req.organization_id;
+        const user_id = req.user?.id;
+
+        if (!deal_id || !organization_id || !user_id) {
+            return res.status(400).json({
+                status: "error",
+                message: "Deal ID, organization_id, and user authentication are required"
+            });
+        }
+
+        const {
+            notes,
+            deal_value,
+            urgency,
+            deal_stage = 'new',
+            custom_fields = {}
+        } = req.body;
+
+        // Verify user has claimed this deal
+        const { data: deal, error: fetchError } = await supabase
+            .from('potential_deals')
+            .select('*')
+            .eq('id', deal_id)
+            .eq('organization_id', organization_id)
+            .single();
+
+        if (fetchError || !deal) {
+            return res.status(404).json({
+                status: "error",
+                message: "Deal not found"
+            });
+        }
+
+        if (deal.claimed_by !== user_id) {
+            return res.status(403).json({
+                status: "error",
+                message: "You must claim this deal before saving it"
+            });
+        }
+
+        // Save the deal (assign to user, update fields, clear claim)
+        const updateData = {
+            assigned_to: user_id,
+            claimed_by: null,
+            claimed_at: null,
+            claim_expires_at: null,
+            deal_stage,
+            notes: notes || deal.notes,
+            deal_value: deal_value || deal.deal_value,
+            urgency: urgency || deal.urgency,
+            custom_fields: { ...deal.custom_fields, ...custom_fields }
+        };
+
+        const { data: savedDeal, error: saveError } = await supabase
+            .from('potential_deals')
+            .update(updateData)
+            .eq('id', deal_id)
+            .eq('organization_id', organization_id)
+            .select()
+            .single();
+
+        if (saveError) {
+            throw saveError;
+        }
+
+        res.json({
+            status: "success",
+            data: savedDeal,
+            message: "Deal saved to your pipeline successfully"
+        });
+    } catch (error) {
+        console.error(`Error saving deal ${req.params.deal_id}:`, error.message);
+        res.status(500).json({
+            status: "error",
+            message: error.message
+        });
+    }
+});
+
+// POST /api/v1/potential_deals/:deal_id/discard - Discard a deal permanently
+app.post('/api/v1/potential_deals/:deal_id/discard', async (req, res) => {
+    try {
+        const { deal_id } = req.params;
+        const organization_id = req.organization_id;
+        const user_id = req.user?.id;
+
+        if (!deal_id || !organization_id || !user_id) {
+            return res.status(400).json({
+                status: "error",
+                message: "Deal ID, organization_id, and user authentication are required"
+            });
+        }
+
+        const { reason } = req.body;
+
+        // Verify user has claimed this deal
+        const { data: deal, error: fetchError } = await supabase
+            .from('potential_deals')
+            .select('id, claimed_by')
+            .eq('id', deal_id)
+            .eq('organization_id', organization_id)
+            .single();
+
+        if (fetchError || !deal) {
+            return res.status(404).json({
+                status: "error",
+                message: "Deal not found"
+            });
+        }
+
+        if (deal.claimed_by !== user_id) {
+            return res.status(403).json({
+                status: "error",
+                message: "You must claim this deal before discarding it"
+            });
+        }
+
+        // Discard the deal
+        const { data: discardedDeal, error: discardError } = await supabase
+            .from('potential_deals')
+            .update({
+                discarded: true,
+                discarded_at: new Date().toISOString(),
+                discarded_by: user_id,
+                discard_reason: reason || 'Not a valid opportunity',
+                claimed_by: null,
+                claimed_at: null,
+                claim_expires_at: null,
+                deal_stage: 'discarded'
+            })
+            .eq('id', deal_id)
+            .eq('organization_id', organization_id)
+            .select()
+            .single();
+
+        if (discardError) {
+            throw discardError;
+        }
+
+        res.json({
+            status: "success",
+            data: discardedDeal,
+            message: "Deal discarded successfully"
+        });
+    } catch (error) {
+        console.error(`Error discarding deal ${req.params.deal_id}:`, error.message);
         res.status(500).json({
             status: "error",
             message: error.message
@@ -7013,12 +7374,22 @@ if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
             return res.sendStatus(200); // Acknowledge webhook, but cannot process further.
         }
 
-        const analysis = await analyzeTranscriptWithAI(current_organization_id, transcript, details.metadata?.agent_id, details.metadata?.prompt_version_id, callId);
-        console.log(`Call analysis results for Org ${current_organization_id}, UVox Call ${callId}:`, {
+        // Enhanced Meta-AI analysis with campaign-specific prompts
+        const analysis = await analyzeTranscriptWithAI(
+            current_organization_id, 
+            transcript, 
+            details.metadata?.agent_id, 
+            details.metadata?.prompt_version_id, 
+            callId
+        );
+        
+        console.log(`[Meta-AI] Call analysis results for Org ${current_organization_id}, UVox Call ${callId}:`, {
             callId,
             potentialDeal: analysis.potentialDeal,
             confidence: analysis.confidence,
             reasoning: analysis.reasoning,
+            dealValue: analysis.dealValue,
+            urgency: analysis.urgency,
             timestamp: new Date().toISOString()
         });
 
@@ -7054,29 +7425,54 @@ if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
                 return res.sendStatus(200);
             }
 
-            // Insert into potential_deals table
-            // organization_id is already determined as current_organization_id and checked.
+            // Get campaign info if available
+            let campaignId = null;
+            let campaignName = null;
+            if (details.metadata?.campaign_id) {
+                campaignId = details.metadata.campaign_id;
+                const { data: campaign } = await supabase
+                    .from('campaigns')
+                    .select('name')
+                    .eq('id', campaignId)
+                    .maybeSingle();
+                campaignName = campaign?.name;
+            }
+
+            // Insert into potential_deals table with enhanced Meta-AI fields
             const { data: insertData, error: insertError } = await supabaseServiceRole.from('potential_deals').insert([{
                 call_datetime: callDateTime,
                 lead_name: leadName || null,
                 phone_number: phoneNumber,
                 call_length_seconds: callLengthSeconds,
-                transcript: transcript, // Consider if full transcript should be stored here or just summary
+                transcript: transcript,
                 ai_confidence: analysis.confidence,
-                contacted: false, // Default values
-                interested: null, // Default values
+                contacted: false,
+                interested: null,
                 ultravox_call_id: callId,
-                organization_id: current_organization_id, // Use the verified organization_id
-                // Add other fields from analysis or metadata as needed
-                deal_name: analysis.deal_name || `Deal from call ${callId}`,
-                deal_stage: analysis.deal_stage || 'new',
-                deal_value: analysis.deal_value,
-                summary: analysis.summary, // If analysis provides a summary
-                twilio_call_sid: details.metadata?.twilio_call_sid, // Store if available
-                assigned_agent_id: details.metadata?.agent_id, // Store if available
-                raw_analysis_data: analysis, // Store the full analysis object
-                raw_metadata: details.metadata, // Store the full metadata
-                status: 'open', // Default status for a new deal
+                organization_id: current_organization_id,
+                
+                // Enhanced Meta-AI fields
+                deal_value: analysis.dealValue || 'medium',
+                urgency: analysis.urgency || 'none',
+                pain_points: analysis.painPoints || [],
+                next_steps: analysis.nextSteps || [],
+                custom_fields: analysis.customFields || {},
+                meta_ai_used: !!details.metadata?.agent_id, // True if campaign-specific prompt was used
+                
+                // Deal management fields
+                deal_stage: 'new',
+                notes: analysis.reasoning || '',
+                
+                // Campaign reference
+                campaign_id: campaignId,
+                campaign_name: campaignName,
+                
+                // Legacy/metadata fields
+                twilio_call_sid: details.metadata?.twilio_call_sid,
+                assigned_agent_id: details.metadata?.agent_id,
+                raw_analysis_data: analysis,
+                raw_metadata: details.metadata,
+                status: 'open',
                 source: 'ultravox_call_ended_webhook'
             }]).select().single();
 
