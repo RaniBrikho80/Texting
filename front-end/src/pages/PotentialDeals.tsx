@@ -19,6 +19,26 @@ interface PotentialDeal {
   ultravox_call_id?: string;
   status: 'pending' | 'contacted' | 'not_interested' | 'assigned';
   snaggedBy?: string;
+  // Enhanced Meta-AI fields
+  deal_value?: string;
+  urgency?: string;
+  pain_points?: string;
+  next_steps?: string;
+  custom_fields?: any;
+  // Claim tracking
+  claimed_by?: string;
+  claimed_at?: string;
+  claim_expires_at?: string;
+  claim_timeout_minutes?: number;
+  // Deal management
+  notes?: string;
+  deal_stage?: string;
+  contacted?: boolean;
+  assigned_to?: string;
+  discarded?: boolean;
+  campaign_id?: string;
+  campaign_name?: string;
+  meta_ai_used?: boolean;
 }
 
 export function PotentialDeals() {
