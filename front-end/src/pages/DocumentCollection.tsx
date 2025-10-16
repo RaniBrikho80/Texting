@@ -46,7 +46,6 @@ export function DocumentCollection() {
   const [requests, setRequests] = useState<DocumentRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0});
   
   // Modal state
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -61,13 +60,13 @@ export function DocumentCollection() {
     intensityLevel: 'medium' as 'low' | 'medium' | 'high' | 'urgent'
   });
 
-  // Mouse tracking for parallax
+  // Mouse tracking for parallax - use CSS variables to avoid re-renders
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
-      setMousePosition({
-        x: (e.clientX / window.innerWidth) * 100,
-        y: (e.clientY / window.innerHeight) * 100
-      });
+      const x = (e.clientX / window.innerWidth) * 100;
+      const y = (e.clientY / window.innerHeight) * 100;
+      document.documentElement.style.setProperty('--mouse-x', `${x}%`);
+      document.documentElement.style.setProperty('--mouse-y', `${y}%`);
     };
 
     window.addEventListener('mousemove', handleMouseMove);
@@ -348,7 +347,7 @@ export function DocumentCollection() {
         className="min-h-screen relative overflow-hidden"
         style={{
           background: `
-            radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+            radial-gradient(ellipse at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(99, 102, 241, 0.15) 0%, transparent 50%),
             linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
             radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
             radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
