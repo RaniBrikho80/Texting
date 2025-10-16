@@ -78,13 +78,14 @@ router.post('/requests', authenticateToken, async (req, res) => {
     } = req.body;
 
     const userId = req.user?.id;
-    const organizationId = req.user?.organizationId;
+    const organizationId = req.headers['x-organization-id'];
 
     console.log('[DocumentRequests] Creating new request:', {
       phoneNumber,
       contactName,
       documentType,
-      organizationId
+      organizationId,
+      userId
     });
 
     // Validate required fields
