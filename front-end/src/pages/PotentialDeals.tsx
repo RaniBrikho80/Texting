@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useOrganization } from '../lib/context';
-import { Clock, CheckCircle2, XCircle, Play, Pause, Volume2, MessageSquare, ChevronDown, ChevronUp, Loader2, Bot, Sparkles, Zap, User, Star } from 'lucide-react';
+import { Clock, CheckCircle2, XCircle, Play, Pause, Volume2, MessageSquare, ChevronDown, ChevronUp, Loader2, Bot, Sparkles, Zap, User, Star, AlertCircle } from 'lucide-react';
+import { io, Socket } from 'socket.io-client';
 import { formatPhoneNumber, formatDuration } from '../utils/format';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { useAuth } from '../lib/auth';
@@ -49,7 +50,7 @@ export function PotentialDeals() {
   const [expandedDeal, setExpandedDeal] = useState<string | null>(null);
   const [playingAudio, setPlayingAudio] = useState<string | null>(null);
   const [audioProgress, setAudioProgress] = useState<number>(0);
-  const [activeTab, setActiveTab] = useState<'allDeals' | 'myDeals'>('allDeals');
+  const [activeTab, setActiveTab] = useState<'available' | 'myDeals' | 'allDeals'>('available');
   const [grabLoading, setGrabLoading] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
@@ -59,10 +60,88 @@ export function PotentialDeals() {
   const [discardDealModal, setDiscardDealModal] = useState<{isOpen: boolean; deal: PotentialDeal | null}>({ isOpen: false, deal: null });
   const [saveLoading, setSaveLoading] = useState(false);
   const [discardLoading, setDiscardLoading] = useState(false);
+  
+  // Socket.io for real-time updates
+  const socketRef = useRef<Socket | null>(null);
+  
+  // Check if user is admin
+  const isAdmin = user?.role === 'master_admin' || user?.role === 'organization_admin' || user?.role === 'manager';
 
   useEffect(() => {
     fetchDeals();
-  }, []);
+  }, [activeTab]);
+
+  // Socket.io real-time updates
+  useEffect(() => {
+    const token = localStorage.getItem('jwt_token');
+    if (!token || !organization?.id) return;
+
+    // Connect to Socket.io
+    socketRef.current = io(import.meta.env.VITE_API_BASE_URL, {
+      auth: { token },
+      transports: ['websocket', 'polling']
+    });
+
+    const socket = socketRef.current;
+
+    // Join organization room
+    socket.emit('join', { organizationId: organization.id });
+
+    // Listen for deal events
+    socket.on('deal:claimed', (data) => {
+      console.log('[Socket] Deal claimed:', data);
+      setDeals(prevDeals =>
+        prevDeals.map(deal =>
+          deal.id === data.deal.id
+            ? {
+                ...deal,
+                claimed_by: data.deal.claimed_by,
+                claimed_at: data.deal.claimed_at,
+                claim_expires_at: data.deal.claim_expires_at,
+                claim_timeout_minutes: data.deal.claim_timeout_minutes,
+                snaggedBy: data.deal.claimed_by
+              }
+            : deal
+        )
+      );
+    });
+
+    socket.on('deal:released', (data) => {
+      console.log('[Socket] Deal released:', data);
+      setDeals(prevDeals =>
+        prevDeals.map(deal =>
+          deal.id === data.deal.id
+            ? {
+                ...deal,
+                claimed_by: null,
+                claimed_at: null,
+                claim_expires_at: null,
+                snaggedBy: undefined
+              }
+            : deal
+        )
+      );
+    });
+
+    socket.on('deal:saved', (data) => {
+      console.log('[Socket] Deal saved:', data);
+      // Remove deal from list (it's been saved to CRM)
+      setDeals(prevDeals => prevDeals.filter(deal => deal.id !== data.deal.id));
+    });
+
+    socket.on('deal:discarded', (data) => {
+      console.log('[Socket] Deal discarded:', data);
+      // Remove deal from list
+      setDeals(prevDeals => prevDeals.filter(deal => deal.id !== data.deal.id));
+    });
+
+    // Cleanup on unmount
+    return () => {
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+      }
+    };
+  }, [organization?.id]);
 
   const fetchDeals = async () => {
     setLoading(true);
@@ -79,7 +158,10 @@ export function PotentialDeals() {
         throw new Error('No organization ID found');
       }
       
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals`, {
+      // Determine view parameter based on active tab
+      const viewParam = activeTab === 'allDeals' ? 'all' : activeTab === 'myDeals' ? 'my_deals' : 'available';
+      
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals?view=${viewParam}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization.id,
@@ -446,14 +528,8 @@ export function PotentialDeals() {
     }
   };
 
-  // Filter deals based on active tab
-  const filteredDeals = deals.filter(deal => {
-    if (activeTab === 'allDeals') {
-      return deal.status === 'pending' && !deal.snaggedBy;
-    } else {
-      return deal.snaggedBy === user?.id;
-    }
-  });
+  // Filter deals based on active tab (backend already filtered, just display)
+  const filteredDeals = deals;
 
   const getConfidenceColor = (confidence: number) => {
     if (confidence >= 80) return 'text-emerald-600 bg-emerald-50';
@@ -461,11 +537,43 @@ export function PotentialDeals() {
     return 'text-red-600 bg-red-50';
   };
 
-  const getConfidenceEmoji = (confidence: number) => {
-    if (confidence >= 80) return '✅';
-    if (confidence >= 60) return '🤔';
-    return '🚨';
+  // Calculate remaining claim time
+  const getClaimTimeRemaining = (claim_expires_at?: string) => {
+    if (!claim_expires_at) return null;
+    
+    const now = new Date().getTime();
+    const expires = new Date(claim_expires_at).getTime();
+    const remaining = expires - now;
+    
+    if (remaining <= 0) return 'Expired';
+    
+    const minutes = Math.floor(remaining / 60000);
+    const seconds = Math.floor((remaining % 60000) / 1000);
+    
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   };
+
+  // Auto-refresh expired claims
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setDeals(prevDeals =>
+        prevDeals.map(deal => {
+          if (deal.claim_expires_at && new Date(deal.claim_expires_at).getTime() <= Date.now()) {
+            return {
+              ...deal,
+              claimed_by: null,
+              claimed_at: null,
+              claim_expires_at: null,
+              snaggedBy: undefined
+            };
+          }
+          return deal;
+        })
+      );
+    }, 1000); // Check every second
+    
+    return () => clearInterval(interval);
+  }, []);
 
   if (loading) {
     return (
@@ -547,26 +655,26 @@ export function PotentialDeals() {
               initial={{ opacity: 0, y: 40, scale: 0.9 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ delay: 0.7, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-              className="max-w-2xl mx-auto mb-12"
+              className="max-w-3xl mx-auto mb-12"
             >
               <div className="bg-slate-800/30 backdrop-blur-xl rounded-2xl border border-slate-700/50 shadow-xl">
-                <div className="flex p-2">
+                <div className="flex p-2 gap-2">
                   <motion.button
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    onClick={() => setActiveTab('allDeals')}
-                    className={`flex-1 px-6 py-4 rounded-xl font-semibold text-base transition-all duration-300 relative z-10 ${
-                      activeTab === 'allDeals'
+                    onClick={() => setActiveTab('available')}
+                    className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
+                      activeTab === 'available'
                         ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg'
                         : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
                     }`}
                   >
-                    <div className="flex items-center justify-center gap-3">
-                      <Bot className="w-5 h-5" />
-                      <span>All Potential Deals</span>
-                      <div className="w-6 h-6 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center">
+                    <div className="flex items-center justify-center gap-2">
+                      <Bot className="w-4 h-4" />
+                      <span>Available</span>
+                      <div className="w-5 h-5 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center">
                         <span className="text-xs font-bold">
-                          {deals.filter(d => d.status === 'pending' && !d.snaggedBy).length}
+                          {deals.filter(d => !d.claimed_by).length}
                         </span>
                       </div>
                     </div>
@@ -575,22 +683,44 @@ export function PotentialDeals() {
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => setActiveTab('myDeals')}
-                    className={`flex-1 px-6 py-4 rounded-xl font-semibold text-base transition-all duration-300 relative z-10 ${
+                    className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
                       activeTab === 'myDeals'
                         ? 'bg-gradient-to-r from-purple-600 to-violet-600 text-white shadow-lg'
                         : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
                     }`}
                   >
-                    <div className="flex items-center justify-center gap-3">
-                      <User className="w-5 h-5" />
-                      <span>My Potential Deals</span>
-                      <div className="w-6 h-6 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center">
+                    <div className="flex items-center justify-center gap-2">
+                      <User className="w-4 h-4" />
+                      <span>My Deals</span>
+                      <div className="w-5 h-5 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center">
                         <span className="text-xs font-bold">
-                          {deals.filter(d => d.snaggedBy === user?.id).length}
+                          {deals.filter(d => d.claimed_by === user?.id).length}
                         </span>
                       </div>
                     </div>
                   </motion.button>
+                  {isAdmin && (
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => setActiveTab('allDeals')}
+                      className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
+                        activeTab === 'allDeals'
+                          ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg'
+                          : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                      }`}
+                    >
+                      <div className="flex items-center justify-center gap-2">
+                        <AlertCircle className="w-4 h-4" />
+                        <span>All Deals</span>
+                        <div className="w-5 h-5 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center">
+                          <span className="text-xs font-bold">
+                            {deals.length}
+                          </span>
+                        </div>
+                      </div>
+                    </motion.button>
+                  )}
                 </div>
               </div>
             </motion.div>
