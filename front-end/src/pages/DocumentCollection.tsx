@@ -1,13 +1,41 @@
-import React, { useState, useEffect } from 'react';
-import { FileText, UploadCloud, Bot, Plus, Clock, Phone, Mail, CheckCircle2, AlertCircle, Loader2, ChevronDown, ChevronUp, RefreshCcw, X } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { FileText, Plus, Phone, Calendar, AlertCircle, CheckCircle2, Clock, XCircle, Eye, RefreshCw, Loader2 } from 'lucide-react';
 import { DashboardLayout } from '../components/DashboardLayout';
-import { ComingSoon } from '../components/ComingSoon';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
+import axios from 'axios';
+import { useOrganization } from '../lib/context';
+
+interface DocumentRequest {
+  id: string;
+  phoneNumber: string;
+  contactName: string;
+  documentType: string;
+  documentDescription?: string;
+  status: 'pending' | 'in_progress' | 'awaiting_upload' | 'submitted' | 'ai_rejected' | 'verified' | 'failed' | 'cancelled';
+  intensityLevel: 'low' | 'medium' | 'high' | 'urgent';
+  totalCallAttempts: number;
+  totalSmsAttempts: number;
+  lastContactAt?: string;
+  nextContactAt?: string;
+  createdAt: string;
+  completedAt?: string;
+  submissions?: Array<{
+    id: string;
+    ai_verification_status: string;
+    submitted_at: string;
+  }>;
+}
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000';
 
 export function DocumentCollection() {
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const { organization } = useOrganization();
+  const [requests, setRequests] = useState<DocumentRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0});
 
-  // Mouse tracking for parallax effects
+  // Mouse tracking for parallax
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
       setMousePosition({
@@ -20,41 +48,199 @@ export function DocumentCollection() {
     return () => window.removeEventListener('mousemove', handleMouseMove);
   }, []);
 
-  // Animation variants
-  const pageVariants = {
-    initial: { 
-      opacity: 0,
-      y: 20,
-      scale: 0.98
-    },
-    animate: { 
-      opacity: 1,
-      y: 0,
-      scale: 1,
-      transition: {
-        duration: 0.6,
-        ease: [0.22, 1, 0.36, 1],
-        staggerChildren: 0.1
-      }
-    },
-    exit: {
-      opacity: 0,
-      y: -20,
-      scale: 0.98,
-      transition: {
-        duration: 0.3,
-        ease: [0.22, 1, 0.36, 1]
-      }
+  // Fetch document requests
+  useEffect(() => {
+    if (organization?.id) {
+      fetchRequests();
+    }
+  }, [organization]);
+
+  const fetchRequests = async () => {
+    try {
+      setLoading(true);
+      const token = localStorage.getItem('token');
+      const response = await axios.get(
+        `${API_BASE_URL}/api/v1/document-collection/requests`,
+        {
+          headers: { Authorization: `Bearer ${token}` }
+        }
+      );
+      setRequests(response.data.requests || []);
+      setError(null);
+    } catch (err: any) {
+      console.error('Failed to fetch document requests:', err);
+      setError(err.response?.data?.message || 'Failed to load document requests');
+    } finally {
+      setLoading(false);
     }
   };
+
+  // Group requests by status for kanban columns
+  const pendingRequests = requests.filter(r => r.status === 'pending');
+  const inProgressRequests = requests.filter(r => 
+    ['in_progress', 'awaiting_upload', 'submitted'].includes(r.status)
+  );
+  const verifiedRequests = requests.filter(r => r.status === 'verified');
+  const failedRequests = requests.filter(r => ['ai_rejected', 'failed'].includes(r.status));
+
+  // Status badge component
+  const StatusBadge = ({ status, intensityLevel }: { status: string; intensityLevel: string }) => {
+    const badges: Record<string, { bg: string; text: string; label: string }> = {
+      pending: { bg: 'bg-slate-500/20', text: 'text-slate-300', label: 'Pending' },
+      in_progress: { bg: 'bg-blue-500/20', text: 'text-blue-300', label: 'Calling' },
+      awaiting_upload: { bg: 'bg-indigo-500/20', text: 'text-indigo-300', label: 'Awaiting Upload' },
+      submitted: { bg: 'bg-purple-500/20', text: 'text-purple-300', label: 'Verifying' },
+      ai_rejected: { bg: 'bg-orange-500/20', text: 'text-orange-300', label: 'Needs Review' },
+      verified: { bg: 'bg-emerald-500/20', text: 'text-emerald-300', label: 'Verified' },
+      failed: { bg: 'bg-red-500/20', text: 'text-red-300', label: 'Failed' }
+    };
+
+    const badge = badges[status] || badges.pending;
+    
+    const intensityColors: Record<string, string> = {
+      low: 'border-blue-500/30',
+      medium: 'border-indigo-500/30',
+      high: 'border-orange-500/30',
+      urgent: 'border-red-500/50'
+    };
+
+    return (
+      <div className={`flex items-center gap-2`}>
+        <span className={`px-3 py-1 rounded-full text-xs font-medium ${badge.bg} ${badge.text} border ${intensityColors[intensityLevel]}`}>
+          {badge.label}
+        </span>
+      </div>
+    );
+  };
+
+  // Request card component
+  const RequestCard = ({ request }: { request: DocumentRequest }) => {
+    const formatDate = (dateStr?: string) => {
+      if (!dateStr) return 'N/A';
+      const date = new Date(dateStr);
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    };
+
+    return (
+      <motion.div
+        layout
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.9 }}
+        whileHover={{ scale: 1.02 }}
+        className="bg-slate-800/60 backdrop-blur-sm border border-slate-700/50 rounded-xl p-4 hover:border-indigo-500/50 transition-all duration-300 cursor-pointer group"
+      >
+        <div className="flex items-start justify-between mb-3">
+          <div className="flex-1">
+            <h3 className="text-white font-semibold text-sm mb-1">{request.contactName}</h3>
+            <p className="text-slate-400 text-xs flex items-center gap-1">
+              <Phone className="w-3 h-3" />
+              {request.phoneNumber}
+            </p>
+          </div>
+          <FileText className="w-5 h-5 text-indigo-400" />
+        </div>
+
+        <div className="mb-3">
+          <div className="bg-slate-900/50 rounded-lg p-2 border border-slate-700/30">
+            <p className="text-indigo-300 text-sm font-medium">{request.documentType}</p>
+            {request.documentDescription && (
+              <p className="text-slate-400 text-xs mt-1">{request.documentDescription}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between mb-3">
+          <StatusBadge status={request.status} intensityLevel={request.intensityLevel} />
+          <div className="flex items-center gap-2 text-xs text-slate-400">
+            <Phone className="w-3 h-3" />
+            <span>{request.totalCallAttempts}</span>
+            <span className="text-slate-600">•</span>
+            <span>SMS: {request.totalSmsAttempts}</span>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between text-xs text-slate-500 pt-3 border-t border-slate-700/30">
+          <div className="flex items-center gap-1">
+            <Calendar className="w-3 h-3" />
+            <span>{formatDate(request.createdAt)}</span>
+          </div>
+          {request.submissions && request.submissions.length > 0 && (
+            <div className="flex items-center gap-1 text-indigo-400">
+              <CheckCircle2 className="w-3 h-3" />
+              <span>{request.submissions.length} uploaded</span>
+            </div>
+          )}
+        </div>
+
+        {/* Quick actions on hover */}
+        <div className="flex gap-2 mt-3 pt-3 border-t border-slate-700/30 opacity-0 group-hover:opacity-100 transition-opacity">
+          <button className="flex-1 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-xs py-1.5 rounded-lg transition-colors flex items-center justify-center gap-1">
+            <Eye className="w-3 h-3" />
+            View
+          </button>
+          {request.status === 'pending' && (
+            <button className="flex-1 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs py-1.5 rounded-lg transition-colors flex items-center justify-center gap-1">
+              <Phone className="w-3 h-3" />
+              Start
+            </button>
+          )}
+        </div>
+      </motion.div>
+    );
+  };
+
+  // Kanban column component
+  const KanbanColumn = ({ 
+    title, 
+    count, 
+    requests, 
+    icon: Icon, 
+    color 
+  }: { 
+    title: string; 
+    count: number; 
+    requests: DocumentRequest[]; 
+    icon: any; 
+    color: string;
+  }) => (
+    <div className="flex-1 min-w-0">
+      <div className={`bg-slate-800/40 backdrop-blur-sm border ${color} rounded-xl p-4`}>
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <Icon className={`w-5 h-5 ${color.replace('border-', 'text-')}`} />
+            <h2 className="text-white font-semibold">{title}</h2>
+          </div>
+          <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${color.replace('border-', 'bg-')}/20 ${color.replace('border-', 'text-')}`}>
+            {count}
+          </span>
+        </div>
+
+        <div className="space-y-3 max-h-[calc(100vh-300px)] overflow-y-auto pr-1 custom-scrollbar">
+          <AnimatePresence mode="popLayout">
+            {requests.map(request => (
+              <RequestCard key={request.id} request={request} />
+            ))}
+          </AnimatePresence>
+
+          {requests.length === 0 && (
+            <div className="text-center py-8">
+              <div className={`w-12 h-12 rounded-full ${color.replace('border-', 'bg-')}/10 flex items-center justify-center mx-auto mb-3`}>
+                <Icon className={`w-6 h-6 ${color.replace('border-', 'text-')}/30`} />
+              </div>
+              <p className="text-slate-500 text-sm">No {title.toLowerCase()}</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <DashboardLayout>
       <motion.div 
-        variants={pageVariants}
-        initial="initial"
-        animate="animate"
-        exit="exit"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
         className="min-h-screen relative overflow-hidden"
         style={{
           background: `
@@ -65,69 +251,135 @@ export function DocumentCollection() {
           `
         }}
       >
-        {/* Floating particles background */}
-        <div className="absolute inset-0 overflow-hidden">
-          {Array.from({ length: 30 }).map((_, i) => (
-            <motion.div
-              key={i}
-              className="absolute w-1 h-1 bg-white/10 rounded-full"
-              style={{
-                left: `${Math.random() * 100}%`,
-                top: `${Math.random() * 100}%`
-              }}
-              animate={{
-                y: [0, -30, 0],
-                opacity: [0.1, 0.6, 0.1],
-                scale: [1, 2, 1]
-              }}
-              transition={{
-                duration: 6 + Math.random() * 4,
-                repeat: Infinity,
-                delay: Math.random() * 8,
-                ease: "easeInOut"
-              }}
-            />
-          ))}
+        {/* Header */}
+        <div className="relative z-10 px-6 pt-6 pb-4">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h1 className="text-3xl font-bold text-white mb-2">Document Collection</h1>
+              <p className="text-slate-400">AI-powered document retrieval with multi-channel outreach</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={fetchRequests}
+                disabled={loading}
+                className="bg-slate-800/60 hover:bg-slate-800 text-white px-4 py-2 rounded-lg transition-colors border border-slate-700/50 flex items-center gap-2"
+              >
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+              <button
+                onClick={() => console.log('Create modal - coming soon')}
+                className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white px-6 py-2 rounded-lg transition-all shadow-lg shadow-indigo-500/25 flex items-center gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                New Request
+              </button>
+            </div>
+          </div>
+
+          {/* Stats bar */}
+          <div className="grid grid-cols-4 gap-4 mb-6">
+            <div className="bg-slate-800/40 backdrop-blur-sm border border-slate-700/50 rounded-lg p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-slate-400 text-sm mb-1">Total Requests</p>
+                  <p className="text-2xl font-bold text-white">{requests.length}</p>
+                </div>
+                <FileText className="w-8 h-8 text-indigo-400" />
+              </div>
+            </div>
+            <div className="bg-slate-800/40 backdrop-blur-sm border border-blue-500/30 rounded-lg p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-slate-400 text-sm mb-1">In Progress</p>
+                  <p className="text-2xl font-bold text-blue-300">{inProgressRequests.length}</p>
+                </div>
+                <Loader2 className="w-8 h-8 text-blue-400" />
+              </div>
+            </div>
+            <div className="bg-slate-800/40 backdrop-blur-sm border border-emerald-500/30 rounded-lg p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-slate-400 text-sm mb-1">Verified</p>
+                  <p className="text-2xl font-bold text-emerald-300">{verifiedRequests.length}</p>
+                </div>
+                <CheckCircle2 className="w-8 h-8 text-emerald-400" />
+              </div>
+            </div>
+            <div className="bg-slate-800/40 backdrop-blur-sm border border-red-500/30 rounded-lg p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-slate-400 text-sm mb-1">Need Attention</p>
+                  <p className="text-2xl font-bold text-red-300">{failedRequests.length}</p>
+                </div>
+                <AlertCircle className="w-8 h-8 text-red-400" />
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Ambient lighting effects */}
-        <motion.div
-          className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl"
-          style={{
-            background: `radial-gradient(circle, #3b82f6 0%, transparent 70%)`,
-            transform: `translate(${mousePosition.x * 0.02}px, ${mousePosition.y * 0.02}px)`
-          }}
-          animate={{
-            scale: [1, 1.2, 1],
-            opacity: [0.1, 0.3, 0.1]
-          }}
-          transition={{
-            duration: 8,
-            repeat: Infinity,
-            ease: "easeInOut"
-          }}
-        />
-        <motion.div
-          className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full opacity-15 blur-3xl"
-          style={{
-            background: `radial-gradient(circle, #8b5cf6 0%, transparent 70%)`,
-            transform: `translate(${mousePosition.x * -0.03}px, ${mousePosition.y * -0.03}px)`
-          }}
-          animate={{
-            scale: [1.2, 1, 1.2],
-            opacity: [0.15, 0.25, 0.15]
-          }}
-          transition={{
-            duration: 10,
-            repeat: Infinity,
-            ease: "easeInOut"
-          }}
-        />
-
-        <div className="relative z-10 py-6">
-          <ComingSoon />
-        </div>
+        {/* Kanban Board */}
+        {loading ? (
+          <div className="flex items-center justify-center py-20">
+            <Loader2 className="w-8 h-8 text-indigo-400 animate-spin" />
+          </div>
+        ) : error ? (
+          <div className="mx-6 bg-red-500/10 border border-red-500/30 rounded-xl p-4 text-red-300">
+            {error}
+          </div>
+        ) : (
+          <div className="relative z-10 px-6 pb-6">
+            <div className="flex gap-4 overflow-x-auto pb-4">
+              <KanbanColumn
+                title="Pending"
+                count={pendingRequests.length}
+                requests={pendingRequests}
+                icon={Clock}
+                color="border-slate-500/30"
+              />
+              <KanbanColumn
+                title="In Progress"
+                count={inProgressRequests.length}
+                requests={inProgressRequests}
+                icon={Loader2}
+                color="border-blue-500/30"
+              />
+              <KanbanColumn
+                title="Verified"
+                count={verifiedRequests.length}
+                requests={verifiedRequests}
+                icon={CheckCircle2}
+                color="border-emerald-500/30"
+              />
+              <KanbanColumn
+                title="Failed"
+                count={failedRequests.length}
+                requests={failedRequests}
+                icon={XCircle}
+                color="border-red-500/30"
+              />
+            </div>
+          </div>
+        )}
       </motion.div>
+
+      {/* Custom scrollbar styles */}
+      <style>{`
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: rgba(51, 65, 85, 0.3);
+          border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: rgba(99, 102, 241, 0.5);
+          border-radius: 3px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: rgba(99, 102, 241, 0.7);
+        }
+      `}</style>
     </DashboardLayout>
   );
 }
