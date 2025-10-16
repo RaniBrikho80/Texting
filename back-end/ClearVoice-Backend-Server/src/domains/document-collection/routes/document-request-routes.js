@@ -4,7 +4,7 @@ import { authenticateToken } from '../../../shared/middleware/auth.js';
 import DocumentStorageService from '../services/storage-service.js';
 import DocumentCollectionPromptGenerator from '../services/ai-prompt-generator.js';
 import { createUltravoxCall } from '../../telephony/services/ultravox.js';
-import { getMatchingDID } from '../../telephony/services/dids.js';
+import { getMatchingDID, getTwilioClientForOrganization } from '../../telephony/services/dids.js';
 
 const router = express.Router();
 
@@ -13,6 +13,96 @@ const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const APP_BASE_URL = process.env.APP_BASE_URL || process.env.DEV_BACKEND_URL || 'http://localhost:3000';
 
 const supabaseServiceRole = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+
+/**
+ * Trigger document collection outreach (SMS + optional call)
+ */
+async function triggerDocumentOutreach(request, organizationId) {
+  try {
+    console.log('[DocumentOutreach] Starting outreach for request:', request.id);
+
+    // Get Twilio client for organization
+    const twilioClient = await getTwilioClientForOrganization(organizationId);
+    if (!twilioClient) {
+      throw new Error('Failed to get Twilio client for organization');
+    }
+
+    // Get a phone number for this organization
+    const fromNumber = await getMatchingDID(organizationId, request.phone_number);
+    if (!fromNumber) {
+      throw new Error('No available phone number for organization');
+    }
+
+    // Generate upload link
+    const uploadUrl = `${APP_BASE_URL}/upload/${request.upload_token}`;
+    
+    // Send SMS first
+    const smsMessage = `Hi ${request.contact_name}! We need your ${request.document_type}. Please upload it here: ${uploadUrl}`;
+    
+    try {
+      await twilioClient.messages.create({
+        body: smsMessage,
+        from: fromNumber,
+        to: request.phone_number
+      });
+
+      console.log('[DocumentOutreach] SMS sent successfully to:', request.phone_number);
+
+      // Update SMS attempt count
+      await supabaseServiceRole
+        .from('document_requests')
+        .update({
+          total_sms_attempts: (request.total_sms_attempts || 0) + 1,
+          last_contact_at: new Date().toISOString()
+        })
+        .eq('id', request.id);
+
+    } catch (smsError) {
+      console.error('[DocumentOutreach] SMS failed:', smsError);
+    }
+
+    // For high/urgent intensity, also make a phone call
+    if (request.intensity_level === 'high' || request.intensity_level === 'urgent') {
+      try {
+        const twiml = `
+          <Response>
+            <Say voice="Polly.Matthew">
+              Hello ${request.contact_name}. This is an important message regarding your ${request.document_type}. 
+              We've sent you a secure link via text message to upload this document. 
+              Please check your messages and upload the document as soon as possible. Thank you.
+            </Say>
+          </Response>
+        `;
+
+        await twilioClient.calls.create({
+          to: request.phone_number,
+          from: fromNumber,
+          twiml: twiml
+        });
+
+        console.log('[DocumentOutreach] Call initiated to:', request.phone_number);
+
+        // Update call attempt count
+        await supabaseServiceRole
+          .from('document_requests')
+          .update({
+            total_call_attempts: (request.total_call_attempts || 0) + 1,
+            last_contact_at: new Date().toISOString()
+          })
+          .eq('id', request.id);
+
+      } catch (callError) {
+        console.error('[DocumentOutreach] Call failed:', callError);
+      }
+    }
+
+    console.log('[DocumentOutreach] Outreach completed for request:', request.id);
+
+  } catch (error) {
+    console.error('[DocumentOutreach] Error:', error);
+    throw error;
+  }
+}
 
 /**
  * GET /api/v1/document-collection/templates
@@ -247,10 +337,12 @@ router.post('/requests/:id/start', authenticateToken, async (req, res) => {
         performed_by_type: 'user'
       });
 
-    // TODO: Trigger actual outreach (calls/SMS) based on intensity_level
-    // This would integrate with Twilio/Ultravox services
-
     console.log('[DocumentRequests] Workflow started for request:', id);
+
+    // Trigger outreach asynchronously (don't wait for it to complete)
+    triggerDocumentOutreach(request, organizationId).catch(err => {
+      console.error('[DocumentRequests] Outreach failed:', err);
+    });
 
     res.json({
       success: true,

@@ -242,8 +242,9 @@ export function DocumentCollection() {
     );
   };
 
-  // Request card component
-  const RequestCard = forwardRef<HTMLDivElement, { request: DocumentRequest }>(({ request }, ref) => {
+  // Request card component  
+  const RequestCard = forwardRef<HTMLDivElement, { request: DocumentRequest }>((props, ref) => {
+    const { request } = props;
     const formatDate = (dateStr?: string) => {
       if (!dateStr) return 'N/A';
       const date = new Date(dateStr);
