@@ -6413,6 +6413,8 @@ app.get('/api/v1/potential_deals', async (req, res) => {
                 .eq('email', user_email)
                 .single();
             
+            console.log('[PotentialDeals] User lookup:', { email: user_email, userData });
+            
             if (userData) {
                 user_id = userData.id;
                 user_role = userData.system_role;
@@ -6424,6 +6426,8 @@ app.get('/api/v1/potential_deals', async (req, res) => {
 
         // AUTHORIZATION CHECK: Restrict view=all to admins/managers
         if (view === 'all') {
+            console.log('[PotentialDeals] Admin check for view=all:', { user_id, user_role, organization_id });
+            
             // Check if user has admin/manager role
             const { data: userRoles } = await supabase
                 .from('user_roles')
@@ -6431,9 +6435,13 @@ app.get('/api/v1/potential_deals', async (req, res) => {
                 .eq('user_id', user_id)
                 .eq('organization_id', organization_id);
 
+            console.log('[PotentialDeals] User roles from table:', userRoles);
+
             const hasAdminAccess = userRoles?.some(r => 
                 ['master_admin', 'organization_admin', 'manager'].includes(r.role)
             ) || user_role === 'master_admin';
+
+            console.log('[PotentialDeals] Has admin access:', hasAdminAccess);
 
             if (!hasAdminAccess) {
                 return res.status(403).json({
