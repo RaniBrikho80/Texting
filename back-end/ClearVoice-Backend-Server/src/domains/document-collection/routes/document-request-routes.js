@@ -15,6 +15,53 @@ const APP_BASE_URL = process.env.APP_BASE_URL || process.env.DEV_BACKEND_URL || 
 const supabaseServiceRole = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
 /**
+ * GET /api/v1/document-collection/templates
+ * Get available document templates for organization
+ */
+router.get('/templates', authenticateToken, async (req, res) => {
+  try {
+    const organizationId = req.headers['x-organization-id'];
+
+    // Fetch system templates and organization-specific templates
+    const { data: templates, error } = await supabaseServiceRole
+      .from('document_templates')
+      .select('*')
+      .or(`is_system_template.eq.true,organization_id.eq.${organizationId}`)
+      .order('name');
+
+    if (error) {
+      console.error('[DocumentTemplates] Fetch error:', error);
+      return res.status(500).json({
+        error: 'Failed to fetch templates',
+        message: error.message
+      });
+    }
+
+    res.json({
+      success: true,
+      templates: templates.map(t => ({
+        id: t.id,
+        name: t.name,
+        description: t.description,
+        category: t.category,
+        verificationPrompt: t.verification_prompt,
+        requiredFields: t.required_fields,
+        qualityRequirements: t.quality_requirements,
+        collectionHints: t.collection_hints,
+        isSystemTemplate: t.is_system_template
+      }))
+    });
+
+  } catch (error) {
+    console.error('[DocumentTemplates] Error:', error);
+    res.status(500).json({
+      error: 'Server error',
+      message: 'Failed to fetch document templates'
+    });
+  }
+});
+
+/**
  * POST /api/v1/document-collection/requests
  * Create a new document collection request
  */
