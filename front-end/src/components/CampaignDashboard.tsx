@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Play,
   Pause,
@@ -13,19 +13,21 @@ import {
   AlertCircle,
   Loader2,
   RefreshCcw,
-  Calendar,
-  Zap,
   Target,
   X,
   Rocket,
   ArrowRight,
   MessageCircle,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  Filter,
+  ArrowUpDown,
 } from "lucide-react";
 import { useOrganization } from "../lib/context";
 import axios from "../lib/axiosConfig";
 import { motion } from "framer-motion";
 import { CreateCampaignModal } from "./CreateCampaignModal";
-import { AnimatedStat } from "./AnimatedStat";
 import { CampaignTitle } from "./CampaignTitle";
 import { KpiCard } from "./KpiCard";
 import { CampaignSettingsModal } from "./CampaignSettingsModal";
@@ -91,6 +93,17 @@ export function CampaignDashboard() {
   const [campaignToStop, setCampaignToStop] = useState<string | null>(null);
   const [pendingResumeId, setPendingResumeId] = useState<string | null>(null);
   const [pendingPauseId, setPendingPauseId] = useState<string | null>(null);
+  
+  // Pagination, Search, and Filtering State
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [dateFilter, setDateFilter] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<"name" | "created_at" | "status">("created_at");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [selectedCampaign, setSelectedCampaign] = useState<Campaign | null>(null);
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
 
   // Use custom interval hook for more reliable polling
   useEffect(() => {
@@ -533,6 +546,92 @@ export function CampaignDashboard() {
     const minutes = Math.floor(seconds / 60);
     const remainingSeconds = seconds % 60;
     return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
+  };
+
+  // Filter, Sort, and Paginate Campaigns
+  const filteredAndSortedCampaigns = useMemo(() => {
+    let filtered = [...campaigns];
+
+    // Apply search filter
+    if (searchTerm) {
+      filtered = filtered.filter(campaign =>
+        campaign.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (campaign.description && campaign.description.toLowerCase().includes(searchTerm.toLowerCase()))
+      );
+    }
+
+    // Apply status filter
+    if (statusFilter !== "all") {
+      filtered = filtered.filter(campaign => campaign.status === statusFilter);
+    }
+
+    // Apply date filter
+    if (dateFilter !== "all") {
+      const now = new Date();
+      const filterDate = new Date();
+      
+      switch (dateFilter) {
+        case "7days":
+          filterDate.setDate(now.getDate() - 7);
+          break;
+        case "30days":
+          filterDate.setDate(now.getDate() - 30);
+          break;
+        case "90days":
+          filterDate.setDate(now.getDate() - 90);
+          break;
+      }
+      
+      filtered = filtered.filter(campaign => new Date(campaign.created_at) >= filterDate);
+    }
+
+    // Apply sorting
+    filtered.sort((a, b) => {
+      let comparison = 0;
+      
+      switch (sortBy) {
+        case "name":
+          comparison = a.name.localeCompare(b.name);
+          break;
+        case "created_at":
+          comparison = new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+          break;
+        case "status":
+          comparison = a.status.localeCompare(b.status);
+          break;
+      }
+      
+      return sortOrder === "asc" ? comparison : -comparison;
+    });
+
+    return filtered;
+  }, [campaigns, searchTerm, statusFilter, dateFilter, sortBy, sortOrder]);
+
+  // Calculate pagination
+  const totalPages = Math.ceil(filteredAndSortedCampaigns.length / itemsPerPage);
+  const paginatedCampaigns = useMemo(() => {
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    return filteredAndSortedCampaigns.slice(startIndex, endIndex);
+  }, [filteredAndSortedCampaigns, currentPage, itemsPerPage]);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter, dateFilter]);
+
+  const handleSort = (column: "name" | "created_at" | "status") => {
+    if (sortBy === column) {
+      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+    } else {
+      setSortBy(column);
+      setSortOrder("desc");
+    }
+  };
+
+  const handleCampaignClick = (campaign: Campaign) => {
+    setSelectedCampaign(campaign);
+    setShowDetailsModal(true);
   };
 
   if (loading) {
@@ -1075,7 +1174,7 @@ export function CampaignDashboard() {
                       transition-all duration-300"
         >
           <div className="p-8 border-b border-slate-600/50 bg-slate-800/30 backdrop-blur-sm">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-4">
                 <div
                   className="w-12 h-12 bg-gradient-to-br from-purple-500/20 to-indigo-500/20 
@@ -1095,7 +1194,7 @@ export function CampaignDashboard() {
               </div>
               <div className="flex items-center gap-4">
                 <motion.button
-                  onClick={fetchCampaigns}
+                  onClick={() => fetchCampaigns()}
                   whileHover={{ scale: 1.1, rotate: 45 }}
                   whileTap={{ scale: 0.95 }}
                   className="p-3 text-slate-400 hover:text-white rounded-xl hover:bg-slate-700/50
@@ -1117,6 +1216,75 @@ export function CampaignDashboard() {
                   New Campaign
                 </motion.button>
               </div>
+            </div>
+
+            {/* Search and Filter Controls */}
+            <div className="flex flex-col md:flex-row gap-4">
+              {/* Search Bar */}
+              <div className="relative flex-1">
+                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Search campaigns..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-12 pr-4 py-3 bg-slate-700/50 border border-slate-600/50 
+                           rounded-xl text-white placeholder-slate-400
+                           focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50
+                           transition-all duration-200"
+                />
+              </div>
+
+              {/* Status Filter */}
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-white
+                         focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50
+                         transition-all duration-200 cursor-pointer"
+              >
+                <option value="all">All Status</option>
+                <option value="active">Active</option>
+                <option value="paused">Paused</option>
+                <option value="completed">Completed</option>
+                <option value="draft">Draft</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+
+              {/* Date Filter */}
+              <select
+                value={dateFilter}
+                onChange={(e) => setDateFilter(e.target.value)}
+                className="px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-white
+                         focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50
+                         transition-all duration-200 cursor-pointer"
+              >
+                <option value="all">All Time</option>
+                <option value="7days">Last 7 Days</option>
+                <option value="30days">Last 30 Days</option>
+                <option value="90days">Last 90 Days</option>
+              </select>
+
+              {/* Items Per Page */}
+              <select
+                value={itemsPerPage}
+                onChange={(e) => {
+                  setItemsPerPage(Number(e.target.value));
+                  setCurrentPage(1); // Reset to page 1 when changing page size
+                }}
+                className="px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-white
+                         focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50
+                         transition-all duration-200 cursor-pointer"
+              >
+                <option value={10}>10 per page</option>
+                <option value={20}>20 per page</option>
+              </select>
+            </div>
+
+            {/* Results Summary */}
+            <div className="mt-4 text-sm text-slate-400">
+              Showing {paginatedCampaigns.length} of {filteredAndSortedCampaigns.length} campaigns
+              {searchTerm || statusFilter !== "all" || dateFilter !== "all" ? " (filtered)" : ""}
             </div>
           </div>
 
@@ -1241,14 +1409,32 @@ export function CampaignDashboard() {
             <table className="w-full">
               <thead>
                 <tr className="bg-gradient-to-r from-slate-700/40 to-slate-600/40 border-b border-slate-500/50">
-                  <th className="px-8 py-6 text-left text-sm font-bold text-slate-200 uppercase tracking-wider">
-                    Campaign
+                  <th 
+                    onClick={() => handleSort("name")}
+                    className="px-8 py-6 text-left text-sm font-bold text-slate-200 uppercase tracking-wider cursor-pointer hover:text-white transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      Campaign
+                      <ArrowUpDown className="w-4 h-4" />
+                    </div>
                   </th>
-                  <th className="px-8 py-6 text-left text-sm font-bold text-slate-200 uppercase tracking-wider">
-                    Status
+                  <th 
+                    onClick={() => handleSort("status")}
+                    className="px-8 py-6 text-left text-sm font-bold text-slate-200 uppercase tracking-wider cursor-pointer hover:text-white transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      Status
+                      <ArrowUpDown className="w-4 h-4" />
+                    </div>
                   </th>
-                  <th className="px-8 py-6 text-left text-sm font-bold text-slate-200 uppercase tracking-wider">
-                    Created
+                  <th 
+                    onClick={() => handleSort("created_at")}
+                    className="px-8 py-6 text-left text-sm font-bold text-slate-200 uppercase tracking-wider cursor-pointer hover:text-white transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      Created
+                      <ArrowUpDown className="w-4 h-4" />
+                    </div>
                   </th>
                   <th className="px-8 py-6 text-left text-sm font-bold text-slate-200 uppercase tracking-wider">
                     Actions
@@ -1256,13 +1442,24 @@ export function CampaignDashboard() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-600/30">
-                {campaigns
-                  .map((campaign, index) => (
+                {paginatedCampaigns.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-8 py-12 text-center text-slate-400">
+                      <div className="flex flex-col items-center gap-3">
+                        <Filter className="w-12 h-12 text-slate-500" />
+                        <p className="text-lg font-medium">No campaigns found</p>
+                        <p className="text-sm">Try adjusting your search or filters</p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  paginatedCampaigns.map((campaign, index) => (
                     <motion.tr
                       key={campaign.id}
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.3, delay: index * 0.1 }}
+                      transition={{ duration: 0.3, delay: index * 0.05 }}
+                      onClick={() => handleCampaignClick(campaign)}
                       whileHover={{
                         scale: 1.01,
                         backgroundColor: "rgba(51, 65, 85, 0.4)",
@@ -1280,7 +1477,7 @@ export function CampaignDashboard() {
                             {campaign.name}
                           </div>
                           <div className="text-sm text-slate-400 mt-1 group-hover:text-slate-300 transition-colors">
-                            {campaign.description}
+                            {campaign.description || "No description"}
                           </div>
                         </motion.div>
                       </td>
@@ -1298,29 +1495,7 @@ export function CampaignDashboard() {
                         {new Date(campaign.created_at).toLocaleDateString()}
                       </td>
                       <td className="px-8 py-6 whitespace-nowrap text-sm font-medium">
-                        <div className="flex items-center gap-3">
-                          {campaign.status === "draft" && (
-                            <motion.button
-                              onClick={() => {}}
-                              disabled={true}
-                              className="p-2 text-emerald-400/30 rounded-lg cursor-not-allowed opacity-50"
-                            >
-                              <Play className="w-5 h-5" />
-                            </motion.button>
-                          )}
-                          <motion.button
-                            onClick={() => {}}
-                            disabled={campaign.status === "draft"}
-                            whileHover={campaign.status !== "draft" ? { scale: 1.1, y: -2 } : {}}
-                            whileTap={campaign.status !== "draft" ? { scale: 0.95 } : {}}
-                            className={`p-2 rounded-lg transition-all duration-200 ${
-                              campaign.status === "draft"
-                                ? "text-blue-400/30 cursor-not-allowed opacity-50"
-                                : "text-blue-400 hover:text-blue-300 hover:bg-blue-500/20 shadow-sm hover:shadow-md"
-                            }`}
-                          >
-                            <Settings className="w-5 h-5" />
-                          </motion.button>
+                        <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
                           {campaign.status === "completed" && (
                             <motion.button
                               onClick={() => handleDeleteCampaign(campaign.id)}
@@ -1341,10 +1516,85 @@ export function CampaignDashboard() {
                         </div>
                       </td>
                     </motion.tr>
-                  ))}
+                  ))
+                )}
               </tbody>
             </table>
           </div>
+
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
+            <div className="p-6 border-t border-slate-600/50 bg-slate-800/20 backdrop-blur-sm">
+              <div className="flex items-center justify-between">
+                <div className="text-sm text-slate-400">
+                  Page {currentPage} of {totalPages}
+                </div>
+                <div className="flex items-center gap-2">
+                  <motion.button
+                    onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                    disabled={currentPage === 1}
+                    whileHover={currentPage !== 1 ? { scale: 1.05 } : {}}
+                    whileTap={currentPage !== 1 ? { scale: 0.95 } : {}}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 ${
+                      currentPage === 1
+                        ? "bg-slate-700/30 text-slate-500 cursor-not-allowed"
+                        : "bg-slate-700/50 text-white hover:bg-slate-600/50"
+                    }`}
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                    Previous
+                  </motion.button>
+                  
+                  {/* Page Numbers */}
+                  <div className="flex gap-1">
+                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                      let pageNum;
+                      if (totalPages <= 5) {
+                        pageNum = i + 1;
+                      } else if (currentPage <= 3) {
+                        pageNum = i + 1;
+                      } else if (currentPage >= totalPages - 2) {
+                        pageNum = totalPages - 4 + i;
+                      } else {
+                        pageNum = currentPage - 2 + i;
+                      }
+                      
+                      return (
+                        <motion.button
+                          key={pageNum}
+                          onClick={() => setCurrentPage(pageNum)}
+                          whileHover={{ scale: 1.1 }}
+                          whileTap={{ scale: 0.95 }}
+                          className={`w-10 h-10 rounded-lg transition-all duration-200 ${
+                            currentPage === pageNum
+                              ? "bg-blue-600 text-white"
+                              : "bg-slate-700/50 text-slate-300 hover:bg-slate-600/50"
+                          }`}
+                        >
+                          {pageNum}
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+
+                  <motion.button
+                    onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                    disabled={currentPage === totalPages}
+                    whileHover={currentPage !== totalPages ? { scale: 1.05 } : {}}
+                    whileTap={currentPage !== totalPages ? { scale: 0.95 } : {}}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 ${
+                      currentPage === totalPages
+                        ? "bg-slate-700/30 text-slate-500 cursor-not-allowed"
+                        : "bg-slate-700/50 text-white hover:bg-slate-600/50"
+                    }`}
+                  >
+                    Next
+                    <ChevronRight className="w-5 h-5" />
+                  </motion.button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -1464,6 +1714,145 @@ export function CampaignDashboard() {
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Campaign Details Modal */}
+      {showDetailsModal && selectedCampaign && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 overflow-y-auto">
+          <div className="fixed inset-0 flex items-start justify-center p-4 pt-12">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="bg-gradient-to-br from-slate-800 via-slate-900 to-slate-800 rounded-3xl shadow-2xl w-full max-w-4xl border border-slate-700/50 relative overflow-hidden"
+            >
+              {/* Gradient overlay */}
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-purple-500/5 pointer-events-none" />
+              
+              <div className="relative">
+                {/* Header */}
+                <div className="p-8 border-b border-slate-600/50 bg-slate-800/30 backdrop-blur-sm">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-4 mb-3">
+                        <div className="w-14 h-14 bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-2xl flex items-center justify-center">
+                          <BarChart3 className="w-7 h-7 text-blue-400" />
+                        </div>
+                        <div>
+                          <h2 className="text-3xl font-bold text-white">{selectedCampaign.name}</h2>
+                          <p className="text-slate-400 mt-1">{selectedCampaign.description || "No description"}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-semibold border ${getStatusColor(selectedCampaign.status)}`}>
+                          {selectedCampaign.status.charAt(0).toUpperCase() + selectedCampaign.status.slice(1)}
+                        </span>
+                        <span className="text-sm text-slate-400">
+                          Created: {new Date(selectedCampaign.created_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </div>
+                    <motion.button
+                      onClick={() => setShowDetailsModal(false)}
+                      whileHover={{ scale: 1.1, rotate: 90 }}
+                      whileTap={{ scale: 0.95 }}
+                      className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-700/50 transition-all duration-200"
+                    >
+                      <X className="w-6 h-6" />
+                    </motion.button>
+                  </div>
+                </div>
+
+                {/* Content */}
+                <div className="p-8 space-y-6">
+                  {/* Campaign Configuration */}
+                  <div className="bg-slate-700/30 rounded-2xl p-6 border border-slate-600/50">
+                    <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                      <Settings className="w-5 h-5" />
+                      Configuration
+                    </h3>
+                    <div className="grid grid-cols-2 gap-6">
+                      <div>
+                        <p className="text-sm text-slate-400 mb-1">Max Attempts</p>
+                        <p className="text-lg font-semibold text-white">{selectedCampaign.max_attempts}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-slate-400 mb-1">Attempt Spacing</p>
+                        <p className="text-lg font-semibold text-white">{selectedCampaign.attempt_spacing_minutes} minutes</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-slate-400 mb-1">Dialing Window</p>
+                        <p className="text-lg font-semibold text-white">
+                          {selectedCampaign.dialing_window_start} - {selectedCampaign.dialing_window_end}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-slate-400 mb-1">Auto Flag Threshold</p>
+                        <p className="text-lg font-semibold text-white">{selectedCampaign.auto_flag_threshold || "Not set"}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Quick Actions */}
+                  <div className="flex gap-3">
+                    {selectedCampaign.status !== "draft" && selectedCampaign.status !== "active" && (
+                      <motion.button
+                        onClick={() => {
+                          setShowDetailsModal(false);
+                          setSelectedCampaign(selectedCampaign);
+                          setShowAnalyticsModal(true);
+                        }}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl transition-all duration-200 font-semibold"
+                      >
+                        <BarChart3 className="w-5 h-5" />
+                        View Analytics
+                      </motion.button>
+                    )}
+                    {selectedCampaign.status === "completed" && (
+                      <motion.button
+                        onClick={() => {
+                          if (confirm("Are you sure you want to delete this campaign?")) {
+                            handleDeleteCampaign(selectedCampaign.id);
+                            setShowDetailsModal(false);
+                          }
+                        }}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        className="flex items-center justify-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-500 text-white rounded-xl transition-all duration-200 font-semibold"
+                      >
+                        <Square className="w-5 h-5" />
+                        Delete Campaign
+                      </motion.button>
+                    )}
+                  </div>
+
+                  {/* Info Note */}
+                  <div className="bg-blue-500/10 border border-blue-400/30 rounded-xl p-4">
+                    <p className="text-sm text-blue-300">
+                      <strong>Note:</strong> Full campaign analytics, call history, and detailed metrics will be available when the campaign is active or completed.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Footer */}
+                <div className="p-6 border-t border-slate-600/50 bg-slate-800/20 backdrop-blur-sm">
+                  <div className="flex justify-end">
+                    <motion.button
+                      onClick={() => setShowDetailsModal(false)}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      className="px-6 py-3 bg-slate-700/50 hover:bg-slate-600/50 text-white rounded-xl transition-all duration-200 font-medium"
+                    >
+                      Close
+                    </motion.button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
           </div>
         </div>
       )}
