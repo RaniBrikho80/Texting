@@ -981,6 +981,33 @@ router.post('/incoming', express.urlencoded({ extended: false }), async (req, re
       processingTime: Date.now() - requestStartTime
     });
 
+    // === DEVELOPMENT ROUTING CHECK ===
+    // Import the dev webhook router
+    const { isDevOrganization, forwardToDevBackend, logRoutingDecision } = await import('../../../shared/middleware/dev-webhook-router.js');
+    
+    // Check if this is the development organization
+    if (isDevOrganization(organization_id)) {
+      logRoutingDecision(organization_id, '/api/v1/ai-agents/incoming', true);
+      
+      try {
+        // Forward to development backend
+        const devResponse = await forwardToDevBackend(req, '/api/v1/ai-agents/incoming');
+        
+        // Return the dev backend's response
+        return res.status(devResponse.status).type('text/xml').send(devResponse.data);
+      } catch (error) {
+        logError('AI_AGENTS', `[${twilioCallSid}] Failed to route to dev backend`, {
+          error: error.message,
+          organization_id
+        });
+        
+        // Fallback to production processing if dev backend is down
+        logWarn('AI_AGENTS', `[${twilioCallSid}] Falling back to production processing for dev org`);
+      }
+    } else {
+      logRoutingDecision(organization_id, '/api/v1/ai-agents/incoming', false);
+    }
+
     // === TIME-BASED ROUTING INTEGRATION ===
     // Check if time-based routing is enabled for this phone number
     let routingAction = null;
