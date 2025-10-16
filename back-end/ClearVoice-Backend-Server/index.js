@@ -6419,6 +6419,9 @@ app.get('/api/v1/potential_deals', async (req, res) => {
             }
         }
 
+        // Get organization ID from headers
+        const organization_id = req.headers['x-organization-id'];
+
         // AUTHORIZATION CHECK: Restrict view=all to admins/managers
         if (view === 'all') {
             // Check if user has admin/manager role
@@ -6426,7 +6429,7 @@ app.get('/api/v1/potential_deals', async (req, res) => {
                 .from('user_roles')
                 .select('role')
                 .eq('user_id', user_id)
-                .eq('organization_id', req.organization_id);
+                .eq('organization_id', organization_id);
 
             const hasAdminAccess = userRoles?.some(r => 
                 ['master_admin', 'organization_admin', 'manager'].includes(r.role)
@@ -6444,7 +6447,7 @@ app.get('/api/v1/potential_deals', async (req, res) => {
         let query = supabase
             .from('potential_deals')
             .select('*', { count: 'exact' })
-            .eq('organization_id', req.organization_id);
+            .eq('organization_id', organization_id);
 
         // Filter based on view type
         if (view === 'available') {
