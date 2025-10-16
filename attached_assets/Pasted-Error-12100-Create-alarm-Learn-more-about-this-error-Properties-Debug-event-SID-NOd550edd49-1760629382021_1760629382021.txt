@@ -1,0 +1,313 @@
+Error - 12100
+Create alarm
+Learn more about this error
+Properties
+Debug event SID
+
+NOd550edd49d42b1ade19fc77efea3309e
+
+Service SID
+
+--
+
+Resource SID
+
+CA8943857790ee2ca9cf7e420db19b281f
+
+Timestamp
+
+3:40pm UTC 2025-Oct-16
+
+Message
+
+Document parse failure
+
+Error Description
+Possible Solutions
+Possible Causes
+Request Inspector
+URL
+
+https://replit.com/login
+
+Product
+
+Programmable Voice
+
+Timestamp
+
+2025-10-16 15:40:30
+
+HTTP status
+
+200
+
+Post
+
+Expand All
+
+Replay request
+
+Clear
+Request
+URL
+https://replit.com/login
+
+Parameters
+
+Show raw data
+Called
+
++15865766129
+
+ToState
+
+MI
+
+CallerCountry
+
+US
+
+Direction
+
+inbound
+
+CallerState
+
+MI
+
+ToZip
+
+48091
+
+CallSid
+
+CA8943857790ee2ca9cf...
+
+To
+
++15865766129
+
+CallerZip
+
+48088
+
+ToCountry
+
+US
+
+StirVerstat
+
+TN-Validation-Passed-A
+
+CallToken
+
+%7B%22parentCallInfo...
+
+CalledZip
+
+48091
+
+ApiVersion
+
+2010-04-01
+
+CalledCity
+
+CENTER LINE
+
+CallStatus
+
+ringing
+
+From
+
++15868734576
+
+AccountSid
+
+AC6946d5505ae2f2ab54...
+
+CalledCountry
+
+US
+
+CallerCity
+
+WARREN
+
+ApplicationSid
+
+APb9bf13d024ae619b4b...
+
+ToCity
+
+CENTER LINE
+
+FromCountry
+
+US
+
+Caller
+
++15868734576
+
+ErrorUrl
+
+https://replit.com/l...
+
+FromCity
+
+WARREN
+
+CalledState
+
+MI
+
+ErrorCode
+
+12100
+
+FromZip
+
+48088
+
+FromState
+
+MI
+
+Message text
+
+Show raw data
+Msg
+
+Document parse failure
+
+line
+
+1
+
+parserMessage
+
+DOCTYPE is disallowed when the feature "http://apache.org/xml/features/disallow-doctype-decl" set...
+
+ErrorCode
+
+12100
+
+cols
+
+10
+
+LogLevel
+
+ERROR
+
+url
+
+https://replit.com/login?privateDeployment=true&goto=%2F__replshield%3Fredirect%3Dhttps%3A%2F%2Fl...
+
+Response
+Headers
+Transfer-Encoding
+
+chunked
+
+x-envoy-upstream-service-time
+
+154
+
+cf-ray
+
+98f8a7b1cdedc991-IAD
+
+Server
+
+envoy
+
+x-frame-options
+
+DENY
+
+cf-cache-status
+
+HIT
+
+Date
+
+Thu, 16 Oct 2025 15:40:30 GMT
+
+strict-transport-security
+
+max-age=31536000; preload
+
+x-twilio-webhookattempt
+
+1
+
+cdn-cache-control
+
+public, stale-while-revali...
+
+reporting-endpoints
+
+csp-endpoint="https://o115...
+
+x-twilio-webhookinsights
+
+req_sent_at=1760629230358,...
+
+Cache-Control
+
+public, stale-while-revali...
+
+x-content-type-options
+
+nosniff
+
+x-nextjs-cache
+
+HIT
+
+x-powered-by
+
+Next.js
+
+Set-Cookie
+
+__cf_bm=Ue0f0Dx2m_5Rbfx2Bi...
+
+Vary
+
+Accept-Encoding
+
+content-security-policy-report-only
+
+default-src * 'unsafe-eval...
+
+report-to
+
+{"group":"csp-endpoint","m...
+
+alt-svc
+
+h3=":443"; ma=86400
+
+Age
+
+0
+
+Content-Type
+
+text/html; charset=utf-8
+
+Location
+
+https://replit.com/login?p...
+
+Body
+
+Show raw data
+
+Copy response body
+<!DOCTYPE html><html lang="en" class="replit-ui-theme-root notranslate" translate="no" style="-webkit-app-region:drag"><head><title data-next-head="">Sign Up - Replit</title><link rel="shortcut icon" href="/public/icons/favicon-prompt-192.png" sizes="192x192" type="image/png" data-next-head=""/><meta property="og:title" content="Sign Up" data-next-head=""/><meta property="og:description" content="Build and deploy software collaboratively with the power of AI without spending a second on setup." data-next-head=""/><meta property="og:type" content="article" data-next-head=""/><meta property="og:image" content="https://replit.com/public/images/opengraph.png" data-next-head=""/><meta property...
