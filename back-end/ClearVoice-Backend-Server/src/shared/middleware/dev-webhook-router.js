@@ -34,23 +34,52 @@ export async function forwardToDevBackend(req, endpoint) {
     }
 
     const targetUrl = `${DEV_BACKEND_URL}${endpoint}`;
+    const contentType = req.headers['content-type'] || 'application/json';
     
-    logInfo('DevWebhookRouter', `Forwarding request to dev backend`, {
-        endpoint,
-        targetUrl,
-        method: req.method,
-        originalPath: req.path,
-        bodyKeys: Object.keys(req.body || {})
-    });
+    // Determine the request payload format based on content type
+    let requestData;
+    if (contentType.includes('application/x-www-form-urlencoded')) {
+        // For form-encoded data (Twilio), re-encode the parsed body
+        const URLSearchParams = (await import('url')).URLSearchParams;
+        const params = new URLSearchParams();
+        
+        for (const [key, value] of Object.entries(req.body || {})) {
+            params.append(key, value);
+        }
+        
+        requestData = params.toString();
+        
+        logInfo('DevWebhookRouter', `Forwarding form-encoded request to dev backend`, {
+            endpoint,
+            targetUrl,
+            method: req.method,
+            originalPath: req.path,
+            bodyKeys: Object.keys(req.body || {}),
+            contentType: 'application/x-www-form-urlencoded',
+            payloadLength: requestData.length
+        });
+    } else {
+        // For JSON data (Ultravox), send as-is
+        requestData = req.body;
+        
+        logInfo('DevWebhookRouter', `Forwarding JSON request to dev backend`, {
+            endpoint,
+            targetUrl,
+            method: req.method,
+            originalPath: req.path,
+            bodyKeys: Object.keys(req.body || {}),
+            contentType: 'application/json'
+        });
+    }
 
     try {
         // Forward the request to the dev backend with authentication header
         const response = await axios({
             method: req.method,
             url: targetUrl,
-            data: req.body,
+            data: requestData,
             headers: {
-                'Content-Type': req.headers['content-type'] || 'application/json',
+                'Content-Type': contentType,
                 'X-Dev-Webhook-Secret': DEV_WEBHOOK_SECRET,
                 'X-Original-Path': req.path,
                 'X-Forwarded-From': 'production'
