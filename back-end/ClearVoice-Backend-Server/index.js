@@ -6724,6 +6724,14 @@ app.post('/api/v1/potential_deals/:deal_id/claim', async (req, res) => {
             throw claimError;
         }
 
+        // Emit real-time update to organization room
+        if (global.io) {
+            global.io.to(`org:${organization_id}`).emit('deal:claimed', {
+                deal: claimedDeal,
+                claimed_by: user_id
+            });
+        }
+
         res.json({
             status: "success",
             data: claimedDeal,
@@ -6790,6 +6798,13 @@ app.post('/api/v1/potential_deals/:deal_id/release', async (req, res) => {
 
         if (releaseError) {
             throw releaseError;
+        }
+
+        // Emit real-time update to organization room
+        if (global.io) {
+            global.io.to(`org:${organization_id}`).emit('deal:released', {
+                deal: releasedDeal
+            });
         }
 
         res.json({
@@ -6875,6 +6890,14 @@ app.post('/api/v1/potential_deals/:deal_id/save', async (req, res) => {
             throw saveError;
         }
 
+        // Emit real-time update to organization room
+        if (global.io) {
+            global.io.to(`org:${organization_id}`).emit('deal:saved', {
+                deal: savedDeal,
+                saved_by: user_id
+            });
+        }
+
         res.json({
             status: "success",
             data: savedDeal,
@@ -6947,6 +6970,14 @@ app.post('/api/v1/potential_deals/:deal_id/discard', async (req, res) => {
 
         if (discardError) {
             throw discardError;
+        }
+
+        // Emit real-time update to organization room
+        if (global.io) {
+            global.io.to(`org:${organization_id}`).emit('deal:discarded', {
+                deal: discardedDeal,
+                discarded_by: user_id
+            });
         }
 
         res.json({
