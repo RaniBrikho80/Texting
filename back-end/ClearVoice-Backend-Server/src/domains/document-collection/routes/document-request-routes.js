@@ -61,38 +61,81 @@ async function triggerDocumentOutreach(request, organizationId) {
       console.error('[DocumentOutreach] SMS failed:', smsError);
     }
 
-    // For high/urgent intensity, also make a phone call
+    // For high/urgent intensity, also make an AI voice call with Ultravox
     if (request.intensity_level === 'high' || request.intensity_level === 'urgent') {
       try {
+        // Get organization details for the prompt
+        const { data: orgData } = await supabaseServiceRole
+          .from('organizations')
+          .select('name')
+          .eq('id', organizationId)
+          .single();
+
+        const organizationName = orgData?.name || 'our office';
+
+        // Generate AI system prompt for document collection
+        const systemPrompt = DocumentCollectionPromptGenerator.generateSystemPrompt({
+          contactName: request.contact_name,
+          documentType: request.document_type,
+          documentDescription: request.document_description || '',
+          organizationName: organizationName,
+          uploadUrl: uploadUrl,
+          rejectionContext: request.ai_rejection_reason,
+          isRetry: (request.total_call_attempts || 0) > 0,
+          attemptNumber: (request.total_call_attempts || 0) + 1
+        });
+
+        // Prepare call details for Ultravox
+        const callDetails = {
+          call_type: 'document_collection',
+          prompt_content: systemPrompt,
+          organization_id: organizationId,
+          // Store request ID for webhook tracking
+          document_request_id: request.id,
+          // Include contact info
+          lead: {
+            name: request.contact_name,
+            phone_number: request.phone_number
+          }
+        };
+
+        // Create Ultravox call
+        const ultravoxResponse = await createUltravoxCall(callDetails);
+        const ultravoxCallId = ultravoxResponse.callId;
+        const ultravoxJoinUrl = ultravoxResponse.joinUrl;
+
+        console.log('[DocumentOutreach] Ultravox call created:', ultravoxCallId);
+
+        // Create TwiML to connect to Ultravox
         const twiml = `
           <Response>
-            <Say voice="Polly.Matthew">
-              Hello ${request.contact_name}. This is an important message regarding your ${request.document_type}. 
-              We've sent you a secure link via text message to upload this document. 
-              Please check your messages and upload the document as soon as possible. Thank you.
-            </Say>
+            <Connect>
+              <Stream url="${ultravoxJoinUrl}" />
+            </Connect>
           </Response>
         `;
 
+        // Initiate the Twilio call with Ultravox connection
         await twilioClient.calls.create({
           to: request.phone_number,
           from: fromNumber,
           twiml: twiml
         });
 
-        console.log('[DocumentOutreach] Call initiated to:', request.phone_number);
+        console.log('[DocumentOutreach] AI voice call initiated to:', request.phone_number);
 
-        // Update call attempt count
+        // Update call attempt count and store Ultravox call ID
         await supabaseServiceRole
           .from('document_requests')
           .update({
             total_call_attempts: (request.total_call_attempts || 0) + 1,
-            last_contact_at: new Date().toISOString()
+            last_contact_at: new Date().toISOString(),
+            last_ultravox_call_id: ultravoxCallId
           })
           .eq('id', request.id);
 
       } catch (callError) {
-        console.error('[DocumentOutreach] Call failed:', callError);
+        console.error('[DocumentOutreach] AI voice call failed:', callError);
       }
     }
 
