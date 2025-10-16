@@ -154,7 +154,7 @@ router.post('/requests', authenticateToken, async (req, res) => {
  */
 router.get('/requests', authenticateToken, async (req, res) => {
   try {
-    const organizationId = req.user?.organizationId;
+    const organizationId = req.headers['x-organization-id'];
     const { status, documentType, search } = req.query;
 
     let query = supabaseServiceRole

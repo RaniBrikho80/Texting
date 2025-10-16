@@ -6390,9 +6390,11 @@ app.get('/api/v1/potential_deals', async (req, res) => {
         });
         
         // First, release any expired claims
-        await supabaseServiceRole.rpc('release_expired_deal_claims').catch(err => {
+        try {
+            await supabaseServiceRole.rpc('release_expired_deal_claims');
+        } catch (err) {
             console.warn('Failed to release expired claims:', err.message);
-        });
+        }
 
         const user_id = req.user?.id;
         const user_role = req.user?.role; // Assuming role is available in req.user
@@ -6665,9 +6667,11 @@ app.post('/api/v1/potential_deals/:deal_id/claim', async (req, res) => {
         const { timeout_minutes = 15 } = req.body;
 
         // First, release any expired claims
-        await supabaseServiceRole.rpc('release_expired_deal_claims').catch(err => {
+        try {
+            await supabaseServiceRole.rpc('release_expired_deal_claims');
+        } catch (err) {
             console.warn('Failed to release expired claims:', err.message);
-        });
+        }
 
         // ATOMIC CLAIM: Update only if still unclaimed (prevents race conditions)
         const claim_expires_at = new Date(Date.now() + timeout_minutes * 60 * 1000).toISOString();
