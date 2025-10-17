@@ -73,7 +73,14 @@ async function triggerDocumentOutreach(request, organizationId) {
 
         const organizationName = orgData?.name || 'our office';
 
-        // Generate AI system prompt for document collection
+        // Get conversation memory for personalization
+        const { ConversationMemoryService } = await import('../services/conversation-memory-service.js');
+        const memoryContext = await ConversationMemoryService.getMemoryContext(
+          organizationId,
+          request.phone_number
+        );
+
+        // Generate AI system prompt for document collection with memory and verification
         const systemPrompt = DocumentCollectionPromptGenerator.generateSystemPrompt({
           contactName: request.contact_name,
           documentType: request.document_type,
@@ -82,7 +89,12 @@ async function triggerDocumentOutreach(request, organizationId) {
           uploadUrl: uploadUrl,
           rejectionContext: request.ai_rejection_reason,
           isRetry: (request.total_call_attempts || 0) > 0,
-          attemptNumber: (request.total_call_attempts || 0) + 1
+          attemptNumber: (request.total_call_attempts || 0) + 1,
+          memoryContext: memoryContext,
+          companyPhone: request.company_phone_number,
+          companyWebsite: request.company_website,
+          transferNumber: request.transfer_phone_number,
+          transferContact: request.transfer_contact_name || 'our team'
         });
 
         // Prepare call details for Ultravox
