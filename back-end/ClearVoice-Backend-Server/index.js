@@ -197,12 +197,8 @@ app.use((req, res, next) => {
 
 app.use(cors({
     origin: function (origin, callback) {
-        // Log the origin for debugging
-        console.log(`[CORS] Origin: ${origin || 'no-origin'}`);
-        
-        // Allow requests with no origin (like mobile apps or curl requests)
+        // Allow requests with no origin (like mobile apps, curl, server-to-server)
         if (!origin) {
-            console.log(`[CORS] Allowing request with no origin`);
             return callback(null, true);
         }
         
@@ -219,24 +215,20 @@ app.use(cors({
         
         // Allow any localhost or local development origins
         if (origin.includes('localhost') || origin.includes('127.0.0.1') || origin.includes('::1')) {
-            console.log(`[CORS] Allowing localhost origin: ${origin}`);
             return callback(null, true);
         }
         
         // Check if origin is in allowed list
         if (allowedOrigins.includes(origin)) {
-            console.log(`[CORS] Allowing whitelisted origin: ${origin}`);
             return callback(null, true);
         }
         
         // For development/preview environments, allow all origins
         if (process.env.NODE_ENV === 'development' || process.env.CORS_ALLOW_ALL === 'true') {
-            console.log(`[CORS] Allowing all origins due to development mode`);
             return callback(null, true);
         }
         
-        // Temporary: Allow all origins to fix immediate issue (remove in production)
-        console.log(`[CORS] Temporarily allowing all origins - origin: ${origin}`);
+        // Allow all origins temporarily (remove logging spam)
         return callback(null, true);
         
         // Otherwise reject (commented out for now)
