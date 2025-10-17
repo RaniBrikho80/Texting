@@ -1,6 +1,7 @@
 import { useState, useEffect, forwardRef } from 'react';
 import { FileText, Plus, Phone, Calendar, AlertCircle, CheckCircle2, Clock, XCircle, Eye, RefreshCw, Loader2, Search, Check, X } from 'lucide-react';
 import { DashboardLayout } from '../components/DashboardLayout';
+import { ConversationHistory } from '../components/ConversationHistory';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Combobox } from '@headlessui/react';
 import axios from 'axios';
@@ -775,6 +776,14 @@ export function DocumentCollection() {
                   <p className="text-xs text-slate-400 mb-1">Created</p>
                   <p className="text-white">{new Date(selectedRequest.createdAt).toLocaleString()}</p>
                 </div>
+              </div>
+
+              {/* Conversation History */}
+              <div className="mt-6">
+                <ConversationHistory 
+                  requestId={selectedRequest.id} 
+                  organizationId={organization?.id || ''} 
+                />
               </div>
 
               <div className="flex items-center gap-3 mt-6">
