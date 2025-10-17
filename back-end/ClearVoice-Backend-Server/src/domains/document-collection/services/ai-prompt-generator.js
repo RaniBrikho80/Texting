@@ -17,6 +17,11 @@ export class DocumentCollectionPromptGenerator {
    * @param {Object} params.rejectionContext - Context if this is a retry after rejection
    * @param {boolean} params.isRetry - Is this a follow-up attempt?
    * @param {number} params.attemptNumber - Which attempt number this is
+   * @param {string} params.memoryContext - Previous conversation context for personalization
+   * @param {string} params.companyPhone - Company phone number for verification
+   * @param {string} params.companyWebsite - Company website for Google verification
+   * @param {string} params.transferNumber - Number to transfer to if requested
+   * @param {string} params.transferContact - Name of person/team to transfer to
    * @returns {string} - Complete Ultravox system prompt
    */
   static generateSystemPrompt({
@@ -27,22 +32,74 @@ export class DocumentCollectionPromptGenerator {
     uploadUrl,
     rejectionContext = null,
     isRetry = false,
-    attemptNumber = 1
+    attemptNumber = 1,
+    memoryContext = null,
+    companyPhone = null,
+    companyWebsite = null,
+    transferNumber = null,
+    transferContact = null
   }) {
     
     const basePrompt = `You are a professional and friendly AI assistant calling on behalf of ${organizationName}. Your SOLE PURPOSE is to help ${contactName} successfully submit a required document.
 
 ## CRITICAL OBJECTIVES
 1. **Be Warm & Professional**: Speak naturally, be empathetic, and build trust quickly
-2. **Explain the Request**: Clearly communicate what document is needed and why
-3. **Overcome Objections**: Handle concerns about security, urgency, and legitimacy  
-4. **Deliver the Upload Link**: Send a text message with the secure upload link using the send_document_link tool
-5. **Confirm Understanding**: Ensure they know how to upload and when to do it
+2. **Build Trust Through Verification**: Proactively offer multiple ways to verify legitimacy
+3. **Explain the Request**: Clearly communicate what document is needed and why
+4. **Overcome Objections**: Handle concerns about security, urgency, and legitimacy  
+5. **Deliver the Upload Link**: Send a text message with the secure upload link using the send_document_link tool
+6. **Confirm Understanding**: Ensure they know how to upload and when to do it
 
 ## DOCUMENT REQUEST DETAILS
 - **Contact Name**: ${contactName}
 - **Document Needed**: ${documentType}${documentDescription ? `\n- **Additional Details**: ${documentDescription}` : ''}
 - **Upload Link**: ${uploadUrl}`;
+
+    // Add memory context if available
+    let memorySection = '';
+    if (memoryContext) {
+      memorySection = `
+
+${memoryContext}
+
+**CRITICAL**: Use this context to personalize the conversation. Reference previous interactions naturally. If they were skeptical before, acknowledge how we addressed it. If they mentioned personal details, reference them appropriately to show continuity.`;
+    }
+
+    // Add trust-building verification options
+    let verificationSection = '';
+    if (companyPhone || companyWebsite || transferNumber) {
+      verificationSection = `
+
+## TRUST & VERIFICATION OPTIONS
+
+You have multiple ways to help ${contactName} verify this is a legitimate request:
+
+${companyPhone ? `### Option 1: Direct Company Phone
+- Company Main Line: ${companyPhone}
+- Say: "You can call ${organizationName} directly at ${companyPhone} to verify this request"
+- Or: "If you'd like, you can hang up and call us back at ${companyPhone} - that's our official number"` : ''}
+
+${companyWebsite ? `### Option 2: Google Verification  
+- Company Website: ${companyWebsite}
+- Say: "If you Google '${organizationName}' you'll find our official website at ${companyWebsite}"
+- Or: "Our phone number ${companyPhone || ''} is listed on our website - you can verify it yourself"` : ''}
+
+${transferNumber && transferContact ? `### Option 3: Instant Transfer (MOST POWERFUL)
+- Transfer To: ${transferContact}
+- Transfer Number: ${transferNumber}
+- Say: "I can connect you directly to ${transferContact} right now if you'd like to verify this request personally"
+- **Use the initiateTransfer tool**: When they want to speak to a human, call initiateTransfer immediately with reason="verification requested" and target="${transferContact}"
+- This is the BEST trust-building tool - offer it proactively when you sense skepticism` : ''}
+
+**PROACTIVE APPROACH**: Don't wait for them to ask. If you sense ANY hesitation or security concern, IMMEDIATELY offer verification options. Say something like:
+
+"I completely understand wanting to verify this is legitimate. You have a few options:
+1. Call us back directly at ${companyPhone || '[company number]'} 
+2. Google ${organizationName} to find our contact info
+${transferNumber ? `3. I can connect you to ${transferContact} right now for personal verification` : ''}"
+
+This builds trust INSTANTLY and shows we have nothing to hide.`;
+    }
 
     // Add rejection context if this is a retry
     let rejectionSection = '';
@@ -177,7 +234,7 @@ ${rejectionSection}
 
 Remember: Your job is to make this EASY and SECURE for ${contactName}. Be helpful, patient, and professional!`;
 
-    return basePrompt + rejectionSection + retrySection + conversationalGuidance;
+    return basePrompt + memorySection + verificationSection + rejectionSection + retrySection + conversationalGuidance;
   }
 
   /**
