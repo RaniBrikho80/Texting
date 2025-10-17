@@ -5237,8 +5237,8 @@ app.post('/api/v1/amd-result', async (req, res) => {
                                 console.log(`[AMD] Copying transfer_mode from temp_call_details: ${transferMode}`);
                             }
                             if (transferNumber) {
-                                updateData.transfer_phone_number = transferNumber;
-                                console.log(`[AMD] Copying transfer_phone_number from temp_call_details: ${transferNumber}`);
+                                updateData.transfer_number = transferNumber;
+                                console.log(`[AMD] Copying transfer_number from temp_call_details: ${transferNumber}`);
                             }
                             
                             const { error: updateError } = await supabaseServiceRole
@@ -5284,8 +5284,8 @@ app.post('/api/v1/amd-result', async (req, res) => {
                         console.log(`[AMD] ✅ Copying transfer_mode from temp_call_details: ${transferMode}`);
                     }
                     if (transferNumber) {
-                        updateData.transfer_phone_number = transferNumber;
-                        console.log(`[AMD] ✅ Copying transfer_phone_number from temp_call_details: ${transferNumber}`);
+                        updateData.transfer_number = transferNumber;
+                        console.log(`[AMD] ✅ Copying transfer_number from temp_call_details: ${transferNumber}`);
                     }
                     
                     await supabase
