@@ -3174,13 +3174,40 @@ class CallTracker {
                 logCritical('TRANSFER', `Failed to connect to phone number: ${error.message}`, {
                     error: error.message,
                     callSid: request.callSid,
-                    transferNumber: request.transferNumber
+                    transferNumber: request.transferNumber,
+                    stack: error.stack
                 });
-                throw error;
+                
+                // Update call record to reflect phone transfer failure
+                await supabase
+                    .from('calls')
+                    .update({
+                        transfer_status: 'failed',
+                        transfer_mode: 'phone',
+                        transfer_number: request.transferNumber,
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq('call_sid', request.callSid)
+                    .eq('organization_id', organization_id);
+                
+                // CRITICAL: Re-throw the error to prevent fallback to softphone logic
+                // Phone transfers should NEVER fall back to "waiting" status
+                throw new Error(`Phone transfer failed: ${error.message}`);
             }
         }
 
         // STEP 4: Find available agents (only for softphone transfers)
+        // CRITICAL SAFEGUARD: This code should ONLY execute for softphone transfers
+        // Phone transfers either succeed or fail - they never go to "waiting" status
+        if (request.transferMode === 'phone') {
+            logCritical('TRANSFER', 'UNEXPECTED: Phone transfer reached softphone logic - this should never happen!', {
+                callSid: request.callSid,
+                transferMode: request.transferMode,
+                transferNumber: request.transferNumber
+            });
+            throw new Error('Phone transfer logic error: reached softphone code path');
+        }
+        
         logDebug('TRANSFER', 'Finding available agents for softphone transfer');
         const availableAgents = await this.getAvailableAgents(organization_id);
         logDebug('TRANSFER', 'Available agents check result', {

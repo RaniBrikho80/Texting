@@ -295,6 +295,17 @@ app.get('/health', (req, res) => {
     });
 });
 
+// Webhook warmup endpoint - prevents cold start timeouts
+// Twilio times out after 15 seconds, so this endpoint helps keep the server warm
+app.get('/api/v1/webhook-warmup', (req, res) => {
+    res.status(200).json({ 
+        status: 'warm', 
+        message: 'Webhook handler ready',
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime()
+    });
+});
+
 // Middleware to extract Organization ID
 const organizationIdMiddleware = async (req, res, next) => {
     const organizationIdHeader = req.headers['x-organization-id'];
