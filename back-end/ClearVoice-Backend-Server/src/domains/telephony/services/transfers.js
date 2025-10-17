@@ -3084,7 +3084,40 @@ class CallTracker {
                 }
 
                 // Use the transfer phone number from the request
-                const transferPhoneNumber = request.transferNumber;
+                // Format to E.164 if needed (Twilio requires +country code format)
+                let transferPhoneNumber = request.transferNumber;
+                
+                // Remove any non-numeric characters first
+                const digitsOnly = transferPhoneNumber.replace(/\D/g, '');
+                
+                // If it's a 10-digit US number, add +1
+                if (digitsOnly.length === 10) {
+                    transferPhoneNumber = `+1${digitsOnly}`;
+                    logInfo('TRANSFER', 'Formatted 10-digit number to E.164', {
+                        original: request.transferNumber,
+                        formatted: transferPhoneNumber
+                    });
+                }
+                // If it's 11 digits starting with 1, add +
+                else if (digitsOnly.length === 11 && digitsOnly.startsWith('1')) {
+                    transferPhoneNumber = `+${digitsOnly}`;
+                    logInfo('TRANSFER', 'Formatted 11-digit number to E.164', {
+                        original: request.transferNumber,
+                        formatted: transferPhoneNumber
+                    });
+                }
+                // If it's already in E.164 format, use as-is
+                else if (request.transferNumber.startsWith('+')) {
+                    transferPhoneNumber = request.transferNumber;
+                }
+                // Otherwise, assume it's international and add +
+                else {
+                    transferPhoneNumber = `+${digitsOnly}`;
+                    logWarn('TRANSFER', 'Unknown phone format, adding + prefix', {
+                        original: request.transferNumber,
+                        formatted: transferPhoneNumber
+                    });
+                }
                 
                 // Determine which caller ID to show based on callerIdMode
                 // Default to lojiq_number (show DID) if not specified
