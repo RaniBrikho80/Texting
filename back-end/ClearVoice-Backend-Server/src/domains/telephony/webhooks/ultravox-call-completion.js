@@ -364,6 +364,18 @@ export async function handleUltravoxCallCompletion(req, res) {
                         
                         if (docUpdateError) {
                             logError('UltravoxWebhook', `Failed to update document request: ${docUpdateError.message}`);
+                        } else {
+                            // Schedule smart follow-up based on conversation insights
+                            try {
+                                const { SmartFollowupScheduler } = await import('../../document-collection/services/smart-followup-scheduler.js');
+                                const nextAction = await SmartFollowupScheduler.scheduleNextFollowup(
+                                    metadata.document_request_id,
+                                    insights
+                                );
+                                logInfo('UltravoxWebhook', `📅 Scheduled next followup: ${nextAction.reason} - ${nextAction.nextAttemptAt}`);
+                            } catch (schedulerError) {
+                                logError('UltravoxWebhook', `Failed to schedule followup: ${schedulerError.message}`);
+                            }
                         }
                     }
                 } else {
