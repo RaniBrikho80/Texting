@@ -5049,6 +5049,8 @@ app.post('/api/v1/amd-result', async (req, res) => {
     let callDetails = null;
     let ultravoxCallId = null;
     let organizationId = queryOrgId; // Use mutable variable for organization ID
+    let transferMode = null; // Store transfer mode from temp_call_details
+    let transferNumber = null; // Store transfer number from temp_call_details
     try {
         if (tempId) {
             // 🔍 CRITICAL DEBUG: Log what we're querying for
@@ -5057,7 +5059,7 @@ app.post('/api/v1/amd-result', async (req, res) => {
             // Use service-role client to bypass RLS (webhooks are unauthenticated)
             const { data, error } = await supabaseServiceRole
                 .from('temp_call_details')
-                .select('call_details, organization_id, id, created_at, expires_at')
+                .select('call_details, organization_id, id, created_at, expires_at, transfer_mode, transfer_number')
                 .eq('id', tempId)
                 .single();
                 
@@ -5070,7 +5072,9 @@ app.post('/api/v1/amd-result', async (req, res) => {
                 dataKeys: data ? Object.keys(data) : null,
                 organization_id: data?.organization_id,
                 created_at: data?.created_at,
-                expires_at: data?.expires_at
+                expires_at: data?.expires_at,
+                transfer_mode: data?.transfer_mode,
+                transfer_number: data?.transfer_number
             });
                 
             if (error || !data) {
@@ -5093,13 +5097,17 @@ app.post('/api/v1/amd-result', async (req, res) => {
             
             callDetails = data.call_details;
             organizationId = organizationId || data.organization_id; // Use org ID from temp record if not in query
+            transferMode = data.transfer_mode; // Store transfer mode for later use
+            transferNumber = data.transfer_number; // Store transfer number for later use
             
             // 🔍 CRITICAL DEBUG: Log successful retrieval
             console.log(`✅ AMD Webhook: Successfully retrieved temp_call_details:`, {
                 temp_id: tempId,
                 organization_id: organizationId,
                 has_call_details: !!callDetails,
-                call_type: callDetails?.call_type
+                call_type: callDetails?.call_type,
+                transfer_mode: transferMode,
+                transfer_number: transferNumber
             });
             
             // DON'T delete temp_call_details yet - billing webhook needs it
@@ -5217,13 +5225,25 @@ app.post('/api/v1/amd-result', async (req, res) => {
                             });
                             
                             // Use service role client to bypass RLS for webhook operations
+                            const updateData = {
+                                ultravox_call_id: ultravoxCallId,
+                                answered_by: 'human',
+                                machine_detection_duration: MachineDetectionDuration
+                            };
+                            
+                            // Copy transfer settings from temp_call_details if available
+                            if (transferMode) {
+                                updateData.transfer_mode = transferMode;
+                                console.log(`[AMD] Copying transfer_mode from temp_call_details: ${transferMode}`);
+                            }
+                            if (transferNumber) {
+                                updateData.transfer_phone_number = transferNumber;
+                                console.log(`[AMD] Copying transfer_phone_number from temp_call_details: ${transferNumber}`);
+                            }
+                            
                             const { error: updateError } = await supabaseServiceRole
                                 .from('calls')
-                                .update({
-                                    ultravox_call_id: ultravoxCallId,
-                                    answered_by: 'human',
-                                    machine_detection_duration: MachineDetectionDuration
-                                })
+                                .update(updateData)
                                 .eq('call_sid', callSid)
                                 .eq('organization_id', organizationId);
                             
@@ -5248,15 +5268,29 @@ app.post('/api/v1/amd-result', async (req, res) => {
                 } else {
                     // Call record exists (campaign calls) - update it
                     console.log(`[AMD] Updating existing call record for ${callSid} (amd_pending: ${existingCall.amd_pending})`);
+                    
+                    const updateData = {
+                        answered_by: 'human',
+                        machine_detection_duration: MachineDetectionDuration,
+                        ultravox_call_id: ultravoxCallId,
+                        status: 'in-progress',
+                        amd_pending: false
+                    };
+                    
+                    // 🚀 CAMPAIGN TRANSFER FIX: Copy transfer settings from temp_call_details
+                    // This ensures campaign calls use phone transfer mode instead of defaulting to softphone
+                    if (transferMode) {
+                        updateData.transfer_mode = transferMode;
+                        console.log(`[AMD] ✅ Copying transfer_mode from temp_call_details: ${transferMode}`);
+                    }
+                    if (transferNumber) {
+                        updateData.transfer_phone_number = transferNumber;
+                        console.log(`[AMD] ✅ Copying transfer_phone_number from temp_call_details: ${transferNumber}`);
+                    }
+                    
                     await supabase
                         .from('calls')
-                        .update({
-                            answered_by: 'human',
-                            machine_detection_duration: MachineDetectionDuration,
-                            ultravox_call_id: ultravoxCallId,
-                            status: 'in-progress',
-                            amd_pending: false
-                        })
+                        .update(updateData)
                         .eq('call_sid', callSid)
                         .eq('organization_id', organizationId);
                     console.log(`[AMD] Existing call record updated for ${callSid}`);

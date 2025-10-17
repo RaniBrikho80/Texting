@@ -77,6 +77,7 @@ Supabase (PostgreSQL) serves as the primary database, implementing comprehensive
 - **Potential Deals Meta-AI System**: Campaign-specific deal detection using Meta-AI prompt generation, with a claimable deals system, timeout, and comprehensive management fields.
 - **Campaign Creation UX Enhancements**: Includes mandatory voice selection, direct cell transfer caller ID control, scheduling field tooltips, automatic timezone detection, and a flicker-free campaign animation system.
 - **Campaign Transfer Settings Fallback System**: The `/api/v1/initiate-transfer` endpoint intelligently retrieves campaign transfer settings (transfer_mode, transfer_phone_number, caller_id_mode) from the database when Ultravox initiates transfers without these parameters. This ensures campaign calls properly use phone transfer mode instead of defaulting to softphone, preventing calls from getting stuck on hold. The system queries both Twilio SID and Ultravox ID for maximum compatibility and updates call records with retrieved settings.
+- **AMD Transfer Settings Propagation**: The AMD webhook (`/api/v1/amd-result`) automatically copies transfer settings (transfer_mode, transfer_phone_number) from temp_call_details to the calls table when a human answers. This ensures campaign calls created by the autodialer retain their phone transfer configuration throughout the call lifecycle, preventing stuck-on-hold issues when the AI agent attempts transfers. The fix applies to both primary and race-condition update paths.
 
 ## External Dependencies
 
