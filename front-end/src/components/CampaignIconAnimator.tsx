@@ -114,18 +114,17 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
       console.log('[🎬 CampaignIconAnimator] ▶️  Playing Video 2 (active loop)');
       const video = video2Ref.current;
       video.currentTime = 0;
-      video.loop = true;
       video.play().catch(console.error);
     }
   }, [animationState]);
 
-  // Finish current loop when entering power-down state  
+  // When entering power-down state, just disable looping - video continues from current position
   useEffect(() => {
     if (animationState === 'powering-down' && video2Ref.current) {
-      console.log('[🎬 CampaignIconAnimator] 🔴 Power-down: finishing current loop');
+      console.log('[🎬 CampaignIconAnimator] 🔴 Power-down: disabling loop (video continues seamlessly)');
       const video = video2Ref.current;
       video.loop = false;
-      // Don't restart - let it finish the current iteration
+      // Video keeps playing from current position - no visual jump!
     }
   }, [animationState]);
 
@@ -160,9 +159,9 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
           </div>
         )}
 
-        {/* Active State - Video 2 (looping) */}
-        {animationState === 'active' && (
-          <div key="active">
+        {/* Active State & Power-Down State - Same Video 2 element (no unmount/remount) */}
+        {(animationState === 'active' || animationState === 'powering-down') && (
+          <div key="active-running" className="relative">
             <video
               ref={video2Ref}
               src={VIDEO_2}
@@ -172,29 +171,12 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
               onError={(e) => console.error('[🎬 CampaignIconAnimator] ❌ Video 2 error:', e)}
               playsInline
               muted
-              loop
-              autoPlay
-            />
-          </div>
-        )}
-
-        {/* Power-Down State - Video 2 completing */}
-        {animationState === 'powering-down' && (
-          <div key="powering-down" className="relative">
-            <video
-              ref={video2Ref}
-              src={VIDEO_2}
-              className="block w-full h-auto"
-              onEnded={handleVideo2End}
-              onLoadedData={() => console.log('[🎬 CampaignIconAnimator] ✅ Video 2 loaded (power-down)')}
-              onError={(e) => console.error('[🎬 CampaignIconAnimator] ❌ Video 2 error (power-down):', e)}
-              playsInline
-              muted
+              loop={animationState === 'active'}
               autoPlay
             />
             
-            {/* Power down text overlay */}
-            {showPowerDownText && (
+            {/* Power down text overlay - only shown during power-down */}
+            {animationState === 'powering-down' && showPowerDownText && (
               <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 whitespace-nowrap bg-gray-900/80 px-3 py-1 rounded-full">
                 <span className="text-xs font-medium text-red-400">
                   Powering Down...
