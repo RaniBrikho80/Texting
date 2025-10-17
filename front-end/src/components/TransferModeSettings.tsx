@@ -7,6 +7,8 @@ interface TransferModeSettingsProps {
   transferNumber: string;
   onTransferModeChange: (mode: 'softphone' | 'phone') => void;
   onTransferNumberChange: (number: string) => void;
+  callerIdMode?: 'lojiq_number' | 'customer_number';
+  onCallerIdModeChange?: (mode: 'lojiq_number' | 'customer_number') => void;
   disabled?: boolean;
   showActiveNotice?: boolean;
 }
@@ -16,6 +18,8 @@ export function TransferModeSettings({
   transferNumber, 
   onTransferModeChange, 
   onTransferNumberChange,
+  callerIdMode = 'lojiq_number',
+  onCallerIdModeChange,
   disabled = false,
   showActiveNotice = false
 }: TransferModeSettingsProps) {
@@ -214,6 +218,72 @@ export function TransferModeSettings({
                   All qualified leads will be transferred to this number when requesting to speak with a manager
                 </p>
               </div>
+
+              {/* Caller ID Mode Selection */}
+              {onCallerIdModeChange && (
+                <div className="bg-gradient-to-br from-slate-600/30 via-purple-900/20 to-slate-700/30 
+                             rounded-2xl p-6 border border-purple-400/30 backdrop-blur-sm">
+                  <label className="block text-sm font-bold text-slate-200 mb-4 uppercase tracking-wider">
+                    Caller ID Display
+                  </label>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <button
+                      type="button"
+                      onClick={() => onCallerIdModeChange('lojiq_number')}
+                      disabled={disabled}
+                      className={`p-4 rounded-xl border-2 text-left transition-all duration-200 ${
+                        callerIdMode === 'lojiq_number'
+                          ? 'border-purple-400 bg-purple-500/20 text-purple-100'
+                          : 'border-white/20 bg-slate-700/30 text-slate-300 hover:border-white/30'
+                      } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                          callerIdMode === 'lojiq_number' ? 'bg-purple-500/40' : 'bg-slate-600/50'
+                        }`}>
+                          <Phone className={`w-5 h-5 ${
+                            callerIdMode === 'lojiq_number' ? 'text-purple-200' : 'text-slate-400'
+                          }`} />
+                        </div>
+                        <div>
+                          <div className="font-semibold">Show Lojiq Number</div>
+                          <div className="text-xs text-slate-400 mt-1">Display your business line</div>
+                        </div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onCallerIdModeChange('customer_number')}
+                      disabled={disabled}
+                      className={`p-4 rounded-xl border-2 text-left transition-all duration-200 ${
+                        callerIdMode === 'customer_number'
+                          ? 'border-purple-400 bg-purple-500/20 text-purple-100'
+                          : 'border-white/20 bg-slate-700/30 text-slate-300 hover:border-white/30'
+                      } ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                          callerIdMode === 'customer_number' ? 'bg-purple-500/40' : 'bg-slate-600/50'
+                        }`}>
+                          <Phone className={`w-5 h-5 ${
+                            callerIdMode === 'customer_number' ? 'text-purple-200' : 'text-slate-400'
+                          }`} />
+                        </div>
+                        <div>
+                          <div className="font-semibold">Show Customer Number</div>
+                          <div className="text-xs text-slate-400 mt-1">Display the caller's number</div>
+                        </div>
+                      </div>
+                    </button>
+                  </div>
+
+                  <p className="text-sm text-slate-400 mt-4 leading-relaxed">
+                    Choose which number appears on your phone when you receive the transfer
+                  </p>
+                </div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>
