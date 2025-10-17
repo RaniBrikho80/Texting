@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { AnimatePresence } from 'framer-motion';
 
 type AnimationState = 'idle' | 'powering-up' | 'active' | 'powering-down';
 
@@ -31,6 +30,11 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
   const STILL_IMAGE = 'https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/StillFrameCampaigns.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvU3RpbGxGcmFtZUNhbXBhaWducy5wbmciLCJpYXQiOjE3NjAzNjgzOTAsImV4cCI6MzM2ODcwNDM5MH0.nPqLwkD_IIDEBrRnTaLxRzRPyYbvwYFLILVGTrrTtEg';
   const VIDEO_1 = 'https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/videos/Video1Campaigns-1.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aWRlb3MvVmlkZW8xQ2FtcGFpZ25zLTEubXA0IiwiaWF0IjoxNzYwMzY4MzEzLCJleHAiOjMzNjg3MDQzMTN9.oZPpRTb8BAgss20sKsqb2HFiCZydfe89c_DuVLlEi9E';
   const VIDEO_2 = 'https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/videos/Video2Campaigns-1.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aWRlb3MvVmlkZW8yQ2FtcGFpZ25zLTEubXA0IiwiaWF0IjoxNzYwMzY4MzY2LCJleHAiOjMzNjg3MDQzNjZ9.hkelNU6e8lr82q1ocoO9Tpi0NrVyJZCVQe7NoPSzGEU';
+
+  // Helper to determine visibility - returns opacity value
+  const getOpacity = (state: AnimationState) => {
+    return animationState === state ? 1 : 0;
+  };
 
   // Update callback refs when they change
   useEffect(() => {
@@ -130,62 +134,72 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
 
   return (
     <div className="relative max-w-[192px]" style={{ borderRadius: '0.75rem', overflow: 'hidden' }}>
-      <AnimatePresence mode="wait">
-        {/* Idle State - Still Image */}
-        {animationState === 'idle' && (
-          <div key="idle">
-            <img 
-              src={STILL_IMAGE} 
-              alt="Campaign Idle" 
-              className="block w-full h-auto"
-            />
-          </div>
-        )}
+      {/* All elements are always mounted - we control visibility with opacity */}
+      
+      {/* Idle State - Still Image */}
+      <div 
+        className="absolute inset-0 transition-opacity duration-300"
+        style={{ 
+          opacity: getOpacity('idle'),
+          pointerEvents: animationState === 'idle' ? 'auto' : 'none'
+        }}
+      >
+        <img 
+          src={STILL_IMAGE} 
+          alt="Campaign Idle" 
+          className="block w-full h-auto"
+        />
+      </div>
 
-        {/* Power-Up State - Video 1 */}
-        {animationState === 'powering-up' && (
-          <div key="powering-up">
-            <video
-              ref={video1Ref}
-              src={VIDEO_1}
-              className="block w-full h-auto"
-              onEnded={handleVideo1End}
-              onLoadedData={() => console.log('[🎬 CampaignIconAnimator] ✅ Video 1 loaded')}
-              onError={(e) => console.error('[🎬 CampaignIconAnimator] ❌ Video 1 error:', e)}
-              playsInline
-              muted
-              autoPlay
-            />
-          </div>
-        )}
+      {/* Power-Up State - Video 1 */}
+      <div 
+        className="absolute inset-0 transition-opacity duration-300"
+        style={{ 
+          opacity: getOpacity('powering-up'),
+          pointerEvents: animationState === 'powering-up' ? 'auto' : 'none'
+        }}
+      >
+        <video
+          ref={video1Ref}
+          src={VIDEO_1}
+          className="block w-full h-auto"
+          onEnded={handleVideo1End}
+          onLoadedData={() => console.log('[🎬 CampaignIconAnimator] ✅ Video 1 loaded')}
+          onError={(e) => console.error('[🎬 CampaignIconAnimator] ❌ Video 1 error:', e)}
+          playsInline
+          muted
+        />
+      </div>
 
-        {/* Active State & Power-Down State - Same Video 2 element (no unmount/remount) */}
-        {(animationState === 'active' || animationState === 'powering-down') && (
-          <div key="active-running" className="relative">
-            <video
-              ref={video2Ref}
-              src={VIDEO_2}
-              className="block w-full h-auto"
-              onEnded={handleVideo2End}
-              onLoadedData={() => console.log('[🎬 CampaignIconAnimator] ✅ Video 2 loaded')}
-              onError={(e) => console.error('[🎬 CampaignIconAnimator] ❌ Video 2 error:', e)}
-              playsInline
-              muted
-              loop={animationState === 'active'}
-              autoPlay
-            />
-            
-            {/* Power down text overlay - only shown during power-down */}
-            {animationState === 'powering-down' && showPowerDownText && (
-              <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 whitespace-nowrap bg-gray-900/80 px-3 py-1 rounded-full">
-                <span className="text-xs font-medium text-red-400">
-                  Powering Down...
-                </span>
-              </div>
-            )}
+      {/* Active & Power-Down State - Video 2 */}
+      <div 
+        className="relative transition-opacity duration-300"
+        style={{ 
+          opacity: animationState === 'active' || animationState === 'powering-down' ? 1 : 0,
+          pointerEvents: animationState === 'active' || animationState === 'powering-down' ? 'auto' : 'none'
+        }}
+      >
+        <video
+          ref={video2Ref}
+          src={VIDEO_2}
+          className="block w-full h-auto"
+          onEnded={handleVideo2End}
+          onLoadedData={() => console.log('[🎬 CampaignIconAnimator] ✅ Video 2 loaded')}
+          onError={(e) => console.error('[🎬 CampaignIconAnimator] ❌ Video 2 error:', e)}
+          playsInline
+          muted
+          loop={animationState === 'active'}
+        />
+        
+        {/* Power down text overlay - only shown during power-down */}
+        {animationState === 'powering-down' && showPowerDownText && (
+          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 whitespace-nowrap bg-gray-900/80 px-3 py-1 rounded-full">
+            <span className="text-xs font-medium text-red-400">
+              Powering Down...
+            </span>
           </div>
         )}
-      </AnimatePresence>
+      </div>
     </div>
   );
 };
