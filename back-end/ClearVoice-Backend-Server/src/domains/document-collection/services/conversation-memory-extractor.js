@@ -45,33 +45,66 @@ export class ConversationMemoryExtractor {
 
       const extracted = JSON.parse(response.choices[0].message.content);
       
+      // Convert snake_case to camelCase for JavaScript compatibility
+      const camelCaseInsights = {
+        conversationSummary: extracted.conversation_summary,
+        keyDetails: extracted.key_details,
+        sentimentScore: extracted.sentiment_score,
+        trustLevel: extracted.trust_level,
+        commitmentsMade: extracted.commitments_made || [],
+        objectionsRaised: extracted.objections_raised || [],
+        questionsAsked: extracted.questions_asked || [],
+        memoryContext: extracted.memory_context,
+        nextRecommendedAction: extracted.next_recommended_action,
+        recommendedApproach: extracted.recommended_approach
+      };
+      
       console.log('[MemoryExtractor] Successfully extracted insights:', {
         contactPhone,
-        sentiment: extracted.sentiment_score,
-        trustLevel: extracted.trust_level,
-        commitmentsCount: extracted.commitments_made?.length || 0,
-        objectionsCount: extracted.objections_raised?.length || 0
+        sentiment: camelCaseInsights.sentimentScore,
+        trustLevel: camelCaseInsights.trustLevel,
+        commitmentsCount: camelCaseInsights.commitmentsMade?.length || 0,
+        objectionsCount: camelCaseInsights.objectionsRaised?.length || 0
       });
       
-      return extracted;
+      return camelCaseInsights;
       
     } catch (error) {
       console.error('[MemoryExtractor] Extraction failed:', error);
       
-      // Return minimal structure on failure
+      // Return minimal structure on failure (camelCase for JavaScript)
       return {
-        conversation_summary: 'Call completed (extraction failed)',
-        key_details: {},
-        sentiment_score: 0,
-        trust_level: 'neutral',
-        commitments_made: [],
-        objections_raised: [],
-        questions_asked: [],
-        memory_context: 'No detailed context available from this call.',
-        next_recommended_action: 'Follow up as planned.',
-        recommended_approach: 'Standard professional approach.'
+        conversationSummary: 'Call completed (extraction failed)',
+        keyDetails: {},
+        sentimentScore: 0,
+        trustLevel: 'neutral',
+        commitmentsMade: [],
+        objectionsRaised: [],
+        questionsAsked: [],
+        memoryContext: 'No detailed context available from this call.',
+        nextRecommendedAction: 'Follow up as planned.',
+        recommendedApproach: 'Standard professional approach.'
       };
     }
+  }
+
+  /**
+   * Extract conversation insights (wrapper method for webhook compatibility)
+   * @param {string} transcript - Full call transcript
+   * @param {string} agentType - Type of agent
+   * @param {string} organizationId - Organization ID
+   * @returns {Object} - Conversation insights in camelCase
+   */
+  static async extractConversationInsights(transcript, agentType, organizationId) {
+    // Call the main extraction method with minimal params
+    // Note: contactName and contactPhone can be enriched from metadata if needed
+    return await this.extractMemory({
+      transcript,
+      agentType,
+      contactName: null,
+      contactPhone: null,
+      previousMemory: null
+    });
   }
 
   /**
@@ -250,10 +283,15 @@ Pay attention to:
         temperature: 0.3
       });
 
-      return JSON.parse(response.choices[0].message.content);
+      const result = JSON.parse(response.choices[0].message.content);
+      // Convert to camelCase for consistency
+      return {
+        sentimentScore: result.sentiment_score,
+        trustLevel: result.trust_level
+      };
     } catch (error) {
       console.error('[MemoryExtractor] Quick sentiment failed:', error);
-      return { sentiment_score: 0, trust_level: 'neutral' };
+      return { sentimentScore: 0, trustLevel: 'neutral' };
     }
   }
 }
