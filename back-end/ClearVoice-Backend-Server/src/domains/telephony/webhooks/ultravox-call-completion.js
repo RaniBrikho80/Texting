@@ -304,6 +304,77 @@ export async function handleUltravoxCallCompletion(req, res) {
             );
         }
         
+        // === UNIVERSAL CONVERSATION MEMORY EXTRACTION ===
+        // Extract conversation insights for all agent types
+        if (fullTranscript && fullTranscript.length > 0) {
+            try {
+                const { ConversationMemoryExtractor } = await import('../../document-collection/services/conversation-memory-extractor.js');
+                
+                // Get call type and agent details from metadata
+                const callType = metadata?.call_type || 'unknown';
+                const agentId = metadata?.campaign_id || metadata?.receptionist_id || metadata?.document_request_id;
+                const phoneNumber = metadata?.phone_number || phone_number;
+                const contactName = metadata?.contact_name || metadata?.lead_name;
+                
+                if (callType && agentId && phoneNumber) {
+                    // Extract conversation insights using AI
+                    const insights = await ConversationMemoryExtractor.extractConversationInsights(
+                        fullTranscript,
+                        callType,
+                        organizationId
+                    );
+                    
+                    // Store in universal memory system
+                    const { ConversationMemoryService } = await import('../../document-collection/services/conversation-memory-service.js');
+                    await ConversationMemoryService.storeConversationMemory({
+                        organizationId,
+                        agentType: callType,
+                        agentId: agentId,
+                        agentName: metadata?.agent_name || metadata?.campaign_name || metadata?.receptionist_name,
+                        contactPhoneNumber: phoneNumber,
+                        contactName: contactName,
+                        callId: ultravoxCallId,
+                        twilioCallSid: twilioCallSid,
+                        callDurationSeconds: durationSeconds,
+                        callStatus: 'completed',
+                        fullTranscript: fullTranscript,
+                        insights: insights
+                    });
+                    
+                    logInfo('UltravoxWebhook', `✅ Extracted and stored conversation memory for ${callType} call ${ultravoxCallId}`);
+                    
+                    // Update document request if this is a document collection call
+                    if (callType === 'document_collection' && metadata?.document_request_id) {
+                        // First get current count
+                        const { data: currentDoc } = await supabase
+                            .from('document_requests')
+                            .select('conversation_count')
+                            .eq('id', metadata.document_request_id)
+                            .single();
+                        
+                        const { error: docUpdateError } = await supabase
+                            .from('document_requests')
+                            .update({
+                                conversation_count: (currentDoc?.conversation_count || 0) + 1,
+                                trust_level: insights.trustLevel,
+                                last_conversation_summary: insights.conversationSummary,
+                                last_ultravox_call_id: ultravoxCallId
+                            })
+                            .eq('id', metadata.document_request_id);
+                        
+                        if (docUpdateError) {
+                            logError('UltravoxWebhook', `Failed to update document request: ${docUpdateError.message}`);
+                        }
+                    }
+                } else {
+                    logWarn('UltravoxWebhook', `Skipping memory extraction - missing required metadata: callType=${callType}, agentId=${agentId}, phoneNumber=${phoneNumber}`);
+                }
+            } catch (memoryError) {
+                logError('UltravoxWebhook', `Failed to extract conversation memory: ${memoryError.message}`);
+                // Don't fail the entire webhook if memory extraction fails
+            }
+        }
+        
         // Process call recording - fetch from Ultravox and upload to Supabase Storage
         try {
             const callRecordingService = new CallRecordingService();
