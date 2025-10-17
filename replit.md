@@ -76,6 +76,7 @@ Supabase (PostgreSQL) serves as the primary database, implementing comprehensive
 - **Isolated Development Environment**: Organization-aware webhook routing system forwards development traffic to a Replit dev backend for isolated testing.
 - **Potential Deals Meta-AI System**: Campaign-specific deal detection using Meta-AI prompt generation, with a claimable deals system, timeout, and comprehensive management fields.
 - **Campaign Creation UX Enhancements**: Includes mandatory voice selection, direct cell transfer caller ID control, scheduling field tooltips, automatic timezone detection, and a flicker-free campaign animation system.
+- **Campaign Transfer Settings Fallback System**: The `/api/v1/initiate-transfer` endpoint intelligently retrieves campaign transfer settings (transfer_mode, transfer_phone_number, caller_id_mode) from the database when Ultravox initiates transfers without these parameters. This ensures campaign calls properly use phone transfer mode instead of defaulting to softphone, preventing calls from getting stuck on hold. The system queries both Twilio SID and Ultravox ID for maximum compatibility and updates call records with retrieved settings.
 
 ## External Dependencies
 
