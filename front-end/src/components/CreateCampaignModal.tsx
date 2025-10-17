@@ -4,8 +4,9 @@ import { X, Target, Phone, Zap, Sparkles, Building2, Calendar, Upload, AlertCirc
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrganization } from '../lib/context';
 import { TransferModeSettings } from './TransferModeSettings';
-import { VoiceSelectionModal } from './voice/VoiceSelectionModal';
-import type { Voice } from './voice/VoiceCard';
+import { VoiceCard, type Voice } from './voice/VoiceCard';
+import { useVoicePlayer } from '../hooks/useVoicePlayer';
+import { getVoiceAsset } from '../config/voiceAssets';
 
 interface CreateCampaignModalProps {
   isOpen: boolean;
@@ -17,6 +18,11 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const { organization } = useOrganization();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  
+  // Voice player hook
+  const voicePlayer = useVoicePlayer({
+    onEnded: () => setPlayingVoiceId(null),
+  });
   
   // Campaign Details
   const [name, setName] = useState('');
@@ -43,9 +49,9 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [callerIdMode, setCallerIdMode] = useState<'lojiq_number' | 'customer_number'>('lojiq_number');
   
   // Voice Selection
-  const [showVoiceLibrary, setShowVoiceLibrary] = useState(false);
   const [availableVoices, setAvailableVoices] = useState<Voice[]>([]);
   const [selectedVoice, setSelectedVoice] = useState<Voice | null>(null);
+  const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
   
   // Agent Library - Reuse approved agents
   const [agentMode, setAgentMode] = useState<'new' | 'reuse' | null>(null);
@@ -204,6 +210,22 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
       voice_id: voice.voice_id,
       voice_name: voice.name
     });
+  };
+
+  const handlePlayToggle = (voice: Voice) => {
+    const voiceAsset = getVoiceAsset(voice.voice_id);
+    if (!voiceAsset) return;
+
+    if (playingVoiceId === voice.id && voicePlayer.isPlaying) {
+      voicePlayer.pause();
+      setPlayingVoiceId(null);
+    } else {
+      if (playingVoiceId && playingVoiceId !== voice.id) {
+        voicePlayer.stop();
+      }
+      setPlayingVoiceId(voice.id);
+      voicePlayer.play(voiceAsset.audioSampleUrl);
+    }
   };
 
   const handleAgentSelect = (agent: any) => {
@@ -746,41 +768,29 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     <h3 className="text-lg font-semibold text-gray-100">Voice Selection</h3>
                   </div>
                   
-                  <p className="text-gray-400">
+                  <p className="text-gray-400 mb-4">
                     Choose the AI voice for your campaign agent. This voice will be used in all outbound calls.
                   </p>
 
-                  {/* Show selected voice OR prompt to select */}
-                  {selectedVoice ? (
-                    <div className="p-6 bg-gradient-to-br from-[#2A3F5F] to-[#1E2A3A] border-2 border-[#5B7A9F] rounded-xl">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 bg-gradient-to-br from-[#5B7A9F] to-[#4A6B8A] rounded-xl flex items-center justify-center">
-                            <Mic className="w-6 h-6 text-white" />
-                          </div>
-                          <div>
-                            <h4 className="font-semibold text-gray-100">{selectedVoice.name}</h4>
-                            <p className="text-sm text-gray-400">{selectedVoice.gender} • {selectedVoice.age}</p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setShowVoiceLibrary(true)}
-                          className="px-4 py-2 text-[#6A8AAF] hover:text-[#7A9ABF] border border-[#5B7A9F] rounded-xl transition-colors"
-                        >
-                          Change Voice
-                        </button>
-                      </div>
+                  {/* Voice Cards Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {availableVoices.map((voice) => (
+                      <VoiceCard
+                        key={voice.id}
+                        voice={voice}
+                        isSelected={selectedVoice?.id === voice.id}
+                        isPlaying={playingVoiceId === voice.id && voicePlayer.isPlaying}
+                        onSelect={() => handleVoiceSelect(voice)}
+                        onPlayToggle={() => handlePlayToggle(voice)}
+                      />
+                    ))}
+                  </div>
+
+                  {availableVoices.length === 0 && (
+                    <div className="p-8 bg-[#1A2332] border-2 border-dashed border-[#2A3F5F] rounded-xl text-center">
+                      <Mic className="w-12 h-12 text-gray-500 mx-auto mb-3" />
+                      <p className="text-gray-400">Loading voices...</p>
                     </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setShowVoiceLibrary(true)}
-                      className="w-full p-6 bg-[#1A2332] border-2 border-dashed border-[#3D5573] hover:border-[#5B7A9F] rounded-xl transition-all"
-                    >
-                      <Mic className="w-8 h-8 text-gray-500 mx-auto mb-2" />
-                      <p className="text-gray-400">Click to select a voice</p>
-                    </button>
                   )}
                 </div>
               )}
@@ -1619,15 +1629,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
             </div>
           </div>
         </motion.div>
-        
-        {/* Voice Selection Modal */}
-        <VoiceSelectionModal
-          isOpen={showVoiceLibrary}
-          onClose={() => setShowVoiceLibrary(false)}
-          currentVoiceId={selectedVoice?.id}
-          onVoiceSelect={handleVoiceSelect}
-          voices={availableVoices}
-        />
         </>
       )}
     </AnimatePresence>
