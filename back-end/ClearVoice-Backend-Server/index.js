@@ -366,7 +366,7 @@ app.use(organizationIdMiddleware); // Apply globally. Ensure this is before your
 // Universal TwiML handler for both inbound and outbound calls using TwiML App
 // This endpoint is called by Twilio when using applicationSid
 // - For OUTBOUND calls (test calls, autodialer): looks up CallSid in callTracker
-// - For INBOUND calls (receptionist): delegates to /ai-agents/incoming endpoint
+// - FOR INBOUND calls (receptionist): delegates to /ai-agents/incoming endpoint
 app.post('/api/v1/voice', async (req, res) => {
     const { CallSid, Direction, To, From } = req.body;
     
@@ -384,6 +384,7 @@ app.post('/api/v1/voice', async (req, res) => {
         
         if (isInbound) {
             // For inbound calls, delegate to the existing ai-agents incoming handler
+            // (which already has dev webhook routing)
             console.log(`[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming`);
             
             // Build the redirect URL using the current request's host
@@ -398,6 +399,34 @@ app.post('/api/v1/voice', async (req, res) => {
             
             console.log(`[TwiMLHandler] Redirecting inbound call to: ${baseUrl}/api/v1/ai-agents/incoming`);
             return res.type('text/xml').send(response.toString());
+        }
+        
+        // 🔀 DEV WEBHOOK ROUTING FOR OUTBOUND CALLS
+        // Get organization ID from temp_call_details to check if this should be routed
+        const { data: tempCall } = await supabaseServiceRole
+            .from('temp_call_details')
+            .select('organization_id')
+            .eq('to_number', To)
+            .eq('from_did', From)
+            .gte('expires_at', new Date().toISOString())
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .single();
+        
+        if (tempCall?.organization_id) {
+            const { isDevOrganization, forwardToDevBackend, logRoutingDecision } = await import('./src/shared/middleware/dev-webhook-router.js');
+            
+            if (isDevOrganization(tempCall.organization_id)) {
+                logRoutingDecision(tempCall.organization_id, '/api/v1/voice', true);
+                
+                try {
+                    const devResponse = await forwardToDevBackend(req, '/api/v1/voice');
+                    return res.type('text/xml').send(devResponse.data);
+                } catch (error) {
+                    console.error('[TwiMLHandler] Dev backend forwarding failed:', error);
+                    // Fall through to process locally if forwarding fails
+                }
+            }
         }
         
         // For OUTBOUND calls, look up the call in Supabase to get the joinUrl from metadata
@@ -1824,6 +1853,21 @@ app.post('/api/v1/call-status', async (req, res) => {
                 console.warn(`Call Status Webhook: Could not determine organization_id for CallSid ${CallSid}.`);
             }
             return sendEmptyResponse(res);
+        }
+        
+        // 🔀 DEV WEBHOOK ROUTING: Forward to dev backend if this is a dev org
+        const { isDevOrganization, forwardToDevBackend, logRoutingDecision } = await import('./src/shared/middleware/dev-webhook-router.js');
+        
+        if (isDevOrganization(organization_id)) {
+            logRoutingDecision(organization_id, '/api/v1/call-status', true);
+            
+            try {
+                const devResponse = await forwardToDevBackend(req, '/api/v1/call-status');
+                return res.status(devResponse.status).send(devResponse.data);
+            } catch (error) {
+                console.error('[CallStatus] Dev backend forwarding failed:', error);
+                // Fall through to process locally if forwarding fails
+            }
         }
         
         // Fetch call from Supabase as it's the source of truth
@@ -5044,6 +5088,36 @@ app.post('/api/v1/amd-result', async (req, res) => {
     const isManualCall = type !== 'campaign';
     const isCampaignCall = type === 'campaign';
     const tempId = temp_id || callDetailsId; // Support both parameter names for backward compatibility
+    
+    // 🔀 DEV WEBHOOK ROUTING: Forward to dev backend if this is a dev org
+    // We need to get the organization ID first before we can check routing
+    let organizationIdForRouting = queryOrgId;
+    
+    if (!organizationIdForRouting && tempId) {
+        // Get org ID from temp_call_details for routing check
+        const { data: tempData } = await supabaseServiceRole
+            .from('temp_call_details')
+            .select('organization_id')
+            .eq('id', tempId)
+            .single();
+        organizationIdForRouting = tempData?.organization_id;
+    }
+    
+    if (organizationIdForRouting) {
+        const { isDevOrganization, forwardToDevBackend, logRoutingDecision } = await import('./src/shared/middleware/dev-webhook-router.js');
+        
+        if (isDevOrganization(organizationIdForRouting)) {
+            logRoutingDecision(organizationIdForRouting, '/api/v1/amd-result', true);
+            
+            try {
+                const devResponse = await forwardToDevBackend(req, '/api/v1/amd-result');
+                return res.status(devResponse.status).send(devResponse.data);
+            } catch (error) {
+                console.error('[AMD] Dev backend forwarding failed:', error);
+                // Fall through to process locally if forwarding fails
+            }
+        }
+    }
     
     // Retrieve call details from database
     let callDetails = null;
