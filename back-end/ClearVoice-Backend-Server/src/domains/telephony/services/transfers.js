@@ -2782,6 +2782,7 @@ class CallTracker {
                 organization_id,
                 transferMode,
                 transferNumber,
+                callerIdMode: call.callerIdMode || 'lojiq_number', // Include caller ID mode from call
                 handler: async (request) => {
                     await this._processTransferRequest(request);
                 }
@@ -3085,11 +3086,32 @@ class CallTracker {
                 // Use the transfer phone number from the request
                 const transferPhoneNumber = request.transferNumber;
                 
+                // Determine which caller ID to show based on callerIdMode
+                // Default to lojiq_number (show DID) if not specified
+                const callerIdMode = request.callerIdMode || 'lojiq_number';
+                let displayCallerId;
+                
+                if (callerIdMode === 'customer_number') {
+                    // Show the customer's phone number being called
+                    displayCallerId = call.toNumber || call.phoneNumber || request.originalCallerNumber;
+                    logInfo('TRANSFER', 'Using customer number as caller ID', {
+                        displayCallerId,
+                        mode: 'customer_number'
+                    });
+                } else {
+                    // Show Lojiq's DID (default)
+                    displayCallerId = request.originalCallerNumber;
+                    logInfo('TRANSFER', 'Using Lojiq DID as caller ID', {
+                        displayCallerId,
+                        mode: 'lojiq_number'
+                    });
+                }
+                
                 await orgClientForConnect.calls(request.callSid).update({
                     twiml: `
                         <Response>
                             <Say>Connecting you now. Please hold.</Say>
-                            <Dial callerId="${request.originalCallerNumber}">
+                            <Dial callerId="${displayCallerId}">
                                 <Number>${transferPhoneNumber}</Number>
                             </Dial>
                         </Response>

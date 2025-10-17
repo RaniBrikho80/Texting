@@ -3051,14 +3051,25 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                         if (lead && lead.campaign_id) {
                             const { data: campaign } = await supabase
                                 .from('campaigns')
-                                .select('transfer_mode, transfer_number')
+                                .select('transfer_mode, transfer_number, caller_id_mode')
                                 .eq('id', lead.campaign_id)
                                 .single();
                             
                             if (campaign) {
                                 transferMode = transferMode || campaign.transfer_mode;
                                 transferNumber = transferNumber || campaign.transfer_number;
-                                console.log('Found transfer settings in campaign:', { transferMode, transferNumber });
+                                const callerIdMode = campaign.caller_id_mode || 'lojiq_number';
+                                console.log('Found transfer settings in campaign:', { 
+                                    transferMode, 
+                                    transferNumber, 
+                                    callerIdMode 
+                                });
+                                
+                                // Store caller_id_mode for later use in transfer execution
+                                if (tempCall) {
+                                    tempCall.callerIdMode = callerIdMode;
+                                    callTracker.activeCalls.set(callId, tempCall);
+                                }
                             }
                         }
                     } catch (err) {

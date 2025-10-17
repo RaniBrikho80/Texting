@@ -40,6 +40,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [transferMode, setTransferMode] = useState<'softphone' | 'phone'>('phone');
   const [transferNumber, setTransferNumber] = useState('');
   const [voiceConfig, setVoiceConfig] = useState<{ voice_id: string; voice_name: string } | null>(null);
+  const [callerIdMode, setCallerIdMode] = useState<'lojiq_number' | 'customer_number'>('lojiq_number');
   
   // Voice Selection
   const [showVoiceLibrary, setShowVoiceLibrary] = useState(false);
@@ -155,6 +156,30 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     };
 
     fetchVoices();
+  }, [isOpen]);
+
+  // Auto-detect timezone from IP address
+  useEffect(() => {
+    const detectTimezone = async () => {
+      if (!isOpen) return;
+      
+      try {
+        // Try ipapi.co for timezone detection (free, no API key required)
+        const response = await fetch('https://ipapi.co/json/');
+        if (response.ok) {
+          const data = await response.json();
+          if (data.timezone) {
+            console.log('Detected timezone from IP:', data.timezone);
+            setTimezone(data.timezone);
+          }
+        }
+      } catch (error) {
+        console.log('Could not auto-detect timezone, using default:', error);
+        // Keep default America/New_York if detection fails
+      }
+    };
+
+    detectTimezone();
   }, [isOpen]);
 
   const handleAddDealOffer = () => {
@@ -345,6 +370,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         transfer_phone_number: transferMode === 'phone' ? transferNumber.replace(/\D/g, '') : null,
         auto_flag_non_responsive: true,
         voice_config: voiceConfig,
+        caller_id_mode: callerIdMode,
       };
 
       // If reusing an agent, pass library_agent_id to backend
@@ -496,7 +522,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
               </div>
               <div>
                 <h2 className="text-xl font-bold text-gray-100">Create Campaign</h2>
-                <p className="text-sm text-gray-400">Step {currentStep} of {agentMode === 'reuse' ? '3' : '4'} - Build your outbound campaign</p>
+                <p className="text-sm text-gray-400">Step {currentStep} of {agentMode === 'reuse' ? '3' : '5'} - Build your outbound campaign</p>
               </div>
             </div>
             <button
@@ -518,9 +544,10 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                   ]
                 : [
                     { step: 1, label: 'Agent Setup', icon: Sparkles },
-                    { step: 2, label: 'Campaign Details', icon: Building2 },
-                    { step: 3, label: 'Scheduling & Leads', icon: Calendar },
-                    { step: 4, label: 'Call Configuration', icon: Phone }
+                    { step: 2, label: 'Voice Selection', icon: Mic },
+                    { step: 3, label: 'Campaign Details', icon: Building2 },
+                    { step: 4, label: 'Scheduling & Leads', icon: Calendar },
+                    { step: 5, label: 'Call Configuration', icon: Phone }
                   ]
               ).map(({ step, label }, index, array) => (
                 <React.Fragment key={step}>
@@ -540,7 +567,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       {label}
                     </span>
                   </div>
-                  {index < 2 && (
+                  {index < array.length - 1 && (
                     <div className="flex-1 h-0.5 mx-4 relative">
                       <div className="absolute inset-0 bg-[#2A3F5F]" />
                       <div 
@@ -711,8 +738,55 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                 </div>
               )}
 
-              {/* Step 2: Campaign Details (only for new agents) */}
+              {/* Step 2: Voice Selection (only for new agents) */}
               {currentStep === 2 && agentMode === 'new' && (
+                <div className="space-y-6">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Mic className="w-5 h-5 text-[#6A8AAF]" />
+                    <h3 className="text-lg font-semibold text-gray-100">Voice Selection</h3>
+                  </div>
+                  
+                  <p className="text-gray-400">
+                    Choose the AI voice for your campaign agent. This voice will be used in all outbound calls.
+                  </p>
+
+                  {/* Show selected voice OR prompt to select */}
+                  {selectedVoice ? (
+                    <div className="p-6 bg-gradient-to-br from-[#2A3F5F] to-[#1E2A3A] border-2 border-[#5B7A9F] rounded-xl">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 bg-gradient-to-br from-[#5B7A9F] to-[#4A6B8A] rounded-xl flex items-center justify-center">
+                            <Mic className="w-6 h-6 text-white" />
+                          </div>
+                          <div>
+                            <h4 className="font-semibold text-gray-100">{selectedVoice.name}</h4>
+                            <p className="text-sm text-gray-400">{selectedVoice.gender} • {selectedVoice.age}</p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowVoiceLibrary(true)}
+                          className="px-4 py-2 text-[#6A8AAF] hover:text-[#7A9ABF] border border-[#5B7A9F] rounded-xl transition-colors"
+                        >
+                          Change Voice
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowVoiceLibrary(true)}
+                      className="w-full p-6 bg-[#1A2332] border-2 border-dashed border-[#3D5573] hover:border-[#5B7A9F] rounded-xl transition-all"
+                    >
+                      <Mic className="w-8 h-8 text-gray-500 mx-auto mb-2" />
+                      <p className="text-gray-400">Click to select a voice</p>
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Step 3: Campaign Details (only for new agents) */}
+              {currentStep === 3 && agentMode === 'new' && (
                 <div className="space-y-6">
                   <div className="flex items-center gap-2 mb-4">
                     <Building2 className="w-5 h-5 text-[#6A8AAF]" />
@@ -884,8 +958,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                 </div>
               )}
 
-              {/* Step 3 for new agents, Step 2 for reuse: Scheduling & Leads */}
-              {((currentStep === 3 && agentMode === 'new') || (currentStep === 2 && agentMode === 'reuse')) && (
+              {/* Step 4 for new agents, Step 2 for reuse: Scheduling & Leads */}
+              {((currentStep === 4 && agentMode === 'new') || (currentStep === 2 && agentMode === 'reuse')) && (
                 <div className="space-y-6">
                   <div className="flex items-center gap-2 mb-4">
                     <Calendar className="w-5 h-5 text-[#6A8AAF]" />
@@ -935,16 +1009,28 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       transferNumber={transferNumber}
                       onTransferModeChange={setTransferMode}
                       onTransferNumberChange={setTransferNumber}
+                      callerIdMode={callerIdMode}
+                      onCallerIdModeChange={setCallerIdMode}
                     />
                   )}
 
                   {/* Call Hours for reuse mode */}
                   {agentMode === 'reuse' && (
                     <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-5 space-y-4">
-                      <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-[#6A8AAF]" />
-                        Call Schedule
-                      </h4>
+                      <div className="flex items-center gap-2 mb-2">
+                        <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
+                          <Calendar className="w-4 h-4 text-[#6A8AAF]" />
+                          Call Schedule
+                        </h4>
+                        <div className="group relative">
+                          <Info className="w-4 h-4 text-gray-500 cursor-help" />
+                          <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block w-72 p-3 bg-[#1A2332] border border-[#3D5573] rounded-lg shadow-xl z-50">
+                            <p className="text-xs text-gray-300">
+                              <strong>Dialing Window</strong>: Set the hours when the AI agent can make outbound calls. Calls will only be placed during these hours in your selected timezone. This ensures you don't contact leads at inappropriate times.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
                       <div className="grid grid-cols-2 gap-4">
                         <div>
                           <label className="block text-sm font-medium text-gray-300 mb-2">
@@ -984,9 +1070,19 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       </h4>
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-sm font-medium text-gray-300 mb-2">
-                            Max Attempts per Lead
-                          </label>
+                          <div className="flex items-center gap-2 mb-2">
+                            <label className="text-sm font-medium text-gray-300">
+                              Max Attempts per Lead
+                            </label>
+                            <div className="group relative">
+                              <Info className="w-4 h-4 text-gray-500 cursor-help" />
+                              <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block w-72 p-3 bg-[#1A2332] border border-[#3D5573] rounded-lg shadow-xl z-50">
+                                <p className="text-xs text-gray-300">
+                                  <strong>Retry Limit</strong>: How many times the AI agent will attempt to reach each lead before marking them as unreachable. For example, '3' means the agent will try calling up to 3 times before giving up.
+                                </p>
+                              </div>
+                            </div>
+                          </div>
                           <input
                             type="number"
                             value={maxAttempts}
@@ -999,9 +1095,19 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                         </div>
                         
                         <div>
-                          <label className="block text-sm font-medium text-gray-300 mb-2">
-                            Retry Spacing (minutes)
-                          </label>
+                          <div className="flex items-center gap-2 mb-2">
+                            <label className="text-sm font-medium text-gray-300">
+                              Retry Spacing (minutes)
+                            </label>
+                            <div className="group relative">
+                              <Info className="w-4 h-4 text-gray-500 cursor-help" />
+                              <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block w-72 p-3 bg-[#1A2332] border border-[#3D5573] rounded-lg shadow-xl z-50">
+                                <p className="text-xs text-gray-300">
+                                  <strong>Cooling Period</strong>: The minimum wait time between retry attempts for the same lead. This prevents the AI from calling the same person too frequently. For example, '60' means waiting at least 1 hour before trying again.
+                                </p>
+                              </div>
+                            </div>
+                          </div>
                           <input
                             type="number"
                             value={attemptSpacing}
@@ -1242,51 +1348,12 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                 </div>
               )}
 
-              {/* Step 4 for new agents only: Call Configuration (hidden for reuse) */}
-              {currentStep === 4 && agentMode === 'new' && (
+              {/* Step 5 for new agents only: Call Configuration (hidden for reuse) */}
+              {currentStep === 5 && agentMode === 'new' && (
                 <div className="space-y-6">
                   <div className="flex items-center gap-2 mb-4">
                     <Phone className="w-5 h-5 text-[#6A8AAF]" />
                     <h3 className="text-lg font-semibold text-gray-100">Call Configuration</h3>
-                  </div>
-
-                  {/* Voice Selection - Premium Voice Library */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-2">
-                      AI Voice (Optional)
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setShowVoiceLibrary(true)}
-                      className="w-full px-4 py-4 bg-gradient-to-r from-purple-500/10 to-indigo-500/10 
-                               border-2 border-purple-500/30 hover:border-purple-500/50
-                               rounded-xl text-left transition-all duration-200
-                               hover:shadow-lg hover:shadow-purple-500/20 group"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-gradient-to-r from-purple-500 to-indigo-500 
-                                       rounded-lg flex items-center justify-center
-                                       group-hover:scale-110 transition-transform duration-200">
-                            <Mic className="w-5 h-5 text-white" />
-                          </div>
-                          <div>
-                            <div className="text-gray-200 font-medium">
-                              {selectedVoice ? selectedVoice.name : 'Select a Voice'}
-                            </div>
-                            <div className="text-xs text-gray-400 mt-0.5">
-                              {selectedVoice 
-                                ? `${selectedVoice.gender} • ${selectedVoice.age}`
-                                : 'Choose your AI assistant\'s voice'}
-                            </div>
-                          </div>
-                        </div>
-                        <Sparkles className="w-5 h-5 text-purple-400 group-hover:text-purple-300 transition-colors" />
-                      </div>
-                    </button>
-                    <p className="text-xs text-gray-400 mt-2">
-                      Choose the voice for your AI agent. If not selected, the default voice will be used.
-                    </p>
                   </div>
 
                   {/* Transfer Configuration */}
@@ -1295,14 +1362,26 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     transferNumber={transferNumber}
                     onTransferModeChange={setTransferMode}
                     onTransferNumberChange={setTransferNumber}
+                    callerIdMode={callerIdMode}
+                    onCallerIdModeChange={setCallerIdMode}
                   />
 
                   {/* Call Hours - Visual Group */}
                   <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-5 space-y-4">
-                    <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-[#6A8AAF]" />
-                      Call Schedule
-                    </h4>
+                    <div className="flex items-center gap-2 mb-2">
+                      <h4 className="text-sm font-medium text-gray-300 flex items-center gap-2">
+                        <Calendar className="w-4 h-4 text-[#6A8AAF]" />
+                        Call Schedule
+                      </h4>
+                      <div className="group relative">
+                        <Info className="w-4 h-4 text-gray-500 cursor-help" />
+                        <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block w-72 p-3 bg-[#1A2332] border border-[#3D5573] rounded-lg shadow-xl z-50">
+                          <p className="text-xs text-gray-300">
+                            <strong>Dialing Window</strong>: Set the hours when the AI agent can make outbound calls. Calls will only be placed during these hours in your selected timezone. This ensures you don't contact leads at inappropriate times.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium text-gray-300 mb-2">
@@ -1340,9 +1419,19 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     </h4>
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-2">
-                          Max Attempts per Lead
-                        </label>
+                        <div className="flex items-center gap-2 mb-2">
+                          <label className="text-sm font-medium text-gray-300">
+                            Max Attempts per Lead
+                          </label>
+                          <div className="group relative">
+                            <Info className="w-4 h-4 text-gray-500 cursor-help" />
+                            <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block w-72 p-3 bg-[#1A2332] border border-[#3D5573] rounded-lg shadow-xl z-50">
+                              <p className="text-xs text-gray-300">
+                                <strong>Retry Limit</strong>: How many times the AI agent will attempt to reach each lead before marking them as unreachable. For example, '3' means the agent will try calling up to 3 times before giving up.
+                              </p>
+                            </div>
+                          </div>
+                        </div>
                         <input
                           type="number"
                           value={maxAttempts}
@@ -1355,9 +1444,19 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                       </div>
 
                       <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-2">
-                          Minutes Between Attempts
-                        </label>
+                        <div className="flex items-center gap-2 mb-2">
+                          <label className="text-sm font-medium text-gray-300">
+                            Minutes Between Attempts
+                          </label>
+                          <div className="group relative">
+                            <Info className="w-4 h-4 text-gray-500 cursor-help" />
+                            <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block w-72 p-3 bg-[#1A2332] border border-[#3D5573] rounded-lg shadow-xl z-50">
+                              <p className="text-xs text-gray-300">
+                                <strong>Cooling Period</strong>: The minimum wait time between retry attempts for the same lead. This prevents the AI from calling the same person too frequently. For example, '60' means waiting at least 1 hour before trying again.
+                              </p>
+                            </div>
+                          </div>
+                        </div>
                         <input
                           type="number"
                           value={attemptSpacing}
@@ -1373,9 +1472,19 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
 
                   {/* Timezone Selection */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-2">
-                      Timezone
-                    </label>
+                    <div className="flex items-center gap-2 mb-2">
+                      <label className="text-sm font-medium text-gray-300">
+                        Timezone
+                      </label>
+                      <div className="group relative">
+                        <Info className="w-4 h-4 text-gray-500 cursor-help" />
+                        <div className="absolute left-0 bottom-full mb-2 hidden group-hover:block w-72 p-3 bg-[#1A2332] border border-[#3D5573] rounded-lg shadow-xl z-50">
+                          <p className="text-xs text-gray-300">
+                            <strong>Campaign Timezone</strong>: The timezone used to determine when to make calls based on your Call Schedule. Select the timezone where most of your leads are located.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
                     <select
                       value={timezone}
                       onChange={(e) => setTimezone(e.target.value)}
@@ -1422,12 +1531,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     type="button"
                     onClick={() => {
                       // Handle back button based on agent mode
-                      if (currentStep === 2 && agentMode === 'reuse') {
-                        // Going back to agent selection
-                        setAgentMode(null);
-                        setCurrentStep(1);
-                      } else if (currentStep === 2 && agentMode === 'new') {
-                        // Going back to agent mode selection
+                      if (currentStep === 2) {
+                        // Going back to agent mode/selection from Voice (new) or Scheduling (reuse)
                         setAgentMode(null);
                         setCurrentStep(1);
                       } else {
@@ -1444,24 +1549,34 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                 
                 {/* Determine if this is the final step */}
                 {(() => {
-                  const finalStep = agentMode === 'reuse' ? 3 : 4;
+                  const finalStep = agentMode === 'reuse' ? 3 : 5;
                   const isValidStep1 = currentStep === 1 && (agentMode === null || (agentMode === 'reuse' && !selectedAgent));
-                  const isValidStep2New = currentStep === 2 && agentMode === 'new' && (!name.trim() || !targetAudience.trim());
+                  const isValidStep2New = currentStep === 2 && agentMode === 'new' && !selectedVoice;
                   const isValidStep2Reuse = currentStep === 2 && agentMode === 'reuse' && (!name.trim() || !targetAudience.trim() || parsedLeads.length === 0);
-                  const isValidStep3 = currentStep === 3 && agentMode === 'new' && parsedLeads.length === 0;
+                  const isValidStep3New = currentStep === 3 && agentMode === 'new' && (!name.trim() || !targetAudience.trim());
+                  const isValidStep4New = currentStep === 4 && agentMode === 'new' && parsedLeads.length === 0;
                   
                   return currentStep < finalStep ? (
                     <button
                       type="button"
                       onClick={() => {
-                        // Step 1 agent mode selection - advance to step 2 if agent selected
+                        // Validate voice selection at step 2 for new agents
+                        if (currentStep === 2 && agentMode === 'new' && !selectedVoice) {
+                          setError('Please select a voice for your AI agent');
+                          return;
+                        }
+                        
+                        // Clear any previous errors
+                        setError(null);
+                        
+                        // Advance to next step
                         if (currentStep === 1 && agentMode === 'reuse' && selectedAgent) {
                           setCurrentStep(2);
                         } else {
                           setCurrentStep(currentStep + 1);
                         }
                       }}
-                      disabled={isValidStep1 || isValidStep2New || isValidStep2Reuse || isValidStep3}
+                      disabled={isValidStep1 || isValidStep2New || isValidStep2Reuse || isValidStep3New || isValidStep4New}
                       className="px-6 py-2.5 bg-gradient-to-r from-[#5B7A9F] to-[#4A6B8A] 
                                text-white rounded-xl hover:from-[#6A8AAF] hover:to-[#5B7A9F] 
                                hover:shadow-lg hover:shadow-[#5B7A9F]/30 hover:scale-105
