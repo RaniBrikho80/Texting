@@ -613,8 +613,10 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
                         type="checkbox"
                         checked={saveToLibrary}
                         onChange={(e) => setSaveToLibrary(e.target.checked)}
-                        className="mt-1 w-5 h-5 rounded border-blue-500 bg-slate-700 text-blue-600 
-                                 focus:ring-2 focus:ring-blue-500/50 cursor-pointer"
+                        className="mt-1 w-5 h-5 rounded border-2 border-slate-500 
+                                 checked:bg-blue-600 checked:border-blue-600
+                                 focus:ring-2 focus:ring-blue-500/50 
+                                 cursor-pointer transition-colors"
                       />
                       <div className="flex-1">
                         <span className="text-white font-medium block mb-1">
