@@ -3038,42 +3038,86 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                     }
                 }
                 
-                const tempCall = callTracker.activeCalls.get(callId);
-                // If still not found, try campaign settings
-                if ((!transferMode || !transferNumber) && tempCall && tempCall.lead_id) {
+                // If still not found, try campaign settings by querying database directly
+                if (!transferMode || !transferNumber) {
                     try {
-                        const { data: lead } = await supabase
-                            .from('leads')
-                            .select('campaign_id')
-                            .eq('id', tempCall.lead_id)
+                        console.log('🔍 Checking for campaign transfer settings:', { callId, organization_id });
+                        
+                        // Query call record to get campaign_id (search by both Twilio SID and Ultravox ID)
+                        const { data: callRecord, error: callError } = await supabase
+                            .from('calls')
+                            .select('campaign_id, lead_id')
+                            .or(`call_sid.eq.${callId},ultravox_call_id.eq.${callId}`)
+                            .eq('organization_id', organization_id)
                             .single();
                         
-                        if (lead && lead.campaign_id) {
-                            const { data: campaign } = await supabase
-                                .from('campaigns')
-                                .select('transfer_mode, transfer_number, caller_id_mode')
-                                .eq('id', lead.campaign_id)
-                                .single();
+                        if (callError) {
+                            console.error('❌ Error fetching call record for campaign settings:', callError);
+                            // Continue with transfer using defaults rather than failing completely
+                        } else {
+                            console.log('📞 Call record found:', { 
+                                campaign_id: callRecord?.campaign_id, 
+                                lead_id: callRecord?.lead_id 
+                            });
                             
-                            if (campaign) {
-                                transferMode = transferMode || campaign.transfer_mode;
-                                transferNumber = transferNumber || campaign.transfer_number;
-                                const callerIdMode = campaign.caller_id_mode || 'lojiq_number';
-                                console.log('Found transfer settings in campaign:', { 
-                                    transferMode, 
-                                    transferNumber, 
-                                    callerIdMode 
-                                });
+                            if (callRecord?.campaign_id) {
+                                // Fetch campaign transfer settings
+                                const { data: campaign, error: campaignError } = await supabase
+                                    .from('campaigns')
+                                    .select('transfer_mode, transfer_phone_number, caller_id_mode')
+                                    .eq('id', callRecord.campaign_id)
+                                    .eq('organization_id', organization_id)
+                                    .single();
                                 
-                                // Store caller_id_mode for later use in transfer execution
-                                if (tempCall) {
-                                    tempCall.callerIdMode = callerIdMode;
-                                    callTracker.activeCalls.set(callId, tempCall);
+                                if (campaignError) {
+                                    console.error('❌ Error fetching campaign transfer settings:', campaignError);
+                                    // Continue with transfer using defaults
+                                } else if (campaign) {
+                                    transferMode = transferMode || campaign.transfer_mode;
+                                    transferNumber = transferNumber || campaign.transfer_phone_number;
+                                    const callerIdMode = campaign.caller_id_mode || 'lojiq_number';
+                                    
+                                    console.log('✅ Found campaign transfer settings:', { 
+                                        transferMode, 
+                                        transferNumber, 
+                                        callerIdMode,
+                                        campaignId: callRecord.campaign_id
+                                    });
+                                    
+                                    // Update call record with campaign transfer settings
+                                    try {
+                                        const { error: updateError } = await supabase
+                                            .from('calls')
+                                            .update({
+                                                transfer_mode: transferMode,
+                                                transfer_number: transferNumber
+                                            })
+                                            .or(`call_sid.eq.${callId},ultravox_call_id.eq.${callId}`)
+                                            .eq('organization_id', organization_id);
+                                        
+                                        if (updateError) {
+                                            console.error('❌ Error updating call record with transfer settings:', updateError);
+                                        } else {
+                                            console.log('✅ Updated call record with campaign transfer settings');
+                                        }
+                                    } catch (updateErr) {
+                                        console.error('❌ Exception updating call record:', updateErr);
+                                    }
+                                    
+                                    // Store caller_id_mode in activeCalls if available
+                                    const tempCall = callTracker.activeCalls.get(callId);
+                                    if (tempCall) {
+                                        tempCall.callerIdMode = callerIdMode;
+                                        callTracker.activeCalls.set(callId, tempCall);
+                                    }
                                 }
+                            } else {
+                                console.log('ℹ️ No campaign_id found for this call');
                             }
                         }
                     } catch (err) {
-                        console.error('Error fetching campaign settings for call:', err);
+                        console.error('❌ Exception fetching campaign settings:', err);
+                        // Continue with transfer using defaults rather than failing
                     }
                 }
                 
