@@ -859,4 +859,76 @@ router.delete('/requests/:id', authenticateToken, async (req, res) => {
   }
 });
 
+/**
+ * GET /api/v1/document-collection/requests/:id/conversation-history
+ * Get conversation history for a document request contact
+ */
+router.get('/requests/:id/conversation-history', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const organizationId = req.headers['x-organization-id'];
+
+    // Get the document request to get contact phone number
+    const { data: request, error: requestError } = await supabaseServiceRole
+      .from('document_requests')
+      .select('phone_number, contact_name')
+      .eq('id', id)
+      .eq('organization_id', organizationId)
+      .single();
+
+    if (requestError || !request) {
+      return res.status(404).json({
+        error: 'Document request not found'
+      });
+    }
+
+    // Fetch conversation history from universal memory system
+    const { data: conversationHistory, error: historyError } = await supabaseServiceRole
+      .from('agent_conversation_memory')
+      .select('*')
+      .eq('organization_id', organizationId)
+      .eq('contact_phone_number', request.phone_number)
+      .order('conversation_timestamp', { ascending: false })
+      .limit(10);
+
+    if (historyError) {
+      return res.status(500).json({
+        error: 'Failed to fetch conversation history',
+        message: historyError.message
+      });
+    }
+
+    // Format the response
+    const formattedHistory = (conversationHistory || []).map(conv => ({
+      id: conv.id,
+      agentType: conv.agent_type,
+      agentName: conv.agent_name,
+      timestamp: conv.conversation_timestamp,
+      summary: conv.conversation_summary,
+      sentimentScore: conv.sentiment_score,
+      trustLevel: conv.trust_level,
+      callDuration: conv.call_duration_seconds,
+      commitments: conv.commitments_made,
+      objections: conv.objections_raised,
+      memoryContext: conv.memory_context,
+      nextRecommendedAction: conv.next_recommended_action
+    }));
+
+    res.json({
+      success: true,
+      contactName: request.contact_name,
+      contactPhone: request.phone_number,
+      totalInteractions: formattedHistory.length,
+      conversationHistory: formattedHistory
+    });
+
+  } catch (error) {
+    console.error('[DocumentRequests] Conversation history error:', error);
+    res.status(500).json({
+      error: 'Failed to fetch conversation history',
+      message: error.message
+    });
+  }
+});
+
 export default router;
