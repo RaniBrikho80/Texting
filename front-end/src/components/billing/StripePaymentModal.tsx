@@ -222,7 +222,7 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[9999] flex items-start justify-center pt-24 p-4 overflow-y-auto">
+      <div className="fixed inset-0 z-[9999] flex items-start justify-center pt-32 p-4 overflow-y-auto">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
