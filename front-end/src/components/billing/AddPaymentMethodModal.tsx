@@ -215,9 +215,11 @@ const AddPaymentMethodModal: React.FC<AddPaymentMethodModalProps> = ({
   onSuccess,
   organizationId
 }) => {
-  // Lock body scroll when modal is open
+  // Lock body scroll and scroll to top when modal is open
   React.useEffect(() => {
     if (isOpen) {
+      // Scroll page to top to ensure modal is visible
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = 'unset';
