@@ -305,7 +305,9 @@ class MasterOrganizationService {
 
       // 3. Determine billing configuration
       const isEnterprise = subscription?.serviceType === 'enterprise' || enterpriseConfig;
-      const billingModel = isEnterprise ? 'per_minute' : 'subscription';
+      const billingModel = isEnterprise ? 'enterprise' : 'subscription';
+      
+      console.log(`[MasterOrganizationService] Billing configuration: isEnterprise=${isEnterprise}, billingModel=${billingModel}`);
       
       // Validate enterprise configuration
       if (isEnterprise) {
@@ -361,7 +363,18 @@ class MasterOrganizationService {
         owner_user_id: actualOwnerId,
         status: 'active',
         client_tier: client_tier || 'standard',
-        // Handle enterprise configuration using existing schema structure
+        // New billing model columns
+        billing_model: isEnterprise ? 'enterprise' : 'subscription',
+        per_minute_rate_cents: isEnterprise ? (enterpriseConfig?.perMinuteRateCents || 22) : null,
+        // Enterprise info JSONB for additional configuration
+        enterprise_info: isEnterprise ? {
+          per_minute_rate_cents: enterpriseConfig?.perMinuteRateCents || 22,
+          per_minute_rate_display: `$${((enterpriseConfig?.perMinuteRateCents || 22) / 100).toFixed(2)}`,
+          services_available: ['ai_receptionist', 'outbound_campaigns', 'custom_agents'],
+          includes_all_services: true,
+          no_call_limits: enterpriseConfig?.noLimits || true
+        } : null,
+        // Handle enterprise configuration using existing schema structure (backward compatibility)
         enterprise_billing_config: enterpriseConfig ? {
           no_limits: enterpriseConfig.noLimits || false,
           billing_model: enterpriseConfig.billingModel || 'per_minute',
@@ -378,6 +391,12 @@ class MasterOrganizationService {
           maxCalls: customLimits.maxCalls || 1000
         } : null,
         enterprise_config: enterpriseConfig || null,
+        // Payment bypass for enterprise orgs
+        bypass_payment: isEnterprise ? true : (subscription?.bypassPayment || false),
+        // Stripe fields
+        stripe_price_id: isEnterprise ? null : (subscription?.stripePriceId || null),
+        service_type: isEnterprise ? null : (subscription?.serviceType || null),
+        plan_tier: isEnterprise ? null : (subscription?.planTier || null),
         ...twilioData, // Add Twilio credentials if available
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
@@ -419,6 +438,7 @@ class MasterOrganizationService {
             auto_recharge_enabled: false,
             auto_recharge_threshold: 1000, // $10.00 in cents
             auto_recharge_amount: 5000, // $50.00 in cents
+            billing_model: isEnterprise ? 'enterprise' : 'subscription',
             stripe_customer_id: null,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString()
