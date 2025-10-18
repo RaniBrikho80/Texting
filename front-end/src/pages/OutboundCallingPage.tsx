@@ -19,6 +19,7 @@ export function OutboundCallingPage() {
   const [error, setError] = useState<string | null>(null);
   const [campaignsSuspended, setCampaignsSuspended] = useState(false);
   const [loadingSuspensionStatus, setLoadingSuspensionStatus] = useState(true);
+  const [showRequirementsModal, setShowRequirementsModal] = useState(false);
   
   // Balance Requirements Check
   const [requirementsCheck, setRequirementsCheck] = useState<{
@@ -229,6 +230,15 @@ export function OutboundCallingPage() {
     setShowDetailedActiveCalls(true);
   };
 
+  // Handle create campaign button click
+  const handleCreateCampaignClick = () => {
+    if (!requirementsCheck.loading && !requirementsCheck.meetsAllRequirements) {
+      setShowRequirementsModal(true);
+    } else {
+      setShowCreateCampaignModal(true);
+    }
+  };
+
   return (
     <motion.div
       variants={pageVariants}
@@ -325,47 +335,20 @@ export function OutboundCallingPage() {
               </div>
 
               {/* New Campaign Button */}
-              <div className="relative group">
-                <motion.button
-                  onClick={() => !requirementsCheck.loading && requirementsCheck.meetsAllRequirements && setShowCreateCampaignModal(true)}
-                  disabled={requirementsCheck.loading || !requirementsCheck.meetsAllRequirements}
-                  className={`inline-flex items-center gap-3 px-6 py-3.5
-                           text-white font-semibold rounded-2xl
-                           shadow-lg
-                           transition-all duration-200
-                           focus:outline-none focus:ring-2 focus:ring-emerald-500/50
-                           border border-white/10 ${
-                             requirementsCheck.loading || !requirementsCheck.meetsAllRequirements
-                               ? 'bg-gray-600 cursor-not-allowed opacity-60'
-                               : 'bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 cursor-pointer hover:shadow-xl'
-                           }`}
-                  title={requirementsCheck.meetsAllRequirements ? "Create a new campaign" : requirementsCheck.message}
-                >
-                  <Plus className="w-5 h-5" />
-                  New Campaign
-                </motion.button>
-                
-                {/* Tooltip for disabled button */}
-                {!requirementsCheck.loading && !requirementsCheck.meetsAllRequirements && (
-                  <div className="hidden group-hover:block absolute top-full right-0 mt-2 w-80 z-50">
-                    <div className="bg-red-900/95 border border-red-500/50 rounded-lg p-4 shadow-xl">
-                      <div className="flex items-start gap-3">
-                        <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-sm font-semibold text-red-200 mb-1">Cannot Create Campaign</p>
-                          <p className="text-sm text-red-300">{requirementsCheck.message}</p>
-                          <a 
-                            href="/billing" 
-                            className="inline-block text-sm text-red-400 hover:text-red-300 mt-2 underline"
-                          >
-                            Go to Billing Settings →
-                          </a>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <motion.button
+                onClick={handleCreateCampaignClick}
+                className="inline-flex items-center gap-3 px-6 py-3.5
+                         bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700
+                         text-white font-semibold rounded-2xl
+                         shadow-lg hover:shadow-xl
+                         transition-all duration-200
+                         focus:outline-none focus:ring-2 focus:ring-emerald-500/50
+                         border border-white/10 cursor-pointer"
+                title="Create a new campaign"
+              >
+                <Plus className="w-5 h-5" />
+                New Campaign
+              </motion.button>
             </motion.div>
 
             {/* Suspended Campaigns Banner */}
@@ -538,6 +521,95 @@ export function OutboundCallingPage() {
             // The actual refresh logic would depend on how ActiveCallsDisplay fetches data
           }}
         />
+
+        {/* Requirements Not Met Modal */}
+        {showRequirementsModal && (
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.2 }}
+              className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl shadow-2xl max-w-md w-full border border-red-500/50"
+            >
+              <div className="p-6">
+                {/* Header */}
+                <div className="flex items-start gap-4 mb-6">
+                  <div className="flex-shrink-0">
+                    <div className="p-3 bg-red-500/20 rounded-xl">
+                      <AlertCircle className="w-8 h-8 text-red-400" />
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-2xl font-bold text-white mb-2">
+                      Requirements Not Met
+                    </h3>
+                    <p className="text-slate-300 text-sm">
+                      You need to meet the following requirements before creating a campaign
+                    </p>
+                  </div>
+                </div>
+
+                {/* Requirements List */}
+                <div className="bg-red-900/20 border border-red-500/30 rounded-xl p-4 mb-6">
+                  <div className="space-y-3">
+                    {!requirementsCheck.hasPaymentMethod && (
+                      <div className="flex items-start gap-3">
+                        <div className="flex-shrink-0 mt-0.5">
+                          <div className="w-5 h-5 rounded-full bg-red-500/20 flex items-center justify-center">
+                            <div className="w-2 h-2 rounded-full bg-red-400"></div>
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-white font-semibold">Payment Method Required</p>
+                          <p className="text-red-200/80 text-sm">Add a default payment method to your account</p>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {!requirementsCheck.hasMinimumBalance && (
+                      <div className="flex items-start gap-3">
+                        <div className="flex-shrink-0 mt-0.5">
+                          <div className="w-5 h-5 rounded-full bg-red-500/20 flex items-center justify-center">
+                            <div className="w-2 h-2 rounded-full bg-red-400"></div>
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-white font-semibold">Minimum Balance Required</p>
+                          <p className="text-red-200/80 text-sm">
+                            You need ${requirementsCheck.minimumBalance.toFixed(2)} minimum balance 
+                            {requirementsCheck.currentBalance > 0 && (
+                              <span> (currently ${requirementsCheck.currentBalance.toFixed(2)})</span>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setShowRequirementsModal(false)}
+                    className="flex-1 px-4 py-2.5 bg-slate-700 hover:bg-slate-600 text-white font-semibold rounded-xl transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowRequirementsModal(false);
+                      navigate('/billing');
+                    }}
+                    className="flex-1 px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-xl"
+                  >
+                    Go to Billing
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
       </DashboardLayout>
     </motion.div>
   );
