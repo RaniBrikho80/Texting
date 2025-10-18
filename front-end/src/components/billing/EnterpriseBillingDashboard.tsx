@@ -10,6 +10,7 @@ import {
 import { useOrganization } from '../../lib/context';
 import StripePaymentModal from './StripePaymentModal';
 import TopUpAmountModal from './TopUpAmountModal';
+import AddPaymentMethodModal from './AddPaymentMethodModal';
 
 interface OrganizationBalance {
   balance: number;
@@ -82,6 +83,40 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
     successRate: number;
   } | null>(null);
   const [perMinuteRate, setPerMinuteRate] = useState<number>(22); // Default to 22 cents
+  const [paymentMethod, setPaymentMethod] = useState<{
+    id: string;
+    brand: string;
+    last4: string;
+    expMonth: number;
+    expYear: number;
+  } | null>(null);
+  const [loadingPaymentMethod, setLoadingPaymentMethod] = useState(false);
+  const [showAddPaymentMethodModal, setShowAddPaymentMethodModal] = useState(false);
+
+  const fetchPaymentMethodStatus = async () => {
+    const orgId = billingData?.organization?.id || organization?.id;
+    if (!orgId) return;
+
+    try {
+      setLoadingPaymentMethod(true);
+      const response = await axios.get('/api/v1/payments/payment-method-status', {
+        headers: {
+          'X-Organization-ID': orgId
+        }
+      });
+
+      if (response.data.hasPaymentMethod && response.data.defaultPaymentMethod) {
+        setPaymentMethod(response.data.defaultPaymentMethod);
+      } else {
+        setPaymentMethod(null);
+      }
+    } catch (error) {
+      console.error('[EnterpriseBilling] Error fetching payment method:', error);
+      setPaymentMethod(null);
+    } finally {
+      setLoadingPaymentMethod(false);
+    }
+  };
 
   const fetchEnterpriseUsageData = async () => {
     try {
@@ -235,6 +270,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
       // For enterprise accounts, fetch actual usage data from calls
       console.log('[EnterpriseBilling] About to call fetchEnterpriseUsageData...');
       fetchEnterpriseUsageData();
+      fetchPaymentMethodStatus();
       console.log('[EnterpriseBilling] Using billing data from props:', { 
         balance: billingData.balance?.current,
         currency: billingData.balance?.currency 
@@ -242,10 +278,12 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
     } else if (organization?.id) {
       console.log('[EnterpriseBilling] No billing data, calling fetchAllData...');
       fetchAllData();
+      fetchPaymentMethodStatus();
     } else {
       console.log('[EnterpriseBilling] No billing data and no organization ID - forcing fetchEnterpriseUsageData');
       // Force fetch the usage data anyway since component is mounting and we have detected enterprise billing
       fetchEnterpriseUsageData();
+      fetchPaymentMethodStatus();
     }
   }, [billingData, organization?.id]);
 
@@ -490,6 +528,135 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
         )}
       </motion.div>
 
+      {/* Payment Method Section */}
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-xl 
+                   border border-slate-700/50 rounded-2xl p-8 shadow-2xl"
+      >
+        <div className="flex items-start justify-between mb-6">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-indigo-600 
+                          rounded-xl flex items-center justify-center shadow-lg">
+              <CreditCard className="w-7 h-7 text-white" />
+            </div>
+            <div>
+              <h2 className="text-3xl font-bold text-white">Payment Method</h2>
+              <p className="text-sm text-slate-400 mt-1">
+                {paymentMethod ? 'Your default payment method' : 'Required for campaigns and receptionists'}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {loadingPaymentMethod ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="w-6 h-6 text-indigo-400 animate-spin" />
+          </div>
+        ) : paymentMethod ? (
+          // Has Payment Method - Show Card Details
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="p-6 bg-slate-800/50 rounded-xl border border-slate-700/50">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-emerald-500/20 to-teal-500/20 
+                              rounded-lg flex items-center justify-center border border-emerald-400/30">
+                  <CreditCard className="w-6 h-6 text-emerald-400" />
+                </div>
+                <div>
+                  <p className="text-white font-medium capitalize">{paymentMethod.brand}</p>
+                  <p className="text-sm text-slate-400">•••• {paymentMethod.last4}</p>
+                </div>
+              </div>
+              <div className="flex items-center justify-between pt-4 border-t border-slate-700/50">
+                <div>
+                  <p className="text-xs text-slate-400">Expires</p>
+                  <p className="text-sm font-medium text-white">
+                    {String(paymentMethod.expMonth).padStart(2, '0')}/{paymentMethod.expYear}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 text-green-400">
+                  <Shield className="w-4 h-4" />
+                  <span className="text-xs font-medium">Active</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6 bg-gradient-to-br from-blue-500/10 to-indigo-500/10 
+                          rounded-xl border border-blue-400/30">
+              <div className="flex items-center gap-2 mb-3">
+                <Shield className="w-5 h-5 text-blue-400" />
+                <h3 className="font-medium text-white">Payment Method Benefits</h3>
+              </div>
+              <ul className="space-y-2 text-sm text-slate-300">
+                <li className="flex items-start gap-2">
+                  <ChevronRight className="w-4 h-4 text-blue-400 mt-0.5" />
+                  <span>Create campaigns and receptionists</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <ChevronRight className="w-4 h-4 text-blue-400 mt-0.5" />
+                  <span>Automatic balance top-ups</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <ChevronRight className="w-4 h-4 text-blue-400 mt-0.5" />
+                  <span>Uninterrupted service</span>
+                </li>
+              </ul>
+              <button
+                onClick={() => setShowAddPaymentMethodModal(true)}
+                className="mt-4 w-full py-2 bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 
+                         rounded-lg text-sm font-medium transition-colors"
+              >
+                Update Payment Method
+              </button>
+            </div>
+          </div>
+        ) : (
+          // No Payment Method - Show CTA
+          <div className="p-8 bg-gradient-to-br from-yellow-500/10 to-orange-500/10 
+                        border-2 border-yellow-400/30 rounded-xl">
+            <div className="flex items-start gap-4 mb-6">
+              <div className="w-12 h-12 bg-yellow-500/20 rounded-lg flex items-center justify-center">
+                <AlertCircle className="w-6 h-6 text-yellow-400" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-xl font-bold text-white mb-2">No Payment Method on File</h3>
+                <p className="text-slate-300 mb-4">
+                  A valid payment method is required to create AI receptionists and outbound campaigns. 
+                  Add a card to unlock all features and ensure uninterrupted service.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+                  <div className="p-3 bg-slate-900/50 rounded-lg">
+                    <p className="text-xs text-slate-400 mb-1">Requirement 1</p>
+                    <p className="text-sm font-medium text-white">$20 Minimum Balance</p>
+                  </div>
+                  <div className="p-3 bg-slate-900/50 rounded-lg">
+                    <p className="text-xs text-slate-400 mb-1">Requirement 2</p>
+                    <p className="text-sm font-medium text-yellow-300">Payment Method ⚠️</p>
+                  </div>
+                  <div className="p-3 bg-slate-900/50 rounded-lg">
+                    <p className="text-xs text-slate-400 mb-1">Current Balance</p>
+                    <p className="text-sm font-medium text-white">
+                      {balance ? formatCurrency(balance.balance) : '$0.00'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setShowAddPaymentMethodModal(true)}
+                  className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 
+                           hover:from-emerald-600 hover:to-teal-700 text-white rounded-lg font-medium 
+                           transition-all shadow-lg hover:shadow-xl transform hover:scale-105
+                           flex items-center justify-center gap-2"
+                >
+                  <CreditCard className="w-5 h-5" />
+                  Add Payment Method
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </motion.div>
+
       {/* Service Tabs Navigation */}
       <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-xl p-2">
         <div className="flex gap-2 overflow-x-auto">
@@ -574,6 +741,17 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
         amount={topUpAmount}
         onSuccess={() => {
           fetchAllData();
+        }}
+      />
+
+      {/* Add Payment Method Modal */}
+      <AddPaymentMethodModal
+        isOpen={showAddPaymentMethodModal}
+        onClose={() => setShowAddPaymentMethodModal(false)}
+        organizationId={billingData?.organization?.id || organization?.id || ''}
+        onSuccess={() => {
+          fetchPaymentMethodStatus();
+          setShowAddPaymentMethodModal(false);
         }}
       />
 
