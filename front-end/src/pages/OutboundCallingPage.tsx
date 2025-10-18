@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Plus } from "lucide-react";
+import { Plus, AlertCircle } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { DashboardLayout } from "../components/DashboardLayout";
@@ -19,9 +19,82 @@ export function OutboundCallingPage() {
   const [error, setError] = useState<string | null>(null);
   const [campaignsSuspended, setCampaignsSuspended] = useState(false);
   const [loadingSuspensionStatus, setLoadingSuspensionStatus] = useState(true);
+  
+  // Balance Requirements Check
+  const [requirementsCheck, setRequirementsCheck] = useState<{
+    loading: boolean;
+    meetsAllRequirements: boolean;
+    hasPaymentMethod: boolean;
+    hasMinimumBalance: boolean;
+    currentBalance: number;
+    minimumBalance: number;
+    message: string;
+  }>({
+    loading: true,
+    meetsAllRequirements: false,
+    hasPaymentMethod: false,
+    hasMinimumBalance: false,
+    currentBalance: 0,
+    minimumBalance: 20,
+    message: ''
+  });
 
   const { organization } = useOrganization();
   const navigate = useNavigate();
+
+  // Check balance requirements
+  useEffect(() => {
+    const checkRequirements = async () => {
+      if (!organization?.id) {
+        setRequirementsCheck(prev => ({ ...prev, loading: false }));
+        return;
+      }
+      
+      setRequirementsCheck(prev => ({ ...prev, loading: true }));
+      
+      try {
+        const token = localStorage.getItem('jwt_token');
+        const response = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/billing/balance-requirements`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'X-Organization-ID': organization.id
+            }
+          }
+        );
+        
+        if (response.ok) {
+          const data = await response.json();
+          let message = '';
+          
+          if (!data.hasPaymentMethod && !data.hasMinimumBalance) {
+            message = 'Payment method and $20 minimum balance required';
+          } else if (!data.hasPaymentMethod) {
+            message = 'Payment method required';
+          } else if (!data.hasMinimumBalance) {
+            const shortfall = data.balanceShortfall || (data.minimumBalance - data.currentBalance);
+            message = `Insufficient balance (need $${shortfall.toFixed(2)} more)`;
+          }
+          
+          setRequirementsCheck({
+            loading: false,
+            meetsAllRequirements: data.meetsAllRequirements,
+            hasPaymentMethod: data.hasPaymentMethod,
+            hasMinimumBalance: data.hasMinimumBalance,
+            currentBalance: data.currentBalance,
+            minimumBalance: data.minimumBalance,
+            message
+          });
+        }
+      } catch (error) {
+        console.error('Error checking requirements:', error);
+        setRequirementsCheck(prev => ({ ...prev, loading: false }));
+      }
+    };
+    
+    checkRequirements();
+  }, [organization?.id]);
 
   // Check campaign suspension status
   useEffect(() => {
@@ -252,20 +325,47 @@ export function OutboundCallingPage() {
               </div>
 
               {/* New Campaign Button */}
-              <motion.button
-                onClick={() => setShowCreateCampaignModal(true)}
-                className="inline-flex items-center gap-3 px-6 py-3.5
-                         bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700
-                         text-white font-semibold rounded-2xl
-                         shadow-lg hover:shadow-xl
-                         transition-all duration-200
-                         focus:outline-none focus:ring-2 focus:ring-emerald-500/50
-                         border border-white/10 cursor-pointer"
-                title="Create a new campaign"
-              >
-                <Plus className="w-5 h-5" />
-                New Campaign
-              </motion.button>
+              <div className="relative group">
+                <motion.button
+                  onClick={() => !requirementsCheck.loading && requirementsCheck.meetsAllRequirements && setShowCreateCampaignModal(true)}
+                  disabled={requirementsCheck.loading || !requirementsCheck.meetsAllRequirements}
+                  className={`inline-flex items-center gap-3 px-6 py-3.5
+                           text-white font-semibold rounded-2xl
+                           shadow-lg
+                           transition-all duration-200
+                           focus:outline-none focus:ring-2 focus:ring-emerald-500/50
+                           border border-white/10 ${
+                             requirementsCheck.loading || !requirementsCheck.meetsAllRequirements
+                               ? 'bg-gray-600 cursor-not-allowed opacity-60'
+                               : 'bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 cursor-pointer hover:shadow-xl'
+                           }`}
+                  title={requirementsCheck.meetsAllRequirements ? "Create a new campaign" : requirementsCheck.message}
+                >
+                  <Plus className="w-5 h-5" />
+                  New Campaign
+                </motion.button>
+                
+                {/* Tooltip for disabled button */}
+                {!requirementsCheck.loading && !requirementsCheck.meetsAllRequirements && (
+                  <div className="hidden group-hover:block absolute top-full right-0 mt-2 w-80 z-50">
+                    <div className="bg-red-900/95 border border-red-500/50 rounded-lg p-4 shadow-xl">
+                      <div className="flex items-start gap-3">
+                        <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                        <div>
+                          <p className="text-sm font-semibold text-red-200 mb-1">Cannot Create Campaign</p>
+                          <p className="text-sm text-red-300">{requirementsCheck.message}</p>
+                          <a 
+                            href="/billing" 
+                            className="inline-block text-sm text-red-400 hover:text-red-300 mt-2 underline"
+                          >
+                            Go to Billing Settings →
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             </motion.div>
 
             {/* Suspended Campaigns Banner */}
