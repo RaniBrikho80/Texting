@@ -17,9 +17,43 @@ export function OutboundCallingPage() {
   const [showDetailedActiveCalls, setShowDetailedActiveCalls] = useState(false);
   const [showCreateCampaignModal, setShowCreateCampaignModal] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [campaignsSuspended, setCampaignsSuspended] = useState(false);
+  const [loadingSuspensionStatus, setLoadingSuspensionStatus] = useState(true);
 
   const { organization } = useOrganization();
   const navigate = useNavigate();
+
+  // Check campaign suspension status
+  useEffect(() => {
+    const checkSuspensionStatus = async () => {
+      if (!organization?.id) return;
+      
+      setLoadingSuspensionStatus(true);
+      try {
+        const token = localStorage.getItem("jwt_token");
+        const response = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/billing/suspension-status`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "X-Organization-ID": organization.id,
+            },
+          }
+        );
+
+        if (response.ok) {
+          const data = await response.json();
+          setCampaignsSuspended(data.campaignsSuspended || false);
+        }
+      } catch (error) {
+        console.error("Error checking suspension status:", error);
+      } finally {
+        setLoadingSuspensionStatus(false);
+      }
+    };
+
+    checkSuspensionStatus();
+  }, [organization?.id]);
 
   // Animation variants
   const pageVariants = {
@@ -233,6 +267,85 @@ export function OutboundCallingPage() {
                 New Campaign
               </motion.button>
             </motion.div>
+
+            {/* Suspended Campaigns Banner */}
+            {!loadingSuspensionStatus && campaignsSuspended && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+                className="bg-gradient-to-r from-red-900/40 to-orange-900/40 border-2 border-red-500/50 rounded-2xl p-6 shadow-xl"
+              >
+                <div className="flex items-start gap-4">
+                  <div className="flex-shrink-0">
+                    <div className="p-3 bg-red-500/20 rounded-xl">
+                      <svg
+                        className="w-8 h-8 text-red-400"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-xl font-bold text-red-300 mb-2">
+                      ⚠️ Campaigns Suspended - Payment Required
+                    </h3>
+                    <p className="text-red-100 mb-4">
+                      All outbound campaigns have been automatically suspended due to payment issues. 
+                      To resume calling, please update your payment method or resolve any outstanding balance.
+                    </p>
+                    <div className="flex flex-wrap gap-3">
+                      <a
+                        href="/billing"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl"
+                      >
+                        <svg
+                          className="w-5 h-5"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"
+                          />
+                        </svg>
+                        Go to Billing
+                      </a>
+                      <button
+                        onClick={() => window.location.reload()}
+                        className="inline-flex items-center gap-2 px-5 py-2.5 bg-white/10 hover:bg-white/20 text-white font-medium rounded-xl transition-all duration-200 border border-white/20"
+                      >
+                        <svg
+                          className="w-5 h-5"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                          />
+                        </svg>
+                        Refresh Status
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
 
             {/* Active Calls Section */}
             <div>

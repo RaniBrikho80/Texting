@@ -569,4 +569,36 @@ router.put('/auto-billing-config', authenticateToken, requirePermission('billing
     }
 });
 
+// GET /api/v1/billing/suspension-status - Check if campaigns are suspended
+router.get('/suspension-status', authenticateToken, async (req, res) => {
+    try {
+        ensureSupabaseConfigured();
+        const organizationId = req.headers['x-organization-id'];
+
+        if (!organizationId) {
+            return res.status(400).json({ error: 'Organization ID required' });
+        }
+
+        // Get organization suspension status
+        const { data: org, error: orgError } = await supabase
+            .from('organizations')
+            .select('campaigns_suspended')
+            .eq('id', organizationId)
+            .single();
+
+        if (orgError) {
+            console.error('Failed to fetch suspension status:', orgError);
+            return res.status(500).json({ error: 'Failed to fetch suspension status' });
+        }
+
+        res.json({
+            campaignsSuspended: org?.campaigns_suspended || false
+        });
+
+    } catch (error) {
+        console.error('Suspension status check error:', error);
+        res.status(500).json({ error: 'Failed to check suspension status' });
+    }
+});
+
 export default router;
