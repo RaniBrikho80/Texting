@@ -361,26 +361,38 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         throw new Error('Authentication required');
       }
 
-      // Check payment method status before creating campaign
+      // Check payment method AND balance requirements before creating campaign
       try {
-        const paymentCheck = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/billing/payment-method-status`, {
+        const requirementsCheck = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/billing/balance-requirements`, {
           headers: {
             'Authorization': `Bearer ${token}`,
             'X-Organization-ID': organization.id
           }
         });
 
-        if (paymentCheck.ok) {
-          const paymentData = await paymentCheck.json();
-          if (!paymentData.hasPaymentMethod) {
-            throw new Error('PAYMENT_METHOD_REQUIRED:A payment method is required to create campaigns. Please add a payment method in the Billing section before creating campaigns.');
+        if (requirementsCheck.ok) {
+          const requirements = await requirementsCheck.json();
+          
+          if (!requirements.meetsAllRequirements) {
+            const issues: string[] = [];
+            
+            if (!requirements.hasPaymentMethod) {
+              issues.push('A payment method is required');
+            }
+            
+            if (!requirements.hasMinimumBalance) {
+              const shortfall = requirements.balanceShortfall || (requirements.minimumBalance - requirements.currentBalance);
+              issues.push(`Minimum balance of $${requirements.minimumBalance} required (current: $${requirements.currentBalance.toFixed(2)}, need $${shortfall.toFixed(2)} more)`);
+            }
+            
+            throw new Error('REQUIREMENTS_NOT_MET:' + issues.join('. ') + '. Please update your billing settings before creating campaigns.');
           }
         }
-      } catch (paymentError) {
-        if (paymentError instanceof Error && paymentError.message.startsWith('PAYMENT_METHOD_REQUIRED:')) {
-          throw paymentError;
+      } catch (requirementsError) {
+        if (requirementsError instanceof Error && requirementsError.message.startsWith('REQUIREMENTS_NOT_MET:')) {
+          throw requirementsError;
         }
-        console.warn('Could not verify payment method status:', paymentError);
+        console.warn('Could not verify balance requirements:', requirementsError);
       }
 
       // Validate transfer settings
@@ -442,9 +454,23 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
       if (!response.ok) {
         const errorData = await response.json();
         
-        // Handle payment method required (402) error
+        // Handle payment/balance requirements (402) error from middleware
         if (response.status === 402) {
-          throw new Error('PAYMENT_METHOD_REQUIRED:' + (errorData.error || 'A payment method is required to create campaigns. Please add a payment method in the Billing section.'));
+          const issues: string[] = [];
+          
+          if (errorData.requiresPaymentMethod) {
+            issues.push('A payment method is required');
+          }
+          
+          if (errorData.requiresBalance) {
+            const current = errorData.currentBalance || 0;
+            const minimum = errorData.minimumBalance || 20;
+            const shortfall = minimum - current;
+            issues.push(`Minimum balance of $${minimum} required (current: $${current.toFixed(2)}, need $${shortfall.toFixed(2)} more)`);
+          }
+          
+          const message = issues.length > 0 ? issues.join('. ') + '. Please update your billing settings before creating campaigns.' : (errorData.message || 'Payment requirements not met');
+          throw new Error('REQUIREMENTS_NOT_MET:' + message);
         }
         
         throw new Error(errorData.message || 'Failed to create campaign');

@@ -300,6 +300,43 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
         throw new Error('Authentication required');
       }
 
+      // Check payment method AND balance requirements before creating receptionist (skip check when editing)
+      if (!editingReceptionist) {
+        try {
+          const requirementsCheck = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/billing/balance-requirements`, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'X-Organization-ID': organization.id
+            }
+          });
+
+          if (requirementsCheck.ok) {
+            const requirements = await requirementsCheck.json();
+            
+            if (!requirements.meetsAllRequirements) {
+              const issues: string[] = [];
+              
+              if (!requirements.hasPaymentMethod) {
+                issues.push('A payment method is required');
+              }
+              
+              if (!requirements.hasMinimumBalance) {
+                const shortfall = requirements.balanceShortfall || (requirements.minimumBalance - requirements.currentBalance);
+                issues.push(`Minimum balance of $${requirements.minimumBalance} required (current: $${requirements.currentBalance.toFixed(2)}, need $${shortfall.toFixed(2)} more)`);
+              }
+              
+              throw new Error(issues.join('. ') + '. Please update your billing settings before creating receptionists.');
+            }
+          }
+        } catch (requirementsError) {
+          // Re-throw if it's our formatted error (payment method OR balance requirements)
+          if (requirementsError instanceof Error && requirementsError.message.includes('required')) {
+            throw requirementsError;
+          }
+          console.warn('Could not verify balance requirements:', requirementsError);
+        }
+      }
+
       if (!formData.selectedPhoneId) {
         throw new Error('Please select a phone number for the receptionist');
       }

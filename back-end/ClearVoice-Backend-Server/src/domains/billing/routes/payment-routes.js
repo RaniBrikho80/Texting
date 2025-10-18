@@ -486,6 +486,87 @@ router.get('/payment-method-status', authenticateToken, async (req, res) => {
     }
 });
 
+// Get balance and payment requirements status - check if org meets $20 minimum + payment method
+router.get('/balance-requirements', authenticateToken, async (req, res) => {
+    try {
+        ensureSupabaseConfigured();
+        const organizationId = req.headers['x-organization-id'];
+        
+        if (!organizationId) {
+            console.error('No x-organization-id header found');
+            return res.status(400).json({ error: 'Organization ID header required' });
+        }
+
+        const MINIMUM_BALANCE_DOLLARS = 20;
+        const MINIMUM_BALANCE_CENTS = MINIMUM_BALANCE_DOLLARS * 100;
+
+        // Get organization's Stripe customer ID and balance based on environment
+        const customerIdField = stripeService._getCustomerIdField();
+        const { data: org, error: orgError } = await supabase
+            .from('organizations')
+            .select(`${customerIdField}, balance_cents`)
+            .eq('id', organizationId)
+            .single();
+            
+        if (orgError || !org) {
+            console.error('Organization not found:', orgError);
+            return res.status(404).json({ 
+                error: 'Organization not found' 
+            });
+        }
+
+        const stripeCustomerId = org[customerIdField];
+        const balanceCents = org.balance_cents || 0;
+        const balanceDollars = balanceCents / 100;
+        
+        let hasPaymentMethod = false;
+        let paymentMethodDetails = null;
+
+        // Check if payment method exists
+        if (stripeCustomerId) {
+            try {
+                const customer = await stripeService.stripe.customers.retrieve(stripeCustomerId);
+                const defaultPaymentMethodId = customer.invoice_settings?.default_payment_method;
+                
+                if (defaultPaymentMethodId) {
+                    hasPaymentMethod = true;
+                    const paymentMethod = await stripeService.stripe.paymentMethods.retrieve(defaultPaymentMethodId);
+                    paymentMethodDetails = {
+                        id: paymentMethod.id,
+                        brand: paymentMethod.card?.brand || 'unknown',
+                        last4: paymentMethod.card?.last4 || 'xxxx'
+                    };
+                }
+            } catch (stripeError) {
+                console.error('Stripe API error:', stripeError);
+                // Continue with hasPaymentMethod = false
+            }
+        }
+
+        const hasMinimumBalance = balanceCents >= MINIMUM_BALANCE_CENTS;
+        const meetsAllRequirements = hasPaymentMethod && hasMinimumBalance;
+
+        return res.json({
+            success: true,
+            meetsAllRequirements,
+            hasPaymentMethod,
+            hasMinimumBalance,
+            currentBalance: balanceDollars,
+            minimumBalance: MINIMUM_BALANCE_DOLLARS,
+            balanceShortfall: hasMinimumBalance ? 0 : (MINIMUM_BALANCE_DOLLARS - balanceDollars),
+            paymentMethod: paymentMethodDetails,
+            requirements: {
+                paymentMethod: hasPaymentMethod ? 'met' : 'required',
+                minimumBalance: hasMinimumBalance ? 'met' : 'required'
+            }
+        });
+
+    } catch (error) {
+        console.error('Get balance requirements error:', error);
+        res.status(500).json({ error: 'Failed to check balance requirements' });
+    }
+});
+
 // Update auto-billing configuration
 router.put('/auto-billing-config', authenticateToken, requirePermission('billing_manage'), async (req, res) => {
     try {
