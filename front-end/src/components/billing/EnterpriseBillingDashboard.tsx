@@ -613,11 +613,11 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
           </div>
         ) : (
           // No Payment Method - Show CTA
-          <div className="p-8 bg-gradient-to-br from-yellow-500/10 to-orange-500/10 
-                        border-2 border-yellow-400/30 rounded-xl">
+          <div className="p-8 bg-gradient-to-br from-red-500/10 to-rose-500/10 
+                        border-2 border-red-400/30 rounded-xl">
             <div className="flex items-start gap-4 mb-6">
-              <div className="w-12 h-12 bg-yellow-500/20 rounded-lg flex items-center justify-center">
-                <AlertCircle className="w-6 h-6 text-yellow-400" />
+              <div className="w-12 h-12 bg-red-500/20 rounded-lg flex items-center justify-center">
+                <AlertCircle className="w-6 h-6 text-red-400" />
               </div>
               <div className="flex-1">
                 <h3 className="text-xl font-bold text-white mb-2">No Payment Method on File</h3>
@@ -625,20 +625,24 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
                   A valid payment method is required to create AI receptionists and outbound campaigns. 
                   Add a card to unlock all features and ensure uninterrupted service.
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-                  <div className="p-3 bg-slate-900/50 rounded-lg">
-                    <p className="text-xs text-slate-400 mb-1">Requirement 1</p>
-                    <p className="text-sm font-medium text-white">$20 Minimum Balance</p>
+                <div className="mb-6 space-y-3">
+                  <div className="flex items-start gap-3">
+                    <div className="w-1.5 h-1.5 rounded-full bg-slate-400 mt-2"></div>
+                    <div>
+                      <p className="text-sm font-medium text-white">$20 minimum balance required</p>
+                      <p className="text-xs text-slate-400 mt-1">
+                        Current Balance: {balance ? formatCurrency(balance.balance) : '$0.00'}
+                      </p>
+                    </div>
                   </div>
-                  <div className="p-3 bg-slate-900/50 rounded-lg">
-                    <p className="text-xs text-slate-400 mb-1">Requirement 2</p>
-                    <p className="text-sm font-medium text-yellow-300">Payment Method ⚠️</p>
-                  </div>
-                  <div className="p-3 bg-slate-900/50 rounded-lg">
-                    <p className="text-xs text-slate-400 mb-1">Current Balance</p>
-                    <p className="text-sm font-medium text-white">
-                      {balance ? formatCurrency(balance.balance) : '$0.00'}
-                    </p>
+                  <div className="flex items-start gap-3">
+                    <div className="w-1.5 h-1.5 rounded-full bg-red-400 mt-2"></div>
+                    <div>
+                      <p className="text-sm font-medium text-red-300">Payment method required to be on file</p>
+                      <p className="text-xs text-slate-400 mt-1">
+                        Add a card below to continue
+                      </p>
+                    </div>
                   </div>
                 </div>
                 <button

@@ -273,6 +273,24 @@ router.post('/payment-methods', authenticateToken, async (req, res) => {
                 org.name
             );
             customerId = customer.id;
+        } else {
+            // Verify the customer still exists in Stripe
+            try {
+                await stripeService.stripe.customers.retrieve(customerId);
+                console.log(`✅ Customer ${customerId} verified`);
+            } catch (error) {
+                if (error.code === 'resource_missing') {
+                    console.warn(`⚠️ Customer ${customerId} not found in Stripe, creating new...`);
+                    const newCustomer = await stripeService.createCustomer(
+                        organizationId,
+                        req.user.email,
+                        org.name
+                    );
+                    customerId = newCustomer.id;
+                } else {
+                    throw error;
+                }
+            }
         }
         
         const paymentMethod = await stripeService.attachPaymentMethod(
