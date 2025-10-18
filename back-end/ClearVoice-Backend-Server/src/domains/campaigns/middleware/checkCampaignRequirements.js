@@ -25,11 +25,11 @@ export async function checkCampaignRequirements(req, res, next) {
 
         logDebug('checkCampaignRequirements', `Checking campaign requirements for org: ${organizationId}`);
 
-        // Get organization's Stripe customer ID and balance based on environment
+        // Get organization's Stripe customer ID from organizations table
         const customerIdField = stripeService._getCustomerIdField();
         const { data: org, error: orgError } = await supabase
             .from('organizations')
-            .select(`${customerIdField}, balance_cents`)
+            .select(customerIdField)
             .eq('id', organizationId)
             .single();
             
@@ -40,11 +40,16 @@ export async function checkCampaignRequirements(req, res, next) {
             });
         }
 
+        // Get organization's balance from organization_balances table
+        const { data: balanceRecord, error: balanceError } = await supabase
+            .from('organization_balances')
+            .select('balance')
+            .eq('organization_id', organizationId)
+            .single();
+
+        const balanceDollars = (balanceRecord?.balance || 0);
         const stripeCustomerId = org[customerIdField];
-        const balanceCents = org.balance_cents || 0;
-        const balanceDollars = balanceCents / 100;
         const MINIMUM_BALANCE_DOLLARS = 20;
-        const MINIMUM_BALANCE_CENTS = MINIMUM_BALANCE_DOLLARS * 100;
         
         // If no Stripe customer exists, payment method is required
         if (!stripeCustomerId) {
@@ -52,7 +57,7 @@ export async function checkCampaignRequirements(req, res, next) {
             return res.status(402).json({
                 success: false,
                 requiresPaymentMethod: true,
-                requiresBalance: balanceCents < MINIMUM_BALANCE_CENTS,
+                requiresBalance: balanceDollars < MINIMUM_BALANCE_DOLLARS,
                 currentBalance: balanceDollars,
                 minimumBalance: MINIMUM_BALANCE_DOLLARS,
                 message: 'Payment method required to create or launch campaigns',
@@ -79,7 +84,7 @@ export async function checkCampaignRequirements(req, res, next) {
             }
 
             // Check if organization has minimum balance
-            if (balanceCents < MINIMUM_BALANCE_CENTS) {
+            if (balanceDollars < MINIMUM_BALANCE_DOLLARS) {
                 logDebug('checkCampaignRequirements', `Insufficient balance for org ${organizationId}: $${balanceDollars} (minimum: $${MINIMUM_BALANCE_DOLLARS})`);
                 return res.status(402).json({
                     success: false,
