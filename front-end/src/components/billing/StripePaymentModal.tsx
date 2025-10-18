@@ -172,6 +172,8 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
   onSuccess 
 }) => {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [customerSessionSecret, setCustomerSessionSecret] = useState<string | null>(null);
+  const [customerId, setCustomerId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -195,9 +197,14 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
 
       console.log('[PaymentModal] Payment intent response:', {
         hasClientSecret: !!response.data.clientSecret,
-        clientSecretLength: response.data.clientSecret?.length
+        clientSecretLength: response.data.clientSecret?.length,
+        hasCustomerSession: !!response.data.customerSessionSecret,
+        customerId: response.data.customerId
       });
+      
       setClientSecret(response.data.clientSecret);
+      setCustomerSessionSecret(response.data.customerSessionSecret);
+      setCustomerId(response.data.customerId);
     } catch (err: any) {
       console.error('[PaymentModal] Create payment intent error:', err);
       console.error('[PaymentModal] Error response:', err.response?.data);
@@ -285,12 +292,20 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
               <>
                 {console.log('[PaymentModal] Rendering Elements with clientSecret:', {
                   hasClientSecret: !!clientSecret,
-                  clientSecretLength: clientSecret.length
+                  clientSecretLength: clientSecret.length,
+                  hasCustomerSession: !!customerSessionSecret,
+                  customerId: customerId
                 })}
                 <Elements 
                   stripe={stripePromise} 
                   options={{ 
                     clientSecret,
+                    ...(customerSessionSecret && customerId ? {
+                      customerOptions: {
+                        customer: customerId,
+                        ephemeralKey: customerSessionSecret
+                      }
+                    } : {}),
                     appearance: {
                       theme: 'night',
                       variables: {

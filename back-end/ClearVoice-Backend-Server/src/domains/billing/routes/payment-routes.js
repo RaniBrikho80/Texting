@@ -109,9 +109,44 @@ router.post('/create-payment-intent', authenticateToken, async (req, res) => {
             organizationId
         );
 
+        // Get the customer ID that was used for the payment intent
+        const customerIdField = stripeService.getCustomerIdField();
+        const { data: org } = await supabase
+            .from('organizations')
+            .select(customerIdField)
+            .eq('id', organizationId)
+            .single();
+        
+        const customerId = org?.[customerIdField];
+
+        // Create customer session to enable saved payment methods display
+        let customerSessionSecret = null;
+        if (customerId) {
+            try {
+                const customerSession = await stripeService.stripe.customerSessions.create({
+                    customer: customerId,
+                    components: {
+                        payment_element: {
+                            enabled: true,
+                            features: {
+                                payment_method_allow_redisplay_filters: ['always']
+                            }
+                        }
+                    }
+                });
+                customerSessionSecret = customerSession.client_secret;
+                console.log('✅ Customer session created for displaying saved payment methods');
+            } catch (sessionError) {
+                console.error('⚠️ Failed to create customer session:', sessionError.message);
+                // Continue without customer session - user can still add new card
+            }
+        }
+
         res.json({
             clientSecret: paymentIntent.client_secret,
-            paymentIntentId: paymentIntent.id
+            paymentIntentId: paymentIntent.id,
+            customerSessionSecret: customerSessionSecret,
+            customerId: customerId
         });
     } catch (error) {
         console.error('Create payment intent error:', error);
