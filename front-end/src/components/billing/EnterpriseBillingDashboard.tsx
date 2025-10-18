@@ -586,29 +586,55 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
                           rounded-xl border border-blue-400/30">
               <div className="flex items-center gap-2 mb-3">
                 <Shield className="w-5 h-5 text-blue-400" />
-                <h3 className="font-medium text-white">Payment Method Benefits</h3>
+                <h3 className="font-medium text-white">Requirements Status</h3>
               </div>
-              <ul className="space-y-2 text-sm text-slate-300">
-                <li className="flex items-start gap-2">
-                  <ChevronRight className="w-4 h-4 text-blue-400 mt-0.5" />
-                  <span>Create campaigns and receptionists</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <ChevronRight className="w-4 h-4 text-blue-400 mt-0.5" />
-                  <span>Automatic balance top-ups</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <ChevronRight className="w-4 h-4 text-blue-400 mt-0.5" />
-                  <span>Uninterrupted service</span>
-                </li>
-              </ul>
-              <button
-                onClick={() => setShowAddPaymentMethodModal(true)}
-                className="mt-4 w-full py-2 bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 
-                         rounded-lg text-sm font-medium transition-colors"
-              >
-                Update Payment Method
-              </button>
+              <div className="space-y-3 mb-4">
+                <div className="flex items-start gap-3">
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-2"></div>
+                  <div>
+                    <p className="text-sm font-medium text-emerald-300">Payment method on file ✓</p>
+                    <p className="text-xs text-slate-400 mt-1">
+                      {paymentMethod.brand} •••• {paymentMethod.last4}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className={`w-1.5 h-1.5 rounded-full mt-2 ${
+                    (balance?.balance || 0) >= 20 ? 'bg-emerald-400' : 'bg-yellow-400'
+                  }`}></div>
+                  <div>
+                    <p className={`text-sm font-medium ${
+                      (balance?.balance || 0) >= 20 ? 'text-emerald-300' : 'text-yellow-300'
+                    }`}>
+                      {(balance?.balance || 0) >= 20 ? '$20 minimum balance met ✓' : '$20 minimum balance required'}
+                    </p>
+                    <p className="text-xs text-slate-400 mt-1">
+                      Current Balance: {balance ? formatCurrency(balance.balance) : '$0.00'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                {(balance?.balance || 0) < 20 && (
+                  <button
+                    onClick={() => setShowAmountModal(true)}
+                    className="flex-1 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 
+                             hover:from-emerald-600 hover:to-teal-700 text-white rounded-lg text-sm 
+                             font-medium transition-all shadow-lg hover:shadow-xl flex items-center 
+                             justify-center gap-2"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Top Up Balance
+                  </button>
+                )}
+                <button
+                  onClick={() => setShowAddPaymentMethodModal(true)}
+                  className="flex-1 py-2 bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 
+                           rounded-lg text-sm font-medium transition-colors"
+                >
+                  Update Card
+                </button>
+              </div>
             </div>
           </div>
         ) : (
