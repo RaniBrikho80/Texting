@@ -297,11 +297,8 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
                   stripe={stripePromise} 
                   options={{ 
                     clientSecret,
-                    ...(customerSessionSecret && customerId ? {
-                      customerOptions: {
-                        customer: customerId,
-                        ephemeralKey: customerSessionSecret
-                      }
+                    ...(customerSessionSecret ? {
+                      customerSessionClientSecret: customerSessionSecret
                     } : {}),
                     appearance: {
                       theme: 'night',
