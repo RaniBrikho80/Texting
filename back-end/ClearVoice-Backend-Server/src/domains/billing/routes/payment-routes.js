@@ -498,13 +498,12 @@ router.get('/balance-requirements', authenticateToken, async (req, res) => {
         }
 
         const MINIMUM_BALANCE_DOLLARS = 20;
-        const MINIMUM_BALANCE_CENTS = MINIMUM_BALANCE_DOLLARS * 100;
 
-        // Get organization's Stripe customer ID and balance based on environment
+        // Get organization's Stripe customer ID from organizations table
         const customerIdField = stripeService._getCustomerIdField();
         const { data: org, error: orgError } = await supabase
             .from('organizations')
-            .select(`${customerIdField}, balance_cents`)
+            .select(customerIdField)
             .eq('id', organizationId)
             .single();
             
@@ -515,9 +514,15 @@ router.get('/balance-requirements', authenticateToken, async (req, res) => {
             });
         }
 
+        // Get organization's balance from organization_balances table
+        const { data: balanceRecord, error: balanceError } = await supabase
+            .from('organization_balances')
+            .select('balance')
+            .eq('organization_id', organizationId)
+            .single();
+
+        const balanceDollars = (balanceRecord?.balance || 0);
         const stripeCustomerId = org[customerIdField];
-        const balanceCents = org.balance_cents || 0;
-        const balanceDollars = balanceCents / 100;
         
         let hasPaymentMethod = false;
         let paymentMethodDetails = null;

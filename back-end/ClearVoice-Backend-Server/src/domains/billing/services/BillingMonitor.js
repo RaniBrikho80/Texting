@@ -79,29 +79,45 @@ class BillingMonitor {
         try {
             billingLog('🔍 BillingMonitor: Starting organization balance check');
 
-            // Query organizations that need billing attention
-            // Conditions: auto_billing_enabled = true AND balance <= billing_threshold
-            const { data: organizations, error } = await this.supabase
-                .from('organizations')
-                .select('id, name, balance_cents, billing_threshold_cents, auto_billing_enabled, payment_retry_count, campaigns_suspended')
-                .eq('auto_billing_enabled', true)
-                .order('balance_cents', { ascending: true });
+            // Query organizations with their balances from organization_balances table
+            // Note: auto_billing fields may not exist in current schema - this will fetch all orgs for now
+            const { data: orgBalances, error } = await this.supabase
+                .from('organization_balances')
+                .select(`
+                    organization_id,
+                    balance,
+                    auto_recharge_enabled,
+                    auto_recharge_threshold,
+                    organizations!inner(id, name)
+                `)
+                .order('balance', { ascending: true });
 
             if (error) {
                 console.error('[BillingMonitor] ❌ Error fetching organizations:', error);
                 return;
             }
 
+            // Transform to expected format
+            const organizations = orgBalances?.map(ob => ({
+                id: ob.organization_id,
+                name: ob.organizations.name,
+                balance: ob.balance,
+                auto_billing_enabled: ob.auto_recharge_enabled || false,
+                billing_threshold: ob.auto_recharge_threshold || 10,
+                payment_retry_count: 0,
+                campaigns_suspended: false
+            })) || [];
+
             if (!organizations || organizations.length === 0) {
                 billingLog('BillingMonitor: No organizations with auto-billing enabled');
                 return;
             }
 
-            // Filter organizations below threshold
+            // Filter organizations with auto_recharge enabled and below threshold
             const organizationsBelowThreshold = organizations.filter(org => {
-                const balanceCents = org.balance_cents || 0;
-                const thresholdCents = org.billing_threshold_cents || -50000; // Default -$500
-                return balanceCents <= thresholdCents;
+                const balanceDollars = org.balance || 0;
+                const thresholdDollars = org.billing_threshold || 10; // Default $10
+                return org.auto_billing_enabled && balanceDollars <= thresholdDollars;
             });
 
             billingLog('📊 BillingMonitor: Organization status', {
@@ -132,8 +148,8 @@ class BillingMonitor {
      */
     async processOrganization(org) {
         try {
-            const balanceDollars = (org.balance_cents || 0) / 100;
-            const thresholdDollars = (org.billing_threshold_cents || -50000) / 100;
+            const balanceDollars = org.balance || 0;
+            const thresholdDollars = org.billing_threshold || 10;
 
             billingLog('💳 Processing organization for auto-billing', {
                 organizationId: org.id,
@@ -227,7 +243,7 @@ class BillingMonitor {
             // Record failed attempt
             await this.recordBillingAttempt(
                 org.id,
-                Math.abs(org.balance_cents || 0) + 10000, // Attempted charge amount
+                Math.abs(balanceDollars) + 100, // Attempted charge amount in dollars
                 retryCount,
                 nextRetryAt ? 'pending' : 'failed',
                 {
