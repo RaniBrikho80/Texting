@@ -108,6 +108,25 @@ export function ReceptionistCreationWizard({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
+  
+  // Balance Requirements Preflight Check
+  const [requirementsCheck, setRequirementsCheck] = useState<{
+    loading: boolean;
+    meetsAllRequirements: boolean;
+    hasPaymentMethod: boolean;
+    hasMinimumBalance: boolean;
+    currentBalance: number;
+    minimumBalance: number;
+    issues: string[];
+  }>({
+    loading: true,
+    meetsAllRequirements: false,
+    hasPaymentMethod: false,
+    hasMinimumBalance: false,
+    currentBalance: 0,
+    minimumBalance: 20,
+    issues: []
+  });
 
   // Voice player hook
   const voicePlayer = useVoicePlayer({
@@ -167,6 +186,60 @@ export function ReceptionistCreationWizard({
     },
     useIndustryDefaults: true
   });
+
+  // Check balance requirements when wizard opens (skip check when editing)
+  useEffect(() => {
+    const checkRequirements = async () => {
+      if (!organization?.id || editingReceptionist) {
+        setRequirementsCheck(prev => ({ ...prev, loading: false, meetsAllRequirements: true }));
+        return;
+      }
+      
+      setRequirementsCheck(prev => ({ ...prev, loading: true }));
+      
+      try {
+        const token = localStorage.getItem('jwt_token');
+        const response = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/billing/balance-requirements`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'X-Organization-ID': organization.id
+            }
+          }
+        );
+        
+        if (response.ok) {
+          const data = await response.json();
+          const issues: string[] = [];
+          
+          if (!data.hasPaymentMethod) {
+            issues.push('No payment method on file');
+          }
+          
+          if (!data.hasMinimumBalance) {
+            const shortfall = data.balanceShortfall || (data.minimumBalance - data.currentBalance);
+            issues.push(`Insufficient balance (need $${shortfall.toFixed(2)} more)`);
+          }
+          
+          setRequirementsCheck({
+            loading: false,
+            meetsAllRequirements: data.meetsAllRequirements,
+            hasPaymentMethod: data.hasPaymentMethod,
+            hasMinimumBalance: data.hasMinimumBalance,
+            currentBalance: data.currentBalance,
+            minimumBalance: data.minimumBalance,
+            issues
+          });
+        }
+      } catch (error) {
+        console.error('Error checking requirements:', error);
+        setRequirementsCheck(prev => ({ ...prev, loading: false }));
+      }
+    };
+    
+    checkRequirements();
+  }, [organization?.id, editingReceptionist]);
 
   // Load initial data
   useEffect(() => {
@@ -597,6 +670,41 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                 exit="exit"
                 className="h-full overflow-y-auto"
               >
+                {/* Balance Requirements Warning */}
+                {!requirementsCheck.loading && !requirementsCheck.meetsAllRequirements && (
+                  <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4 mb-6 max-w-6xl mx-auto">
+                    <div className="flex items-start gap-3">
+                      <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                      <div className="flex-1">
+                        <h4 className="text-red-400 font-semibold mb-2">Cannot Create Receptionist</h4>
+                        <p className="text-sm text-red-300 mb-3">
+                          Please address the following requirements before creating a receptionist:
+                        </p>
+                        <ul className="space-y-1 text-sm text-red-300">
+                          {requirementsCheck.issues.map((issue, index) => (
+                            <li key={index} className="flex items-center gap-2">
+                              <span className="w-1.5 h-1.5 bg-red-400 rounded-full"></span>
+                              {issue}
+                            </li>
+                          ))}
+                        </ul>
+                        <div className="mt-3 pt-3 border-t border-red-500/30">
+                          <p className="text-sm text-red-300">
+                            <strong>Current Balance:</strong> ${requirementsCheck.currentBalance.toFixed(2)} | 
+                            <strong className="ml-2">Required:</strong> ${requirementsCheck.minimumBalance.toFixed(2)}
+                          </p>
+                          <a 
+                            href="/billing" 
+                            className="inline-flex items-center gap-1 text-sm text-red-400 hover:text-red-300 mt-2 underline"
+                          >
+                            Go to Billing Settings →
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {currentStep === 0 && (
                   <div className="space-y-6 max-w-6xl mx-auto pr-4 sm:pr-6">
                     {/* Voice Selection Header */}
