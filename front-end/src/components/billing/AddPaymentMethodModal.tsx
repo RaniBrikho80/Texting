@@ -235,7 +235,7 @@ const AddPaymentMethodModal: React.FC<AddPaymentMethodModalProps> = ({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
+        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-start justify-center pt-20 p-4 overflow-y-auto"
         onClick={onClose}
       >
         <motion.div
@@ -243,7 +243,7 @@ const AddPaymentMethodModal: React.FC<AddPaymentMethodModalProps> = ({
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.95, opacity: 0 }}
           className="bg-slate-800 border border-slate-700 rounded-2xl p-5 max-w-md w-full 
-                   shadow-2xl my-auto"
+                   shadow-2xl"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
