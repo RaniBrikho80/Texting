@@ -228,12 +228,20 @@ export class StripeService {
      */
     async attachPaymentMethod(customerId, paymentMethodId) {
         try {
+            // Attach payment method to customer
             const paymentMethod = await this.stripe.paymentMethods.attach(
                 paymentMethodId,
                 { customer: customerId }
             );
 
-            return paymentMethod;
+            // Update payment method to allow redisplay in PaymentElement
+            const updatedPaymentMethod = await this.stripe.paymentMethods.update(
+                paymentMethodId,
+                { allow_redisplay: 'always' }
+            );
+
+            console.log(`✅ Payment method ${paymentMethodId} attached and configured for redisplay`);
+            return updatedPaymentMethod;
         } catch (error) {
             console.error('Error attaching payment method:', error);
             throw error;
