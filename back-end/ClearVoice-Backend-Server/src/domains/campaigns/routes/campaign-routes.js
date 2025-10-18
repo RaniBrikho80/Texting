@@ -10,6 +10,7 @@ import { storeLeadsInSupabase } from '../../leads/services/leads.js';
 import autodialer, { clearQueueForOrganization } from '../services/autodialer.js';
 import AILeadParsingService from '../../../shared/services/AILeadParsingService.js';
 import notificationService from '../../organizations/services/NotificationService.js';
+import checkCampaignRequirements from '../middleware/checkCampaignRequirements.js';
 
 const router = express.Router();
 
@@ -148,7 +149,7 @@ router.post('/parse-lead-list', authenticateToken, upload.single('leadList'), as
 });
 
 // Create a new campaign (admin only)
-router.post('/', authenticateToken, requirePermission('campaigns:create'), async (req, res) => {
+router.post('/', authenticateToken, requirePermission('campaigns:create'), checkCampaignRequirements, async (req, res) => {
     const organization_id = req.organization_id;
     if (!organization_id) {
         return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
@@ -609,7 +610,7 @@ router.delete('/:campaignId', authenticateToken, requirePermission('campaigns:de
 });
 
 // Launch campaign (admin only)
-router.post('/:campaignId/launch', authenticateToken, requirePermission('campaigns:manage'), async (req, res) => {
+router.post('/:campaignId/launch', authenticateToken, requirePermission('campaigns:manage'), checkCampaignRequirements, async (req, res) => {
     const organization_id = req.organization_id;
     const { campaignId } = req.params;
 
