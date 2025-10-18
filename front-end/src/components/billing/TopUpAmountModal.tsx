@@ -47,7 +47,7 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[9998] flex items-start justify-center pt-32 p-4 overflow-y-auto">
+      <div className="fixed inset-0 z-[9998] flex items-start justify-center pt-40 p-4 overflow-y-auto">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
