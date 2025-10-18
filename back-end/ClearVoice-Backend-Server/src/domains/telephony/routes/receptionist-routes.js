@@ -2,6 +2,7 @@ import express from 'express';
 import ReceptionistService from '../services/ReceptionistService.js';
 import RBACServiceClass from '../../organizations/services/RBACService.js';
 import { authenticateToken, requirePermission } from '../../../shared/middleware/auth.js';
+import { checkReceptionistRequirements } from '../middleware/checkReceptionistRequirements.js';
 import { logInfo, logError, logWarn, logDebug, logTrace } from '../../../../logger.js';
 import {
     receptionistLog,
@@ -111,9 +112,9 @@ router.get('/default-prompt', authenticateToken, async (req, res) => {
 /**
  * @route POST /api/telephony/receptionists
  * @desc Create a new receptionist with auto-populated prompt
- * @access Protected - Requires receptionist.create permission
+ * @access Protected - Requires receptionist.create permission, payment method, and $20 minimum balance
  */
-router.post('/', authenticateToken, async (req, res) => {
+router.post('/', authenticateToken, checkReceptionistRequirements, async (req, res) => {
     try {
         logInfo('receptionist-routes', 'POST / - Creating new receptionist', {
             userId: req.user.id,

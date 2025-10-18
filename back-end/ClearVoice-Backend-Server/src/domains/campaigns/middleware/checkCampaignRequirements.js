@@ -25,11 +25,11 @@ export async function checkCampaignRequirements(req, res, next) {
 
         logDebug('checkCampaignRequirements', `Checking campaign requirements for org: ${organizationId}`);
 
-        // Get organization's Stripe customer ID based on environment
+        // Get organization's Stripe customer ID and balance based on environment
         const customerIdField = stripeService._getCustomerIdField();
         const { data: org, error: orgError } = await supabase
             .from('organizations')
-            .select(`${customerIdField}`)
+            .select(`${customerIdField}, balance_cents`)
             .eq('id', organizationId)
             .single();
             
@@ -41,6 +41,10 @@ export async function checkCampaignRequirements(req, res, next) {
         }
 
         const stripeCustomerId = org[customerIdField];
+        const balanceCents = org.balance_cents || 0;
+        const balanceDollars = balanceCents / 100;
+        const MINIMUM_BALANCE_DOLLARS = 20;
+        const MINIMUM_BALANCE_CENTS = MINIMUM_BALANCE_DOLLARS * 100;
         
         // If no Stripe customer exists, payment method is required
         if (!stripeCustomerId) {
@@ -48,6 +52,9 @@ export async function checkCampaignRequirements(req, res, next) {
             return res.status(402).json({
                 success: false,
                 requiresPaymentMethod: true,
+                requiresBalance: balanceCents < MINIMUM_BALANCE_CENTS,
+                currentBalance: balanceDollars,
+                minimumBalance: MINIMUM_BALANCE_DOLLARS,
                 message: 'Payment method required to create or launch campaigns',
                 redirectTo: '/admin/billing'
             });
@@ -63,13 +70,30 @@ export async function checkCampaignRequirements(req, res, next) {
                 return res.status(402).json({
                     success: false,
                     requiresPaymentMethod: true,
+                    requiresBalance: false,
+                    currentBalance: balanceDollars,
+                    minimumBalance: MINIMUM_BALANCE_DOLLARS,
                     message: 'Payment method required to create or launch campaigns',
                     redirectTo: '/admin/billing'
                 });
             }
 
-            // Payment method exists, allow request to proceed
-            logDebug('checkCampaignRequirements', `Payment method verified for org ${organizationId} - proceeding`);
+            // Check if organization has minimum balance
+            if (balanceCents < MINIMUM_BALANCE_CENTS) {
+                logDebug('checkCampaignRequirements', `Insufficient balance for org ${organizationId}: $${balanceDollars} (minimum: $${MINIMUM_BALANCE_DOLLARS})`);
+                return res.status(402).json({
+                    success: false,
+                    requiresPaymentMethod: false,
+                    requiresBalance: true,
+                    currentBalance: balanceDollars,
+                    minimumBalance: MINIMUM_BALANCE_DOLLARS,
+                    message: `Minimum balance of $${MINIMUM_BALANCE_DOLLARS} required to create or launch campaigns. Current balance: $${balanceDollars.toFixed(2)}`,
+                    redirectTo: '/admin/billing'
+                });
+            }
+
+            // Payment method exists and balance is sufficient, allow request to proceed
+            logDebug('checkCampaignRequirements', `Payment method and balance verified for org ${organizationId} - proceeding`);
             next();
 
         } catch (stripeError) {
@@ -77,6 +101,9 @@ export async function checkCampaignRequirements(req, res, next) {
             return res.status(402).json({
                 success: false,
                 requiresPaymentMethod: true,
+                requiresBalance: false,
+                currentBalance: balanceDollars,
+                minimumBalance: MINIMUM_BALANCE_DOLLARS,
                 message: 'Unable to verify payment method. Please add a payment method.',
                 redirectTo: '/admin/billing'
             });
