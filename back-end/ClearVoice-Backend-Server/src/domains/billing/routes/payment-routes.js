@@ -127,14 +127,16 @@ router.post('/create-payment-intent', authenticateToken, async (req, res) => {
                     customer: customerId,
                     components: {
                         payment_element: {
-                            enabled: true
-                            // Note: payment_method_allow_redisplay_filters not needed
-                            // PaymentElement automatically shows cards with allow_redisplay: 'always'
+                            enabled: true,
+                            features: {
+                                payment_method_redisplay: 'enabled',
+                                payment_method_allow_redisplay_filters: ['always', 'limited', 'unspecified']
+                            }
                         }
                     }
                 });
                 customerSessionSecret = customerSession.client_secret;
-                console.log('✅ Customer session created for displaying saved payment methods');
+                console.log('✅ Customer session created with payment_method_redisplay enabled');
             } catch (sessionError) {
                 console.error('⚠️ Failed to create customer session:', sessionError.message);
                 // Continue without customer session - user can still add new card
