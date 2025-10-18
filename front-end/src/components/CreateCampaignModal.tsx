@@ -75,6 +75,76 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [parsedLeads, setParsedLeads] = useState<any[]>([]);
   const [parseResults, setParseResults] = useState<any>(null);
   const [isParsingAI, setIsParsingAI] = useState(false);
+  
+  // Balance Requirements Preflight Check
+  const [requirementsCheck, setRequirementsCheck] = useState<{
+    loading: boolean;
+    meetsAllRequirements: boolean;
+    hasPaymentMethod: boolean;
+    hasMinimumBalance: boolean;
+    currentBalance: number;
+    minimumBalance: number;
+    issues: string[];
+  }>({
+    loading: true,
+    meetsAllRequirements: false,
+    hasPaymentMethod: false,
+    hasMinimumBalance: false,
+    currentBalance: 0,
+    minimumBalance: 20,
+    issues: []
+  });
+
+  // Check balance requirements when modal opens
+  useEffect(() => {
+    const checkRequirements = async () => {
+      if (!isOpen || !organization?.id) return;
+      
+      setRequirementsCheck(prev => ({ ...prev, loading: true }));
+      
+      try {
+        const token = localStorage.getItem('jwt_token');
+        const response = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/billing/balance-requirements`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'X-Organization-ID': organization.id
+            }
+          }
+        );
+        
+        if (response.ok) {
+          const data = await response.json();
+          const issues: string[] = [];
+          
+          if (!data.hasPaymentMethod) {
+            issues.push('No payment method on file');
+          }
+          
+          if (!data.hasMinimumBalance) {
+            const shortfall = data.balanceShortfall || (data.minimumBalance - data.currentBalance);
+            issues.push(`Insufficient balance (need $${shortfall.toFixed(2)} more)`);
+          }
+          
+          setRequirementsCheck({
+            loading: false,
+            meetsAllRequirements: data.meetsAllRequirements,
+            hasPaymentMethod: data.hasPaymentMethod,
+            hasMinimumBalance: data.hasMinimumBalance,
+            currentBalance: data.currentBalance,
+            minimumBalance: data.minimumBalance,
+            issues
+          });
+        }
+      } catch (error) {
+        console.error('Error checking requirements:', error);
+        setRequirementsCheck(prev => ({ ...prev, loading: false }));
+      }
+    };
+    
+    checkRequirements();
+  }, [isOpen, organization?.id]);
 
   // Reset state when modal opens to prevent stale state from previous sessions
   useEffect(() => {
@@ -661,6 +731,41 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
           {/* Scrollable Content */}
           <div ref={scrollContainerRef} className="flex-1 overflow-y-auto min-h-0">
             <form onSubmit={handleSubmit} className="p-6 space-y-6">
+              {/* Balance Requirements Warning */}
+              {!requirementsCheck.loading && !requirementsCheck.meetsAllRequirements && (
+                <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4 mb-6">
+                  <div className="flex items-start gap-3">
+                    <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                    <div className="flex-1">
+                      <h4 className="text-red-400 font-semibold mb-2">Cannot Create Campaign</h4>
+                      <p className="text-sm text-red-300 mb-3">
+                        Please address the following requirements before creating a campaign:
+                      </p>
+                      <ul className="space-y-1 text-sm text-red-300">
+                        {requirementsCheck.issues.map((issue, index) => (
+                          <li key={index} className="flex items-center gap-2">
+                            <span className="w-1.5 h-1.5 bg-red-400 rounded-full"></span>
+                            {issue}
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="mt-3 pt-3 border-t border-red-500/30">
+                        <p className="text-sm text-red-300">
+                          <strong>Current Balance:</strong> ${requirementsCheck.currentBalance.toFixed(2)} | 
+                          <strong className="ml-2">Required:</strong> ${requirementsCheck.minimumBalance.toFixed(2)}
+                        </p>
+                        <a 
+                          href="/billing" 
+                          className="inline-flex items-center gap-1 text-sm text-red-400 hover:text-red-300 mt-2 underline"
+                        >
+                          Go to Billing Settings →
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Step 1: Agent Mode Selection */}
               {currentStep === 1 && agentMode === null && (
                 <div className="space-y-6">
