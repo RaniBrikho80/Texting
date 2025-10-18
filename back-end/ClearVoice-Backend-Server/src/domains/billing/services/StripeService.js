@@ -155,7 +155,6 @@ export class StripeService {
                     enabled: true,
                     allow_redirects: 'never',
                 },
-                payment_method_types: ['card'],
                 metadata: {
                     type: 'balance_addition'
                 }
