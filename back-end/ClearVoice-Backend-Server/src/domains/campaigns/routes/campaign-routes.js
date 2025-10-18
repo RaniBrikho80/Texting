@@ -1291,4 +1291,46 @@ router.post('/:campaignId/leads', authenticateToken, requirePermission('campaign
     }
 });
 
+// Estimate campaign cost based on lead count
+router.post('/estimate-cost', authenticateToken, async (req, res) => {
+    try {
+        const { leadCount } = req.body;
+        
+        if (!leadCount || typeof leadCount !== 'number' || leadCount < 0) {
+            return res.status(400).json({
+                success: false,
+                error: 'Valid lead count is required'
+            });
+        }
+
+        // Cost per call in dollars
+        const costPerCall = 0.13;
+        
+        // Calculate estimated cost
+        const estimatedCost = leadCount * costPerCall;
+        
+        logDebug('CampaignRoutes', `Cost estimation: ${leadCount} leads × $${costPerCall}/call = $${estimatedCost.toFixed(2)}`);
+        
+        res.json({
+            success: true,
+            estimatedCost: parseFloat(estimatedCost.toFixed(2)),
+            costPerCall,
+            totalLeads: leadCount,
+            breakdown: {
+                leads: leadCount,
+                costPerCallDollars: costPerCall,
+                totalCostDollars: parseFloat(estimatedCost.toFixed(2))
+            }
+        });
+        
+    } catch (error) {
+        logError('CampaignRoutes', 'Error estimating campaign cost', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to estimate campaign cost',
+            message: error.message
+        });
+    }
+});
+
 export default router;

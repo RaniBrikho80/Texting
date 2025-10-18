@@ -409,4 +409,81 @@ router.post('/test-auto-recharge', authenticateToken, requirePermission('billing
     }
 });
 
+// Get payment method status - check if org has a payment method on file
+router.get('/payment-method-status', authenticateToken, async (req, res) => {
+    try {
+        ensureSupabaseConfigured();
+        const organizationId = req.headers['x-organization-id'];
+        
+        if (!organizationId) {
+            console.error('No x-organization-id header found');
+            return res.status(400).json({ error: 'Organization ID header required' });
+        }
+
+        // Get organization's Stripe customer ID based on environment
+        const customerIdField = stripeService._getCustomerIdField();
+        const { data: org, error: orgError } = await supabase
+            .from('organizations')
+            .select(`${customerIdField}`)
+            .eq('id', organizationId)
+            .single();
+            
+        if (orgError || !org) {
+            console.error('Organization not found:', orgError);
+            return res.status(404).json({ 
+                hasPaymentMethod: false,
+                error: 'Organization not found' 
+            });
+        }
+
+        const stripeCustomerId = org[customerIdField];
+        
+        if (!stripeCustomerId) {
+            return res.json({ 
+                hasPaymentMethod: false,
+                message: 'No Stripe customer found'
+            });
+        }
+
+        // Get customer from Stripe to check default payment method
+        try {
+            const customer = await stripeService.stripe.customers.retrieve(stripeCustomerId);
+            
+            const defaultPaymentMethodId = customer.invoice_settings?.default_payment_method;
+            
+            if (!defaultPaymentMethodId) {
+                return res.json({ 
+                    hasPaymentMethod: false,
+                    message: 'No default payment method set'
+                });
+            }
+
+            // Get payment method details
+            const paymentMethod = await stripeService.stripe.paymentMethods.retrieve(defaultPaymentMethodId);
+            
+            return res.json({
+                hasPaymentMethod: true,
+                defaultPaymentMethod: {
+                    id: paymentMethod.id,
+                    brand: paymentMethod.card?.brand || 'unknown',
+                    last4: paymentMethod.card?.last4 || 'xxxx',
+                    expMonth: paymentMethod.card?.exp_month,
+                    expYear: paymentMethod.card?.exp_year
+                }
+            });
+
+        } catch (stripeError) {
+            console.error('Stripe API error:', stripeError);
+            return res.json({ 
+                hasPaymentMethod: false,
+                message: 'Error retrieving payment method from Stripe'
+            });
+        }
+
+    } catch (error) {
+        console.error('Get payment method status error:', error);
+        res.status(500).json({ error: 'Failed to check payment method status' });
+    }
+});
+
 export default router;
