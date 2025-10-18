@@ -539,16 +539,18 @@ export function ReceptionistManager() {
               {/* Enhanced Create Receptionist Button - Primary CTA */}
               <motion.button
                 onClick={handleCreateReceptionist}
-                disabled
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.5, duration: 0.3 }}
+                whileHover={{ scale: 1.02, y: -2 }}
+                whileTap={{ scale: 0.98 }}
                 className="group relative flex items-center justify-center gap-2 sm:gap-3 px-4 sm:px-8 py-3 sm:py-4 
-                         bg-gradient-to-r from-indigo-600/50 to-purple-600/50
-                         text-white/50 rounded-xl sm:rounded-2xl
-                         shadow-lg font-semibold sm:font-bold text-sm sm:text-lg border border-indigo-500/30
-                         overflow-hidden flex-1 sm:flex-initial transition-all duration-200 cursor-not-allowed opacity-50"
+                         bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500
+                         text-white rounded-xl sm:rounded-2xl
+                         shadow-lg hover:shadow-2xl font-semibold sm:font-bold text-sm sm:text-lg border border-indigo-500/50 hover:border-indigo-400
+                         overflow-hidden flex-1 sm:flex-initial transition-all duration-200 cursor-pointer"
               >
+                <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/10 to-white/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 <div className="relative z-10 flex items-center gap-3">
                   <div>
                     <Plus className="w-5 h-5 sm:w-6 sm:h-6" />
