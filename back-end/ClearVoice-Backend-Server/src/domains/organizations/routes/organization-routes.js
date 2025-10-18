@@ -271,7 +271,7 @@ router.post('/', requirePermission('organizations:create'), async (req, res) => 
           currency: 'USD', // Default currency
           credit_limit: creditLimit,
           low_balance_threshold: 10, // $10 default low balance threshold
-          auto_recharge_enabled: false,
+          auto_recharge_enabled: true, // Enable auto-recharge by default
           auto_recharge_threshold: 10, // $10 default threshold
           auto_recharge_amount: 50, // $50 default recharge amount
           stripe_customer_id: null,
