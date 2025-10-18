@@ -855,6 +855,175 @@ class CampaignService {
             throw error;
         }
     }
+
+    /**
+     * Suspend all active campaigns for an organization due to payment failure
+     * @param {string} organizationId - Organization ID
+     * @returns {Promise<Object>} Result with suspended campaign count
+     */
+    async suspendAllCampaigns(organizationId) {
+        try {
+            logInfo('CampaignService', `Suspending all campaigns for organization ${organizationId}`);
+
+            // Get all active campaigns for this organization
+            const { data: activeCampaigns, error: fetchError } = await this.supabase
+                .from('campaigns')
+                .select('id, name, status')
+                .eq('organization_id', organizationId)
+                .eq('status', 'active');
+
+            if (fetchError) {
+                throw new Error(`Failed to fetch active campaigns: ${fetchError.message}`);
+            }
+
+            const campaignCount = activeCampaigns?.length || 0;
+
+            if (campaignCount === 0) {
+                logInfo('CampaignService', `No active campaigns to suspend for organization ${organizationId}`);
+                return {
+                    success: true,
+                    suspendedCount: 0,
+                    message: 'No active campaigns to suspend'
+                };
+            }
+
+            // Update all active campaigns to suspended status
+            const { error: updateError } = await this.supabase
+                .from('campaigns')
+                .update({
+                    status: 'suspended',
+                    suspended_at: new Date().toISOString(),
+                    suspension_reason: 'payment_failure'
+                })
+                .eq('organization_id', organizationId)
+                .eq('status', 'active');
+
+            if (updateError) {
+                throw new Error(`Failed to suspend campaigns: ${updateError.message}`);
+            }
+
+            // Update organization to mark campaigns as suspended
+            const { error: orgUpdateError } = await this.supabase
+                .from('organizations')
+                .update({
+                    campaigns_suspended: true
+                })
+                .eq('id', organizationId);
+
+            if (orgUpdateError) {
+                throw new Error(`Failed to update organization suspension status: ${orgUpdateError.message}`);
+            }
+
+            // Stop the autodialer for this organization
+            try {
+                const { clearQueueForOrganization } = await import('./autodialer.js');
+                await clearQueueForOrganization(organizationId);
+                logInfo('CampaignService', `Autodialer queue cleared for organization ${organizationId}`);
+            } catch (autodialerError) {
+                logError('CampaignService', 'Failed to clear autodialer queue', autodialerError);
+                // Don't fail the entire operation if autodialer clear fails
+            }
+
+            logInfo('CampaignService', `Successfully suspended ${campaignCount} campaigns for organization ${organizationId}`);
+
+            return {
+                success: true,
+                suspendedCount: campaignCount,
+                campaignIds: activeCampaigns.map(c => c.id),
+                message: `Suspended ${campaignCount} campaign(s) due to payment failure`
+            };
+
+        } catch (error) {
+            logError('CampaignService', `Failed to suspend campaigns for organization ${organizationId}`, error);
+            throw error;
+        }
+    }
+
+    /**
+     * Resume all suspended campaigns for an organization after payment resolved
+     * @param {string} organizationId - Organization ID
+     * @returns {Promise<Object>} Result with resumed campaign count
+     */
+    async resumeAllCampaigns(organizationId) {
+        try {
+            logInfo('CampaignService', `Resuming all suspended campaigns for organization ${organizationId}`);
+
+            // Get all suspended campaigns for this organization
+            const { data: suspendedCampaigns, error: fetchError } = await this.supabase
+                .from('campaigns')
+                .select('id, name, status, suspension_reason')
+                .eq('organization_id', organizationId)
+                .eq('status', 'suspended');
+
+            if (fetchError) {
+                throw new Error(`Failed to fetch suspended campaigns: ${fetchError.message}`);
+            }
+
+            const campaignCount = suspendedCampaigns?.length || 0;
+
+            if (campaignCount === 0) {
+                logInfo('CampaignService', `No suspended campaigns to resume for organization ${organizationId}`);
+                return {
+                    success: true,
+                    resumedCount: 0,
+                    message: 'No suspended campaigns to resume'
+                };
+            }
+
+            // Check minimum balance requirement before resuming
+            await this._checkMinimumBalance(organizationId);
+
+            // Update all suspended campaigns to active status
+            const { error: updateError } = await this.supabase
+                .from('campaigns')
+                .update({
+                    status: 'active',
+                    suspended_at: null,
+                    suspension_reason: null
+                })
+                .eq('organization_id', organizationId)
+                .eq('status', 'suspended');
+
+            if (updateError) {
+                throw new Error(`Failed to resume campaigns: ${updateError.message}`);
+            }
+
+            // Update organization to mark campaigns as no longer suspended
+            const { error: orgUpdateError } = await this.supabase
+                .from('organizations')
+                .update({
+                    campaigns_suspended: false
+                })
+                .eq('id', organizationId);
+
+            if (orgUpdateError) {
+                throw new Error(`Failed to update organization suspension status: ${orgUpdateError.message}`);
+            }
+
+            // Restart the autodialer for this organization
+            try {
+                const { default: autodialer } = await import('./autodialer.js');
+                await autodialer.start(organizationId);
+                logInfo('CampaignService', `Autodialer restarted for organization ${organizationId}`);
+            } catch (autodialerError) {
+                logError('CampaignService', 'Failed to restart autodialer', autodialerError);
+                // Don't fail the entire operation if autodialer restart fails
+            }
+
+            logInfo('CampaignService', `Successfully resumed ${campaignCount} campaigns for organization ${organizationId}`);
+
+            return {
+                success: true,
+                resumedCount: campaignCount,
+                campaignIds: suspendedCampaigns.map(c => c.id),
+                message: `Resumed ${campaignCount} campaign(s) after payment resolution`
+            };
+
+        } catch (error) {
+            logError('CampaignService', `Failed to resume campaigns for organization ${organizationId}`, error);
+            throw error;
+        }
+    }
 }
 
 export default CampaignService;

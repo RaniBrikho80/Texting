@@ -108,6 +108,7 @@ import onboardingRoutes from './src/domains/onboarding/routes/onboarding-routes.
 import portalAnalyticsRoutes from './src/domains/portal/routes/portal-analytics-routes.js';
 import { BillingService } from './src/domains/billing/services/BillingService.js';
 import TwilioSyncService from './src/domains/telephony/services/TwilioSyncService.js';
+import billingMonitor from './src/domains/billing/services/BillingMonitor.js';
 
 // Import admin domain routers
 import { 
@@ -8059,6 +8060,15 @@ async function startServer() {
                 console.log('[Server] ✅ Campaign Auto-Launch Service started successfully');
             } catch (autoLaunchError) {
                 console.error('[Server] Warning: Campaign Auto-Launch Service failed to start:', autoLaunchError.message);
+            }
+
+            // Initialize and start the Billing Monitor Service
+            try {
+                await billingMonitor.start();
+                console.log('[Server] ✅ Billing Monitor Service started successfully (checks every 5 minutes)');
+                global.billingMonitor = billingMonitor;
+            } catch (billingMonitorError) {
+                console.error('[Server] Warning: Billing Monitor Service failed to start:', billingMonitorError.message);
             }
             
             console.log('[Server] Background service initialization complete');
