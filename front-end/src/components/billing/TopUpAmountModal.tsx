@@ -45,7 +45,7 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[9998] flex items-center justify-center p-4 overflow-y-auto">
+      <div className="fixed inset-0 z-[9998] flex items-start justify-center pt-20 p-4 overflow-y-auto">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -59,7 +59,7 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
           className="relative bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/50 
-                   rounded-2xl shadow-2xl w-full max-w-lg my-auto"
+                   rounded-2xl shadow-2xl w-full max-w-lg"
         >
           <div className="p-5 border-b border-slate-700/50">
             <div className="flex items-center justify-between">
