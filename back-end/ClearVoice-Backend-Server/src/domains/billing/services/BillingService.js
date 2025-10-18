@@ -2302,6 +2302,183 @@ class BillingService {
         }
     }
 
+    /**
+     * Charge organization when balance hits threshold
+     * Charges for abs(current_balance) + $100 buffer to restore positive balance
+     * @param {string} organizationId - Organization ID
+     * @returns {Promise<Object>} Charge result with payment intent details
+     */
+    async chargeThresholdAmount(organizationId) {
+        try {
+            billingLog('💳 Attempting threshold charge', { organizationId });
+
+            // Get organization details including balance and Stripe customer ID
+            const { data: org, error: orgError } = await this.supabase
+                .from('organizations')
+                .select('id, name, balance_cents, billing_threshold_cents, stripe_customer_id_dev, stripe_customer_id_prod, auto_billing_enabled, payment_retry_count')
+                .eq('id', organizationId)
+                .single();
+
+            if (orgError || !org) {
+                throw new Error(`Organization not found: ${orgError?.message || 'Unknown error'}`);
+            }
+
+            // Check if auto-billing is enabled
+            if (!org.auto_billing_enabled) {
+                billingLog('⚠️ Auto-billing disabled for organization', { organizationId });
+                return {
+                    success: false,
+                    reason: 'auto_billing_disabled',
+                    message: 'Auto-billing is disabled for this organization'
+                };
+            }
+
+            const currentBalanceCents = org.balance_cents || 0;
+            const currentBalanceDollars = currentBalanceCents / 100;
+
+            // Calculate charge amount: abs(balance) + $100 buffer
+            const bufferCents = 10000; // $100
+            const chargeAmountCents = Math.abs(currentBalanceCents) + bufferCents;
+            const chargeAmountDollars = chargeAmountCents / 100;
+
+            billingLog('💰 Calculated charge amount', {
+                organizationId,
+                currentBalance: currentBalanceDollars,
+                chargeAmount: chargeAmountDollars,
+                buffer: bufferCents / 100
+            });
+
+            // Get Stripe customer ID based on environment
+            const StripeService = require('./StripeService');
+            const stripeService = new StripeService();
+            const customerIdField = stripeService._getCustomerIdField();
+            const stripeCustomerId = org[customerIdField];
+
+            if (!stripeCustomerId) {
+                throw new Error('No Stripe customer ID found for organization');
+            }
+
+            // Get default payment method
+            const customer = await stripeService.stripe.customers.retrieve(stripeCustomerId);
+            const defaultPaymentMethodId = customer.invoice_settings?.default_payment_method;
+
+            if (!defaultPaymentMethodId) {
+                throw new Error('No default payment method found');
+            }
+
+            // Create payment intent with Stripe
+            billingLog('🔄 Creating Stripe payment intent', {
+                organizationId,
+                amount: chargeAmountDollars,
+                customerId: stripeCustomerId
+            });
+
+            const paymentIntent = await stripeService.stripe.paymentIntents.create({
+                amount: chargeAmountCents,
+                currency: 'usd',
+                customer: stripeCustomerId,
+                payment_method: defaultPaymentMethodId,
+                confirm: true,
+                automatic_payment_methods: {
+                    enabled: true,
+                    allow_redirects: 'never'
+                },
+                metadata: {
+                    organization_id: organizationId,
+                    organization_name: org.name,
+                    charge_type: 'threshold_auto_billing',
+                    previous_balance: currentBalanceDollars.toString(),
+                    charge_amount: chargeAmountDollars.toString()
+                },
+                description: `Auto-billing threshold charge for ${org.name} (Balance restoration)`
+            });
+
+            if (paymentIntent.status === 'succeeded') {
+                // Credit the organization's balance
+                await this.creditBalance(
+                    organizationId,
+                    chargeAmountDollars,
+                    'Auto-billing threshold charge',
+                    'threshold_charge',
+                    paymentIntent.id,
+                    {
+                        stripe_payment_intent_id: paymentIntent.id,
+                        previous_balance_cents: currentBalanceCents,
+                        charge_amount_cents: chargeAmountCents,
+                        payment_method_id: defaultPaymentMethodId
+                    }
+                );
+
+                // Reset payment retry count on success
+                await this.supabase
+                    .from('organizations')
+                    .update({
+                        payment_retry_count: 0,
+                        last_auto_billing_at: new Date().toISOString()
+                    })
+                    .eq('id', organizationId);
+
+                billingLog('✅ Threshold charge succeeded', {
+                    organizationId,
+                    paymentIntentId: paymentIntent.id,
+                    amount: chargeAmountDollars,
+                    newBalance: (currentBalanceCents + chargeAmountCents) / 100
+                });
+
+                // Send success notification
+                await notificationService.sendNotification(organizationId, {
+                    type: 'payment_success',
+                    title: 'Payment Successful',
+                    message: `Your account has been charged $${chargeAmountDollars.toFixed(2)}. New balance: $${((currentBalanceCents + chargeAmountCents) / 100).toFixed(2)}`,
+                    priority: 'medium'
+                });
+
+                return {
+                    success: true,
+                    paymentIntentId: paymentIntent.id,
+                    chargeAmount: chargeAmountDollars,
+                    previousBalance: currentBalanceDollars,
+                    newBalance: (currentBalanceCents + chargeAmountCents) / 100,
+                    status: 'succeeded'
+                };
+            } else {
+                throw new Error(`Payment intent status: ${paymentIntent.status}`);
+            }
+
+        } catch (error) {
+            console.error('[BillingService] ❌ Threshold charge failed:', error);
+            
+            // Update retry count
+            try {
+                const { data: org } = await this.supabase
+                    .from('organizations')
+                    .select('payment_retry_count')
+                    .eq('id', organizationId)
+                    .single();
+
+                const retryCount = (org?.payment_retry_count || 0) + 1;
+
+                await this.supabase
+                    .from('organizations')
+                    .update({
+                        payment_retry_count: retryCount,
+                        last_auto_billing_at: new Date().toISOString()
+                    })
+                    .eq('id', organizationId);
+
+            } catch (updateError) {
+                console.error('[BillingService] Failed to update retry count:', updateError);
+            }
+
+            return {
+                success: false,
+                error: error.message,
+                errorCode: error.code,
+                status: 'failed'
+            };
+        }
+    }
+
     // ============================================================================
     // UNIVERSAL AI SERVICE BILLING METHODS
     // ============================================================================
