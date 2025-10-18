@@ -491,7 +491,7 @@ router.get('/organizations/:org_id/overview', authenticateToken, requireApproved
         // 1. Get organization details
         const { data: organization, error: orgError } = await supabase
             .from('organizations')
-            .select('id, name, stripe_customer_id, enterprise_billing_config')
+            .select('id, name, stripe_customer_id, billing_model, per_minute_rate_cents, enterprise_info, bypass_payment')
             .eq('id', organizationId)
             .single();
 
@@ -615,21 +615,23 @@ router.get('/organizations/:org_id/overview', authenticateToken, requireApproved
         };
 
         // 5. Check for enterprise billing configuration
-        // Enterprise billing config is stored directly in the organizations table
-        const enterpriseBilling = organization.enterprise_billing_config;
+        // Enterprise billing is stored directly in the organizations table via new columns
+        // billing_model: 'enterprise' | 'subscription'
+        // enterprise_info: JSONB with enterprise config
             
         // 6. Determine billing model
-        let billingModel = 'balance'; // Default
+        let billingModel = organization.billing_model || 'balance'; // Use database value or default
         let isEnterprise = false;
         let enterpriseInfo = null;
         
         // Check if organization has enterprise billing configured
-        if (enterpriseBilling && enterpriseBilling.billing_model === 'per_minute') {
+        if (organization.billing_model === 'enterprise') {
             billingModel = 'enterprise';
             isEnterprise = true;
-            enterpriseInfo = {
-                per_minute_rate_cents: enterpriseBilling.per_minute_rate_cents || 22,
-                per_minute_rate_display: `$${((enterpriseBilling.per_minute_rate_cents || 22) / 100).toFixed(2)}`,
+            // Use the enterprise_info from database, or construct default
+            enterpriseInfo = organization.enterprise_info || {
+                per_minute_rate_cents: organization.per_minute_rate_cents || 22,
+                per_minute_rate_display: `$${((organization.per_minute_rate_cents || 22) / 100).toFixed(2)}`,
                 services_available: ['ai_receptionist', 'outbound_campaigns', 'custom_agents'],
                 includes_all_services: true,
                 no_call_limits: true
