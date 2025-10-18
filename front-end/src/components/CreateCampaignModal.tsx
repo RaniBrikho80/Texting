@@ -361,6 +361,28 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         throw new Error('Authentication required');
       }
 
+      // Check payment method status before creating campaign
+      try {
+        const paymentCheck = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/billing/payment-method-status`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-Organization-ID': organization.id
+          }
+        });
+
+        if (paymentCheck.ok) {
+          const paymentData = await paymentCheck.json();
+          if (!paymentData.hasPaymentMethod) {
+            throw new Error('PAYMENT_METHOD_REQUIRED:A payment method is required to create campaigns. Please add a payment method in the Billing section before creating campaigns.');
+          }
+        }
+      } catch (paymentError) {
+        if (paymentError instanceof Error && paymentError.message.startsWith('PAYMENT_METHOD_REQUIRED:')) {
+          throw paymentError;
+        }
+        console.warn('Could not verify payment method status:', paymentError);
+      }
+
       // Validate transfer settings
       if (transferMode === 'phone' && (!transferNumber || !transferNumber.trim())) {
         throw new Error('Phone number is required when transfer mode is set to phone');
@@ -419,6 +441,12 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
 
       if (!response.ok) {
         const errorData = await response.json();
+        
+        // Handle payment method required (402) error
+        if (response.status === 402) {
+          throw new Error('PAYMENT_METHOD_REQUIRED:' + (errorData.error || 'A payment method is required to create campaigns. Please add a payment method in the Billing section.'));
+        }
+        
         throw new Error(errorData.message || 'Failed to create campaign');
       }
 
@@ -1243,6 +1271,40 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                           </div>
                         )}
                         
+                        {/* Cost Estimator */}
+                        <div className="bg-gradient-to-br from-emerald-900/20 to-blue-900/20 border border-emerald-500/30 rounded-xl p-4">
+                          <div className="flex items-start gap-3">
+                            <div className="p-2 bg-emerald-500/20 rounded-lg">
+                              <svg className="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                              </svg>
+                            </div>
+                            <div className="flex-1">
+                              <h4 className="text-sm font-semibold text-emerald-300 mb-2">Campaign Cost Estimate</h4>
+                              <div className="space-y-1.5 text-sm">
+                                <div className="flex justify-between items-center">
+                                  <span className="text-gray-300">Total Leads:</span>
+                                  <span className="font-medium text-white">{parsedLeads.length}</span>
+                                </div>
+                                <div className="flex justify-between items-center">
+                                  <span className="text-gray-300">Cost per Call:</span>
+                                  <span className="font-medium text-white">$0.13</span>
+                                </div>
+                                <div className="h-px bg-emerald-500/20 my-2"></div>
+                                <div className="flex justify-between items-center">
+                                  <span className="text-emerald-200 font-semibold">Estimated Total:</span>
+                                  <span className="text-lg font-bold text-emerald-300">
+                                    ${(parsedLeads.length * 0.13).toFixed(2)}
+                                  </span>
+                                </div>
+                              </div>
+                              <p className="text-xs text-gray-400 mt-3">
+                                💡 This is an estimate based on all leads. Actual cost may vary based on successful connections and retries.
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+
                         {/* Lead Preview */}
                         <div className="bg-[#1A2332] border border-[#3D5573] rounded-xl p-4">
                           <h4 className="text-sm font-medium text-gray-300 mb-2">Preview of Parsed Leads:</h4>
@@ -1513,10 +1575,37 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
 
               {/* Error Display */}
               {error && (
-                <div className="flex items-center gap-2 p-4 bg-[#1A2332] border border-red-500/50
-                             text-red-400 rounded-xl">
-                  <AlertCircle className="w-5 h-5 flex-shrink-0" />
-                  <p className="text-sm">{error}</p>
+                <div className="p-4 bg-[#1A2332] border rounded-xl"
+                     style={{
+                       borderColor: error.startsWith('PAYMENT_METHOD_REQUIRED:') ? 'rgb(251, 146, 60)' : 'rgba(239, 68, 68, 0.5)'
+                     }}>
+                  <div className="flex items-start gap-3">
+                    <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5"
+                                style={{
+                                  color: error.startsWith('PAYMENT_METHOD_REQUIRED:') ? 'rgb(251, 146, 60)' : 'rgb(248, 113, 113)'
+                                }} />
+                    <div className="flex-1">
+                      <p className="text-sm"
+                         style={{
+                           color: error.startsWith('PAYMENT_METHOD_REQUIRED:') ? 'rgb(254, 215, 170)' : 'rgb(248, 113, 113)'
+                         }}>
+                        {error.startsWith('PAYMENT_METHOD_REQUIRED:') ? error.slice(24) : error}
+                      </p>
+                      {error.startsWith('PAYMENT_METHOD_REQUIRED:') && (
+                        <a
+                          href="/billing"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            onClose();
+                            window.location.href = '/billing';
+                          }}
+                          className="inline-block mt-2 text-sm font-medium text-orange-300 hover:text-orange-200 underline"
+                        >
+                          Go to Billing →
+                        </a>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )}
             </form>
