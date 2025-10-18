@@ -105,11 +105,8 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
               onReady={() => console.log('[PaymentElement] Successfully mounted and ready!')}
               onLoadError={(error) => console.error('[PaymentElement] Load error:', error)}
               options={{
-                layout: {
-                  type: 'tabs',
-                  defaultCollapsed: false,
-                },
-                paymentMethodOrder: ['card'],
+                layout: 'auto',
+                // Remove paymentMethodOrder to allow saved payment methods to show
                 fields: {
                   billingDetails: 'auto',
                 }
