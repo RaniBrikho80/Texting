@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Home, ChevronLeft, Menu, X, PhoneCall, PhoneIncoming, History, Users2, PieChart, Settings, UserCog, Phone, CreditCard, Loader2, RefreshCcw } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
@@ -56,11 +56,15 @@ const mobileNavItems = sidebarItems;
 
 export function AdminPanel({ onSectionChange }: AdminPanelProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isExiting, setIsExiting] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [activeSection, setActiveSection] = useState('Call History');
+  
+  // Check if a specific tab was requested via navigation state
+  const requestedTab = (location.state as { tab?: string })?.tab;
+  const [activeSection, setActiveSection] = useState(requestedTab || 'Call History');
   
   const { isAdmin, adminLoading } = useAuth();
   const { organization } = useOrganization();
