@@ -29,11 +29,23 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
     }
   };
 
+  // Lock body scroll when modal is open
+  React.useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[9998] flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-[9998] flex items-center justify-center p-4 overflow-y-auto">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -47,9 +59,9 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
           className="relative bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/50 
-                   rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto"
+                   rounded-2xl shadow-2xl w-full max-w-lg my-auto"
         >
-          <div className="p-6 border-b border-slate-700/50">
+          <div className="p-5 border-b border-slate-700/50">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-teal-600 
@@ -70,17 +82,17 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
             </div>
           </div>
 
-          <div className="p-6 space-y-6">
+          <div className="p-5 space-y-5">
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-3">
+              <label className="block text-sm font-medium text-slate-300 mb-2">
                 Quick Select
               </label>
-              <div className="grid grid-cols-4 gap-3">
+              <div className="grid grid-cols-4 gap-2">
                 {presetAmounts.map((preset) => (
                   <button
                     key={preset.value}
                     onClick={() => setCustomAmount(preset.value.toString())}
-                    className={`py-3 rounded-lg text-sm font-medium transition-all ${
+                    className={`py-2.5 rounded-lg text-sm font-medium transition-all ${
                       customAmount === preset.value.toString()
                         ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg'
                         : 'bg-slate-700/50 hover:bg-slate-600/50 text-slate-300'
@@ -102,7 +114,7 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
                   type="number"
                   value={customAmount}
                   onChange={(e) => setCustomAmount(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 bg-slate-900 border border-slate-700 rounded-lg
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-700 rounded-lg
                            text-white focus:border-emerald-500 focus:outline-none focus:ring-2 
                            focus:ring-emerald-500/20 transition-all"
                   placeholder="100"
@@ -111,12 +123,12 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
                   step="1"
                 />
               </div>
-              <p className="text-xs text-slate-400 mt-2">
+              <p className="text-xs text-slate-400 mt-1.5">
                 Minimum: $1 • Maximum: $100 per transaction
               </p>
             </div>
 
-            <div className="bg-slate-700/30 rounded-lg p-4 border border-slate-600/50">
+            <div className="bg-slate-700/30 rounded-lg p-3 border border-slate-600/50">
               <div className="flex items-center justify-between">
                 <span className="text-slate-300">Amount to add:</span>
                 <span className="text-2xl font-bold text-white">
@@ -128,7 +140,7 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
             <div className="flex gap-3">
               <button
                 onClick={onClose}
-                className="flex-1 px-4 py-3 bg-slate-700/50 hover:bg-slate-600/50 text-white 
+                className="flex-1 px-4 py-2.5 bg-slate-700/50 hover:bg-slate-600/50 text-white 
                          rounded-lg font-medium transition-colors"
               >
                 Cancel
@@ -136,7 +148,7 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
               <button
                 onClick={handleProceed}
                 disabled={!customAmount || parseFloat(customAmount) < 1 || parseFloat(customAmount) > 100}
-                className="flex-1 px-4 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 
+                className="flex-1 px-4 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 
                          hover:from-emerald-600 hover:to-teal-700 text-white rounded-lg 
                          font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed
                          flex items-center justify-center gap-2"
