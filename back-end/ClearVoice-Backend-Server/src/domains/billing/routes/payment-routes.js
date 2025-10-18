@@ -207,9 +207,12 @@ router.get('/payment-methods', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'Organization ID header required' });
         }
         
+        // Get the correct customer ID field for current environment (test/live)
+        const customerIdField = stripeService.getCustomerIdField();
+        
         const { data: org, error: orgError } = await supabase
             .from('organizations')
-            .select('stripe_customer_id')
+            .select(customerIdField)
             .eq('id', organizationId)
             .single();
             
@@ -218,11 +221,11 @@ router.get('/payment-methods', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'Organization not found' });
         }
             
-        if (!org?.stripe_customer_id) {
+        if (!org?.[customerIdField]) {
             return res.json({ paymentMethods: [] });
         }
         
-        const paymentMethods = await stripeService.getPaymentMethods(org.stripe_customer_id);
+        const paymentMethods = await stripeService.getPaymentMethods(org[customerIdField]);
         
         res.json({ 
             paymentMethods: paymentMethods.map(pm => ({
@@ -252,9 +255,12 @@ router.post('/payment-methods', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'Organization ID header required' });
         }
         
+        // Get the correct customer ID field for current environment (test/live)
+        const customerIdField = stripeService.getCustomerIdField();
+        
         const { data: org, error: orgError } = await supabase
             .from('organizations')
-            .select('stripe_customer_id, name')
+            .select(`${customerIdField}, name`)
             .eq('id', organizationId)
             .single();
             
@@ -263,7 +269,7 @@ router.post('/payment-methods', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'Organization not found' });
         }
             
-        let customerId = org?.stripe_customer_id;
+        let customerId = org?.[customerIdField];
         
         // Create customer if doesn't exist
         if (!customerId) {
@@ -348,9 +354,12 @@ router.post('/payment-methods/:id/set-default', authenticateToken, async (req, r
             return res.status(400).json({ error: 'Organization ID header required' });
         }
         
+        // Get the correct customer ID field for current environment (test/live)
+        const customerIdField = stripeService.getCustomerIdField();
+        
         const { data: org, error: orgError } = await supabase
             .from('organizations')
-            .select('stripe_customer_id')
+            .select(customerIdField)
             .eq('id', organizationId)
             .single();
             
@@ -359,12 +368,12 @@ router.post('/payment-methods/:id/set-default', authenticateToken, async (req, r
             return res.status(400).json({ error: 'Organization not found' });
         }
             
-        if (!org?.stripe_customer_id) {
+        if (!org?.[customerIdField]) {
             return res.status(400).json({ error: 'No Stripe customer found' });
         }
         
         await stripeService.setDefaultPaymentMethod(
-            org.stripe_customer_id,
+            org[customerIdField],
             paymentMethodId
         );
         
