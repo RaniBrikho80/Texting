@@ -127,10 +127,9 @@ router.post('/create-payment-intent', authenticateToken, async (req, res) => {
                     customer: customerId,
                     components: {
                         payment_element: {
-                            enabled: true,
-                            features: {
-                                payment_method_allow_redisplay_filters: ['always']
-                            }
+                            enabled: true
+                            // Note: payment_method_allow_redisplay_filters not needed
+                            // PaymentElement automatically shows cards with allow_redisplay: 'always'
                         }
                     }
                 });
