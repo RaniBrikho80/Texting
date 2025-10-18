@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Building2, Users, Phone, DollarSign, Search, Filter, 
   MoreVertical, Edit, Trash2, Power, Eye, Settings,
-  AlertCircle, CheckCircle, X
+  AlertCircle, CheckCircle, X, Star
 } from 'lucide-react';
 
 interface Organization {
@@ -18,6 +18,8 @@ interface Organization {
   created_at: string;
   owner_email: string;
   bypass_payment: boolean;
+  billing_model?: string;
+  per_minute_rate_cents?: number;
 }
 
 interface OrganizationsListProps {
@@ -33,7 +35,9 @@ const OrganizationsList: React.FC<OrganizationsListProps> = ({ onNavigateToCreat
   const [selectedOrg, setSelectedOrg] = useState<Organization | null>(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showEnterpriseModal, setShowEnterpriseModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isConverting, setIsConverting] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     industry: '',
@@ -193,6 +197,42 @@ const OrganizationsList: React.FC<OrganizationsListProps> = ({ onNavigateToCreat
     }
   };
 
+  const handleConvertToEnterprise = async () => {
+    if (!selectedOrg) return;
+    
+    setIsConverting(true);
+    
+    try {
+      const token = localStorage.getItem('jwt_token');
+      
+      const response = await fetch(`/api/v1/admin/master-organizations/${selectedOrg.id}/convert-to-enterprise`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (response.ok) {
+        const result = await response.json();
+        console.log('Successfully converted to enterprise:', result.message);
+        // Refresh the list and close modal
+        await fetchOrganizations();
+        setShowEnterpriseModal(false);
+        setSelectedOrg(null);
+      } else {
+        const errorData = await response.json();
+        console.error('Failed to convert to enterprise:', errorData.error);
+        alert(`Failed to convert: ${errorData.error}`);
+      }
+    } catch (error) {
+      console.error('Error converting to enterprise:', error);
+      alert('An error occurred while converting to enterprise');
+    } finally {
+      setIsConverting(false);
+    }
+  };
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'active': return 'text-green-400 bg-green-400/10 border-green-400/50';
@@ -222,6 +262,30 @@ const OrganizationsList: React.FC<OrganizationsListProps> = ({ onNavigateToCreat
     return (
       <span className={`px-2 py-1 text-xs font-semibold bg-gradient-to-r ${colors[plan] || 'from-gray-500 to-gray-600'} text-white rounded-full`}>
         {plan.charAt(0).toUpperCase() + plan.slice(1)}
+      </span>
+    );
+  };
+
+  const getBillingBadge = (org: Organization) => {
+    const isEnterprise = org.billing_model === 'enterprise';
+    
+    if (isEnterprise) {
+      return (
+        <div className="flex items-center gap-1">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-gradient-to-r from-yellow-500 to-orange-500 text-white shadow-lg">
+            <Star className="w-3 h-3" />
+            Enterprise
+          </span>
+          <span className="text-xs text-slate-400">
+            ${(org.per_minute_rate_cents || 22) / 100}/min
+          </span>
+        </div>
+      );
+    }
+    
+    return (
+      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-700/50 text-slate-300 border border-slate-600/50">
+        Subscription
       </span>
     );
   };
@@ -359,6 +423,7 @@ const OrganizationsList: React.FC<OrganizationsListProps> = ({ onNavigateToCreat
               <tr className="border-b border-slate-700/50">
                 <th className="px-6 py-4 text-left text-sm font-medium text-slate-400">Organization</th>
                 <th className="px-6 py-4 text-left text-sm font-medium text-slate-400">Status</th>
+                <th className="px-6 py-4 text-left text-sm font-medium text-slate-400">Billing Model</th>
                 <th className="px-6 py-4 text-left text-sm font-medium text-slate-400">Plan</th>
                 <th className="px-6 py-4 text-left text-sm font-medium text-slate-400">Users</th>
                 <th className="px-6 py-4 text-left text-sm font-medium text-slate-400">Calls</th>
@@ -393,6 +458,9 @@ const OrganizationsList: React.FC<OrganizationsListProps> = ({ onNavigateToCreat
                       <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium border ${getStatusColor(org.status)}`}>
                         {org.status}
                       </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      {getBillingBadge(org)}
                     </td>
                     <td className="px-6 py-4">
                       {getPlanBadge(org.plan)}
@@ -464,6 +532,22 @@ const OrganizationsList: React.FC<OrganizationsListProps> = ({ onNavigateToCreat
                               <Settings className="w-4 h-4" />
                               Settings
                             </button>
+                            {org.billing_model !== 'enterprise' && (
+                              <>
+                                <hr className="my-1 border-slate-700" />
+                                <button
+                                  onClick={() => {
+                                    setSelectedOrg(org);
+                                    setShowEnterpriseModal(true);
+                                    setShowDropdown(null);
+                                  }}
+                                  className="w-full px-4 py-2 text-left text-sm text-yellow-400 hover:bg-yellow-500/10 flex items-center gap-2"
+                                >
+                                  <Star className="w-4 h-4" />
+                                  Convert to Enterprise
+                                </button>
+                              </>
+                            )}
                             <hr className="my-1 border-slate-700" />
                             <button
                               onClick={() => handleDelete(org.id)}
@@ -708,6 +792,107 @@ const OrganizationsList: React.FC<OrganizationsListProps> = ({ onNavigateToCreat
                     )}
                   </div>
                 </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Enterprise Conversion Confirmation Modal */}
+      <AnimatePresence>
+        {showEnterpriseModal && selectedOrg && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => !isConverting && setShowEnterpriseModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl max-w-lg w-full border border-yellow-500/30 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="p-6 border-b border-slate-700">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-yellow-500 to-orange-500 flex items-center justify-center">
+                    <Star className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-semibold text-white">Convert to Enterprise Billing</h2>
+                    <p className="text-sm text-slate-400">Premium billing for {selectedOrg.name}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-6 space-y-4">
+                <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+                  <h3 className="text-sm font-semibold text-white mb-3">What will change:</h3>
+                  <div className="space-y-2">
+                    <div className="flex items-start gap-2">
+                      <CheckCircle className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
+                      <p className="text-sm text-slate-300">
+                        <strong>Billing Model:</strong> Switch to per-minute billing at <span className="text-yellow-400 font-semibold">$0.22/minute</span>
+                      </p>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <CheckCircle className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
+                      <p className="text-sm text-slate-300">
+                        <strong>Payment:</strong> Enable payment bypass (no subscription charges)
+                      </p>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <CheckCircle className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
+                      <p className="text-sm text-slate-300">
+                        <strong>Credit Limit:</strong> Set $500 credit limit for enterprise billing
+                      </p>
+                    </div>
+                    <div className="flex items-start gap-2">
+                      <CheckCircle className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
+                      <p className="text-sm text-slate-300">
+                        <strong>Services:</strong> All services included (AI Receptionist, Outbound Campaigns, Custom Agents)
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
+                    <p className="text-sm text-yellow-200">
+                      This will clear any existing subscription settings and switch the organization to enterprise-level billing like Zoom Mortgage and Mike Morse Law Firm.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-6 bg-slate-900/50 border-t border-slate-700 flex gap-3">
+                <button
+                  onClick={() => setShowEnterpriseModal(false)}
+                  disabled={isConverting}
+                  className="flex-1 px-4 py-2 bg-slate-700 hover:bg-slate-600 disabled:bg-slate-800 text-white rounded-lg transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleConvertToEnterprise}
+                  disabled={isConverting}
+                  className="flex-1 px-4 py-2 bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 disabled:opacity-50 text-white rounded-lg transition-all font-semibold flex items-center justify-center gap-2"
+                >
+                  {isConverting ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      Converting...
+                    </>
+                  ) : (
+                    <>
+                      <Star className="w-4 h-4" />
+                      Convert to Enterprise
+                    </>
+                  )}
+                </button>
               </div>
             </motion.div>
           </motion.div>

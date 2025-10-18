@@ -122,4 +122,15 @@ router.put('/:id/billing', authenticateToken, requireMasterAdmin, async (req, re
   }
 });
 
+// Convert organization to Enterprise billing
+router.post('/:id/convert-to-enterprise', authenticateToken, requireMasterAdmin, async (req, res) => {
+  try {
+    const result = await orgService.convertToEnterprise(req.params.id, req.user.id);
+    res.json(result);
+  } catch (error) {
+    console.error('Error converting organization to enterprise:', error);
+    res.status(500).json({ error: error.message || 'Failed to convert organization to enterprise' });
+  }
+});
+
 export default router;

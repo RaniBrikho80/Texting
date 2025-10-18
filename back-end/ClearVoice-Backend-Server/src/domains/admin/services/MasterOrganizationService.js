@@ -551,6 +551,123 @@ class MasterOrganizationService {
     }
   }
 
+  async convertToEnterprise(id, adminId) {
+    try {
+      console.log(`[MasterOrganizationService] Converting organization ${id} to Enterprise billing`);
+
+      // Fetch current organization to validate
+      const { data: currentOrg, error: fetchError } = await supabase
+        .from('organizations')
+        .select('*')
+        .eq('id', id)
+        .single();
+
+      if (fetchError || !currentOrg) {
+        throw new Error(`Organization not found: ${id}`);
+      }
+
+      console.log(`[MasterOrganizationService] Current organization: ${currentOrg.name}`);
+
+      // Enterprise configuration matching Zoom Mortgage / Mike Morse Law Firm
+      const enterpriseUpdates = {
+        billing_model: 'enterprise',
+        per_minute_rate_cents: 22, // $0.22 per minute
+        enterprise_info: {
+          per_minute_rate_cents: 22,
+          per_minute_rate_display: '$0.22',
+          services_available: ['ai_receptionist', 'outbound_campaigns', 'custom_agents'],
+          includes_all_services: true,
+          no_call_limits: true
+        },
+        // Clear subscription-related fields
+        stripe_price_id: null,
+        service_type: null,
+        plan_tier: null,
+        bypass_payment: true,
+        updated_at: new Date().toISOString()
+      };
+
+      // Update organization
+      const { data: updatedOrg, error: updateError } = await supabase
+        .from('organizations')
+        .update(enterpriseUpdates)
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (updateError) {
+        console.error('[MasterOrganizationService] Error updating organization:', updateError);
+        throw new Error(`Failed to update organization: ${updateError.message}`);
+      }
+
+      // Update organization balance if it exists, or create one
+      const { data: existingBalance } = await supabase
+        .from('organization_balances')
+        .select('*')
+        .eq('organization_id', id)
+        .maybeSingle();
+
+      if (existingBalance) {
+        // Update existing balance record
+        const { error: balanceUpdateError } = await supabase
+          .from('organization_balances')
+          .update({
+            credit_limit: 50000, // $500.00 credit limit for enterprise
+            billing_model: 'enterprise',
+            updated_at: new Date().toISOString()
+          })
+          .eq('organization_id', id);
+
+        if (balanceUpdateError) {
+          console.warn('[MasterOrganizationService] Failed to update balance record:', balanceUpdateError);
+        } else {
+          console.log('[MasterOrganizationService] Balance record updated with enterprise credit limit');
+        }
+      } else {
+        // Create new balance record
+        const { error: balanceCreateError } = await supabase
+          .from('organization_balances')
+          .insert({
+            organization_id: id,
+            balance: 10000, // $100.00 initial balance
+            currency: 'USD',
+            credit_limit: 50000, // $500.00 credit limit
+            low_balance_threshold: 1000, // $10.00
+            auto_recharge_enabled: false,
+            auto_recharge_threshold: 1000,
+            auto_recharge_amount: 5000,
+            billing_model: 'enterprise',
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          });
+
+        if (balanceCreateError) {
+          console.warn('[MasterOrganizationService] Failed to create balance record:', balanceCreateError);
+        } else {
+          console.log('[MasterOrganizationService] Balance record created with enterprise settings');
+        }
+      }
+
+      // Log the admin action
+      await this.logAdminAction(adminId, 'convert_to_enterprise', 'organization', id, {
+        previous_billing_model: currentOrg.billing_model,
+        new_billing_model: 'enterprise',
+        per_minute_rate_cents: 22
+      });
+
+      console.log(`[MasterOrganizationService] Successfully converted ${currentOrg.name} to Enterprise billing`);
+
+      return {
+        success: true,
+        organization: updatedOrg,
+        message: `Organization converted to Enterprise billing ($0.22/minute)`
+      };
+    } catch (error) {
+      console.error('[MasterOrganizationService] Enterprise conversion failed:', error);
+      throw error;
+    }
+  }
+
   async deleteOrganization(id, adminId) {
     try {
       console.log(`[MasterOrganizationService] Starting deletion of organization ${id} by admin ${adminId}`);
