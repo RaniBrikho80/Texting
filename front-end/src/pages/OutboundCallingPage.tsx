@@ -604,11 +604,11 @@ export function OutboundCallingPage() {
                   <button
                     onClick={() => {
                       setShowRequirementsModal(false);
-                      navigate('/billing');
+                      navigate('/admin');
                     }}
                     className="flex-1 px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-xl"
                   >
-                    Go to Billing
+                    Go to Admin
                   </button>
                 </div>
               </div>
