@@ -230,7 +230,8 @@ const AddPaymentMethodModal: React.FC<AddPaymentMethodModalProps> = ({
           initial={{ scale: 0.95, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.95, opacity: 0 }}
-          className="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-md w-full shadow-2xl"
+          className="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-md w-full 
+                   shadow-2xl max-h-[90vh] overflow-y-auto"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
