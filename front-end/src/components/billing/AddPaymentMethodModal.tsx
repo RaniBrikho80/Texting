@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, CreditCard, Loader2, CheckCircle2, AlertCircle, Shield } from 'lucide-react';
-import { CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
+import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
+import { loadStripe } from '@stripe/stripe-js';
 import axios from '../../lib/axiosConfig';
+
+// Initialize Stripe outside of component
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
 
 interface AddPaymentMethodModalProps {
   isOpen: boolean;
@@ -11,12 +15,12 @@ interface AddPaymentMethodModalProps {
   organizationId: string;
 }
 
-const AddPaymentMethodModal: React.FC<AddPaymentMethodModalProps> = ({
-  isOpen,
-  onClose,
-  onSuccess,
-  organizationId
-}) => {
+// Inner form component that uses Stripe Elements
+const PaymentMethodForm: React.FC<{
+  onClose: () => void;
+  onSuccess: () => void;
+  organizationId: string;
+}> = ({ onClose, onSuccess, organizationId }) => {
   const stripe = useStripe();
   const elements = useElements();
   const [isProcessing, setIsProcessing] = useState(false);
@@ -87,45 +91,9 @@ const AddPaymentMethodModal: React.FC<AddPaymentMethodModalProps> = ({
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-        onClick={onClose}
-      >
-        <motion.div
-          initial={{ scale: 0.95, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.95, opacity: 0 }}
-          className="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-md w-full shadow-2xl"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-teal-600 
-                            rounded-xl flex items-center justify-center">
-                <CreditCard className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <h3 className="text-xl font-bold text-white">Add Payment Method</h3>
-                <p className="text-sm text-slate-400">Securely store your card</p>
-              </div>
-            </div>
-            <button
-              onClick={onClose}
-              className="p-2 hover:bg-slate-700/50 rounded-lg transition-colors"
-            >
-              <X className="w-5 h-5 text-slate-400" />
-            </button>
-          </div>
-
-          {success ? (
+    <>
+      {success ? (
             // Success State
             <div className="py-8 text-center">
               <motion.div
@@ -236,6 +204,63 @@ const AddPaymentMethodModal: React.FC<AddPaymentMethodModalProps> = ({
               </div>
             </form>
           )}
+    </>
+  );
+};
+
+// Main modal component that provides Stripe context
+const AddPaymentMethodModal: React.FC<AddPaymentMethodModalProps> = ({
+  isOpen,
+  onClose,
+  onSuccess,
+  organizationId
+}) => {
+  if (!isOpen) return null;
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+        onClick={onClose}
+      >
+        <motion.div
+          initial={{ scale: 0.95, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ scale: 0.95, opacity: 0 }}
+          className="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-md w-full shadow-2xl"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Header */}
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-teal-600 
+                            rounded-xl flex items-center justify-center">
+                <CreditCard className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h3 className="text-xl font-bold text-white">Add Payment Method</h3>
+                <p className="text-sm text-slate-400">Securely store your card</p>
+              </div>
+            </div>
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-slate-700/50 rounded-lg transition-colors"
+            >
+              <X className="w-5 h-5 text-slate-400" />
+            </button>
+          </div>
+
+          {/* Wrap form in Stripe Elements provider */}
+          <Elements stripe={stripePromise}>
+            <PaymentMethodForm 
+              onClose={onClose}
+              onSuccess={onSuccess}
+              organizationId={organizationId}
+            />
+          </Elements>
         </motion.div>
       </motion.div>
     </AnimatePresence>
