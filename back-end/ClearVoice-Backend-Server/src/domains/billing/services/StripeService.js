@@ -37,6 +37,13 @@ export class StripeService {
         return this.isLiveMode ? 'stripe_customer_id_live' : 'stripe_customer_id_test';
     }
 
+    /**
+     * Get the correct customer ID field name for the current environment (public helper for routes)
+     */
+    getCustomerIdField() {
+        return this._getCustomerIdField();
+    }
+
     _ensureStripeConfigured() {
         if (!this.stripe) {
             throw new Error('Stripe is not configured. Please set STRIPE_SECRET_KEY environment variable.');
@@ -146,7 +153,9 @@ export class StripeService {
                 customer: validCustomerId,
                 automatic_payment_methods: {
                     enabled: true,
+                    allow_redirects: 'never',
                 },
+                payment_method_types: ['card'],
                 metadata: {
                     type: 'balance_addition'
                 }

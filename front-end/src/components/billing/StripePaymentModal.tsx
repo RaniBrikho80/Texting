@@ -109,6 +109,7 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
                   type: 'tabs',
                   defaultCollapsed: false,
                 },
+                paymentMethodOrder: ['card'],
                 fields: {
                   billingDetails: 'auto',
                 }
