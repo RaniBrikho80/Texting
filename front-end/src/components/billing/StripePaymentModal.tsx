@@ -287,19 +287,22 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
               </div>
             ) : clientSecret ? (
               <>
-                {console.log('[PaymentModal] Rendering Elements with clientSecret:', {
-                  hasClientSecret: !!clientSecret,
-                  clientSecretLength: clientSecret.length,
+                {console.log('[PaymentModal] Rendering Elements with:', {
+                  clientSecret: clientSecret.substring(0, 20) + '...',
+                  customerSessionClientSecret: customerSessionSecret ? customerSessionSecret.substring(0, 20) + '...' : 'MISSING',
                   hasCustomerSession: !!customerSessionSecret,
-                  customerId: customerId
+                  customerId: customerId,
+                  fullOptions: {
+                    clientSecret,
+                    customerSessionClientSecret: customerSessionSecret
+                  }
                 })}
                 <Elements 
+                  key={clientSecret + customerSessionSecret} 
                   stripe={stripePromise} 
                   options={{ 
                     clientSecret,
-                    ...(customerSessionSecret ? {
-                      customerSessionClientSecret: customerSessionSecret
-                    } : {}),
+                    customerSessionClientSecret: customerSessionSecret || undefined,
                     appearance: {
                       theme: 'night',
                       variables: {
