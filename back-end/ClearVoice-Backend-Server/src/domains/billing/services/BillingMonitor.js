@@ -1,0 +1,312 @@
+import { createClient } from '@supabase/supabase-js';
+import { BillingService } from './BillingService.js';
+import { billingLog } from '../../../shared/logging-config.js';
+
+/**
+ * BillingMonitor - Background service for automatic billing
+ * Monitors organization balances and triggers charges when thresholds are reached
+ * Runs every 5 minutes to ensure timely billing
+ */
+class BillingMonitor {
+    constructor() {
+        const supabaseUrl = process.env.SUPABASE_URL;
+        const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+        
+        if (!supabaseUrl || !serviceRoleKey) {
+            throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set');
+        }
+        
+        this.supabase = createClient(supabaseUrl, serviceRoleKey, {
+            auth: {
+                autoRefreshToken: false,
+                persistSession: false
+            }
+        });
+        
+        this.billingService = new BillingService();
+        this.isRunning = false;
+        this.monitorInterval = null;
+        this.CHECK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+    }
+
+    /**
+     * Start the billing monitor
+     */
+    async start() {
+        if (this.isRunning) {
+            console.log('[BillingMonitor] Already running');
+            return;
+        }
+
+        this.isRunning = true;
+        console.log('[BillingMonitor] 🚀 Starting billing monitor (checks every 5 minutes)');
+
+        // Run initial check immediately
+        await this.checkAllOrganizations();
+
+        // Schedule recurring checks
+        this.monitorInterval = setInterval(async () => {
+            await this.checkAllOrganizations();
+        }, this.CHECK_INTERVAL_MS);
+
+        console.log('[BillingMonitor] ✅ Billing monitor started successfully');
+    }
+
+    /**
+     * Stop the billing monitor
+     */
+    stop() {
+        if (!this.isRunning) {
+            console.log('[BillingMonitor] Not running');
+            return;
+        }
+
+        console.log('[BillingMonitor] 🛑 Stopping billing monitor');
+        
+        if (this.monitorInterval) {
+            clearInterval(this.monitorInterval);
+            this.monitorInterval = null;
+        }
+
+        this.isRunning = false;
+        console.log('[BillingMonitor] ✅ Billing monitor stopped');
+    }
+
+    /**
+     * Check all organizations for billing threshold violations
+     */
+    async checkAllOrganizations() {
+        try {
+            billingLog('🔍 BillingMonitor: Starting organization balance check');
+
+            // Query organizations that need billing attention
+            // Conditions: auto_billing_enabled = true AND balance <= billing_threshold
+            const { data: organizations, error } = await this.supabase
+                .from('organizations')
+                .select('id, name, balance_cents, billing_threshold_cents, auto_billing_enabled, payment_retry_count, campaigns_suspended')
+                .eq('auto_billing_enabled', true)
+                .order('balance_cents', { ascending: true });
+
+            if (error) {
+                console.error('[BillingMonitor] ❌ Error fetching organizations:', error);
+                return;
+            }
+
+            if (!organizations || organizations.length === 0) {
+                billingLog('BillingMonitor: No organizations with auto-billing enabled');
+                return;
+            }
+
+            // Filter organizations below threshold
+            const organizationsBelowThreshold = organizations.filter(org => {
+                const balanceCents = org.balance_cents || 0;
+                const thresholdCents = org.billing_threshold_cents || -50000; // Default -$500
+                return balanceCents <= thresholdCents;
+            });
+
+            billingLog('📊 BillingMonitor: Organization status', {
+                total: organizations.length,
+                belowThreshold: organizationsBelowThreshold.length,
+                healthy: organizations.length - organizationsBelowThreshold.length
+            });
+
+            if (organizationsBelowThreshold.length === 0) {
+                billingLog('✅ BillingMonitor: All organizations have healthy balances');
+                return;
+            }
+
+            // Process each organization below threshold
+            for (const org of organizationsBelowThreshold) {
+                await this.processOrganization(org);
+            }
+
+            billingLog('✅ BillingMonitor: Completed balance check cycle');
+
+        } catch (error) {
+            console.error('[BillingMonitor] ❌ Error in checkAllOrganizations:', error);
+        }
+    }
+
+    /**
+     * Process a single organization for billing
+     */
+    async processOrganization(org) {
+        try {
+            const balanceDollars = (org.balance_cents || 0) / 100;
+            const thresholdDollars = (org.billing_threshold_cents || -50000) / 100;
+
+            billingLog('💳 Processing organization for auto-billing', {
+                organizationId: org.id,
+                organizationName: org.name,
+                currentBalance: balanceDollars,
+                threshold: thresholdDollars,
+                retryCount: org.payment_retry_count || 0
+            });
+
+            // Check if there's a pending retry scheduled
+            const { data: pendingAttempt } = await this.supabase
+                .from('auto_billing_attempts')
+                .select('*')
+                .eq('organization_id', org.id)
+                .eq('status', 'pending')
+                .not('next_retry_at', 'is', null)
+                .gt('next_retry_at', new Date().toISOString())
+                .order('next_retry_at', { ascending: true })
+                .limit(1)
+                .single();
+
+            if (pendingAttempt) {
+                billingLog('⏳ Retry scheduled for later', {
+                    organizationId: org.id,
+                    nextRetryAt: pendingAttempt.next_retry_at,
+                    attemptNumber: pendingAttempt.attempt_number
+                });
+                return;
+            }
+
+            // Attempt to charge
+            const chargeResult = await this.billingService.chargeThresholdAmount(org.id);
+
+            if (chargeResult.success) {
+                billingLog('✅ Successfully charged organization', {
+                    organizationId: org.id,
+                    amount: chargeResult.chargeAmount,
+                    newBalance: chargeResult.newBalance
+                });
+
+                // Record successful attempt
+                await this.recordBillingAttempt(org.id, chargeResult.chargeAmount * 100, 1, 'succeeded', {
+                    payment_intent_id: chargeResult.paymentIntentId,
+                    previous_balance: chargeResult.previousBalance,
+                    new_balance: chargeResult.newBalance
+                });
+
+            } else {
+                billingLog('❌ Failed to charge organization', {
+                    organizationId: org.id,
+                    error: chargeResult.error,
+                    retryCount: org.payment_retry_count || 0
+                });
+
+                // Handle retry logic
+                await this.handlePaymentFailure(org, chargeResult);
+            }
+
+        } catch (error) {
+            console.error(`[BillingMonitor] Error processing organization ${org.id}:`, error);
+        }
+    }
+
+    /**
+     * Handle payment failure with retry logic
+     */
+    async handlePaymentFailure(org, chargeResult) {
+        try {
+            const retryCount = (org.payment_retry_count || 0) + 1;
+            const maxRetries = 4; // Initial attempt + 3 retries
+
+            billingLog('⚠️ Handling payment failure', {
+                organizationId: org.id,
+                retryCount,
+                maxRetries,
+                error: chargeResult.error
+            });
+
+            // Calculate next retry time with exponential backoff
+            let nextRetryAt = null;
+            if (retryCount < maxRetries) {
+                const retryDelays = {
+                    1: 60 * 60 * 1000,        // +1 hour
+                    2: 6 * 60 * 60 * 1000,    // +6 hours
+                    3: 24 * 60 * 60 * 1000    // +24 hours
+                };
+                const delayMs = retryDelays[retryCount] || 0;
+                nextRetryAt = new Date(Date.now() + delayMs);
+            }
+
+            // Record failed attempt
+            await this.recordBillingAttempt(
+                org.id,
+                Math.abs(org.balance_cents || 0) + 10000, // Attempted charge amount
+                retryCount,
+                nextRetryAt ? 'pending' : 'failed',
+                {
+                    error_message: chargeResult.error,
+                    error_code: chargeResult.errorCode,
+                    next_retry_at: nextRetryAt?.toISOString()
+                }
+            );
+
+            // If max retries exceeded, suspend campaigns
+            if (retryCount >= maxRetries) {
+                billingLog('🚫 Max retries exceeded - suspending campaigns', {
+                    organizationId: org.id
+                });
+                
+                // Import CampaignService dynamically to avoid circular dependencies
+                const { default: CampaignService } = await import('../../campaigns/services/CampaignService.js');
+                const campaignService = new CampaignService();
+                await campaignService.suspendAllCampaigns(org.id);
+
+                billingLog('📧 Sending critical payment failure notification', {
+                    organizationId: org.id
+                });
+            }
+
+        } catch (error) {
+            console.error('[BillingMonitor] Error handling payment failure:', error);
+        }
+    }
+
+    /**
+     * Record a billing attempt in the database
+     */
+    async recordBillingAttempt(organizationId, amountCents, attemptNumber, status, metadata = {}) {
+        try {
+            const attemptData = {
+                organization_id: organizationId,
+                amount_cents: amountCents,
+                attempt_number: attemptNumber,
+                status: status,
+                stripe_payment_intent_id: metadata.payment_intent_id || null,
+                error_message: metadata.error_message || null,
+                error_code: metadata.error_code || null,
+                next_retry_at: metadata.next_retry_at || null,
+                completed_at: ['succeeded', 'failed'].includes(status) ? new Date().toISOString() : null
+            };
+
+            const { error } = await this.supabase
+                .from('auto_billing_attempts')
+                .insert(attemptData);
+
+            if (error) {
+                console.error('[BillingMonitor] Error recording billing attempt:', error);
+            } else {
+                billingLog('📝 Recorded billing attempt', {
+                    organizationId,
+                    attemptNumber,
+                    status
+                });
+            }
+
+        } catch (error) {
+            console.error('[BillingMonitor] Error in recordBillingAttempt:', error);
+        }
+    }
+
+    /**
+     * Get monitor status
+     */
+    getStatus() {
+        return {
+            isRunning: this.isRunning,
+            checkIntervalMs: this.CHECK_INTERVAL_MS,
+            checkIntervalMinutes: this.CHECK_INTERVAL_MS / (60 * 1000)
+        };
+    }
+}
+
+// Create singleton instance
+const billingMonitor = new BillingMonitor();
+
+export default billingMonitor;

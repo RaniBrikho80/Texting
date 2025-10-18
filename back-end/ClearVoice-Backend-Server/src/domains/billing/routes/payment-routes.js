@@ -486,4 +486,87 @@ router.get('/payment-method-status', authenticateToken, async (req, res) => {
     }
 });
 
+// Update auto-billing configuration
+router.put('/auto-billing-config', authenticateToken, requirePermission('billing_manage'), async (req, res) => {
+    try {
+        ensureSupabaseConfigured();
+        const organizationId = req.headers['x-organization-id'];
+        const { billingThresholdCents, autoBillingEnabled } = req.body;
+        
+        if (!organizationId) {
+            console.error('No x-organization-id header found');
+            return res.status(400).json({ error: 'Organization ID header required' });
+        }
+
+        // Validate threshold (must be between -$1000 and $0)
+        if (billingThresholdCents !== undefined) {
+            if (typeof billingThresholdCents !== 'number') {
+                return res.status(400).json({ 
+                    error: 'billingThresholdCents must be a number' 
+                });
+            }
+            if (billingThresholdCents > 0 || billingThresholdCents < -100000) {
+                return res.status(400).json({ 
+                    error: 'Billing threshold must be between -$1,000 and $0',
+                    details: {
+                        min: -100000,
+                        max: 0,
+                        provided: billingThresholdCents
+                    }
+                });
+            }
+        }
+
+        // Validate autoBillingEnabled (must be boolean)
+        if (autoBillingEnabled !== undefined && typeof autoBillingEnabled !== 'boolean') {
+            return res.status(400).json({ 
+                error: 'autoBillingEnabled must be a boolean' 
+            });
+        }
+
+        // Build update object
+        const updates = {};
+        if (billingThresholdCents !== undefined) {
+            updates.billing_threshold_cents = billingThresholdCents;
+        }
+        if (autoBillingEnabled !== undefined) {
+            updates.auto_billing_enabled = autoBillingEnabled;
+        }
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({ 
+                error: 'No valid fields to update',
+                validFields: ['billingThresholdCents', 'autoBillingEnabled']
+            });
+        }
+
+        // Update organization
+        const { data: org, error: updateError } = await supabase
+            .from('organizations')
+            .update(updates)
+            .eq('id', organizationId)
+            .select('billing_threshold_cents, auto_billing_enabled')
+            .single();
+
+        if (updateError) {
+            console.error('Failed to update auto-billing config:', updateError);
+            return res.status(500).json({ error: 'Failed to update auto-billing configuration' });
+        }
+
+        res.json({
+            success: true,
+            message: 'Auto-billing configuration updated successfully',
+            config: {
+                billingThresholdCents: org.billing_threshold_cents,
+                billingThresholdDollars: org.billing_threshold_cents / 100,
+                autoBillingEnabled: org.auto_billing_enabled
+            }
+        });
+
+    } catch (error) {
+        console.error('Update auto-billing config error:', error);
+        res.status(500).json({ error: 'Failed to update auto-billing configuration' });
+    }
+});
+
 export default router;
