@@ -548,7 +548,7 @@ router.get('/balance-requirements', authenticateToken, async (req, res) => {
             }
         }
 
-        const hasMinimumBalance = balanceCents >= MINIMUM_BALANCE_CENTS;
+        const hasMinimumBalance = balanceDollars >= MINIMUM_BALANCE_DOLLARS;
         const meetsAllRequirements = hasPaymentMethod && hasMinimumBalance;
 
         return res.json({

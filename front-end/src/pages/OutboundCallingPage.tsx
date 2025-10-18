@@ -47,7 +47,7 @@ export function OutboundCallingPage() {
   useEffect(() => {
     const checkRequirements = async () => {
       if (!organization?.id) {
-        setRequirementsCheck(prev => ({ ...prev, loading: false }));
+        setRequirementsCheck(prev => ({ ...prev, loading: false, meetsAllRequirements: true }));
         return;
       }
       
@@ -56,7 +56,7 @@ export function OutboundCallingPage() {
       try {
         const token = localStorage.getItem('jwt_token');
         const response = await fetch(
-          `${import.meta.env.VITE_API_BASE_URL}/api/v1/billing/balance-requirements`,
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/payments/balance-requirements`,
           {
             headers: {
               'Authorization': `Bearer ${token}`,
@@ -87,10 +87,15 @@ export function OutboundCallingPage() {
             minimumBalance: data.minimumBalance,
             message
           });
+        } else {
+          console.error('Balance requirements check failed:', response.status);
+          // On error, assume requirements aren't met
+          setRequirementsCheck(prev => ({ ...prev, loading: false, meetsAllRequirements: false }));
         }
       } catch (error) {
-        console.error('Error checking requirements:', error);
-        setRequirementsCheck(prev => ({ ...prev, loading: false }));
+        console.error('Error checking balance requirements:', error);
+        // On error, assume requirements aren't met
+        setRequirementsCheck(prev => ({ ...prev, loading: false, meetsAllRequirements: false }));
       }
     };
     
