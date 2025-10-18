@@ -298,6 +298,15 @@ router.post('/payment-methods', authenticateToken, async (req, res) => {
             paymentMethodId
         );
         
+        // Set as default payment method for the customer
+        await stripeService.stripe.customers.update(customerId, {
+            invoice_settings: {
+                default_payment_method: paymentMethod.id
+            }
+        });
+        
+        console.log(`✅ Payment method ${paymentMethod.id} set as default for customer ${customerId}`);
+        
         res.json({ 
             paymentMethod: {
                 id: paymentMethod.id,
