@@ -110,11 +110,11 @@ const PaymentMethodForm: React.FC<{
             // Form
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Security Notice */}
-              <div className="p-4 bg-blue-500/10 border border-blue-400/30 rounded-lg">
-                <div className="flex items-start gap-3">
-                  <Shield className="w-5 h-5 text-blue-400 mt-0.5" />
+              <div className="p-3 bg-blue-500/10 border border-blue-400/30 rounded-lg">
+                <div className="flex items-start gap-2">
+                  <Shield className="w-4 h-4 text-blue-400 mt-0.5" />
                   <div>
-                    <p className="text-blue-300 text-sm font-medium mb-1">
+                    <p className="text-blue-300 text-sm font-medium mb-0.5">
                       Secure Payment Processing
                     </p>
                     <p className="text-blue-200/80 text-xs">
@@ -130,7 +130,7 @@ const PaymentMethodForm: React.FC<{
                 <label className="block text-sm font-medium text-slate-300 mb-2">
                   Card Information
                 </label>
-                <div className="p-4 bg-slate-900/50 border border-slate-700/50 rounded-lg">
+                <div className="p-3 bg-slate-900/50 border border-slate-700/50 rounded-lg">
                   <CardElement
                     options={{
                       style: {
@@ -176,7 +176,7 @@ const PaymentMethodForm: React.FC<{
                   type="button"
                   onClick={onClose}
                   disabled={isProcessing}
-                  className="flex-1 py-3 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 
+                  className="flex-1 py-2.5 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 
                            rounded-lg font-medium transition-colors disabled:opacity-50"
                 >
                   Cancel
@@ -184,7 +184,7 @@ const PaymentMethodForm: React.FC<{
                 <button
                   type="submit"
                   disabled={!stripe || isProcessing}
-                  className="flex-1 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 
+                  className="flex-1 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 
                            hover:from-emerald-600 hover:to-teal-700 text-white rounded-lg 
                            font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed
                            flex items-center justify-center gap-2"
@@ -215,6 +215,18 @@ const AddPaymentMethodModal: React.FC<AddPaymentMethodModalProps> = ({
   onSuccess,
   organizationId
 }) => {
+  // Lock body scroll when modal is open
+  React.useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   return (
@@ -223,19 +235,19 @@ const AddPaymentMethodModal: React.FC<AddPaymentMethodModalProps> = ({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
         onClick={onClose}
       >
         <motion.div
           initial={{ scale: 0.95, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.95, opacity: 0 }}
-          className="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-md w-full 
-                   shadow-2xl max-h-[90vh] overflow-y-auto"
+          className="bg-slate-800 border border-slate-700 rounded-2xl p-5 max-w-md w-full 
+                   shadow-2xl my-auto"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-3">
               <div className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-teal-600 
                             rounded-xl flex items-center justify-center">

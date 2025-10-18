@@ -93,14 +93,14 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
         </motion.div>
       ) : (
         <>
-          <div className="bg-slate-700/30 rounded-lg p-4 border border-slate-600/50">
+          <div className="bg-slate-700/30 rounded-lg p-3 border border-slate-600/50">
             <div className="flex items-center justify-between">
               <span className="text-slate-300">Amount to add:</span>
               <span className="text-2xl font-bold text-white">${amount.toFixed(2)}</span>
             </div>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-3">
             <PaymentElement 
               onReady={() => console.log('[PaymentElement] Successfully mounted and ready!')}
               onLoadError={(error) => console.error('[PaymentElement] Load error:', error)}
@@ -132,7 +132,7 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
               type="button"
               onClick={onClose}
               disabled={processing}
-              className="flex-1 px-4 py-3 bg-slate-700/50 hover:bg-slate-600/50 text-white 
+              className="flex-1 px-4 py-2.5 bg-slate-700/50 hover:bg-slate-600/50 text-white 
                        rounded-lg font-medium transition-colors disabled:opacity-50"
             >
               Cancel
@@ -140,7 +140,7 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
             <button
               type="submit"
               disabled={!stripe || processing}
-              className="flex-1 px-4 py-3 bg-gradient-to-r from-indigo-500 to-purple-600 
+              className="flex-1 px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-purple-600 
                        hover:from-indigo-600 hover:to-purple-700 text-white rounded-lg 
                        font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed
                        flex items-center justify-center gap-2"
@@ -206,11 +206,23 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
     }
   };
 
+  // Lock body scroll when modal is open
+  React.useEffect(() => {
+    if (isOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+    return () => {
+      document.body.style.overflow = 'unset';
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 overflow-y-auto">
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -224,9 +236,9 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
           className="relative bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/50 
-                   rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto"
+                   rounded-2xl shadow-2xl w-full max-w-lg my-auto"
         >
-          <div className="p-6 border-b border-slate-700/50">
+          <div className="p-5 border-b border-slate-700/50">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 
@@ -247,9 +259,9 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
             </div>
           </div>
 
-          <div className="p-6">
+          <div className="p-5">
             {loading ? (
-              <div className="flex flex-col items-center justify-center py-12">
+              <div className="flex flex-col items-center justify-center py-8">
                 <Loader2 className="w-10 h-10 text-indigo-400 animate-spin mb-4" />
                 <p className="text-slate-300">Initializing secure payment...</p>
               </div>
