@@ -127,6 +127,7 @@ import adminReceptionistsRouter from './src/domains/admin/routes/receptionists-r
 import supportRoutes from './src/domains/support/routes/support-routes.js';
 import salesforceToolRoutes from './src/domains/integrations/routes/salesforce-tool-routes.js';
 import salesforceAdminRoutes from './src/domains/integrations/routes/salesforce-admin-routes.js';
+import salesforceIntakeRoutes from './src/domains/integrations/routes/salesforce-intake-routes.js';
 import salesforceRetryProcessor from './src/domains/integrations/services/SalesforceRetryProcessor.js';
 import { initializeSupportSocket } from './src/domains/support/services/support-socket-handler.js';
 import { startAIFallbackMonitoring } from './src/domains/support/services/ai-fallback-service.js';
@@ -1191,6 +1192,7 @@ app.use('/api/v1/admin/transfer-event-logs', authenticateToken, transferEventLog
 app.use('/api/v1/admin/receptionist-workflow', authenticateToken, receptionistWorkflowRoutes);
 app.use('/api/v1/campaign-agents', authenticateToken, campaignAgentsRouter);
 app.use('/api/v1/salesforce/admin', authenticateToken, salesforceAdminRoutes); // Salesforce admin management routes
+app.use('/api/v1/salesforce', salesforceIntakeRoutes); // Salesforce intake webhook (no auth - called by Ultravox)
 
 // Add reporting routes
 app.use('/api/v1/master/reporting', authenticateToken, reportingRouter); // Master Admin reporting
