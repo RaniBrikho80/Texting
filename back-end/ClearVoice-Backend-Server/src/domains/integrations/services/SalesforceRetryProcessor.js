@@ -87,7 +87,7 @@ class SalesforceRetryProcessor {
 
             const { data: integration, error: integrationError } = await supabaseServiceRole
                 .from('salesforce_integrations')
-                .select('*, salesforce_credentials(*)')
+                .select('*')
                 .eq('id', salesforce_integration_id)
                 .single();
 
@@ -97,13 +97,20 @@ class SalesforceRetryProcessor {
                 return;
             }
 
-            if (!integration.salesforce_credentials) {
-                logError(`[SalesforceRetryProcessor] No credentials found for integration ${salesforce_integration_id}`);
+            // Fetch credentials separately via organization_id
+            const { data: credentials, error: credentialsError } = await supabaseServiceRole
+                .from('salesforce_credentials')
+                .select('*')
+                .eq('organization_id', organization_id)
+                .eq('is_active', true)
+                .single();
+
+            if (credentialsError || !credentials) {
+                logError(`[SalesforceRetryProcessor] No credentials found for organization ${organization_id}`);
                 await this.markAsFailed(id, 'Salesforce credentials not found');
                 return;
             }
 
-            const credentials = integration.salesforce_credentials;
             const salesforceService = new SalesforceApiService(credentials.id);
 
             let salesforceRecordId;
