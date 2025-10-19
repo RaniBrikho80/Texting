@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Cloud, CheckCircle, AlertCircle, Loader2, Settings, ExternalLink, Trash2 } from 'lucide-react';
 import { useOrganization } from '../../lib/context';
@@ -29,9 +29,12 @@ export function SalesforceIntegration() {
     if (organization?.id) {
       loadStatus();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [organization?.id]);
 
   const loadStatus = async () => {
+    if (!organization?.id) return;
+    
     try {
       setLoading(true);
       const result = await salesforceApi.getStatus(organization.id);
@@ -45,6 +48,8 @@ export function SalesforceIntegration() {
   };
 
   const handleConnect = async () => {
+    if (!organization?.id) return;
+    
     try {
       setConnecting(true);
       const result = await salesforceApi.connect(organization.id, config);
@@ -77,6 +82,8 @@ export function SalesforceIntegration() {
   };
 
   const handleDisconnect = async () => {
+    if (!organization?.id) return;
+    
     if (!confirm('Are you sure you want to disconnect Salesforce? This will remove all stored credentials and configurations.')) {
       return;
     }
