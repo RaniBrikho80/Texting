@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Plug, Settings, Activity } from 'lucide-react';
 import { SalesforceIntegration } from './integrations/SalesforceIntegration';
