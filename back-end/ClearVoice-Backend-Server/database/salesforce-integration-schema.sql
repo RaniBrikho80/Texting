@@ -41,7 +41,7 @@ CREATE INDEX IF NOT EXISTS idx_salesforce_credentials_org ON salesforce_credenti
 CREATE TABLE IF NOT EXISTS salesforce_integrations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  ai_receptionist_id UUID NOT NULL REFERENCES ai_receptionists(id) ON DELETE CASCADE,
+  ai_agent_id UUID NOT NULL REFERENCES ai_agents(id) ON DELETE CASCADE,
   
   -- Salesforce object configuration
   salesforce_object_type TEXT NOT NULL, -- 'Lead', 'Case', 'Contact', 'Custom_Object__c'
@@ -65,13 +65,13 @@ CREATE TABLE IF NOT EXISTS salesforce_integrations (
   updated_at TIMESTAMPTZ DEFAULT NOW(),
   created_by UUID REFERENCES users(id),
   
-  -- Ensure one integration config per receptionist
-  CONSTRAINT unique_receptionist_salesforce UNIQUE(ai_receptionist_id)
+  -- Ensure one integration config per AI agent/receptionist
+  CONSTRAINT unique_agent_salesforce UNIQUE(ai_agent_id)
 );
 
 -- Indexes for fast lookups
 CREATE INDEX IF NOT EXISTS idx_salesforce_integrations_org ON salesforce_integrations(organization_id);
-CREATE INDEX IF NOT EXISTS idx_salesforce_integrations_receptionist ON salesforce_integrations(ai_receptionist_id);
+CREATE INDEX IF NOT EXISTS idx_salesforce_integrations_agent ON salesforce_integrations(ai_agent_id);
 CREATE INDEX IF NOT EXISTS idx_salesforce_integrations_active ON salesforce_integrations(organization_id, is_active) WHERE is_active = true;
 
 
@@ -85,7 +85,7 @@ CREATE TABLE IF NOT EXISTS salesforce_submissions (
   organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
   call_id UUID REFERENCES calls(id) ON DELETE CASCADE,
   ultravox_call_id TEXT, -- Ultravox call identifier
-  ai_receptionist_id UUID REFERENCES ai_receptionists(id) ON DELETE SET NULL,
+  ai_agent_id UUID REFERENCES ai_agents(id) ON DELETE SET NULL,
   
   -- Salesforce record info
   salesforce_record_id TEXT, -- Salesforce ID of created/updated record (e.g., "00Q...")
@@ -119,7 +119,7 @@ CREATE INDEX IF NOT EXISTS idx_salesforce_submissions_org ON salesforce_submissi
 CREATE INDEX IF NOT EXISTS idx_salesforce_submissions_integration ON salesforce_submissions(salesforce_integration_id);
 CREATE INDEX IF NOT EXISTS idx_salesforce_submissions_call ON salesforce_submissions(call_id);
 CREATE INDEX IF NOT EXISTS idx_salesforce_submissions_status ON salesforce_submissions(submission_status);
-CREATE INDEX IF NOT EXISTS idx_salesforce_submissions_receptionist ON salesforce_submissions(ai_receptionist_id);
+CREATE INDEX IF NOT EXISTS idx_salesforce_submissions_agent ON salesforce_submissions(ai_agent_id);
 CREATE INDEX IF NOT EXISTS idx_salesforce_submissions_date ON salesforce_submissions(submitted_at DESC);
 
 -- Composite index for admin dashboard queries
@@ -264,7 +264,7 @@ GRANT SELECT ON salesforce_retry_queue TO authenticated;
 -- =====================================================
 
 COMMENT ON TABLE salesforce_credentials IS 'Organization-level Salesforce OAuth credentials and connection status';
-COMMENT ON TABLE salesforce_integrations IS 'Per-receptionist Salesforce integration configuration and field mappings';
+COMMENT ON TABLE salesforce_integrations IS 'Per-AI-agent/receptionist Salesforce integration configuration and field mappings';
 COMMENT ON TABLE salesforce_submissions IS 'Audit log of all Salesforce submission attempts with full tracking';
 COMMENT ON TABLE salesforce_retry_queue IS 'Async retry queue for failed Salesforce submissions with exponential backoff';
 
