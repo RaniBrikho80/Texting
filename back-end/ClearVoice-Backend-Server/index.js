@@ -126,6 +126,7 @@ import receptionistWorkflowRoutes from './src/domains/admin/routes/receptionist-
 import adminReceptionistsRouter from './src/domains/admin/routes/receptionists-routes.js';
 import supportRoutes from './src/domains/support/routes/support-routes.js';
 import salesforceToolRoutes from './src/domains/integrations/routes/salesforce-tool-routes.js';
+import salesforceAdminRoutes from './src/domains/integrations/routes/salesforce-admin-routes.js';
 import { initializeSupportSocket } from './src/domains/support/services/support-socket-handler.js';
 import { startAIFallbackMonitoring } from './src/domains/support/services/ai-fallback-service.js';
 const { VoiceResponse } = twilio.twiml;
@@ -1188,6 +1189,7 @@ app.use('/api/v1/admin/users', authenticateToken, adminUsersRouter);
 app.use('/api/v1/admin/transfer-event-logs', authenticateToken, transferEventLogsRouter);
 app.use('/api/v1/admin/receptionist-workflow', authenticateToken, receptionistWorkflowRoutes);
 app.use('/api/v1/campaign-agents', authenticateToken, campaignAgentsRouter);
+app.use('/api/v1/salesforce/admin', authenticateToken, salesforceAdminRoutes); // Salesforce admin management routes
 
 // Add reporting routes
 app.use('/api/v1/master/reporting', authenticateToken, reportingRouter); // Master Admin reporting
