@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS salesforce_credentials (
   -- Audit fields
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW(),
-  created_by UUID REFERENCES users(id),
+  created_by UUID,
   
   -- Ensure one Salesforce connection per organization
   CONSTRAINT unique_org_salesforce UNIQUE(organization_id)
@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS salesforce_integrations (
   -- Audit fields
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW(),
-  created_by UUID REFERENCES users(id),
+  created_by UUID,
   
   -- Ensure one integration config per AI agent/receptionist
   CONSTRAINT unique_agent_salesforce UNIQUE(ai_agent_id)
