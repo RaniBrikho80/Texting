@@ -284,9 +284,13 @@ export const smsTemplatesApi = {
 export const salesforceApi = {
   // Get Salesforce connection status
   getStatus: async (organizationId: string): Promise<{ connected: boolean; instanceUrl?: string; lastSync?: string }> => {
+    const token = localStorage.getItem('jwt_token');
+    
     const response = await fetch(`/api/v1/salesforce/admin/status?organizationId=${organizationId}`, {
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : '',
+        'X-Organization-ID': organizationId
       }
     });
     
@@ -295,10 +299,14 @@ export const salesforceApi = {
 
   // Initiate Salesforce OAuth connection
   connect: async (organizationId: string, config: { clientId: string; clientSecret: string; instanceUrl: string }) => {
+    const token = localStorage.getItem('jwt_token');
+    
     const response = await fetch('/api/v1/salesforce/admin/connect', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : '',
+        'X-Organization-ID': organizationId
       },
       body: JSON.stringify({
         organizationId,
@@ -311,10 +319,14 @@ export const salesforceApi = {
 
   // Disconnect Salesforce integration
   disconnect: async (organizationId: string) => {
+    const token = localStorage.getItem('jwt_token');
+    
     const response = await fetch(`/api/v1/salesforce/admin/disconnect?organizationId=${organizationId}`, {
       method: 'DELETE',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : '',
+        'X-Organization-ID': organizationId
       }
     });
     
@@ -323,9 +335,13 @@ export const salesforceApi = {
 
   // Get per-receptionist Salesforce integrations
   getIntegrations: async (organizationId: string) => {
+    const token = localStorage.getItem('jwt_token');
+    
     const response = await fetch(`/api/v1/salesforce/admin/integrations?organizationId=${organizationId}`, {
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : '',
+        'X-Organization-ID': organizationId
       }
     });
     
@@ -340,10 +356,14 @@ export const salesforceApi = {
     fieldMappings: Record<string, string>;
     isEnabled: boolean;
   }) => {
+    const token = localStorage.getItem('jwt_token');
+    
     const response = await fetch('/api/v1/salesforce/admin/integrations', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : '',
+        'X-Organization-ID': data.organizationId
       },
       body: JSON.stringify(data)
     });
@@ -352,11 +372,15 @@ export const salesforceApi = {
   },
 
   // Delete per-receptionist integration
-  deleteIntegration: async (integrationId: string) => {
+  deleteIntegration: async (integrationId: string, organizationId: string) => {
+    const token = localStorage.getItem('jwt_token');
+    
     const response = await fetch(`/api/v1/salesforce/admin/integrations/${integrationId}`, {
       method: 'DELETE',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : '',
+        'X-Organization-ID': organizationId
       }
     });
     
@@ -365,9 +389,13 @@ export const salesforceApi = {
 
   // Get available Salesforce objects
   getObjects: async (organizationId: string) => {
+    const token = localStorage.getItem('jwt_token');
+    
     const response = await fetch(`/api/v1/salesforce/admin/objects?organizationId=${organizationId}`, {
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : '',
+        'X-Organization-ID': organizationId
       }
     });
     
@@ -376,9 +404,13 @@ export const salesforceApi = {
 
   // Get fields for a specific Salesforce object
   getObjectFields: async (organizationId: string, objectType: string) => {
+    const token = localStorage.getItem('jwt_token');
+    
     const response = await fetch(`/api/v1/salesforce/admin/objects/${objectType}/fields?organizationId=${organizationId}`, {
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : '',
+        'X-Organization-ID': organizationId
       }
     });
     
@@ -391,9 +423,13 @@ export const salesforceApi = {
     if (params?.limit) searchParams.append('limit', params.limit.toString());
     if (params?.offset) searchParams.append('offset', params.offset.toString());
     
+    const token = localStorage.getItem('jwt_token');
+    
     const response = await fetch(`/api/v1/salesforce/admin/submissions?${searchParams}`, {
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : '',
+        'X-Organization-ID': organizationId
       }
     });
     
@@ -402,9 +438,13 @@ export const salesforceApi = {
 
   // Get integration statistics
   getStats: async (organizationId: string) => {
+    const token = localStorage.getItem('jwt_token');
+    
     const response = await fetch(`/api/v1/salesforce/admin/stats?organizationId=${organizationId}`, {
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : '',
+        'X-Organization-ID': organizationId
       }
     });
     
