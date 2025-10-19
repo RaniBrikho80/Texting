@@ -41,7 +41,7 @@ CREATE INDEX IF NOT EXISTS idx_salesforce_credentials_org ON salesforce_credenti
 CREATE TABLE IF NOT EXISTS salesforce_integrations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  ai_agent_id UUID NOT NULL REFERENCES ai_agents(id) ON DELETE CASCADE,
+  ai_agent_id UUID NOT NULL REFERENCES ai_agents(agent_id) ON DELETE CASCADE,
   
   -- Salesforce object configuration
   salesforce_object_type TEXT NOT NULL, -- 'Lead', 'Case', 'Contact', 'Custom_Object__c'
@@ -83,9 +83,9 @@ CREATE TABLE IF NOT EXISTS salesforce_submissions (
   -- Related records
   salesforce_integration_id UUID NOT NULL REFERENCES salesforce_integrations(id) ON DELETE CASCADE,
   organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  call_id UUID REFERENCES calls(id) ON DELETE CASCADE,
+  call_id INTEGER REFERENCES calls(id) ON DELETE CASCADE,
   ultravox_call_id TEXT, -- Ultravox call identifier
-  ai_agent_id UUID REFERENCES ai_agents(id) ON DELETE SET NULL,
+  ai_agent_id UUID REFERENCES ai_agents(agent_id) ON DELETE SET NULL,
   
   -- Salesforce record info
   salesforce_record_id TEXT, -- Salesforce ID of created/updated record (e.g., "00Q...")
