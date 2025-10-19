@@ -1,0 +1,96 @@
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Plug, Settings, Activity } from 'lucide-react';
+import { SalesforceIntegration } from './integrations/SalesforceIntegration';
+
+export function IntegrationsHub() {
+  const [activeTab, setActiveTab] = useState<'available' | 'settings'>('available');
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-xl p-6 border border-slate-700/50 shadow-xl">
+        <div className="flex items-center gap-3 mb-2">
+          <div className="p-2 bg-purple-500/20 rounded-lg">
+            <Plug className="w-6 h-6 text-purple-400" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-white">Integrations</h1>
+            <p className="text-slate-400 text-sm">Connect external services to enhance your AI agents</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-2 border-b border-slate-700/50">
+        <button
+          onClick={() => setActiveTab('available')}
+          className={`px-4 py-2 font-medium transition-all ${
+            activeTab === 'available'
+              ? 'text-purple-400 border-b-2 border-purple-400'
+              : 'text-slate-400 hover:text-slate-300'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <Plug className="w-4 h-4" />
+            Available Integrations
+          </div>
+        </button>
+        <button
+          onClick={() => setActiveTab('settings')}
+          className={`px-4 py-2 font-medium transition-all ${
+            activeTab === 'settings'
+              ? 'text-purple-400 border-b-2 border-purple-400'
+              : 'text-slate-400 hover:text-slate-300'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <Settings className="w-4 h-4" />
+            Configuration
+          </div>
+        </button>
+      </div>
+
+      {/* Content */}
+      <div className="space-y-4">
+        {activeTab === 'available' && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+            className="grid gap-4 md:grid-cols-2 lg:grid-cols-3"
+          >
+            <SalesforceIntegration />
+            
+            {/* Placeholder for future integrations */}
+            <div className="bg-slate-800/50 rounded-xl p-6 border border-slate-700/50 opacity-50">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="p-2 bg-slate-700/50 rounded-lg">
+                  <Activity className="w-5 h-5 text-slate-500" />
+                </div>
+                <h3 className="text-lg font-semibold text-slate-400">More Coming Soon</h3>
+              </div>
+              <p className="text-slate-500 text-sm">
+                Additional integrations will be available here
+              </p>
+            </div>
+          </motion.div>
+        )}
+
+        {activeTab === 'settings' && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+          >
+            <div className="bg-slate-800/50 rounded-xl p-6 border border-slate-700/50">
+              <p className="text-slate-400 text-sm">
+                Select an integration from the Available Integrations tab to configure it
+              </p>
+            </div>
+          </motion.div>
+        )}
+      </div>
+    </div>
+  );
+}

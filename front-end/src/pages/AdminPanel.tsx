@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Home, ChevronLeft, Menu, X, PhoneCall, PhoneIncoming, History, Users2, PieChart, Settings, UserCog, Phone, CreditCard, Loader2, RefreshCcw } from 'lucide-react';
+import { Home, ChevronLeft, Menu, X, PhoneCall, PhoneIncoming, History, Users2, PieChart, Settings, UserCog, Phone, CreditCard, Loader2, RefreshCcw, Plug } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
 import { CallHistory } from '../components/CallHistory';
 import { DemoModeOverlay } from '../components/DemoModeOverlay';
@@ -9,6 +9,7 @@ import { BillingManagement } from '../components/BillingManagement';
 import { DIDManagement } from '../components/DIDManagement';
 import { ReportingDashboard } from '../components/ReportingDashboard';
 import { UserManagement } from '../components/UserManagement';
+import { IntegrationsHub } from '../components/IntegrationsHub';
 import { AccessDenied } from '../components/AccessDenied';
 import { useAuth } from '../lib/auth';
 import { useOrganization } from '../lib/context';
@@ -43,6 +44,12 @@ const sidebarItems = [
     icon: PieChart, 
     label: 'Reports',
     description: 'Analytics and insights',
+    gradient: 'from-purple-500 to-indigo-500'
+  },
+  {
+    icon: Plug,
+    label: 'Integrations',
+    description: 'Connect external services',
     gradient: 'from-purple-500 to-indigo-500'
   }
 ];
@@ -388,6 +395,13 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
           {activeSection === 'Reports' && (
             <div className="max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6">
               <ReportingDashboard />
+            </div>
+          )}
+
+          {/* Integrations Section */}
+          {activeSection === 'Integrations' && (
+            <div className="max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6">
+              <IntegrationsHub />
             </div>
           )}
         </main>
