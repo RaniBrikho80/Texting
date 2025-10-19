@@ -279,3 +279,135 @@ export const smsTemplatesApi = {
     return handleApiResponse(response);
   }
 };
+
+// SALESFORCE INTEGRATION API
+export const salesforceApi = {
+  // Get Salesforce connection status
+  getStatus: async (organizationId: string): Promise<{ connected: boolean; instanceUrl?: string; lastSync?: string }> => {
+    const response = await fetch(`/api/v1/salesforce/admin/status?organizationId=${organizationId}`, {
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    return handleApiResponse(response);
+  },
+
+  // Initiate Salesforce OAuth connection
+  connect: async (organizationId: string, config: { clientId: string; clientSecret: string; instanceUrl: string }) => {
+    const response = await fetch('/api/v1/salesforce/admin/connect', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        organizationId,
+        ...config
+      })
+    });
+    
+    return handleApiResponse(response);
+  },
+
+  // Disconnect Salesforce integration
+  disconnect: async (organizationId: string) => {
+    const response = await fetch(`/api/v1/salesforce/admin/disconnect?organizationId=${organizationId}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    return handleApiResponse(response);
+  },
+
+  // Get per-receptionist Salesforce integrations
+  getIntegrations: async (organizationId: string) => {
+    const response = await fetch(`/api/v1/salesforce/admin/integrations?organizationId=${organizationId}`, {
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    return handleApiResponse(response);
+  },
+
+  // Create or update per-receptionist Salesforce integration
+  saveIntegration: async (data: {
+    organizationId: string;
+    receptionistId: string;
+    salesforceObject: string;
+    fieldMappings: Record<string, string>;
+    isEnabled: boolean;
+  }) => {
+    const response = await fetch('/api/v1/salesforce/admin/integrations', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(data)
+    });
+    
+    return handleApiResponse(response);
+  },
+
+  // Delete per-receptionist integration
+  deleteIntegration: async (integrationId: string) => {
+    const response = await fetch(`/api/v1/salesforce/admin/integrations/${integrationId}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    return handleApiResponse(response);
+  },
+
+  // Get available Salesforce objects
+  getObjects: async (organizationId: string) => {
+    const response = await fetch(`/api/v1/salesforce/admin/objects?organizationId=${organizationId}`, {
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    return handleApiResponse(response);
+  },
+
+  // Get fields for a specific Salesforce object
+  getObjectFields: async (organizationId: string, objectType: string) => {
+    const response = await fetch(`/api/v1/salesforce/admin/objects/${objectType}/fields?organizationId=${organizationId}`, {
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    return handleApiResponse(response);
+  },
+
+  // Get submission history
+  getSubmissions: async (organizationId: string, params?: { limit?: number; offset?: number }) => {
+    const searchParams = new URLSearchParams({ organizationId });
+    if (params?.limit) searchParams.append('limit', params.limit.toString());
+    if (params?.offset) searchParams.append('offset', params.offset.toString());
+    
+    const response = await fetch(`/api/v1/salesforce/admin/submissions?${searchParams}`, {
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    return handleApiResponse(response);
+  },
+
+  // Get integration statistics
+  getStats: async (organizationId: string) => {
+    const response = await fetch(`/api/v1/salesforce/admin/stats?organizationId=${organizationId}`, {
+      headers: {
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    return handleApiResponse(response);
+  }
+};
