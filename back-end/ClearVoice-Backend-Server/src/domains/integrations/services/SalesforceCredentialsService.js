@@ -13,11 +13,31 @@ class SalesforceCredentialsService {
             process.env.SUPABASE_SERVICE_ROLE_KEY
         );
         
-        // Encryption key from environment (should be 32 bytes for AES-256)
-        this.encryptionKey = process.env.SALESFORCE_ENCRYPTION_KEY || crypto.randomBytes(32).toString('hex');
-        
+        // Get encryption key from environment - REQUIRED for production
         if (!process.env.SALESFORCE_ENCRYPTION_KEY) {
-            logWarn('SalesforceCredentialsService', 'SALESFORCE_ENCRYPTION_KEY not set, using random key (credentials will be lost on restart)');
+            const error = 'SALESFORCE_ENCRYPTION_KEY is required but not set in environment variables. Set a 64-character hexadecimal key (32 bytes).';
+            logError('SalesforceCredentialsService', error);
+            throw new Error(error);
+        }
+        
+        this.encryptionKey = process.env.SALESFORCE_ENCRYPTION_KEY.trim();
+        
+        // Validate encryption key length (must be at least 32 characters for sufficient entropy)
+        if (this.encryptionKey.length < 32) {
+            const error = 'SALESFORCE_ENCRYPTION_KEY must be at least 32 characters long. Generate a secure key with: node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'hex\'))"';
+            logError('SalesforceCredentialsService', error);
+            throw new Error(error);
+        }
+        
+        // If the key is not exactly 64 hex characters, pad/hash it to ensure consistent 32-byte length
+        if (!/^[0-9a-fA-F]{64}$/.test(this.encryptionKey)) {
+            // Use SHA-256 to derive a consistent 32-byte key from the input
+            const hash = crypto.createHash('sha256');
+            hash.update(this.encryptionKey);
+            this.encryptionKey = hash.digest('hex');
+            logInfo('SalesforceCredentialsService', 'Encryption key normalized to 64-character hex format');
+        } else {
+            logInfo('SalesforceCredentialsService', 'Encryption key validated successfully');
         }
     }
 

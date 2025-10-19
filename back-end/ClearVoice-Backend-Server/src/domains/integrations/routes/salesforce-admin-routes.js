@@ -30,11 +30,13 @@ router.post('/connect', async (req, res) => {
         }
 
         // Store credentials (they will be encrypted automatically)
-        const result = await SalesforceCredentialsService.storeCredentials(
+        const result = await SalesforceCredentialsService.saveCredentials(
             organizationId,
-            clientId,
-            clientSecret,
-            instanceUrl
+            {
+                instanceUrl,
+                clientId,
+                clientSecret
+            }
         );
 
         if (!result.success) {
@@ -124,12 +126,20 @@ router.get('/callback', async (req, res) => {
         const tokenData = await tokenResponse.json();
         const { access_token, refresh_token, instance_url } = tokenData;
 
+        // Calculate token expiration (typically 2 hours for Salesforce)
+        const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+
         // Update credentials with tokens
-        const updateResult = await SalesforceCredentialsService.updateTokens(
+        const updateResult = await SalesforceCredentialsService.saveCredentials(
             organizationId,
-            access_token,
-            refresh_token,
-            instance_url || instanceUrl
+            {
+                instanceUrl: instance_url || instanceUrl,
+                clientId,
+                clientSecret,
+                accessToken: access_token,
+                refreshToken: refresh_token,
+                expiresAt
+            }
         );
 
         if (!updateResult.success) {
