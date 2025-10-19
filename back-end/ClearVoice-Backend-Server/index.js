@@ -125,6 +125,7 @@ import transferEventLogsRouter from './src/domains/admin/routes/transfer-event-l
 import receptionistWorkflowRoutes from './src/domains/admin/routes/receptionist-workflow-routes.js';
 import adminReceptionistsRouter from './src/domains/admin/routes/receptionists-routes.js';
 import supportRoutes from './src/domains/support/routes/support-routes.js';
+import salesforceToolRoutes from './src/domains/integrations/routes/salesforce-tool-routes.js';
 import { initializeSupportSocket } from './src/domains/support/services/support-socket-handler.js';
 import { startAIFallbackMonitoring } from './src/domains/support/services/ai-fallback-service.js';
 const { VoiceResponse } = twilio.twiml;
@@ -1070,6 +1071,7 @@ app.use('/api/v1', voiceRoutes); // Voice library routes
 app.use('/api/v1/ai-scheduler', aiSchedulerRouter);
 app.use('/api/v1/calendar-integration', calendarIntegrationRouter);
 app.use('/api/v1/document-collection', documentCollectionRouter);
+app.use('/api/v1/salesforce/tools', salesforceToolRoutes); // Salesforce Ultravox tool endpoints (no auth - called by Ultravox)
 
 // User management routes (must be before more general /api/v1 routes)
 app.use('/api/v1/users', authenticateToken, (req, res, next) => {
