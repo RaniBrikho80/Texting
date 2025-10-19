@@ -175,7 +175,7 @@ ALTER TABLE salesforce_retry_queue ENABLE ROW LEVEL SECURITY;
 CREATE POLICY salesforce_credentials_org_isolation ON salesforce_credentials
   FOR ALL USING (
     organization_id IN (
-      SELECT organization_id FROM user_organizations 
+      SELECT organization_id FROM user_roles 
       WHERE user_id = auth.uid()
     )
   );
@@ -184,7 +184,7 @@ CREATE POLICY salesforce_credentials_org_isolation ON salesforce_credentials
 CREATE POLICY salesforce_integrations_org_isolation ON salesforce_integrations
   FOR ALL USING (
     organization_id IN (
-      SELECT organization_id FROM user_organizations 
+      SELECT organization_id FROM user_roles 
       WHERE user_id = auth.uid()
     )
   );
@@ -193,7 +193,7 @@ CREATE POLICY salesforce_integrations_org_isolation ON salesforce_integrations
 CREATE POLICY salesforce_submissions_org_isolation ON salesforce_submissions
   FOR ALL USING (
     organization_id IN (
-      SELECT organization_id FROM user_organizations 
+      SELECT organization_id FROM user_roles 
       WHERE user_id = auth.uid()
     )
   );
@@ -204,7 +204,7 @@ CREATE POLICY salesforce_retry_queue_org_isolation ON salesforce_retry_queue
     salesforce_submission_id IN (
       SELECT id FROM salesforce_submissions 
       WHERE organization_id IN (
-        SELECT organization_id FROM user_organizations 
+        SELECT organization_id FROM user_roles 
         WHERE user_id = auth.uid()
       )
     )
