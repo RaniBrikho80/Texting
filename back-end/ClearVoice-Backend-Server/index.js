@@ -127,6 +127,7 @@ import adminReceptionistsRouter from './src/domains/admin/routes/receptionists-r
 import supportRoutes from './src/domains/support/routes/support-routes.js';
 import salesforceToolRoutes from './src/domains/integrations/routes/salesforce-tool-routes.js';
 import salesforceAdminRoutes from './src/domains/integrations/routes/salesforce-admin-routes.js';
+import salesforceRetryProcessor from './src/domains/integrations/services/SalesforceRetryProcessor.js';
 import { initializeSupportSocket } from './src/domains/support/services/support-socket-handler.js';
 import { startAIFallbackMonitoring } from './src/domains/support/services/ai-fallback-service.js';
 const { VoiceResponse } = twilio.twiml;
@@ -8073,6 +8074,15 @@ async function startServer() {
                 global.billingMonitor = billingMonitor;
             } catch (billingMonitorError) {
                 console.error('[Server] Warning: Billing Monitor Service failed to start:', billingMonitorError.message);
+            }
+
+            // Initialize and start the Salesforce Retry Processor
+            try {
+                await salesforceRetryProcessor.start();
+                console.log('[Server] ✅ Salesforce Retry Processor started successfully (checks every 5 minutes)');
+                global.salesforceRetryProcessor = salesforceRetryProcessor;
+            } catch (salesforceRetryError) {
+                console.error('[Server] Warning: Salesforce Retry Processor failed to start:', salesforceRetryError.message);
             }
             
             console.log('[Server] Background service initialization complete');
