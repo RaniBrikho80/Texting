@@ -1,0 +1,533 @@
+import express from 'express';
+import { createClient } from '@supabase/supabase-js';
+import { logInfo, logError, logWarn, logDebug } from '../../../../logger.js';
+import SalesforceCredentialsService from '../services/SalesforceCredentialsService.js';
+import SalesforceIntegrationsService from '../services/SalesforceIntegrationsService.js';
+import SalesforceSubmissionsService from '../services/SalesforceSubmissionsService.js';
+import SalesforceApiService from '../services/SalesforceApiService.js';
+
+const router = express.Router();
+
+const supabaseServiceRole = createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY
+);
+
+/**
+ * POST /api/v1/salesforce/admin/connect
+ * Initiate Salesforce OAuth connection for an organization
+ * Returns the OAuth authorization URL for the user to visit
+ */
+router.post('/connect', async (req, res) => {
+    try {
+        const { organizationId, clientId, clientSecret, instanceUrl } = req.body;
+
+        if (!organizationId || !clientId || !clientSecret || !instanceUrl) {
+            return res.status(400).json({
+                error: 'Missing required fields',
+                required: ['organizationId', 'clientId', 'clientSecret', 'instanceUrl']
+            });
+        }
+
+        // Store credentials (they will be encrypted automatically)
+        const result = await SalesforceCredentialsService.storeCredentials(
+            organizationId,
+            clientId,
+            clientSecret,
+            instanceUrl
+        );
+
+        if (!result.success) {
+            return res.status(500).json({
+                error: 'Failed to store credentials',
+                message: result.error
+            });
+        }
+
+        // Generate OAuth authorization URL
+        const callbackUrl = `${process.env.APP_BASE_URL || 'https://clearvoice.ai'}/api/v1/salesforce/admin/callback`;
+        const state = Buffer.from(JSON.stringify({ organizationId })).toString('base64');
+        
+        const authUrl = `${instanceUrl}/services/oauth2/authorize?` +
+            `response_type=code&` +
+            `client_id=${encodeURIComponent(clientId)}&` +
+            `redirect_uri=${encodeURIComponent(callbackUrl)}&` +
+            `state=${state}&` +
+            `prompt=consent`;
+
+        logInfo('SalesforceAdminRoutes', 'OAuth connection initiated', { organizationId });
+
+        res.json({
+            success: true,
+            authorizationUrl: authUrl,
+            message: 'Please visit the authorization URL to complete the Salesforce connection'
+        });
+    } catch (error) {
+        logError('SalesforceAdminRoutes', 'Connect error', { error });
+        res.status(500).json({
+            error: 'Failed to initiate connection',
+            message: error.message
+        });
+    }
+});
+
+/**
+ * GET /api/v1/salesforce/admin/callback
+ * OAuth callback endpoint - receives authorization code from Salesforce
+ * Exchanges code for access/refresh tokens
+ */
+router.get('/callback', async (req, res) => {
+    try {
+        const { code, state } = req.query;
+
+        if (!code || !state) {
+            return res.status(400).send('Missing code or state parameter');
+        }
+
+        // Decode state to get organization ID
+        const { organizationId } = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
+
+        // Get stored credentials
+        const credResult = await SalesforceCredentialsService.getCredentials(organizationId);
+        if (!credResult.success) {
+            return res.status(500).send('Failed to retrieve credentials');
+        }
+
+        const { clientId, clientSecret, instanceUrl } = credResult.credentials;
+
+        // Exchange authorization code for tokens
+        const callbackUrl = `${process.env.APP_BASE_URL || 'https://clearvoice.ai'}/api/v1/salesforce/admin/callback`;
+        
+        const tokenResponse = await fetch(`${instanceUrl}/services/oauth2/token`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded'
+            },
+            body: new URLSearchParams({
+                grant_type: 'authorization_code',
+                code,
+                client_id: clientId,
+                client_secret: clientSecret,
+                redirect_uri: callbackUrl
+            })
+        });
+
+        if (!tokenResponse.ok) {
+            const errorData = await tokenResponse.text();
+            logError('SalesforceAdminRoutes', 'Token exchange failed', { 
+                status: tokenResponse.status,
+                error: errorData 
+            });
+            return res.status(500).send('Failed to exchange authorization code for tokens');
+        }
+
+        const tokenData = await tokenResponse.json();
+        const { access_token, refresh_token, instance_url } = tokenData;
+
+        // Update credentials with tokens
+        const updateResult = await SalesforceCredentialsService.updateTokens(
+            organizationId,
+            access_token,
+            refresh_token,
+            instance_url || instanceUrl
+        );
+
+        if (!updateResult.success) {
+            logError('SalesforceAdminRoutes', 'Failed to update tokens', { 
+                organizationId,
+                error: updateResult.error 
+            });
+            return res.status(500).send('Failed to store tokens');
+        }
+
+        logInfo('SalesforceAdminRoutes', 'OAuth connection completed', { organizationId });
+
+        // Redirect to success page
+        res.send(`
+            <html>
+                <head><title>Salesforce Connected</title></head>
+                <body style="font-family: Arial; padding: 50px; text-align: center;">
+                    <h1 style="color: green;">✓ Salesforce Connected Successfully!</h1>
+                    <p>Your organization is now connected to Salesforce.</p>
+                    <p>You can close this window and return to ClearVoice.</p>
+                </body>
+            </html>
+        `);
+    } catch (error) {
+        logError('SalesforceAdminRoutes', 'Callback error', { error });
+        res.status(500).send(`
+            <html>
+                <head><title>Connection Failed</title></head>
+                <body style="font-family: Arial; padding: 50px; text-align: center;">
+                    <h1 style="color: red;">✗ Connection Failed</h1>
+                    <p>${error.message}</p>
+                    <p>Please try again or contact support.</p>
+                </body>
+            </html>
+        `);
+    }
+});
+
+/**
+ * DELETE /api/v1/salesforce/admin/disconnect
+ * Disconnect Salesforce integration for an organization
+ */
+router.delete('/disconnect', async (req, res) => {
+    try {
+        const { organizationId } = req.body;
+
+        if (!organizationId) {
+            return res.status(400).json({
+                error: 'organizationId is required'
+            });
+        }
+
+        const result = await SalesforceCredentialsService.deleteCredentials(organizationId);
+
+        if (!result.success) {
+            return res.status(500).json({
+                error: 'Failed to disconnect',
+                message: result.error
+            });
+        }
+
+        logInfo('SalesforceAdminRoutes', 'Salesforce disconnected', { organizationId });
+
+        res.json({
+            success: true,
+            message: 'Salesforce integration disconnected successfully'
+        });
+    } catch (error) {
+        logError('SalesforceAdminRoutes', 'Disconnect error', { error });
+        res.status(500).json({
+            error: 'Failed to disconnect',
+            message: error.message
+        });
+    }
+});
+
+/**
+ * GET /api/v1/salesforce/admin/status
+ * Get Salesforce connection status for an organization
+ */
+router.get('/status', async (req, res) => {
+    try {
+        const { organizationId } = req.query;
+
+        if (!organizationId) {
+            return res.status(400).json({
+                error: 'organizationId is required'
+            });
+        }
+
+        const result = await SalesforceCredentialsService.getCredentials(organizationId);
+
+        if (!result.success) {
+            return res.json({
+                connected: false,
+                message: 'No Salesforce connection found'
+            });
+        }
+
+        const { credentials } = result;
+
+        // Test connection
+        const testResult = await SalesforceApiService.query(
+            organizationId,
+            'SELECT Id FROM User LIMIT 1'
+        );
+
+        res.json({
+            connected: true,
+            instanceUrl: credentials.instanceUrl,
+            tokenExpiry: credentials.tokenExpiresAt,
+            connectionStatus: testResult.success ? 'active' : 'error',
+            lastError: testResult.success ? null : testResult.error
+        });
+    } catch (error) {
+        logError('SalesforceAdminRoutes', 'Status check error', { error });
+        res.status(500).json({
+            error: 'Failed to check status',
+            message: error.message
+        });
+    }
+});
+
+/**
+ * POST /api/v1/salesforce/admin/integrations
+ * Create or update Salesforce integration for an AI agent
+ */
+router.post('/integrations', async (req, res) => {
+    try {
+        const { organizationId, agentId, config } = req.body;
+
+        if (!organizationId || !agentId || !config) {
+            return res.status(400).json({
+                error: 'Missing required fields',
+                required: ['organizationId', 'agentId', 'config']
+            });
+        }
+
+        const result = await SalesforceIntegrationsService.createOrUpdateIntegration(
+            organizationId,
+            agentId,
+            config
+        );
+
+        if (!result.success) {
+            return res.status(500).json({
+                error: 'Failed to create/update integration',
+                message: result.error
+            });
+        }
+
+        res.json({
+            success: true,
+            integration: result.integration
+        });
+    } catch (error) {
+        logError('SalesforceAdminRoutes', 'Create integration error', { error });
+        res.status(500).json({
+            error: 'Failed to create/update integration',
+            message: error.message
+        });
+    }
+});
+
+/**
+ * GET /api/v1/salesforce/admin/integrations
+ * Get all Salesforce integrations for an organization
+ */
+router.get('/integrations', async (req, res) => {
+    try {
+        const { organizationId } = req.query;
+
+        if (!organizationId) {
+            return res.status(400).json({
+                error: 'organizationId is required'
+            });
+        }
+
+        const result = await SalesforceIntegrationsService.getOrganizationIntegrations(organizationId);
+
+        if (!result.success) {
+            return res.status(500).json({
+                error: 'Failed to get integrations',
+                message: result.error
+            });
+        }
+
+        res.json({
+            success: true,
+            integrations: result.integrations
+        });
+    } catch (error) {
+        logError('SalesforceAdminRoutes', 'Get integrations error', { error });
+        res.status(500).json({
+            error: 'Failed to get integrations',
+            message: error.message
+        });
+    }
+});
+
+/**
+ * DELETE /api/v1/salesforce/admin/integrations/:integrationId
+ * Delete a Salesforce integration
+ */
+router.delete('/integrations/:integrationId', async (req, res) => {
+    try {
+        const { integrationId } = req.params;
+
+        const result = await SalesforceIntegrationsService.deleteIntegration(integrationId);
+
+        if (!result.success) {
+            return res.status(500).json({
+                error: 'Failed to delete integration',
+                message: result.error
+            });
+        }
+
+        res.json({
+            success: true,
+            message: 'Integration deleted successfully'
+        });
+    } catch (error) {
+        logError('SalesforceAdminRoutes', 'Delete integration error', { error });
+        res.status(500).json({
+            error: 'Failed to delete integration',
+            message: error.message
+        });
+    }
+});
+
+/**
+ * GET /api/v1/salesforce/admin/submissions
+ * Get Salesforce submissions with filters and pagination
+ */
+router.get('/submissions', async (req, res) => {
+    try {
+        const {
+            organizationId,
+            status,
+            agentId,
+            startDate,
+            endDate,
+            limit = 50,
+            offset = 0
+        } = req.query;
+
+        if (!organizationId) {
+            return res.status(400).json({
+                error: 'organizationId is required'
+            });
+        }
+
+        const result = await SalesforceSubmissionsService.getOrganizationSubmissions(
+            organizationId,
+            {
+                status,
+                agentId,
+                startDate,
+                endDate,
+                limit: parseInt(limit),
+                offset: parseInt(offset)
+            }
+        );
+
+        if (!result.success) {
+            return res.status(500).json({
+                error: 'Failed to get submissions',
+                message: result.error
+            });
+        }
+
+        res.json({
+            success: true,
+            submissions: result.submissions,
+            total: result.total,
+            limit: result.limit,
+            offset: result.offset
+        });
+    } catch (error) {
+        logError('SalesforceAdminRoutes', 'Get submissions error', { error });
+        res.status(500).json({
+            error: 'Failed to get submissions',
+            message: error.message
+        });
+    }
+});
+
+/**
+ * GET /api/v1/salesforce/admin/stats
+ * Get Salesforce integration statistics
+ */
+router.get('/stats', async (req, res) => {
+    try {
+        const { organizationId } = req.query;
+
+        if (!organizationId) {
+            return res.status(400).json({
+                error: 'organizationId is required'
+            });
+        }
+
+        const [integrationStats, submissionStats] = await Promise.all([
+            SalesforceIntegrationsService.getIntegrationStats(organizationId),
+            SalesforceSubmissionsService.getSubmissionStats(organizationId, 30)
+        ]);
+
+        if (!integrationStats.success || !submissionStats.success) {
+            return res.status(500).json({
+                error: 'Failed to get statistics',
+                message: integrationStats.error || submissionStats.error
+            });
+        }
+
+        res.json({
+            success: true,
+            integrations: integrationStats.stats,
+            submissions: submissionStats.stats
+        });
+    } catch (error) {
+        logError('SalesforceAdminRoutes', 'Get stats error', { error });
+        res.status(500).json({
+            error: 'Failed to get statistics',
+            message: error.message
+        });
+    }
+});
+
+/**
+ * GET /api/v1/salesforce/admin/objects
+ * Get available Salesforce objects for field mapping
+ */
+router.get('/objects', async (req, res) => {
+    try {
+        const { organizationId } = req.query;
+
+        if (!organizationId) {
+            return res.status(400).json({
+                error: 'organizationId is required'
+            });
+        }
+
+        const result = await SalesforceApiService.getAvailableObjects(organizationId);
+
+        if (!result.success) {
+            return res.status(500).json({
+                error: 'Failed to get Salesforce objects',
+                message: result.error
+            });
+        }
+
+        res.json({
+            success: true,
+            objects: result.objects
+        });
+    } catch (error) {
+        logError('SalesforceAdminRoutes', 'Get objects error', { error });
+        res.status(500).json({
+            error: 'Failed to get Salesforce objects',
+            message: error.message
+        });
+    }
+});
+
+/**
+ * GET /api/v1/salesforce/admin/objects/:objectType/fields
+ * Get fields for a specific Salesforce object
+ */
+router.get('/objects/:objectType/fields', async (req, res) => {
+    try {
+        const { objectType } = req.params;
+        const { organizationId } = req.query;
+
+        if (!organizationId) {
+            return res.status(400).json({
+                error: 'organizationId is required'
+            });
+        }
+
+        const result = await SalesforceApiService.getObjectFields(organizationId, objectType);
+
+        if (!result.success) {
+            return res.status(500).json({
+                error: 'Failed to get object fields',
+                message: result.error
+            });
+        }
+
+        res.json({
+            success: true,
+            fields: result.fields
+        });
+    } catch (error) {
+        logError('SalesforceAdminRoutes', 'Get object fields error', { error });
+        res.status(500).json({
+            error: 'Failed to get object fields',
+            message: error.message
+        });
+    }
+});
+
+export default router;

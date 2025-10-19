@@ -230,6 +230,60 @@ export const baseCallConfig = {
                     httpMethod: 'POST'
                 }
             }
+        },
+        {
+            temporaryTool: {
+                modelToolName: "submitIntakeToSalesforce",
+                description: "Submit collected intake information directly to Salesforce during the call. Use this when you have gathered key information about the caller (name, contact details, case details) and the receptionist is configured for Salesforce integration. This creates a Lead, Case, or Contact record in Salesforce immediately.",
+                automaticParameters: [
+                    {
+                        name: "ultravoxCallId",
+                        location: "PARAMETER_LOCATION_BODY",
+                        knownValue: "KNOWN_PARAM_CALL_ID"
+                    }
+                ],
+                dynamicParameters: [
+                    {
+                        name: 'intakeData',
+                        location: 'PARAMETER_LOCATION_BODY',
+                        schema: {
+                            type: 'object',
+                            description: 'The intake information collected from the caller. Include fields like caller_name, caller_phone, caller_email, case_type, incident_description, etc.',
+                            properties: {
+                                caller_name: {
+                                    type: 'string',
+                                    description: 'Full name of the caller'
+                                },
+                                caller_phone: {
+                                    type: 'string',
+                                    description: 'Phone number of the caller'
+                                },
+                                caller_email: {
+                                    type: 'string',
+                                    description: 'Email address of the caller'
+                                },
+                                case_type: {
+                                    type: 'string',
+                                    description: 'Type of case or inquiry'
+                                },
+                                incident_description: {
+                                    type: 'string',
+                                    description: 'Detailed description of the incident or inquiry'
+                                },
+                                incident_date: {
+                                    type: 'string',
+                                    description: 'Date of the incident (if applicable)'
+                                }
+                            }
+                        },
+                        required: true
+                    }
+                ],
+                http: {
+                    baseUrlPattern: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/salesforce/tools/submit_intake`,
+                    httpMethod: 'POST'
+                }
+            }
         }
     ]
 };
