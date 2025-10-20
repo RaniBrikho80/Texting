@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, UserPlus, Loader2, AlertCircle, Shield } from 'lucide-react';
+import { X, UserPlus, Loader2, AlertCircle } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import { User, Role } from '../types';
 
@@ -389,10 +389,16 @@ export function UserManagementModal({
                         </>
                       )}
                       
-                      {/* Group law firm template roles */}
+                      {/* Group template roles */}
                       {roles.filter(role => role.is_template).length > 0 && (
                         <>
-                          <optgroup label="Law Firm Role Templates" className="bg-slate-600 text-slate-200">
+                          <optgroup label={
+                            organization?.organization_type === 'law' 
+                              ? "Law Firm Role Templates"
+                              : organization?.organization_type === 'mortgage'
+                              ? "Mortgage Role Templates"
+                              : "Role Templates"
+                          } className="bg-slate-600 text-slate-200">
                             {roles.filter(role => role.is_template).map((role) => (
                               <option key={role.id} value={role.id} className="bg-slate-700 text-indigo-300">
                                 ⭐ {role.name}

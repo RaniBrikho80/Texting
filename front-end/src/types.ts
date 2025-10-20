@@ -24,7 +24,7 @@ export interface Organization {
   name: string;
   industry: string;
   description: string | null;
-  organization_type: 'mortgage' | 'marijuana_dispensary' | 'hiring';
+  organization_type: 'law' | 'mortgage' | 'general' | 'marijuana_dispensary' | 'hiring';
   logo_url?: string;
   video_logo_url?: string;
   status: 'pending_approval' | 'active' | 'rejected' | 'inactive' | 'suspended';
