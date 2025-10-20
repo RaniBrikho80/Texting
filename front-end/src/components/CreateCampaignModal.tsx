@@ -302,6 +302,43 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     }
   };
 
+  const handleAgentDelete = async (agentId: string) => {
+    if (!confirm('Are you sure you want to delete this agent? This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      const token = localStorage.getItem('jwt_token');
+      const response = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/campaign-agents/${agentId}`,
+        {
+          method: 'DELETE',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-Organization-ID': organization!.id
+          }
+        }
+      );
+
+      if (response.ok) {
+        // Remove from local state
+        setSavedAgents(prev => prev.filter(a => a.id !== agentId));
+        
+        // Clear selection if the deleted agent was selected
+        if (selectedAgent?.id === agentId) {
+          setSelectedAgent(null);
+        }
+      } else {
+        const errorData = await response.json();
+        // Display the specific error message from the API
+        alert(errorData.error || 'Failed to delete agent');
+      }
+    } catch (error) {
+      console.error('Error deleting agent:', error);
+      alert('Failed to delete agent. Please try again.');
+    }
+  };
+
   const handleAgentSelect = (agent: any) => {
     setSelectedAgent(agent);
     
@@ -971,6 +1008,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                                 agent={agent}
                                 isSelected={selectedAgent?.id === agent.id}
                                 onSelect={() => handleAgentSelect(agent)}
+                                onDelete={handleAgentDelete}
+                                showDeleteButton={true}
                               />
                             ))}
                           </div>

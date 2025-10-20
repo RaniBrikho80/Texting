@@ -390,4 +390,108 @@ router.post('/:agentId/recalculate-performance', authenticateToken, async (req, 
   }
 });
 
+/**
+ * DELETE /api/v1/campaign-agents/:agentId
+ * Delete a campaign agent from the library
+ * Only master admins and prompt engineers can delete agents
+ */
+router.delete('/:agentId', authenticateToken, async (req, res) => {
+  try {
+    const { agentId } = req.params;
+    const organizationId = req.headers['x-organization-id'];
+
+    if (!organizationId) {
+      return res.status(400).json({
+        success: false,
+        error: 'Organization ID is required'
+      });
+    }
+
+    // Check if user is master admin or prompt engineer (REQUIRED for delete)
+    const isMasterAdmin = req.user.system_role === 'master_admin' || req.user.system_role === 'prompt_engineer';
+
+    if (!isMasterAdmin) {
+      return res.status(403).json({
+        success: false,
+        error: 'Only master admins and prompt engineers can delete campaign agents'
+      });
+    }
+
+    // Verify user has access to this organization (skip for master admins)
+    if (!isMasterAdmin) {
+      const { data: userRoles } = await supabase
+        .from('user_roles')
+        .select('organization_id')
+        .eq('user_id', req.user.id)
+        .eq('organization_id', organizationId);
+
+      if (!userRoles || userRoles.length === 0) {
+        return res.status(403).json({
+          success: false,
+          error: 'Access denied to this organization'
+        });
+      }
+    }
+
+    // Verify the agent exists and belongs to this organization
+    const { data: agent, error: fetchError } = await supabase
+      .from('campaign_agent_library')
+      .select('id, name')
+      .eq('id', agentId)
+      .eq('organization_id', organizationId)
+      .single();
+
+    if (fetchError || !agent) {
+      return res.status(404).json({
+        success: false,
+        error: 'Campaign agent not found'
+      });
+    }
+
+    // Check if any campaigns are currently using this agent
+    const { data: campaigns, error: campaignsError } = await supabase
+      .from('campaigns')
+      .select('id, name')
+      .eq('agent_library_id', agentId)
+      .in('status', ['draft', 'active', 'paused']);
+
+    if (campaignsError) {
+      throw campaignsError;
+    }
+
+    if (campaigns && campaigns.length > 0) {
+      return res.status(400).json({
+        success: false,
+        error: `Cannot delete agent "${agent.name}" because it is currently being used by ${campaigns.length} active campaign(s)`,
+        activeCampaigns: campaigns
+      });
+    }
+
+    // Delete the agent
+    const { error: deleteError } = await supabase
+      .from('campaign_agent_library')
+      .delete()
+      .eq('id', agentId)
+      .eq('organization_id', organizationId);
+
+    if (deleteError) {
+      throw deleteError;
+    }
+
+    console.log(`[Campaign Agents API] Deleted agent ${agentId} (${agent.name}) from org ${organizationId}`);
+
+    res.json({
+      success: true,
+      message: `Agent "${agent.name}" deleted successfully`
+    });
+
+  } catch (error) {
+    console.error('[Campaign Agents API] Error deleting agent:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to delete campaign agent'
+    });
+  }
+});
+
 export default router;
