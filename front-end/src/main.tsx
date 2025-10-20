@@ -33,6 +33,7 @@ import { Settings } from './components/portal/Settings';
 import OrganizationsList from './pages/MasterAdmin/Organizations/OrganizationsList.tsx';
 import CreateOrganizationWizard from './pages/MasterAdmin/Organizations/CreateOrganizationWizard.tsx';
 import { PromptEngineerWorkspace } from './pages/PromptEngineerWorkspace.tsx';
+import { AgentLibrary } from './pages/AgentLibrary.tsx';
 import { NotificationProvider } from './components/NotificationSystem.tsx';
 import StaffSupportPortal from './pages/StaffSupportPortal.tsx';
 import './index.css';
@@ -58,6 +59,7 @@ createRoot(document.getElementById('root')!).render(
                         <Route path="/select-org" element={<OrganizationSelect />} />
                         <Route path="/prompt-engineer" element={<PromptEngineerWorkspace />} />
                         <Route path="/staff-support" element={<StaffSupportPortal />} />
+                        <Route path="/agent-library" element={<AgentLibrary />} />
                         <Route path="/" element={<Navigate to="/transfers" replace />} />
                         <Route path="/transfers" element={<UserDashboard />} />
                         <Route path="/agent" element={<Agent />} />
