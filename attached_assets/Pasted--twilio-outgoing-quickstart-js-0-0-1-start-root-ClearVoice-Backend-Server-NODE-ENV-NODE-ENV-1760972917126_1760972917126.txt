@@ -1,0 +1,37 @@
+
+> twilio-outgoing-quickstart-js@0.0.1 start /root/ClearVoice-Backend-Server
+> NODE_ENV=${NODE_ENV:-development} node --env-file=.env index.js
+
+[2025-10-20T15:08:25.457Z] 🔵 INFO [PhoneBookService] Service initialized
+[EnvironmentService] Initialized for environment: development
+[EnvironmentService] App environment: development
+[EnvironmentService] Dev phone whitelist: 0 numbers
+[2025-10-20T15:08:25.490Z] 🟠 IMPORTANT [NotificationService] ⚠️  EMAILS DISABLED: DISABLE_EMAILS flag is set to true. No emails will be sent.
+[Twilio] Master client initialized successfully
+[2025-10-20T15:08:25.495Z] 🔵 INFO [Autodialer] === Autodialer Multi-Tenant Initialization ===
+[Autodialer] Master Twilio client initialized successfully
+[AutodialerJS_Constructor] Campaign services initialized with UnifiedConcurrencyManager.
+[AutodialerJS_Constructor] Properties initialized.
+[AutodialerJS_Constructor] Constructor finished.
+[2025-10-20T15:08:25.495Z] 🔵 INFO [Autodialer] Autodialer module loaded and instance created (but not yet fully initialized).
+[Organization Routes] Master Twilio client initialized successfully
+🔑 Stripe initialized in LIVE mode
+🔑 Stripe initialized in LIVE mode
+[2025-10-20T15:08:25.982Z] 🔵 INFO [CallHistoryRoutes] Call history routes initialized successfully
+[2025-10-20T15:08:25.995Z] 🔵 INFO [TransferEventLogsService] Service initialized
+[PortalAnalyticsRoutes] Analytics routes initialized successfully
+[2025-10-20T15:08:26.200Z] 🟠 IMPORTANT [SalesforceCredentialsService] SALESFORCE_ENCRYPTION_KEY is required but not set in environment variables. Set a 64-character hexadecimal key (32 bytes).
+file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:20
+            throw new Error(error);
+                  ^
+
+Error: SALESFORCE_ENCRYPTION_KEY is required but not set in environment variables. Set a 64-character hexadecimal key (32 bytes).
+    at new SalesforceCredentialsService (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:20:19)
+    at file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:432:16
+    at ModuleJob.run (node:internal/modules/esm/module_job:234:25)
+    at async ModuleLoader.import (node:internal/modules/esm/loader:473:24)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:122:5)
+
+Node.js v20.18.2
+ ELIFECYCLE  Command failed with exit code 1.
+root@Main:~/ClearVoice-Backend-Server# 
