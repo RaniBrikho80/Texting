@@ -76,7 +76,7 @@ interface CampaignStats {
 
 export function CampaignDashboard() {
   const { organization } = useOrganization();
-  const { user } = useAuth();
+  const { systemRole } = useAuth();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [draftCampaign, setDraftCampaign] = useState<Campaign | null>(null);
   const [activeCampaign, setActiveCampaign] = useState<Campaign | null>(null);
@@ -101,7 +101,7 @@ export function CampaignDashboard() {
   const [pendingPauseId, setPendingPauseId] = useState<string | null>(null);
   
   // Check if user can configure agents (master_admin or prompt_engineer)
-  const canConfigureAgent = user?.system_role === 'master_admin' || user?.system_role === 'prompt_engineer';
+  const canConfigureAgent = systemRole === 'master_admin' || systemRole === 'prompt_engineer';
   
   // Pagination, Search, and Filtering State
   const [currentPage, setCurrentPage] = useState(1);
