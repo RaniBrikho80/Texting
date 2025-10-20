@@ -1756,6 +1756,61 @@ function sendEmptyResponse(res) {
   }
 }
 
+// Retry utility function with exponential backoff for Ultravox API calls
+async function retryWithExponentialBackoff(fn, maxRetries = 3, baseDelay = 500, context = {}) {
+    let lastError;
+    const delays = [baseDelay, baseDelay * 2, baseDelay * 4]; // 500ms, 1s, 2s
+    
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+        try {
+            console.log(`[Retry] Attempt ${attempt + 1}/${maxRetries} for ${context.operation || 'operation'}`, {
+                ...context,
+                attempt: attempt + 1,
+                timestamp: new Date().toISOString()
+            });
+            
+            const result = await fn();
+            
+            if (attempt > 0) {
+                console.log(`✅ [Retry] Success on attempt ${attempt + 1} for ${context.operation}`, {
+                    ...context,
+                    attempts: attempt + 1,
+                    timestamp: new Date().toISOString()
+                });
+            }
+            
+            return result;
+        } catch (error) {
+            lastError = error;
+            console.error(`❌ [Retry] Attempt ${attempt + 1} failed for ${context.operation}:`, {
+                error: error.message,
+                stack: error.stack?.substring(0, 200),
+                ...context,
+                attempt: attempt + 1,
+                willRetry: attempt < maxRetries - 1,
+                timestamp: new Date().toISOString()
+            });
+            
+            // If this was the last attempt, throw the error
+            if (attempt === maxRetries - 1) {
+                console.error(`💥 [Retry] All ${maxRetries} attempts failed for ${context.operation}`, {
+                    error: error.message,
+                    ...context,
+                    timestamp: new Date().toISOString()
+                });
+                throw error;
+            }
+            
+            // Wait before retrying (exponential backoff)
+            const delay = delays[attempt];
+            console.log(`⏳ [Retry] Waiting ${delay}ms before next attempt...`);
+            await new Promise(resolve => setTimeout(resolve, delay));
+        }
+    }
+    
+    throw lastError;
+}
+
 // Update all Twilio webhook endpoint handlers to use the new error handling approach
 
 // For the stream status webhook
@@ -2317,13 +2372,31 @@ app.post('/api/v1/connect-action', async (req, res) => {
             wsUrl = call.metadata.joinUrl;
             logInfo('connect-action', `Found Ultravox joinUrl for call ID ${ultravoxCallId}, Twilio call ${CallSid} (retry ${retryCount + 1}/${MAX_RETRIES})`);
         } else if (ultravoxCallId) {
-            // If we have ultravox_call_id but no joinUrl in metadata, log warning and use fallback
-            logWarn('connect-action', `Ultravox call ID ${ultravoxCallId} found but no joinUrl in metadata for Twilio call ${CallSid}`);
-            wsUrl = 'wss://clearaivoice.com/ultravox-stream';
+            // FIXED: If we have ultravox_call_id but no joinUrl, hang up instead of using invalid fallback
+            logError('connect-action', `Ultravox call ID ${ultravoxCallId} found but no joinUrl in metadata for Twilio call ${CallSid} - hanging up`);
+            await supabase
+                .from('calls')
+                .update({
+                    status: 'failed',
+                    ended_at: new Date().toISOString(),
+                    notes: 'Failed: Missing Ultravox joinUrl in metadata'
+                })
+                .eq('call_sid', CallSid)
+                .eq('organization_id', call.organization_id);
+            return res.type('text/xml').send('<Response><Say voice="Polly.Joanna">We apologize, but we encountered a technical issue.</Say><Hangup/></Response>');
         } else {
-            logInfo('connect-action', `No Ultravox call ID found for Twilio call ${CallSid}, using default stream URL (retry ${retryCount + 1}/${MAX_RETRIES})`);
-            // Use a fallback URL that complies with Twilio's requirements (wss:// protocol)
-            wsUrl = 'wss://clearaivoice.com/ultravox-stream';
+            // FIXED: No Ultravox call ID means call setup failed - hang up gracefully
+            logError('connect-action', `No Ultravox call ID found for Twilio call ${CallSid} - hanging up`);
+            await supabase
+                .from('calls')
+                .update({
+                    status: 'failed',
+                    ended_at: new Date().toISOString(),
+                    notes: 'Failed: No Ultravox call ID found'
+                })
+                .eq('call_sid', CallSid)
+                .eq('organization_id', call.organization_id);
+            return res.type('text/xml').send('<Response><Say voice="Polly.Joanna">We apologize, but we encountered a technical issue.</Say><Hangup/></Response>');
         }
         
         // Extract relevant data from the webhook body
@@ -2439,56 +2512,36 @@ app.post('/api/v1/connect-action', async (req, res) => {
         let twiml; // Declare twiml here
         if (newTransferStatus === 'completed') {
             twiml = '<Response><Hangup/></Response>';
+        } else if (newTransferStatus === 'failed') {
+            // FIXED: Hang up failed transfers instead of using invalid fallback
+            logWarn('connect-action', `Transfer for CallSid ${CallSid} failed. Hanging up.`);
+            twiml = '<Response><Say voice="Polly.Joanna">The call could not be transferred. Please try again.</Say><Hangup/></Response>';
         } else {
-            // If transfer failed or is still in progress, keep the stream open
-            // This is a fallback, ideally the call should be handled by the main call flow
-            logWarn('connect-action', `Transfer for CallSid ${CallSid} is ${newTransferStatus}. Generating fallback TwiML.`);
-            twiml = `<Response><Connect action="${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/connect-action" method="POST"><Stream name="ultravox_stream" url="wss://clearaivoice.com/ultravox-stream" statusCallback="${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/stream-status" statusCallbackMethod="POST"/></Connect></Response>`;
-            logInfo('connect-action', `Generated fallback TwiML: ${twiml}`);
+            // FIXED: For in-progress transfers, use valid wsUrl or hang up
+            if (wsUrl) {
+                logInfo('connect-action', `Transfer for CallSid ${CallSid} is ${newTransferStatus}. Reconnecting to Ultravox stream.`);
+                twiml = `<Response><Connect action="${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/connect-action" method="POST"><Stream name="ultravox_stream" url="${wsUrl}" statusCallback="${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/stream-status" statusCallbackMethod="POST"/></Connect></Response>`;
+            } else {
+                logError('connect-action', `Transfer for CallSid ${CallSid} is ${newTransferStatus} but no valid wsUrl. Hanging up.`);
+                twiml = '<Response><Say voice="Polly.Joanna">We encountered a technical issue.</Say><Hangup/></Response>';
+            }
         }
         
         res.type('text/xml').send(twiml);
     } catch (error) {
-        logError('connect-action', 'Error processing connect action webhook:', error);
+        logError('connect-action', 'Error processing connect action webhook:', {
+            error: error.message,
+            stack: error.stack,
+            CallSid: req.body.CallSid,
+            timestamp: new Date().toISOString()
+        });
         
-        // Generate a simple TwiML response in case of error - with ONLY supported attributes
-        try {
-            const twiml = new VoiceResponse(); // This twiml is fine, it's in a nested try block
-            
-            const connect = twiml.connect({
-                action: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/connect-action`,
-                method: 'POST'
-            });
-            
-            // Even in error case, ensure the URL attribute is present
-            connect.stream({
-                name: 'ultravox_stream',
-                url: 'wss://clearaivoice.com/ultravox-stream',
-                statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/stream-status`,
-                statusCallbackMethod: 'POST'
-            });
-            
-            const twimlString = twiml.toString();
-            logInfo('connect-action', 'Generated fallback TwiML:', twimlString);
-            
-            res.type('text/xml');
-            res.send(twimlString);
-        } catch (twimlError) {
-            logError('connect-action', 'Error generating error TwiML:', twimlError);
-            
-            // Last resort - simple TwiML with ONLY the required attributes
-            const simpleTwiml = `<?xml version="1.0" encoding="UTF-8"?>
-<Response>
-  <Connect action="${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/connect-action" method="POST">
-    <Stream name="ultravox_stream" url="wss://clearaivoice.com/ultravox-stream" statusCallback="${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/stream-status" statusCallbackMethod="POST" />
-  </Connect>
-</Response>`;
-            
-            logInfo('connect-action', 'Generated simple static TwiML as last resort');
-            
-            res.type('text/xml');
-            res.send(simpleTwiml);
-        }
+        // FIXED: Instead of using invalid fallback URL, gracefully hang up on errors
+        const errorTwiml = new VoiceResponse();
+        errorTwiml.say({ voice: 'Polly.Joanna' }, 'We apologize, but we encountered a technical issue. Please try your call again later.');
+        errorTwiml.hangup();
+        
+        res.type('text/xml').send(errorTwiml.toString());
     }
 });
 
@@ -5242,10 +5295,24 @@ app.post('/api/v1/amd-result', async (req, res) => {
             }
             
             console.log('\n=== Creating Ultravox Call (Human Detected) ===');
-            const ultravoxResponse = await createUltravoxCall(callDetails);
+            
+            // Use retry logic for Ultravox call creation (handles temporary API failures)
+            const ultravoxResponse = await retryWithExponentialBackoff(
+                () => createUltravoxCall(callDetails),
+                3, // maxRetries
+                500, // baseDelay (500ms, 1s, 2s)
+                {
+                    operation: 'createUltravoxCall',
+                    callSid,
+                    tempId,
+                    organizationId,
+                    callType: isCampaignCall ? 'campaign' : 'manual'
+                }
+            );
+            
             ultravoxCallId = ultravoxResponse.callId;
             const ultravoxJoinUrl = ultravoxResponse.joinUrl;
-            console.log(`Ultravox call created for human: ${ultravoxCallId}`);
+            console.log(`✅ Ultravox call created for human: ${ultravoxCallId}`);
             console.log(`Using Ultravox joinUrl: ${ultravoxJoinUrl}`);
             
             // Update temp_call_details with ultravox_call_id for billing webhook
@@ -5715,20 +5782,32 @@ app.post('/api/v1/amd-result', async (req, res) => {
         res.type('text/xml').send(twiml.toString());
 
     } catch (error) {
-        console.error(`Error processing AMD result for call ${callSid}:`, error);
+        console.error(`💥 Critical error processing AMD result for call ${callSid}:`, {
+            error: error.message,
+            stack: error.stack,
+            callSid,
+            tempId,
+            organizationId,
+            answeredBy: AnsweredBy,
+            isCampaignCall,
+            timestamp: new Date().toISOString()
+        });
         
-        // Fallback TwiML - connect to Ultravox to avoid call failure
+        // FIXED: Instead of using invalid fallback URL, gracefully hangup the call
+        // This prevents "automated call message → immediate hangup" issue
         const fallbackTwiml = new twilio.twiml.VoiceResponse();
-        const connect = fallbackTwiml.connect({
-            action: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/connect-action`
+        
+        // Log detailed error context for debugging
+        console.error(`[AMD Error Handler] Hanging up call ${callSid} due to unrecoverable error`, {
+            errorType: error.constructor.name,
+            errorMessage: error.message,
+            callSid,
+            organizationId
         });
-        connect.stream({
-            // Use a fallback URL since we don't have the Ultravox response in error case
-            url: 'wss://clearaivoice.com/ultravox-stream',
-            track: 'inbound_track',
-            statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/stream-status`,
-            statusCallbackMethod: 'POST'
-        });
+        
+        // Say a brief error message and hang up (better than broken stream connection)
+        fallbackTwiml.say({ voice: 'Polly.Joanna' }, 'We apologize, but we encountered a technical issue. Please try your call again later.');
+        fallbackTwiml.hangup();
         
         res.type('text/xml').send(fallbackTwiml.toString());
     }
