@@ -204,7 +204,8 @@ router.get('/:agentId/audit-trail', authenticateToken, requirePromptEngineer, as
  * @desc Get all library agents for organization
  * @access Protected - Requires authentication
  */
-router.get('/library', authenticateToken, async (req, res) => {
+// SECURITY: Only prompt engineers can browse the library
+router.get('/library', authenticateToken, requirePromptEngineer, async (req, res) => {
     try {
         const { organizationId, includeUnapproved } = req.query;
 
@@ -232,7 +233,8 @@ router.get('/library', authenticateToken, async (req, res) => {
  * @desc Get single library agent by ID
  * @access Protected - Requires authentication
  */
-router.get('/library/:libraryId', authenticateToken, async (req, res) => {
+// SECURITY: Only prompt engineers can view library items
+router.get('/library/:libraryId', authenticateToken, requirePromptEngineer, async (req, res) => {
     try {
         const { libraryId } = req.params;
         const { organizationId } = req.query;
@@ -374,7 +376,8 @@ router.post('/library/:libraryId/approve', authenticateToken, requirePromptEngin
  * @desc Search library agents
  * @access Protected - Requires authentication
  */
-router.get('/library/search', authenticateToken, async (req, res) => {
+// SECURITY: Only prompt engineers can search the library
+router.get('/library/search', authenticateToken, requirePromptEngineer, async (req, res) => {
     try {
         const { organizationId, q } = req.query;
 
