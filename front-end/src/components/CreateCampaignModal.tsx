@@ -1876,6 +1876,12 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     <button
                       type="button"
                       onClick={() => {
+                        // Validate agent selection at step 1 for reuse mode
+                        if (currentStep === 1 && agentMode === 'reuse' && !selectedAgent) {
+                          setError('Please select an agent from your library');
+                          return;
+                        }
+                        
                         // Validate voice selection at step 2 for new agents
                         if (currentStep === 2 && agentMode === 'new' && !selectedVoice) {
                           setError('Please select a voice for your AI agent');
