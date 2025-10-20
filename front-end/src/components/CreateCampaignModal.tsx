@@ -1,10 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Target, Phone, Zap, Sparkles, Building2, Calendar, Upload, AlertCircle, CheckCircle, Info, Mic } from 'lucide-react';
+import { X, Target, Phone, Zap, Sparkles, Building2, Calendar, Upload, AlertCircle, CheckCircle, Info, Mic, Search, Filter } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrganization } from '../lib/context';
 import { TransferModeSettings } from './TransferModeSettings';
 import { VoiceCard, type Voice } from './voice/VoiceCard';
+import { AgentCard } from './AgentCard';
 import { useVoicePlayer } from '../hooks/useVoicePlayer';
 import { getVoiceAsset } from '../config/voiceAssets';
 
@@ -58,6 +59,9 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [savedAgents, setSavedAgents] = useState<any[]>([]);
   const [selectedAgent, setSelectedAgent] = useState<any | null>(null);
   const [loadingAgents, setLoadingAgents] = useState(false);
+  const [agentSearchQuery, setAgentSearchQuery] = useState('');
+  const [agentKpiFilter, setAgentKpiFilter] = useState('all');
+  const [showAgentFilters, setShowAgentFilters] = useState(false);
   
   // Scheduled Launch Features
   const [scheduledLaunchDate, setScheduledLaunchDate] = useState('');
