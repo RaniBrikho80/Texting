@@ -2336,7 +2336,7 @@ app.post('/api/v1/connect-action', async (req, res) => {
     const { CallSid } = req.body;
     
     try {
-        logInfo('connect-action', '\n=== Connect Action Webhook ===');
+        logInfo('connect-action', '\n=== 🔗 CONNECT ACTION WEBHOOK ===');
         logInfo('connect-action', 'Received connect action:', {
             callSid: CallSid,
             body: req.body,
@@ -2363,6 +2363,128 @@ app.post('/api/v1/connect-action', async (req, res) => {
         // Log if duplicates were found
         if (calls.length > 1) {
             console.warn(`Found ${calls.length} duplicate records for call ${CallSid} in connect-action, using most recent one (ID: ${call.id})`);
+        }
+        
+        // 🚨 CRITICAL: Check if this is a PHONE TRANSFER before looking for Ultravox joinUrl
+        const transferMode = call.transfer_mode;
+        const transferNumber = call.transfer_phone_number;
+        
+        console.log('🔍 CONNECT-ACTION: Transfer mode check:', {
+            callSid: CallSid,
+            transfer_mode: transferMode || 'NOT SET',
+            transfer_phone_number: transferNumber || 'NOT SET',
+            has_ultravox_call_id: !!call.ultravox_call_id,
+            transfer_status: call.transfer_status || 'NOT SET'
+        });
+        
+        // 🚨 CRITICAL SAFEGUARD: Check if this is a PHONE TRANSFER (regardless of number validity)
+        // This MUST happen BEFORE AI reconnection logic to prevent phone transfers from falling through
+        if (transferMode === 'phone') {
+            // Check if transfer number is provided and valid
+            if (!transferNumber || transferNumber.trim() === '') {
+                console.error('❌ PHONE TRANSFER FAILED: Missing or invalid transfer number', {
+                    callSid: CallSid,
+                    transfer_mode: transferMode,
+                    transfer_phone_number: transferNumber,
+                    organization_id: call.organization_id,
+                    note: 'Phone transfer mode set but no valid number provided'
+                });
+                
+                // Update call status to failed transfer
+                await supabaseServiceRole
+                    .from('calls')
+                    .update({ 
+                        transfer_status: 'failed',
+                        transfer_error: 'Phone transfer mode set but missing or invalid transfer number',
+                        ended_at: new Date().toISOString()
+                    })
+                    .eq('call_sid', CallSid);
+                
+                // Return error message and hang up
+                const errorTwiml = new VoiceResponse();
+                errorTwiml.say({ voice: 'Polly.Joanna' }, 'We encountered a configuration issue with your transfer. Please contact support.');
+                errorTwiml.hangup();
+                
+                return res.type('text/xml').send(errorTwiml.toString());
+            }
+            
+            // Valid phone transfer - execute Twilio <Dial>
+            console.log('📱 PHONE TRANSFER DETECTED - Executing Twilio <Dial>:', {
+                callSid: CallSid,
+                transferNumber: transferNumber,
+                organization_id: call.organization_id,
+                note: 'Using Twilio phone transfer instead of AI reconnection'
+            });
+            
+            try {
+                // Get organization's Twilio client for caller ID
+                const orgTwilioClient = await getTwilioClientForOrganization(call.organization_id);
+                
+                // Determine caller ID for the transfer
+                let callerId = call.from_did; // Use the original DID by default
+                
+                // Check caller_id_mode for campaign calls
+                if (call.campaign_id && call.caller_id_mode) {
+                    if (call.caller_id_mode === 'lojiq_number') {
+                        callerId = call.from_did; // Use organization's DID
+                    } else if (call.caller_id_mode === 'direct_cell') {
+                        callerId = call.to_number; // Use the lead's cell number
+                    }
+                }
+                
+                console.log('📱 PHONE TRANSFER: Dialing with settings:', {
+                    callSid: CallSid,
+                    transferNumber,
+                    callerId,
+                    caller_id_mode: call.caller_id_mode || 'default'
+                });
+                
+                // Create TwiML to dial the transfer number
+                const twiml = new VoiceResponse();
+                const dial = twiml.dial({
+                    callerId: callerId,
+                    action: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/connect-action`,
+                    method: 'POST'
+                });
+                dial.number(transferNumber);
+                
+                // Update transfer status to in-progress
+                await supabaseServiceRole
+                    .from('calls')
+                    .update({ 
+                        transfer_status: 'in-progress',
+                        transfer_initiated_at: new Date().toISOString()
+                    })
+                    .eq('call_sid', CallSid);
+                
+                console.log('✅ PHONE TRANSFER: TwiML generated successfully for', CallSid);
+                return res.type('text/xml').send(twiml.toString());
+                
+            } catch (transferError) {
+                console.error('❌ PHONE TRANSFER FAILED:', {
+                    callSid: CallSid,
+                    transferNumber,
+                    error: transferError.message,
+                    stack: transferError.stack
+                });
+                
+                // Update call status to failed transfer
+                await supabaseServiceRole
+                    .from('calls')
+                    .update({ 
+                        transfer_status: 'failed',
+                        transfer_error: transferError.message,
+                        ended_at: new Date().toISOString()
+                    })
+                    .eq('call_sid', CallSid);
+                
+                // Return error message and hang up
+                const errorTwiml = new VoiceResponse();
+                errorTwiml.say({ voice: 'Polly.Joanna' }, 'We encountered an issue transferring your call. Please try again.');
+                errorTwiml.hangup();
+                
+                return res.type('text/xml').send(errorTwiml.toString());
+            }
         }
         
         // Check if call is already in a terminal state - if so, hang up
@@ -2399,16 +2521,25 @@ app.post('/api/v1/connect-action', async (req, res) => {
             .eq('call_sid', CallSid)
             .eq('organization_id', call.organization_id);
         
+        // At this point, we're handling AI-to-AI reconnection (softphone mode or regular AI call)
+        // Phone transfers have already been handled above and would have returned early
+        console.log('💻 AI RECONNECTION PATH (Softphone/Regular AI):', {
+            callSid: CallSid,
+            transfer_mode: transferMode || 'NOT SET (regular AI call)',
+            has_ultravox_call_id: !!call.ultravox_call_id,
+            note: 'Looking for Ultravox joinUrl to reconnect stream'
+        });
+        
         // If this is an Ultravox call, get the WebSocket URL from metadata
         let ultravoxCallId = call?.ultravox_call_id; // Use ultravox_call_id from DB
         let wsUrl = null;
         
         if (ultravoxCallId && call?.metadata?.joinUrl) {
             wsUrl = call.metadata.joinUrl;
-            logInfo('connect-action', `Found Ultravox joinUrl for call ID ${ultravoxCallId}, Twilio call ${CallSid} (retry ${retryCount + 1}/${MAX_RETRIES})`);
+            logInfo('connect-action', `✅ Found Ultravox joinUrl for call ID ${ultravoxCallId}, Twilio call ${CallSid} (retry ${retryCount + 1}/${MAX_RETRIES})`);
         } else if (ultravoxCallId) {
             // FIXED: If we have ultravox_call_id but no joinUrl, hang up instead of using invalid fallback
-            logError('connect-action', `Ultravox call ID ${ultravoxCallId} found but no joinUrl in metadata for Twilio call ${CallSid} - hanging up`);
+            logError('connect-action', `❌ Ultravox call ID ${ultravoxCallId} found but no joinUrl in metadata for Twilio call ${CallSid} - hanging up`);
             await supabase
                 .from('calls')
                 .update({
@@ -2421,7 +2552,7 @@ app.post('/api/v1/connect-action', async (req, res) => {
             return res.type('text/xml').send('<Response><Say voice="Polly.Joanna">We apologize, but we encountered a technical issue.</Say><Hangup/></Response>');
         } else {
             // FIXED: No Ultravox call ID means call setup failed - hang up gracefully
-            logError('connect-action', `No Ultravox call ID found for Twilio call ${CallSid} - hanging up`);
+            logError('connect-action', `❌ No Ultravox call ID found for Twilio call ${CallSid} - hanging up`);
             await supabase
                 .from('calls')
                 .update({
@@ -3045,17 +3176,35 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
 
         let organization_id = provided_org_id;
         
-        console.log('\n=== Transfer Initiation Request ===');
-        console.log('Transfer request details:', {
+        console.log('\n=== 📞 TRANSFER INITIATION REQUEST ===');
+        console.log('🔍 Transfer request details:', {
             requestedCallId,
             reason,
             notes,
             target,
             transfer_notes,
             organization_id,
+            transfer_mode: transfer_mode || 'NOT PROVIDED',
+            transfer_number: transfer_number || 'NOT PROVIDED',
             timestamp: new Date().toISOString(),
             requestBody: req.body
         });
+        
+        // Log transfer mode for debugging phone transfer issues
+        if (transfer_mode === 'phone') {
+            console.log('📱 PHONE TRANSFER REQUESTED:', {
+                transfer_number,
+                callId: requestedCallId,
+                target,
+                note: 'This should trigger Twilio <Dial> in connect-action webhook'
+            });
+        } else if (transfer_mode === 'softphone') {
+            console.log('💻 SOFTPHONE TRANSFER REQUESTED:', {
+                callId: requestedCallId,
+                target,
+                note: 'This should create AI-to-AI connection with joinUrl'
+            });
+        }
         
         // DEDUPLICATION CHECK: Prevent duplicate transfers for the same call
         const dedupKey = `${requestedCallId}_${target}`;
