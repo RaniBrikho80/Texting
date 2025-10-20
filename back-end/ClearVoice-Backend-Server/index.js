@@ -7771,6 +7771,89 @@ if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
             }
         });
 
+        // 3.6. Evaluate KPI achievement for campaign calls (async, non-blocking)
+        setImmediate(async () => {
+            try {
+                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                    console.log(`[KPI Tracking] Evaluating KPI achievement for call ${callId}, org ${current_organization_id}`);
+                }
+                
+                const maxRetries = 3;
+                const retryDelay = 2000;
+                
+                for (let attempt = 1; attempt <= maxRetries; attempt++) {
+                    try {
+                        let callRecord = null;
+                        
+                        if (details.metadata?.twilio_call_sid) {
+                            const { data } = await supabaseServiceRole
+                                .from('calls')
+                                .select('id, campaign_id, call_connected')
+                                .eq('call_sid', details.metadata.twilio_call_sid)
+                                .eq('organization_id', current_organization_id)
+                                .single();
+                            
+                            callRecord = data;
+                        }
+                        
+                        if (!callRecord) {
+                            const { data } = await supabaseServiceRole
+                                .from('calls')
+                                .select('id, campaign_id, call_connected')
+                                .eq('ultravox_call_id', callId)
+                                .eq('organization_id', current_organization_id)
+                                .single();
+                            
+                            callRecord = data;
+                        }
+                        
+                        if (callRecord && callRecord.campaign_id) {
+                            const { KpiTrackingService } = await import('./src/domains/campaigns/services/KpiTrackingService.js');
+                            const result = await KpiTrackingService.evaluateKpiAchievement(callRecord.id, current_organization_id);
+                            
+                            if (result.success) {
+                                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                                    console.log(`[KPI Tracking] ✅ KPI evaluation complete for call ${callId}: ${result.kpiAchieved ? 'ACHIEVED' : 'NOT ACHIEVED'} - ${result.reason}`);
+                                }
+                            } else {
+                                console.error(`[KPI Tracking] ❌ KPI evaluation failed for call ${callId}:`, result.error);
+                            }
+                            break;
+                        } else if (callRecord && !callRecord.campaign_id) {
+                            if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                                console.log(`[KPI Tracking] Call ${callId} is not a campaign call - skipping KPI evaluation`);
+                            }
+                            break;
+                        }
+                        
+                        if (attempt < maxRetries) {
+                            if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                                console.log(`[KPI Tracking] Call record not found on attempt ${attempt}/${maxRetries}, retrying in ${retryDelay}ms...`);
+                            }
+                            await new Promise(resolve => setTimeout(resolve, retryDelay));
+                        } else {
+                            console.warn(`[KPI Tracking] ⚠️ Could not find call record after ${maxRetries} attempts for call ${callId}`);
+                        }
+                        
+                    } catch (kpiError) {
+                        console.error(`[KPI Tracking] Error on attempt ${attempt}:`, kpiError.message);
+                        if (attempt === maxRetries) {
+                            throw kpiError;
+                        }
+                        await new Promise(resolve => setTimeout(resolve, retryDelay));
+                    }
+                }
+                
+            } catch (finalError) {
+                console.error(`[KPI Tracking] 💥 Critical error evaluating KPI for call ${callId}:`, {
+                    error: finalError.message,
+                    stack: finalError.stack,
+                    callId,
+                    organizationId: current_organization_id
+                });
+            }
+        });
+
         // Notify UnifiedConcurrencyManager that an Ultravox call succeeded (webhook means success)
         await unifiedConcurrencyManager.onUltravoxSuccess(organization_id);
         
