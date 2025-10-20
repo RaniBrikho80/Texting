@@ -3,13 +3,14 @@ import StripeService from '../../billing/services/StripeService.js';
 import { logError, logDebug } from '../../../shared/logger.js';
 
 const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-if (!supabaseUrl || !supabaseAnonKey) {
-    throw new Error('Missing Supabase environment variables: SUPABASE_URL and SUPABASE_ANON_KEY are required');
+if (!supabaseUrl || !supabaseServiceKey) {
+    throw new Error('Missing Supabase environment variables: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required');
 }
 
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
+// Use service role client to bypass RLS for admin operations
+const supabase = createClient(supabaseUrl, supabaseServiceKey);
 const stripeService = new StripeService();
 
 export async function checkCampaignRequirements(req, res, next) {
