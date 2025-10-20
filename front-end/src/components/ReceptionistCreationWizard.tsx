@@ -786,16 +786,17 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                   />
                 )}
                 
-                {currentStep === 2 && (
+                {/* TEMPORARILY SKIPPING CONFIGURATION STEP - RENDERING PHONE STEP AT INDEX 2 */}
+                {/* {currentStep === 2 && (
                   <ConfigurationStep
                     formData={formData}
                     onChange={updateFormData}
                     userId={user?.id || 'demo-user'}
                     organizationId={organization?.id || 'demo-org'}
                   />
-                )}
+                )} */}
 
-                {currentStep === 3 && (
+                {currentStep === 2 && (
                   <PhoneNumberStep
                     formData={formData}
                     voices={voices}
