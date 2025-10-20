@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Bot, TrendingUp, Calendar, Tag, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Bot, TrendingUp, Calendar, Tag, CheckCircle2, ArrowRight, Trash2 } from 'lucide-react';
 
 interface AgentCardProps {
   agent: {
@@ -22,7 +22,9 @@ interface AgentCardProps {
   };
   onSelect?: (agentId: string) => void;
   onEdit?: (agentId: string) => void;
+  onDelete?: (agentId: string) => void;
   showActions?: boolean;
+  showDeleteButton?: boolean;
   compact?: boolean;
   isSelected?: boolean;
 }
@@ -60,7 +62,7 @@ const KPI_LABELS: Record<string, { label: string; icon: string; badgeClasses: st
   }
 };
 
-export function AgentCard({ agent, onSelect, onEdit, showActions = true, compact = false, isSelected = false }: AgentCardProps) {
+export function AgentCard({ agent, onSelect, onEdit, onDelete, showActions = true, showDeleteButton = false, compact = false, isSelected = false }: AgentCardProps) {
   const kpiInfo = agent.success_kpi_type ? KPI_LABELS[agent.success_kpi_type] : null;
   
   const successRate = agent.performance_metrics?.success_rate || 0;
@@ -72,13 +74,27 @@ export function AgentCard({ agent, onSelect, onEdit, showActions = true, compact
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -4, scale: 1.02 }}
       transition={{ duration: 0.2 }}
-      className={`rounded-xl border-2 overflow-hidden group cursor-pointer transition-all duration-200
+      className={`rounded-xl border-2 overflow-hidden group cursor-pointer transition-all duration-200 relative
         ${isSelected 
           ? 'bg-gradient-to-br from-[#5B7A9F]/20 to-[#4A6B8A]/20 border-[#6A8AAF] shadow-lg shadow-[#6A8AAF]/20' 
           : 'bg-[#1A2332] border-[#2A3F5F] hover:border-[#3D5573] hover:shadow-md'
         }`}
       onClick={() => onSelect && onSelect(agent.id)}
     >
+      {/* Delete Button (Top Right Corner) */}
+      {showDeleteButton && onDelete && (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete(agent.id);
+          }}
+          className="absolute top-3 right-3 z-10 w-8 h-8 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 hover:border-red-500/50 rounded-lg flex items-center justify-center text-red-400 hover:text-red-300 transition-all opacity-0 group-hover:opacity-100"
+          title="Delete agent"
+        >
+          <Trash2 className="w-4 h-4" />
+        </button>
+      )}
+
       {/* Header with Icon and Name */}
       <div className="p-6 pb-4">
         <div className="flex items-start justify-between mb-4">
