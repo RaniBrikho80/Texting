@@ -73,12 +73,13 @@ const WIZARD_STEPS: WizardStep[] = [
     subtitle: 'Give your AI assistant a friendly name',
     icon: Sparkles
   },
-  {
-    id: 'configuration',
-    title: 'Configure Settings',
-    subtitle: 'Fine-tune advanced behaviors',
-    icon: Settings
-  },
+  // TEMPORARILY SKIPPING CONFIGURATION STEP
+  // {
+  //   id: 'configuration',
+  //   title: 'Configure Settings',
+  //   subtitle: 'Fine-tune advanced behaviors',
+  //   icon: Settings
+  // },
   {
     id: 'phone',
     title: 'Phone & Summary',
