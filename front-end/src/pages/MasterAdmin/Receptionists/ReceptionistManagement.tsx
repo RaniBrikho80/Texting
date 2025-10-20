@@ -444,12 +444,21 @@ const ReceptionistManagement: React.FC = () => {
             setShowConfigureModal(false);
             setReceptionistToConfig(null);
           }}
-          aiAgent={{
-            agent_id: receptionistToConfig.agent_id,
-            agent_name: receptionistToConfig.agent_name,
-            organization_id: receptionistToConfig.organization_id
+          campaign={{
+            id: receptionistToConfig.agent_id,
+            name: receptionistToConfig.agent_name,
+            organization: {
+              id: receptionistToConfig.organization_id,
+              name: receptionistToConfig.organization_name,
+              industry: ''
+            }
           }}
           entityType="receptionist"
+          onSuccess={() => {
+            setShowConfigureModal(false);
+            setReceptionistToConfig(null);
+            fetchReceptionists();
+          }}
         />
       )}
     </div>
