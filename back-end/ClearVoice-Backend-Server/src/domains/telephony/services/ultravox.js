@@ -1013,7 +1013,7 @@ export async function createUltravoxCall(callDetails) {
                         // Notify the concurrency manager about the rate limit
                         const orgId = requestBody.metadata?.organization_id;
                         if (orgId) {
-                            concurrencyManager.onProviderRateLimit('ultravox', orgId, retryAfterMs).catch(err => {
+                            unifiedConcurrencyManager.onProviderRateLimit('ultravox', orgId, retryAfterMs).catch(err => {
                                 logError('Failed to notify concurrency manager about rate limit:', err);
                             });
                         }
