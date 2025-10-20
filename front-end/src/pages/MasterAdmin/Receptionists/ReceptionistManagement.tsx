@@ -5,10 +5,12 @@ import {
   Play, Pause, XCircle, Settings, Eye, 
   FileText, Search, Download,
   UserPlus, MessageSquare, MoreHorizontal,
-  Zap, Flag, Bell, AlertCircle, Filter, PhoneIncoming
+  Zap, Flag, Bell, AlertCircle, Filter, PhoneIncoming,
+  Wrench
 } from 'lucide-react';
 import { useAuth } from '../../../lib/auth';
 import { useNotifications } from '../../../components/NotificationSystem';
+import { ConfigureAgentModal } from '../../../components/ConfigureAgentModal';
 
 interface Receptionist {
   agent_id: string;
@@ -44,17 +46,22 @@ const statusConfig = {
 };
 
 const ReceptionistManagement: React.FC = () => {
-  const { user } = useAuth();
+  const { user, systemRole } = useAuth();
   const { addNotification } = useNotifications();
   const [receptionists, setReceptionists] = useState<Receptionist[]>([]);
   const [engineers, setEngineers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedReceptionist, setSelectedReceptionist] = useState<Receptionist | null>(null);
   const [showAssignModal, setShowAssignModal] = useState(false);
+  const [showConfigureModal, setShowConfigureModal] = useState(false);
+  const [receptionistToConfig, setReceptionistToConfig] = useState<Receptionist | null>(null);
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [assignmentLoading, setAssignmentLoading] = useState(false);
   const [readinessFilter, setReadinessFilter] = useState('all');
+  
+  // Check if user can configure agents (master_admin or prompt_engineer)
+  const canConfigureAgent = systemRole === 'master_admin' || systemRole === 'prompt_engineer';
 
   useEffect(() => {
     if (user) {
@@ -384,6 +391,20 @@ const ReceptionistManagement: React.FC = () => {
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
+                        {canConfigureAgent && (
+                          <motion.button
+                            onClick={() => {
+                              setReceptionistToConfig(receptionist);
+                              setShowConfigureModal(true);
+                            }}
+                            whileHover={{ scale: 1.1 }}
+                            whileTap={{ scale: 0.95 }}
+                            className="p-2 hover:bg-purple-500/20 rounded-lg transition-colors text-purple-400 hover:text-purple-300"
+                            title="Configure agent prompt & tools"
+                          >
+                            <Wrench className="w-4 h-4" />
+                          </motion.button>
+                        )}
                         <button className="p-2 hover:bg-slate-700/50 rounded-lg transition-colors">
                           <Eye className="w-4 h-4 text-slate-400" />
                         </button>
@@ -414,6 +435,23 @@ const ReceptionistManagement: React.FC = () => {
         onAssign={assignEngineer}
         loading={assignmentLoading}
       />
+      
+      {/* Configure Agent Modal */}
+      {receptionistToConfig && (
+        <ConfigureAgentModal
+          isOpen={showConfigureModal}
+          onClose={() => {
+            setShowConfigureModal(false);
+            setReceptionistToConfig(null);
+          }}
+          aiAgent={{
+            agent_id: receptionistToConfig.agent_id,
+            agent_name: receptionistToConfig.agent_name,
+            organization_id: receptionistToConfig.organization_id
+          }}
+          entityType="receptionist"
+        />
+      )}
     </div>
   );
 };
