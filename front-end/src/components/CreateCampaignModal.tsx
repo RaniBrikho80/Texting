@@ -830,12 +830,14 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                 </div>
               )}
 
-              {/* Agent Selection Dropdown (when reuse mode is selected) */}
+              {/* Agent Selection Premium UI (when reuse mode is selected) */}
               {currentStep === 1 && agentMode === 'reuse' && (
                 <div className="space-y-6">
-                  <div className="flex items-center gap-2 mb-4">
-                    <Sparkles className="w-5 h-5 text-[#6A8AAF]" />
-                    <h3 className="text-lg font-semibold text-gray-100">Select Agent from Library</h3>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-5 h-5 text-[#6A8AAF]" />
+                      <h3 className="text-lg font-semibold text-gray-100">Select Agent from Library</h3>
+                    </div>
                   </div>
 
                   {loadingAgents ? (
@@ -849,57 +851,137 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                         Choose a previously configured agent to use for this campaign. The agent's voice and settings will be applied automatically.
                       </p>
 
-                      <div>
-                        <label className="block text-sm font-medium text-gray-300 mb-2">
-                          Saved Agents *
-                        </label>
-                        <select
-                          value={selectedAgent?.id || ''}
-                          onChange={(e) => {
-                            const agent = savedAgents.find(a => a.id === e.target.value);
-                            if (agent) {
-                              handleAgentSelect(agent);
-                            }
-                          }}
-                          className="w-full px-4 py-3 bg-[#2A3F5F]/50 border border-[#3D5573] rounded-xl
-                                   text-gray-100 focus:border-[#5B7A9F] focus:outline-none transition-colors"
-                          required
+                      {/* Search and Filter Bar */}
+                      <div className="flex flex-col sm:flex-row gap-3">
+                        {/* Search Input */}
+                        <div className="relative flex-1">
+                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                          <input
+                            type="text"
+                            placeholder="Search agents by name or industry..."
+                            value={agentSearchQuery}
+                            onChange={(e) => setAgentSearchQuery(e.target.value)}
+                            className="w-full pl-10 pr-4 py-2.5 bg-[#1A2332] border border-[#2A3F5F] rounded-xl
+                                     text-gray-100 placeholder-gray-500 focus:border-[#5B7A9F] focus:outline-none transition-colors"
+                          />
+                        </div>
+
+                        {/* Filter Toggle Button */}
+                        <button
+                          type="button"
+                          onClick={() => setShowAgentFilters(!showAgentFilters)}
+                          className={`px-4 py-2.5 rounded-xl border transition-all flex items-center gap-2 whitespace-nowrap
+                                    ${showAgentFilters 
+                                      ? 'bg-[#5B7A9F]/20 border-[#5B7A9F] text-[#6A8AAF]' 
+                                      : 'bg-[#1A2332] border-[#2A3F5F] text-gray-400 hover:border-[#3D5573]'}`}
                         >
-                          <option value="">Select an agent...</option>
-                          {savedAgents.map((agent) => (
-                            <option key={agent.id} value={agent.id}>
-                              {agent.name || `Agent ${agent.id}`} - {agent.voice_config?.voice_name || 'No voice'}
-                            </option>
-                          ))}
-                        </select>
+                          <Filter className="w-5 h-5" />
+                          <span>Filters</span>
+                          {agentKpiFilter !== 'all' && (
+                            <span className="px-2 py-0.5 bg-[#5B7A9F] text-white text-xs rounded-full">1</span>
+                          )}
+                        </button>
                       </div>
 
-                      {selectedAgent && (
-                        <div className="p-4 bg-[#1A2332] border border-[#2A3F5F] rounded-xl">
-                          <div className="flex items-center gap-2 mb-3">
-                            <Info className="w-4 h-4 text-[#6A8AAF]" />
-                            <h4 className="text-sm font-semibold text-gray-100">Agent Details</h4>
-                          </div>
-                          <div className="space-y-2 text-sm">
-                            <div className="flex justify-between">
-                              <span className="text-gray-400">Voice:</span>
-                              <span className="text-gray-100">{selectedAgent.voice_config?.voice_name || 'Not set'}</span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span className="text-gray-400">Transfer Mode:</span>
-                              <span className="text-gray-100 capitalize">{selectedAgent.transfer_mode || 'Not set'}</span>
-                            </div>
-                            {selectedAgent.created_at && (
-                              <div className="flex justify-between">
-                                <span className="text-gray-400">Created:</span>
-                                <span className="text-gray-100">
-                                  {new Date(selectedAgent.created_at).toLocaleDateString()}
-                                </span>
-                              </div>
-                            )}
-                          </div>
+                      {/* Filter Pills (shown when filters are active) */}
+                      {showAgentFilters && (
+                        <div className="flex flex-wrap gap-2 p-4 bg-[#1A2332] border border-[#2A3F5F] rounded-xl">
+                          <span className="text-sm text-gray-400 mr-2">Filter by KPI:</span>
+                          <button
+                            type="button"
+                            onClick={() => setAgentKpiFilter('all')}
+                            className={`px-3 py-1.5 rounded-lg text-sm transition-all
+                                      ${agentKpiFilter === 'all'
+                                        ? 'bg-[#5B7A9F] text-white'
+                                        : 'bg-[#2A3F5F] text-gray-400 hover:bg-[#3D5573]'}`}
+                          >
+                            All Agents
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAgentKpiFilter('transfers_completed')}
+                            className={`px-3 py-1.5 rounded-lg text-sm transition-all
+                                      ${agentKpiFilter === 'transfers_completed'
+                                        ? 'bg-blue-500 text-white'
+                                        : 'bg-[#2A3F5F] text-gray-400 hover:bg-[#3D5573]'}`}
+                          >
+                            Transfers
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAgentKpiFilter('interest_expressed')}
+                            className={`px-3 py-1.5 rounded-lg text-sm transition-all
+                                      ${agentKpiFilter === 'interest_expressed'
+                                        ? 'bg-green-500 text-white'
+                                        : 'bg-[#2A3F5F] text-gray-400 hover:bg-[#3D5573]'}`}
+                          >
+                            Interest
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAgentKpiFilter('appointments_set')}
+                            className={`px-3 py-1.5 rounded-lg text-sm transition-all
+                                      ${agentKpiFilter === 'appointments_set'
+                                        ? 'bg-purple-500 text-white'
+                                        : 'bg-[#2A3F5F] text-gray-400 hover:bg-[#3D5573]'}`}
+                          >
+                            Appointments
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAgentKpiFilter('information_captured')}
+                            className={`px-3 py-1.5 rounded-lg text-sm transition-all
+                                      ${agentKpiFilter === 'information_captured'
+                                        ? 'bg-orange-500 text-white'
+                                        : 'bg-[#2A3F5F] text-gray-400 hover:bg-[#3D5573]'}`}
+                          >
+                            Info Captured
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAgentKpiFilter('positive_sentiment')}
+                            className={`px-3 py-1.5 rounded-lg text-sm transition-all
+                                      ${agentKpiFilter === 'positive_sentiment'
+                                        ? 'bg-yellow-500 text-white'
+                                        : 'bg-[#2A3F5F] text-gray-400 hover:bg-[#3D5573]'}`}
+                          >
+                            Sentiment
+                          </button>
                         </div>
                       )}
+
+                      {/* Agent Cards Grid */}
+                      {(() => {
+                        const filteredAgents = savedAgents.filter(agent => {
+                          const matchesSearch = agentSearchQuery === '' || 
+                            agent.name?.toLowerCase().includes(agentSearchQuery.toLowerCase()) ||
+                            agent.industry?.toLowerCase().includes(agentSearchQuery.toLowerCase()) ||
+                            agent.ai_generated_summary?.toLowerCase().includes(agentSearchQuery.toLowerCase());
+                          
+                          const matchesKpi = agentKpiFilter === 'all' || agent.success_kpi_type === agentKpiFilter;
+                          
+                          return matchesSearch && matchesKpi;
+                        });
+
+                        return filteredAgents.length > 0 ? (
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[500px] overflow-y-auto pr-2">
+                            {filteredAgents.map((agent) => (
+                              <AgentCard
+                                key={agent.id}
+                                agent={agent}
+                                isSelected={selectedAgent?.id === agent.id}
+                                onSelect={() => handleAgentSelect(agent)}
+                              />
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="p-8 bg-[#1A2332] border-2 border-dashed border-[#2A3F5F] rounded-xl text-center">
+                            <AlertCircle className="w-12 h-12 text-gray-500 mx-auto mb-3" />
+                            <h4 className="text-lg font-semibold text-gray-100 mb-2">No matching agents found</h4>
+                            <p className="text-gray-400">Try adjusting your search or filter criteria</p>
+                          </div>
+                        );
+                      })()}
                     </>
                   ) : (
                     <div className="p-8 bg-[#1A2332] border-2 border-dashed border-[#2A3F5F] rounded-xl text-center">
