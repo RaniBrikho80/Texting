@@ -134,7 +134,7 @@ const OrganizationsList: React.FC<OrganizationsListProps> = ({ onNavigateToCreat
       const token = localStorage.getItem('jwt_token');
       console.log('[MasterAdmin] Fetching organizations with token:', token ? 'present' : 'missing');
       
-      const response = await fetch('/api/v1/admin/master-organizations', {
+      const response = await fetch('/api/v1/admin/master-organizations?limit=1000', {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
