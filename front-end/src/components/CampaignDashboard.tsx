@@ -23,8 +23,10 @@ import {
   Search,
   Filter,
   ArrowUpDown,
+  Wrench,
 } from "lucide-react";
 import { useOrganization } from "../lib/context";
+import { useAuth } from "../lib/auth";
 import axios from "../lib/axiosConfig";
 import { motion } from "framer-motion";
 import { CreateCampaignModal } from "./CreateCampaignModal";
@@ -37,6 +39,7 @@ import CampaignLeadsModal from "./CampaignLeadsModal";
 import { DraftCampaignManager } from "./DraftCampaignManager";
 import { normalizeAnalytics, DEFAULT_ANALYTICS } from "../models/analytics";
 import { CampaignSkeleton } from "./CampaignSkeleton";
+import { ConfigureAgentModal } from "./ConfigureAgentModal";
 
 interface Campaign {
   id: string;
@@ -73,6 +76,7 @@ interface CampaignStats {
 
 export function CampaignDashboard() {
   const { organization } = useOrganization();
+  const { user } = useAuth();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [draftCampaign, setDraftCampaign] = useState<Campaign | null>(null);
   const [activeCampaign, setActiveCampaign] = useState<Campaign | null>(null);
@@ -88,11 +92,16 @@ export function CampaignDashboard() {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showAnalyticsModal, setShowAnalyticsModal] = useState(false);
   const [showLeadsModal, setShowLeadsModal] = useState(false);
+  const [showConfigureModal, setShowConfigureModal] = useState(false);
+  const [campaignToConfig, setCampaignToConfig] = useState<Campaign | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [showStopConfirmation, setShowStopConfirmation] = useState(false);
   const [campaignToStop, setCampaignToStop] = useState<string | null>(null);
   const [pendingResumeId, setPendingResumeId] = useState<string | null>(null);
   const [pendingPauseId, setPendingPauseId] = useState<string | null>(null);
+  
+  // Check if user can configure agents (master_admin or prompt_engineer)
+  const canConfigureAgent = user?.system_role === 'master_admin' || user?.system_role === 'prompt_engineer';
   
   // Pagination, Search, and Filtering State
   const [currentPage, setCurrentPage] = useState(1);
@@ -1496,6 +1505,21 @@ export function CampaignDashboard() {
                       </td>
                       <td className="px-8 py-6 whitespace-nowrap text-sm font-medium">
                         <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
+                          {canConfigureAgent && (
+                            <motion.button
+                              onClick={() => {
+                                setCampaignToConfig(campaign);
+                                setShowConfigureModal(true);
+                              }}
+                              whileHover={{ scale: 1.1, y: -2 }}
+                              whileTap={{ scale: 0.95 }}
+                              className="p-2 text-purple-400 hover:text-purple-300 hover:bg-purple-500/20 
+                                     rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
+                              title="Configure agent prompt & tools"
+                            >
+                              <Wrench className="w-5 h-5" />
+                            </motion.button>
+                          )}
                           {campaign.status === "completed" && (
                             <motion.button
                               onClick={() => handleDeleteCampaign(campaign.id)}
@@ -1855,6 +1879,19 @@ export function CampaignDashboard() {
             </motion.div>
           </div>
         </div>
+      )}
+      
+      {/* Configure Agent Modal */}
+      {campaignToConfig && (
+        <ConfigureAgentModal
+          isOpen={showConfigureModal}
+          onClose={() => {
+            setShowConfigureModal(false);
+            setCampaignToConfig(null);
+          }}
+          campaign={campaignToConfig}
+          entityType="campaign"
+        />
       )}
     </div>
   );
