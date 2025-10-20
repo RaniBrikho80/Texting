@@ -1,6 +1,6 @@
 import express from 'express';
 import { createClient } from '@supabase/supabase-js';
-import { authenticateToken } from '../../../shared/middleware/auth.js';
+import { authenticateToken, requireMasterAdmin } from '../../../shared/middleware/auth.js';
 import {
   sendNewTicketEmailNotification,
   sendNewTicketSMSNotification,
@@ -111,7 +111,8 @@ router.post('/tickets', authenticateToken, async (req, res) => {
 });
 
 // Get tickets for organization (or all organizations if no header provided)
-router.get('/tickets', authenticateToken, async (req, res) => {
+// SECURITY: Only master admins can view tickets (Staff Support Portal)
+router.get('/tickets', authenticateToken, requireMasterAdmin, async (req, res) => {
   try {
     const organizationId = req.headers['x-organization-id'];
     const { status, assigned_to } = req.query;
@@ -154,7 +155,8 @@ router.get('/tickets', authenticateToken, async (req, res) => {
 });
 
 // Get single ticket with messages
-router.get('/tickets/:ticketId', authenticateToken, async (req, res) => {
+// SECURITY: Only master admins can view ticket details (Staff Support Portal)
+router.get('/tickets/:ticketId', authenticateToken, requireMasterAdmin, async (req, res) => {
   try {
     const { ticketId } = req.params;
     const organizationId = req.headers['x-organization-id'];
@@ -190,7 +192,8 @@ router.get('/tickets/:ticketId', authenticateToken, async (req, res) => {
 });
 
 // Update ticket
-router.patch('/tickets/:ticketId', authenticateToken, async (req, res) => {
+// SECURITY: Only master admins can update tickets (Staff Support Portal)
+router.patch('/tickets/:ticketId', authenticateToken, requireMasterAdmin, async (req, res) => {
   try {
     const { ticketId } = req.params;
     const organizationId = req.headers['x-organization-id'];
@@ -314,7 +317,8 @@ router.post('/tickets/:ticketId/messages', authenticateToken, async (req, res) =
 });
 
 // Get support settings
-router.get('/settings', authenticateToken, async (req, res) => {
+// SECURITY: Only master admins can view support settings (Staff Support Portal)
+router.get('/settings', authenticateToken, requireMasterAdmin, async (req, res) => {
   try {
     const organizationId = req.headers['x-organization-id'];
 
@@ -354,8 +358,9 @@ router.get('/settings', authenticateToken, async (req, res) => {
   }
 });
 
-// Update support settings (admin only)
-router.patch('/settings', authenticateToken, async (req, res) => {
+// Update support settings
+// SECURITY: Only master admins can update support settings (Staff Support Portal)
+router.patch('/settings', authenticateToken, requireMasterAdmin, async (req, res) => {
   try {
     const organizationId = req.headers['x-organization-id'];
     const updates = req.body;
