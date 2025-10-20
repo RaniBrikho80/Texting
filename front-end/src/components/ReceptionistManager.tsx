@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 import {
   Plus,
   Headphones,
@@ -76,6 +77,7 @@ interface ReceptionistConfig {
 export function ReceptionistManager() {
   const { organization } = useOrganization();
   const { systemRole } = useAuth();
+  const navigate = useNavigate();
   const [receptionists, setReceptionists] = useState<ReceptionistConfig[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -96,6 +98,26 @@ export function ReceptionistManager() {
   const [showConfigureModal, setShowConfigureModal] = useState(false);
   const [receptionistToConfig, setReceptionistToConfig] = useState<ReceptionistConfig | null>(null);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const [showRequirementsModal, setShowRequirementsModal] = useState(false);
+  
+  // Balance Requirements Check
+  const [requirementsCheck, setRequirementsCheck] = useState<{
+    loading: boolean;
+    meetsAllRequirements: boolean;
+    hasPaymentMethod: boolean;
+    hasMinimumBalance: boolean;
+    currentBalance: number;
+    minimumBalance: number;
+    message: string;
+  }>({
+    loading: true,
+    meetsAllRequirements: false,
+    hasPaymentMethod: false,
+    hasMinimumBalance: false,
+    currentBalance: 0,
+    minimumBalance: 20,
+    message: ''
+  });
   
   // Check if user can configure agents (master_admin or prompt_engineer)
   const canConfigureAgent = systemRole === 'master_admin' || systemRole === 'prompt_engineer';
@@ -130,6 +152,65 @@ export function ReceptionistManager() {
     window.addEventListener("mousemove", handleMouseMove);
     return () => window.removeEventListener("mousemove", handleMouseMove);
   }, []);
+
+  // Check balance requirements
+  useEffect(() => {
+    const checkRequirements = async () => {
+      if (!organization?.id) {
+        setRequirementsCheck(prev => ({ ...prev, loading: false, meetsAllRequirements: true }));
+        return;
+      }
+      
+      setRequirementsCheck(prev => ({ ...prev, loading: true }));
+      
+      try {
+        const token = localStorage.getItem('jwt_token');
+        const response = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/payments/balance-requirements`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'X-Organization-ID': organization.id
+            }
+          }
+        );
+        
+        if (response.ok) {
+          const data = await response.json();
+          let message = '';
+          
+          if (!data.hasPaymentMethod && !data.hasMinimumBalance) {
+            message = 'Payment method and $20 minimum balance required';
+          } else if (!data.hasPaymentMethod) {
+            message = 'Payment method required';
+          } else if (!data.hasMinimumBalance) {
+            const shortfall = data.balanceShortfall || (data.minimumBalance - data.currentBalance);
+            message = `Insufficient balance (need $${shortfall.toFixed(2)} more)`;
+          }
+          
+          setRequirementsCheck({
+            loading: false,
+            meetsAllRequirements: data.meetsAllRequirements,
+            hasPaymentMethod: data.hasPaymentMethod,
+            hasMinimumBalance: data.hasMinimumBalance,
+            currentBalance: data.currentBalance,
+            minimumBalance: data.minimumBalance,
+            message
+          });
+        } else {
+          console.error('Balance requirements check failed:', response.status);
+          // On error, assume requirements aren't met
+          setRequirementsCheck(prev => ({ ...prev, loading: false, meetsAllRequirements: false }));
+        }
+      } catch (error) {
+        console.error('Error checking balance requirements:', error);
+        // On error, assume requirements aren't met
+        setRequirementsCheck(prev => ({ ...prev, loading: false, meetsAllRequirements: false }));
+      }
+    };
+    
+    checkRequirements();
+  }, [organization?.id]);
 
   useEffect(() => {
     console.log("[ReceptionistManager] useEffect triggered:", {
@@ -343,6 +424,13 @@ export function ReceptionistManager() {
   };
 
   const handleCreateReceptionist = () => {
+    // Check if requirements are met before allowing receptionist creation
+    // Only check after loading is complete to avoid false positives
+    if (!requirementsCheck.loading && !requirementsCheck.meetsAllRequirements) {
+      setShowRequirementsModal(true);
+      return;
+    }
+    
     setEditingReceptionist(null);
     setIsCreating(true);
   };
@@ -1644,6 +1732,95 @@ export function ReceptionistManager() {
               <X className="w-5 h-5" />
             </motion.button>
           </motion.div>
+        )}
+
+        {/* Requirements Not Met Modal */}
+        {showRequirementsModal && (
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.2 }}
+              className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl shadow-2xl max-w-md w-full border border-red-500/50"
+            >
+              <div className="p-6">
+                {/* Header */}
+                <div className="flex items-start gap-4 mb-6">
+                  <div className="flex-shrink-0">
+                    <div className="p-3 bg-red-500/20 rounded-xl">
+                      <AlertCircle className="w-8 h-8 text-red-400" />
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-2xl font-bold text-white mb-2">
+                      Requirements Not Met
+                    </h3>
+                    <p className="text-slate-300 text-sm">
+                      You need to meet the following requirements before creating an AI receptionist
+                    </p>
+                  </div>
+                </div>
+
+                {/* Requirements List */}
+                <div className="bg-red-900/20 border border-red-500/30 rounded-xl p-4 mb-6">
+                  <div className="space-y-3">
+                    {!requirementsCheck.hasPaymentMethod && (
+                      <div className="flex items-start gap-3">
+                        <div className="flex-shrink-0 mt-0.5">
+                          <div className="w-5 h-5 rounded-full bg-red-500/20 flex items-center justify-center">
+                            <div className="w-2 h-2 rounded-full bg-red-400"></div>
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-white font-semibold">Payment Method Required</p>
+                          <p className="text-red-200/80 text-sm">Add a default payment method to your account</p>
+                        </div>
+                      </div>
+                    )}
+                    
+                    {!requirementsCheck.hasMinimumBalance && (
+                      <div className="flex items-start gap-3">
+                        <div className="flex-shrink-0 mt-0.5">
+                          <div className="w-5 h-5 rounded-full bg-red-500/20 flex items-center justify-center">
+                            <div className="w-2 h-2 rounded-full bg-red-400"></div>
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-white font-semibold">Minimum Balance Required</p>
+                          <p className="text-red-200/80 text-sm">
+                            You need ${requirementsCheck.minimumBalance.toFixed(2)} minimum balance 
+                            {requirementsCheck.currentBalance > 0 && (
+                              <span> (currently ${requirementsCheck.currentBalance.toFixed(2)})</span>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => setShowRequirementsModal(false)}
+                    className="flex-1 px-4 py-2.5 bg-slate-700 hover:bg-slate-600 text-white font-semibold rounded-xl transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowRequirementsModal(false);
+                      navigate('/admin', { state: { tab: 'Billing' } });
+                    }}
+                    className="flex-1 px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 text-white font-semibold rounded-xl transition-all shadow-lg hover:shadow-xl"
+                  >
+                    Go to Billing
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
         )}
       </div>
     </div>
