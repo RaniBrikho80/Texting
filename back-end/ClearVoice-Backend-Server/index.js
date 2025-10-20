@@ -5319,7 +5319,10 @@ app.post('/api/v1/amd-result', async (req, res) => {
                             const updateData = {
                                 ultravox_call_id: ultravoxCallId,
                                 answered_by: 'human',
-                                machine_detection_duration: MachineDetectionDuration
+                                machine_detection_duration: MachineDetectionDuration,
+                                call_connected: true,
+                                call_outcome: 'human_answered',
+                                human_answer_timestamp: new Date().toISOString()
                             };
                             
                             // Copy transfer settings from temp_call_details if available
@@ -5365,7 +5368,10 @@ app.post('/api/v1/amd-result', async (req, res) => {
                         machine_detection_duration: MachineDetectionDuration,
                         ultravox_call_id: ultravoxCallId,
                         status: 'in-progress',
-                        amd_pending: false
+                        amd_pending: false,
+                        call_connected: true,
+                        call_outcome: 'human_answered',
+                        human_answer_timestamp: new Date().toISOString()
                     };
                     
                     // 🚀 CAMPAIGN TRANSFER FIX: Copy transfer settings from temp_call_details
@@ -5481,7 +5487,9 @@ app.post('/api/v1/amd-result', async (req, res) => {
                             machine_detection_duration: MachineDetectionDuration,
                             status: 'voicemail',
                             amd_pending: false,
-                            ultravox_call_id: null // Ensure no Ultravox call ID for voicemail
+                            ultravox_call_id: null, // Ensure no Ultravox call ID for voicemail
+                            call_connected: false,
+                            call_outcome: 'voicemail'
                         })
                         .eq('call_sid', callSid)
                         .eq('organization_id', organizationId);
@@ -5567,7 +5575,9 @@ app.post('/api/v1/amd-result', async (req, res) => {
                             machine_detection_duration: MachineDetectionDuration,
                             status: 'fax',
                             amd_pending: false,
-                            ended_at: new Date().toISOString()
+                            ended_at: new Date().toISOString(),
+                            call_connected: false,
+                            call_outcome: 'failed'
                         })
                         .eq('call_sid', callSid)
                         .eq('organization_id', organizationId);
