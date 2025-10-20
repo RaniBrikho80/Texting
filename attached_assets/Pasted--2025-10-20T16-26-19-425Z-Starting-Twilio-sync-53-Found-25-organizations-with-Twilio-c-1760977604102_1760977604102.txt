@@ -1,0 +1,26 @@
+
+🔄 [2025-10-20T16:26:19.425Z] Starting Twilio sync #53...
+📋 Found 25 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-20T16:26:29.406Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-20T16:26:29.425Z] Starting Twilio sync #53...
+📋 Found 25 organizations with Twilio credentials
+[2025-10-20T16:26:29.735Z] 🔵 INFO [[SalesforceRetryProcessor] Processing retry queue] undefined
+[2025-10-20T16:26:29.771Z] 🟠 IMPORTANT [[SalesforceRetryProcessor] Error fetching retry queue:] [object Object]
+[BillingService] ❌ Threshold charge failed: Error: Organization not found: column organizations.balance_cents does not exist
+    at BillingService.chargeThresholdAmount (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingService.js:2323:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BillingMonitor.processOrganization (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:184:34)
+    at async BillingMonitor.checkAllOrganizations (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:136:17)
+    at async Timeout._onTimeout (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:49:13)
+[BillingMonitor] Error handling payment failure: ReferenceError: balanceDollars is not defined
+    at BillingMonitor.handlePaymentFailure (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:246:26)
+    at BillingMonitor.processOrganization (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:208:28)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BillingMonitor.checkAllOrganizations (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:136:17)
+    at async Timeout._onTimeout (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:49:13)
+[2025-10-20T16:26:30.580Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/53 active orgs
+✅ Sync #53 completed in 62934ms
+✅ Sync #54 completed in 74829ms
