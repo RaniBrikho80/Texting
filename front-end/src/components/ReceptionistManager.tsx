@@ -21,8 +21,10 @@ import {
   Target,
   Voicemail,
   History,
+  Wrench,
 } from "lucide-react";
 import { useOrganization } from "../lib/context";
+import { useAuth } from "../lib/auth";
 import axios from "../lib/axiosConfig";
 import { ReceptionistCreationWizard } from "./ReceptionistCreationWizard";
 import { ReceptionistConfigurationModal } from "./ReceptionistConfigurationModal";
@@ -30,6 +32,7 @@ import { ReceptionistAnalytics } from "./ReceptionistAnalytics";
 import { VoicemailModal } from "./VoicemailModal";
 import { ReceptionistCallHistoryModal } from "./ReceptionistCallHistoryModal";
 import { ReceptionistSkeleton } from "./ReceptionistSkeleton";
+import { ConfigureAgentModal } from "./ConfigureAgentModal";
 import aiReceptionistIcon from "../assets/ai-receptionist-icon.png";
 
 interface Voice {
@@ -72,6 +75,7 @@ interface ReceptionistConfig {
 
 export function ReceptionistManager() {
   const { organization } = useOrganization();
+  const { systemRole } = useAuth();
   const [receptionists, setReceptionists] = useState<ReceptionistConfig[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +93,12 @@ export function ReceptionistManager() {
   const [callHistoryReceptionist, setCallHistoryReceptionist] =
     useState<ReceptionistConfig | null>(null);
   const [showCallHistory, setShowCallHistory] = useState(false);
+  const [showConfigureModal, setShowConfigureModal] = useState(false);
+  const [receptionistToConfig, setReceptionistToConfig] = useState<ReceptionistConfig | null>(null);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  
+  // Check if user can configure agents (master_admin or prompt_engineer)
+  const canConfigureAgent = systemRole === 'master_admin' || systemRole === 'prompt_engineer';
 
   const formatPhoneNumber = (phone: string) => {
     if (!phone) return "N/A";
@@ -1045,6 +1054,32 @@ export function ReceptionistManager() {
 
                     {/* Enhanced Action Buttons */}
                     <div className="grid grid-cols-3 sm:flex items-center gap-2 sm:gap-4">
+                      {/* Admin/Engineer Configure Button - NEW BUTTON */}
+                      {canConfigureAgent && (
+                        <motion.button
+                          onClick={() => {
+                            setReceptionistToConfig(receptionist);
+                            setShowConfigureModal(true);
+                          }}
+                          whileHover={{ scale: 1.02, y: -1 }}
+                          whileTap={{ scale: 0.98 }}
+                          className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-purple-400 bg-purple-500/20 
+                                   hover:bg-purple-500/30 border border-purple-400/50 rounded-lg sm:rounded-xl transition-all duration-200
+                                   shadow-lg hover:shadow-xl text-xs sm:text-sm font-medium"
+                          title="Configure agent prompt & tools"
+                        >
+                          <motion.div
+                            whileHover={{ rotate: 15 }}
+                            transition={{ type: "spring", stiffness: 300 }}
+                          >
+                            <Wrench className="w-4 h-4" />
+                          </motion.div>
+                          <span className="hidden sm:inline">Agent Config</span>
+                          <span className="sm:hidden">Config</span>
+                        </motion.button>
+                      )}
+
+                      {/* Original Configure Button - unchanged */}
                       <motion.button
                         onClick={() => handleConfigureReceptionist(receptionist)}
                         disabled
@@ -1556,6 +1591,32 @@ export function ReceptionistManager() {
             />
           )}
         </AnimatePresence>
+
+        {/* Configure Agent Modal */}
+        {receptionistToConfig && (
+          <ConfigureAgentModal
+            isOpen={showConfigureModal}
+            onClose={() => {
+              setShowConfigureModal(false);
+              setReceptionistToConfig(null);
+            }}
+            campaign={{
+              id: receptionistToConfig.id,
+              name: receptionistToConfig.name,
+              organization: {
+                id: receptionistToConfig.organization_id,
+                name: organization?.name || '',
+                industry: ''
+              }
+            }}
+            entityType="receptionist"
+            onSuccess={() => {
+              setShowConfigureModal(false);
+              setReceptionistToConfig(null);
+              fetchReceptionists();
+            }}
+          />
+        )}
 
         {/* Enhanced Error Message */}
         {error && (
