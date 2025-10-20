@@ -2367,12 +2367,12 @@ app.post('/api/v1/connect-action', async (req, res) => {
         
         // 🚨 CRITICAL: Check if this is a PHONE TRANSFER before looking for Ultravox joinUrl
         const transferMode = call.transfer_mode;
-        const transferNumber = call.transfer_phone_number;
+        const transferNumber = call.transfer_number;
         
         console.log('🔍 CONNECT-ACTION: Transfer mode check:', {
             callSid: CallSid,
             transfer_mode: transferMode || 'NOT SET',
-            transfer_phone_number: transferNumber || 'NOT SET',
+            transfer_number: transferNumber || 'NOT SET',
             has_ultravox_call_id: !!call.ultravox_call_id,
             transfer_status: call.transfer_status || 'NOT SET'
         });
@@ -3317,13 +3317,13 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                         console.log('🔍 TRANSFER SETTINGS LOOKUP: Querying call record:', {
                             callId,
                             organization_id,
-                            lookingFor: 'transfer_mode, transfer_number, caller_id_mode'
+                            lookingFor: 'transfer_mode, transfer_number, campaign_id, lead_id'
                         });
                         
                         // First try to get from calls table using either Twilio SID or Ultravox ID
                         const { data: callRecord, error: callRecordError } = await supabase
                             .from('calls')
-                            .select('transfer_mode, transfer_number, caller_id_mode, campaign_id, lead_id')
+                            .select('transfer_mode, transfer_number, campaign_id, lead_id')
                             .or(`call_sid.eq.${callId},ultravox_call_id.eq.${callId}`)
                             .eq('organization_id', organization_id)
                             .maybeSingle();
@@ -3337,19 +3337,12 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                             console.log('✅ TRANSFER SETTINGS LOOKUP: Found settings in call record:', { 
                                 transferMode, 
                                 transferNumber,
-                                callerIdMode: callRecord.caller_id_mode,
                                 campaignId: callRecord.campaign_id,
                                 source: 'calls_table_direct'
                             });
                             
-                            // Store caller_id_mode in activeCalls if available
-                            if (callRecord.caller_id_mode) {
-                                const tempCall = callTracker.activeCalls.get(callId);
-                                if (tempCall) {
-                                    tempCall.callerIdMode = callRecord.caller_id_mode;
-                                    callTracker.activeCalls.set(callId, tempCall);
-                                }
-                            }
+                            // Note: caller_id_mode will be available in call record after migration is run
+                            // For now, it will be fetched from campaigns table in fallback logic if needed
                         } else {
                             console.log('⚠️ TRANSFER SETTINGS LOOKUP: No call record found for callId:', callId);
                         }
@@ -3409,6 +3402,7 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                                     });
                                     
                                     // Update call record with campaign transfer settings
+                                    // Note: caller_id_mode update will work after migration adds the column
                                     try {
                                         console.log('📝 CAMPAIGN SETTINGS FALLBACK: Updating call record with settings:', {
                                             transfer_mode: transferMode,
@@ -3416,18 +3410,30 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                                             caller_id_mode: callerIdMode
                                         });
                                         
+                                        const updateData = {
+                                            transfer_mode: transferMode,
+                                            transfer_number: transferNumber
+                                        };
+                                        
+                                        // Try to update caller_id_mode - will work after migration
+                                        // Wrapped in try-catch so it doesn't fail before migration
+                                        if (callerIdMode) {
+                                            updateData.caller_id_mode = callerIdMode;
+                                        }
+                                        
                                         const { error: updateError } = await supabase
                                             .from('calls')
-                                            .update({
-                                                transfer_mode: transferMode,
-                                                transfer_number: transferNumber,
-                                                caller_id_mode: callerIdMode
-                                            })
+                                            .update(updateData)
                                             .or(`call_sid.eq.${callId},ultravox_call_id.eq.${callId}`)
                                             .eq('organization_id', organization_id);
                                         
                                         if (updateError) {
-                                            console.error('❌ CAMPAIGN SETTINGS FALLBACK: Error updating call record:', updateError);
+                                            // Log but don't fail - caller_id_mode column may not exist yet
+                                            console.log('⚠️ CAMPAIGN SETTINGS FALLBACK: Error updating call record (may be expected before migration):', {
+                                                error: updateError.message,
+                                                code: updateError.code,
+                                                note: 'This is expected if caller_id_mode column does not exist yet'
+                                            });
                                         } else {
                                             console.log('✅ CAMPAIGN SETTINGS FALLBACK: Successfully updated call record with transfer settings');
                                         }
@@ -5417,6 +5423,7 @@ app.post('/api/v1/amd-result', async (req, res) => {
     let organizationId = queryOrgId; // Use mutable variable for organization ID
     let transferMode = null; // Store transfer mode from temp_call_details
     let transferNumber = null; // Store transfer number from temp_call_details
+    let callerIdMode = null; // Store caller ID mode from temp_call_details
     try {
         if (tempId) {
             // 🔍 CRITICAL DEBUG: Log what we're querying for
@@ -5427,7 +5434,7 @@ app.post('/api/v1/amd-result', async (req, res) => {
             const { data, error } = await queryWithTimeout(
                 () => supabaseServiceRole
                     .from('temp_call_details')
-                    .select('call_details, organization_id, id, created_at, expires_at, transfer_mode, transfer_number')
+                    .select('call_details, organization_id, id, created_at, expires_at, transfer_mode, transfer_number, caller_id_mode')
                     .eq('id', tempId)
                     .single(),
                 3000, // 3 second timeout
@@ -5449,7 +5456,8 @@ app.post('/api/v1/amd-result', async (req, res) => {
                 created_at: data?.created_at,
                 expires_at: data?.expires_at,
                 transfer_mode: data?.transfer_mode,
-                transfer_number: data?.transfer_number
+                transfer_number: data?.transfer_number,
+                caller_id_mode: data?.caller_id_mode
             });
                 
             if (error || !data) {
@@ -5474,6 +5482,7 @@ app.post('/api/v1/amd-result', async (req, res) => {
             organizationId = organizationId || data.organization_id; // Use org ID from temp record if not in query
             transferMode = data.transfer_mode; // Store transfer mode for later use
             transferNumber = data.transfer_number; // Store transfer number for later use
+            callerIdMode = data.caller_id_mode; // Store caller ID mode for later use
             
             // 🔍 CRITICAL DEBUG: Log successful retrieval
             console.log(`✅ AMD Webhook: Successfully retrieved temp_call_details:`, {
@@ -5482,7 +5491,8 @@ app.post('/api/v1/amd-result', async (req, res) => {
                 has_call_details: !!callDetails,
                 call_type: callDetails?.call_type,
                 transfer_mode: transferMode,
-                transfer_number: transferNumber
+                transfer_number: transferNumber,
+                caller_id_mode: callerIdMode
             });
             
             // DON'T delete temp_call_details yet - billing webhook needs it
@@ -5632,6 +5642,10 @@ app.post('/api/v1/amd-result', async (req, res) => {
                                 updateData.transfer_number = transferNumber;
                                 console.log(`[AMD] ✅ Copying transfer_number from temp_call_details: ${transferNumber}`);
                             }
+                            if (callerIdMode) {
+                                updateData.caller_id_mode = callerIdMode;
+                                console.log(`[AMD] ✅ Copying caller_id_mode from temp_call_details: ${callerIdMode}`);
+                            }
                             
                             const { error: updateError } = await supabaseServiceRole
                                 .from('calls')
@@ -5681,6 +5695,10 @@ app.post('/api/v1/amd-result', async (req, res) => {
                     if (transferNumber) {
                         updateData.transfer_number = transferNumber;
                         console.log(`[AMD] ✅ Copying transfer_number from temp_call_details: ${transferNumber}`);
+                    }
+                    if (callerIdMode) {
+                        updateData.caller_id_mode = callerIdMode;
+                        console.log(`[AMD] ✅ Copying caller_id_mode from temp_call_details: ${callerIdMode}`);
                     }
                     
                     await supabase

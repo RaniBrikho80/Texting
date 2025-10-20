@@ -453,9 +453,9 @@ class Autodialer {
 
             // CAMPAIGN-ONLY AUTODIALER: Only process leads from active campaigns
             logInfo('Campaign', `[FETCH] Step 1: Fetching active campaigns for org ${organization_id}...`);
-            const { data: activeCampaigns, error: campaignError } = await supabase
+            const { data: activeCampaigns, error: campaignError} = await supabase
                 .from('campaigns')
-                .select('id, name, max_concurrent_calls, transfer_mode, transfer_phone_number, enable_amd, voice_config')
+                .select('id, name, max_concurrent_calls, transfer_mode, transfer_phone_number, caller_id_mode, enable_amd, voice_config')
                 .eq('organization_id', organization_id)
                 .eq('status', 'active');
 
@@ -518,6 +518,7 @@ class Autodialer {
                             _is_campaign_lead: true,
                             _campaign_transfer_mode: campaign.transfer_mode || 'softphone',
                             _campaign_transfer_number: campaign.transfer_phone_number || null,
+                            _campaign_caller_id_mode: campaign.caller_id_mode || 'lojiq_number',
                             _campaign_enable_amd: campaign.enable_amd !== false, // Default to true if undefined
                             _campaign_voice_config: campaign.voice_config || null // Include voice configuration
                         }));
@@ -1186,7 +1187,8 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                 // Use transfer settings from lead object (attached when queued)
                 const campaignSettings = {
                     transfer_mode: lead._campaign_transfer_mode || 'softphone',
-                    transfer_number: lead._campaign_transfer_number || null
+                    transfer_number: lead._campaign_transfer_number || null,
+                    caller_id_mode: lead._campaign_caller_id_mode || 'lojiq_number'
                 };
                 
                 logInfo('Campaign', `🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead ${lead.id}`, {
@@ -1215,6 +1217,7 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                     voice_config: lead._campaign_voice_config || null, // Include approved voice configuration
                     transfer_mode: campaignSettings?.transfer_mode || 'softphone',
                     transfer_number: campaignSettings?.transfer_number || null,
+                    caller_id_mode: campaignSettings?.caller_id_mode || 'lojiq_number',
                     enable_amd: lead._campaign_enable_amd !== false // Store AMD setting for webhook handlers
                 };
                 
@@ -1243,6 +1246,7 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                         to_number: phoneNumber,
                         transfer_mode: campaignSettings?.transfer_mode || 'softphone',
                         transfer_number: campaignSettings?.transfer_number || null,
+                        caller_id_mode: campaignSettings?.caller_id_mode || 'lojiq_number',
                         organization_id: organization_id,
                         call_details: callDetails,
                         expires_at: new Date(Date.now() + 30 * 60 * 1000).toISOString() // 30 minutes
