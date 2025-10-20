@@ -1,0 +1,79 @@
+Assertions] ⚠️ Warnings detected:
+  - Development organization not found - creating one is recommended
+
+[DevEnvironmentInit] Step 3: Checking Development Organization
+[DevEnvironmentInit] ✓ Development organization exists: lojiq Development Team
+
+[DevEnvironmentInit] Step 4: Installing Development Hooks
+[DevEnvironmentInit] ✓ Development hooks installed
+
+[DevEnvironmentInit] Step 5: Startup Summary
+
+============================================================
+DEVELOPMENT ENVIRONMENT SAFETY SYSTEM - STARTUP SUMMARY
+============================================================
+Environment: development
+Is Development: ✓
+Assertions Passed: ✓
+
+Active Warnings:
+  1. Development organization not found - creating one is recommended
+
+Development Restrictions Active:
+  - Max Concurrent Calls: 10
+  - Call Prefix: [DEV]
+  - Rate Limit: 20 calls/minute
+  - Recording Expiry: 7 days
+  - Allowed Hours: 9 - 20
+============================================================
+
+[DevEnvironmentInit] ✅ Development environment safety system initialized successfully
+================================================================================
+
+[EnvSafety] Environment safety initialization complete
+[Server] Twilio credentials status: {
+  accountSid: 'Present',
+  authToken: 'Present',
+  apiKey: 'Present',
+  apiSecret: 'Present',
+  twimlAppSid: 'Present',
+  maxConcurrentCalls: 150
+}
+[Server] Starting TwilioSyncService...
+🚀 Starting TwilioSyncService - syncing every 10 seconds...
+
+🔄 [2025-10-20T15:10:15.754Z] Starting Twilio sync #1...
+[2025-10-20T15:10:15.754Z] 🔵 INFO [SCHEDULER] Initializing scheduler processor. Checking every 60 seconds.
+[2025-10-20T15:10:15.755Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-10-20T15:10:15.755Z] 🔵 INFO [SCHEDULER] Scheduler processor started.
+[2025-10-20T15:10:15.755Z] 🔵 INFO [DIDDailyResetService] Starting daily reset scheduler
+[2025-10-20T15:10:15.755Z] 🔵 INFO [DIDDailyResetService] Next reset scheduled in 530 minutes
+[Server] ✅ DID Daily Reset Service started successfully
+[2025-10-20T15:10:15.756Z] 🔵 INFO [CampaignAutoLaunchService] Initializing campaign auto-launch scheduler
+[2025-10-20T15:10:15.756Z] 🔵 INFO [CampaignAutoLaunchService] Campaign auto-launch scheduler started (checking every 60 seconds)
+[2025-10-20T15:10:15.756Z] 🔵 INFO [CampaignAutoLaunchService] Campaign auto-launch service initialized successfully
+[Server] ✅ Campaign Auto-Launch Service started successfully
+[BillingMonitor] 🚀 Starting billing monitor (checks every 5 minutes)
+📋 Found 25 organizations with Twilio credentials
+[BillingService] ❌ Threshold charge failed: Error: Organization not found: column organizations.balance_cents does not exist
+    at BillingService.chargeThresholdAmount (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingService.js:2323:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BillingMonitor.processOrganization (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:184:34)
+    at async BillingMonitor.checkAllOrganizations (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:136:17)
+    at async BillingMonitor.start (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:45:9)
+    at async Immediate.<anonymous> (file:///root/ClearVoice-Backend-Server/index.js:8292:17)
+[BillingMonitor] Error handling payment failure: ReferenceError: balanceDollars is not defined
+    at BillingMonitor.handlePaymentFailure (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:246:26)
+    at BillingMonitor.processOrganization (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:208:28)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BillingMonitor.checkAllOrganizations (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:136:17)
+    at async BillingMonitor.start (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:45:9)
+    at async Immediate.<anonymous> (file:///root/ClearVoice-Backend-Server/index.js:8292:17)
+[BillingMonitor] ✅ Billing monitor started successfully
+[Server] ✅ Billing Monitor Service started successfully (checks every 5 minutes)
+[2025-10-20T15:10:16.023Z] 🔵 INFO [[SalesforceRetryProcessor] Starting retry processor (runs every 5 minutes)] undefined
+[2025-10-20T15:10:16.023Z] 🔵 INFO [[SalesforceRetryProcessor] Processing retry queue] undefined
+[2025-10-20T15:10:16.077Z] 🟠 IMPORTANT [[SalesforceRetryProcessor] Error fetching retry queue:] [object Object]
+[Server] ✅ Salesforce Retry Processor started successfully (checks every 5 minutes)
+[Server] Background service initialization complete
+[2025-10-20T15:10:16.608Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/53 active orgs
