@@ -80,13 +80,13 @@ class RoleTemplateService {
             const lowerOrgType = organizationType ? organizationType.toLowerCase() : '';
             if (lowerOrgType === 'lawyer' || lowerOrgType === 'law' || lowerOrgType === 'law firm') {
                 // Return law firm templates
-                query = query.in('slug', ['law_admin', 'attorney', 'paralegal', 'receptionist', 'law_user']);
+                query = query.in('slug', ['organization_admin', 'law_admin', 'attorney', 'paralegal', 'receptionist', 'law_user']);
             } else if (organizationType === 'mortgage') {
-                // Return mortgage templates
-                query = query.in('slug', ['admin', 'manager', 'agent', 'viewer', 'user']);
+                // Return mortgage templates + organization_admin (universal role)
+                query = query.in('slug', ['organization_admin', 'admin', 'manager', 'agent', 'viewer', 'user']);
             } else {
-                // Return general templates for other organization types
-                query = query.in('slug', ['admin', 'manager', 'agent', 'viewer', 'user']);
+                // Return general templates for other organization types + organization_admin (universal role)
+                query = query.in('slug', ['organization_admin', 'admin', 'manager', 'agent', 'viewer', 'user']);
             }
                 
             const { data: templates, error } = await query.order('name');
