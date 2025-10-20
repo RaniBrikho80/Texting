@@ -439,7 +439,7 @@ export function OrganizationSelect() {
                 </motion.button>
               )}
               
-              {(isAdmin || isMasterAdmin) && (
+              {isMasterAdmin && (
                 <motion.button
                   onClick={() => navigate('/staff-support')}
                   whileHover={{ scale: 1.05, y: -2 }}
