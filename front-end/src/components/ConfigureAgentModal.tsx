@@ -12,7 +12,8 @@ import {
   FileText,
   Building2,
   Sparkles,
-  Code
+  Code,
+  Wrench
 } from 'lucide-react';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { useNotifications } from './NotificationSystem';
@@ -72,7 +73,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'editor' | 'templates' | 'variables' | 'preview'>('editor');
+  const [activeTab, setActiveTab] = useState<'editor' | 'templates' | 'variables' | 'preview' | 'tools'>('editor');
   const [configurationStatus, setConfigurationStatus] = useState<'draft' | 'published' | null>(null);
   const [showPublishConfirm, setShowPublishConfirm] = useState(false);
   
@@ -83,6 +84,11 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
   const [promptType, setPromptType] = useState(isReceptionist ? 'receptionist' : 'outbound');
   const [agentType, setAgentType] = useState('sales');
   const [voiceConfig, setVoiceConfig] = useState<{ voice_id: string; voice_name: string } | null>(null);
+  
+  // Tools configuration
+  const [availableTools, setAvailableTools] = useState<any[]>([]);
+  const [selectedToolIds, setSelectedToolIds] = useState<string[] | null>(null); // null = use defaults
+  const [toolsLoading, setToolsLoading] = useState(false);
   
   // Industry templates
   const [industryTemplates, setIndustryTemplates] = useState<IndustryTemplate[]>([]);
@@ -98,6 +104,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
       loadEntityPrompt();
       loadEntityVoiceConfig();
       loadIndustryTemplates();
+      loadTools();
       // Set initial configuration status
       setConfigurationStatus(campaign.configuration_status === 'published' ? 'published' : 'draft');
     }
@@ -170,6 +177,98 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
       console.error(`Error loading ${entityLabel} voice config:`, error);
       // Don't show error - voice config is optional
     }
+  };
+
+  const loadTools = async () => {
+    if (!campaign) return;
+    
+    try {
+      setToolsLoading(true);
+      
+      // Load available tools library
+      const libraryResponse = await fetchWithAuth(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/tools/library`
+      );
+      
+      if (libraryResponse.ok) {
+        const libraryData = await libraryResponse.json();
+        setAvailableTools(libraryData.tools || []);
+      }
+      
+      // Load entity's configured tools
+      const entityType = isReceptionist ? 'agents' : 'campaigns';
+      const entityResponse = await fetchWithAuth(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/tools/${entityType}/${campaign.id}`
+      );
+      
+      if (entityResponse.ok) {
+        const entityData = await entityResponse.json();
+        setSelectedToolIds(entityData.toolIds || null); // null = use defaults
+      }
+    } catch (error) {
+      console.error(`Error loading ${entityLabel} tools:`, error);
+      // Don't show error - tools are optional
+    } finally {
+      setToolsLoading(false);
+    }
+  };
+
+  const saveTools = async () => {
+    if (!campaign) return;
+    
+    try {
+      setSaving(true);
+      
+      const entityType = isReceptionist ? 'agents' : 'campaigns';
+      const response = await fetchWithAuth(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/tools/${entityType}/${campaign.id}`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ toolIds: selectedToolIds })
+        }
+      );
+      
+      if (response.ok) {
+        addNotification({
+          type: 'success',
+          title: 'Tools Updated',
+          message: `${entityLabelCap} tools configuration saved successfully`,
+          duration: 3000
+        });
+      } else {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to save tools');
+      }
+    } catch (error: any) {
+      console.error(`Error saving ${entityLabel} tools:`, error);
+      addNotification({
+        type: 'error',
+        title: 'Save Failed',
+        message: error.message || 'Failed to save tools configuration',
+        duration: 5000
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToolToggle = (toolId: string) => {
+    setSelectedToolIds(prev => {
+      // If null (using defaults), start with all tools selected
+      if (prev === null) {
+        const allToolIds = availableTools.map(t => t.id);
+        // Toggle the clicked tool
+        return allToolIds.filter(id => id !== toolId);
+      }
+      
+      // Toggle the tool
+      if (prev.includes(toolId)) {
+        return prev.filter(id => id !== toolId);
+      } else {
+        return [...prev, toolId];
+      }
+    });
   };
 
   const loadIndustryTemplates = async () => {
@@ -514,6 +613,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
               { id: 'editor', label: 'Editor', icon: FileText },
               { id: 'templates', label: 'Templates', icon: Sparkles },
               { id: 'variables', label: 'Variables', icon: Code },
+              { id: 'tools', label: 'Tools', icon: Wrench },
               { id: 'preview', label: 'Preview', icon: Eye }
             ].map(({ id, label, icon: Icon }) => (
               <motion.button
@@ -760,6 +860,121 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                           <p>No template variables defined</p>
                           <p className="text-sm">Add variables to customize your prompt</p>
                         </div>
+                      )}
+                    </motion.div>
+                  )}
+
+                  {activeTab === 'tools' && (
+                    <motion.div
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      className="space-y-4"
+                    >
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-semibold text-white">UltraVox Tools</h3>
+                        <div className="flex items-center gap-2">
+                          {selectedToolIds === null && (
+                            <span className="text-xs text-slate-400 bg-slate-700/30 px-2 py-1 rounded">
+                              Using default tools
+                            </span>
+                          )}
+                          <motion.button
+                            onClick={saveTools}
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
+                            disabled={saving}
+                            className="px-3 py-1 bg-purple-500/20 text-purple-300 rounded text-sm hover:bg-purple-500/30 flex items-center gap-1 disabled:opacity-50"
+                          >
+                            <Save className="w-3 h-3" />
+                            {saving ? 'Saving...' : 'Save Tools'}
+                          </motion.button>
+                        </div>
+                      </div>
+
+                      {toolsLoading ? (
+                        <div className="flex items-center justify-center py-12">
+                          <Loader2 className="w-6 h-6 animate-spin text-purple-400" />
+                          <span className="ml-3 text-slate-400">Loading tools...</span>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="bg-blue-500/10 border border-blue-400/30 rounded-lg p-4 flex items-start gap-3">
+                            <AlertCircle className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
+                            <div>
+                              <p className="text-sm text-blue-300 font-medium mb-1">Tool Configuration</p>
+                              <p className="text-xs text-blue-200/80">
+                                Select which UltraVox tools this agent can use during calls. Leave all unchecked to use the default tool set.
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-3">
+                            {availableTools.map((tool) => {
+                              const isSelected = selectedToolIds === null 
+                                ? true // All tools selected when using defaults
+                                : selectedToolIds.includes(tool.id);
+                              
+                              return (
+                                <motion.div
+                                  key={tool.id}
+                                  initial={{ opacity: 0, y: 10 }}
+                                  animate={{ opacity: 1, y: 0 }}
+                                  className={`p-4 rounded-lg border cursor-pointer transition-all duration-200 ${
+                                    isSelected
+                                      ? 'bg-purple-500/10 border-purple-400/30'
+                                      : 'bg-slate-800/50 border-slate-700/50 hover:bg-slate-700/50'
+                                  }`}
+                                  onClick={() => handleToolToggle(tool.id)}
+                                >
+                                  <div className="flex items-start gap-3">
+                                    <div className={`w-5 h-5 rounded border flex items-center justify-center flex-shrink-0 mt-0.5 ${
+                                      isSelected 
+                                        ? 'bg-purple-500 border-purple-500' 
+                                        : 'border-slate-600'
+                                    }`}>
+                                      {isSelected && (
+                                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                                        </svg>
+                                      )}
+                                    </div>
+                                    
+                                    <div className="flex-1">
+                                      <div className="flex items-center gap-2 mb-1">
+                                        <h4 className="font-medium text-white">{tool.name}</h4>
+                                        <span className="text-xs px-2 py-0.5 rounded-full bg-slate-700/50 text-slate-400">
+                                          {tool.category}
+                                        </span>
+                                      </div>
+                                      <p className="text-sm text-slate-400">{tool.description}</p>
+                                    </div>
+                                  </div>
+                                </motion.div>
+                              );
+                            })}
+                          </div>
+
+                          {availableTools.length === 0 && (
+                            <div className="text-center py-12 text-slate-400">
+                              <Wrench className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                              <p>No tools available</p>
+                              <p className="text-sm">Tools library could not be loaded</p>
+                            </div>
+                          )}
+
+                          <div className="bg-slate-800/30 rounded-lg p-4 border border-slate-700/50">
+                            <h4 className="text-sm font-medium text-white mb-2">Selected Tools Summary</h4>
+                            <p className="text-xs text-slate-400">
+                              {selectedToolIds === null ? (
+                                `Using all ${availableTools.length} default tools`
+                              ) : selectedToolIds.length === 0 ? (
+                                'No tools selected - agent will have no tools available'
+                              ) : (
+                                `${selectedToolIds.length} tool${selectedToolIds.length !== 1 ? 's' : ''} selected: ${availableTools.filter(t => selectedToolIds.includes(t.id)).map(t => t.name).join(', ')}`
+                              )}
+                            </p>
+                          </div>
+                        </>
                       )}
                     </motion.div>
                   )}

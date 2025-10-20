@@ -124,6 +124,7 @@ import {
 import transferEventLogsRouter from './src/domains/admin/routes/transfer-event-logs-routes.js';
 import receptionistWorkflowRoutes from './src/domains/admin/routes/receptionist-workflow-routes.js';
 import adminReceptionistsRouter from './src/domains/admin/routes/receptionists-routes.js';
+import toolsRouter from './src/domains/admin/routes/tools-routes.js';
 import supportRoutes from './src/domains/support/routes/support-routes.js';
 import salesforceToolRoutes from './src/domains/integrations/routes/salesforce-tool-routes.js';
 import salesforceAdminRoutes from './src/domains/integrations/routes/salesforce-admin-routes.js';
@@ -1190,6 +1191,7 @@ app.use('/api/v1/admin/receptionists', authenticateToken, adminReceptionistsRout
 app.use('/api/v1/admin/users', authenticateToken, adminUsersRouter);
 app.use('/api/v1/admin/transfer-event-logs', authenticateToken, transferEventLogsRouter);
 app.use('/api/v1/admin/receptionist-workflow', authenticateToken, receptionistWorkflowRoutes);
+app.use('/api/v1/admin/tools', authenticateToken, toolsRouter);
 app.use('/api/v1/campaign-agents', authenticateToken, campaignAgentsRouter);
 app.use('/api/v1/salesforce/admin', authenticateToken, salesforceAdminRoutes); // Salesforce admin management routes
 app.use('/api/v1/salesforce', salesforceIntakeRoutes); // Salesforce intake webhook (no auth - called by Ultravox)
