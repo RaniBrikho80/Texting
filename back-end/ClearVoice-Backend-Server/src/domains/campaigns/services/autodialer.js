@@ -1291,6 +1291,26 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                     timestamp: new Date().toISOString()
                 });
                 
+                // RACE CONDITION FIX: Verify record is readable before creating Twilio call
+                // This ensures AMD webhook won't fire before the record is visible in the database
+                logInfo('Campaign', `🔒 Verifying temp_call_details record ${tempRecord.id} is readable before Twilio call...`);
+                const { data: verifyData, error: verifyError } = await supabase
+                    .from('temp_call_details')
+                    .select('id')
+                    .eq('id', tempRecord.id)
+                    .single();
+                
+                if (verifyError || !verifyData) {
+                    console.error('❌ RACE CONDITION DETECTED: temp_call_details record not readable after insert!', {
+                        temp_id: tempRecord.id,
+                        verifyError,
+                        timestamp: new Date().toISOString()
+                    });
+                    throw new Error(`Database race condition: temp_call_details record ${tempRecord.id} not readable after insert`);
+                }
+                
+                logInfo('Campaign', `✅ Verified temp_call_details record ${tempRecord.id} is readable - safe to create Twilio call`);
+                
             } catch (error) {
                 if (error.message && error.message.includes('429')) {
                     logWarn('Campaign', `Ultravox concurrency limit (429) for org ${organization_id}. Re-queuing lead.`, { leadId: lead.id });
