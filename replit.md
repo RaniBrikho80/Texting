@@ -67,7 +67,8 @@ Supabase (PostgreSQL) serves as the primary database, implementing comprehensive
 - **RLS Bypass**: Webhook database operations use `supabaseServiceRole` to bypass Row Level Security.
 - **Dual Billing System**: Comprehensive billing for all call types, integrating Twilio and Ultravox charges.
 - **Campaign Draft Progressive Workflow**: A 3-step workflow for campaign setup (Prompt Engineer Approval, Agent Configuration, Test Calls).
-- **Campaign Agent Library System**: Organization-scoped reusable campaign agents, supporting instant campaign launches.
+- **Campaign Agent Library System**: Organization-scoped reusable campaign agents, supporting instant campaign launches with agent-level success metrics.
+- **Agent-Level KPI Tracking**: Each agent has a single success metric (transfers_completed, interest_expressed, appointments_set, information_captured, positive_sentiment) defined by prompt engineers during approval. Campaigns inherit their agent's KPI automatically, ensuring consistent performance measurement across all uses of each agent. Success rates calculated as (kpi_achieved_calls / connected_calls) × 100, excluding voicemail/no-answer attempts.
 - **Prompt Engineering Messaging System**: `prompt_engineering_messages` table handles messaging for prompt engineering workflows across campaigns and receptionists, using `entity_id` and `entity_type`.
 - **Campaign Deletion**: Deletes dependent `temp_call_details` records.
 - **Voice Configuration System**: Comprehensive AI voice selection with database persistence.

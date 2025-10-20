@@ -47,7 +47,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [transferNumber, setTransferNumber] = useState('');
   const [voiceConfig, setVoiceConfig] = useState<{ voice_id: string; voice_name: string } | null>(null);
   const [callerIdMode, setCallerIdMode] = useState<'lojiq_number' | 'customer_number'>('lojiq_number');
-  const [successKpiType, setSuccessKpiType] = useState<'transfers_completed' | 'interest_expressed' | 'appointments_set' | 'information_captured' | 'positive_sentiment'>('transfers_completed');
   
   // Voice Selection
   const [availableVoices, setAvailableVoices] = useState<Voice[]>([]);

@@ -71,7 +71,8 @@ router.get('/', authenticateToken, async (req, res) => {
       created_at,
       last_used_at,
       usage_count,
-      performance_metrics
+      performance_metrics,
+      success_kpi_type
     `;
 
     if (canViewPrompts) {

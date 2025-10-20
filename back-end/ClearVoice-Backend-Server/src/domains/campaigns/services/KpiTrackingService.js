@@ -20,6 +20,7 @@ export class KpiTrackingService {
                     id,
                     call_sid,
                     campaign_id,
+                    campaign_agent_id,
                     transfer_status,
                     transfer_completed_at,
                     interest_expressed,
@@ -53,40 +54,40 @@ export class KpiTrackingService {
                 };
             }
 
-            if (!call.campaign_id) {
-                console.log(`[KPI Tracking] Call ${call.call_sid} is not a campaign call - skipping KPI evaluation`);
+            if (!call.campaign_agent_id) {
+                console.log(`[KPI Tracking] Call ${call.call_sid} has no campaign_agent_id - skipping KPI evaluation`);
                 return { 
                     success: true, 
                     kpiAchieved: null, 
-                    reason: 'Not a campaign call' 
+                    reason: 'No campaign agent associated with call' 
                 };
             }
 
-            const { data: campaign, error: campaignError } = await supabaseServiceRole
-                .from('campaigns')
+            const { data: agent, error: agentError } = await supabaseServiceRole
+                .from('campaign_agent_library')
                 .select('id, name, success_kpi_type')
-                .eq('id', call.campaign_id)
+                .eq('id', call.campaign_agent_id)
                 .eq('organization_id', organizationId)
                 .single();
             
-            if (campaignError || !campaign) {
-                console.error(`[KPI Tracking] Failed to fetch campaign ${call.campaign_id}:`, campaignError);
-                return { success: false, error: 'Campaign not found' };
+            if (agentError || !agent) {
+                console.error(`[KPI Tracking] Failed to fetch agent ${call.campaign_agent_id}:`, agentError);
+                return { success: false, error: 'Campaign agent not found' };
             }
 
-            if (!campaign.success_kpi_type) {
-                console.log(`[KPI Tracking] Campaign ${campaign.name} has no success_kpi_type configured - defaulting to null`);
+            if (!agent.success_kpi_type) {
+                console.log(`[KPI Tracking] Agent ${agent.name} has no success_kpi_type configured - defaulting to null`);
                 return { 
                     success: true, 
                     kpiAchieved: null, 
-                    reason: 'No KPI type configured for campaign' 
+                    reason: 'No KPI type configured for agent' 
                 };
             }
 
             let kpiAchieved = false;
             let reason = '';
 
-            switch (campaign.success_kpi_type) {
+            switch (agent.success_kpi_type) {
                 case 'transfers_completed':
                     kpiAchieved = call.transfer_status === 'completed' && !!call.transfer_completed_at;
                     reason = kpiAchieved 
@@ -124,17 +125,17 @@ export class KpiTrackingService {
                     break;
 
                 default:
-                    console.warn(`[KPI Tracking] Unknown success_kpi_type: ${campaign.success_kpi_type}`);
+                    console.warn(`[KPI Tracking] Unknown success_kpi_type: ${agent.success_kpi_type}`);
                     return { 
                         success: true, 
                         kpiAchieved: null, 
-                        reason: `Unknown KPI type: ${campaign.success_kpi_type}` 
+                        reason: `Unknown KPI type: ${agent.success_kpi_type}` 
                     };
             }
 
             console.log(`[KPI Tracking] Call ${call.call_sid} evaluated:`, {
-                campaign: campaign.name,
-                kpiType: campaign.success_kpi_type,
+                agent: agent.name,
+                kpiType: agent.success_kpi_type,
                 kpiAchieved,
                 reason
             });
@@ -148,7 +149,8 @@ export class KpiTrackingService {
             return {
                 success: true,
                 kpiAchieved,
-                kpiType: campaign.success_kpi_type,
+                kpiType: agent.success_kpi_type,
+                agentName: agent.name,
                 reason
             };
 
