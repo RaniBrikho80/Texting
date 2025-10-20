@@ -20,7 +20,14 @@ ADD COLUMN IF NOT EXISTS success_kpi_type VARCHAR(50) DEFAULT 'transfers_complet
 COMMENT ON COLUMN campaign_agent_library.success_kpi_type IS 
 'Defines what constitutes success for this agent. Set by prompt engineers during agent approval. Used to measure agent performance consistently across all campaigns.';
 
--- Step 2: Keep call connection tracking on calls table (correct location)
+-- Step 2: Add campaign_agent_id to campaigns table to link campaigns to agent library
+ALTER TABLE campaigns
+ADD COLUMN IF NOT EXISTS campaign_agent_id UUID REFERENCES campaign_agent_library(id) ON DELETE SET NULL;
+
+COMMENT ON COLUMN campaigns.campaign_agent_id IS 
+'Links this campaign to a reusable agent in the agent library. Campaign inherits the agent''s success_kpi_type.';
+
+-- Step 3: Keep call connection tracking on calls table (correct location)
 -- These columns track whether the call actually connected to a human
 ALTER TABLE calls
 ADD COLUMN IF NOT EXISTS call_connected BOOLEAN DEFAULT false,
@@ -45,7 +52,7 @@ COMMENT ON COLUMN calls.call_outcome IS
 COMMENT ON COLUMN calls.human_answer_timestamp IS 
 'Timestamp when a human answered the call. NULL for voicemail/no-answer.';
 
--- Step 3: Add KPI achievement tracking to calls table
+-- Step 4: Add KPI achievement tracking to calls table
 ALTER TABLE calls
 ADD COLUMN IF NOT EXISTS kpi_achieved BOOLEAN,
 ADD COLUMN IF NOT EXISTS interest_expressed BOOLEAN DEFAULT false,
@@ -60,26 +67,26 @@ COMMENT ON COLUMN calls.interest_expressed IS
 COMMENT ON COLUMN calls.appointment_set IS 
 'TRUE if an appointment was scheduled during the call. Used for appointments_set KPI type.';
 
--- Step 4: Add indexes for performance
+-- Step 5: Add indexes for performance
 CREATE INDEX IF NOT EXISTS idx_calls_connected_kpi ON calls(call_connected, kpi_achieved) 
 WHERE call_connected = true;
 
-CREATE INDEX IF NOT EXISTS idx_calls_campaign_agent_performance ON calls(campaign_agent_id, call_connected, kpi_achieved)
+CREATE INDEX IF NOT EXISTS idx_campaigns_agent_id ON campaigns(campaign_agent_id)
 WHERE campaign_agent_id IS NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_agent_library_kpi_type ON campaign_agent_library(success_kpi_type);
 
--- Step 5: Update existing agents to have a default KPI type if they don't have one
+-- Step 6: Update existing agents to have a default KPI type if they don't have one
 UPDATE campaign_agent_library
 SET success_kpi_type = 'transfers_completed'
 WHERE success_kpi_type IS NULL;
 
--- Step 6: Add validation to ensure new agents always have a KPI type
+-- Step 7: Add validation to ensure new agents always have a KPI type
 ALTER TABLE campaign_agent_library
 ALTER COLUMN success_kpi_type SET NOT NULL;
 
 -- Migration complete!
 -- Next steps:
 -- 1. Prompt engineers will select success_kpi_type when approving new agents
--- 2. Campaign creators inherit the agent's success metric automatically
+-- 2. Campaign creators select an agent, which sets campaign_agent_id and inherits the agent's success metric
 -- 3. Performance metrics are calculated consistently across all uses of each agent
