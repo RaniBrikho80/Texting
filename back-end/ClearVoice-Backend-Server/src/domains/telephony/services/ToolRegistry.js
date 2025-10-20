@@ -1,0 +1,389 @@
+/**
+ * Tool Registry Service
+ * 
+ * Centralized repository of all UltraVox tools available in ClearVoice.
+ * These tool definitions are extracted from the working production code in ultravox.js
+ * and follow UltraVox's official API specification for temporary tools.
+ * 
+ * Each tool can be selectively enabled/disabled per agent or campaign via the
+ * 'tools' JSONB column in the database.
+ */
+
+import dotenv from 'dotenv';
+dotenv.config();
+
+const BASE_URL = process.env.BASE_URL || 'https://clearaivoice.com';
+
+/**
+ * All available UltraVox tools for ClearVoice AI agents
+ * Each tool follows the UltraVox temporaryTool structure with:
+ * - modelToolName: Unique identifier for the tool
+ * - description: Rich description to help AI decide when to invoke
+ * - dynamicParameters: Parameters set by the AI during conversation
+ * - automaticParameters: System-injected values (call ID, etc.)
+ * - http: Webhook endpoint configuration
+ */
+export const TOOL_LIBRARY = {
+  hangUp: {
+    id: 'hangUp',
+    name: 'Hang Up',
+    category: 'call_control',
+    description: 'Simple call termination tool',
+    ultravoxDefinition: { "toolName": "hangUp" }
+  },
+  
+  updateInterestLevel: {
+    id: 'updateInterestLevel',
+    name: 'Update Interest Level',
+    category: 'lead_tracking',
+    description: 'Track lead interest and notes during campaign calls',
+    ultravoxDefinition: {
+      temporaryTool: {
+        modelToolName: 'updateInterestLevel',
+        description: 'Update the interest level and notes for the current call',
+        dynamicParameters: [
+          {
+            name: 'interestLevel',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              enum: ['high', 'medium', 'low', 'not_interested'],
+              description: 'The level of interest shown by the lead'
+            },
+            required: true
+          },
+          {
+            name: 'notes',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'Additional notes about the lead\'s interest and requirements'
+            },
+            required: false
+          }
+        ],
+        http: {
+          baseUrlPattern: `${BASE_URL}/api/v1/update-interest`,
+          httpMethod: 'POST'
+        }
+      }
+    }
+  },
+  
+  voicemailDetectionHangup: {
+    id: 'voicemailDetectionHangup',
+    name: 'Voicemail Detection Hangup',
+    category: 'call_control',
+    description: 'End call when voicemail is detected (AMD)',
+    ultravoxDefinition: {
+      temporaryTool: {
+        modelToolName: 'voicemailDetectionHangup',
+        description: 'End the current call immediately when voicemail is detected',
+        automaticParameters: [
+          {
+            name: "callId",
+            location: "PARAMETER_LOCATION_BODY",
+            knownValue: "KNOWN_PARAM_CALL_ID"
+          }
+        ],
+        dynamicParameters: [
+          {
+            name: 'reason',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'The reason for ending the call (e.g., "voicemail detected", "answering machine detected")'
+            },
+            required: true
+          }
+        ],
+        http: {
+          baseUrlPattern: `${BASE_URL}/api/v1/voicemail-detection`,
+          httpMethod: 'POST'
+        }
+      }
+    }
+  },
+  
+  initiateTransfer: {
+    id: 'initiateTransfer',
+    name: 'Initiate Transfer',
+    category: 'call_routing',
+    description: 'Transfer caller to human agent or team',
+    ultravoxDefinition: {
+      temporaryTool: {
+        modelToolName: "initiateTransfer",
+        description: "Execute warm transfer immediately to connect caller to the specified person or team. Call this tool INSTANTLY when transfer destination is confirmed - do not announce the transfer verbally, do not say 'connecting you' or 'one moment', just call the tool silently. The transfer mechanism provides feedback to the caller automatically.",
+        automaticParameters: [
+          {
+            name: "callId",
+            location: "PARAMETER_LOCATION_BODY",
+            knownValue: "KNOWN_PARAM_CALL_ID"
+          }
+        ],
+        dynamicParameters: [
+          {
+            name: 'reason',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'Reason for the transfer and notes about the lead\'s situation'
+            },
+            required: true
+          },
+          {
+            name: 'target',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'Who the transfer should go to (e.g., "sales team", "manager", "technical support", "intake team")'
+            },
+            required: false
+          },
+          {
+            name: 'transfer_notes',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'Additional notes about the transfer including caller context and conversation details'
+            },
+            required: false
+          }
+        ],
+        http: {
+          baseUrlPattern: `${BASE_URL}/api/v1/initiate-transfer`,
+          httpMethod: 'POST'
+        }
+      }
+    }
+  },
+  
+  doNotCallListAdd: {
+    id: 'doNotCallListAdd',
+    name: 'Do Not Call List',
+    category: 'compliance',
+    description: 'Add caller to do-not-call list upon request',
+    ultravoxDefinition: {
+      temporaryTool: {
+        modelToolName: "DoNotCallListAdd",
+        description: "Adds the current caller to the do not call list upon their request. Only use this after confirming with the caller that they want to be added to the do not call list.",
+        automaticParameters: [
+          {
+            name: "callId",
+            location: "PARAMETER_LOCATION_BODY",
+            knownValue: "KNOWN_PARAM_CALL_ID"
+          }
+        ],
+        dynamicParameters: [
+          {
+            name: 'reason',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'The reason for adding the caller to the do not call list (e.g., "customer requested", "not interested in mortgage offers")'
+            },
+            required: true
+          },
+          {
+            name: 'confirmed',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'boolean',
+              description: 'Confirmation that the caller explicitly requested to be added to the do not call list'
+            },
+            required: true
+          }
+        ],
+        http: {
+          baseUrlPattern: `${BASE_URL}/api/v1/do-not-call`,
+          httpMethod: 'POST'
+        }
+      }
+    }
+  },
+  
+  transferToVoicemail: {
+    id: 'transferToVoicemail',
+    name: 'Transfer to Voicemail',
+    category: 'call_routing',
+    description: 'Transfer caller to organization voicemail system',
+    ultravoxDefinition: {
+      temporaryTool: {
+        modelToolName: "transferToVoicemail",
+        description: "Transfer caller to the organization voicemail system when they want to leave a message. Use when caller explicitly requests to leave a voicemail, when no agents are available, or after business hours.",
+        automaticParameters: [
+          {
+            name: "callId",
+            location: "PARAMETER_LOCATION_BODY",
+            knownValue: "KNOWN_PARAM_CALL_ID"
+          }
+        ],
+        dynamicParameters: [
+          {
+            name: 'reason',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'Brief reason for the voicemail transfer (e.g., "caller requested voicemail", "after hours", "no agents available")'
+            },
+            required: false
+          },
+          {
+            name: 'caller_context',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'string',
+              description: 'Brief context about the caller or their inquiry to include in voicemail metadata'
+            },
+            required: false
+          }
+        ],
+        http: {
+          baseUrlPattern: `${BASE_URL}/api/v1/voicemail/transfer`,
+          httpMethod: 'POST'
+        }
+      }
+    }
+  },
+  
+  submitIntakeToSalesforce: {
+    id: 'submitIntakeToSalesforce',
+    name: 'Submit to Salesforce',
+    category: 'integrations',
+    description: 'Submit intake information to Salesforce during the call',
+    ultravoxDefinition: {
+      temporaryTool: {
+        modelToolName: "submitIntakeToSalesforce",
+        description: "Submit collected intake information directly to Salesforce during the call. Use this when you have gathered key information about the caller (name, contact details, case details) and the receptionist is configured for Salesforce integration. This creates a Lead, Case, or Contact record in Salesforce immediately.",
+        automaticParameters: [
+          {
+            name: "ultravoxCallId",
+            location: "PARAMETER_LOCATION_BODY",
+            knownValue: "KNOWN_PARAM_CALL_ID"
+          }
+        ],
+        dynamicParameters: [
+          {
+            name: 'intakeData',
+            location: 'PARAMETER_LOCATION_BODY',
+            schema: {
+              type: 'object',
+              description: 'The intake information collected from the caller. Include fields like caller_name, caller_phone, caller_email, case_type, incident_description, etc.',
+              properties: {
+                caller_name: {
+                  type: 'string',
+                  description: 'Full name of the caller'
+                },
+                caller_phone: {
+                  type: 'string',
+                  description: 'Phone number of the caller'
+                },
+                caller_email: {
+                  type: 'string',
+                  description: 'Email address of the caller'
+                },
+                case_type: {
+                  type: 'string',
+                  description: 'Type of case or inquiry'
+                },
+                incident_description: {
+                  type: 'string',
+                  description: 'Detailed description of the incident or inquiry'
+                },
+                incident_date: {
+                  type: 'string',
+                  description: 'Date of the incident (if applicable)'
+                }
+              }
+            },
+            required: true
+          }
+        ],
+        http: {
+          baseUrlPattern: `${BASE_URL}/api/v1/salesforce/tools/submit_intake`,
+          httpMethod: 'POST'
+        }
+      }
+    }
+  }
+};
+
+/**
+ * Get all available tools
+ * @returns {Array} Array of all tool definitions
+ */
+export function getAllTools() {
+  return Object.values(TOOL_LIBRARY);
+}
+
+/**
+ * Get tool by ID
+ * @param {string} toolId - Tool ID to retrieve
+ * @returns {Object|null} Tool definition or null if not found
+ */
+export function getToolById(toolId) {
+  return TOOL_LIBRARY[toolId] || null;
+}
+
+/**
+ * Get tools by category
+ * @param {string} category - Category to filter by
+ * @returns {Array} Array of tools in the category
+ */
+export function getToolsByCategory(category) {
+  return Object.values(TOOL_LIBRARY).filter(tool => tool.category === category);
+}
+
+/**
+ * Convert array of tool IDs to UltraVox selectedTools format
+ * @param {Array<string>} toolIds - Array of tool IDs to include
+ * @returns {Array} Array of UltraVox tool definitions
+ */
+export function buildSelectedTools(toolIds) {
+  if (!toolIds || !Array.isArray(toolIds) || toolIds.length === 0) {
+    return null; // Return null to use default tools
+  }
+  
+  return toolIds
+    .map(toolId => {
+      const tool = TOOL_LIBRARY[toolId];
+      return tool ? tool.ultravoxDefinition : null;
+    })
+    .filter(Boolean); // Remove any null entries
+}
+
+/**
+ * Get default tool set (all tools enabled)
+ * @returns {Array} Array of all UltraVox tool definitions
+ */
+export function getDefaultTools() {
+  return Object.values(TOOL_LIBRARY).map(tool => tool.ultravoxDefinition);
+}
+
+/**
+ * Validate tool IDs
+ * @param {Array<string>} toolIds - Array of tool IDs to validate
+ * @returns {Object} { valid: boolean, invalidIds: Array<string> }
+ */
+export function validateToolIds(toolIds) {
+  if (!toolIds || !Array.isArray(toolIds)) {
+    return { valid: false, invalidIds: [] };
+  }
+  
+  const invalidIds = toolIds.filter(id => !TOOL_LIBRARY[id]);
+  
+  return {
+    valid: invalidIds.length === 0,
+    invalidIds
+  };
+}
+
+export default {
+  TOOL_LIBRARY,
+  getAllTools,
+  getToolById,
+  getToolsByCategory,
+  buildSelectedTools,
+  getDefaultTools,
+  validateToolIds
+};
