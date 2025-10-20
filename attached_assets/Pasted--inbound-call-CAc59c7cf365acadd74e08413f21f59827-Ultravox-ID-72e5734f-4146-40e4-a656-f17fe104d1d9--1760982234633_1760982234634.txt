@@ -1,0 +1,133 @@
+ inbound call CAc59c7cf365acadd74e08413f21f59827: Ultravox ID 72e5734f-4146-40e4-a656-f17fe104d1d9
+[2025-10-20T17:40:12.153Z] 🔵 INFO [AI_AGENTS] [CAc59c7cf365acadd74e08413f21f59827] Request completed successfully { totalProcessingTime: 30701, responseLength: 186 }
+[2025-10-20T17:40:12.251Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CAc59c7cf365acadd74e08413f21f59827 added to check queue for org 2285e5ba-7b4a-4c2b-8661-a4336924eec6
+
+🔄 [2025-10-20T17:40:13.783Z] Starting Twilio sync #284...
+📋 Found 25 organizations with Twilio credentials
+[2025-10-20T17:40:14.029Z] 🟠 IMPORTANT [DevWebhookRouter] Failed to forward to dev backend {
+  endpoint: '/api/v1/ai-agents/incoming',
+  targetUrl: 'https://lojiq-rbrikho.replit.app/api/v1/ai-agents/incoming',
+  error: 'Request failed with status code 500',
+  duration: '17404ms',
+  statusCode: 500,
+  responseData: 'Internal Server Error'
+}
+[2025-10-20T17:40:14.030Z] 🟠 IMPORTANT [AI_AGENTS] [CAc59c7cf365acadd74e08413f21f59827] Failed to route to dev backend {
+  error: 'Dev backend forwarding failed: Request failed with status code 500',
+  organization_id: '2285e5ba-7b4a-4c2b-8661-a4336924eec6'
+}
+[2025-10-20T17:40:14.030Z] 🟠 IMPORTANT [AI_AGENTS] [CAc59c7cf365acadd74e08413f21f59827] Falling back to production processing for dev org
+[2025-10-20T17:40:14.030Z] 🔵 INFO [AI_AGENTS] [CAc59c7cf365acadd74e08413f21f59827] Starting time-based routing check
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+[2025-10-20T17:40:14.067Z] 🔵 INFO [AI_AGENTS] [CAc59c7cf365acadd74e08413f21f59827] Time-based routing completed, looking up agent
+[2025-10-20T17:40:14.108Z] 🔵 INFO [AI_AGENTS] [CAc59c7cf365acadd74e08413f21f59827] Agent lookup completed {
+  agent_id: 'c0825ab5-1f2a-4bd6-862a-cd5edcc41164',
+  agent_type: 'receptionist',
+  phone_number: '+15865766129'
+}
+📞 Agent voice before Ultravox call: undefined
+📞 Has explicit prompt: false
+[2025-10-20T17:40:14.109Z] 🔵 INFO [AI_AGENTS] [CAc59c7cf365acadd74e08413f21f59827] Initiating Ultravox call {
+  agent_id: 'c0825ab5-1f2a-4bd6-862a-cd5edcc41164',
+  voice: undefined,
+  model: undefined,
+  hasExplicitPrompt: false,
+  hasRoutingContext: false,
+  processingTime: 17515
+}
+🔍 ULTRAVOX DEBUG: Received callDetails: {
+  hasAgent: true,
+  hasAiAgent: false,
+  agentKeys: [
+    'agent_id',
+    'agent_name',
+    'agent_role',
+    'voice_persona',
+    'phone_number',
+    'created_at',
+    'updated_at',
+    'organization_id',
+    'default_prompt_name',
+    'agent_type',
+    'config_id',
+    'configuration_status',
+    'assigned_prompt_engineer_id',
+    'agent_configured',
+    'approval_notes',
+    'library_agent_id'
+  ],
+  agentVoice: 'no agent voice',
+  aiAgentVoice: 'no ai_agent voice',
+  callType: 'inbound',
+  calledNumber: '+15865766129'
+}
+🔍 ULTRAVOX DEBUG: agentObject after extraction: {
+  isNull: false,
+  isUndefined: false,
+  hasVoice: false,
+  voice: undefined,
+  agentId: 'c0825ab5-1f2a-4bd6-862a-cd5edcc41164'
+}
+[2025-10-20T17:40:14.110Z] 🟠 IMPORTANT [AI Agent c0825ab5-1f2a-4bd6-862a-cd5edcc41164 is missing default_prompt_name. Falling back to call_type/role-based prompt name.] undefined
+[2025-10-20T17:40:14.143Z] 🟠 IMPORTANT [[ContextAwarenessEngine] Error fetching previous interactions:] [object Object]
+🔄 VOICE RESOLUTION: Converted database id "237e3a96-3330-4857-a702-2ffb4cea3c52" to voice_id "Conversationalist-English"
+🎯 VOICE SELECTION FIXED DEBUG: {
+  agentObjectVoice: 'null',
+  callDetailsAgentVoice: 'null',
+  campaignVoiceId: 'null',
+  campaignVoiceConfig: 'null',
+  effectiveAgentVoice: 'null',
+  baseConfigVoice: 'Conversationalist-English',
+  voiceInput: '237e3a96-3330-4857-a702-2ffb4cea3c52',
+  resolvedVoiceId: 'Conversationalist-English',
+  calledNumber: '+15865766129'
+}
+🎤 Voice Selection Debug: {
+  step1_agentObjectFull: {
+    hasVoice: false,
+    voice: undefined,
+    agentId: 'c0825ab5-1f2a-4bd6-862a-cd5edcc41164'
+  },
+  step2_effectiveAgentVoice: 'null',
+  step3_baseConfigVoice: 'Conversationalist-English',
+  step4_voiceInput: '237e3a96-3330-4857-a702-2ffb4cea3c52',
+  step5_resolvedVoiceId: 'Conversationalist-English',
+  step6_configVoiceAfterSet: 'Conversationalist-English',
+  calledNumber: '+15865766129',
+  isSpecialNumber: false
+}
+🔍 Final Voice Check Before Request: {
+  configVoice: 'Conversationalist-English',
+  configKeys: [
+    'model',
+    'voice',
+    'recordingEnabled',
+    'temperature',
+    'firstSpeaker',
+    'medium',
+    'experimentalSettings',
+    'selectedTools'
+  ],
+  willBeUsedInRequest: 'Conversationalist-English'
+}
+🎤 Voice Selection Summary:
+   Phone Number: +15862443857
+   Voice Input: 237e3a96-3330-4857-a702-2ffb4cea3c52
+   Resolved Voice ID: Conversationalist-English
+   Config Voice Before Spread: Conversationalist-English
+   RequestBody Voice After Spread: Conversationalist-English
+   Model: fixie-ai/ultravox
+[2025-10-20T17:40:14.421Z] 🟠 IMPORTANT [Ultravox API Error:] [object Object]
+file:///root/ClearVoice-Backend-Server/src/domains/telephony/services/ultravox.js:1016
+                            concurrencyManager.onProviderRateLimit('ultravox', orgId, retryAfterMs).catch(err => {
+                            ^
+
+ReferenceError: concurrencyManager is not defined
+    at IncomingMessage.<anonymous> (file:///root/ClearVoice-Backend-Server/src/domains/telephony/services/ultravox.js:1016:29)
+    at IncomingMessage.emit (node:events:530:35)
+    at endReadableNT (node:internal/streams/readable:1698:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:82:21)
+
+Node.js v20.18.2
+ ELIFECYCLE  Command failed with exit code 1.
+root@Main:~/ClearVoice-Backend-Server# 
