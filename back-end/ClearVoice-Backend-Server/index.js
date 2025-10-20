@@ -1811,6 +1811,41 @@ async function retryWithExponentialBackoff(fn, maxRetries = 3, baseDelay = 500, 
     throw lastError;
 }
 
+// Database query timeout wrapper to prevent Twilio webhook timeouts (5s limit)
+async function queryWithTimeout(queryFn, timeoutMs = 3000, context = {}) {
+    const timeoutPromise = new Promise((_, reject) => {
+        setTimeout(() => {
+            reject(new Error(`Database query timeout after ${timeoutMs}ms`));
+        }, timeoutMs);
+    });
+    
+    try {
+        console.log(`[DB Query] Starting query with ${timeoutMs}ms timeout`, {
+            ...context,
+            timestamp: new Date().toISOString()
+        });
+        
+        const startTime = Date.now();
+        const result = await Promise.race([queryFn(), timeoutPromise]);
+        const duration = Date.now() - startTime;
+        
+        console.log(`✅ [DB Query] Completed in ${duration}ms`, {
+            ...context,
+            duration,
+            timestamp: new Date().toISOString()
+        });
+        
+        return result;
+    } catch (error) {
+        console.error(`💥 [DB Query] Failed:`, {
+            error: error.message,
+            ...context,
+            timestamp: new Date().toISOString()
+        });
+        throw error;
+    }
+}
+
 // Update all Twilio webhook endpoint handlers to use the new error handling approach
 
 // For the stream status webhook
@@ -5200,12 +5235,21 @@ app.post('/api/v1/amd-result', async (req, res) => {
             // 🔍 CRITICAL DEBUG: Log what we're querying for
             console.log(`🔍 AMD Webhook: Querying temp_call_details for temp_id: ${tempId}`);
             
-            // Use service-role client to bypass RLS (webhooks are unauthenticated)
-            const { data, error } = await supabaseServiceRole
-                .from('temp_call_details')
-                .select('call_details, organization_id, id, created_at, expires_at, transfer_mode, transfer_number')
-                .eq('id', tempId)
-                .single();
+            // FIXED: Use timeout wrapper to prevent Twilio webhook timeout (5s limit)
+            // Query must complete within 3 seconds to leave time for processing
+            const { data, error } = await queryWithTimeout(
+                () => supabaseServiceRole
+                    .from('temp_call_details')
+                    .select('call_details, organization_id, id, created_at, expires_at, transfer_mode, transfer_number')
+                    .eq('id', tempId)
+                    .single(),
+                3000, // 3 second timeout
+                {
+                    operation: 'temp_call_details_query',
+                    tempId,
+                    callSid
+                }
+            );
                 
             // 🔍 CRITICAL DEBUG: Log query result
             console.log(`🔍 AMD Webhook: Query result for temp_id ${tempId}:`, {
