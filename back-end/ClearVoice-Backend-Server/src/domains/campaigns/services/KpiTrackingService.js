@@ -20,7 +20,6 @@ export class KpiTrackingService {
                     id,
                     call_sid,
                     campaign_id,
-                    campaign_agent_id,
                     transfer_status,
                     transfer_completed_at,
                     interest_expressed,
@@ -54,33 +53,46 @@ export class KpiTrackingService {
                 };
             }
 
-            if (!call.campaign_agent_id) {
-                console.log(`[KPI Tracking] Call ${call.call_sid} has no campaign_agent_id - skipping KPI evaluation`);
+            if (!call.campaign_id) {
+                console.log(`[KPI Tracking] Call ${call.call_sid} is not a campaign call - skipping KPI evaluation`);
                 return { 
                     success: true, 
                     kpiAchieved: null, 
-                    reason: 'No campaign agent associated with call' 
+                    reason: 'Not a campaign call' 
                 };
             }
 
-            const { data: agent, error: agentError } = await supabaseServiceRole
-                .from('campaign_agent_library')
-                .select('id, name, success_kpi_type')
-                .eq('id', call.campaign_agent_id)
+            // Get campaign and its associated agent from agent library
+            const { data: campaign, error: campaignError } = await supabaseServiceRole
+                .from('campaigns')
+                .select(`
+                    id, 
+                    name,
+                    campaign_agent_id,
+                    campaign_agent_library (
+                        id,
+                        name,
+                        success_kpi_type
+                    )
+                `)
+                .eq('id', call.campaign_id)
                 .eq('organization_id', organizationId)
                 .single();
             
-            if (agentError || !agent) {
-                console.error(`[KPI Tracking] Failed to fetch agent ${call.campaign_agent_id}:`, agentError);
-                return { success: false, error: 'Campaign agent not found' };
+            if (campaignError || !campaign) {
+                console.error(`[KPI Tracking] Failed to fetch campaign ${call.campaign_id}:`, campaignError);
+                return { success: false, error: 'Campaign not found' };
             }
 
-            if (!agent.success_kpi_type) {
-                console.log(`[KPI Tracking] Agent ${agent.name} has no success_kpi_type configured - defaulting to null`);
+            // Check if campaign has an associated agent
+            const agent = campaign.campaign_agent_library;
+            
+            if (!agent || !agent.success_kpi_type) {
+                console.log(`[KPI Tracking] Campaign ${campaign.name} has no agent or KPI type configured - skipping`);
                 return { 
                     success: true, 
                     kpiAchieved: null, 
-                    reason: 'No KPI type configured for agent' 
+                    reason: 'No agent or KPI type configured for campaign' 
                 };
             }
 
