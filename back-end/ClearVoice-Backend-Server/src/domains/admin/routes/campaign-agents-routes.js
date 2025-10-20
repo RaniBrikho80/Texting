@@ -244,7 +244,7 @@ router.patch('/:agentId', authenticateToken, async (req, res) => {
   try {
     const { agentId } = req.params;
     const organizationId = req.headers['x-organization-id'];
-    const { name, description, custom_icon, use_case_tags } = req.body;
+    const { name, description, custom_icon, use_case_tags, success_kpi_type } = req.body;
 
     if (!organizationId) {
       return res.status(400).json({
@@ -272,11 +272,21 @@ router.patch('/:agentId', authenticateToken, async (req, res) => {
       }
     }
 
+    // Validate success_kpi_type if provided
+    const validKpiTypes = ['transfers_completed', 'interest_expressed', 'appointments_set', 'information_captured', 'positive_sentiment'];
+    if (success_kpi_type !== undefined && !validKpiTypes.includes(success_kpi_type)) {
+      return res.status(400).json({
+        success: false,
+        error: `Invalid success_kpi_type. Must be one of: ${validKpiTypes.join(', ')}`
+      });
+    }
+
     const updateData = {};
     if (name !== undefined) updateData.name = name;
     if (description !== undefined) updateData.description = description;
     if (custom_icon !== undefined) updateData.custom_icon = custom_icon;
     if (use_case_tags !== undefined) updateData.use_case_tags = use_case_tags;
+    if (success_kpi_type !== undefined) updateData.success_kpi_type = success_kpi_type;
 
     if (Object.keys(updateData).length === 0) {
       return res.status(400).json({
