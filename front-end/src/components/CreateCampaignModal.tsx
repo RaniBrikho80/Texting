@@ -1543,10 +1543,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                                   <span className="text-gray-300">Total Leads:</span>
                                   <span className="font-medium text-white">{parsedLeads.length}</span>
                                 </div>
-                                <div className="flex justify-between items-center">
-                                  <span className="text-gray-300">Cost per Call:</span>
-                                  <span className="font-medium text-white">$0.13</span>
-                                </div>
                                 <div className="h-px bg-emerald-500/20 my-2"></div>
                                 <div className="flex justify-between items-center">
                                   <span className="text-emerald-200 font-semibold">Estimated Total:</span>
