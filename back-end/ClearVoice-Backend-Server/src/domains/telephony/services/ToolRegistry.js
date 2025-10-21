@@ -109,11 +109,11 @@ export const TOOL_LIBRARY = {
     id: 'initiateTransfer',
     name: 'Initiate Transfer',
     category: 'call_routing',
-    description: 'Transfer caller to human agent or team',
+    description: 'Transfer genuinely interested leads to human agent or team',
     ultravoxDefinition: {
       temporaryTool: {
         modelToolName: "initiateTransfer",
-        description: "Execute warm transfer immediately to connect caller to the specified person or team. Call this tool INSTANTLY when transfer destination is confirmed - do not announce the transfer verbally, do not say 'connecting you' or 'one moment', just call the tool silently. The transfer mechanism provides feedback to the caller automatically.",
+        description: "QUALIFICATION REQUIRED: Only call this tool when the lead has expressed GENUINE INTEREST (explicit commitment to visit, book appointment, or speak with your team). DO NOT transfer leads who are just being polite, saying 'maybe', or want to think about it. Valid transfer scenarios: lead wants to schedule an appointment, wants pricing details from your team, has specific questions requiring human expertise, or explicitly requests to speak with someone. Call this tool INSTANTLY when qualified interest is confirmed - do not announce the transfer verbally, do not say 'connecting you' or 'one moment', just call the tool silently. The transfer mechanism provides feedback to the caller automatically.",
         automaticParameters: [
           {
             name: "callId",
