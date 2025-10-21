@@ -439,7 +439,6 @@ class MasterOrganizationService {
             auto_recharge_enabled: false,
             auto_recharge_threshold: 10.00, // $10.00 threshold
             auto_recharge_amount: 50.00, // $50.00 recharge amount
-            billing_model: isEnterprise ? 'enterprise' : 'subscription',
             stripe_customer_id: null,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString()
