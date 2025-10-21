@@ -122,7 +122,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
           const data = await response.json();
           const issues: string[] = [];
           
-          if (!data.hasPaymentMethod) {
+          // Only check payment method if bypass is not enabled
+          if (!data.bypassPayment && !data.hasPaymentMethod) {
             issues.push('No payment method on file');
           }
           

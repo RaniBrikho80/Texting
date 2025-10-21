@@ -571,11 +571,11 @@ router.get('/balance-requirements', authenticateToken, async (req, res) => {
 
         const MINIMUM_BALANCE_DOLLARS = 20;
 
-        // Get organization's Stripe customer ID from organizations table
+        // Get organization's Stripe customer ID and bypass_payment flag from organizations table
         const customerIdField = stripeService._getCustomerIdField();
         const { data: org, error: orgError } = await supabase
             .from('organizations')
-            .select(customerIdField)
+            .select(`${customerIdField}, bypass_payment`)
             .eq('id', organizationId)
             .single();
             
@@ -620,20 +620,26 @@ router.get('/balance-requirements', authenticateToken, async (req, res) => {
             }
         }
 
+        const bypassPayment = org.bypass_payment || false;
         const hasMinimumBalance = balanceDollars >= MINIMUM_BALANCE_DOLLARS;
-        const meetsAllRequirements = hasPaymentMethod && hasMinimumBalance;
+        
+        // If bypass_payment is enabled, only check balance requirement
+        const meetsAllRequirements = bypassPayment 
+            ? hasMinimumBalance  // Bypass: only need minimum balance
+            : (hasPaymentMethod && hasMinimumBalance);  // Normal: need both payment method and balance
 
         return res.json({
             success: true,
             meetsAllRequirements,
             hasPaymentMethod,
             hasMinimumBalance,
+            bypassPayment,  // Include bypass flag in response
             currentBalance: balanceDollars,
             minimumBalance: MINIMUM_BALANCE_DOLLARS,
             balanceShortfall: hasMinimumBalance ? 0 : (MINIMUM_BALANCE_DOLLARS - balanceDollars),
             paymentMethod: paymentMethodDetails,
             requirements: {
-                paymentMethod: hasPaymentMethod ? 'met' : 'required',
+                paymentMethod: bypassPayment ? 'bypassed' : (hasPaymentMethod ? 'met' : 'required'),
                 minimumBalance: hasMinimumBalance ? 'met' : 'required'
             }
         });

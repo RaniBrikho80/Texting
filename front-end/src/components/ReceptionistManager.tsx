@@ -179,9 +179,12 @@ export function ReceptionistManager() {
           const data = await response.json();
           let message = '';
           
-          if (!data.hasPaymentMethod && !data.hasMinimumBalance) {
+          // Only check payment method if bypass is not enabled
+          const needsPaymentMethod = !data.bypassPayment && !data.hasPaymentMethod;
+          
+          if (needsPaymentMethod && !data.hasMinimumBalance) {
             message = 'Payment method and $20 minimum balance required';
-          } else if (!data.hasPaymentMethod) {
+          } else if (needsPaymentMethod) {
             message = 'Payment method required';
           } else if (!data.hasMinimumBalance) {
             const shortfall = data.balanceShortfall || (data.minimumBalance - data.currentBalance);
