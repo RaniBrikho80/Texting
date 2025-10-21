@@ -1,0 +1,670 @@
+  callSid: 'CA6043a73d5713f68f16c86d851bc3d673',
+  status: 'initiated',
+  timestamp: '2025-10-21T21:59:08.654Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T21:59:08.748Z] 🔵 INFO [SubscriptionRoutes] Checking subscription status {
+  userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  systemRole: 'master_admin'
+}
+[2025-10-21T21:59:08.748Z] 🔵 INFO [SubscriptionRoutes] Master admin detected - bypassing subscription requirements { userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f' }
+[GET /organizations/me] Request received. req.user: {
+  id: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  aud: 'authenticated',
+  role: 'authenticated',
+  email: 'zoomvoice@clearvoice.ai',
+  email_confirmed_at: '2025-02-14T18:12:49.581845Z',
+  phone: '',
+  confirmed_at: '2025-02-14T18:12:49.581845Z',
+  last_sign_in_at: '2025-10-21T21:59:08.182252Z',
+  app_metadata: { provider: 'email', providers: [ 'email' ] },
+  user_metadata: { email_verified: true },
+  identities: [
+    {
+      identity_id: '408ba628-2356-4abd-a350-427bd3fb5d42',
+      id: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+      user_id: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+      identity_data: [Object],
+      provider: 'email',
+      last_sign_in_at: '2025-02-14T18:12:49.564315Z',
+      created_at: '2025-02-14T18:12:49.564377Z',
+      updated_at: '2025-02-14T18:12:49.564377Z',
+      email: 'zoomvoice@clearvoice.ai'
+    }
+  ],
+  created_at: '2025-02-14T18:12:49.526611Z',
+  updated_at: '2025-10-21T21:59:08.204553Z',
+  is_anonymous: false,
+  system_role: 'master_admin'
+}
+[GET /organizations/me] userRole: master_admin
+[GET /organizations/me] userId: 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[GET /organizations/me] Master admin branch: Fetching all organizations.
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via temp_id 9ab5b458-1d1d-491e-87ab-f8e04bea2351 fallback for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA1b27f1d51364434eeff21cd2384ed93a',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-10-21T21:59:08.962Z'
+}
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CA1b27f1d51364434eeff21cd2384ed93a',
+  status: 'initiated',
+  timestamp: '2025-10-21T21:59:09.002Z'
+}
+=== Call Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CA6043a73d5713f68f16c86d851bc3d673 in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA6043a73d5713f68f16c86d851bc3d673',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-10-21T21:59:09.856Z'
+}
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CA6043a73d5713f68f16c86d851bc3d673',
+  status: 'ringing',
+  timestamp: '2025-10-21T21:59:09.897Z'
+}
+=== Call Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CA1b27f1d51364434eeff21cd2384ed93a in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA1b27f1d51364434eeff21cd2384ed93a',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-10-21T21:59:10.651Z'
+}
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CA1b27f1d51364434eeff21cd2384ed93a',
+  status: 'ringing',
+  timestamp: '2025-10-21T21:59:10.693Z'
+}
+=== Call Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via temp_id fb1c763a-6692-48f5-ae36-e154abb696f8 fallback for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA2bc22953784ca98ffb849311ac7a4806',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-10-21T21:59:10.932Z'
+}
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CA2bc22953784ca98ffb849311ac7a4806',
+  status: 'initiated',
+  timestamp: '2025-10-21T21:59:10.973Z'
+}
+=== Call Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via temp_id 9ea8aff6-b5c3-44a2-a54a-c221c405e87e fallback for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CAb18cb172bda7045ff098b2232e413e38',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-10-21T21:59:12.307Z'
+}
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CAb18cb172bda7045ff098b2232e413e38',
+  status: 'initiated',
+  timestamp: '2025-10-21T21:59:12.351Z'
+}
+=== Call Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CA426d858909eca53f768c0778cb41c0ae in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA426d858909eca53f768c0778cb41c0ae',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-10-21T21:59:13.403Z'
+}
+[TwilioWebhook] Skipping billing - Status: in-progress, Duration: undefined, Terminal: false
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CA2bc22953784ca98ffb849311ac7a4806 in 'calls' table for path /api/v1/call-status.
+Call status updated successfully: {
+  callSid: 'CA426d858909eca53f768c0778cb41c0ae',
+  status: 'in-progress',
+  timestamp: '2025-10-21T21:59:13.461Z'
+}
+=== Call Status Webhook Complete ===
+
+Successfully updated call status in Supabase: {
+  callSid: 'CA2bc22953784ca98ffb849311ac7a4806',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-10-21T21:59:13.493Z'
+}
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CA2bc22953784ca98ffb849311ac7a4806',
+  status: 'ringing',
+  timestamp: '2025-10-21T21:59:13.530Z'
+}
+=== Call Status Webhook Complete ===
+
+Error fetching feature overrides for org 09ea36df-b780-4e3f-9d90-7866ed53aa83: Could not find a relationship between 'organization_feature_overrides' and 'features' in the schema cache
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CAb18cb172bda7045ff098b2232e413e38 in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CAb18cb172bda7045ff098b2232e413e38',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-10-21T21:59:14.158Z'
+}
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CAb18cb172bda7045ff098b2232e413e38',
+  status: 'ringing',
+  timestamp: '2025-10-21T21:59:14.243Z'
+}
+=== Call Status Webhook Complete ===
+
+[Reporting] Fetching summary for organization: 09ea36df-b780-4e3f-9d90-7866ed53aa83, range: ytd (2025-01-01T00:00:00.000Z to 2025-10-21T21:59:14.244Z)
+[Reporting] Fetching summary for organization: 09ea36df-b780-4e3f-9d90-7866ed53aa83, range: 30days (2025-09-21T21:59:14.287Z to 2025-10-21T21:59:14.287Z)
+DEBUG: Querying call_transfers for organization: 09ea36df-b780-4e3f-9d90-7866ed53aa83 Date range: 2025-01-01T00:00:00.000Z to 2025-10-21T21:59:14.244Z
+DEBUG: Supabase query result: {
+  error: null,
+  dataLength: 2,
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  dateRange: '2025-01-01T00:00:00.000Z to 2025-10-21T21:59:14.244Z'
+}
+DEBUG: Transfer data for metrics: {
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  recordCount: 2,
+  dateRange: '2025-01-01T00:00:00.000Z to 2025-10-21T21:59:14.244Z',
+  sampleRecords: [
+    {
+      transfer_status: 'initiated',
+      transfer_duration: null,
+      transfer_timestamp: '2025-10-21T20:33:11.683+00:00'
+    },
+    {
+      transfer_status: 'completed',
+      transfer_duration: null,
+      transfer_timestamp: '2025-10-21T21:35:32.54+00:00'
+    }
+  ]
+}
+DEBUG: Transfer metrics calculation: {
+  successful: 1,
+  failed: 0,
+  totalDuration: 0,
+  recordsProcessed: 2,
+  dateRange: '2025-01-01T00:00:00.000Z to 2025-10-21T21:59:14.244Z'
+}
+[AdminStatus] Checking admin status for user: zoomvoice@clearvoice.ai (ID: 1fd40992-5550-44ba-9a44-32dc5fc7714f)
+DEBUG: Querying call_transfers for organization: 09ea36df-b780-4e3f-9d90-7866ed53aa83 Date range: 2025-09-21T21:59:14.287Z to 2025-10-21T21:59:14.287Z
+
+=== Potential Deals Request ===
+Request headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36',
+  accept: 'application/json',
+  'accept-encoding': 'gzip, deflate, br, zstd',
+  'accept-language': 'en-US,en;q=0.9',
+  authorization: 'Bearer eyJhbGciOiJIUzI1NiIsImtpZCI6ImVxNEo0RHhGVFZYTXdNZHciLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL3Rsa251YWt1cXJxa3RyanJmb2d2LnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIxZmQ0MDk5Mi01NTUwLTQ0YmEtOWE0NC0zMmRjNWZjNzcxNGYiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzYxMDg3NTQ4LCJpYXQiOjE3NjEwODM5NDgsImVtYWlsIjoiem9vbXZvaWNlQGNsZWFydm9pY2UuYWkiLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc2MTA4Mzk0OH1dLCJzZXNzaW9uX2lkIjoiNzQ3ZWU3NDAtMWM0My00YTU1LWEyZTYtZmI3MzEyZDY0MjAwIiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.1PKBW34cdc6ecpHen_HeUuE5bNNMiNoCu4ERcEFerW4',
+  cookie: '__stripe_mid=80c0a21d-63e2-4a1f-a701-d5ae540e56b8524fdc; __stripe_sid=8a26bcab-385b-4ce5-a885-69031d4d39561d9d5a',
+  priority: 'u=1, i',
+  referer: 'https://app.lojiq.ai/transfers',
+  'sec-ch-ua': '"Google Chrome";v="141", "Not?A_Brand";v="8", "Chromium";v="141"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"Windows"',
+  'sec-fetch-dest': 'empty',
+  'sec-fetch-mode': 'cors',
+  'sec-fetch-site': 'same-origin',
+  'x-forwarded-for': '24.127.117.208',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-organization-id': '09ea36df-b780-4e3f-9d90-7866ed53aa83'
+}
+Request query: { start_date: '2025-01-01', limit: '100' }
+Building Supabase query with params: {
+  contacted: undefined,
+  interested: undefined,
+  start_date: '2025-01-01',
+  end_date: undefined,
+  min_confidence: undefined,
+  limit: '100',
+  offset: 0,
+  sort_by: 'call_datetime',
+  sort_order: 'desc'
+}
+[AdminStatus] User data for zoomvoice@clearvoice.ai: { systemRole: 'master_admin', email: 'zoomvoice@clearvoice.ai' }
+[AdminStatus] User zoomvoice@clearvoice.ai is master admin
+DEBUG: Supabase query result: {
+  error: null,
+  dataLength: 2,
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  dateRange: '2025-09-21T21:59:14.287Z to 2025-10-21T21:59:14.287Z'
+}
+DEBUG: Transfer data for metrics: {
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  recordCount: 2,
+  dateRange: '2025-09-21T21:59:14.287Z to 2025-10-21T21:59:14.287Z',
+  sampleRecords: [
+    {
+      transfer_status: 'initiated',
+      transfer_duration: null,
+      transfer_timestamp: '2025-10-21T20:33:11.683+00:00'
+    },
+    {
+      transfer_status: 'completed',
+      transfer_duration: null,
+      transfer_timestamp: '2025-10-21T21:35:32.54+00:00'
+    }
+  ]
+}
+DEBUG: Transfer metrics calculation: {
+  successful: 1,
+  failed: 0,
+  totalDuration: 0,
+  recordsProcessed: 2,
+  dateRange: '2025-09-21T21:59:14.287Z to 2025-10-21T21:59:14.287Z'
+}
+[PotentialDeals] User lookup: {
+  email: 'zoomvoice@clearvoice.ai',
+  userData: {
+    id: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+    system_role: 'master_admin'
+  }
+}
+Executing Supabase query...
+
+=== Manage Extension Request ===
+Request headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36',
+  'content-length': '52',
+  accept: 'application/json',
+  'accept-encoding': 'gzip, deflate, br, zstd',
+  'accept-language': 'en-US,en;q=0.9',
+  authorization: 'Bearer eyJhbGciOiJIUzI1NiIsImtpZCI6ImVxNEo0RHhGVFZYTXdNZHciLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL3Rsa251YWt1cXJxa3RyanJmb2d2LnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIxZmQ0MDk5Mi01NTUwLTQ0YmEtOWE0NC0zMmRjNWZjNzcxNGYiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzYxMDg3NTQ4LCJpYXQiOjE3NjEwODM5NDgsImVtYWlsIjoiem9vbXZvaWNlQGNsZWFydm9pY2UuYWkiLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc2MTA4Mzk0OH1dLCJzZXNzaW9uX2lkIjoiNzQ3ZWU3NDAtMWM0My00YTU1LWEyZTYtZmI3MzEyZDY0MjAwIiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.1PKBW34cdc6ecpHen_HeUuE5bNNMiNoCu4ERcEFerW4',
+  'content-type': 'application/json',
+  cookie: '__stripe_mid=80c0a21d-63e2-4a1f-a701-d5ae540e56b8524fdc; __stripe_sid=8a26bcab-385b-4ce5-a885-69031d4d39561d9d5a',
+  origin: 'https://app.lojiq.ai',
+  priority: 'u=1, i',
+  referer: 'https://app.lojiq.ai/transfers',
+  'sec-ch-ua': '"Google Chrome";v="141", "Not?A_Brand";v="8", "Chromium";v="141"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"Windows"',
+  'sec-fetch-dest': 'empty',
+  'sec-fetch-mode': 'cors',
+  'sec-fetch-site': 'same-origin',
+  'x-forwarded-for': '24.127.117.208',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-organization-id': '09ea36df-b780-4e3f-9d90-7866ed53aa83'
+}
+Request body: { email: 'zoomvoice@clearvoice.ai', extension: '20' }
+Processing extension registration: {
+  email: 'zoomvoice@clearvoice.ai',
+  extension: '20',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83'
+}
+Retrieved 0 potential deals { total: 0, dataPreview: [] }
+Existing extension found for this organization, updating: {
+  id: '6e2c1a01-d8fa-458b-932a-159a56037afd',
+  user_email: 'zoomvoice@clearvoice.ai',
+  extension: '20',
+  client_name: 'client:extension20',
+  created_at: '2025-10-21T15:50:57.372933+00:00',
+  status: 'offline',
+  last_seen: '2025-10-21T21:41:28.055525+00:00',
+  device_status: 'offline',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83'
+}
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+12482077361',
+  ToState: 'MI',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '48381',
+  StirStatus: 'B',
+  CallSid: 'CA426d858909eca53f768c0778cb41c0ae',
+  To: '+12482077361',
+  CallerZip: '48374',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '48381',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '1263',
+  CalledCity: 'NORTHVILLE',
+  CallStatus: 'in-progress',
+  From: '+12484221394',
+  AccountSid: 'AC24a1ac7e2a7ece812c1bebd2387b142e',
+  CalledCountry: 'US',
+  CallerCity: 'TROY',
+  ToCity: 'NORTHVILLE',
+  FromCountry: 'US',
+  Caller: '+12484221394',
+  FromCity: 'TROY',
+  CalledState: 'MI',
+  FromZip: '48374',
+  AnsweredBy: 'machine_start',
+  FromState: 'MI'
+}
+Request query: { temp_id: 'ed80e338-9eb1-437d-8c84-7b21b5d23996', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: ed80e338-9eb1-437d-8c84-7b21b5d23996
+[DB Query] Starting query with 3000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: 'ed80e338-9eb1-437d-8c84-7b21b5d23996',
+  callSid: 'CA426d858909eca53f768c0778cb41c0ae',
+  timestamp: '2025-10-21T21:59:14.607Z'
+}
+Supabase update successful: {
+  id: '6e2c1a01-d8fa-458b-932a-159a56037afd',
+  user_email: 'zoomvoice@clearvoice.ai',
+  extension: '20',
+  client_name: 'client:extension20',
+  created_at: '2025-10-21T15:50:57.372933+00:00',
+  status: 'offline',
+  last_seen: '2025-10-21T21:59:14.598633+00:00',
+  device_status: 'offline',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83'
+}
+Agent zoomvoice@clearvoice.ai (ext: 20) already exists in database for org 09ea36df-b780-4e3f-9d90-7866ed53aa83, skipping registration
+=== Manage Extension Complete ===
+
+✅ [DB Query] Completed in 41ms {
+  operation: 'temp_call_details_query',
+  tempId: 'ed80e338-9eb1-437d-8c84-7b21b5d23996',
+  callSid: 'CA426d858909eca53f768c0778cb41c0ae',
+  duration: 41,
+  timestamp: '2025-10-21T21:59:14.649Z'
+}
+🔍 AMD Webhook: Query result for temp_id ed80e338-9eb1-437d-8c84-7b21b5d23996: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  created_at: '2025-10-21T21:58:40.876652+00:00',
+  expires_at: '2025-10-21T22:28:40.809+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: 'ed80e338-9eb1-437d-8c84-7b21b5d23996',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Keeping temp_call_details record ed80e338-9eb1-437d-8c84-7b21b5d23996 for billing webhook
+AMD result for call CA426d858909eca53f768c0778cb41c0ae: {
+  answeredBy: 'machine_start',
+  status: 'in-progress',
+  machineDetectionDuration: '1263',
+  direction: 'outbound-api',
+  from: '+12484221394',
+  to: '+12482077361',
+  hasCallDetails: true,
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  callType: 'campaign',
+  tempId: 'ed80e338-9eb1-437d-8c84-7b21b5d23996',
+  timestamp: '2025-10-21T21:59:14.651Z'
+}
+Voicemail detected for call CA426d858909eca53f768c0778cb41c0ae - playing message and hanging up
+[AMD] Voicemail detected for campaign call CA426d858909eca53f768c0778cb41c0ae
+[AMD] Campaign call CA426d858909eca53f768c0778cb41c0ae should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CA426d858909eca53f768c0778cb41c0ae
+[Campaign AMD] Voicemail - updating lead 8ed68d97-0ee5-435d-8cfa-feb2432a7925 status for retry eligibility
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead 8ed68d97-0ee5-435d-8cfa-feb2432a7925
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CAbb483bdfcfb70a6e94b5190743e1f0d9 in 'calls' table for path /api/v1/call-status.
+[OnlineUsers] Org 09ea36df-b780-4e3f-9d90-7866ed53aa83: 1 online out of 0 total (0%)
+Successfully updated call status in Supabase: {
+  callSid: 'CAbb483bdfcfb70a6e94b5190743e1f0d9',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-10-21T21:59:14.926Z'
+}
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+[OnlineUsers] Org 09ea36df-b780-4e3f-9d90-7866ed53aa83: 1 online out of 0 total (0%)
+Call status updated successfully: {
+  callSid: 'CAbb483bdfcfb70a6e94b5190743e1f0d9',
+  status: 'initiated',
+  timestamp: '2025-10-21T21:59:14.955Z'
+}
+=== Call Status Webhook Complete ===
+
+
+🔄 [2025-10-21T21:59:15.073Z] Starting Twilio sync #1...
+📋 Found 26 organizations with Twilio credentials
+
+=== Token Generation Request ===
+Request URL: /api/v1/twilio-token?agentEmail=zoomvoice%40clearvoice.ai&clientName=client%3Aextension20&extension=20
+Query parameters: {
+  agentEmail: 'zoomvoice@clearvoice.ai',
+  clientName: 'client:extension20',
+  extension: '20'
+}
+Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36',
+  accept: 'application/json',
+  'accept-encoding': 'gzip, deflate, br, zstd',
+  'accept-language': 'en-US,en;q=0.9',
+  authorization: 'Bearer eyJhbGciOiJIUzI1NiIsImtpZCI6ImVxNEo0RHhGVFZYTXdNZHciLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL3Rsa251YWt1cXJxa3RyanJmb2d2LnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIxZmQ0MDk5Mi01NTUwLTQ0YmEtOWE0NC0zMmRjNWZjNzcxNGYiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzYxMDg3NTQ4LCJpYXQiOjE3NjEwODM5NDgsImVtYWlsIjoiem9vbXZvaWNlQGNsZWFydm9pY2UuYWkiLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc2MTA4Mzk0OH1dLCJzZXNzaW9uX2lkIjoiNzQ3ZWU3NDAtMWM0My00YTU1LWEyZTYtZmI3MzEyZDY0MjAwIiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.1PKBW34cdc6ecpHen_HeUuE5bNNMiNoCu4ERcEFerW4',
+  'content-type': 'application/json',
+  cookie: '__stripe_mid=80c0a21d-63e2-4a1f-a701-d5ae540e56b8524fdc; __stripe_sid=8a26bcab-385b-4ce5-a885-69031d4d39561d9d5a',
+  priority: 'u=1, i',
+  referer: 'https://app.lojiq.ai/agentic-calling/outbound',
+  'sec-ch-ua': '"Google Chrome";v="141", "Not?A_Brand";v="8", "Chromium";v="141"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"Windows"',
+  'sec-fetch-dest': 'empty',
+  'sec-fetch-mode': 'cors',
+  'sec-fetch-site': 'same-origin',
+  'x-forwarded-for': '24.127.117.208',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-organization-id': '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  origin: undefined
+}
+Found extension data: {
+  clientName: 'client:extension20',
+  extension: '20',
+  email: 'zoomvoice@clearvoice.ai'
+}
+Credential format check: {
+  accountSidLength: 34,
+  accountSidPrefix: 'AC',
+  apiKeyLength: 34,
+  apiKeyPrefix: 'SK',
+  apiSecretLength: 122,
+  twimlAppSidLength: 34,
+  twimlAppSidPrefix: 'AP'
+}
+Token details: {
+  length: 542,
+  identity: 'client:extension20',
+  grants: [
+    {
+      key: 'voice',
+      incomingAllow: true,
+      outgoingApplicationSid: 'AP65ef438664fa7cd2b828a1d3b9a06c8f'
+    }
+  ],
+  ttl: 3600,
+  timestamp: '2025-10-21T21:59:15.570Z'
+}
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via temp_id e4bc0419-51db-45da-911e-6b3989ae6e8c fallback for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CAa9b8629fec7ce000d0c9de4f77a2875c',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-10-21T21:59:16.167Z'
+}
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CAa9b8629fec7ce000d0c9de4f77a2875c',
+  status: 'initiated',
+  timestamp: '2025-10-21T21:59:16.209Z'
+}
+=== Call Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CAbb483bdfcfb70a6e94b5190743e1f0d9 in 'calls' table for path /api/v1/call-status.
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CAbb483bdfcfb70a6e94b5190743e1f0d9 in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CAbb483bdfcfb70a6e94b5190743e1f0d9',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-10-21T21:59:16.686Z'
+}
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CAbb483bdfcfb70a6e94b5190743e1f0d9',
+  status: 'ringing',
+  timestamp: '2025-10-21T21:59:16.723Z'
+}
+=== Call Status Webhook Complete ===
+
+Successfully updated call status in Supabase: {
+  callSid: 'CAbb483bdfcfb70a6e94b5190743e1f0d9',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-10-21T21:59:16.753Z'
+}
+[TwilioWebhook] Skipping billing - Status: in-progress, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CAbb483bdfcfb70a6e94b5190743e1f0d9',
+  status: 'in-progress',
+  timestamp: '2025-10-21T21:59:16.789Z'
+}
+=== Call Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CAa9b8629fec7ce000d0c9de4f77a2875c in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CAa9b8629fec7ce000d0c9de4f77a2875c',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-10-21T21:59:17.243Z'
+}
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CAa9b8629fec7ce000d0c9de4f77a2875c',
+  status: 'ringing',
+  timestamp: '2025-10-21T21:59:17.276Z'
+}
+=== Call Status Webhook Complete ===
+
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+12482091703',
+  ToState: 'MI',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '48342',
+  StirStatus: 'B',
+  CallSid: 'CAbb483bdfcfb70a6e94b5190743e1f0d9',
+  To: '+12482091703',
+  CallerZip: '48237',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '48342',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '1313',
+  CalledCity: 'PONTIAC',
+  CallStatus: 'in-progress',
+  From: '+12489272725',
+  AccountSid: 'AC24a1ac7e2a7ece812c1bebd2387b142e',
+  CalledCountry: 'US',
+  CallerCity: 'PONTIAC',
+  ToCity: 'PONTIAC',
+  FromCountry: 'US',
+  Caller: '+12489272725',
+  FromCity: 'PONTIAC',
+  CalledState: 'MI',
+  FromZip: '48237',
+  AnsweredBy: 'machine_start',
+  FromState: 'MI'
+}
+Request query: { temp_id: '34b76ecd-80e4-4b4b-a381-14350a33be6e', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 34b76ecd-80e4-4b4b-a381-14350a33be6e
+[DB Query] Starting query with 3000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: '34b76ecd-80e4-4b4b-a381-14350a33be6e',
+  callSid: 'CAbb483bdfcfb70a6e94b5190743e1f0d9',
+  timestamp: '2025-10-21T21:59:18.011Z'
+}
+✅ [DB Query] Completed in 37ms {
+  operation: 'temp_call_details_query',
+  tempId: '34b76ecd-80e4-4b4b-a381-14350a33be6e',
+  callSid: 'CAbb483bdfcfb70a6e94b5190743e1f0d9',
+  duration: 37,
+  timestamp: '2025-10-21T21:59:18.048Z'
+}
+🔍 AMD Webhook: Query result for temp_id 34b76ecd-80e4-4b4b-a381-14350a33be6e: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  created_at: '2025-10-21T21:59:13.556375+00:00',
+  expires_at: '2025-10-21T22:29:13.477+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '34b76ecd-80e4-4b4b-a381-14350a33be6e',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Keeping temp_call_details record 34b76ecd-80e4-4b4b-a381-14350a33be6e for billing webhook
+AMD result for call CAbb483bdfcfb70a6e94b5190743e1f0d9: {
+  answeredBy: 'machine_start',
+  status: 'in-progress',
+  machineDetectionDuration: '1313',
+  direction: 'outbound-api',
+  from: '+12489272725',
+  to: '+12482091703',
+  hasCallDetails: true,
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  callType: 'campaign',
+  tempId: '34b76ecd-80e4-4b4b-a381-14350a33be6e',
+  timestamp: '2025-10-21T21:59:18.049Z'
+}
+Voicemail detected for call CAbb483bdfcfb70a6e94b5190743e1f0d9 - playing message and hanging up
+[AMD] Voicemail detected for campaign call CAbb483bdfcfb70a6e94b5190743e1f0d9
+[AMD] Campaign call CAbb483bdfcfb70a6e94b5190743e1f0d9 should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CAbb483bdfcfb70a6e94b5190743e1f0d9
+[Campaign AMD] Voicemail - updating lead 02011ded-9c10-4abf-bf55-057a1ff75b41 status for retry eligibility
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead 02011ded-9c10-4abf-bf55-057a1ff75b41
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-786
