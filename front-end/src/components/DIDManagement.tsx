@@ -116,12 +116,12 @@ export function DIDManagement() {
     }
   };
 
-  const handlePurchaseNumber = async (phoneNumber: string) => {
+  const handlePurchaseNumber = async (phoneNumbers: string[]) => {
     try {
       const token = localStorage.getItem('jwt_token');
-      console.log('Purchasing number:', phoneNumber);
+      console.log('Purchasing numbers:', phoneNumbers);
       
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/dids/purchase-enhanced`, {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/dids/purchase-bulk`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -131,7 +131,7 @@ export function DIDManagement() {
         },
         body: JSON.stringify({
           organization_id: organization?.id,
-          phone_number: phoneNumber
+          phone_numbers: phoneNumbers
         }),
       });
 
@@ -139,14 +139,14 @@ export function DIDManagement() {
       console.log('Purchase response:', responseData);
       
       if (!response.ok || !responseData.success) {
-        throw new Error(responseData.error || 'Failed to purchase phone number');
+        throw new Error(responseData.error || 'Failed to purchase phone numbers');
       }
 
       setShowSearchModal(false);
       fetchData();
-    } catch (error) {
-      console.error('Error purchasing number:', error);
-      setError('Failed to purchase phone number');
+    } catch (error: any) {
+      console.error('Error purchasing numbers:', error);
+      throw error;
     }
   };
 

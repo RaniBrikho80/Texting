@@ -224,6 +224,82 @@ router.post('/purchase-enhanced', authenticateToken, requireAnyPermission(['dids
 });
 
 /**
+ * @route POST /api/v1/dids/purchase-bulk
+ * @desc Purchase multiple DIDs in a single transaction
+ * @access Private (Organization members)
+ */
+router.post('/purchase-bulk', authenticateToken, requireAnyPermission(['dids:manage', 'dids:manage_own']), async (req, res) => {
+    try {
+        const { organization_id, phone_numbers, ...config } = req.body;
+        
+        if (!organization_id || !phone_numbers || !Array.isArray(phone_numbers) || phone_numbers.length === 0) {
+            return res.status(400).json({ error: 'organization_id and phone_numbers array are required' });
+        }
+        
+        if (phone_numbers.length > 50) {
+            return res.status(400).json({ error: 'Maximum 50 numbers can be purchased at once' });
+        }
+        
+        console.log(`📦 Bulk Purchase Request for org ${organization_id}:`);
+        console.log(`   Purchasing ${phone_numbers.length} numbers...`);
+        
+        const results = [];
+        let successCount = 0;
+        let failureCount = 0;
+        
+        for (const phone_number of phone_numbers) {
+            try {
+                const purchaseResult = await purchaseDIDEnhanced(organization_id, phone_number, config, req.userId);
+                
+                if (purchaseResult.success) {
+                    results.push({
+                        phone_number,
+                        success: true,
+                        did: purchaseResult.did
+                    });
+                    successCount++;
+                    console.log(`   ✅ ${phone_number} - Success`);
+                } else {
+                    results.push({
+                        phone_number,
+                        success: false,
+                        error: purchaseResult.error || 'Purchase failed'
+                    });
+                    failureCount++;
+                    console.log(`   ❌ ${phone_number} - Failed: ${purchaseResult.error}`);
+                }
+            } catch (error) {
+                results.push({
+                    phone_number,
+                    success: false,
+                    error: error.message || 'Purchase failed'
+                });
+                failureCount++;
+                console.log(`   ❌ ${phone_number} - Error: ${error.message}`);
+            }
+        }
+        
+        console.log(`\n📊 Bulk Purchase Summary:`);
+        console.log(`   Total: ${phone_numbers.length}`);
+        console.log(`   Success: ${successCount}`);
+        console.log(`   Failed: ${failureCount}`);
+        
+        res.json({
+            success: successCount > 0,
+            results,
+            summary: {
+                total: phone_numbers.length,
+                success: successCount,
+                failed: failureCount
+            }
+        });
+    } catch (error) {
+        console.error('Error in bulk purchase:', error);
+        res.status(500).json({ error: 'Failed to process bulk purchase', details: error.message });
+    }
+});
+
+/**
  * @route DELETE /api/v1/dids/release-enhanced/:did_id
  * @desc Release a DID with enhanced audit logging
  * @access Private (Organization members)
