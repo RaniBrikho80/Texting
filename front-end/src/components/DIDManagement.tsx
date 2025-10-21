@@ -138,12 +138,16 @@ export function DIDManagement() {
       const responseData = await response.json();
       console.log('Purchase response:', responseData);
       
-      if (!response.ok || !responseData.success) {
+      if (!response.ok) {
         throw new Error(responseData.error || 'Failed to purchase phone numbers');
       }
 
+      // Close modal and refresh data even on partial success
       setShowSearchModal(false);
       fetchData();
+      
+      // Return the results for the modal to display
+      return responseData;
     } catch (error: any) {
       console.error('Error purchasing numbers:', error);
       throw error;

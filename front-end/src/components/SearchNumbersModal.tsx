@@ -153,31 +153,41 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, organizationId
   const handleBulkPurchase = async () => {
     setCurrentStep('processing');
     setIsProcessing(true);
-    const results: PurchaseResult[] = [];
 
     try {
       const phoneNumbers = selectedNumbers.map(n => n.phoneNumber || '');
       
-      // Call the bulk purchase function
-      await onPurchase(phoneNumbers);
+      // Call the bulk purchase function - it returns the response data
+      const response = await onPurchase(phoneNumbers);
       
-      // Mark all as successful (if no error was thrown, all purchases succeeded)
-      for (const phoneNumber of phoneNumbers) {
-        results.push({ phoneNumber, success: true });
+      // Parse the backend response
+      if (response && response.results && Array.isArray(response.results)) {
+        // Map backend results to our PurchaseResult format
+        const results: PurchaseResult[] = response.results.map((r: any) => ({
+          phoneNumber: r.phone_number,
+          success: r.success,
+          error: r.error
+        }));
+        
+        setPurchaseResults(results);
+      } else {
+        // Fallback: if no detailed results, assume all succeeded
+        const results: PurchaseResult[] = phoneNumbers.map(phoneNumber => ({
+          phoneNumber,
+          success: true
+        }));
+        setPurchaseResults(results);
       }
       
-      setPurchaseResults(results);
       setIsProcessing(false);
       setCurrentStep('success');
     } catch (error: any) {
-      // Mark all as failed on error
-      for (const num of selectedNumbers) {
-        results.push({ 
-          phoneNumber: num.phoneNumber || '', 
-          success: false,
-          error: error.message || 'Purchase failed'
-        });
-      }
+      // Complete failure - mark all as failed
+      const results: PurchaseResult[] = selectedNumbers.map(num => ({ 
+        phoneNumber: num.phoneNumber || '', 
+        success: false,
+        error: error.message || 'Purchase failed'
+      }));
       
       setPurchaseResults(results);
       setIsProcessing(false);
@@ -565,9 +575,21 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, organizationId
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
                     transition={{ type: "spring", duration: 0.6, delay: 0.2 }}
-                    className="w-20 h-20 mx-auto mb-6 bg-gradient-to-br from-emerald-500 to-green-600 rounded-full flex items-center justify-center shadow-2xl shadow-emerald-500/50"
+                    className={`w-20 h-20 mx-auto mb-6 rounded-full flex items-center justify-center shadow-2xl ${
+                      failureCount === 0 
+                        ? 'bg-gradient-to-br from-emerald-500 to-green-600 shadow-emerald-500/50'
+                        : successCount === 0
+                        ? 'bg-gradient-to-br from-red-500 to-red-600 shadow-red-500/50'
+                        : 'bg-gradient-to-br from-amber-500 to-orange-600 shadow-amber-500/50'
+                    }`}
                   >
-                    <CheckCircle2 className="w-12 h-12 text-white" />
+                    {failureCount === 0 ? (
+                      <CheckCircle2 className="w-12 h-12 text-white" />
+                    ) : successCount === 0 ? (
+                      <AlertCircle className="w-12 h-12 text-white" />
+                    ) : (
+                      <AlertCircle className="w-12 h-12 text-white" />
+                    )}
                   </motion.div>
                   
                   <motion.h3
@@ -576,7 +598,7 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, organizationId
                     transition={{ delay: 0.3 }}
                     className="text-3xl font-bold text-white mb-2"
                   >
-                    Purchase Complete!
+                    {failureCount === 0 ? 'Purchase Complete!' : successCount === 0 ? 'Purchase Failed' : 'Partial Success'}
                   </motion.h3>
                   
                   <motion.p
@@ -589,29 +611,73 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, organizationId
                   </motion.p>
                 </div>
 
-                {failureCount > 0 && (
-                  <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
-                    <p className="text-sm text-red-300">
-                      {failureCount} number{failureCount !== 1 ? 's' : ''} failed to provision. Please try again or contact support.
-                    </p>
+                {/* Detailed Results */}
+                {purchaseResults.length > 0 && (
+                  <div className="space-y-3 max-h-64 overflow-y-auto">
+                    {purchaseResults.map((result, index) => (
+                      <motion.div
+                        key={result.phoneNumber}
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 0.5 + index * 0.05 }}
+                        className={`flex items-center justify-between p-4 rounded-xl border ${
+                          result.success
+                            ? 'bg-emerald-500/10 border-emerald-500/30'
+                            : 'bg-red-500/10 border-red-500/30'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          {result.success ? (
+                            <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+                          ) : (
+                            <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0" />
+                          )}
+                          <div>
+                            <div className={`font-mono font-semibold ${result.success ? 'text-emerald-300' : 'text-red-300'}`}>
+                              {formatPhoneNumber(result.phoneNumber)}
+                            </div>
+                            {result.error && (
+                              <div className="text-sm text-red-400 mt-1">{result.error}</div>
+                            )}
+                          </div>
+                        </div>
+                        <span className={`text-sm font-medium ${result.success ? 'text-emerald-300' : 'text-red-300'}`}>
+                          {result.success ? 'Success' : 'Failed'}
+                        </span>
+                      </motion.div>
+                    ))}
                   </div>
                 )}
 
-                <div className="bg-gradient-to-br from-emerald-500/10 to-green-500/10 border border-emerald-500/20 rounded-xl p-6">
+                <div className={`bg-gradient-to-br border rounded-xl p-6 ${
+                  failureCount === 0
+                    ? 'from-emerald-500/10 to-green-500/10 border-emerald-500/20'
+                    : 'from-amber-500/10 to-orange-500/10 border-amber-500/20'
+                }`}>
                   <h4 className="font-semibold text-white mb-4">Purchase Summary</h4>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between text-slate-300">
                       <span>Numbers Purchased:</span>
                       <span className="font-medium text-emerald-300">{successCount}</span>
                     </div>
-                    <div className="flex justify-between text-slate-300">
-                      <span>Setup Fees:</span>
-                      <span className="font-medium">${totalSetupCost.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between text-slate-300">
-                      <span>Monthly Recurring:</span>
-                      <span className="font-medium">${totalMonthlyCost.toFixed(2)}/month</span>
-                    </div>
+                    {failureCount > 0 && (
+                      <div className="flex justify-between text-slate-300">
+                        <span>Failed:</span>
+                        <span className="font-medium text-red-300">{failureCount}</span>
+                      </div>
+                    )}
+                    {successCount > 0 && (
+                      <>
+                        <div className="flex justify-between text-slate-300">
+                          <span>Setup Fees:</span>
+                          <span className="font-medium">${totalSetupCost.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between text-slate-300">
+                          <span>Monthly Recurring:</span>
+                          <span className="font-medium">${totalMonthlyCost.toFixed(2)}/month</span>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
 
