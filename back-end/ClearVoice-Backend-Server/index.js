@@ -52,6 +52,7 @@ import { LOG_LEVELS, CURRENT_LOG_LEVEL, DISABLE_HEARTBEAT_LOGS, DISABLE_STATUS_B
 import { analyzeTranscriptWithAI } from './src/domains/analytics/services/ai-transcript-analyzer.js';
 import { analyzeCampaignTranscript, storeCampaignAnalysis } from './tools/analysis/campaign-transcript-analyzer.js';
 import CampaignService from './src/domains/campaigns/services/CampaignService.js';
+import TranscriptAnalysisService from './src/domains/analytics/services/TranscriptAnalysisService.js';
 import unifiedConcurrencyManager from './src/domains/telephony/services/UnifiedConcurrencyManager.js';
 import MeteringService from './src/domains/billing/services/MeteringService.js';
 
@@ -8048,6 +8049,104 @@ if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
                 
                 // Log as non-blocking error - don't let transcript storage failures break webhook processing
                 console.error(`[TranscriptStorage] 🚨 TRANSCRIPT STORAGE ALERT: Failed to store transcript for call ${callId} - analytics may be affected`);
+            }
+        });
+
+        // 2.7. Analyze intent for campaign KPIs (async, non-blocking)
+        setImmediate(async () => {
+            try {
+                // Only analyze intent for campaign calls
+                const isCampaignCall = details.metadata?.campaign_id;
+                
+                if (!isCampaignCall) {
+                    return; // Skip intent analysis for non-campaign calls (receptionist calls)
+                }
+                
+                console.log(`[IntentAnalysis] Starting intent analysis for campaign call ${callId}`);
+                
+                // Analyze transcript for customer intent
+                const intentResult = await TranscriptAnalysisService.analyzeIntent(transcript);
+                
+                console.log(`[IntentAnalysis] Intent analysis complete for call ${callId}:`, {
+                    intent_identified: intentResult.intent_identified,
+                    confidence: intentResult.intent_confidence,
+                    reasoning: intentResult.reasoning
+                });
+                
+                // Update the call record with intent analysis results
+                const maxRetries = 3;
+                const retryDelay = 2000; // 2 seconds
+                
+                for (let attempt = 1; attempt <= maxRetries; attempt++) {
+                    try {
+                        let updateResult = null;
+                        
+                        // Primary lookup: Search by Twilio call SID if available
+                        if (details.metadata?.twilio_call_sid) {
+                            const { data, error } = await supabaseServiceRole
+                                .from('calls')
+                                .update({ 
+                                    intent_identified: intentResult.intent_identified,
+                                    intent_confidence: intentResult.intent_confidence
+                                })
+                                .eq('call_sid', details.metadata.twilio_call_sid)
+                                .eq('organization_id', current_organization_id)
+                                .select('id, call_sid');
+                            
+                            updateResult = { data, error };
+                            
+                            if (!error && data && data.length > 0) {
+                                console.log(`[IntentAnalysis] ✅ Successfully stored intent via Twilio SID on attempt ${attempt}`);
+                                break;
+                            }
+                        }
+                        
+                        // Fallback lookup: Search by Ultravox call ID
+                        if (!updateResult?.data || updateResult.data.length === 0) {
+                            const { data, error } = await supabaseServiceRole
+                                .from('calls')
+                                .update({ 
+                                    intent_identified: intentResult.intent_identified,
+                                    intent_confidence: intentResult.intent_confidence
+                                })
+                                .eq('ultravox_call_id', callId)
+                                .eq('organization_id', current_organization_id)
+                                .select('id, ultravox_call_id');
+                            
+                            updateResult = { data, error };
+                            
+                            if (!error && data && data.length > 0) {
+                                console.log(`[IntentAnalysis] ✅ Successfully stored intent via Ultravox ID on attempt ${attempt}`);
+                                break;
+                            }
+                        }
+                        
+                        // If we reach here, no record was found
+                        if (attempt < maxRetries) {
+                            console.log(`[IntentAnalysis] Call record not found on attempt ${attempt}/${maxRetries}, retrying in ${retryDelay}ms...`);
+                            await new Promise(resolve => setTimeout(resolve, retryDelay));
+                        } else {
+                            console.warn(`[IntentAnalysis] ⚠️ Could not find call record after ${maxRetries} attempts for call ${callId}`);
+                        }
+                        
+                    } catch (storageError) {
+                        console.error(`[IntentAnalysis] ❌ Error storing intent on attempt ${attempt}:`, storageError.message);
+                        
+                        if (attempt === maxRetries) {
+                            throw storageError;
+                        }
+                        
+                        await new Promise(resolve => setTimeout(resolve, retryDelay));
+                    }
+                }
+                
+            } catch (finalError) {
+                console.error(`[IntentAnalysis] 💥 Critical error analyzing intent for call ${callId}:`, {
+                    error: finalError.message,
+                    stack: finalError.stack,
+                    callId,
+                    twilioCallSid: details.metadata?.twilio_call_sid
+                });
             }
         });
 

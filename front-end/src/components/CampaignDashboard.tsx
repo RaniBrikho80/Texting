@@ -61,6 +61,8 @@ interface CampaignProgress {
   completionPercentage: number;
   totalCalls: number;
   averageCallDuration: number;
+  intentIdentified: number;
+  transfersCompleted: number;
 }
 
 interface CampaignStats {
@@ -829,24 +831,22 @@ export function CampaignDashboard() {
                 icon={Phone}
               />
               <KpiCard
-                label="Leads Attempted"
+                label="Intent Identified"
                 value={
                   campaignProgress
-                    ? campaignProgress.leadsAttempted
-                    : campaignStats?.leads_contacted || 0
+                    ? campaignProgress.intentIdentified
+                    : 0
                 }
                 gradient="from-emerald-400 to-teal-400"
-                icon={Users}
+                icon={TrendingUp}
               />
               <KpiCard
-                label="Completion"
+                label="Transfers"
                 value={
                   campaignProgress
-                    ? campaignProgress.completionPercentage
-                    : (campaignStats?.success_rate || 0) * 100
+                    ? campaignProgress.transfersCompleted
+                    : 0
                 }
-                suffix="%"
-                decimals={1}
                 gradient="from-purple-400 to-indigo-400"
                 icon={Target}
               />
