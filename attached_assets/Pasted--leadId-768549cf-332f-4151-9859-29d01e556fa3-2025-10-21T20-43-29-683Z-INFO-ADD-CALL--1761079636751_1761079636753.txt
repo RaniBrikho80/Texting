@@ -1,0 +1,313 @@
+
+  leadId: '768549cf-332f-4151-9859-29d01e556fa3'
+}
+[2025-10-21T20:43:29.683Z] 🔵 INFO [ADD_CALL] Call CA475c02401e5a74c97ef7574091b1fa2f (org: 09ea36df-b780-4e3f-9d90-7866ed53aa83) processing complete. Status: initiated.
+[2025-10-21T20:43:29.683Z] 🔵 INFO [Campaign] Call initiated with AMD-first approach for lead 768549cf-332f-4151-9859-29d01e556fa3
+[2025-10-21T20:43:29.683Z] 🔵 INFO [Campaign] Twilio call created: CA475c02401e5a74c97ef7574091b1fa2f, temp_id: 76694d08-1718-4732-95a8-9af293af6e07
+[2025-10-21T20:43:29.683Z] 🔵 INFO [Campaign] AMD will determine if Ultravox call should be created (cost optimization)
+[2025-10-21T20:43:29.782Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CA475c02401e5a74c97ef7574091b1fa2f added to check queue for org 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[2025-10-21T20:43:29.835Z] 🔵 INFO [CALL_CHECK_QUEUE] Re-scheduling check for CAbf08b8bd741f98eabf62eb84c66802f1 (org: 09ea36df-b780-4e3f-9d90-7866ed53aa83), attempts left: 24, current Twilio status: ringing
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-21T20:43:29.919Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for 0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:733:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T20:43:29.919Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress 0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4 for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:733:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T20:43:29.971Z] 🔵 INFO [Campaign] Call attempt recorded immediately: attempt #1 for lead 768549cf-332f-4151-9859-29d01e556fa3
+  📞 Selected DID +12486174618 for area code 248 (0 calls today, 20 available, rotation index: 4, 1920ms)
+🔍 [CAMPAIGN PROMPT] Loading approved prompt for campaign 0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4: {
+  expectedPromptName: 'campaign_0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83'
+}
+[2025-10-21T20:43:30.262Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead d3e1c9fc-6395-4896-9f02-2f2beb0d4671 with transfer settings: { transfer_mode: 'phone', transfer_number: '2487245300' }
+[2025-10-21T20:43:30.262Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead d3e1c9fc-6395-4896-9f02-2f2beb0d4671, campaign 0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4
+[2025-10-21T20:43:30.263Z] 🔵 INFO [Campaign] Processing campaign lead d3e1c9fc-6395-4896-9f02-2f2beb0d4671 for campaign 0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4
+✅ [CAMPAIGN PROMPT] Using approved campaign prompt: {
+  promptName: 'campaign_0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  campaignId: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  hasContent: true
+}
+[2025-10-21T20:43:30.338Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead 9a9f6a75-a2c9-426c-8952-7f49a5faf0ec {
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: '9a9f6a75-a2c9-426c-8952-7f49a5faf0ec',
+  campaign_id: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  timestamp: '2025-10-21T20:43:30.338Z'
+}
+[2025-10-21T20:43:30.338Z] 🔵 INFO [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: '9a9f6a75-a2c9-426c-8952-7f49a5faf0ec',
+  campaignId: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  transfer_mode: 'phone',
+  transfer_number: '2487245300',
+  lead_name: 'Lead +12482174289'
+}
+✅ [CAMPAIGN CALL] Call details prepared: {
+  leadId: '9a9f6a75-a2c9-426c-8952-7f49a5faf0ec',
+  campaignId: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  hasPrompt: true,
+  hasVoiceConfig: true,
+  voiceConfig: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+}
+[2025-10-21T20:43:30.338Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 3: About to create temp_call_details record for lead 9a9f6a75-a2c9-426c-8952-7f49a5faf0ec {
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: '9a9f6a75-a2c9-426c-8952-7f49a5faf0ec',
+  campaign_id: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  lead_phone: '+12482174289',
+  timestamp: '2025-10-21T20:43:30.338Z'
+}
+🔍 AUTODIALER: Database insert result: {
+  hasData: true,
+  hasError: false,
+  temp_id: 'b0c97802-48c0-486c-ba99-549827c14176',
+  errorCode: undefined,
+  errorMessage: undefined,
+  errorDetails: undefined
+}
+✅ AUTODIALER: temp_call_details record created successfully: {
+  temp_id: 'b0c97802-48c0-486c-ba99-549827c14176',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: '9a9f6a75-a2c9-426c-8952-7f49a5faf0ec',
+  campaign_id: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  expires_at: '2025-10-21T21:13:30.428Z',
+  timestamp: '2025-10-21T20:43:30.428Z'
+}
+[2025-10-21T20:43:30.428Z] 🔵 INFO [Campaign] ✅ temp_call_details record created successfully: {
+  temp_id: 'b0c97802-48c0-486c-ba99-549827c14176',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: '9a9f6a75-a2c9-426c-8952-7f49a5faf0ec',
+  campaign_id: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  expires_at: '2025-10-21T21:13:30.428Z',
+  timestamp: '2025-10-21T20:43:30.428Z'
+}
+[2025-10-21T20:43:30.429Z] 🔵 INFO [Campaign] 🔒 Verifying temp_call_details record b0c97802-48c0-486c-ba99-549827c14176 is readable before Twilio call...
+[2025-10-21T20:43:30.526Z] 🔵 INFO [Campaign] ✅ Verified temp_call_details record b0c97802-48c0-486c-ba99-549827c14176 is readable - safe to create Twilio call
+[2025-10-21T20:43:30.526Z] 🔵 INFO [Campaign] 📞 Twilio call URLs configured: {
+  temp_id: 'b0c97802-48c0-486c-ba99-549827c14176',
+  statusCallback: 'https://clearaivoice.com/api/v1/call-status?temp_id=b0c97802-48c0-486c-ba99-549827c14176',
+  amdResultUrl: 'https://clearaivoice.com/api/v1/amd-result?temp_id=b0c97802-48c0-486c-ba99-549827c14176&type=campaign',
+  lead_id: '9a9f6a75-a2c9-426c-8952-7f49a5faf0ec',
+  phone: '+12482174289'
+}
+[2025-10-21T20:43:30.527Z] 🔵 INFO [Campaign] AMD enabled for campaign 10/21 Green Lantern - call will be screened for voicemail
+[2025-10-21T20:43:30.614Z] 🟠 IMPORTANT [Campaign] Call limit check failed for org 09ea36df-b780-4e3f-9d90-7866ed53aa83, proceeding with call: UserService is not a constructor
+[2025-10-21T20:43:30.615Z] 🔵 INFO [Campaign] Creating call record with temp_id BEFORE Twilio call to prevent race condition
+[2025-10-21T20:43:30.685Z] 🔵 INFO [Campaign] Call record created with id 307810 and temp_id b0c97802-48c0-486c-ba99-549827c14176
+[2025-10-21T20:43:30.783Z] 🔵 INFO [Campaign] Initiating call for lead d3e1c9fc-6395-4896-9f02-2f2beb0d4671, campaign 0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4
+[2025-10-21T20:43:30.822Z] 🔵 INFO [Campaign] Twilio call created for org 09ea36df-b780-4e3f-9d90-7866ed53aa83: {
+  leadId: '9a9f6a75-a2c9-426c-8952-7f49a5faf0ec',
+  twilioCallSid: 'CA4dad3f5622785e753e3c78035ae507bd',
+  tempId: 'b0c97802-48c0-486c-ba99-549827c14176',
+  amdEnabled: true,
+  campaignName: '10/21 Green Lantern'
+}
+[2025-10-21T20:43:30.822Z] 🔵 INFO [Campaign] Updating call record with call_sid CA4dad3f5622785e753e3c78035ae507bd
+[2025-10-21T20:43:30.851Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for 0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:733:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T20:43:30.851Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress 0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4 for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:733:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T20:43:30.899Z] 🔵 INFO [Campaign] Call record updated successfully with call_sid CA4dad3f5622785e753e3c78035ae507bd
+[2025-10-21T20:43:30.899Z] 🔵 INFO [Campaign] Adding call to in-memory tracker
+[2025-10-21T20:43:30.899Z] 🔵 INFO [Campaign] [AMD PATH] Adding call to tracker with transfer settings: {
+  callSid: 'CA4dad3f5622785e753e3c78035ae507bd',
+  leadId: '9a9f6a75-a2c9-426c-8952-7f49a5faf0ec',
+  campaignId: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  transferSettings: { transfer_mode: 'phone', transfer_number: '2487245300' }
+}
+
+=== Adding Call to Tracker ===
+Call details: {
+  callSid: 'CA4dad3f5622785e753e3c78035ae507bd',
+  phoneNumber: '+12482174289',
+  leadId: '9a9f6a75-a2c9-426c-8952-7f49a5faf0ec',
+  ultravoxCallId: undefined,
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  transferMode: 'phone',
+  transferNumber: '2487245300',
+  timestamp: '2025-10-21T20:43:30.899Z'
+}
+[2025-10-21T20:43:31.088Z] 🔵 INFO [ADD_CALL] Call CA4dad3f5622785e753e3c78035ae507bd already exists, updating with Ultravox call ID: undefined
+⏸ 8:43:31 PM Org 09ea36df-b780-4e3f-9d90-7866ed53aa83 PAUSED: Max concurrent calls reached (5/5)
+[2025-10-21T20:43:31.198Z] 🔵 INFO [ADD_CALL] Call CA4dad3f5622785e753e3c78035ae507bd (org: 09ea36df-b780-4e3f-9d90-7866ed53aa83) successfully stored in Supabase. {
+  phoneNumber: '+12482174289',
+  leadId: '9a9f6a75-a2c9-426c-8952-7f49a5faf0ec'
+}
+[2025-10-21T20:43:31.198Z] 🔵 INFO [ADD_CALL] Call CA4dad3f5622785e753e3c78035ae507bd (org: 09ea36df-b780-4e3f-9d90-7866ed53aa83) processing complete. Status: initiated.
+[2025-10-21T20:43:31.198Z] 🔵 INFO [Campaign] Call initiated with AMD-first approach for lead 9a9f6a75-a2c9-426c-8952-7f49a5faf0ec
+[2025-10-21T20:43:31.198Z] 🔵 INFO [Campaign] Twilio call created: CA4dad3f5622785e753e3c78035ae507bd, temp_id: b0c97802-48c0-486c-ba99-549827c14176
+[2025-10-21T20:43:31.198Z] 🔵 INFO [Campaign] AMD will determine if Ultravox call should be created (cost optimization)
+[2025-10-21T20:43:31.298Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CA4dad3f5622785e753e3c78035ae507bd added to check queue for org 09ea36df-b780-4e3f-9d90-7866ed53aa83
+  📞 Selected DID +12487813602 for area code 248 (0 calls today, 20 available, rotation index: 5, 1539ms)
+🔍 [CAMPAIGN PROMPT] Loading approved prompt for campaign 0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4: {
+  expectedPromptName: 'campaign_0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83'
+}
+[2025-10-21T20:43:31.534Z] 🔵 INFO [Campaign] Call attempt recorded immediately: attempt #1 for lead 9a9f6a75-a2c9-426c-8952-7f49a5faf0ec
+✅ [CAMPAIGN PROMPT] Using approved campaign prompt: {
+  promptName: 'campaign_0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  campaignId: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  hasContent: true
+}
+[2025-10-21T20:43:31.551Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead cb9e7f69-f139-408e-80b8-3052a31ed5c5 {
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: 'cb9e7f69-f139-408e-80b8-3052a31ed5c5',
+  campaign_id: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  timestamp: '2025-10-21T20:43:31.551Z'
+}
+[2025-10-21T20:43:31.551Z] 🔵 INFO [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: 'cb9e7f69-f139-408e-80b8-3052a31ed5c5',
+  campaignId: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  transfer_mode: 'phone',
+  transfer_number: '2487245300',
+  lead_name: 'Lead +12482174399'
+}
+✅ [CAMPAIGN CALL] Call details prepared: {
+  leadId: 'cb9e7f69-f139-408e-80b8-3052a31ed5c5',
+  campaignId: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  hasPrompt: true,
+  hasVoiceConfig: true,
+  voiceConfig: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+}
+[2025-10-21T20:43:31.551Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 3: About to create temp_call_details record for lead cb9e7f69-f139-408e-80b8-3052a31ed5c5 {
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: 'cb9e7f69-f139-408e-80b8-3052a31ed5c5',
+  campaign_id: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  lead_phone: '+12482174399',
+  timestamp: '2025-10-21T20:43:31.551Z'
+}
+🔍 AUTODIALER: Database insert result: {
+  hasData: true,
+  hasError: false,
+  temp_id: 'de0cbdbf-d428-4261-baf9-92bcdbdf9210',
+  errorCode: undefined,
+  errorMessage: undefined,
+  errorDetails: undefined
+}
+✅ AUTODIALER: temp_call_details record created successfully: {
+  temp_id: 'de0cbdbf-d428-4261-baf9-92bcdbdf9210',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: 'cb9e7f69-f139-408e-80b8-3052a31ed5c5',
+  campaign_id: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  expires_at: '2025-10-21T21:13:31.632Z',
+  timestamp: '2025-10-21T20:43:31.632Z'
+}
+[2025-10-21T20:43:31.632Z] 🔵 INFO [Campaign] ✅ temp_call_details record created successfully: {
+  temp_id: 'de0cbdbf-d428-4261-baf9-92bcdbdf9210',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: 'cb9e7f69-f139-408e-80b8-3052a31ed5c5',
+  campaign_id: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  expires_at: '2025-10-21T21:13:31.632Z',
+  timestamp: '2025-10-21T20:43:31.632Z'
+}
+[2025-10-21T20:43:31.632Z] 🔵 INFO [Campaign] 🔒 Verifying temp_call_details record de0cbdbf-d428-4261-baf9-92bcdbdf9210 is readable before Twilio call...
+[2025-10-21T20:43:31.682Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for 0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:733:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T20:43:31.682Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress 0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4 for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:733:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T20:43:31.705Z] 🔵 INFO [Campaign] ✅ Verified temp_call_details record de0cbdbf-d428-4261-baf9-92bcdbdf9210 is readable - safe to create Twilio call
+[2025-10-21T20:43:31.705Z] 🔵 INFO [Campaign] 📞 Twilio call URLs configured: {
+  temp_id: 'de0cbdbf-d428-4261-baf9-92bcdbdf9210',
+  statusCallback: 'https://clearaivoice.com/api/v1/call-status?temp_id=de0cbdbf-d428-4261-baf9-92bcdbdf9210',
+  amdResultUrl: 'https://clearaivoice.com/api/v1/amd-result?temp_id=de0cbdbf-d428-4261-baf9-92bcdbdf9210&type=campaign',
+  lead_id: 'cb9e7f69-f139-408e-80b8-3052a31ed5c5',
+  phone: '+12482174399'
+}
+[2025-10-21T20:43:31.706Z] 🔵 INFO [Campaign] AMD enabled for campaign 10/21 Green Lantern - call will be screened for voicemail
+[2025-10-21T20:43:31.783Z] 🟠 IMPORTANT [Campaign] Call limit check failed for org 09ea36df-b780-4e3f-9d90-7866ed53aa83, proceeding with call: UserService is not a constructor
+[2025-10-21T20:43:31.783Z] 🔵 INFO [Campaign] Creating call record with temp_id BEFORE Twilio call to prevent race condition
+[2025-10-21T20:43:31.866Z] 🔵 INFO [Campaign] Call record created with id 307812 and temp_id de0cbdbf-d428-4261-baf9-92bcdbdf9210
+[2025-10-21T20:43:32.012Z] 🔵 INFO [Campaign] Twilio call created for org 09ea36df-b780-4e3f-9d90-7866ed53aa83: {
+  leadId: 'cb9e7f69-f139-408e-80b8-3052a31ed5c5',
+  twilioCallSid: 'CA0a37dd876ab7e97e1df82b1465ed8523',
+  tempId: 'de0cbdbf-d428-4261-baf9-92bcdbdf9210',
+  amdEnabled: true,
+  campaignName: '10/21 Green Lantern'
+}
+[2025-10-21T20:43:32.012Z] 🔵 INFO [Campaign] Updating call record with call_sid CA0a37dd876ab7e97e1df82b1465ed8523
+[2025-10-21T20:43:32.090Z] 🔵 INFO [Campaign] Call record updated successfully with call_sid CA0a37dd876ab7e97e1df82b1465ed8523
+[2025-10-21T20:43:32.090Z] 🔵 INFO [Campaign] Adding call to in-memory tracker
+[2025-10-21T20:43:32.090Z] 🔵 INFO [Campaign] [AMD PATH] Adding call to tracker with transfer settings: {
+  callSid: 'CA0a37dd876ab7e97e1df82b1465ed8523',
+  leadId: 'cb9e7f69-f139-408e-80b8-3052a31ed5c5',
+  campaignId: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  transferSettings: { transfer_mode: 'phone', transfer_number: '2487245300' }
+}
+
+=== Adding Call to Tracker ===
+Call details: {
+  callSid: 'CA0a37dd876ab7e97e1df82b1465ed8523',
+  phoneNumber: '+12482174399',
+  leadId: 'cb9e7f69-f139-408e-80b8-3052a31ed5c5',
+  ultravoxCallId: undefined,
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  transferMode: 'phone',
+  transferNumber: '2487245300',
+  timestamp: '2025-10-21T20:43:32.090Z'
+}
+⏸ 8:43:32 PM Org 09ea36df-b780-4e3f-9d90-7866ed53aa83 PAUSED: Max concurrent calls reached (6/5)
+[2025-10-21T20:43:32.264Z] 🔵 INFO [ADD_CALL] Call CA0a37dd876ab7e97e1df82b1465ed8523 already exists, updating with Ultravox call ID: undefined
+[2025-10-21T20:43:32.342Z] 🔵 INFO [ADD_CALL] Call CA0a37dd876ab7e97e1df82b1465ed8523 (org: 09ea36df-b780-4e3f-9d90-7866ed53aa83) successfully stored in Supabase. {
+  phoneNumber: '+12482174399',
+  leadId: 'cb9e7f69-f139-408e-80b8-3052a31ed5c5'
+}
+[2025-10-21T20:43:32.343Z] 🔵 INFO [ADD_CALL] Call CA0a37dd876ab7e97e1df82b1465ed8523 (org: 09ea36df-b780-4e3f-9d90-7866ed53aa83) processing complete. Status: initiated.
+[2025-10-21T20:43:32.343Z] 🔵 INFO [Campaign] Call initiated with AMD-first approach for lead cb9e7f69-f139-408e-80b8-3052a31ed5c5
+[2025-10-21T20:43:32.343Z] 🔵 INFO [Campaign] Twilio call created: CA0a37dd876ab7e97e1df82b1465ed8523, temp_id: de0cbdbf-d428-4261-baf9-92bcdbdf9210
+[2025-10-21T20:43:32.343Z] 🔵 INFO [Campaign] AMD will determine if Ultravox call should be created (cost optimization)
+[2025-10-21T20:43:32.460Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CA0a37dd876ab7e97e1df82b1465ed8523 added to check queue for org 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[2025-10-21T20:43:32.619Z] 🔵 INFO [Campaign] Call attempt recorded immediately: attempt #1 for lead cb9e7f69-f139-408e-80b8-3052a31ed5c5
+[2025-10-21T20:43:32.702Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for 0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:733:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T20:43:32.702Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress 0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4 for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:733:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+  📞 Selected DID +12488461473 for area code 248 (0 calls today, 20 available, rotation index: 6, 1989ms)
+🔍 [CAMPAIGN PROMPT] Loading approved prompt for campaign 0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4: {
+  expectedPromptName: 'campaign_0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83'
+}
+✅ [CAMPAIGN PROMPT] Using approved campaign prompt: {
+  promptName: 'campaign_0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  campaignId: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  hasContent: true
+}
+[2025-10-21T20:43:33.143Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead d3e1c9fc-6395-4896-9f02-2f2beb0d4671 {
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: 'd3e1c9fc-6395-4896-9f02-2f2beb0d4671',
+  campaign_id: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  timestamp: '2025-10-21T20:43:33.143Z'
+}
+[2025-10-21T20:43:33.143Z] 🔵 INFO [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: 'd3e1c9fc-6395-4896-9f02-2f2beb0d4671',
+  campaignId: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  transfer_mode: 'phone',
+  transfer_number: '2487245300',
+  lead_name: 'Lead +12482174566'
+}
+✅ [CAMPAIGN CALL] Call details prepared: {
+  leadId: 'd3e1c9fc-6395-4896-9f02-2f2beb0d4671',
+  campaignId: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  hasPrompt: true,
+  hasVoiceConfig: true,
+  voiceConfig: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+}
+[2025-10-21T20:43:33.143Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 3: About to create temp_call_details record for lead d3e1c9fc-6395-4896-9f02-2f2beb0d4671 {
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: 'd3e1c9fc-6395-4896-9f02-2f2beb0d4671',
+  campaign_id: '0dfb1010-630c-4ebe-b08b-3ce8e3fd13e4',
+  lead_phone: '+12482174566',
+  timestamp: '2025-10-21T20:43:33.143Z'
+}
+🔍 AUTODIALER: Database insert result: {
