@@ -1,0 +1,241 @@
+
+🔄 [2025-10-21T14:40:53.706Z] Starting Twilio sync #154...
+📋 Found 25 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #154 completed in 47184ms
+
+🔄 [2025-10-21T14:41:03.706Z] Starting Twilio sync #155...
+📋 Found 25 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-21T14:41:09.576Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[2025-10-21T14:41:09.576Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88...
+✅ Sync #155 completed in 45927ms
+[2025-10-21T14:41:09.641Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-10-21T14:41:09.641Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '2b6d15b5-bbf0-496a-aeed-39fbafc62212',
+    name: 'Testesatres',
+    transfer_mode: 'phone',
+    transfer_phone_number: '3133357291'
+  }
+]
+[2025-10-21T14:41:09.641Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-10-21T14:41:09.641Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Testesatres (2b6d15b5-bbf0-496a-aeed-39fbafc62212)
+[2025-10-21T14:41:09.641Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 2b6d15b5-bbf0-496a-aeed-39fbafc62212...
+[2025-10-21T14:41:09.984Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-10-21T14:41:09.984Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Testesatres...
+[2025-10-21T14:41:09.985Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 2b6d15b5-bbf0-496a-aeed-39fbafc62212: {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  campaign_id: '2b6d15b5-bbf0-496a-aeed-39fbafc62212',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-10-21T13:41:09.984Z'
+}
+[2025-10-21T14:41:10.069Z] 🔵 INFO [CampaignEngine] Query result for campaign 2b6d15b5-bbf0-496a-aeed-39fbafc62212: Found 1 leads
+[2025-10-21T14:41:10.150Z] 🔵 INFO [CampaignEngine] All leads for campaign 2b6d15b5-bbf0-496a-aeed-39fbafc62212: [
+  {
+    id: '713b358f-6588-46b9-9b94-632a16f0df84',
+    status: 'pending',
+    attempts: 0,
+    lastAttempt: null,
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  }
+]
+[2025-10-21T14:41:10.150Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 1 leads from campaign Testesatres
+[2025-10-21T14:41:10.150Z] 🔵 INFO [Campaign] Campaign leads queued for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88: {
+  fetched: 1,
+  addedToQueue: 1,
+  totalQueueSize: 1,
+  timestamp: '2025-10-21T14:41:10.150Z'
+}
+[2025-10-21T14:41:10.150Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[2025-10-21T14:41:10.391Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead 713b358f-6588-46b9-9b94-632a16f0df84 with transfer settings: { transfer_mode: 'phone', transfer_number: '3133357291' }
+[2025-10-21T14:41:10.391Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead 713b358f-6588-46b9-9b94-632a16f0df84, campaign 2b6d15b5-bbf0-496a-aeed-39fbafc62212
+[2025-10-21T14:41:10.391Z] 🔵 INFO [Campaign] Processing campaign lead 713b358f-6588-46b9-9b94-632a16f0df84 for campaign 2b6d15b5-bbf0-496a-aeed-39fbafc62212
+[2025-10-21T14:41:10.575Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[2025-10-21T14:41:10.575Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88...
+[2025-10-21T14:41:10.645Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-10-21T14:41:10.645Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '2b6d15b5-bbf0-496a-aeed-39fbafc62212',
+    name: 'Testesatres',
+    transfer_mode: 'phone',
+    transfer_phone_number: '3133357291'
+  }
+]
+[2025-10-21T14:41:10.645Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-10-21T14:41:10.645Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Testesatres (2b6d15b5-bbf0-496a-aeed-39fbafc62212)
+[2025-10-21T14:41:10.645Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 2b6d15b5-bbf0-496a-aeed-39fbafc62212...
+[2025-10-21T14:41:10.789Z] 🔵 INFO [Campaign] Initiating call for lead 713b358f-6588-46b9-9b94-632a16f0df84, campaign 2b6d15b5-bbf0-496a-aeed-39fbafc62212
+[2025-10-21T14:41:10.940Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-10-21T14:41:10.940Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Testesatres...
+[2025-10-21T14:41:10.940Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 2b6d15b5-bbf0-496a-aeed-39fbafc62212: {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  campaign_id: '2b6d15b5-bbf0-496a-aeed-39fbafc62212',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-10-21T13:41:10.940Z'
+}
+[2025-10-21T14:41:11.026Z] 🔵 INFO [CampaignEngine] Query result for campaign 2b6d15b5-bbf0-496a-aeed-39fbafc62212: Found 1 leads
+[2025-10-21T14:41:11.126Z] 🔵 INFO [CampaignEngine] All leads for campaign 2b6d15b5-bbf0-496a-aeed-39fbafc62212: [
+  {
+    id: '713b358f-6588-46b9-9b94-632a16f0df84',
+    status: 'pending',
+    attempts: 0,
+    lastAttempt: null,
+    suppressed: false,
+    eligible: true,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  }
+]
+[2025-10-21T14:41:11.126Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 1 leads from campaign Testesatres
+[2025-10-21T14:41:11.126Z] 🔵 INFO [Campaign] Campaign leads queued for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88: {
+  fetched: 1,
+  addedToQueue: 0,
+  totalQueueSize: 0,
+  timestamp: '2025-10-21T14:41:11.126Z'
+}
+[2025-10-21T14:41:11.126Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+  📞 Selected DID +15862572601 for area code 586 (3 calls today, 2 available, rotation index: 1, 365ms)
+🔍 [CAMPAIGN PROMPT] Loading approved prompt for campaign 2b6d15b5-bbf0-496a-aeed-39fbafc62212: {
+  expectedPromptName: 'campaign_2b6d15b5-bbf0-496a-aeed-39fbafc62212',
+  organizationId: '557ae7df-4d6a-44c8-b69b-abcff23a2a88'
+}
+✅ [CAMPAIGN PROMPT] Using approved campaign prompt: {
+  promptName: 'campaign_2b6d15b5-bbf0-496a-aeed-39fbafc62212',
+  campaignId: '2b6d15b5-bbf0-496a-aeed-39fbafc62212',
+  hasContent: true
+}
+[2025-10-21T14:41:11.466Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead 713b358f-6588-46b9-9b94-632a16f0df84 {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  lead_id: '713b358f-6588-46b9-9b94-632a16f0df84',
+  campaign_id: '2b6d15b5-bbf0-496a-aeed-39fbafc62212',
+  timestamp: '2025-10-21T14:41:11.466Z'
+}
+[2025-10-21T14:41:11.466Z] 🔵 INFO [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: '713b358f-6588-46b9-9b94-632a16f0df84',
+  campaignId: '2b6d15b5-bbf0-496a-aeed-39fbafc62212',
+  transfer_mode: 'phone',
+  transfer_number: '3133357291',
+  lead_name: 'Rani Brikho'
+}
+✅ [CAMPAIGN CALL] Call details prepared: {
+  leadId: '713b358f-6588-46b9-9b94-632a16f0df84',
+  campaignId: '2b6d15b5-bbf0-496a-aeed-39fbafc62212',
+  hasPrompt: true,
+  hasVoiceConfig: true,
+  voiceConfig: {
+    voice_id: 'e5562b04-3d9b-401d-95de-27817ef40083',
+    voice_name: 'Sophia'
+  }
+}
+[2025-10-21T14:41:11.467Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 3: About to create temp_call_details record for lead 713b358f-6588-46b9-9b94-632a16f0df84 {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  lead_id: '713b358f-6588-46b9-9b94-632a16f0df84',
+  campaign_id: '2b6d15b5-bbf0-496a-aeed-39fbafc62212',
+  lead_phone: '+15868734576',
+  timestamp: '2025-10-21T14:41:11.467Z'
+}
+🔍 AUTODIALER: Database insert result: {
+  hasData: false,
+  hasError: true,
+  temp_id: undefined,
+  errorCode: 'PGRST204',
+  errorMessage: "Could not find the 'caller_id_mode' column of 'temp_call_details' in the schema cache",
+  errorDetails: null
+}
+❌ AUTODIALER: Failed to create temp_call_details: {
+  lead_id: '713b358f-6588-46b9-9b94-632a16f0df84',
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  error: {
+    code: 'PGRST204',
+    details: null,
+    hint: null,
+    message: "Could not find the 'caller_id_mode' column of 'temp_call_details' in the schema cache"
+  }
+}
+[2025-10-21T14:41:11.569Z] 🟠 IMPORTANT [Campaign] Error storing temp call details for lead 713b358f-6588-46b9-9b94-632a16f0df84: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'caller_id_mode' column of 'temp_call_details' in the schema cache"
+}
+[2025-10-21T14:41:11.569Z] 🟠 IMPORTANT [Campaign] Error creating Ultravox call for lead 713b358f-6588-46b9-9b94-632a16f0df84: Error: Failed to store call details: Could not find the 'caller_id_mode' column of 'temp_call_details' in the schema cache
+    at Autodialer._initiateCallForCampaign (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1274:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:982:32)
+[2025-10-21T14:41:11.570Z] 🟠 IMPORTANT [Campaign] Error in _initiateCallForCampaign for lead 713b358f-6588-46b9-9b94-632a16f0df84: Error: Failed to store call details: Could not find the 'caller_id_mode' column of 'temp_call_details' in the schema cache
+    at Autodialer._initiateCallForCampaign (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1274:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:982:32)
+[2025-10-21T14:41:11.570Z] 🟠 IMPORTANT [Campaign] Error processing campaign lead 713b358f-6588-46b9-9b94-632a16f0df84: Error: Failed to store call details: Could not find the 'caller_id_mode' column of 'temp_call_details' in the schema cache
+    at Autodialer._initiateCallForCampaign (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1274:27)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:982:32)
+[2025-10-21T14:41:11.570Z] 🟠 IMPORTANT [Campaign] Error during campaign call for lead 713b358f-6588-46b9-9b94-632a16f0df84 of org 557ae7df-4d6a-44c8-b69b-abcff23a2a88: Failed to store call details: Could not find the 'caller_id_mode' column of 'temp_call_details' in the schema cache {
+  stack: "Error: Failed to store call details: Could not find the 'caller_id_mode' column of 'temp_call_details' in the schema cache\n" +
+    '    at Autodialer._initiateCallForCampaign (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1274:27)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async Autodialer._processCampaignLead (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:982:32)',
+  leadData: {
+    id: '713b358f-6588-46b9-9b94-632a16f0df84',
+    full_name: 'Rani Brikho',
+    phone_number: '+15868734576',
+    created_at: '2025-10-21T14:40:01.362',
+    credit_score: null,
+    email_address: 'jane.doe@acme.com',
+    property_address: null,
+    annual_income: null,
+    notes: null,
+    status: 'pending',
+    call_duration: null,
+    last_call_attempt: null,
+    organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+    campaign_id: '2b6d15b5-bbf0-496a-aeed-39fbafc62212',
+    campaign_attempts: 0,
+    last_campaign_attempt_at: null,
+    campaign_disposition_id: null,
+    is_suppressed: false,
+    suppressed_at: null,
+    suppressed_reason: null,
+    _campaign_id: '2b6d15b5-bbf0-496a-aeed-39fbafc62212',
+    _campaign_name: 'Testesatres',
+    _is_campaign_lead: true,
+    _campaign_transfer_mode: 'phone',
+    _campaign_transfer_number: '3133357291',
+    _campaign_caller_id_mode: 'lojiq_number',
+    _campaign_enable_amd: true,
+    _campaign_voice_config: {
+      voice_id: 'e5562b04-3d9b-401d-95de-27817ef40083',
+      voice_name: 'Sophia'
+    }
+  }
+}
+
+🔄 [2025-10-21T14:41:13.706Z] Starting Twilio sync #156...
+📋 Found 25 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-21T14:41:16.576Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 1/53 active orgs
+✅ Sync #156 completed in 45426ms
+
+🔄 [2025-10-21T14:41:23.706Z] Starting Twilio sync #157...
+📋 Found 25 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #157 completed in 44404ms
+
+🔄 [2025-10-21T14:41:33.708Z] Starting Twilio sync #158...
+📋 Found 25 organizations with Twilio credentials
