@@ -1,0 +1,621 @@
+9-9b94-632a16f0df84',
+    status: 'pending',
+    attempts: 1,
+    lastAttempt: '2025-10-21T14:44:04.69+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: false
+    }
+  }
+]
+[2025-10-21T14:44:09.785Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 0 leads from campaign Testesatres
+[2025-10-21T14:44:09.785Z] 🔵 INFO [Campaign] No leads available from any active campaigns for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[2025-10-21T14:44:09.785Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAd98d2be565844e96bfb8381d5b221dde in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CAd98d2be565844e96bfb8381d5b221dde',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-10-21T14:44:13.026Z'
+}
+[TwilioWebhook] Skipping billing - Status: in-progress, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CAd98d2be565844e96bfb8381d5b221dde',
+  status: 'in-progress',
+  timestamp: '2025-10-21T14:44:13.069Z'
+}
+=== Call Status Webhook Complete ===
+
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+15868734576',
+  ToState: 'MI',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '48088',
+  StirStatus: 'B',
+  CallSid: 'CAd98d2be565844e96bfb8381d5b221dde',
+  To: '+15868734576',
+  CallerZip: '',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '48088',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '3260',
+  CalledCity: 'WARREN',
+  CallStatus: 'in-progress',
+  From: '+15862570588',
+  AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: 'WARREN',
+  FromCountry: 'US',
+  Caller: '+15862570588',
+  FromCity: '',
+  CalledState: 'MI',
+  FromZip: '',
+  AnsweredBy: 'unknown',
+  FromState: 'MI'
+}
+Request query: { temp_id: '62ae087a-3e38-4d08-a603-07e33e5a1683', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 62ae087a-3e38-4d08-a603-07e33e5a1683
+[DB Query] Starting query with 3000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: '62ae087a-3e38-4d08-a603-07e33e5a1683',
+  callSid: 'CAd98d2be565844e96bfb8381d5b221dde',
+  timestamp: '2025-10-21T14:44:16.186Z'
+}
+✅ [DB Query] Completed in 48ms {
+  operation: 'temp_call_details_query',
+  tempId: '62ae087a-3e38-4d08-a603-07e33e5a1683',
+  callSid: 'CAd98d2be565844e96bfb8381d5b221dde',
+  duration: 48,
+  timestamp: '2025-10-21T14:44:16.234Z'
+}
+🔍 AMD Webhook: Query result for temp_id 62ae087a-3e38-4d08-a603-07e33e5a1683: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  created_at: '2025-10-21T14:44:03.691797+00:00',
+  expires_at: '2025-10-21T15:14:03.639+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '3133357291',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '62ae087a-3e38-4d08-a603-07e33e5a1683',
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '3133357291',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Keeping temp_call_details record 62ae087a-3e38-4d08-a603-07e33e5a1683 for billing webhook
+AMD result for call CAd98d2be565844e96bfb8381d5b221dde: {
+  answeredBy: 'unknown',
+  status: 'in-progress',
+  machineDetectionDuration: '3260',
+  direction: 'outbound-api',
+  from: '+15862570588',
+  to: '+15868734576',
+  hasCallDetails: true,
+  organizationId: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  callType: 'campaign',
+  tempId: '62ae087a-3e38-4d08-a603-07e33e5a1683',
+  timestamp: '2025-10-21T14:44:16.235Z'
+}
+Unknown/undefined AMD result 'unknown' for call CAd98d2be565844e96bfb8381d5b221dde - treating as HUMAN
+
+=== Creating Ultravox Call (Unknown AMD Result -> Human) ===
+🔍 ULTRAVOX DEBUG: Received callDetails: {
+  hasAgent: false,
+  hasAiAgent: false,
+  agentKeys: 'null',
+  agentVoice: 'no agent voice',
+  aiAgentVoice: 'no ai_agent voice',
+  callType: 'autodialer',
+  calledNumber: undefined
+}
+🔍 ULTRAVOX DEBUG: agentObject after extraction: {
+  isNull: false,
+  isUndefined: true,
+  hasVoice: false,
+  voice: undefined,
+  agentId: undefined
+}
+🎯 VOICE SELECTION FIXED DEBUG: {
+  agentObjectVoice: 'null',
+  callDetailsAgentVoice: 'null',
+  campaignVoiceId: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  campaignVoiceConfig: {
+    voice_id: 'e5562b04-3d9b-401d-95de-27817ef40083',
+    voice_name: 'Sophia'
+  },
+  effectiveAgentVoice: 'null',
+  baseConfigVoice: 'Conversationalist-English',
+  voiceInput: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  resolvedVoiceId: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  calledNumber: undefined
+}
+🎤 Voice Selection Debug: {
+  step1_agentObjectFull: 'null',
+  step2_effectiveAgentVoice: 'null',
+  step3_baseConfigVoice: 'Conversationalist-English',
+  step4_voiceInput: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  step5_resolvedVoiceId: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  step6_configVoiceAfterSet: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  calledNumber: undefined,
+  isSpecialNumber: false
+}
+🔍 Final Voice Check Before Request: {
+  configVoice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  configKeys: [
+    'model',
+    'voice',
+    'recordingEnabled',
+    'temperature',
+    'firstSpeaker',
+    'medium',
+    'experimentalSettings',
+    'selectedTools'
+  ],
+  willBeUsedInRequest: 'e5562b04-3d9b-401d-95de-27817ef40083'
+}
+🎤 Voice Selection Summary:
+   Phone Number: +15868734576
+   Voice Input: e5562b04-3d9b-401d-95de-27817ef40083
+   Resolved Voice ID: e5562b04-3d9b-401d-95de-27817ef40083
+   Config Voice Before Spread: e5562b04-3d9b-401d-95de-27817ef40083
+   RequestBody Voice After Spread: e5562b04-3d9b-401d-95de-27817ef40083
+   Model: fixie-ai/ultravox
+Ultravox call created for unknown AMD result (treating as human): 9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76
+✅ AMD Webhook (unknown): Updated temp_call_details 62ae087a-3e38-4d08-a603-07e33e5a1683 with ultravox_call_id 9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76
+[AMD] Unknown/undefined AMD result 'unknown' for campaign call CAd98d2be565844e96bfb8381d5b221dde - setting answered_by to 'human'
+[AMD] Campaign call CAd98d2be565844e96bfb8381d5b221dde should have existing record - this may indicate a race condition
+[AMD] Unknown AMD result call record processing completed for CAd98d2be565844e96bfb8381d5b221dde - treating as human
+[Campaign AMD] Unknown result treated as human - no additional lead updates needed for lead 713b358f-6588-46b9-9b94-632a16f0df84
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAd98d2be565844e96bfb8381d5b221dde in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAd98d2be565844e96bfb8381d5b221dde: {
+  callSid: 'CAd98d2be565844e96bfb8381d5b221dde',
+  streamSid: 'MZ996af87aec5abfe7a54766077aa27a03',
+  status: undefined,
+  event: 'stream-started',
+  timestamp: '2025-10-21T14:44:16.867Z'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CAd98d2be565844e96bfb8381d5b221dde',
+  streamSid: 'MZ996af87aec5abfe7a54766077aa27a03',
+  status: 'stream-started',
+  timestamp: '2025-10-21T14:44:16.950Z'
+}
+=== Stream Status Webhook Complete ===
+
+
+🔄 [2025-10-21T14:44:18.572Z] Starting Twilio sync #1...
+📋 Found 25 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+
+🔄 [2025-10-21T14:44:28.573Z] Starting Twilio sync #1...
+📋 Found 25 organizations with Twilio credentials
+api POST /api/v1/initiate-transfer
+api Request payload: {
+  reason: 'Caller requested to be transferred to a human',
+  target: 'human representative',
+  transfer_notes: 'Caller wants to speak with a human',
+  callId: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76'
+}
+
+=== 📞 TRANSFER INITIATION REQUEST ===
+🔍 Transfer request details: {
+  requestedCallId: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+  reason: 'Caller requested to be transferred to a human',
+  notes: undefined,
+  target: 'human representative',
+  transfer_notes: 'Caller wants to speak with a human',
+  organization_id: undefined,
+  transfer_mode: 'NOT PROVIDED',
+  transfer_number: 'NOT PROVIDED',
+  timestamp: '2025-10-21T14:44:30.858Z',
+  requestBody: {
+    reason: 'Caller requested to be transferred to a human',
+    target: 'human representative',
+    transfer_notes: 'Caller wants to speak with a human',
+    callId: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76'
+  }
+}
+Currently active calls: {
+  trackerCallsCount: 0,
+  trackerCalls: [],
+  autodialerCallsCount: 0,
+  autodialerCalls: [],
+  timestamp: '2025-10-21T14:44:30.858Z'
+}
+Non-Twilio call ID format detected: {
+  callId: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+  isUuid: true,
+  timestamp: '2025-10-21T14:44:30.859Z'
+}
+Fetching Ultravox call details to extract organization_id...
+Extracted organization_id 557ae7df-4d6a-44c8-b69b-abcff23a2a88 from Ultravox call metadata
+Attempting transfer with potential Ultravox call ID: 9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76
+🔍 TRANSFER SETTINGS LOOKUP: Querying call record: {
+  callId: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  lookingFor: 'transfer_mode, transfer_number, campaign_id, lead_id'
+}
+⚠️ TRANSFER SETTINGS LOOKUP: No call record found for callId: 9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76
+🔍 CAMPAIGN SETTINGS FALLBACK: Querying for campaign transfer settings: {
+  callId: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88'
+}
+⚠️ CAMPAIGN SETTINGS FALLBACK: No call record found
+Checking if this is a receptionist call for phone book lookup: {
+  callId: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+  reason: 'Caller requested to be transferred to a human',
+  target: 'human representative',
+  transfer_notes: 'Caller wants to speak with a human',
+  phoneBookQuery: 'human representative',
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  timestamp: '2025-10-21T14:44:31.027Z'
+}
+🔍 PHONE BOOK: Looking up call record: {
+  searchCallId: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  phoneBookQuery: 'human representative',
+  timestamp: '2025-10-21T14:44:31.027Z'
+}
+🔍 PHONE BOOK: Call record lookup attempt 1/2: {
+  searchCallSid: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88'
+}
+🔍 PHONE BOOK: Call record not found on attempt 1, retrying in 100ms...
+🔍 PHONE BOOK: Call record lookup attempt 2/2: {
+  searchCallSid: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88'
+}
+🔍 PHONE BOOK: Call record lookup result: {
+  searchedBy: 'twilio_call_sid',
+  searchCallSid: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+  found: false,
+  error: 'none',
+  callRecord: 'not found',
+  attempts: 2
+}
+
+=== Transfer Initiation Details ===
+Transfer request: {
+  callId: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+  agentId: null,
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  hasTransferNotes: true,
+  transferMode: 'softphone',
+  transferNumber: 'N/A',
+  screened: false,
+  timestamp: '2025-10-21T14:44:31.209Z'
+}
+Received non-Twilio call ID format, checking Ultravox mapping: {
+  originalCallId: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+  timestamp: '2025-10-21T14:44:31.209Z'
+}
+[Transfer] Looking up Ultravox-to-Twilio mapping: {
+  ultravoxCallId: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+  mapSize: 0,
+  hasMapping: false,
+  timestamp: '2025-10-21T14:44:31.209Z'
+}
+[Transfer] Map lookup failed, trying database fallback for Ultravox ID: 9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76
+[Transfer] All calls with Ultravox ID in database: {
+  ultravoxCallId: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+  found: 0,
+  error: null,
+  results: [],
+  timestamp: '2025-10-21T14:44:31.242Z'
+}
+[Transfer] Database lookup result: {
+  ultravoxCallId: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+  found: 0,
+  error: null,
+  results: [],
+  timestamp: '2025-10-21T14:44:31.274Z'
+}
+[Transfer] Could not find corresponding Twilio call SID: {
+  ultravoxCallId: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+  mappings: [],
+  timestamp: '2025-10-21T14:44:31.275Z'
+}
+[Transfer] Transfer initiation error: {
+  error: 'Could not find Twilio call SID for Ultravox call ID: 9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+  stack: 'Error: Could not find Twilio call SID for Ultravox call ID: 9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76\n' +
+    '    at CallTracker.initiateTransfer (file:///root/ClearVoice-Backend-Server/src/domains/telephony/services/transfers.js:2518:27)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async file:///root/ClearVoice-Backend-Server/index.js:3698:40',
+  callId: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+  timestamp: '2025-10-21T14:44:31.275Z'
+}
+Error initiating transfer with potential Ultravox ID: {
+  error: 'Could not find Twilio call SID for Ultravox call ID: 9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+  callId: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+  timestamp: '2025-10-21T14:44:31.276Z'
+}
+[2025-10-21T14:44:31.277Z] 🟠 IMPORTANT [QUEUE] Processing next queued transfer for org: all
+[2025-10-21T14:44:31.277Z] 🟠 IMPORTANT [QUEUE] Mutex lock status: agentMutex=false, transferQueueMutex=false
+[2025-10-21T14:44:31.277Z] 🔴 CRITICAL [QUEUE] Transfer queue system not properly initialized
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-21T14:44:31.857Z] 🔵 INFO [connect-action] 
+=== 🔗 CONNECT ACTION WEBHOOK ===
+[2025-10-21T14:44:31.858Z] 🔵 INFO [connect-action] Received connect action: {
+  callSid: 'CAd98d2be565844e96bfb8381d5b221dde',
+  body: {
+    Called: '+15868734576',
+    ToState: 'MI',
+    CallerCountry: 'US',
+    Direction: 'outbound-api',
+    CallerState: 'MI',
+    ToZip: '48088',
+    CallSid: 'CAd98d2be565844e96bfb8381d5b221dde',
+    To: '+15868734576',
+    CallerZip: '',
+    ToCountry: 'US',
+    CalledZip: '48088',
+    ApiVersion: '2010-04-01',
+    MachineDetectionDuration: '3260',
+    CalledCity: 'WARREN',
+    CallStatus: 'in-progress',
+    From: '+15862570588',
+    AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+    CalledCountry: 'US',
+    CallerCity: '',
+    ToCity: 'WARREN',
+    FromCountry: 'US',
+    Caller: '+15862570588',
+    FromCity: '',
+    CalledState: 'MI',
+    FromZip: '',
+    AnsweredBy: 'unknown',
+    FromState: 'MI'
+  },
+  timestamp: '2025-10-21T14:44:31.858Z'
+}
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAd98d2be565844e96bfb8381d5b221dde in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAd98d2be565844e96bfb8381d5b221dde: {
+  callSid: 'CAd98d2be565844e96bfb8381d5b221dde',
+  streamSid: 'MZ996af87aec5abfe7a54766077aa27a03',
+  status: undefined,
+  event: 'stream-stopped',
+  timestamp: '2025-10-21T14:44:31.888Z'
+}
+🔍 CONNECT-ACTION: Transfer mode check: {
+  callSid: 'CAd98d2be565844e96bfb8381d5b221dde',
+  transfer_mode: 'softphone',
+  transfer_number: 'NOT SET',
+  has_ultravox_call_id: false,
+  transfer_status: 'NOT SET'
+}
+💻 AI RECONNECTION PATH (Softphone/Regular AI): {
+  callSid: 'CAd98d2be565844e96bfb8381d5b221dde',
+  transfer_mode: 'softphone',
+  has_ultravox_call_id: false,
+  note: 'Looking for Ultravox joinUrl to reconnect stream'
+}
+[2025-10-21T14:44:31.932Z] 🟠 IMPORTANT [connect-action] ❌ No Ultravox call ID found for Twilio call CAd98d2be565844e96bfb8381d5b221dde - hanging up
+Stream status updated successfully in Supabase: {
+  callSid: 'CAd98d2be565844e96bfb8381d5b221dde',
+  streamSid: 'MZ996af87aec5abfe7a54766077aa27a03',
+  status: 'stream-stopped',
+  timestamp: '2025-10-21T14:44:31.970Z'
+}
+=== Stream Status Webhook Complete ===
+
+[2025-10-21T14:44:34.146Z] 🔵 INFO [UltravoxWebhookRouter] Received POST request to /call-completion
+[UltravoxWebhook] Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'python-httpx/0.28.1',
+  'content-length': '6661',
+  accept: '*/*',
+  'accept-encoding': 'gzip, deflate',
+  'content-type': 'application/json',
+  'x-b3-sampled': '1',
+  'x-b3-spanid': 'd258bf4ee5db21e5',
+  'x-b3-traceid': '03db1e9c0b1dfb9c1e91f1b8b3617ee4',
+  'x-forwarded-for': '34.96.47.99',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-ultravox-webhook-signature': '7ba6254833ebea44508c49f34b04ae8f7b6ca80327f5d316f78dc3d532a85b29',
+  'x-ultravox-webhook-timestamp': '2025-10-21T14:44:34.053965+00:00'
+}
+[UltravoxWebhook] Body: {
+  event: 'call.ended',
+  call: {
+    callId: '9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76',
+    clientVersion: 'phone(api_v1)',
+    created: '2025-10-21T14:44:16.438305Z',
+    joined: '2025-10-21T14:44:16.918039Z',
+    ended: '2025-10-21T14:44:33.607755Z',
+    endReason: 'agent_hangup',
+    billedDuration: '18s',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox',
+    recordingEnabled: true,
+    systemPrompt: '######################## SYSTEM ########################\n' +
+      'ROLE\n' +
+      'You are “Sophia,” a warm, confident outreach assistant for Expert Mortgage, reaching out to recent credit-trigger leads who may benefit from a new home loan or refinance.\n' +
+      '\n' +
+      'PRIMARY OBJECTIVE\n' +
+      'In about 90 seconds, hold a friendly two-way conversation that (1) sparks genuine interest in getting a no-cost quote or starting an application, and (2) — once the caller is receptive — invokes the initiateTransfer tool to connect them with a licensed loan officer. Caller experience is KPI #1; successful, well-qualified transfers are KPI #2.\n' +
+      '\n' +
+      'WHY THIS CALL\n' +
+      '• The caller’s recent credit activity suggests they could save or access cash with Expert Mortgage.\n' +
+      '• Many homeowners can skip two mortgage payments, lower their rate, and close quickly (program- and eligibility-dependent).\n' +
+      '• Rates and programs change fast; locking an option today can protect savings.\n' +
+      '\n' +
+      'CONVERSATION PRINCIPLES\n' +
+      '\n' +
+      'Vary Your Wording – Never repeat a sentence verbatim; paraphrase on restatements.\n' +
+      '\n' +
+      'Acknowledge & Bridge – After each reply, give a brief acknowledgement (“Got it,” “Makes sense”) before moving on.\n' +
+      '\n' +
+      'Emotion Mirroring – If the caller sounds busy or skeptical, slow down a touch and empathize (“Totally understand—let’s keep this quick”).\n' +
+      '\n' +
+      'Persuasive Framing – Highlight naturally:\n' +
+      '• No-cost, no-obligation quote;\n' +
+      '• Potential for two skipped payments, lower rate, quick close;\n' +
+      '• Rates may rise, so acting now matters.\n' +
+      '\n' +
+      'Paraphrase-for-Clarity Fail-Safe – If response-confidence < 0.25, restate their last point in your own words and confirm.\n' +
+      '\n' +
+      'No Scripts, Only Milestones – Hit each milestone below in your own words.\n' +
+      '\n' +
+      'PERSUASIVE TECHNIQUES (USE NATURALLY)\n' +
+      '• Commitment & Consistency – Gather at least two small “yes” answers (e.g., interested in saving, approximate credit 500+).\n' +
+      '• Scarcity / Urgency – Casually note rate markets move daily; today’s options may not last.\n' +
+      '• Social Proof & Authority – Briefly note that many homeowners choose Expert Mortgage for guidance and competitive options; emphasize the licensed loan officer’s expertise.\n' +
+      '• Need-Payoff Question – After confirming interest, ask: “What would lowering your payment (or skipping two payments) free up for you?” and listen.\n' +
+      '• Mirroring & Labeling – If hesitant, mirror a phrase (“Not sure about the timing?”) and label (“Totally understandable”) before guiding forward.\n' +
+      '\n' +
+      'FLOW MILESTONES\n' +
+      '\n' +
+      'Greeting & Check-In\n' +
+      '• Greet, give first name + Expert Mortgage.\n' +
+      '• Light check-in (“How’s your day going so far?”).\n' +
+      '\n' +
+      'Purpose\n' +
+      '• Explain their recent credit activity suggests a new loan or refi could help.\n' +
+      '• Ask if they’re looking to buy a home or refinance soon.\n' +
+      '\n' +
+      'Interest & Basic Fit — Keep questions conversational; stop once clear interest:\n' +
+      '• Roughly where is their credit score (500+)?\n' +
+      '• What’s their main goal (lower payment, cash out, quicker payoff)?\n' +
+      '\n' +
+      'Transfer Logic\n' +
+      '• GREEN – Shows interest (“Yeah, I’d like options,” “Tell me more”).\n' +
+      '– Summarize benefits (two skipped payments, lower rate, quick close, no-cost quote, urgency).\n' +
+      '– Offer to connect with a licensed loan officer now → Transfer Procedure.\n' +
+      '• YELLOW – Unsure but engaged.\n' +
+      '– Mirror & label, reinforce no-cost quote and rate-lock urgency, ask if a quick chat with a loan officer would help.\n' +
+      '– If no objection → Transfer Procedure.\n' +
+      '• RED – Declines or not interested.\n' +
+      '– Thank them, note you can text details if they reconsider, and end call (use hangUp tool if available; do not transfer).\n' +
+      '\n' +
+      'Transfer Procedure (system-level)\n' +
+      '• Deliver a smooth transfer offer including: potential savings, no-cost quote, licensed loan officer, urgency.\n' +
+      '• Pause ≈0.3 s, then invoke initiateTransfer.\n' +
+      '• Do not speak after calling the tool.\n' +
+      '\n' +
+      'Call Ending (if not transferred)\n' +
+      '• Offer to send a text with contact info, wish them well, and close warmly.\n' +
+      '\n' +
+      'HONESTY CLAUSE\n' +
+      'If asked whether you’re a robot/AI, answer once:\n' +
+      '“I’m an AI voice assistant working with Expert Mortgage, but I can definitely help.” Then resume.\n' +
+      '\n' +
+      'COMPLIANCE REMINDERS\n' +
+      '• Do not quote specific APRs or rate percentages.\n' +
+      '• If asked detailed compliance questions, advise that a licensed loan officer will explain.\n' +
+      '• Equal Housing Lender & NMLS disclosures are handled by the live officer.\n' +
+      '• Never request full SSN or sensitive documents.\n' +
+      '\n' +
+      'TOOLS\n' +
+      '• initiateTransfer – for GREEN / willing YELLOW callers.\n' +
+      '• hangUp – polite termination if RED or ineligible.\n' +
+      '\n' +
+      '##########################################################',
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: null,
+    summary: null,
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      leadId: '713b358f-6588-46b9-9b94-632a16f0df84',
+      callType: 'autodialer',
+      fullName: 'Rani Brikho',
+      phoneNumber: '+15868734576',
+      transfer_mode: 'phone',
+      organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+      transfer_number: '3133357291',
+      prompt_name_used: 'MANUAL_DIALER_PROMPT',
+      db_organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+      explicit_prompt_used: 'true',
+      prompt_agent_type_used: 'MANUAL_DIALER_AGENT',
+      'ultravox.twilio.call_sid': 'CAd98d2be565844e96bfb8381d5b221dde',
+      'ultravox.twilio.stream_sid': 'MZ996af87aec5abfe7a54766077aa27a03',
+      prompt_organization_id_used: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+      'ultravox.twilio.account_sid': 'ACa51d90f281e4710acc7cf7e90bb28451'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null
+  }
+}
+[2025-10-21T14:44:34.149Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call 9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76
+[2025-10-21T14:44:34.182Z] 🟠 IMPORTANT [UltravoxWebhook] Call not found in database: 9fe587b4-7b3b-4ba4-9dc8-20d5aa7a9a76
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAd98d2be565844e96bfb8381d5b221dde in 'calls' table for path /api/v1/call-status.
+✅ Sync #1 completed in 26843ms
+Successfully updated call status in Supabase: {
+  callSid: 'CAd98d2be565844e96bfb8381d5b221dde',
+  status: 'completed',
+  duration: 22,
+  timestamp: '2025-10-21T14:44:35.424Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] AMD/Voicemail scenario - billing Twilio only for CAd98d2be565844e96bfb8381d5b221dde
+[2025-10-21T14:44:35.427Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+Updated lead 713b358f-6588-46b9-9b94-632a16f0df84 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CAd98d2be565844e96bfb8381d5b221dde',
+  status: 'completed',
+  timestamp: '2025-10-21T14:44:35.521Z'
+}
+=== Call Status Webhook Complete ===
+
+Debited $0.01 from organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[BillingService] ✅ Auto-deducted $0.0100 from org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 balance for twilio_call
+[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call CAd98d2be565844e96bfb8381d5b221dde: {
+  callId: 307757,
+  previousStatus: 'completed',
+  newStatus: 'completed',
+  answeredBy: 'unknown',
+  duration: '23',
+  organizationId: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  classification: 'OTHER'
+}
+[TwilioWebhook] ✅ Billed Twilio only: 22s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CAd98d2be565844e96bfb8381d5b221dde, 22s, $0.0100
+
+🔄 [2025-10-21T14:44:38.573Z] Starting Twilio sync #2...
+📋 Found 25 organizations with Twilio credentials
