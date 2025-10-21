@@ -416,28 +416,29 @@ class MasterOrganizationService {
       // 5. Create organization balance record
       console.log(`[MasterOrganizationService] Creating balance record for organization ${organizationRecord.id}`);
       try {
-        let initialBalance = 0;
-        let creditLimit = 0;
+        // Note: balance column uses DECIMAL(12,4) for USD dollars, not cents
+        let initialBalance = 0.00; // Default $0.00
+        let creditLimit = 0.00; // Default $0.00
         
         if (isEnterprise) {
-          initialBalance = 10000; // $100.00 for enterprise (cents)
-          creditLimit = 50000; // $500.00 credit limit (cents)
+          initialBalance = 100.00; // $100.00 for enterprise
+          creditLimit = 500.00; // $500.00 credit limit
         } else if (subscription?.bypassPayment) {
-          initialBalance = 10000; // $100.00 for bypassed payment (cents)
-          creditLimit = 25000; // $250.00 credit limit (cents)
+          initialBalance = 100.00; // $100.00 for bypassed payment
+          creditLimit = 250.00; // $250.00 credit limit
         }
         
         const { error: balanceError } = await supabase
           .from('organization_balances')
           .insert({
             organization_id: organizationRecord.id,
-            balance: initialBalance,
+            balance: initialBalance, // Stored as dollars (DECIMAL)
             currency: 'USD',
-            credit_limit: creditLimit,
-            low_balance_threshold: 1000, // $10.00 in cents
+            credit_limit: creditLimit, // Stored as dollars (DECIMAL)
+            low_balance_threshold: 10.00, // $10.00 threshold
             auto_recharge_enabled: false,
-            auto_recharge_threshold: 1000, // $10.00 in cents
-            auto_recharge_amount: 5000, // $50.00 in cents
+            auto_recharge_threshold: 10.00, // $10.00 threshold
+            auto_recharge_amount: 50.00, // $50.00 recharge amount
             billing_model: isEnterprise ? 'enterprise' : 'subscription',
             stripe_customer_id: null,
             created_at: new Date().toISOString(),
@@ -445,13 +446,15 @@ class MasterOrganizationService {
           });
 
         if (balanceError) {
-          console.warn(`[MasterOrganizationService] Failed to create balance record:`, balanceError);
+          console.error(`[MasterOrganizationService] ❌ FAILED to create balance record for organization ${organizationRecord.id}:`, balanceError);
+          console.error(`[MasterOrganizationService] Balance error details:`, JSON.stringify(balanceError, null, 2));
         } else {
-          console.log(`[MasterOrganizationService] Balance record created successfully`);
+          console.log(`[MasterOrganizationService] ✅ Balance record created successfully with initial balance: $${initialBalance}`);
         }
       } catch (balanceError) {
-        console.error(`[MasterOrganizationService] Error creating balance record:`, balanceError);
-        // Continue - don't fail organization creation for balance issues
+        console.error(`[MasterOrganizationService] ❌ EXCEPTION creating balance record for organization ${organizationRecord.id}:`, balanceError);
+        console.error(`[MasterOrganizationService] This means the organization will not be able to create campaigns or receptionists!`);
+        // Continue - don't fail organization creation for balance issues, but log prominently
       }
 
       // 6. Load organization into autodialer (if available)
