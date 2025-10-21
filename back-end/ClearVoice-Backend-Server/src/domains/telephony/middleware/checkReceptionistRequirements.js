@@ -25,11 +25,11 @@ export async function checkReceptionistRequirements(req, res, next) {
 
         logDebug('checkReceptionistRequirements', `Checking receptionist requirements for org: ${organizationId}`);
 
-        // Get organization's Stripe customer ID from organizations table
+        // Get organization's Stripe customer ID and bypass_payment flag from organizations table
         const customerIdField = stripeService._getCustomerIdField();
         const { data: org, error: orgError } = await supabase
             .from('organizations')
-            .select(customerIdField)
+            .select(`${customerIdField}, bypass_payment`)
             .eq('id', organizationId)
             .single();
             
@@ -49,7 +49,31 @@ export async function checkReceptionistRequirements(req, res, next) {
 
         const balanceDollars = (balanceRecord?.balance || 0);
         const stripeCustomerId = org[customerIdField];
+        const bypassPayment = org.bypass_payment || false;
         const MINIMUM_BALANCE_DOLLARS = 20;
+        
+        // Check if organization has bypass_payment enabled (for enterprise trials)
+        if (bypassPayment) {
+            logDebug('checkReceptionistRequirements', `Payment bypass enabled for org ${organizationId} - skipping payment method check`);
+            
+            // Still enforce minimum balance requirement even with bypass
+            if (balanceDollars < MINIMUM_BALANCE_DOLLARS) {
+                logDebug('checkReceptionistRequirements', `Insufficient balance for org ${organizationId}: $${balanceDollars} (minimum: $${MINIMUM_BALANCE_DOLLARS})`);
+                return res.status(402).json({
+                    success: false,
+                    requiresPaymentMethod: false,
+                    requiresBalance: true,
+                    currentBalance: balanceDollars,
+                    minimumBalance: MINIMUM_BALANCE_DOLLARS,
+                    message: `Minimum balance of $${MINIMUM_BALANCE_DOLLARS} required to create receptionists. Current balance: $${balanceDollars.toFixed(2)}`,
+                    redirectTo: '/admin/billing'
+                });
+            }
+            
+            // Balance is sufficient and payment method is bypassed, allow request
+            logDebug('checkReceptionistRequirements', `Payment bypass enabled and balance verified for org ${organizationId} - proceeding`);
+            return next();
+        }
         
         // If no Stripe customer exists, payment method is required
         if (!stripeCustomerId) {
