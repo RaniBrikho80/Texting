@@ -41,7 +41,7 @@ class ChatbotFactory {
             description: 'Collects leads for ClearVoice sign-ups',
             systemPrompt: LEAD_COLLECTION_PROMPT,
             allowAnonymous: true,
-            defaultModel: 'anthropic/claude-3.5-sonnet',
+            defaultModel: 'google/gemini-2.0-flash-exp',
             defaultTemperature: 0.7,
             tools: ['create_account', 'lookup_company', 'search_knowledge_base', 'validate_email'],
             metadata: {
@@ -81,7 +81,7 @@ class ChatbotFactory {
             description,
             systemPrompt,
             allowAnonymous = false,
-            defaultModel = 'anthropic/claude-3.5-sonnet',
+            defaultModel = 'google/gemini-2.0-flash-exp',
             defaultTemperature = 0.7,
             tools = [],
             metadata = {}
