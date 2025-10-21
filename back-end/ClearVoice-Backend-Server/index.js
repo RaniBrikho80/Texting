@@ -2493,6 +2493,24 @@ app.post('/api/v1/connect-action', async (req, res) => {
             return res.type('text/xml').send('<Response><Hangup/></Response>');
         }
         
+        // 🚨 CRITICAL FIX: Prevent voicemail infinite reconnection loop
+        // If this call went to voicemail/answering machine, DO NOT try to reconnect - just hang up
+        if (call.answered_by === 'machine' || call.answered_by === 'machine_start') {
+            logInfo('connect-action', `Call ${CallSid} went to voicemail (answered_by: ${call.answered_by}). Hanging up to prevent infinite reconnection loop.`);
+            
+            // Update call status to completed (voicemail left)
+            await supabaseServiceRole
+                .from('calls')
+                .update({
+                    status: 'completed',
+                    ended_at: new Date().toISOString(),
+                    disposition: call.disposition || 'voicemail'
+                })
+                .eq('call_sid', CallSid);
+            
+            return res.type('text/xml').send('<Response><Hangup/></Response>');
+        }
+        
         // Track retry attempts to prevent infinite loops
         let retryCount = parseInt(call.stream_retry_count || 0);
         const MAX_RETRIES = 3;
