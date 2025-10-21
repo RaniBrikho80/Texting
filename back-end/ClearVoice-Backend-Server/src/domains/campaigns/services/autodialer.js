@@ -446,6 +446,13 @@ class Autodialer {
             return;
         }
 
+        // CRITICAL GUARD: Never fetch leads for inactive autodialers
+        // This prevents paused campaigns from being loaded after server restart
+        if (!config.isActive) {
+            logInfo('Campaign', `Skipping lead fetch for org ${organization_id}: autodialer is not active (isActive=${config.isActive})`);
+            return;
+        }
+
         await config.queueMutex.lock();
         logInfo('Campaign', `=== Fetching Leads for Organization: ${organization_id} ===`);
         try {
