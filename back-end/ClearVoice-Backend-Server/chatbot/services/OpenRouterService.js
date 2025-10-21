@@ -23,7 +23,7 @@ class OpenRouterService extends EventEmitter {
   // Create streaming chat completion with abort support
   async createChatCompletionStream({
     messages,
-    model = 'anthropic/claude-3.5-sonnet',
+    model = 'google/gemini-2.0-flash-exp',
     temperature = 0.7,
     tools = [],
     onChunk,
@@ -341,7 +341,7 @@ class OpenRouterService extends EventEmitter {
   // Create non-streaming chat completion (for modular chatbot system)
   async createChatCompletion(messages, options = {}) {
     const {
-      model = 'anthropic/claude-3.5-sonnet',
+      model = 'google/gemini-2.0-flash-exp',
       temperature = 0.7,
       tools = [],
       maxTokens = 4000
