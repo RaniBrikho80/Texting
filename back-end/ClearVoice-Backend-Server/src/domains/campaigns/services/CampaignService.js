@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { logInfo, logError, logDebug } from '../../../shared/logger.js';
+import { logInfo, logError, logWarn, logDebug } from '../../../shared/logger.js';
 import { getCampaignSuccessMetrics } from '../../../../tools/analysis/campaign-transcript-analyzer.js';
 import { BillingService } from '../../billing/services/BillingService.js';
 import { removeCampaignFromQueue } from './autodialer.js';

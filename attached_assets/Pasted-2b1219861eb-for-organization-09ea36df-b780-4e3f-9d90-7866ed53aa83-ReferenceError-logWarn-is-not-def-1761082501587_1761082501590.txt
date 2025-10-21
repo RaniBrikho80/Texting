@@ -1,0 +1,463 @@
+2b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:28.618Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:28.618Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:29.058Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:29.058Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:29.450Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:29.450Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:29.868Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:29.868Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:30.121Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-21T21:34:30.131Z] Starting Twilio sync #23...
+📋 Found 26 organizations with Twilio credentials
+[2025-10-21T21:34:30.353Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:30.354Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:30.754Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:30.755Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:31.072Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 1/54 active orgs
+[2025-10-21T21:34:31.172Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:31.172Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:31.613Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:31.614Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:32.039Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:32.039Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:32.511Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:32.511Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:32.954Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:32.954Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:33.393Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:33.393Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:33.807Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:33.807Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-21T21:34:34.313Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:34.314Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:34.739Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:34.740Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:35.141Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:35.142Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:35.624Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:35.625Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:36.013Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:36.014Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:36.420Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:36.420Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+✅ Sync #23 completed in 26599ms
+[2025-10-21T21:34:36.917Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:36.918Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:37.538Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:37.538Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:37.972Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:37.973Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:38.413Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:38.414Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:38.930Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:38.930Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:39.397Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:39.397Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:39.851Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:39.851Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+
+🔄 [2025-10-21T21:34:40.131Z] Starting Twilio sync #24...
+📋 Found 26 organizations with Twilio credentials
+[2025-10-21T21:34:40.309Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:40.310Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:40.731Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:40.731Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:41.231Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:41.231Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:41.713Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:41.714Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:41.891Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:41.892Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:42.189Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:42.189Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:42.222Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:42.222Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:42.225Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:42.225Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:42.596Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:42.596Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:42.874Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:42.874Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:42.994Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:42.994Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:43.427Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:43.427Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:43.500Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:43.500Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:43.933Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:43.933Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-21T21:34:44.320Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:44.320Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:44.363Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:44.364Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:44.816Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:44.817Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:45.288Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:45.288Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:45.300Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:45.300Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:45.780Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:45.780Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:46.076Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 09ea36df-b780-4e3f-9d90-7866ed53aa83 ===
+[2025-10-21T21:34:46.076Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 09ea36df-b780-4e3f-9d90-7866ed53aa83...
+[2025-10-21T21:34:46.114Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-10-21T21:34:46.114Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'ae38e1f4-7121-47cb-ac7d-52b1219861eb',
+    name: '10/21 Tester..',
+    transfer_mode: 'phone',
+    transfer_phone_number: '2486866955'
+  }
+]
+[2025-10-21T21:34:46.115Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-10-21T21:34:46.115Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: 10/21 Tester.. (ae38e1f4-7121-47cb-ac7d-52b1219861eb)
+[2025-10-21T21:34:46.115Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign ae38e1f4-7121-47cb-ac7d-52b1219861eb...
+[2025-10-21T21:34:46.179Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:46.179Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:46.206Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:46.206Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:46.327Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-10-21T21:34:46.328Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign 10/21 Tester.....
+[2025-10-21T21:34:46.328Z] 🔵 INFO [CampaignEngine] Building lead query for campaign ae38e1f4-7121-47cb-ac7d-52b1219861eb: {
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  campaign_id: 'ae38e1f4-7121-47cb-ac7d-52b1219861eb',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-10-21T20:34:46.328Z'
+}
+[2025-10-21T21:34:46.374Z] 🔵 INFO [CampaignEngine] Query result for campaign ae38e1f4-7121-47cb-ac7d-52b1219861eb: Found 0 leads
+[2025-10-21T21:34:46.421Z] 🔵 INFO [CampaignEngine] All leads for campaign ae38e1f4-7121-47cb-ac7d-52b1219861eb: [
+  {
+    id: '0fcc0524-af93-44f2-a0df-6cb551d12527',
+    status: 'in-progress',
+    attempts: 1,
+    lastAttempt: '2025-10-21T21:33:46.892+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: false
+    }
+  }
+]
+[2025-10-21T21:34:46.421Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 0 leads from campaign 10/21 Tester..
+[2025-10-21T21:34:46.421Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: 09ea36df-b780-4e3f-9d90-7866ed53aa83 ===
+[2025-10-21T21:34:46.686Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:46.687Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:47.090Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:47.091Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campaign progress ae38e1f4-7121-47cb-ac7d-52b1219861eb for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83 ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:47.126Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign progress for ae38e1f4-7121-47cb-ac7d-52b1219861eb ReferenceError: logWarn is not defined
+    at CampaignService.getCampaignProgress (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:752:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async file:///root/ClearVoice-Backend-Server/src/domains/campaigns/routes/campaign-routes.js:928:26
+[2025-10-21T21:34:47.126Z] 🟠 IMPORTANT [CampaignRoutes] Error getting campai
