@@ -1218,14 +1218,15 @@ router.post('/:campaignId/leads', authenticateToken, requirePermission('campaign
         // Frontend format: { name, phone_number, email, company, address, notes }
         // Expected format: "full_name:phone_number:credit_score:email_address:property_address:annual_income"
         const transformedLeads = req.body.leads.map((lead, index) => {
-            // Validate required fields
-            if (!lead.name || !lead.phone_number) {
-                throw new Error(`Lead at index ${index} is missing required fields: name and phone_number are required.`);
+            // Validate required field: phone_number
+            if (!lead.phone_number) {
+                throw new Error(`Lead at index ${index} is missing required field: phone_number is required.`);
             }
 
             // Map frontend fields to expected format
-            const full_name = lead.name.trim();
             const phone_number = lead.phone_number.trim();
+            // Auto-generate name from phone number if not provided
+            const full_name = lead.name && lead.name.trim() ? lead.name.trim() : `Lead ${phone_number}`;
             const credit_score = 'NO_CREDIT'; // Default since frontend doesn't provide this
             const email_address = lead.email && lead.email.trim() ? lead.email.trim() : 'NO_EMAIL';
             const property_address = lead.address && lead.address.trim() ? lead.address.trim() : 'NO_ADDRESS';
