@@ -220,6 +220,7 @@ class BillingMonitor {
         try {
             const retryCount = (org.payment_retry_count || 0) + 1;
             const maxRetries = 4; // Initial attempt + 3 retries
+            const balanceDollars = org.balance || 0;
 
             billingLog('⚠️ Handling payment failure', {
                 organizationId: org.id,

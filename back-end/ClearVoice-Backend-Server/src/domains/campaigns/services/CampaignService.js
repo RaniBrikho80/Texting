@@ -741,18 +741,67 @@ class CampaignService {
             const intentIdentified = intentIdentifiedCount || 0;
 
             // Get transfers completed count (NEW KPI)
-            const { count: transfersCount, error: transfersError } = await this.supabase
-                .from('call_transfers')
-                .select('id', { count: 'exact' })
-                .eq('organization_id', organizationId)
-                .eq('campaign_id', campaignId)
-                .in('transfer_status', ['completed', 'connected']); // Consider both successful statuses
+            // Note: call_transfers doesn't have campaign_id, so we need to join through calls table
+            let transfersCompleted = 0;
+            try {
+                // Get all call_sids for this campaign with pagination to handle large campaigns
+                const BATCH_SIZE = 1000;
+                let offset = 0;
+                let hasMore = true;
+                const allCallSids = [];
 
-            if (transfersError) {
-                logWarn('CampaignService', `Failed to get transfers count: ${transfersError.message}`);
+                while (hasMore) {
+                    const { data: campaignCalls, error: callsError } = await this.supabase
+                        .from('calls')
+                        .select('call_sid')
+                        .eq('organization_id', organizationId)
+                        .eq('campaign_id', campaignId)
+                        .not('call_sid', 'is', null)
+                        .range(offset, offset + BATCH_SIZE - 1);
+
+                    if (callsError) {
+                        throw callsError;
+                    }
+
+                    if (campaignCalls && campaignCalls.length > 0) {
+                        allCallSids.push(...campaignCalls.map(c => c.call_sid));
+                        offset += BATCH_SIZE;
+                        
+                        if (campaignCalls.length < BATCH_SIZE) {
+                            hasMore = false;
+                        }
+                    } else {
+                        hasMore = false;
+                    }
+                }
+
+                if (allCallSids.length > 0) {
+                    // Query call_transfers in chunks to avoid hitting query size limits
+                    const CHUNK_SIZE = 1000;
+                    let totalTransfers = 0;
+
+                    for (let i = 0; i < allCallSids.length; i += CHUNK_SIZE) {
+                        const chunk = allCallSids.slice(i, i + CHUNK_SIZE);
+                        
+                        const { count: chunkCount, error: transfersError } = await this.supabase
+                            .from('call_transfers')
+                            .select('id', { count: 'exact' })
+                            .eq('organization_id', organizationId)
+                            .in('call_sid', chunk)
+                            .in('transfer_status', ['completed', 'connected']); // Consider both successful statuses
+
+                        if (transfersError) {
+                            throw transfersError;
+                        }
+
+                        totalTransfers += chunkCount || 0;
+                    }
+
+                    transfersCompleted = totalTransfers;
+                }
+            } catch (error) {
+                logWarn('CampaignService', `Failed to get transfers count: ${error.message}`);
             }
-
-            const transfersCompleted = transfersCount || 0;
 
             const result = {
                 totalLeads,
