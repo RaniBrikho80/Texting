@@ -2334,15 +2334,55 @@ app.post('/api/v1/call-status', async (req, res) => {
 
 // For the connect action webhook
 app.post('/api/v1/connect-action', async (req, res) => {
-    const { CallSid } = req.body;
+    const { CallSid, DialCallStatus, DialCallDuration } = req.body;
     
     try {
         logInfo('connect-action', '\n=== 🔗 CONNECT ACTION WEBHOOK ===');
         logInfo('connect-action', 'Received connect action:', {
             callSid: CallSid,
+            dialCallStatus: DialCallStatus || 'NOT SET',
+            dialCallDuration: DialCallDuration || 'NOT SET',
             body: req.body,
             timestamp: new Date().toISOString()
         });
+        
+        // 🚨 CRITICAL FIX: Detect when Dial verb completes (transfer hangup callback)
+        // If DialCallStatus is present, this is a callback after a <Dial> completed
+        // We should ALWAYS hang up to prevent callback loops
+        if (DialCallStatus) {
+            logInfo('connect-action', `🛑 DIAL COMPLETED for ${CallSid}. Status: ${DialCallStatus}, Duration: ${DialCallDuration}s. Terminating call to prevent callback loop.`);
+            
+            // Fetch call to update transfer status
+            const { data: calls } = await supabaseServiceRole
+                .from('calls')
+                .select('*')
+                .eq('call_sid', CallSid)
+                .order('created_at', { ascending: false })
+                .limit(1);
+            
+            if (calls && calls.length > 0) {
+                const call = calls[0];
+                
+                // Update transfer status based on dial result
+                const transferStatus = DialCallStatus === 'completed' ? 'completed' : 'failed';
+                await supabaseServiceRole
+                    .from('calls')
+                    .update({ 
+                        transfer_status: transferStatus,
+                        transfer_completed_at: new Date().toISOString(),
+                        transfer_duration: DialCallDuration ? parseInt(DialCallDuration) : 0,
+                        ended_at: new Date().toISOString()
+                    })
+                    .eq('call_sid', CallSid);
+                
+                logInfo('connect-action', `✅ Transfer ${transferStatus} for ${CallSid}. Call terminated.`);
+            }
+            
+            // ALWAYS hang up after dial completes to prevent re-dialing loop
+            const hangupTwiml = new VoiceResponse();
+            hangupTwiml.hangup();
+            return res.type('text/xml').send(hangupTwiml.toString());
+        }
         
         // Fetch call from Supabase as it's the source of truth
         // Handle potential duplicates by ordering by created_at DESC and taking the first one
