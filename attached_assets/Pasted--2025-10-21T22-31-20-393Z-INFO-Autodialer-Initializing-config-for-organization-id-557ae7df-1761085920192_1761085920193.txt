@@ -1,0 +1,691 @@
+}
+[2025-10-21T22:31:20.393Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[AdminStatus] User data for zoomvoice@clearvoice.ai: { systemRole: 'master_admin', email: 'zoomvoice@clearvoice.ai' }
+[AdminStatus] User zoomvoice@clearvoice.ai is master admin
+[2025-10-21T22:31:20.458Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 100,
+    didCount: 2
+  }
+}
+[2025-10-21T22:31:20.458Z] 🔵 INFO [Autodialer] Loaded configurations for 54 organizations.
+[2025-10-21T22:31:20.459Z] 🔵 INFO [Autodialer] Master dial loop interval started. Interval ID: Set
+[2025-10-21T22:31:20.459Z] 🔵 INFO [Autodialer] Cleanup interval started. Interval ID: Set
+[2025-10-21T22:31:20.459Z] 🔵 INFO [Autodialer] === Autodialer Multi-Tenant Initialization Complete ===
+[Startup] Autodialer initialized.
+[Startup] Checking for organizations with active campaigns...
+[Startup] No active campaigns found. Autodialer will remain idle.
+[EnvSafety] Starting environment safety initialization...
+
+================================================================================
+[DevEnvironmentInit] Starting Development Environment Safety System
+================================================================================
+[DevEnvironmentInit] Step 1: Environment Configuration
+[EnvironmentService] Configuration Summary:
+  - Environment: development
+  - Is Development: true
+  - Is Production: false
+  - Twilio Account: AC21207992...
+  - Whitelist Size: 0 numbers
+  - Dev Restrictions: {
+  maxConcurrentCalls: 10,
+  callPrefix: '[DEV]',
+  rateLimitPerMinute: 20,
+  recordingAutoExpireDays: 7,
+  allowedHours: { start: '9', end: '20' }
+}
+
+[DevEnvironmentInit] Step 2: Running Runtime Assertions
+[RuntimeAssertions] Starting environment safety checks...
+[RuntimeAssertions] ✓ Environment variables validated (development)
+[EnvironmentService] Credentials validated for development
+[RuntimeAssertions] ✓ Twilio credentials validated for development
+[RuntimeAssertions] ✓ Database environment validated
+[RuntimeAssertions] ✓ Webhook configuration validated for development
+[RuntimeAssertions] No development organization found
+[RuntimeAssertions] ✅ All startup assertions passed
+[RuntimeAssertions] ⚠️ Warnings detected:
+  - Development organization not found - creating one is recommended
+
+[DevEnvironmentInit] Step 3: Checking Development Organization
+Error fetching feature overrides for org 09ea36df-b780-4e3f-9d90-7866ed53aa83: Could not find a relationship between 'organization_feature_overrides' and 'features' in the schema cache
+[DevEnvironmentInit] ✓ Development organization exists: lojiq Development Team
+
+[DevEnvironmentInit] Step 4: Installing Development Hooks
+[DevEnvironmentInit] ✓ Development hooks installed
+
+[DevEnvironmentInit] Step 5: Startup Summary
+
+============================================================
+DEVELOPMENT ENVIRONMENT SAFETY SYSTEM - STARTUP SUMMARY
+============================================================
+Environment: development
+Is Development: ✓
+Assertions Passed: ✓
+
+Active Warnings:
+  1. Development organization not found - creating one is recommended
+
+Development Restrictions Active:
+  - Max Concurrent Calls: 10
+  - Call Prefix: [DEV]
+  - Rate Limit: 20 calls/minute
+  - Recording Expiry: 7 days
+  - Allowed Hours: 9 - 20
+============================================================
+
+[DevEnvironmentInit] ✅ Development environment safety system initialized successfully
+================================================================================
+
+[EnvSafety] Environment safety initialization complete
+[Server] Twilio credentials status: {
+  accountSid: 'Present',
+  authToken: 'Present',
+  apiKey: 'Present',
+  apiSecret: 'Present',
+  twimlAppSid: 'Present',
+  maxConcurrentCalls: 150
+}
+[Server] Starting TwilioSyncService...
+🚀 Starting TwilioSyncService - syncing every 10 seconds...
+
+🔄 [2025-10-21T22:31:20.632Z] Starting Twilio sync #1...
+[2025-10-21T22:31:20.633Z] 🔵 INFO [SCHEDULER] Initializing scheduler processor. Checking every 60 seconds.
+[2025-10-21T22:31:20.633Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-10-21T22:31:20.633Z] 🔵 INFO [SCHEDULER] Scheduler processor started.
+[2025-10-21T22:31:20.634Z] 🔵 INFO [DIDDailyResetService] Starting daily reset scheduler
+[2025-10-21T22:31:20.634Z] 🔵 INFO [DIDDailyResetService] Next reset scheduled in 89 minutes
+[Server] ✅ DID Daily Reset Service started successfully
+[2025-10-21T22:31:20.634Z] 🔵 INFO [CampaignAutoLaunchService] Initializing campaign auto-launch scheduler
+[2025-10-21T22:31:20.634Z] 🔵 INFO [CampaignAutoLaunchService] Campaign auto-launch scheduler started (checking every 60 seconds)
+[2025-10-21T22:31:20.634Z] 🔵 INFO [CampaignAutoLaunchService] Campaign auto-launch service initialized successfully
+[Server] ✅ Campaign Auto-Launch Service started successfully
+[BillingMonitor] 🚀 Starting billing monitor (checks every 5 minutes)
+📋 Found 26 organizations with Twilio credentials
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CAf30b95d92a5448234bff056eb3394353 in 'calls' table for path /api/v1/call-status.
+[BillingService] ❌ Threshold charge failed: Error: Organization not found: column organizations.balance_cents does not exist
+    at BillingService.chargeThresholdAmount (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingService.js:2323:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BillingMonitor.processOrganization (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:184:34)
+    at async BillingMonitor.checkAllOrganizations (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:136:17)
+    at async BillingMonitor.start (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:45:9)
+    at async Immediate.<anonymous> (file:///root/ClearVoice-Backend-Server/index.js:8703:17)
+Successfully updated call status in Supabase: {
+  callSid: 'CAf30b95d92a5448234bff056eb3394353',
+  status: 'completed',
+  duration: 5,
+  timestamp: '2025-10-21T22:31:20.873Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] AMD/Voicemail scenario - billing Twilio only for CAf30b95d92a5448234bff056eb3394353
+[BillingMonitor] Error recording billing attempt: {
+  code: '22P02',
+  details: null,
+  hint: null,
+  message: 'invalid input syntax for type integer: "125.88"'
+}
+[BillingMonitor] ✅ Billing monitor started successfully
+[Server] ✅ Billing Monitor Service started successfully (checks every 5 minutes)
+[2025-10-21T22:31:20.927Z] 🔵 INFO [[SalesforceRetryProcessor] Starting retry processor (runs every 5 minutes)] undefined
+[2025-10-21T22:31:20.927Z] 🔵 INFO [[SalesforceRetryProcessor] Processing retry queue] undefined
+[2025-10-21T22:31:20.936Z] 🔵 INFO [SubscriptionRoutes] Checking subscription status {
+  userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  systemRole: 'master_admin'
+}
+[2025-10-21T22:31:20.936Z] 🔵 INFO [SubscriptionRoutes] Master admin detected - bypassing subscription requirements { userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f' }
+[AdminStatus] Checking admin status for user: zoomvoice@clearvoice.ai (ID: 1fd40992-5550-44ba-9a44-32dc5fc7714f)
+Updated lead 051f2c4a-a03e-439a-863c-1d55efac4cd8 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CAf30b95d92a5448234bff056eb3394353',
+  status: 'completed',
+  timestamp: '2025-10-21T22:31:20.952Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T22:31:20.967Z] 🟠 IMPORTANT [[SalesforceRetryProcessor] Error fetching retry queue:] [object Object]
+[Server] ✅ Salesforce Retry Processor started successfully (checks every 5 minutes)
+[Server] Background service initialization complete
+[AdminStatus] User data for zoomvoice@clearvoice.ai: { systemRole: 'master_admin', email: 'zoomvoice@clearvoice.ai' }
+[AdminStatus] User zoomvoice@clearvoice.ai is master admin
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[TwilioWebhook] ✅ Billed Twilio only: 5s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CAf30b95d92a5448234bff056eb3394353, 5s, $0.0100
+[2025-10-21T22:31:21.459Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/54 active orgs
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CAe4999509bd75937882a0d1ba781f16a2 in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CAe4999509bd75937882a0d1ba781f16a2',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-10-21T22:31:22.501Z'
+}
+[TwilioWebhook] Skipping billing - Status: in-progress, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CAe4999509bd75937882a0d1ba781f16a2',
+  status: 'in-progress',
+  timestamp: '2025-10-21T22:31:22.540Z'
+}
+=== Call Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CAafa5e2526c29bd4de64e51846b7673a6 in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CAafa5e2526c29bd4de64e51846b7673a6',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-10-21T22:31:24.068Z'
+}
+[TwilioWebhook] Skipping billing - Status: in-progress, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CAafa5e2526c29bd4de64e51846b7673a6',
+  status: 'in-progress',
+  timestamp: '2025-10-21T22:31:24.103Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T22:31:24.625Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: TypeError: fetch failed
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+12482270779',
+  ToState: 'MI',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '48237',
+  StirStatus: 'B',
+  CallSid: 'CAafa5e2526c29bd4de64e51846b7673a6',
+  To: '+12482270779',
+  CallerZip: '48237',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '48237',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '1249',
+  CalledCity: 'BIRMINGHAM',
+  CallStatus: 'in-progress',
+  From: '+12489272725',
+  AccountSid: 'AC24a1ac7e2a7ece812c1bebd2387b142e',
+  CalledCountry: 'US',
+  CallerCity: 'PONTIAC',
+  ToCity: 'BIRMINGHAM',
+  FromCountry: 'US',
+  Caller: '+12489272725',
+  FromCity: 'PONTIAC',
+  CalledState: 'MI',
+  FromZip: '48237',
+  AnsweredBy: 'machine_start',
+  FromState: 'MI'
+}
+Request query: { temp_id: '901fe533-1880-4d9f-8626-4609ddea446a', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 901fe533-1880-4d9f-8626-4609ddea446a
+[DB Query] Starting query with 3000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: '901fe533-1880-4d9f-8626-4609ddea446a',
+  callSid: 'CAafa5e2526c29bd4de64e51846b7673a6',
+  timestamp: '2025-10-21T22:31:25.237Z'
+}
+✅ [DB Query] Completed in 36ms {
+  operation: 'temp_call_details_query',
+  tempId: '901fe533-1880-4d9f-8626-4609ddea446a',
+  callSid: 'CAafa5e2526c29bd4de64e51846b7673a6',
+  duration: 36,
+  timestamp: '2025-10-21T22:31:25.273Z'
+}
+🔍 AMD Webhook: Query result for temp_id 901fe533-1880-4d9f-8626-4609ddea446a: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  created_at: '2025-10-21T22:31:12.981536+00:00',
+  expires_at: '2025-10-21T23:01:12.905+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '901fe533-1880-4d9f-8626-4609ddea446a',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Keeping temp_call_details record 901fe533-1880-4d9f-8626-4609ddea446a for billing webhook
+AMD result for call CAafa5e2526c29bd4de64e51846b7673a6: {
+  answeredBy: 'machine_start',
+  status: 'in-progress',
+  machineDetectionDuration: '1249',
+  direction: 'outbound-api',
+  from: '+12489272725',
+  to: '+12482270779',
+  hasCallDetails: true,
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  callType: 'campaign',
+  tempId: '901fe533-1880-4d9f-8626-4609ddea446a',
+  timestamp: '2025-10-21T22:31:25.274Z'
+}
+Voicemail detected for call CAafa5e2526c29bd4de64e51846b7673a6 - playing message and hanging up
+[AMD] Voicemail detected for campaign call CAafa5e2526c29bd4de64e51846b7673a6
+[AMD] Campaign call CAafa5e2526c29bd4de64e51846b7673a6 should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CAafa5e2526c29bd4de64e51846b7673a6
+[Campaign AMD] Voicemail - updating lead 57c3343a-8cf1-4eb0-9b38-349c01223194 status for retry eligibility
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead 57c3343a-8cf1-4eb0-9b38-349c01223194
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+12482270393',
+  ToState: 'MI',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '48237',
+  StirStatus: 'B',
+  CallSid: 'CAe4999509bd75937882a0d1ba781f16a2',
+  To: '+12482270393',
+  CallerZip: '48326',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '48237',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '3449',
+  CalledCity: 'BIRMINGHAM',
+  CallStatus: 'in-progress',
+  From: '+12482438204',
+  AccountSid: 'AC24a1ac7e2a7ece812c1bebd2387b142e',
+  CalledCountry: 'US',
+  CallerCity: 'AUBURN HILLS',
+  ToCity: 'BIRMINGHAM',
+  FromCountry: 'US',
+  Caller: '+12482438204',
+  FromCity: 'AUBURN HILLS',
+  CalledState: 'MI',
+  FromZip: '48326',
+  AnsweredBy: 'machine_start',
+  FromState: 'MI'
+}
+Request query: { temp_id: '25ef0fb4-8edb-4b92-97a4-b39f233bea4c', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 25ef0fb4-8edb-4b92-97a4-b39f233bea4c
+[DB Query] Starting query with 3000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: '25ef0fb4-8edb-4b92-97a4-b39f233bea4c',
+  callSid: 'CAe4999509bd75937882a0d1ba781f16a2',
+  timestamp: '2025-10-21T22:31:25.885Z'
+}
+✅ [DB Query] Completed in 53ms {
+  operation: 'temp_call_details_query',
+  tempId: '25ef0fb4-8edb-4b92-97a4-b39f233bea4c',
+  callSid: 'CAe4999509bd75937882a0d1ba781f16a2',
+  duration: 53,
+  timestamp: '2025-10-21T22:31:25.938Z'
+}
+🔍 AMD Webhook: Query result for temp_id 25ef0fb4-8edb-4b92-97a4-b39f233bea4c: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  created_at: '2025-10-21T22:31:10.749009+00:00',
+  expires_at: '2025-10-21T23:01:10.663+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '25ef0fb4-8edb-4b92-97a4-b39f233bea4c',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Keeping temp_call_details record 25ef0fb4-8edb-4b92-97a4-b39f233bea4c for billing webhook
+AMD result for call CAe4999509bd75937882a0d1ba781f16a2: {
+  answeredBy: 'machine_start',
+  status: 'in-progress',
+  machineDetectionDuration: '3449',
+  direction: 'outbound-api',
+  from: '+12482438204',
+  to: '+12482270393',
+  hasCallDetails: true,
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  callType: 'campaign',
+  tempId: '25ef0fb4-8edb-4b92-97a4-b39f233bea4c',
+  timestamp: '2025-10-21T22:31:25.939Z'
+}
+Voicemail detected for call CAe4999509bd75937882a0d1ba781f16a2 - playing message and hanging up
+[AMD] Voicemail detected for campaign call CAe4999509bd75937882a0d1ba781f16a2
+[AMD] Campaign call CAe4999509bd75937882a0d1ba781f16a2 should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CAe4999509bd75937882a0d1ba781f16a2
+[Campaign AMD] Voicemail - updating lead a94af59b-efcc-4cf4-a38d-4c23b7360510 status for retry eligibility
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead a94af59b-efcc-4cf4-a38d-4c23b7360510
+[2025-10-21T22:31:29.987Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: TypeError: fetch failed
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CA12952a595ea109ff895d932b22ef910b in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA12952a595ea109ff895d932b22ef910b',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-10-21T22:31:30.574Z'
+}
+[TwilioWebhook] Skipping billing - Status: in-progress, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CA12952a595ea109ff895d932b22ef910b',
+  status: 'in-progress',
+  timestamp: '2025-10-21T22:31:30.609Z'
+}
+=== Call Status Webhook Complete ===
+
+
+🔄 [2025-10-21T22:31:30.632Z] Starting Twilio sync #1...
+📋 Found 26 organizations with Twilio credentials
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+12482270581',
+  ToState: 'MI',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '48237',
+  StirStatus: 'B',
+  CallSid: 'CA12952a595ea109ff895d932b22ef910b',
+  To: '+12482270581',
+  CallerZip: '48070',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '48237',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '1255',
+  CalledCity: 'BIRMINGHAM',
+  CallStatus: 'in-progress',
+  From: '+12483318502',
+  AccountSid: 'AC24a1ac7e2a7ece812c1bebd2387b142e',
+  CalledCountry: 'US',
+  CallerCity: 'SOUTHFIELD',
+  ToCity: 'BIRMINGHAM',
+  FromCountry: 'US',
+  Caller: '+12483318502',
+  FromCity: 'SOUTHFIELD',
+  CalledState: 'MI',
+  FromZip: '48070',
+  AnsweredBy: 'machine_start',
+  FromState: 'MI'
+}
+Request query: { temp_id: '91c073d3-e6d8-4676-bcfe-3cf2031f4c80', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 91c073d3-e6d8-4676-bcfe-3cf2031f4c80
+[DB Query] Starting query with 3000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: '91c073d3-e6d8-4676-bcfe-3cf2031f4c80',
+  callSid: 'CA12952a595ea109ff895d932b22ef910b',
+  timestamp: '2025-10-21T22:31:31.778Z'
+}
+✅ [DB Query] Completed in 37ms {
+  operation: 'temp_call_details_query',
+  tempId: '91c073d3-e6d8-4676-bcfe-3cf2031f4c80',
+  callSid: 'CA12952a595ea109ff895d932b22ef910b',
+  duration: 37,
+  timestamp: '2025-10-21T22:31:31.815Z'
+}
+🔍 AMD Webhook: Query result for temp_id 91c073d3-e6d8-4676-bcfe-3cf2031f4c80: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  created_at: '2025-10-21T22:31:11.179344+00:00',
+  expires_at: '2025-10-21T23:01:11.096+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '91c073d3-e6d8-4676-bcfe-3cf2031f4c80',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Keeping temp_call_details record 91c073d3-e6d8-4676-bcfe-3cf2031f4c80 for billing webhook
+AMD result for call CA12952a595ea109ff895d932b22ef910b: {
+  answeredBy: 'machine_start',
+  status: 'in-progress',
+  machineDetectionDuration: '1255',
+  direction: 'outbound-api',
+  from: '+12483318502',
+  to: '+12482270581',
+  hasCallDetails: true,
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  callType: 'campaign',
+  tempId: '91c073d3-e6d8-4676-bcfe-3cf2031f4c80',
+  timestamp: '2025-10-21T22:31:31.816Z'
+}
+Voicemail detected for call CA12952a595ea109ff895d932b22ef910b - playing message and hanging up
+[AMD] Voicemail detected for campaign call CA12952a595ea109ff895d932b22ef910b
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CAafa5e2526c29bd4de64e51846b7673a6 in 'calls' table for path /api/v1/call-status.
+[AMD] Campaign call CA12952a595ea109ff895d932b22ef910b should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CA12952a595ea109ff895d932b22ef910b
+[Campaign AMD] Voicemail - updating lead a32b83a6-98dd-4451-9a5f-096a6bceb171 status for retry eligibility
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead a32b83a6-98dd-4451-9a5f-096a6bceb171
+Successfully updated call status in Supabase: {
+  callSid: 'CAafa5e2526c29bd4de64e51846b7673a6',
+  status: 'completed',
+  duration: 7,
+  timestamp: '2025-10-21T22:31:31.911Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] AMD/Voicemail scenario - billing Twilio only for CAafa5e2526c29bd4de64e51846b7673a6
+Updated lead 57c3343a-8cf1-4eb0-9b38-349c01223194 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CAafa5e2526c29bd4de64e51846b7673a6',
+  status: 'completed',
+  timestamp: '2025-10-21T22:31:31.983Z'
+}
+=== Call Status Webhook Complete ===
+
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[TwilioWebhook] ✅ Billed Twilio only: 7s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CAafa5e2526c29bd4de64e51846b7673a6, 7s, $0.0100
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CAe4999509bd75937882a0d1ba781f16a2 in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CAe4999509bd75937882a0d1ba781f16a2',
+  status: 'completed',
+  duration: 9,
+  timestamp: '2025-10-21T22:31:32.515Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] AMD/Voicemail scenario - billing Twilio only for CAe4999509bd75937882a0d1ba781f16a2
+Updated lead a94af59b-efcc-4cf4-a38d-4c23b7360510 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CAe4999509bd75937882a0d1ba781f16a2',
+  status: 'completed',
+  timestamp: '2025-10-21T22:31:32.588Z'
+}
+=== Call Status Webhook Complete ===
+
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[TwilioWebhook] ✅ Billed Twilio only: 9s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CAe4999509bd75937882a0d1ba781f16a2, 9s, $0.0100
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-21T22:31:35.451Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: TypeError: fetch failed
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via temp_id 912347e5-bee2-4425-a58e-15fc12204f34 fallback for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA48005e182e9a1f165f348cebd589dbc7',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-10-21T22:31:37.792Z'
+}
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CA48005e182e9a1f165f348cebd589dbc7',
+  status: 'initiated',
+  timestamp: '2025-10-21T22:31:37.831Z'
+}
+=== Call Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CA12952a595ea109ff895d932b22ef910b in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA12952a595ea109ff895d932b22ef910b',
+  status: 'completed',
+  duration: 7,
+  timestamp: '2025-10-21T22:31:38.338Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] AMD/Voicemail scenario - billing Twilio only for CA12952a595ea109ff895d932b22ef910b
+Updated lead a32b83a6-98dd-4451-9a5f-096a6bceb171 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CA12952a595ea109ff895d932b22ef910b',
+  status: 'completed',
+  timestamp: '2025-10-21T22:31:38.414Z'
+}
+=== Call Status Webhook Complete ===
+
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[TwilioWebhook] ✅ Billed Twilio only: 7s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CA12952a595ea109ff895d932b22ef910b, 7s, $0.0100
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via temp_id 81de4fb8-cccd-4527-9f53-458086ff99da fallback for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA745a66f06101b22b16ae27ad6ea09be3',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-10-21T22:31:39.642Z'
+}
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CA745a66f06101b22b16ae27ad6ea09be3',
+  status: 'initiated',
+  timestamp: '2025-10-21T22:31:39.683Z'
+}
+=== Call Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CA48005e182e9a1f165f348cebd589dbc7 in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA48005e182e9a1f165f348cebd589dbc7',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-10-21T22:31:40.364Z'
+}
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CA48005e182e9a1f165f348cebd589dbc7',
+  status: 'ringing',
+  timestamp: '2025-10-21T22:31:40.394Z'
+}
+=== Call Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CA745a66f06101b22b16ae27ad6ea09be3 in 'calls' table for path /api/v1/call-status.
+
+🔄 [2025-10-21T22:31:40.632Z] Starting Twilio sync #1...
+📋 Found 26 organizations with Twilio credentials
+Successfully updated call status in Supabase: {
+  callSid: 'CA745a66f06101b22b16ae27ad6ea09be3',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-10-21T22:31:40.682Z'
+}
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CA745a66f06101b22b16ae27ad6ea09be3',
+  status: 'ringing',
+  timestamp: '2025-10-21T22:31:40.710Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T22:31:40.835Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: TypeError: fetch failed
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CA1832283eea18c0aa7c221b1257fbdfcc in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA1832283eea18c0aa7c221b1257fbdfcc',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-10-21T22:31:41.523Z'
+}
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CA1832283eea18c0aa7c221b1257fbdfcc',
+  status: 'initiated',
+  timestamp: '2025-10-21T22:31:41.555Z'
+}
+=== Call Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via temp_id e4f4b5e2-ea5f-4010-901a-851b8f146231 fallback for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA018ccfbc5ef0448587a34edbe86fb891',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-10-21T22:31:41.728Z'
+}
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CA018ccfbc5ef0448587a34edbe86fb891',
+  status: 'initiated',
+  timestamp: '2025-10-21T22:31:41.763Z'
+}
+=== Call Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via temp_id a0f63f1c-b4e2-4835-9502-d7f1955c7987 fallback for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CAdea17a392be8f89183910d33a62fcc56',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-10-21T22:31:43.571Z'
+}
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CAdea17a392be8f89183910d33a62fcc56',
+  status: 'initiated',
+  timestamp: '2025-10-21T22:31:43.603Z'
+}
+=== Call Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CA1832283eea18c0aa7c221b1257fbdfcc in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA1832283eea18c0aa7c221b1257fbdfcc',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-10-21T22:31:43.670Z'
+}
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CA1832283eea18c0aa7c221b1257fbdfcc',
+  status: 'ringing',
+  timestamp: '2025-10-21T22:31:43.702Z'
+}
+=== Call Status Webhook Complete ===
