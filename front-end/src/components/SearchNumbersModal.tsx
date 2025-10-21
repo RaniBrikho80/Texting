@@ -161,10 +161,14 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, organizationId
       // Call the bulk purchase function
       await onPurchase(phoneNumbers);
       
-      // Mark all as successful
+      // Mark all as successful (if no error was thrown, all purchases succeeded)
       for (const phoneNumber of phoneNumbers) {
         results.push({ phoneNumber, success: true });
       }
+      
+      setPurchaseResults(results);
+      setIsProcessing(false);
+      setCurrentStep('success');
     } catch (error: any) {
       // Mark all as failed on error
       for (const num of selectedNumbers) {
@@ -174,11 +178,11 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, organizationId
           error: error.message || 'Purchase failed'
         });
       }
+      
+      setPurchaseResults(results);
+      setIsProcessing(false);
+      setCurrentStep('success');
     }
-
-    setPurchaseResults(results);
-    setIsProcessing(false);
-    setCurrentStep('success');
   };
 
   const handleClose = () => {
