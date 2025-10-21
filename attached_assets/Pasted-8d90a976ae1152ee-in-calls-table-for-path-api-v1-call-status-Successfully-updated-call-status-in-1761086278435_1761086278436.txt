@@ -1,0 +1,567 @@
+8d90a976ae1152ee in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CAebb7fa44d2b68f7d8d90a976ae1152ee',
+  status: 'completed',
+  duration: 9,
+  timestamp: '2025-10-21T22:37:11.790Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] Ultravox connected - marking as pending for dual billing (CAebb7fa44d2b68f7d8d90a976ae1152ee)
+[TwilioWebhook] ✅ Marked pending Ultravox billing for CAebb7fa44d2b68f7d8d90a976ae1152ee
+Updated lead 31343270-9851-47c5-967c-dd7309167fce status to 'contacted'
+[Campaign Analysis] Triggering analysis for campaign call CAebb7fa44d2b68f7d8d90a976ae1152ee
+Call status updated successfully: {
+  callSid: 'CAebb7fa44d2b68f7d8d90a976ae1152ee',
+  status: 'completed',
+  timestamp: '2025-10-21T22:37:11.866Z'
+}
+=== Call Status Webhook Complete ===
+
+[Campaign Analysis] Starting analysis for call CAebb7fa44d2b68f7d8d90a976ae1152ee, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 1/4)
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+12482291742',
+  ToState: 'MI',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '48336',
+  StirStatus: 'B',
+  CallSid: 'CA458df12c744310a32b2c7dc2e45006b0',
+  To: '+12482291742',
+  CallerZip: '48073',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '48336',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '1257',
+  CalledCity: 'BIRMINGHAM',
+  CallStatus: 'in-progress',
+  From: '+12489552823',
+  AccountSid: 'AC24a1ac7e2a7ece812c1bebd2387b142e',
+  CalledCountry: 'US',
+  CallerCity: 'ROYAL OAK',
+  ToCity: 'BIRMINGHAM',
+  FromCountry: 'US',
+  Caller: '+12489552823',
+  FromCity: 'ROYAL OAK',
+  CalledState: 'MI',
+  FromZip: '48073',
+  AnsweredBy: 'machine_start',
+  FromState: 'MI'
+}
+Request query: { temp_id: '8d5e3559-ef3e-460d-9649-3e25729f8b57', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 8d5e3559-ef3e-460d-9649-3e25729f8b57
+[DB Query] Starting query with 3000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: '8d5e3559-ef3e-460d-9649-3e25729f8b57',
+  callSid: 'CA458df12c744310a32b2c7dc2e45006b0',
+  timestamp: '2025-10-21T22:37:12.639Z'
+}
+✅ [DB Query] Completed in 39ms {
+  operation: 'temp_call_details_query',
+  tempId: '8d5e3559-ef3e-460d-9649-3e25729f8b57',
+  callSid: 'CA458df12c744310a32b2c7dc2e45006b0',
+  duration: 39,
+  timestamp: '2025-10-21T22:37:12.678Z'
+}
+🔍 AMD Webhook: Query result for temp_id 8d5e3559-ef3e-460d-9649-3e25729f8b57: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  created_at: '2025-10-21T22:36:51.927695+00:00',
+  expires_at: '2025-10-21T23:06:51.85+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '8d5e3559-ef3e-460d-9649-3e25729f8b57',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Keeping temp_call_details record 8d5e3559-ef3e-460d-9649-3e25729f8b57 for billing webhook
+AMD result for call CA458df12c744310a32b2c7dc2e45006b0: {
+  answeredBy: 'machine_start',
+  status: 'in-progress',
+  machineDetectionDuration: '1257',
+  direction: 'outbound-api',
+  from: '+12489552823',
+  to: '+12482291742',
+  hasCallDetails: true,
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  callType: 'campaign',
+  tempId: '8d5e3559-ef3e-460d-9649-3e25729f8b57',
+  timestamp: '2025-10-21T22:37:12.678Z'
+}
+Voicemail detected for call CA458df12c744310a32b2c7dc2e45006b0 - playing message and hanging up
+[AMD] Voicemail detected for campaign call CA458df12c744310a32b2c7dc2e45006b0
+[AMD] Campaign call CA458df12c744310a32b2c7dc2e45006b0 should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CA458df12c744310a32b2c7dc2e45006b0
+[Campaign AMD] Voicemail - updating lead cae60a1c-edaf-4c30-872d-afc00e6c409c status for retry eligibility
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead cae60a1c-edaf-4c30-872d-afc00e6c409c
+[2025-10-21T22:37:13.692Z] 🔵 INFO [UltravoxWebhookRouter] Received POST request to /call-completion
+[UltravoxWebhook] Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'python-httpx/0.28.1',
+  'content-length': '2246',
+  accept: '*/*',
+  'accept-encoding': 'gzip, deflate',
+  'content-type': 'application/json',
+  'x-b3-sampled': '1',
+  'x-b3-spanid': 'f08efb703198ad6d',
+  'x-b3-traceid': '554361fdd6eb72d69ba50f2c7050b478',
+  'x-forwarded-for': '34.34.233.1',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-ultravox-webhook-signature': '1ee2c98cd5ad92154da39d4f5928c858e7d214c00130f76817179626c4423920',
+  'x-ultravox-webhook-timestamp': '2025-10-21T22:37:13.588378+00:00'
+}
+[UltravoxWebhook] Body: {
+  event: 'call.ended',
+  call: {
+    callId: '00f1855e-13c8-4c4c-b354-7b838db9dfb6',
+    clientVersion: 'phone(api_v1)',
+    created: '2025-10-21T22:37:05.471358Z',
+    joined: '2025-10-21T22:37:05.850080Z',
+    ended: '2025-10-21T22:37:13.097197Z',
+    endReason: 'hangup',
+    billedDuration: '12s',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox',
+    recordingEnabled: true,
+    systemPrompt: 'You are an AI assistant making outbound calls to qualify leads. Your goal is to gather information and transfer interested leads to a human agent. Be concise and direct.',
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e6fce4ac-da54-43e9-8fb2-66de86f72a5b',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: 'The call was answered but no conversation took place as the caller hung up immediately.',
+    summary: 'The call was initiated and the AI assistant answered with a greeting. However, the caller did not respond and the call ended abruptly. There was no opportunity for the AI assistant to gather information or qualify the lead. The call lasted only a few seconds and no further action was taken.',
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      leadId: '31343270-9851-47c5-967c-dd7309167fce',
+      callType: 'autodialer',
+      fullName: 'Lead +12482291977',
+      phoneNumber: '+12482291977',
+      transfer_mode: 'phone',
+      organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+      transfer_number: '5868734576',
+      prompt_name_used: 'MANUAL_DIALER_PROMPT',
+      db_organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+      explicit_prompt_used: 'true',
+      prompt_agent_type_used: 'MANUAL_DIALER_AGENT',
+      'ultravox.twilio.call_sid': 'CAebb7fa44d2b68f7d8d90a976ae1152ee',
+      'ultravox.twilio.stream_sid': 'MZfae0b0485c7fa2789580fdd9a03d9419',
+      prompt_organization_id_used: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+      'ultravox.twilio.account_sid': 'AC24a1ac7e2a7ece812c1bebd2387b142e'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null
+  }
+}
+[2025-10-21T22:37:13.693Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call 00f1855e-13c8-4c4c-b354-7b838db9dfb6
+[2025-10-21T22:37:13.733Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  endpoint: '/api/v1/webhooks/ultravox/call-ended'
+}
+[2025-10-21T22:37:13.733Z] 🔵 INFO [UltravoxWebhook] Using Ultravox billedDuration: 12s (12s) for call 00f1855e-13c8-4c4c-b354-7b838db9dfb6
+[2025-10-21T22:37:13.733Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call 00f1855e-13c8-4c4c-b354-7b838db9dfb6
+[2025-10-21T22:37:13.797Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to log call event: Could not find the 'webhook_data' column of 'receptionist_call_events' in the schema cache
+[2025-10-21T22:37:13.798Z] 🔵 INFO [UltravoxWebhook] Processing enterprise billing for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[2025-10-21T22:37:13.827Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to track enterprise usage: Could not choose the best candidate function between: public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => character varying, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb), public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => uuid, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb)
+[2025-10-21T22:37:13.827Z] 🔵 INFO [ComprehensiveBilling] Processing billing for call CAebb7fa44d2b68f7d8d90a976ae1152ee, Ultravox 00f1855e-13c8-4c4c-b354-7b838db9dfb6
+[2025-10-21T22:37:13.862Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 9s
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[2025-10-21T22:37:14.036Z] 🔵 INFO [connect-action] 
+=== 🔗 CONNECT ACTION WEBHOOK ===
+[2025-10-21T22:37:14.036Z] 🔵 INFO [connect-action] Received connect action: {
+  callSid: 'CAfcf7720da17c87ff8de48bf273d54fae',
+  body: {
+    Called: '+12482285161',
+    ToState: 'MI',
+    CallerCountry: 'US',
+    Direction: 'outbound-api',
+    CallerState: 'MI',
+    ToZip: '48009',
+    CallSid: 'CAfcf7720da17c87ff8de48bf273d54fae',
+    To: '+12482285161',
+    CallerZip: '',
+    ToCountry: 'US',
+    CalledZip: '48009',
+    ApiVersion: '2010-04-01',
+    MachineDetectionDuration: '3260',
+    CalledCity: 'DETROIT',
+    CallStatus: 'in-progress',
+    From: '+12489491343',
+    AccountSid: 'AC24a1ac7e2a7ece812c1bebd2387b142e',
+    CalledCountry: 'US',
+    CallerCity: '',
+    ToCity: 'DETROIT',
+    FromCountry: 'US',
+    Caller: '+12489491343',
+    FromCity: '',
+    CalledState: 'MI',
+    FromZip: '',
+    AnsweredBy: 'unknown',
+    FromState: 'MI'
+  },
+  timestamp: '2025-10-21T22:37:14.036Z'
+}
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[2025-10-21T22:37:14.065Z] 🔵 INFO [ComprehensiveBilling] Twilio charge: $0.0100
+[2025-10-21T22:37:14.065Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 12s (session 1)
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CAfcf7720da17c87ff8de48bf273d54fae in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 09ea36df-b780-4e3f-9d90-7866ed53aa83, CallSid CAfcf7720da17c87ff8de48bf273d54fae: {
+  callSid: 'CAfcf7720da17c87ff8de48bf273d54fae',
+  streamSid: 'MZ9911a234e9ee705dfa44bd0115e76f31',
+  status: undefined,
+  event: 'stream-stopped',
+  timestamp: '2025-10-21T22:37:14.070Z'
+}
+🔍 CONNECT-ACTION: Transfer mode check: {
+  callSid: 'CAfcf7720da17c87ff8de48bf273d54fae',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  has_ultravox_call_id: true,
+  transfer_status: 'NOT SET'
+}
+📱 PHONE TRANSFER DETECTED - Executing Twilio <Dial>: {
+  callSid: 'CAfcf7720da17c87ff8de48bf273d54fae',
+  transferNumber: '5868734576',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  note: 'Using Twilio phone transfer instead of AI reconnection'
+}
+📱 PHONE TRANSFER: Dialing with settings: {
+  callSid: 'CAfcf7720da17c87ff8de48bf273d54fae',
+  transferNumber: '5868734576',
+  callerId: undefined,
+  caller_id_mode: 'lojiq_number'
+}
+✅ PHONE TRANSFER: TwiML generated successfully for CAfcf7720da17c87ff8de48bf273d54fae
+Stream status updated successfully in Supabase: {
+  callSid: 'CAfcf7720da17c87ff8de48bf273d54fae',
+  streamSid: 'MZ9911a234e9ee705dfa44bd0115e76f31',
+  status: 'stream-stopped',
+  timestamp: '2025-10-21T22:37:14.190Z'
+}
+=== Stream Status Webhook Complete ===
+
+Debited $0.03 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.0300 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for ultravox_call
+[2025-10-21T22:37:14.261Z] 🔵 INFO [ComprehensiveBilling] Ultravox charge: $0.0300
+[2025-10-21T22:37:14.297Z] 🔵 INFO [ComprehensiveBilling] ✅ Billing complete: Twilio $0.0100 + Ultravox $0.0300 = Total $0.0400 (1 Ultravox sessions)
+[2025-10-21T22:37:14.423Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call 00f1855e-13c8-4c4c-b354-7b838db9dfb6: 3 messages across 1 pages, 99 characters
+[2025-10-21T22:37:14.423Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call 00f1855e-13c8-4c4c-b354-7b838db9dfb6: 3 messages across 1 pages, 99 characters
+[2025-10-21T22:37:14.460Z] 🔵 INFO [UltravoxWebhook] Updated call 00f1855e-13c8-4c4c-b354-7b838db9dfb6 with summary (87 chars) and transcript (99 chars from 1 pages)
+[2025-10-21T22:37:14.460Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to extract conversation memory: The OPENAI_API_KEY environment variable is missing or empty; either provide it, or instantiate the OpenAI client with an apiKey option, like new OpenAI({ apiKey: 'My API Key' }).
+[2025-10-21T22:37:14.460Z] 🔵 INFO [CallRecordingService] Processing recording for call 00f1855e-13c8-4c4c-b354-7b838db9dfb6, org 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[2025-10-21T22:37:14.967Z] 🔵 INFO [CallRecordingService] Stored recording reference for call 00f1855e-13c8-4c4c-b354-7b838db9dfb6
+[2025-10-21T22:37:14.968Z] 🔵 INFO [CallRecordingService] Successfully processed recording for call 00f1855e-13c8-4c4c-b354-7b838db9dfb6
+[2025-10-21T22:37:14.968Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call 00f1855e-13c8-4c4c-b354-7b838db9dfb6
+[2025-10-21T22:37:15.029Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to store transcript in call_transcripts: undefined
+[2025-10-21T22:37:15.029Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for 00f1855e-13c8-4c4c-b354-7b838db9dfb6 in 1336ms
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CA49b83421ae384f44fc80ed5f551b1f48 in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA49b83421ae384f44fc80ed5f551b1f48',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-10-21T22:37:15.207Z'
+}
+[TwilioWebhook] Skipping billing - Status: in-progress, Duration: undefined, Terminal: false
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CA1330c80ac4ba752b99e98e5bfc1481f5 in 'calls' table for path /api/v1/call-status.
+Call status updated successfully: {
+  callSid: 'CA49b83421ae384f44fc80ed5f551b1f48',
+  status: 'in-progress',
+  timestamp: '2025-10-21T22:37:15.242Z'
+}
+=== Call Status Webhook Complete ===
+
+Successfully updated call status in Supabase: {
+  callSid: 'CA1330c80ac4ba752b99e98e5bfc1481f5',
+  status: 'completed',
+  duration: 8,
+  timestamp: '2025-10-21T22:37:15.299Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] AMD/Voicemail scenario - billing Twilio only for CA1330c80ac4ba752b99e98e5bfc1481f5
+Updated lead d6beef84-5777-492d-8eb0-7eb4bbb97461 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CA1330c80ac4ba752b99e98e5bfc1481f5',
+  status: 'completed',
+  timestamp: '2025-10-21T22:37:15.377Z'
+}
+=== Call Status Webhook Complete ===
+
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[TwilioWebhook] ✅ Billed Twilio only: 8s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CA1330c80ac4ba752b99e98e5bfc1481f5, 8s, $0.0100
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+12482291931',
+  ToState: 'MI',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '48336',
+  StirStatus: 'B',
+  CallSid: 'CA49b83421ae384f44fc80ed5f551b1f48',
+  To: '+12482291931',
+  CallerZip: '',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '48336',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '1248',
+  CalledCity: 'BIRMINGHAM',
+  CallStatus: 'in-progress',
+  From: '+12486174618',
+  AccountSid: 'AC24a1ac7e2a7ece812c1bebd2387b142e',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: 'BIRMINGHAM',
+  FromCountry: 'US',
+  Caller: '+12486174618',
+  FromCity: '',
+  CalledState: 'MI',
+  FromZip: '',
+  AnsweredBy: 'machine_start',
+  FromState: 'MI'
+}
+Request query: { temp_id: '6b79ed66-071f-4934-8386-3928f2d820ed', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 6b79ed66-071f-4934-8386-3928f2d820ed
+[DB Query] Starting query with 3000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: '6b79ed66-071f-4934-8386-3928f2d820ed',
+  callSid: 'CA49b83421ae384f44fc80ed5f551b1f48',
+  timestamp: '2025-10-21T22:37:16.386Z'
+}
+✅ [DB Query] Completed in 36ms {
+  operation: 'temp_call_details_query',
+  tempId: '6b79ed66-071f-4934-8386-3928f2d820ed',
+  callSid: 'CA49b83421ae384f44fc80ed5f551b1f48',
+  duration: 36,
+  timestamp: '2025-10-21T22:37:16.423Z'
+}
+🔍 AMD Webhook: Query result for temp_id 6b79ed66-071f-4934-8386-3928f2d820ed: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  created_at: '2025-10-21T22:36:54.613263+00:00',
+  expires_at: '2025-10-21T23:06:54.532+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '6b79ed66-071f-4934-8386-3928f2d820ed',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Keeping temp_call_details record 6b79ed66-071f-4934-8386-3928f2d820ed for billing webhook
+AMD result for call CA49b83421ae384f44fc80ed5f551b1f48: {
+  answeredBy: 'machine_start',
+  status: 'in-progress',
+  machineDetectionDuration: '1248',
+  direction: 'outbound-api',
+  from: '+12486174618',
+  to: '+12482291931',
+  hasCallDetails: true,
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  callType: 'campaign',
+  tempId: '6b79ed66-071f-4934-8386-3928f2d820ed',
+  timestamp: '2025-10-21T22:37:16.423Z'
+}
+Voicemail detected for call CA49b83421ae384f44fc80ed5f551b1f48 - playing message and hanging up
+[AMD] Voicemail detected for campaign call CA49b83421ae384f44fc80ed5f551b1f48
+[2025-10-21T22:37:16.446Z] 🔵 INFO [UltravoxWebhookRouter] Received POST request to /call-completion
+[UltravoxWebhook] Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'python-httpx/0.28.1',
+  'content-length': '2390',
+  accept: '*/*',
+  'accept-encoding': 'gzip, deflate',
+  'content-type': 'application/json',
+  'x-b3-sampled': '1',
+  'x-b3-spanid': '1fc502a445be6df8',
+  'x-b3-traceid': 'e7196008628c5f4dcfe425b95bc11177',
+  'x-forwarded-for': '34.34.233.1',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-ultravox-webhook-signature': '35ec6abe5743616a782aa30d962a179b854fad1c32c3621df6106e312fd571a0',
+  'x-ultravox-webhook-timestamp': '2025-10-21T22:37:16.357000+00:00'
+}
+[UltravoxWebhook] Body: {
+  event: 'call.ended',
+  call: {
+    callId: '491f3d0f-5472-4cf9-bf5c-163cb9ea2cb0',
+    clientVersion: 'phone(api_v1)',
+    created: '2025-10-21T22:36:19.640505Z',
+    joined: '2025-10-21T22:36:20.031961Z',
+    ended: '2025-10-21T22:37:15.908377Z',
+    endReason: 'agent_hangup',
+    billedDuration: '60s',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox',
+    recordingEnabled: true,
+    systemPrompt: 'You are an AI assistant making outbound calls to qualify leads. Your goal is to gather information and transfer interested leads to a human agent. Be concise and direct.',
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e6fce4ac-da54-43e9-8fb2-66de86f72a5b',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: 'The call was a voicemail message from a mortgage qualification specialist that was not able to be delivered to a live person.',
+    summary: "The call started with an automated message from a mortgage qualification specialist, but it was clear that the call had gone to voicemail. The specialist's message was not able to be delivered to a live person, so the call was ended. The call was likely an attempt to qualify a lead for a mortgage, but it was unsuccessful due to the voicemail. The call ended with the specialist hanging up.",
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      leadId: '13bc54f8-a847-48fb-9bbb-4654b84b7f15',
+      callType: 'autodialer',
+      fullName: 'Lead +12482285161',
+      phoneNumber: '+12482285161',
+      transfer_mode: 'phone',
+      organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+      transfer_number: '5868734576',
+      prompt_name_used: 'MANUAL_DIALER_PROMPT',
+      db_organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+      explicit_prompt_used: 'true',
+      prompt_agent_type_used: 'MANUAL_DIALER_AGENT',
+      'ultravox.twilio.call_sid': 'CAfcf7720da17c87ff8de48bf273d54fae',
+      'ultravox.twilio.stream_sid': 'MZ9911a234e9ee705dfa44bd0115e76f31',
+      prompt_organization_id_used: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+      'ultravox.twilio.account_sid': 'AC24a1ac7e2a7ece812c1bebd2387b142e'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null
+  }
+}
+[2025-10-21T22:37:16.446Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call 491f3d0f-5472-4cf9-bf5c-163cb9ea2cb0
+[AMD] Campaign call CA49b83421ae384f44fc80ed5f551b1f48 should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CA49b83421ae384f44fc80ed5f551b1f48
+[Campaign AMD] Voicemail - updating lead 6a3a463e-d34d-4851-a464-1e13771a2eac status for retry eligibility
+[2025-10-21T22:37:16.484Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  endpoint: '/api/v1/webhooks/ultravox/call-ended'
+}
+[2025-10-21T22:37:16.484Z] 🔵 INFO [UltravoxWebhook] Using Ultravox billedDuration: 60s (60s) for call 491f3d0f-5472-4cf9-bf5c-163cb9ea2cb0
+[2025-10-21T22:37:16.484Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call 491f3d0f-5472-4cf9-bf5c-163cb9ea2cb0
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead 6a3a463e-d34d-4851-a464-1e13771a2eac
+✅ Sync #9 completed in 28173ms
+[2025-10-21T22:37:16.568Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to log call event: Could not find the 'webhook_data' column of 'receptionist_call_events' in the schema cache
+[2025-10-21T22:37:16.569Z] 🔵 INFO [UltravoxWebhook] Processing enterprise billing for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[2025-10-21T22:37:16.598Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to track enterprise usage: Could not choose the best candidate function between: public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => character varying, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb), public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => uuid, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb)
+[2025-10-21T22:37:16.598Z] 🔵 INFO [ComprehensiveBilling] Processing billing for call CAfcf7720da17c87ff8de48bf273d54fae, Ultravox 491f3d0f-5472-4cf9-bf5c-163cb9ea2cb0
+[2025-10-21T22:37:16.631Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 60s (session 1)
+Debited $0.15 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.1500 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for ultravox_call
+[2025-10-21T22:37:16.832Z] 🔵 INFO [ComprehensiveBilling] Ultravox charge: $0.1500
+[2025-10-21T22:37:16.868Z] 🔵 INFO [ComprehensiveBilling] ✅ Billing complete: Twilio $0.0000 + Ultravox $0.1500 = Total $0.1500 (1 Ultravox sessions)
+[2025-10-21T22:37:16.993Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call 491f3d0f-5472-4cf9-bf5c-163cb9ea2cb0: 6 messages across 1 pages, 617 characters
+[2025-10-21T22:37:16.993Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call 491f3d0f-5472-4cf9-bf5c-163cb9ea2cb0: 6 messages across 1 pages, 617 characters
+[Campaign Analysis] No transcript available yet for call CAebb7fa44d2b68f7d8d90a976ae1152ee, will retry in 30s (attempt 1/4)
+[2025-10-21T22:37:17.037Z] 🔵 INFO [UltravoxWebhook] Updated call 491f3d0f-5472-4cf9-bf5c-163cb9ea2cb0 with summary (125 chars) and transcript (617 chars from 1 pages)
+[2025-10-21T22:37:17.037Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to extract conversation memory: The OPENAI_API_KEY environment variable is missing or empty; either provide it, or instantiate the OpenAI client with an apiKey option, like new OpenAI({ apiKey: 'My API Key' }).
+[2025-10-21T22:37:17.038Z] 🔵 INFO [CallRecordingService] Processing recording for call 491f3d0f-5472-4cf9-bf5c-163cb9ea2cb0, org 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[2025-10-21T22:37:17.214Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: TypeError: fetch failed
+[2025-10-21T22:37:17.565Z] 🔵 INFO [CallRecordingService] Stored recording reference for call 491f3d0f-5472-4cf9-bf5c-163cb9ea2cb0
+[2025-10-21T22:37:17.565Z] 🔵 INFO [CallRecordingService] Successfully processed recording for call 491f3d0f-5472-4cf9-bf5c-163cb9ea2cb0
+[2025-10-21T22:37:17.565Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call 491f3d0f-5472-4cf9-bf5c-163cb9ea2cb0
+[2025-10-21T22:37:17.600Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to store transcript in call_transcripts: undefined
+[2025-10-21T22:37:17.601Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for 491f3d0f-5472-4cf9-bf5c-163cb9ea2cb0 in 1154ms
+
+🔄 [2025-10-21T22:37:18.345Z] Starting Twilio sync #10...
+📋 Found 26 organizations with Twilio credentials
+[Campaign Analysis] Starting analysis for call CAd83d7a9592dc666f86a6d627f4ce7011, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 2/4)
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CA458df12c744310a32b2c7dc2e45006b0 in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA458df12c744310a32b2c7dc2e45006b0',
+  status: 'completed',
+  duration: 7,
+  timestamp: '2025-10-21T22:37:19.225Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] AMD/Voicemail scenario - billing Twilio only for CA458df12c744310a32b2c7dc2e45006b0
+Updated lead cae60a1c-edaf-4c30-872d-afc00e6c409c status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CA458df12c744310a32b2c7dc2e45006b0',
+  status: 'completed',
+  timestamp: '2025-10-21T22:37:19.306Z'
+}
+=== Call Status Webhook Complete ===
+
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[TwilioWebhook] ✅ Billed Twilio only: 7s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CA458df12c744310a32b2c7dc2e45006b0, 7s, $0.0100
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CAaab5dacc992a3f5b82521094478c832c in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CAaab5dacc992a3f5b82521094478c832c',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-10-21T22:37:19.972Z'
+}
+[TwilioWebhook] Skipping billing - Status: in-progress, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CAaab5dacc992a3f5b82521094478c832c',
+  status: 'in-progress',
+  timestamp: '2025-10-21T22:37:20.003Z'
+}
