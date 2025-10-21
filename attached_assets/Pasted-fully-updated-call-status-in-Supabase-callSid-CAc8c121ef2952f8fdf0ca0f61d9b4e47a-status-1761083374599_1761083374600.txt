@@ -1,0 +1,773 @@
+fully updated call status in Supabase: {
+  callSid: 'CAc8c121ef2952f8fdf0ca0f61d9b4e47a',
+  status: 'completed',
+  duration: 21,
+  timestamp: '2025-10-21T21:46:11.684Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] AMD/Voicemail scenario - billing Twilio only for CAc8c121ef2952f8fdf0ca0f61d9b4e47a
+Stream status updated successfully in Supabase: {
+  callSid: 'CAc2150295d8b77fe098f1583b9964e1b3',
+  streamSid: 'MZ5737e8255fea90f2e9be83701384ba8c',
+  status: 'stream-stopped',
+  timestamp: '2025-10-21T21:46:11.686Z'
+}
+=== Stream Status Webhook Complete ===
+
+Stream status updated successfully in Supabase: {
+  callSid: 'CA2e69c94e2c3d8fc12df41d2c15c983bc',
+  streamSid: 'MZ33f1aba2220bdaa9230ac5fdf3456147',
+  status: 'stream-error',
+  timestamp: '2025-10-21T21:46:11.692Z'
+}
+=== Stream Status Webhook Complete ===
+
+Successfully updated call status in Supabase: {
+  callSid: 'CA442e650f795e943b914c6389ae9d3ed7',
+  status: 'completed',
+  duration: 10,
+  timestamp: '2025-10-21T21:46:11.698Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] AMD/Voicemail scenario - billing Twilio only for CA442e650f795e943b914c6389ae9d3ed7
+Stream status updated successfully in Supabase: {
+  callSid: 'CA6589500e6b93f68f87189110e446e640',
+  streamSid: 'MZac0db90feed34302dd748352c663cc2b',
+  status: 'stream-stopped',
+  timestamp: '2025-10-21T21:46:11.708Z'
+}
+=== Stream Status Webhook Complete ===
+
+[2025-10-21T21:46:11.749Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 134s
+Updated lead f689b3ca-7378-4e9e-a75a-e9494b79e196 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CA0a3fa081c7905ed8c650cae6d9814680',
+  status: 'completed',
+  timestamp: '2025-10-21T21:46:11.889Z'
+}
+=== Call Status Webhook Complete ===
+
+✅ PHONE TRANSFER: TwiML generated successfully for CA5204eb4b31cd792a5e0b0cf2b90e264f
+[BillingMonitor] Error handling payment failure: ReferenceError: balanceDollars is not defined
+    at BillingMonitor.handlePaymentFailure (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:246:26)
+    at BillingMonitor.processOrganization (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:208:28)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BillingMonitor.checkAllOrganizations (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:136:17)
+    at async Timeout._onTimeout (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:49:13)
+[2025-10-21T21:46:12.191Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 44s
+[2025-10-21T21:46:12.437Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 95s
+Call status updated successfully: {
+  callSid: 'CA0a3fa081c7905ed8c650cae6d9814680',
+  status: 'initiated',
+  timestamp: '2025-10-21T21:46:12.565Z'
+}
+=== Call Status Webhook Complete ===
+
+Call status updated successfully: {
+  callSid: 'CAc59a4d71a72fd95afd3b54b9c0201c87',
+  status: 'initiated',
+  timestamp: '2025-10-21T21:46:12.671Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T21:46:12.737Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 83s
+Updated lead fdea3bc6-99d7-4e46-8bd7-36a304800e07 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CA482dca9d31204b4a953f406b384c082b',
+  status: 'completed',
+  timestamp: '2025-10-21T21:46:12.754Z'
+}
+=== Call Status Webhook Complete ===
+
+[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call CA2e69c94e2c3d8fc12df41d2c15c983bc: {
+  callId: 308381,
+  previousStatus: 'completed',
+  newStatus: 'completed',
+  answeredBy: 'unknown',
+  duration: '95',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  classification: 'OTHER'
+}
+[2025-10-21T21:46:12.869Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CA5dc32b1b84047eab6ba376d675d0337f (org: 09ea36df-b780-4e3f-9d90-7866ed53aa83) already in terminal state 'completed'. Removing from check queue.
+Updated lead 003c4586-7f51-493a-b3bd-9b92d1a61f72 status to 'contacted'
+[Campaign Analysis] Triggering analysis for campaign call CA0c9dc42a94aab493af59dec5e545e8af
+Call status updated successfully: {
+  callSid: 'CA0c9dc42a94aab493af59dec5e545e8af',
+  status: 'completed',
+  timestamp: '2025-10-21T21:46:12.904Z'
+}
+=== Call Status Webhook Complete ===
+
+[Campaign Analysis] Starting analysis for call CA0c9dc42a94aab493af59dec5e545e8af, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 1/4)
+Updated lead a75a2398-418f-4519-ac14-64a63483d0ed status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CA442e650f795e943b914c6389ae9d3ed7',
+  status: 'completed',
+  timestamp: '2025-10-21T21:46:13.132Z'
+}
+=== Call Status Webhook Complete ===
+
+[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call CA2e69c94e2c3d8fc12df41d2c15c983bc: {
+  callId: 308381,
+  previousStatus: 'completed',
+  newStatus: 'completed',
+  answeredBy: 'unknown',
+  duration: '95',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  classification: 'OTHER'
+}
+[2025-10-21T21:46:13.769Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 81s
+[2025-10-21T21:46:14.008Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 75s
+No fallback CUSTOMER_SERVICE agent found for org 09ea36df-b780-4e3f-9d90-7866ed53aa83. Error: undefined
+Call status updated successfully: {
+  callSid: 'CA0a3fa081c7905ed8c650cae6d9814680',
+  status: 'ringing',
+  timestamp: '2025-10-21T21:46:14.182Z'
+}
+=== Call Status Webhook Complete ===
+
+Successfully updated call status in Supabase: {
+  callSid: 'CAc8c121ef2952f8fdf0ca0f61d9b4e47a',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-10-21T21:46:14.294Z'
+}
+[TwilioWebhook] Skipping billing - Status: in-progress, Duration: undefined, Terminal: false
+Updated lead 2a880dee-a550-47ca-b4c7-63a88cdc25e7 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CAcd78415e8e05b6dcd01326832603f8d0',
+  status: 'completed',
+  timestamp: '2025-10-21T21:46:14.359Z'
+}
+=== Call Status Webhook Complete ===
+
+Call status updated successfully: {
+  callSid: 'CAc8c121ef2952f8fdf0ca0f61d9b4e47a',
+  status: 'in-progress',
+  timestamp: '2025-10-21T21:46:14.416Z'
+}
+=== Call Status Webhook Complete ===
+
+Updated lead 4abfcc8c-5cda-4edb-96e8-bf196b7b36a4 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CAae0bb5aadd406b5a2692473d81b78187',
+  status: 'completed',
+  timestamp: '2025-10-21T21:46:15.150Z'
+}
+=== Call Status Webhook Complete ===
+
+Call status updated successfully: {
+  callSid: 'CA95e96ca1ec3455c7bcbe3510c78cb786',
+  status: 'in-progress',
+  timestamp: '2025-10-21T21:46:15.285Z'
+}
+=== Call Status Webhook Complete ===
+
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead fdea3bc6-99d7-4e46-8bd7-36a304800e07
+[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call CA2e69c94e2c3d8fc12df41d2c15c983bc: {
+  callId: 308381,
+  previousStatus: 'completed',
+  newStatus: 'completed',
+  answeredBy: 'unknown',
+  duration: '95',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  classification: 'OTHER'
+}
+Updated lead 92e3acee-00c2-4a8a-8c0f-a13ff826e39b status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CA95e96ca1ec3455c7bcbe3510c78cb786',
+  status: 'completed',
+  timestamp: '2025-10-21T21:46:15.723Z'
+}
+=== Call Status Webhook Complete ===
+
+
+🔄 [2025-10-21T21:46:16.201Z] Starting Twilio sync #18...
+📋 Found 26 organizations with Twilio credentials
+Updated lead 3b652849-69dd-4f34-ac80-9649d0db4334 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CA86ad00f0468db3534fa9d6ad6754ff03',
+  status: 'completed',
+  timestamp: '2025-10-21T21:46:16.290Z'
+}
+=== Call Status Webhook Complete ===
+
+Updated lead f689b3ca-7378-4e9e-a75a-e9494b79e196 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CA14d3a831214a282f999bcc9ac038943d',
+  status: 'completed',
+  timestamp: '2025-10-21T21:46:16.379Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T21:46:16.770Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 92s
+[Campaign Analysis] No transcript available yet for call CA6589500e6b93f68f87189110e446e640, will retry in 30s (attempt 1/4)
+[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call CA6589500e6b93f68f87189110e446e640: {
+  callId: 308391,
+  previousStatus: 'completed',
+  newStatus: 'completed',
+  answeredBy: 'unknown',
+  duration: '92',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  classification: 'OTHER'
+}
+[2025-10-21T21:46:17.113Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:17.443Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:17.567Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[Campaign Analysis] No transcript available yet for call CA6f8fb030be10bfbe2d179de82721b41b, will retry in 30s (attempt 1/4)
+Call status updated successfully: {
+  callSid: 'CA442e650f795e943b914c6389ae9d3ed7',
+  status: 'in-progress',
+  timestamp: '2025-10-21T21:46:17.737Z'
+}
+=== Call Status Webhook Complete ===
+
+[Campaign Analysis] No transcript available yet for call CAc2150295d8b77fe098f1583b9964e1b3, will retry in 30s (attempt 1/4)
+[Campaign Analysis] No transcript available yet for call CA71b103f1ba80d822cc41618cac89bbfc, will retry in 30s (attempt 1/4)
+[2025-10-21T21:46:18.149Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[Campaign Analysis] No transcript available yet for call CA0c9dc42a94aab493af59dec5e545e8af, will retry in 30s (attempt 1/4)
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[2025-10-21T21:46:18.864Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+Call status updated successfully: {
+  callSid: 'CAaba474dee2c062794028086463f4167a',
+  status: 'in-progress',
+  timestamp: '2025-10-21T21:46:18.867Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T21:46:18.950Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:18.955Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[2025-10-21T21:46:19.239Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call CA6589500e6b93f68f87189110e446e640: {
+  callId: 308391,
+  previousStatus: 'completed',
+  newStatus: 'completed',
+  answeredBy: 'unknown',
+  duration: '92',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  classification: 'OTHER'
+}
+[2025-10-21T21:46:19.359Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[TwilioWebhook] ✅ Billed Twilio only: 7s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CAd4734c9414fdfca3217f136c774a575b, 7s, $0.0100
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[2025-10-21T21:46:19.915Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 56s
+Updated lead 3d3e48b5-c0a5-4b66-bac8-3d8d4ee990e4 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CA47a7cbb4f238c359edf9d9bd0be26b05',
+  status: 'completed',
+  timestamp: '2025-10-21T21:46:20.328Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T21:46:20.634Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[2025-10-21T21:46:20.820Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[TwilioWebhook] ✅ Billed Twilio only: 20s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CA0a3fa081c7905ed8c650cae6d9814680, 20s, $0.0100
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[2025-10-21T21:46:21.105Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CA15a3f7c8dab0f3237eeeed40a6b7368c (org: 09ea36df-b780-4e3f-9d90-7866ed53aa83) already in terminal state 'completed'. Removing from check queue.
+[2025-10-21T21:46:21.517Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:21.629Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+Call status updated successfully: {
+  callSid: 'CAc59a4d71a72fd95afd3b54b9c0201c87',
+  status: 'ringing',
+  timestamp: '2025-10-21T21:46:22.218Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T21:46:22.230Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:22.255Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+Updated lead ead10c24-0bcd-478f-85b9-857a219db92a status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CA8e0c8c8a50247a828ef4e9cb5c8e4aff',
+  status: 'completed',
+  timestamp: '2025-10-21T21:46:22.323Z'
+}
+=== Call Status Webhook Complete ===
+
+Call status updated successfully: {
+  callSid: 'CAdfe514d58877ee43ee63f77a5f72ced9',
+  status: 'ringing',
+  timestamp: '2025-10-21T21:46:22.350Z'
+}
+=== Call Status Webhook Complete ===
+
+[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call CA6589500e6b93f68f87189110e446e640: {
+  callId: 308391,
+  previousStatus: 'completed',
+  newStatus: 'completed',
+  answeredBy: 'unknown',
+  duration: '92',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  classification: 'OTHER'
+}
+[2025-10-21T21:46:22.615Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:22.880Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:22.904Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+Call status updated successfully: {
+  callSid: 'CAcb994f5de06ee78a6035e627e3227dbd',
+  status: 'in-progress',
+  timestamp: '2025-10-21T21:46:22.914Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T21:46:22.919Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[TwilioWebhook] ✅ Billed Twilio only: 20s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CA29417b30741b7b1b86d39bd6c2db4de7, 20s, $0.0100
+[2025-10-21T21:46:23.296Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:23.374Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:23.474Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+Updated lead 2a880dee-a550-47ca-b4c7-63a88cdc25e7 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CAc59a4d71a72fd95afd3b54b9c0201c87',
+  status: 'completed',
+  timestamp: '2025-10-21T21:46:23.630Z'
+}
+=== Call Status Webhook Complete ===
+
+[Campaign Analysis] No transcript available yet for call CA5204eb4b31cd792a5e0b0cf2b90e264f, will retry in 30s (attempt 1/4)
+[2025-10-21T21:46:23.756Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:23.813Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:23.924Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:23.982Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:24.002Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:24.037Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:24.053Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:24.111Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+Updated lead 837f7361-91f2-4e3c-9a01-2965d1e58976 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CAaba474dee2c062794028086463f4167a',
+  status: 'completed',
+  timestamp: '2025-10-21T21:46:24.386Z'
+}
+=== Call Status Webhook Complete ===
+
+[TwilioWebhook] ✅ Billed Twilio only: 10s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CA442e650f795e943b914c6389ae9d3ed7, 10s, $0.0100
+[2025-10-21T21:46:24.540Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:24.652Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:24.653Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:24.794Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:24.857Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[TwilioWebhook] ✅ Billed Twilio only: 7s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CA4b69f43367d3a024a22df727a86499f3, 7s, $0.0100
+[2025-10-21T21:46:24.946Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:24.956Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:24.970Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:25.040Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:25.098Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:25.125Z] 🔵 INFO [MONITOR_CALLS] Monitoring 10 active calls from Supabase.
+Call status updated successfully: {
+  callSid: 'CAcb994f5de06ee78a6035e627e3227dbd',
+  status: 'initiated',
+  timestamp: '2025-10-21T21:46:25.241Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T21:46:25.245Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[TwilioWebhook] ✅ Billed Twilio only: 8s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CA9942a84e43edbcc9e19b4318e80c6c3a, 8s, $0.0100
+[2025-10-21T21:46:25.280Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:25.301Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+Call status updated successfully: {
+  callSid: 'CA0a3fa081c7905ed8c650cae6d9814680',
+  status: 'in-progress',
+  timestamp: '2025-10-21T21:46:25.305Z'
+}
+=== Call Status Webhook Complete ===
+
+Call status updated successfully: {
+  callSid: 'CAcb994f5de06ee78a6035e627e3227dbd',
+  status: 'ringing',
+  timestamp: '2025-10-21T21:46:25.348Z'
+}
+=== Call Status Webhook Complete ===
+
+Call status updated successfully: {
+  callSid: 'CAdfe514d58877ee43ee63f77a5f72ced9',
+  status: 'in-progress',
+  timestamp: '2025-10-21T21:46:25.391Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T21:46:25.400Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[TwilioWebhook] ✅ Billed Twilio only: 8s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CA47a7cbb4f238c359edf9d9bd0be26b05, 8s, $0.0100
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[TwilioWebhook] ✅ Billed Twilio only: 20s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CA14d3a831214a282f999bcc9ac038943d, 20s, $0.0100
+[2025-10-21T21:46:25.518Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:25.560Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[2025-10-21T21:46:25.641Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:25.701Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:25.752Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:25.762Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call CA71b103f1ba80d822cc41618cac89bbfc: {
+  callId: 308399,
+  previousStatus: 'completed',
+  newStatus: 'completed',
+  answeredBy: 'human',
+  duration: '44',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  classification: 'CONNECTED'
+}
+[2025-10-21T21:46:25.824Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:25.910Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:26.055Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:26.080Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[TwilioWebhook] ✅ Billed Twilio only: 22s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CAcb994f5de06ee78a6035e627e3227dbd, 22s, $0.0100
+[2025-10-21T21:46:26.113Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:26.137Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:26.193Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-10-21T21:46:26.197Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+
+🔄 [2025-10-21T21:46:26.201Z] Starting Twilio sync #18...
+[2025-10-21T21:46:26.306Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:26.318Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:26.327Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[Campaign Analysis] No transcript available yet for call CA3ee4cecc1a5969da84fbe6c52ed29ef6, will retry in 30s (attempt 1/4)
+[2025-10-21T21:46:26.378Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:26.546Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[TwilioWebhook] ✅ Billed Twilio only: 20s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CA86ad00f0468db3534fa9d6ad6754ff03, 20s, $0.0100
+[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call CA6589500e6b93f68f87189110e446e640: {
+  callId: 308391,
+  previousStatus: 'completed',
+  newStatus: 'completed',
+  answeredBy: 'unknown',
+  duration: '92',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  classification: 'OTHER'
+}
+[2025-10-21T21:46:26.689Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+Debited $0.03 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[2025-10-21T21:46:26.829Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[BillingService] ✅ Auto-deducted $0.0300 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[2025-10-21T21:46:26.841Z] 🔵 INFO [ComprehensiveBilling] Twilio charge: $0.0300
+[2025-10-21T21:46:26.841Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 72s (session 1)
+[2025-10-21T21:46:26.878Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:26.881Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[2025-10-21T21:46:27.036Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:27.049Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:27.049Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[TwilioWebhook] ✅ Billed Twilio only: 22s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CAaba474dee2c062794028086463f4167a, 22s, $0.0100
+📋 Found 26 organizations with Twilio credentials
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[2025-10-21T21:46:27.118Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:27.122Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:27.138Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:27.158Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/54 active orgs
+[2025-10-21T21:46:27.164Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:27.283Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[TwilioWebhook] ✅ Billed Twilio only: 20s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CA482dca9d31204b4a953f406b384c082b, 20s, $0.0100
+[2025-10-21T21:46:27.343Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:27.363Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:27.395Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:27.446Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:27.485Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:27.493Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:27.521Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+Debited $0.03 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[2025-10-21T21:46:27.536Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:27.553Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:27.667Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[BillingService] ✅ Auto-deducted $0.0300 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[2025-10-21T21:46:27.735Z] 🔵 INFO [ComprehensiveBilling] Twilio charge: $0.0300
+[2025-10-21T21:46:27.735Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 66s (session 1)
+[2025-10-21T21:46:27.814Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:27.835Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:28.053Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:28.181Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:28.188Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:28.190Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:28.226Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:28.286Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:28.387Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CA844e214ed85c77fb6e2255b616581af8 (org: 09ea36df-b780-4e3f-9d90-7866ed53aa83) already in terminal state 'completed'. Removing from check queue.
+[2025-10-21T21:46:28.444Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:28.580Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:28.709Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:28.712Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:29.100Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[2025-10-21T21:46:29.115Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[2025-10-21T21:46:29.224Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[TwilioWebhook] ✅ Billed Twilio only: 10s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CAdfe514d58877ee43ee63f77a5f72ced9, 10s, $0.0100
+[2025-10-21T21:46:29.436Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:29.451Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:29.465Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:29.467Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:29.513Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:29.560Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:29.560Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:29.631Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:29.741Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[2025-10-21T21:46:29.749Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:29.843Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[TwilioWebhook] ✅ Billed Twilio only: 8s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CAae0bb5aadd406b5a2692473d81b78187, 8s, $0.0100
+[2025-10-21T21:46:29.895Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:29.901Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:30.006Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:30.010Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:30.023Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[2025-10-21T21:46:30.140Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:30.149Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:30.149Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:30.330Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call CA71b103f1ba80d822cc41618cac89bbfc: {
+  callId: 308399,
+  previousStatus: 'completed',
+  newStatus: 'completed',
+  answeredBy: 'human',
+  duration: '44',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  classification: 'CONNECTED'
+}
+[2025-10-21T21:46:30.472Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:30.479Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:30.637Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:30.695Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:30.722Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:30.723Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:30.806Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:30.807Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[TwilioWebhook] ✅ Billed Twilio only: 21s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CAcd78415e8e05b6dcd01326832603f8d0, 21s, $0.0100
+[2025-10-21T21:46:30.830Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:30.837Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:30.885Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:30.963Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:30.980Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:30.994Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.002Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call CA71b103f1ba80d822cc41618cac89bbfc: {
+  callId: 308399,
+  previousStatus: 'completed',
+  newStatus: 'completed',
+  answeredBy: 'human',
+  duration: '44',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  classification: 'CONNECTED'
+}
+[2025-10-21T21:46:31.103Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.105Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.178Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.243Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.246Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.251Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.264Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.330Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.383Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.433Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.503Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.546Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+Updated lead 35397dc1-30ad-4dc2-ba9d-d4f17332550a status to 'contacted'
+[Campaign Analysis] Triggering analysis for campaign call CA2e69c94e2c3d8fc12df41d2c15c983bc
+Call status updated successfully: {
+  callSid: 'CA2e69c94e2c3d8fc12df41d2c15c983bc',
+  status: 'completed',
+  timestamp: '2025-10-21T21:46:31.573Z'
+}
+=== Call Status Webhook Complete ===
+
+[Campaign Analysis] Starting analysis for call CA2e69c94e2c3d8fc12df41d2c15c983bc, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 1/4)
+[2025-10-21T21:46:31.581Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+Debited $0.03 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[2025-10-21T21:46:31.659Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.701Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.701Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.724Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.724Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.767Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.768Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.769Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.784Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.799Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.883Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.885Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.897Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:31.966Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:32.016Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:32.089Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[BillingService] ✅ Auto-deducted $0.0300 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[2025-10-21T21:46:32.102Z] 🔵 INFO [ComprehensiveBilling] Twilio charge: $0.0300
+[2025-10-21T21:46:32.102Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 78s (session 1)
+[2025-10-21T21:46:32.120Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:32.200Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+Updated lead 837f7361-91f2-4e3c-9a01-2965d1e58976 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CAcb994f5de06ee78a6035e627e3227dbd',
+  status: 'completed',
+  timestamp: '2025-10-21T21:46:32.236Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T21:46:32.327Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:32.392Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[2025-10-21T21:46:32.449Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:32.479Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:32.514Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:32.544Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:32.549Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:32.571Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:32.571Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:32.615Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+Debited $0.18 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[2025-10-21T21:46:32.701Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:32.738Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:32.748Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:32.757Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:32.787Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[2025-10-21T21:46:32.815Z] 🔵 INFO [ComprehensiveBilling] Twilio charge: $0.0100
+[2025-10-21T21:46:32.815Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 48s (session 1)
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[2025-10-21T21:46:32.830Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[BillingService] ✅ Auto-deducted $0.1800 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for ultravox_call
+[2025-10-21T21:46:32.913Z] 🔵 INFO [ComprehensiveBilling] Ultravox charge: $0.1800
+[2025-10-21T21:46:32.947Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[Campaign Analysis] Starting analysis for call CA0154446b3669f7e20cb9c4571fc6569f, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 3/4)
+[2025-10-21T21:46:32.967Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:32.983Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[Campaign Analysis] Starting analysis for call CAe208c9e400541315145ff85ce2033476, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 3/4)
+[2025-10-21T21:46:33.005Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.012Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.095Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.098Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.110Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.215Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.252Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.255Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.275Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.342Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.343Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.413Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.432Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.448Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.456Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.465Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.541Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.544Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.591Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.594Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.672Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.676Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.714Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.727Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.731Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.787Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.799Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.816Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.863Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.887Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.888Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.941Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.950Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:33.965Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+Updated lead fdea3bc6-99d7-4e46-8bd7-36a304800e07 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CAc8c121ef2952f8fdf0ca0f61d9b4e47a',
+  status: 'completed',
+  timestamp: '2025-10-21T21:46:34.022Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T21:46:34.041Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:34.060Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:34.081Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:34.081Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[2025-10-21T21:46:34.112Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: column call_transfers.campaign_id does not exist
+[Campaign Analysis] Starting analysis for call CAa95a0a1c00c632a9d62a245feedc64a8, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 4/4)
+[Campaign Analysis] Starting analysis for call CA81fe57245481c8df23d760d718c3e960, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 4/4)
+[Campaign Analysis] Starting analysis for call CA2da379a21d9e3f7b0196a7f1986d0311, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 3/4)
+
+🔄 [2025-10-21T21:46:36.201Z] Starting Twilio sync #18...
+[Campaign Analysis] Starting analysis for call CA847a216468bbd09e55fe3fe7fcff4b59, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 4/4)
+[Campaign Analysis] Starting analysis for call CA3f76f43fdb2407c18ae78b7f36654d2b, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 4/4)
+[Campaign Analysis] Starting analysis for call CAb3da5c6211d204ca58776ec1d4539c29, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 4/4)
+[Campaign Analysis] Starting analysis for call CA5fa15e5e98753c128b82740b56786b89, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 4/4)
+[Campaign Analysis] No transcript available yet for call CA2e69c94e2c3d8fc12df41d2c15c983bc, will retry in 30s (attempt 1/4)
+
+🔄 [2025-10-21T21:46:46.201Z] Starting Twilio sync #18...
+[Campaign Analysis] Starting analysis for call CA6589500e6b93f68f87189110e446e640, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 2/4)
+[Campaign Analysis] Starting analysis for call CA6f8fb030be10bfbe2d179de82721b41b, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 2/4)
+[Campaign Analysis] Starting analysis for call CAc2150295d8b77fe098f1583b9964e1b3, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 2/4)
+[Campaign Analysis] Starting analysis for call CA71b103f1ba80d822cc41618cac89bbfc, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 2/4)
+[Campaign Analysis] Starting analysis for call CA0c9dc42a94aab493af59dec5e545e8af, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 2/4)
+[Campaign Analysis] Starting analysis for call CA5204eb4b31cd792a5e0b0cf2b90e264f, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 2/4)
+
+🔄 [2025-10-21T21:46:56.201Z] Starting Twilio sync #18...
+[Campaign Analysis] Starting analysis for call CA3ee4cecc1a5969da84fbe6c52ed29ef6, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 2/4)
+[2025-10-21T21:46:57.167Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/54 active orgs
+Failed to debit balance for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83: Error: Failed to debit balance: undefined
+    at BillingService.debitBalance (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingService.js:1140:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BillingService.recordUsage (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingService.js:133:49)
+    at async BillingService.recordTwilioUsage (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingService.js:248:20)
+    at async Immediate.<anonymous> (file:///root/ClearVoice-Backend-Server/index.js:2096:49)
+[BillingService] ⚠️ Failed to auto-deduct balance for org 09ea36df-b780-4e3f-9d90-7866ed53aa83: Failed to debit balance: undefined
+
+🔄 [2025-10-21T21:47:06.202Z] Starting Twilio sync #18...
+[Campaign Analysis] Starting analysis for call CA2e69c94e2c3d8fc12df41d2c15c983bc, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 2/4)
+
+🔄 [2025-10-21T21:47:16.202Z] Starting Twilio sync #18...
+[2025-10-21T21:47:26.192Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-21T21:47:26.202Z] Starting Twilio sync #18...
+[2025-10-21T21:47:27.176Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/54 active orgs
+
+🔄 [2025-10-21T21:47:36.202Z] Starting Twilio sync #18...
+
+🔄 [2025-10-21T21:47:46.203Z] Starting Twilio sync #18...
+
+🔄 [2025-10-21T21:47:56.203Z] Starting Twilio sync #18...
+[2025-10-21T21:47:57.186Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/54 active orgs
+
+🔄 [2025-10-21T21:48:06.203Z] Starting Twilio sync #18...
+
+🔄 [2025-10-21T21:48:16.203Z] Starting Twilio sync #18...
+[2025-10-21T21:48:24.029Z] 🔵 INFO [auth-routes] Login request received { email: 'ZoomVoice@clearvoice.ai' }
+[2025-10-21T21:48:24.030Z] 🔵 INFO [AuthService] Starting user sign-in process { email: 'ZoomVoice@clearvoice.ai' }
+[2025-10-21T21:48:26.192Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-21T21:48:26.203Z] Starting Twilio sync #18...
+[2025-10-21T21:48:27.191Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/54 active orgs
+
+🔄 [2025-10-21T21:48:36.203Z] Starting Twilio sync #18...
+
+🔄 [2025-10-21T21:48:46.204Z] Starting Twilio sync #18...
+[2025-10-21T21:48:55.874Z] 🔵 INFO [auth-routes] Login request received { email: 'ZoomVoice@clearvoice.ai' }
+[2025-10-21T21:48:55.874Z] 🔵 INFO [AuthService] Starting user sign-in process { email: 'ZoomVoice@clearvoice.ai' }
+
+🔄 [2025-10-21T21:48:56.203Z] Starting Twilio sync #18...
+[2025-10-21T21:48:57.198Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/54 active orgs
