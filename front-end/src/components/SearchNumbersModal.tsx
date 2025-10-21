@@ -240,10 +240,10 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 20 }}
         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-        className="bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden"
+        className="bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col"
       >
         {/* Header */}
-        <div className="p-6 border-b border-slate-700/50 bg-gradient-to-r from-indigo-500/10 to-purple-500/10">
+        <div className="flex-shrink-0 p-6 border-b border-slate-700/50 bg-gradient-to-r from-indigo-500/10 to-purple-500/10">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/25">
@@ -304,7 +304,7 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
         </div>
 
         {/* Content - Animated Step Transitions */}
-        <div className="overflow-y-auto" style={{ maxHeight: 'calc(90vh - 200px)' }}>
+        <div className="flex-1 overflow-y-auto min-h-0">
           <AnimatePresence mode="wait">
             {/* STEP 1: SEARCH */}
             {currentStep === 'search' && (
@@ -728,7 +728,7 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
 
         {/* Footer with Actions */}
         {(currentStep === 'search' || currentStep === 'review') && (
-          <div className="p-6 border-t border-slate-700/50 bg-slate-800/50">
+          <div className="flex-shrink-0 p-6 border-t border-slate-700/50 bg-slate-800/50">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 {selectedNumbers.length > 0 && (
