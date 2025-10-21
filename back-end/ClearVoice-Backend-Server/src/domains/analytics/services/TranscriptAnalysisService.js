@@ -1,15 +1,19 @@
-import OpenAI from 'openai';
+import https from 'https';
 import { logInfo, logError, logDebug } from '../../../../logger.js';
 
 /**
  * TranscriptAnalysisService
- * Analyzes call transcripts to detect customer intent using OpenAI
+ * Analyzes call transcripts to detect customer intent using OpenRouter
  */
 class TranscriptAnalysisService {
     constructor() {
-        this.openai = new OpenAI({
-            apiKey: process.env.OPENAI_API_KEY
-        });
+        this.apiKey = process.env.OPENROUTER_API_KEY;
+        this.apiUrl = 'https://openrouter.ai/api/v1/chat/completions';
+        this.httpReferer = 'https://clearvoice.ai';
+        
+        if (!this.apiKey) {
+            logError('TranscriptAnalysisService', 'OPENROUTER_API_KEY not configured - intent analysis will use fallback patterns only');
+        }
         
         // Intent detection patterns for different campaign types
         this.intentPatterns = {
@@ -64,13 +68,11 @@ class TranscriptAnalysisService {
 
             logInfo('TranscriptAnalysisService', `Analyzing transcript for intent (${transcript.length} chars)`);
 
-            // Use OpenAI to analyze the transcript
-            const response = await this.openai.chat.completions.create({
-                model: 'gpt-4o-mini',
-                messages: [
-                    {
-                        role: 'system',
-                        content: `You are an expert at analyzing sales call transcripts to detect customer intent. 
+            // Use OpenRouter to analyze the transcript
+            const messages = [
+                {
+                    role: 'system',
+                    content: `You are an expert at analyzing sales call transcripts to detect customer intent. 
 Your job is to determine if the customer expressed GENUINE, ACTIONABLE intent to visit a business location or do business with the company.
 
 STRICT CRITERIA - At least ONE of these must be present:
@@ -94,17 +96,14 @@ Respond with a JSON object:
   "reasoning": "brief explanation",
   "key_phrases": ["relevant phrases from transcript"]
 }`
-                    },
-                    {
-                        role: 'user',
-                        content: `Analyze this call transcript for customer intent:\n\n${transcript}`
-                    }
-                ],
-                temperature: 0.3,
-                response_format: { type: "json_object" }
-            });
+                },
+                {
+                    role: 'user',
+                    content: `Analyze this call transcript for customer intent:\n\n${transcript}`
+                }
+            ];
 
-            const result = JSON.parse(response.choices[0].message.content);
+            const result = await this._callOpenRouter(messages);
             
             logInfo('TranscriptAnalysisService', 'Intent analysis complete', {
                 intent_detected: result.intent_detected,
@@ -173,6 +172,63 @@ Respond with a JSON object:
                 error: error.message
             };
         }
+    }
+
+    /**
+     * Call OpenRouter API
+     * @param {Array} messages - Array of message objects
+     * @returns {Promise<Object>} Parsed AI response
+     */
+    async _callOpenRouter(messages) {
+        if (!this.apiKey) {
+            throw new Error('OPENROUTER_API_KEY not configured');
+        }
+
+        const body = JSON.stringify({
+            model: "openai/gpt-4o-mini",
+            messages,
+            max_tokens: 500,
+            temperature: 0.3
+        });
+
+        return new Promise((resolve, reject) => {
+            const req = https.request(
+                this.apiUrl,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${this.apiKey}`,
+                        "HTTP-Referer": this.httpReferer
+                    }
+                },
+                (res) => {
+                    let data = "";
+                    res.on("data", (chunk) => { data += chunk; });
+                    res.on("end", () => {
+                        if (res.statusCode !== 200) {
+                            return reject(new Error(`OpenRouter API error: ${res.statusCode} - ${data.substring(0, 500)}`));
+                        }
+                        try {
+                            const parsed = JSON.parse(data);
+                            const content = parsed.choices?.[0]?.message?.content;
+                            if (!content) throw new Error("No content in OpenRouter response");
+                            
+                            // Try to parse JSON response
+                            const match = content.match(/\{[\s\S]*\}/);
+                            const json = match ? JSON.parse(match[0]) : JSON.parse(content);
+                            
+                            resolve(json);
+                        } catch (err) {
+                            reject(new Error("Failed to parse OpenRouter response: " + err.message));
+                        }
+                    });
+                }
+            );
+            req.on("error", (err) => reject(err));
+            req.write(body);
+            req.end();
+        });
     }
 
     /**

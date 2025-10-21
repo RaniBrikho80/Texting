@@ -51,7 +51,7 @@ Supabase Auth with JWT tokens provides multi-layered authentication and Role-Bas
 The frontend is a React-based application utilizing TypeScript and Vite, styled with Tailwind CSS, animated with Framer Motion, and managed with Zustand for state.
 
 ### AI Integration Architecture
-AI voice agents integrate Ultravox for voice processing, Twilio for telephony, and OpenAI for natural language understanding. It supports voice selection, industry-specific prompt generation, real-time conversation handling, and AI-powered scheduling with Google Calendar and Microsoft Outlook.
+AI voice agents integrate Ultravox for voice processing, Twilio for telephony, and OpenRouter (GPT-4o-mini) for natural language understanding and intent analysis. It supports voice selection, industry-specific prompt generation, real-time conversation handling, and AI-powered scheduling with Google Calendar and Microsoft Outlook. The TranscriptAnalysisService uses OpenRouter to analyze call transcripts and detect actionable customer intent.
 
 ### Data Management Strategy
 Supabase (PostgreSQL) serves as the primary database, implementing comprehensive row-level security and managing complex relationships across various entities.
@@ -81,6 +81,7 @@ Supabase (PostgreSQL) serves as the primary database, implementing comprehensive
 - **AMD Transfer Settings Propagation**: The AMD webhook (`/api/v1/amd-result`) automatically copies transfer settings (transfer_mode, transfer_phone_number) from temp_call_details to the calls table when a human answers. This ensures campaign calls created by the autodialer retain their phone transfer configuration throughout the call lifecycle, preventing stuck-on-hold issues when the AI agent attempts transfers. The fix applies to both primary and race-condition update paths.
 - **Phone Transfer Error Handling**: Phone transfers now fail explicitly with clear error messages instead of silently falling back to softphone "waiting" status. When a phone transfer fails (e.g., invalid number, Twilio API error), the call is marked with `transfer_status: 'failed'` and the error is logged with full details. A critical safeguard prevents phone transfer requests from accidentally reaching softphone logic, ensuring transfers either succeed or fail cleanly without getting stuck in limbo.
 - **AI Receptionist Payment Requirements Validation**: AI Receptionist creation page now enforces payment requirements validation identical to Outbound Campaigns. Users must have a payment method on file and maintain a minimum $20 balance before creating receptionists. When requirements are not met, a Requirements Not Met modal displays specific missing items (payment method/balance) with a "Go to Billing" button. The validation checks `/api/v1/payments/balance-requirements` endpoint after organization load and includes proper loading state handling to prevent false blocking errors during API calls.
+- **Intent Tracking System**: Campaign dashboard displays "Intent Identified" and "Transfers" KPIs instead of generic metrics. The TranscriptAnalysisService uses OpenRouter's GPT-4o-mini model to analyze call transcripts and detect genuine customer intent (visit commitments, appointment requests, purchase intent). Strict criteria require explicit action verbs or concrete requests to avoid false positives from generic positivity. System includes fallback pattern matching if AI analysis fails.
 
 ## External Dependencies
 
@@ -94,7 +95,7 @@ Supabase (PostgreSQL) serves as the primary database, implementing comprehensive
 - **Stripe Elements**: Frontend payment component integration.
 
 ### AI & Language Processing
-- **OpenAI API**: Natural language processing, transcript analysis, prompt generation.
+- **OpenRouter API**: Natural language processing, transcript analysis, intent detection (using GPT-4o-mini model).
 - **Perplexity Sonar**: Business intelligence, information extraction.
 
 ### Communication Services
