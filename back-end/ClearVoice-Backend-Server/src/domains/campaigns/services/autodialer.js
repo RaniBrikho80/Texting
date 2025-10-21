@@ -949,6 +949,30 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
             logInfo('Campaign', `🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead ${lead.id}, campaign ${lead._campaign_id}`);
             logInfo('Campaign', `Processing campaign lead ${lead.id} for campaign ${lead._campaign_id}`);
 
+            // SAFETY CHECK: Verify campaign is still active before dialing
+            // This prevents race conditions where campaign was stopped after lead was queued
+            const { data: campaignStatus, error: statusError } = await supabase
+                .from('campaigns')
+                .select('status')
+                .eq('id', lead._campaign_id)
+                .single();
+            
+            if (statusError || !campaignStatus) {
+                logWarn('Campaign', `Cannot verify status for campaign ${lead._campaign_id}: ${statusError?.message || 'Campaign not found'}. Aborting call.`);
+                if (config.processingLeadIds) {
+                    config.processingLeadIds.delete(lead.id);
+                }
+                return;
+            }
+            
+            if (campaignStatus.status !== 'active') {
+                logInfo('Campaign', `Campaign ${lead._campaign_id} is no longer active (status: ${campaignStatus.status}). Skipping lead ${lead.id}.`);
+                if (config.processingLeadIds) {
+                    config.processingLeadIds.delete(lead.id);
+                }
+                return;
+            }
+
             // Double-check campaign availability (concurrency may have changed)
             const availability = await this.campaignEngine.canMakeCallForCampaign(organization_id, lead._campaign_id);
             
@@ -1591,6 +1615,35 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
         logInfo('CAMPAIGN_QUEUE', `No configuration found for organization ${organization_id}. No queue to clean.`);
         return 0;
     }
+
+    /**
+     * Remove all leads belonging to a specific campaign from the queue
+     * This should be called when a campaign is paused, completed, or cancelled
+     * to prevent queued leads from being dialed after campaign status changes
+     */
+    removeCampaignFromQueue(organization_id, campaign_id) {
+        if (!this.orgConfigs) {
+            logInfo('CAMPAIGN_QUEUE', `Autodialer not initialized yet for organization ${organization_id}. No queue to clean.`);
+            return 0;
+        }
+        
+        if (!campaign_id) {
+            logInfo('CAMPAIGN_QUEUE', `No campaign ID provided for organization ${organization_id}.`);
+            return 0;
+        }
+        
+        const config = this.orgConfigs.get(organization_id);
+        if (config) {
+            const oldQueueSize = config.callQueue.length;
+            config.callQueue = config.callQueue.filter(lead => lead._campaign_id !== campaign_id);
+            const removedCount = oldQueueSize - config.callQueue.length;
+            config.metrics.leadsInQueue = config.callQueue.length;
+            logInfo('CAMPAIGN_QUEUE', `Removed ${removedCount} leads from campaign ${campaign_id} for organization ${organization_id}. Queue size: ${config.callQueue.length}`);
+            return removedCount;
+        }
+        logInfo('CAMPAIGN_QUEUE', `No configuration found for organization ${organization_id}. No queue to clean.`);
+        return 0;
+    }
 }
 
 // Helper function - needs to be org-aware for DNC list
@@ -1647,6 +1700,7 @@ export const updateCallWithStreamTwiML = (callSid, organization_id) => autodiale
 // Export queue management functions
 export const clearQueueForOrganization = (organization_id) => autodialerInstance.clearQueueForOrganization(organization_id);
 export const removeLeadsFromQueue = (organization_id, leadIds) => autodialerInstance.removeLeadsFromQueue(organization_id, leadIds);
+export const removeCampaignFromQueue = (organization_id, campaign_id) => autodialerInstance.removeCampaignFromQueue(organization_id, campaign_id);
 
 // Example of how makeCall might be adapted or removed if all calls go via autodialer logic
 // For now, commenting out as its direct usage is superseded by the class methods.

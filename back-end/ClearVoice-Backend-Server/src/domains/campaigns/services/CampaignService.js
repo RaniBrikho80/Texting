@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logDebug } from '../../../shared/logger.js';
 import { getCampaignSuccessMetrics } from '../../../../tools/analysis/campaign-transcript-analyzer.js';
 import { BillingService } from '../../billing/services/BillingService.js';
+import { removeCampaignFromQueue } from './autodialer.js';
 
 /**
  * Campaign Service - Main business logic for campaign management
@@ -475,6 +476,15 @@ class CampaignService {
 
             const campaign = await this.updateCampaign(organizationId, campaignId, updates);
             
+            // Clear any queued leads from the autodialer to prevent continued dialing
+            try {
+                const removedCount = removeCampaignFromQueue(organizationId, campaignId);
+                logInfo('CampaignService', `Removed ${removedCount} queued leads from autodialer for paused campaign ${campaignId}`);
+            } catch (queueError) {
+                logError('CampaignService', `Error clearing autodialer queue for campaign ${campaignId}:`, queueError);
+                // Don't fail the pause if queue cleanup fails
+            }
+            
             logInfo('CampaignService', `Campaign paused successfully: ${campaignId}`);
             return campaign;
         } catch (error) {
@@ -527,6 +537,15 @@ class CampaignService {
             };
 
             const campaign = await this.updateCampaign(organizationId, campaignId, updates);
+            
+            // Clear any queued leads from the autodialer to prevent continued dialing
+            try {
+                const removedCount = removeCampaignFromQueue(organizationId, campaignId);
+                logInfo('CampaignService', `Removed ${removedCount} queued leads from autodialer for completed campaign ${campaignId}`);
+            } catch (queueError) {
+                logError('CampaignService', `Error clearing autodialer queue for campaign ${campaignId}:`, queueError);
+                // Don't fail the completion if queue cleanup fails
+            }
             
             logInfo('CampaignService', `Campaign completed successfully: ${campaignId}`);
             return campaign;
