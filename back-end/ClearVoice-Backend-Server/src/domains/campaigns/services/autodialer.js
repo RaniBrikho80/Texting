@@ -715,6 +715,44 @@ class Autodialer {
                     continue;
                 }
 
+                // 🚨 CRITICAL SAFEGUARD: Verify campaign is still ACTIVE before dialing
+                // Prevents paused campaigns from dialing queued leads
+                if (lead._campaign_id) {
+                    const { data: campaign, error: campaignError } = await supabase
+                        .from('campaigns')
+                        .select('status, name')
+                        .eq('id', lead._campaign_id)
+                        .eq('organization_id', organization_id)
+                        .single();
+                    
+                    if (campaignError || !campaign) {
+                        logWarn('Campaign', `⚠️ Campaign ${lead._campaign_id} not found for lead ${lead.id} - skipping`, {
+                            lead_id: lead.id,
+                            campaign_id: lead._campaign_id,
+                            error: campaignError?.message || 'not found'
+                        });
+                        continue; // Skip this lead if campaign doesn't exist
+                    }
+                    
+                    if (campaign.status !== 'active') {
+                        logInfo('Campaign', `🛑 PAUSED CAMPAIGN PROTECTION: Discarding queued lead ${lead.id} - campaign "${campaign.name}" is ${campaign.status}`, {
+                            lead_id: lead.id,
+                            campaign_id: lead._campaign_id,
+                            campaign_name: campaign.name,
+                            campaign_status: campaign.status,
+                            organization_id: organization_id,
+                            note: 'Lead was queued before campaign was paused'
+                        });
+                        continue; // Skip this lead if campaign is not active
+                    }
+                    
+                    logDebug('Campaign', `✅ Campaign status verified: "${campaign.name}" is active - proceeding with call`, {
+                        lead_id: lead.id,
+                        campaign_id: lead._campaign_id,
+                        campaign_name: campaign.name
+                    });
+                }
+
                 // Mark lead as being processed to prevent duplicate processing
                 if (!config.processingLeadIds) {
                     config.processingLeadIds = new Set();
