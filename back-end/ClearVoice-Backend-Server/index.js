@@ -3335,13 +3335,14 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                         console.log('🔍 TRANSFER SETTINGS LOOKUP: Querying call record:', {
                             callId,
                             organization_id,
-                            lookingFor: 'transfer_mode, transfer_number, campaign_id, lead_id'
+                            lookingFor: 'transfer_mode, transfer_number, caller_id_mode, campaign_id, lead_id'
                         });
                         
                         // First try to get from calls table using either Twilio SID or Ultravox ID
-                        const { data: callRecord, error: callRecordError } = await supabase
+                        // Use service role client to bypass RLS (same as AMD webhook)
+                        const { data: callRecord, error: callRecordError } = await supabaseServiceRole
                             .from('calls')
-                            .select('transfer_mode, transfer_number, campaign_id, lead_id')
+                            .select('transfer_mode, transfer_number, campaign_id, lead_id, caller_id_mode')
                             .or(`call_sid.eq.${callId},ultravox_call_id.eq.${callId}`)
                             .eq('organization_id', organization_id)
                             .maybeSingle();
@@ -3355,12 +3356,10 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                             console.log('✅ TRANSFER SETTINGS LOOKUP: Found settings in call record:', { 
                                 transferMode, 
                                 transferNumber,
+                                callerIdMode: callRecord.caller_id_mode,
                                 campaignId: callRecord.campaign_id,
                                 source: 'calls_table_direct'
                             });
-                            
-                            // Note: caller_id_mode will be available in call record after migration is run
-                            // For now, it will be fetched from campaigns table in fallback logic if needed
                         } else {
                             console.log('⚠️ TRANSFER SETTINGS LOOKUP: No call record found for callId:', callId);
                         }
@@ -3375,7 +3374,8 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                         console.log('🔍 CAMPAIGN SETTINGS FALLBACK: Querying for campaign transfer settings:', { callId, organization_id });
                         
                         // Query call record to get campaign_id (search by both Twilio SID and Ultravox ID)
-                        const { data: callRecord, error: callError } = await supabase
+                        // Use service role client to bypass RLS
+                        const { data: callRecord, error: callError } = await supabaseServiceRole
                             .from('calls')
                             .select('campaign_id, lead_id, call_sid, ultravox_call_id')
                             .or(`call_sid.eq.${callId},ultravox_call_id.eq.${callId}`)
