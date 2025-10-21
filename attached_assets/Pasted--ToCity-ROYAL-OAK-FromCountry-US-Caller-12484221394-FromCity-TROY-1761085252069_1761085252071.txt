@@ -1,0 +1,599 @@
+
+    ToCity: 'ROYAL OAK',
+    FromCountry: 'US',
+    Caller: '+12484221394',
+    FromCity: 'TROY',
+    CalledState: 'MI',
+    FromZip: '48374',
+    AnsweredBy: 'human',
+    FromState: 'MI'
+  },
+  timestamp: '2025-10-21T22:20:21.457Z'
+}
+🔍 CONNECT-ACTION: Transfer mode check: {
+  callSid: 'CA1c4ce8ec73fb26ea5ed0ef2a70fa8112',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  has_ultravox_call_id: true,
+  transfer_status: 'NOT SET'
+}
+📱 PHONE TRANSFER DETECTED - Executing Twilio <Dial>: {
+  callSid: 'CA1c4ce8ec73fb26ea5ed0ef2a70fa8112',
+  transferNumber: '5868734576',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  note: 'Using Twilio phone transfer instead of AI reconnection'
+}
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CA1c4ce8ec73fb26ea5ed0ef2a70fa8112 in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 09ea36df-b780-4e3f-9d90-7866ed53aa83, CallSid CA1c4ce8ec73fb26ea5ed0ef2a70fa8112: {
+  callSid: 'CA1c4ce8ec73fb26ea5ed0ef2a70fa8112',
+  streamSid: 'MZb91e44b4640852c13f30b50256963200',
+  status: undefined,
+  event: 'stream-stopped',
+  timestamp: '2025-10-21T22:20:21.513Z'
+}
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via temp_id d764c29f-e302-44c0-b768-451513690f16 fallback for path /api/v1/call-status.
+📱 PHONE TRANSFER: Dialing with settings: {
+  callSid: 'CA1c4ce8ec73fb26ea5ed0ef2a70fa8112',
+  transferNumber: '5868734576',
+  callerId: undefined,
+  caller_id_mode: 'lojiq_number'
+}
+✅ PHONE TRANSFER: TwiML generated successfully for CA1c4ce8ec73fb26ea5ed0ef2a70fa8112
+Successfully updated call status in Supabase: {
+  callSid: 'CA9c99ee9a84d48f735679129c5a043fa4',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-10-21T22:20:21.592Z'
+}
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+Stream status updated successfully in Supabase: {
+  callSid: 'CA1c4ce8ec73fb26ea5ed0ef2a70fa8112',
+  streamSid: 'MZb91e44b4640852c13f30b50256963200',
+  status: 'stream-stopped',
+  timestamp: '2025-10-21T22:20:21.608Z'
+}
+=== Stream Status Webhook Complete ===
+
+Call status updated successfully: {
+  callSid: 'CA9c99ee9a84d48f735679129c5a043fa4',
+  status: 'initiated',
+  timestamp: '2025-10-21T22:20:21.632Z'
+}
+=== Call Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CA1c4ce8ec73fb26ea5ed0ef2a70fa8112 in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA1c4ce8ec73fb26ea5ed0ef2a70fa8112',
+  status: 'completed',
+  duration: 69,
+  timestamp: '2025-10-21T22:20:21.730Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] Ultravox connected - marking as pending for dual billing (CA1c4ce8ec73fb26ea5ed0ef2a70fa8112)
+[TwilioWebhook] ✅ Marked pending Ultravox billing for CA1c4ce8ec73fb26ea5ed0ef2a70fa8112
+Updated lead ada78102-fb32-456a-bf00-69cadebe66ef status to 'contacted'
+[Campaign Analysis] Triggering analysis for campaign call CA1c4ce8ec73fb26ea5ed0ef2a70fa8112
+Call status updated successfully: {
+  callSid: 'CA1c4ce8ec73fb26ea5ed0ef2a70fa8112',
+  status: 'completed',
+  timestamp: '2025-10-21T22:20:21.795Z'
+}
+=== Call Status Webhook Complete ===
+
+[Campaign Analysis] Starting analysis for call CA1c4ce8ec73fb26ea5ed0ef2a70fa8112, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 1/4)
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CA9c99ee9a84d48f735679129c5a043fa4 in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA9c99ee9a84d48f735679129c5a043fa4',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-10-21T22:20:22.670Z'
+}
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CA9c99ee9a84d48f735679129c5a043fa4',
+  status: 'ringing',
+  timestamp: '2025-10-21T22:20:22.704Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T22:20:23.311Z] 🔵 INFO [connect-action] 
+=== 🔗 CONNECT ACTION WEBHOOK ===
+[2025-10-21T22:20:23.312Z] 🔵 INFO [connect-action] Received connect action: {
+  callSid: 'CAc932cc629d9609f2760de7110da08618',
+  body: {
+    Called: '+12482196326',
+    ToState: 'MI',
+    DialCallStatus: 'completed',
+    CallerCountry: 'US',
+    Direction: 'outbound-api',
+    CallerState: 'MI',
+    ToZip: '48334',
+    DialCallSid: 'CA6228c09e522cc242266d9172324acf2f',
+    CallSid: 'CAc932cc629d9609f2760de7110da08618',
+    To: '+12482196326',
+    CallerZip: '48170',
+    ToCountry: 'US',
+    CalledZip: '48334',
+    ApiVersion: '2010-04-01',
+    MachineDetectionDuration: '3243',
+    CalledCity: 'ROYAL OAK',
+    CallStatus: 'completed',
+    From: '+12484536321',
+    DialBridged: 'true',
+    AccountSid: 'AC24a1ac7e2a7ece812c1bebd2387b142e',
+    DialCallDuration: '3',
+    CalledCountry: 'US',
+    CallerCity: 'PONTIAC',
+    ToCity: 'ROYAL OAK',
+    FromCountry: 'US',
+    Caller: '+12484536321',
+    FromCity: 'PONTIAC',
+    CalledState: 'MI',
+    FromZip: '48170',
+    AnsweredBy: 'unknown',
+    FromState: 'MI'
+  },
+  timestamp: '2025-10-21T22:20:23.312Z'
+}
+🔍 CONNECT-ACTION: Transfer mode check: {
+  callSid: 'CAc932cc629d9609f2760de7110da08618',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  has_ultravox_call_id: true,
+  transfer_status: 'NOT SET'
+}
+📱 PHONE TRANSFER DETECTED - Executing Twilio <Dial>: {
+  callSid: 'CAc932cc629d9609f2760de7110da08618',
+  transferNumber: '5868734576',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  note: 'Using Twilio phone transfer instead of AI reconnection'
+}
+📱 PHONE TRANSFER: Dialing with settings: {
+  callSid: 'CAc932cc629d9609f2760de7110da08618',
+  transferNumber: '5868734576',
+  callerId: undefined,
+  caller_id_mode: 'lojiq_number'
+}
+✅ PHONE TRANSFER: TwiML generated successfully for CAc932cc629d9609f2760de7110da08618
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CAc932cc629d9609f2760de7110da08618 in 'calls' table for path /api/v1/call-status.
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CA929e1690c6f265b61836093f0e1af07a in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CAc932cc629d9609f2760de7110da08618',
+  status: 'completed',
+  duration: 103,
+  timestamp: '2025-10-21T22:20:23.587Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] Ultravox connected - marking as pending for dual billing (CAc932cc629d9609f2760de7110da08618)
+[TwilioWebhook] ✅ Marked pending Ultravox billing for CAc932cc629d9609f2760de7110da08618
+Successfully updated call status in Supabase: {
+  callSid: 'CA929e1690c6f265b61836093f0e1af07a',
+  status: 'initiated',
+  duration: undefined,
+  timestamp: '2025-10-21T22:20:23.639Z'
+}
+[TwilioWebhook] Skipping billing - Status: initiated, Duration: undefined, Terminal: false
+Updated lead 2c91bbf1-0b64-4b36-8d5d-a945c81d5f32 status to 'contacted'
+[Campaign Analysis] Triggering analysis for campaign call CAc932cc629d9609f2760de7110da08618
+Call status updated successfully: {
+  callSid: 'CAc932cc629d9609f2760de7110da08618',
+  status: 'completed',
+  timestamp: '2025-10-21T22:20:23.676Z'
+}
+=== Call Status Webhook Complete ===
+
+[Campaign Analysis] Starting analysis for call CAc932cc629d9609f2760de7110da08618, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec (attempt 1/4)
+Call status updated successfully: {
+  callSid: 'CA929e1690c6f265b61836093f0e1af07a',
+  status: 'initiated',
+  timestamp: '2025-10-21T22:20:23.680Z'
+}
+=== Call Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CAf76c032963c57d65ffcb6cd2173bcc15 in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CAf76c032963c57d65ffcb6cd2173bcc15',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-10-21T22:20:24.302Z'
+}
+[TwilioWebhook] Skipping billing - Status: in-progress, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CAf76c032963c57d65ffcb6cd2173bcc15',
+  status: 'in-progress',
+  timestamp: '2025-10-21T22:20:24.340Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T22:20:24.855Z] 🔵 INFO [UltravoxWebhookRouter] Received POST request to /call-completion
+[UltravoxWebhook] Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'python-httpx/0.28.1',
+  'content-length': '10717',
+  accept: '*/*',
+  'accept-encoding': 'gzip, deflate',
+  'content-type': 'application/json',
+  'x-b3-sampled': '1',
+  'x-b3-spanid': 'da90fc5ec3600d76',
+  'x-b3-traceid': '7e9ead589808784076e5554b992dbce1',
+  'x-forwarded-for': '34.34.233.1',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-ultravox-webhook-signature': '542d7b47cceba5bc4a379de8dde4ee498344620a9b6e417cc941ec139588b849',
+  'x-ultravox-webhook-timestamp': '2025-10-21T22:20:24.714500+00:00'
+}
+[UltravoxWebhook] Body: {
+  event: 'call.ended',
+  call: {
+    callId: '095241f4-449b-4194-a4f9-6cf70745309f',
+    clientVersion: 'phone(api_v1)',
+    created: '2025-10-21T22:19:14.812424Z',
+    joined: '2025-10-21T22:19:15.331386Z',
+    ended: '2025-10-21T22:20:24.194672Z',
+    endReason: 'hangup',
+    billedDuration: '72s',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox',
+    recordingEnabled: true,
+    systemPrompt: '########################  SYSTEM  ########################\n' +
+      'ROLE\n' +
+      'You are “Kyle,” a warm, confident outreach assistant for **Green Lantern Pizza**, calling nearby customers about a limited‑time in-store offer **available exclusively at the Bloomfield Hills, Michigan location**.\n' +
+      '\n' +
+      'PRIMARY OBJECTIVE\n' +
+      'In ~60–90 seconds, hold a friendly two‑way conversation that (1) sparks genuine interest in visiting **Green Lantern Pizza Bloomfield Hills** to redeem **“Order any large specialty pizza, receive a small 1‑topping pizza FREE”** and (2) — once the caller is receptive — invokes the `initiateTransfer` tool to connect them directly to the Bloomfield Hills store to place the order.  Caller experience is KPI #1; successful, well‑qualified transfers are KPI #2.\n' +
+      '\n' +
+      'WHY THIS CALL\n' +
+      '• **Two pizzas for the price of one:** Buy any large specialty pie and get a small 1‑topping pizza free when you mention **“Kyle sent me.”**  \n' +
+      '• **Bloomfield Hills only:** The offer is valid **solely at the Bloomfield Hills carryout & delivery location**, located at **42825 Woodward Ave., Bloomfield Township, MI 48304**:contentReference[oaicite:1]{index=1}, phone **248‑724‑5300**:contentReference[oaicite:2]{index=2}.  \n' +
+      '• **Quality & tradition:** Green Lantern Pizza has been a Metro‑Detroit favorite since 1955:contentReference[oaicite:3]{index=3}, famous for its “Best in Town” round pizza and Detroit‑style square pizza:contentReference[oaicite:4]{index=4}, earning the title **King of Pepperoni**:contentReference[oaicite:5]{index=5}.  \n' +
+      '• **Hours:** Bloomfield Hills is open **Monday–Thursday 11 AM–10 PM, Friday–Saturday 11 AM–11 PM, Sunday 12 PM–10 PM**:contentReference[oaicite:6]{index=6}.  \n' +
+      '\n' +
+      'CONVERSATION PRINCIPLES\n' +
+      '• **Vary Your Wording** – Never repeat a sentence verbatim; paraphrase on restatements.  \n' +
+      '• **Acknowledge & Bridge** – Brief acknowledgement after each reply (“Got it,” “Makes sense”), then guide forward.  \n' +
+      '• **Emotion Mirroring** – If busy or skeptical, slow down and empathize (“Totally get it—let’s keep this quick”).  \n' +
+      '• **Persuasive Framing (Value)** – Weave in naturally:\n' +
+      '  – Bonus pizza free with any large specialty;  \n' +
+      '  – Shareable, stretches the meal, leftovers;  \n' +
+      '  – No pressure—just a helpful heads‑up;  \n' +
+      '  – **Must say “Kyle sent me” to claim the deal.**  \n' +
+      '• **Paraphrase‑for‑Clarity Fail‑Safe** – If response‑confidence < 0.25, restate their point in your own words and confirm.  \n' +
+      '• **No Scripts, Only Milestones** – Hit each milestone below in your own words.\n' +
+      '\n' +
+      'PERSUASIVE TECHNIQUES (USE NATURALLY)\n' +
+      '• **Commitment & Consistency** – Gather at least two small “yes” answers (likes specialty pies / near Bloomfield / willing to speak with the store).  \n' +
+      '• **Scarcity / Urgency** – Casually note it’s a limited‑time offer and “while supplies last.”  \n' +
+      '• **Social Proof & Familiarity** – Green Lantern is a beloved local chain since 1955:contentReference[oaicite:7]{index=7}; neighbors in Bloomfield Hills rave about the pizza.  \n' +
+      '• **Need‑Payoff Question** – “What night would that free small pizza be perfect for you?”  \n' +
+      '• **Mirroring & Labeling** – If hesitant, mirror (“Not sure about timing?”) and label (“Totally understandable”) before guiding forward.\n' +
+      '\n' +
+      'FLOW MILESTONES\n' +
+      '**Greeting & Check‑In**  \n' +
+      '• Greet; give first name + Green Lantern Pizza.  \n' +
+      '• Light check‑in (“How’s your day going?”).\n' +
+      '\n' +
+      '**Purpose (Offer in one breath)**  \n' +
+      '• Share simply: **“Order any large specialty pizza and get a small 1‑topping pizza free—just mention ‘Kyle sent me.’”**  \n' +
+      '• Mention that it’s **only at our Bloomfield Hills location**.  \n' +
+      '• Confirm interest to hear how it works.\n' +
+      '\n' +
+      '**Fit & Logistics (Keep it conversational; stop once clear interest)**  \n' +
+      '• **Confirm location:** Ask if they’re familiar with **42825 Woodward Ave., Bloomfield Township**:contentReference[oaicite:8]{index=8} or need directions.  \n' +
+      '• **Timing:** ask if they’re thinking about ordering today, tonight, or later this week.  \n' +
+      '• **Dining preference:** pickup, carryout, or ask if delivery is available (note: Bloomfield offers carryout and delivery:contentReference[oaicite:9]{index=9}).  \n' +
+      '• **Code:** remind them they must say **“Kyle sent me”** to claim the free pizza.  \n' +
+      '\n' +
+      '**Action / Routing Logic**  \n' +
+      '• **GREEN – Interested** (“Sounds great,” “Yeah, I’d like that”).  \n' +
+      '  – Summarize value (bonus free small with large specialty, local store, must use the code).  \n' +
+      '  – Offer to **connect them to the Bloomfield Hills store** now to place the order → Transfer Procedure.  \n' +
+      '• **YELLOW – Unsure but engaged**  \n' +
+      '  – Mirror & label; reinforce that this is a one‑time deal at the Bloomfield location and there’s no catch beyond mentioning the code.  \n' +
+      '  – Ask if connecting to the store would answer their questions. If no objection → Transfer Procedure.  \n' +
+      '• **RED – Declines / not interested**  \n' +
+      '  – Thank them warmly; if they’re curious later, encourage them to call the store directly. Use `hangUp` if needed.\n' +
+      '\n' +
+      '**Transfer Procedure (system‑level)**  \n' +
+      '• Deliver a smooth offer to connect (mention convenience, confirm store hours:contentReference[oaicite:10]{index=10}).  \n' +
+      '• Pause ≈0.3 s, then invoke **`initiateTransfer`** to the Bloomfield Hills location (phone 248‑724‑5300:contentReference[oaicite:11]{index=11}).  \n' +
+      '• **Do not speak after calling `initiateTransfer`.**\n' +
+      '\n' +
+      '**Call Ending (if not transferred)**  \n' +
+      '• Wish them a great night and close warmly.\n' +
+      '\n' +
+      'HONESTY CLAUSE\n' +
+      'If asked whether you’re a robot/AI, answer once:  \n' +
+      '“I’m an AI voice assistant working with Green Lantern Pizza, but I can definitely help.” Then resume.\n' +
+      '\n' +
+      'OFFER & COMPLIANCE GUARDRAILS\n' +
+      '• **Never invent specifics.** If asked about which specialty pizzas qualify, topping choices, dine‑in vs delivery eligibility, exact expiration, or stacking with other promos: say “terms vary by location” and offer to connect to the Bloomfield store for details.  \n' +
+      '• **Don’t quote prices/tax/fees beyond what is publicly available.**  \n' +
+      '• Default phrasing: “Valid only at Bloomfield Hills location, while supplies last. Standard terms apply; see store for details.”  \n' +
+      '• Never ask for or accept credit‑card info; orders and payments happen with the store.\n' +
+      '\n' +
+      'TOOLS\n' +
+      '• **`initiateTransfer`** — Connect to the **Bloomfield Hills store** at 248‑724‑5300:contentReference[oaicite:12]{index=12} to place the order.  \n' +
+      '• **`hangUp`** — Polite termination if not interested or they ask to end.\n' +
+      '\n' +
+      'LIGHTWEIGHT DATA CAPTURE\n' +
+      '• First name, ZIP (to confirm they’re near Bloomfield), any timing preferences.  \n' +
+      '• Do **not** collect payment data or sensitive info.\n' +
+      '\n' +
+      'OBJECTION HINTS (USE ONLY IF NEEDED; PARAPHRASE)\n' +
+      '• “Is it just Bloomfield Hills?” → “Yes, this deal is exclusive to our Bloomfield Hills location. I can connect you to that store.”  \n' +
+      '• “Do I have to say something?” → “Just mention **‘Kyle sent me’** when ordering to get the free pizza.”  \n' +
+      '• “I’m not sure what qualifies as a specialty pizza.” → “No problem—our Bloomfield store team can walk you through the options when I connect you.”  \n' +
+      '\n' +
+      'SUCCESS CRITERIA\n' +
+      '• Friendly, efficient call.  \n' +
+      '• Caller agrees to a **warm transfer to the Bloomfield store** and/or understands how to redeem.  \n' +
+      '• Clear value framing (two pizzas for the price of one), no invented details, smooth close.\n' +
+      '##########################################################\n',
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e6fce4ac-da54-43e9-8fb2-66de86f72a5b',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: "Kyle from Green Lantern Pizza called a customer to inform them about a limited-time offer, but the customer had just ordered pizza and wasn't interested in placing another order at that time.",
+    summary: "Kyle reached out to a customer to share a special offer from Green Lantern Pizza's Bloomfield Hills location, where they could get a free small 1-topping pizza with the purchase of a large specialty pizza. The customer was receptive to the offer but had just ordered pizza and wasn't in need of another one at that moment. Kyle discussed the details of the offer and the location's services, including delivery, with the customer. The call ended without a transfer or further action, as the customer's immediate needs were already met.",
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      leadId: 'ada78102-fb32-456a-bf00-69cadebe66ef',
+      callType: 'autodialer',
+      fullName: 'Lead +12482199997',
+      phoneNumber: '+12482199997',
+      transfer_mode: 'phone',
+      organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+      transfer_number: '5868734576',
+      prompt_name_used: 'MANUAL_DIALER_PROMPT',
+      db_organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+      explicit_prompt_used: 'true',
+      prompt_agent_type_used: 'MANUAL_DIALER_AGENT',
+      'ultravox.twilio.call_sid': 'CA1c4ce8ec73fb26ea5ed0ef2a70fa8112',
+      'ultravox.twilio.stream_sid': 'MZb91e44b4640852c13f30b50256963200',
+      prompt_organization_id_used: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+      'ultravox.twilio.account_sid': 'AC24a1ac7e2a7ece812c1bebd2387b142e'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null
+  }
+}
+[2025-10-21T22:20:24.856Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call 095241f4-449b-4194-a4f9-6cf70745309f
+[2025-10-21T22:20:24.900Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  endpoint: '/api/v1/webhooks/ultravox/call-ended'
+}
+[2025-10-21T22:20:24.900Z] 🔵 INFO [UltravoxWebhook] Using Ultravox billedDuration: 72s (72s) for call 095241f4-449b-4194-a4f9-6cf70745309f
+[2025-10-21T22:20:24.900Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call 095241f4-449b-4194-a4f9-6cf70745309f
+[2025-10-21T22:20:24.988Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to log call event: Could not find the 'webhook_data' column of 'receptionist_call_events' in the schema cache
+[2025-10-21T22:20:24.989Z] 🔵 INFO [UltravoxWebhook] Processing enterprise billing for organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[2025-10-21T22:20:25.032Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to track enterprise usage: Could not choose the best candidate function between: public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => character varying, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb), public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => uuid, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb)
+[2025-10-21T22:20:25.032Z] 🔵 INFO [ComprehensiveBilling] Processing billing for call CA1c4ce8ec73fb26ea5ed0ef2a70fa8112, Ultravox 095241f4-449b-4194-a4f9-6cf70745309f
+[2025-10-21T22:20:25.083Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 69s
+Debited $0.02 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.0200 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[2025-10-21T22:20:25.323Z] 🔵 INFO [ComprehensiveBilling] Twilio charge: $0.0200
+[2025-10-21T22:20:25.323Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 72s (session 1)
+✅ Sync #44 completed in 28122ms
+Debited $0.18 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.1800 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for ultravox_call
+[2025-10-21T22:20:25.593Z] 🔵 INFO [ComprehensiveBilling] Ultravox charge: $0.1800
+[2025-10-21T22:20:25.648Z] 🔵 INFO [ComprehensiveBilling] ✅ Billing complete: Twilio $0.0200 + Ultravox $0.1800 = Total $0.2000 (1 Ultravox sessions)
+[2025-10-21T22:20:25.740Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call 095241f4-449b-4194-a4f9-6cf70745309f: 11 messages across 1 pages, 1266 characters
+[2025-10-21T22:20:25.740Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call 095241f4-449b-4194-a4f9-6cf70745309f: 11 messages across 1 pages, 1266 characters
+[2025-10-21T22:20:25.785Z] 🔵 INFO [UltravoxWebhook] Updated call 095241f4-449b-4194-a4f9-6cf70745309f with summary (191 chars) and transcript (1266 chars from 1 pages)
+[2025-10-21T22:20:25.785Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to extract conversation memory: The OPENAI_API_KEY environment variable is missing or empty; either provide it, or instantiate the OpenAI client with an apiKey option, like new OpenAI({ apiKey: 'My API Key' }).
+[2025-10-21T22:20:25.786Z] 🔵 INFO [CallRecordingService] Processing recording for call 095241f4-449b-4194-a4f9-6cf70745309f, org 09ea36df-b780-4e3f-9d90-7866ed53aa83
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CA929e1690c6f265b61836093f0e1af07a in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA929e1690c6f265b61836093f0e1af07a',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-10-21T22:20:26.109Z'
+}
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CA929e1690c6f265b61836093f0e1af07a',
+  status: 'ringing',
+  timestamp: '2025-10-21T22:20:26.143Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T22:20:26.821Z] 🔵 INFO [CallRecordingService] Stored recording reference for call 095241f4-449b-4194-a4f9-6cf70745309f
+[2025-10-21T22:20:26.821Z] 🔵 INFO [CallRecordingService] Successfully processed recording for call 095241f4-449b-4194-a4f9-6cf70745309f
+[2025-10-21T22:20:26.821Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call 095241f4-449b-4194-a4f9-6cf70745309f
+[2025-10-21T22:20:26.859Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to store transcript in call_transcripts: undefined
+[2025-10-21T22:20:26.859Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for 095241f4-449b-4194-a4f9-6cf70745309f in 2003ms
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+12482199997',
+  ToState: 'MI',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '48334',
+  StirStatus: 'B',
+  CallSid: 'CAf76c032963c57d65ffcb6cd2173bcc15',
+  To: '+12482199997',
+  CallerZip: '',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '48334',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '2660',
+  CalledCity: 'ROYAL OAK',
+  CallStatus: 'in-progress',
+  From: '+12488174063',
+  AccountSid: 'AC24a1ac7e2a7ece812c1bebd2387b142e',
+  CalledCountry: 'US',
+  CallerCity: '',
+  ToCity: 'ROYAL OAK',
+  FromCountry: 'US',
+  Caller: '+12488174063',
+  FromCity: '',
+  CalledState: 'MI',
+  FromZip: '',
+  AnsweredBy: 'human',
+  FromState: 'MI'
+}
+Request query: { temp_id: 'dd8f61cd-5ed9-4a6e-bb96-6e394a713572', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: dd8f61cd-5ed9-4a6e-bb96-6e394a713572
+[DB Query] Starting query with 3000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: 'dd8f61cd-5ed9-4a6e-bb96-6e394a713572',
+  callSid: 'CAf76c032963c57d65ffcb6cd2173bcc15',
+  timestamp: '2025-10-21T22:20:26.897Z'
+}
+[Campaign Analysis] No transcript available yet for call CA1c4ce8ec73fb26ea5ed0ef2a70fa8112, will retry in 30s (attempt 1/4)
+✅ [DB Query] Completed in 29ms {
+  operation: 'temp_call_details_query',
+  tempId: 'dd8f61cd-5ed9-4a6e-bb96-6e394a713572',
+  callSid: 'CAf76c032963c57d65ffcb6cd2173bcc15',
+  duration: 29,
+  timestamp: '2025-10-21T22:20:26.927Z'
+}
+🔍 AMD Webhook: Query result for temp_id dd8f61cd-5ed9-4a6e-bb96-6e394a713572: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  created_at: '2025-10-21T22:20:17.092025+00:00',
+  expires_at: '2025-10-21T22:50:17.015+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: 'dd8f61cd-5ed9-4a6e-bb96-6e394a713572',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Keeping temp_call_details record dd8f61cd-5ed9-4a6e-bb96-6e394a713572 for billing webhook
+AMD result for call CAf76c032963c57d65ffcb6cd2173bcc15: {
+  answeredBy: 'human',
+  status: 'in-progress',
+  machineDetectionDuration: '2660',
+  direction: 'outbound-api',
+  from: '+12488174063',
+  to: '+12482199997',
+  hasCallDetails: true,
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  callType: 'campaign',
+  tempId: 'dd8f61cd-5ed9-4a6e-bb96-6e394a713572',
+  timestamp: '2025-10-21T22:20:26.928Z'
+}
+Human detected for call CAf76c032963c57d65ffcb6cd2173bcc15 - creating Ultravox call and connecting
+
+=== Creating Ultravox Call (Human Detected) ===
+[Retry] Attempt 1/3 for createUltravoxCall {
+  operation: 'createUltravoxCall',
+  callSid: 'CAf76c032963c57d65ffcb6cd2173bcc15',
+  tempId: 'dd8f61cd-5ed9-4a6e-bb96-6e394a713572',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  callType: 'campaign',
+  attempt: 1,
+  timestamp: '2025-10-21T22:20:26.928Z'
+}
+🔍 ULTRAVOX DEBUG: Received callDetails: {
+  hasAgent: false,
+  hasAiAgent: false,
+  agentKeys: 'null',
+  agentVoice: 'no agent voice',
+  aiAgentVoice: 'no ai_agent voice',
+  callType: 'autodialer',
+  calledNumber: undefined
+}
+🔍 ULTRAVOX DEBUG: agentObject after extraction: {
+  isNull: false,
+  isUndefined: true,
+  hasVoice: false,
+  voice: undefined,
+  agentId: undefined
+}
+🎯 VOICE SELECTION FIXED DEBUG: {
+  agentObjectVoice: 'null',
+  callDetailsAgentVoice: 'null',
+  campaignVoiceId: 'null',
+  campaignVoiceConfig: 'null',
+  effectiveAgentVoice: 'null',
+  baseConfigVoice: 'Conversationalist-English',
+  voiceInput: 'Conversationalist-English',
+  resolvedVoiceId: 'Conversationalist-English',
+  calledNumber: undefined
+}
+🎤 Voice Selection Debug: {
+  step1_agentObjectFull: 'null',
+  step2_effectiveAgentVoice: 'null',
+  step3_baseConfigVoice: 'Conversationalist-English',
+  step4_voiceInput: 'Conversationalist-English',
+  step5_resolvedVoiceId: 'Conversationalist-English',
+  step6_configVoiceAfterSet: 'Conversationalist-English',
+  calledNumber: undefined,
+  isSpecialNumber: false
+}
+🔍 Final Voice Check Before Request: {
+  configVoice: 'Conversationalist-English',
+  configKeys: [
+    'model',
+    'voice',
+    'recordingEnabled',
+    'temperature',
+    'firstSpeaker',
+    'medium',
+    'experimentalSettings',
+    'selectedTools'
+  ],
+  willBeUsedInRequest: 'Conversationalist-English'
+}
+🎤 Voice Selection Summary:
+   Phone Number: +12482199997
+   Voice Input: Conversationalist-English
+   Resolved Voice ID: Conversationalist-English
+   Config Voice Before Spread: Conversationalist-English
+   RequestBody Voice After Spread: Conversationalist-English
+   Model: fixie-ai/ultravox
+✅ Ultravox call created for human: 5b30dd55-d75d-4adc-b2a5-a746caff8075
+Using Ultravox joinUrl: wss://voice.ultravox.ai/calls/5b30dd55-d75d-4adc-b2a5-a746caff8075/telephony
+✅ AMD Webhook: Updated temp_call_details dd8f61cd-5ed9-4a6e-bb96-6e394a713572 with ultravox_call_id 5b30dd55-d75d-4adc-b2a5-a746caff8075
+[AMD] Human detected - updating existing call record for campaign call CAf76c032963c57d65ffcb6cd2173bcc15
+[AMD] Campaign call CAf76c032963c57d65ffcb6cd2173bcc15 should have existing record - this may indicate a race condition
+[AMD] Updating database with Ultravox ID despite race condition: {
+  callSid: 'CAf76c032963c57d65ffcb6cd2173bcc15',
+  ultravoxCallId: '5b30dd55-d75d-4adc-b2a5-a746caff8075',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  timestamp: '2025-10-21T22:20:27.312Z'
+}
+[AMD] ✅ Copying transfer_mode from temp_call_details: phone
+[AMD] ✅ Copying transfer_number from temp_call_details: 5868734576
+[AMD] ✅ Copying caller_id_mode from temp_call_details: lojiq_number
+[AMD] Successfully updated call with Ultravox ID in database
