@@ -707,13 +707,43 @@ class CampaignService {
 
             const averageCallDuration = totalCalls > 0 ? totalCallDuration / totalCalls : 0;
 
+            // Get intent identified count (NEW KPI)
+            const { count: intentIdentifiedCount, error: intentError } = await this.supabase
+                .from('calls')
+                .select('id', { count: 'exact' })
+                .eq('organization_id', organizationId)
+                .eq('campaign_id', campaignId)
+                .eq('intent_identified', true);
+
+            if (intentError) {
+                logWarn('CampaignService', `Failed to get intent count: ${intentError.message}`);
+            }
+
+            const intentIdentified = intentIdentifiedCount || 0;
+
+            // Get transfers completed count (NEW KPI)
+            const { count: transfersCount, error: transfersError } = await this.supabase
+                .from('call_transfers')
+                .select('id', { count: 'exact' })
+                .eq('organization_id', organizationId)
+                .eq('campaign_id', campaignId)
+                .in('transfer_status', ['completed', 'connected']); // Consider both successful statuses
+
+            if (transfersError) {
+                logWarn('CampaignService', `Failed to get transfers count: ${transfersError.message}`);
+            }
+
+            const transfersCompleted = transfersCount || 0;
+
             const result = {
                 totalLeads,
                 leadsAttempted,
                 leadsRemaining,
                 completionPercentage: Math.round(completionPercentage * 100) / 100,
                 totalCalls,
-                averageCallDuration: Math.round(averageCallDuration * 100) / 100
+                averageCallDuration: Math.round(averageCallDuration * 100) / 100,
+                intentIdentified, // NEW KPI: Calls where AI detected intent to visit/do business
+                transfersCompleted // NEW KPI: Successful transfers
             };
 
             // Cache the result for performance
