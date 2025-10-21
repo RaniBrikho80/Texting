@@ -1,0 +1,612 @@
+ Status Webhook Complete ===
+
+💻 AI RECONNECTION PATH (Softphone/Regular AI): {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  transfer_mode: 'softphone',
+  has_ultravox_call_id: true,
+  note: 'Looking for Ultravox joinUrl to reconnect stream'
+}
+[2025-10-21T14:55:41.730Z] 🔵 INFO [connect-action] ✅ Found Ultravox joinUrl for call ID 7ac55858-40e2-4674-878f-3dd7d5e1221a, Twilio call CAebda78408572142c1c65406ad79c37b1 (retry 1/3)
+[2025-10-21T14:55:41.730Z] 🔵 INFO [connect-action] Processing connect action for CallSid CAebda78408572142c1c65406ad79c37b1, Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[2025-10-21T14:55:41.772Z] 🔵 INFO [connect-action] Call CAebda78408572142c1c65406ad79c37b1 transfer status updated to in-progress in Supabase.
+[2025-10-21T14:55:41.772Z] 🔵 INFO [connect-action] Transfer for CallSid CAebda78408572142c1c65406ad79c37b1 is in-progress. Reconnecting to Ultravox stream.
+Stream status updated successfully in Supabase: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ0f99f32e5e55ac1c5bbdcab66c580b03',
+  status: 'stream-error',
+  timestamp: '2025-10-21T14:55:41.791Z'
+}
+=== Stream Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAebda78408572142c1c65406ad79c37b1 in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAebda78408572142c1c65406ad79c37b1: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ5c7bb303e11a3dd029c7b8e055dd05f5',
+  status: undefined,
+  event: 'stream-started',
+  timestamp: '2025-10-21T14:55:41.867Z'
+}
+[2025-10-21T14:55:41.925Z] 🔵 INFO [connect-action] 
+=== 🔗 CONNECT ACTION WEBHOOK ===
+[2025-10-21T14:55:41.925Z] 🔵 INFO [connect-action] Received connect action: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  body: {
+    Called: '+15868734576',
+    ToState: 'MI',
+    CallerCountry: 'US',
+    Direction: 'outbound-api',
+    CallerState: 'MI',
+    ToZip: '48088',
+    CallSid: 'CAebda78408572142c1c65406ad79c37b1',
+    To: '+15868734576',
+    CallerZip: '',
+    ToCountry: 'US',
+    CalledZip: '48088',
+    ApiVersion: '2010-04-01',
+    CalledCity: 'WARREN',
+    CallStatus: 'in-progress',
+    From: '+15862570588',
+    AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+    CalledCountry: 'US',
+    CallerCity: '',
+    ApplicationSid: 'AP39c00bba68d8d15831a1396bed7b0fc8',
+    ToCity: 'WARREN',
+    FromCountry: 'US',
+    Caller: '+15862570588',
+    FromCity: '',
+    CalledState: 'MI',
+    FromZip: '',
+    FromState: 'MI'
+  },
+  timestamp: '2025-10-21T14:55:41.925Z'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ5c7bb303e11a3dd029c7b8e055dd05f5',
+  status: 'stream-started',
+  timestamp: '2025-10-21T14:55:41.948Z'
+}
+=== Stream Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAebda78408572142c1c65406ad79c37b1 in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAebda78408572142c1c65406ad79c37b1: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ5c7bb303e11a3dd029c7b8e055dd05f5',
+  status: undefined,
+  event: 'stream-error',
+  timestamp: '2025-10-21T14:55:41.964Z'
+}
+🔍 CONNECT-ACTION: Transfer mode check: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  transfer_mode: 'softphone',
+  transfer_number: 'NOT SET',
+  has_ultravox_call_id: true,
+  transfer_status: 'NOT SET'
+}
+💻 AI RECONNECTION PATH (Softphone/Regular AI): {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  transfer_mode: 'softphone',
+  has_ultravox_call_id: true,
+  note: 'Looking for Ultravox joinUrl to reconnect stream'
+}
+[2025-10-21T14:55:42.004Z] 🔵 INFO [connect-action] ✅ Found Ultravox joinUrl for call ID 7ac55858-40e2-4674-878f-3dd7d5e1221a, Twilio call CAebda78408572142c1c65406ad79c37b1 (retry 1/3)
+[2025-10-21T14:55:42.005Z] 🔵 INFO [connect-action] Processing connect action for CallSid CAebda78408572142c1c65406ad79c37b1, Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[2025-10-21T14:55:42.045Z] 🔵 INFO [connect-action] Call CAebda78408572142c1c65406ad79c37b1 transfer status updated to in-progress in Supabase.
+[2025-10-21T14:55:42.045Z] 🔵 INFO [connect-action] Transfer for CallSid CAebda78408572142c1c65406ad79c37b1 is in-progress. Reconnecting to Ultravox stream.
+Stream status updated successfully in Supabase: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ5c7bb303e11a3dd029c7b8e055dd05f5',
+  status: 'stream-error',
+  timestamp: '2025-10-21T14:55:42.079Z'
+}
+=== Stream Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAebda78408572142c1c65406ad79c37b1 in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAebda78408572142c1c65406ad79c37b1: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ9f8552d1e77626cd89862eae056b8d31',
+  status: undefined,
+  event: 'stream-started',
+  timestamp: '2025-10-21T14:55:42.153Z'
+}
+[2025-10-21T14:55:42.205Z] 🔵 INFO [connect-action] 
+=== 🔗 CONNECT ACTION WEBHOOK ===
+[2025-10-21T14:55:42.205Z] 🔵 INFO [connect-action] Received connect action: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  body: {
+    Called: '+15868734576',
+    ToState: 'MI',
+    CallerCountry: 'US',
+    Direction: 'outbound-api',
+    CallerState: 'MI',
+    ToZip: '48088',
+    CallSid: 'CAebda78408572142c1c65406ad79c37b1',
+    To: '+15868734576',
+    CallerZip: '',
+    ToCountry: 'US',
+    CalledZip: '48088',
+    ApiVersion: '2010-04-01',
+    CalledCity: 'WARREN',
+    CallStatus: 'in-progress',
+    From: '+15862570588',
+    AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+    CalledCountry: 'US',
+    CallerCity: '',
+    ApplicationSid: 'AP39c00bba68d8d15831a1396bed7b0fc8',
+    ToCity: 'WARREN',
+    FromCountry: 'US',
+    Caller: '+15862570588',
+    FromCity: '',
+    CalledState: 'MI',
+    FromZip: '',
+    FromState: 'MI'
+  },
+  timestamp: '2025-10-21T14:55:42.205Z'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ9f8552d1e77626cd89862eae056b8d31',
+  status: 'stream-started',
+  timestamp: '2025-10-21T14:55:42.244Z'
+}
+=== Stream Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAebda78408572142c1c65406ad79c37b1 in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAebda78408572142c1c65406ad79c37b1: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ9f8552d1e77626cd89862eae056b8d31',
+  status: undefined,
+  event: 'stream-error',
+  timestamp: '2025-10-21T14:55:42.252Z'
+}
+🔍 CONNECT-ACTION: Transfer mode check: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  transfer_mode: 'softphone',
+  transfer_number: 'NOT SET',
+  has_ultravox_call_id: true,
+  transfer_status: 'NOT SET'
+}
+💻 AI RECONNECTION PATH (Softphone/Regular AI): {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  transfer_mode: 'softphone',
+  has_ultravox_call_id: true,
+  note: 'Looking for Ultravox joinUrl to reconnect stream'
+}
+[2025-10-21T14:55:42.306Z] 🔵 INFO [connect-action] ✅ Found Ultravox joinUrl for call ID 7ac55858-40e2-4674-878f-3dd7d5e1221a, Twilio call CAebda78408572142c1c65406ad79c37b1 (retry 1/3)
+[2025-10-21T14:55:42.306Z] 🔵 INFO [connect-action] Processing connect action for CallSid CAebda78408572142c1c65406ad79c37b1, Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[2025-10-21T14:55:42.343Z] 🔵 INFO [connect-action] Call CAebda78408572142c1c65406ad79c37b1 transfer status updated to in-progress in Supabase.
+[2025-10-21T14:55:42.343Z] 🔵 INFO [connect-action] Transfer for CallSid CAebda78408572142c1c65406ad79c37b1 is in-progress. Reconnecting to Ultravox stream.
+Stream status updated successfully in Supabase: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ9f8552d1e77626cd89862eae056b8d31',
+  status: 'stream-error',
+  timestamp: '2025-10-21T14:55:42.384Z'
+}
+=== Stream Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAebda78408572142c1c65406ad79c37b1 in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAebda78408572142c1c65406ad79c37b1: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ3ef175182ac40b6807f93c3bc13949e0',
+  status: undefined,
+  event: 'stream-started',
+  timestamp: '2025-10-21T14:55:42.483Z'
+}
+[2025-10-21T14:55:42.534Z] 🔵 INFO [connect-action] 
+=== 🔗 CONNECT ACTION WEBHOOK ===
+[2025-10-21T14:55:42.535Z] 🔵 INFO [connect-action] Received connect action: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  body: {
+    Called: '+15868734576',
+    ToState: 'MI',
+    CallerCountry: 'US',
+    Direction: 'outbound-api',
+    CallerState: 'MI',
+    ToZip: '48088',
+    CallSid: 'CAebda78408572142c1c65406ad79c37b1',
+    To: '+15868734576',
+    CallerZip: '',
+    ToCountry: 'US',
+    CalledZip: '48088',
+    ApiVersion: '2010-04-01',
+    CalledCity: 'WARREN',
+    CallStatus: 'in-progress',
+    From: '+15862570588',
+    AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+    CalledCountry: 'US',
+    CallerCity: '',
+    ApplicationSid: 'AP39c00bba68d8d15831a1396bed7b0fc8',
+    ToCity: 'WARREN',
+    FromCountry: 'US',
+    Caller: '+15862570588',
+    FromCity: '',
+    CalledState: 'MI',
+    FromZip: '',
+    FromState: 'MI'
+  },
+  timestamp: '2025-10-21T14:55:42.535Z'
+}
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAebda78408572142c1c65406ad79c37b1 in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAebda78408572142c1c65406ad79c37b1: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ3ef175182ac40b6807f93c3bc13949e0',
+  status: undefined,
+  event: 'stream-error',
+  timestamp: '2025-10-21T14:55:42.556Z'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ3ef175182ac40b6807f93c3bc13949e0',
+  status: 'stream-started',
+  timestamp: '2025-10-21T14:55:42.560Z'
+}
+=== Stream Status Webhook Complete ===
+
+🔍 CONNECT-ACTION: Transfer mode check: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  transfer_mode: 'softphone',
+  transfer_number: 'NOT SET',
+  has_ultravox_call_id: true,
+  transfer_status: 'NOT SET'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ3ef175182ac40b6807f93c3bc13949e0',
+  status: 'stream-error',
+  timestamp: '2025-10-21T14:55:42.642Z'
+}
+=== Stream Status Webhook Complete ===
+
+💻 AI RECONNECTION PATH (Softphone/Regular AI): {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  transfer_mode: 'softphone',
+  has_ultravox_call_id: true,
+  note: 'Looking for Ultravox joinUrl to reconnect stream'
+}
+[2025-10-21T14:55:42.648Z] 🔵 INFO [connect-action] ✅ Found Ultravox joinUrl for call ID 7ac55858-40e2-4674-878f-3dd7d5e1221a, Twilio call CAebda78408572142c1c65406ad79c37b1 (retry 1/3)
+[2025-10-21T14:55:42.648Z] 🔵 INFO [connect-action] Processing connect action for CallSid CAebda78408572142c1c65406ad79c37b1, Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[2025-10-21T14:55:42.687Z] 🔵 INFO [connect-action] Call CAebda78408572142c1c65406ad79c37b1 transfer status updated to in-progress in Supabase.
+[2025-10-21T14:55:42.687Z] 🔵 INFO [connect-action] Transfer for CallSid CAebda78408572142c1c65406ad79c37b1 is in-progress. Reconnecting to Ultravox stream.
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAebda78408572142c1c65406ad79c37b1 in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAebda78408572142c1c65406ad79c37b1: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ485ba22d4bc75a98ba078eea844d39ee',
+  status: undefined,
+  event: 'stream-started',
+  timestamp: '2025-10-21T14:55:42.791Z'
+}
+[2025-10-21T14:55:42.879Z] 🔵 INFO [connect-action] 
+=== 🔗 CONNECT ACTION WEBHOOK ===
+[2025-10-21T14:55:42.879Z] 🔵 INFO [connect-action] Received connect action: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  body: {
+    Called: '+15868734576',
+    ToState: 'MI',
+    CallerCountry: 'US',
+    Direction: 'outbound-api',
+    CallerState: 'MI',
+    ToZip: '48088',
+    CallSid: 'CAebda78408572142c1c65406ad79c37b1',
+    To: '+15868734576',
+    CallerZip: '',
+    ToCountry: 'US',
+    CalledZip: '48088',
+    ApiVersion: '2010-04-01',
+    CalledCity: 'WARREN',
+    CallStatus: 'in-progress',
+    From: '+15862570588',
+    AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+    CalledCountry: 'US',
+    CallerCity: '',
+    ApplicationSid: 'AP39c00bba68d8d15831a1396bed7b0fc8',
+    ToCity: 'WARREN',
+    FromCountry: 'US',
+    Caller: '+15862570588',
+    FromCity: '',
+    CalledState: 'MI',
+    FromZip: '',
+    FromState: 'MI'
+  },
+  timestamp: '2025-10-21T14:55:42.879Z'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ485ba22d4bc75a98ba078eea844d39ee',
+  status: 'stream-started',
+  timestamp: '2025-10-21T14:55:42.885Z'
+}
+=== Stream Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAebda78408572142c1c65406ad79c37b1 in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAebda78408572142c1c65406ad79c37b1: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ485ba22d4bc75a98ba078eea844d39ee',
+  status: undefined,
+  event: 'stream-error',
+  timestamp: '2025-10-21T14:55:42.891Z'
+}
+🔍 CONNECT-ACTION: Transfer mode check: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  transfer_mode: 'softphone',
+  transfer_number: 'NOT SET',
+  has_ultravox_call_id: true,
+  transfer_status: 'NOT SET'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ485ba22d4bc75a98ba078eea844d39ee',
+  status: 'stream-error',
+  timestamp: '2025-10-21T14:55:42.971Z'
+}
+=== Stream Status Webhook Complete ===
+
+💻 AI RECONNECTION PATH (Softphone/Regular AI): {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  transfer_mode: 'softphone',
+  has_ultravox_call_id: true,
+  note: 'Looking for Ultravox joinUrl to reconnect stream'
+}
+[2025-10-21T14:55:42.972Z] 🔵 INFO [connect-action] ✅ Found Ultravox joinUrl for call ID 7ac55858-40e2-4674-878f-3dd7d5e1221a, Twilio call CAebda78408572142c1c65406ad79c37b1 (retry 1/3)
+[2025-10-21T14:55:42.972Z] 🔵 INFO [connect-action] Processing connect action for CallSid CAebda78408572142c1c65406ad79c37b1, Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[2025-10-21T14:55:43.007Z] 🔵 INFO [connect-action] Call CAebda78408572142c1c65406ad79c37b1 transfer status updated to in-progress in Supabase.
+[2025-10-21T14:55:43.007Z] 🔵 INFO [connect-action] Transfer for CallSid CAebda78408572142c1c65406ad79c37b1 is in-progress. Reconnecting to Ultravox stream.
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAebda78408572142c1c65406ad79c37b1 in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAebda78408572142c1c65406ad79c37b1: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ02565e458f1d2e3eed1a063401576436',
+  status: undefined,
+  event: 'stream-started',
+  timestamp: '2025-10-21T14:55:43.109Z'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ02565e458f1d2e3eed1a063401576436',
+  status: 'stream-started',
+  timestamp: '2025-10-21T14:55:43.202Z'
+}
+=== Stream Status Webhook Complete ===
+
+[2025-10-21T14:55:43.227Z] 🔵 INFO [connect-action] 
+=== 🔗 CONNECT ACTION WEBHOOK ===
+[2025-10-21T14:55:43.228Z] 🔵 INFO [connect-action] Received connect action: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  body: {
+    Called: '+15868734576',
+    ToState: 'MI',
+    CallerCountry: 'US',
+    Direction: 'outbound-api',
+    CallerState: 'MI',
+    ToZip: '48088',
+    CallSid: 'CAebda78408572142c1c65406ad79c37b1',
+    To: '+15868734576',
+    CallerZip: '',
+    ToCountry: 'US',
+    CalledZip: '48088',
+    ApiVersion: '2010-04-01',
+    CalledCity: 'WARREN',
+    CallStatus: 'in-progress',
+    From: '+15862570588',
+    AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+    CalledCountry: 'US',
+    CallerCity: '',
+    ApplicationSid: 'AP39c00bba68d8d15831a1396bed7b0fc8',
+    ToCity: 'WARREN',
+    FromCountry: 'US',
+    Caller: '+15862570588',
+    FromCity: '',
+    CalledState: 'MI',
+    FromZip: '',
+    FromState: 'MI'
+  },
+  timestamp: '2025-10-21T14:55:43.227Z'
+}
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAebda78408572142c1c65406ad79c37b1 in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAebda78408572142c1c65406ad79c37b1: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ02565e458f1d2e3eed1a063401576436',
+  status: undefined,
+  event: 'stream-error',
+  timestamp: '2025-10-21T14:55:43.259Z'
+}
+🔍 CONNECT-ACTION: Transfer mode check: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  transfer_mode: 'softphone',
+  transfer_number: 'NOT SET',
+  has_ultravox_call_id: true,
+  transfer_status: 'NOT SET'
+}
+💻 AI RECONNECTION PATH (Softphone/Regular AI): {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  transfer_mode: 'softphone',
+  has_ultravox_call_id: true,
+  note: 'Looking for Ultravox joinUrl to reconnect stream'
+}
+[2025-10-21T14:55:43.331Z] 🔵 INFO [connect-action] ✅ Found Ultravox joinUrl for call ID 7ac55858-40e2-4674-878f-3dd7d5e1221a, Twilio call CAebda78408572142c1c65406ad79c37b1 (retry 1/3)
+[2025-10-21T14:55:43.331Z] 🔵 INFO [connect-action] Processing connect action for CallSid CAebda78408572142c1c65406ad79c37b1, Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Stream status updated successfully in Supabase: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ02565e458f1d2e3eed1a063401576436',
+  status: 'stream-error',
+  timestamp: '2025-10-21T14:55:43.352Z'
+}
+=== Stream Status Webhook Complete ===
+
+[2025-10-21T14:55:43.366Z] 🔵 INFO [connect-action] Call CAebda78408572142c1c65406ad79c37b1 transfer status updated to in-progress in Supabase.
+[2025-10-21T14:55:43.366Z] 🔵 INFO [connect-action] Transfer for CallSid CAebda78408572142c1c65406ad79c37b1 is in-progress. Reconnecting to Ultravox stream.
+[2025-10-21T14:55:43.508Z] 🔵 INFO [connect-action] 
+=== 🔗 CONNECT ACTION WEBHOOK ===
+[2025-10-21T14:55:43.509Z] 🔵 INFO [connect-action] Received connect action: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  body: {
+    Called: '+15868734576',
+    ToState: 'MI',
+    CallerCountry: 'US',
+    Direction: 'outbound-api',
+    CallerState: 'MI',
+    ToZip: '48088',
+    CallSid: 'CAebda78408572142c1c65406ad79c37b1',
+    To: '+15868734576',
+    CallerZip: '',
+    ToCountry: 'US',
+    CalledZip: '48088',
+    ApiVersion: '2010-04-01',
+    CalledCity: 'WARREN',
+    CallStatus: 'in-progress',
+    From: '+15862570588',
+    AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+    CalledCountry: 'US',
+    CallerCity: '',
+    ApplicationSid: 'AP39c00bba68d8d15831a1396bed7b0fc8',
+    ToCity: 'WARREN',
+    FromCountry: 'US',
+    Caller: '+15862570588',
+    FromCity: '',
+    CalledState: 'MI',
+    FromZip: '',
+    FromState: 'MI'
+  },
+  timestamp: '2025-10-21T14:55:43.509Z'
+}
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAebda78408572142c1c65406ad79c37b1 in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAebda78408572142c1c65406ad79c37b1: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ4ef0a2dfed3a1779ab0dfcf904d683c8',
+  status: undefined,
+  event: 'stream-started',
+  timestamp: '2025-10-21T14:55:43.538Z'
+}
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAebda78408572142c1c65406ad79c37b1 in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAebda78408572142c1c65406ad79c37b1: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ4ef0a2dfed3a1779ab0dfcf904d683c8',
+  status: undefined,
+  event: 'stream-error',
+  timestamp: '2025-10-21T14:55:43.541Z'
+}
+🔍 CONNECT-ACTION: Transfer mode check: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  transfer_mode: 'softphone',
+  transfer_number: 'NOT SET',
+  has_ultravox_call_id: true,
+  transfer_status: 'NOT SET'
+}
+💻 AI RECONNECTION PATH (Softphone/Regular AI): {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  transfer_mode: 'softphone',
+  has_ultravox_call_id: true,
+  note: 'Looking for Ultravox joinUrl to reconnect stream'
+}
+[2025-10-21T14:55:43.616Z] 🔵 INFO [connect-action] ✅ Found Ultravox joinUrl for call ID 7ac55858-40e2-4674-878f-3dd7d5e1221a, Twilio call CAebda78408572142c1c65406ad79c37b1 (retry 1/3)
+[2025-10-21T14:55:43.616Z] 🔵 INFO [connect-action] Processing connect action for CallSid CAebda78408572142c1c65406ad79c37b1, Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+Stream status updated successfully in Supabase: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ4ef0a2dfed3a1779ab0dfcf904d683c8',
+  status: 'stream-error',
+  timestamp: '2025-10-21T14:55:43.626Z'
+}
+=== Stream Status Webhook Complete ===
+
+Stream status updated successfully in Supabase: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZ4ef0a2dfed3a1779ab0dfcf904d683c8',
+  status: 'stream-started',
+  timestamp: '2025-10-21T14:55:43.629Z'
+}
+=== Stream Status Webhook Complete ===
+
+[2025-10-21T14:55:43.659Z] 🔵 INFO [connect-action] Call CAebda78408572142c1c65406ad79c37b1 transfer status updated to in-progress in Supabase.
+[2025-10-21T14:55:43.659Z] 🔵 INFO [connect-action] Transfer for CallSid CAebda78408572142c1c65406ad79c37b1 is in-progress. Reconnecting to Ultravox stream.
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAebda78408572142c1c65406ad79c37b1 in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAebda78408572142c1c65406ad79c37b1: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZaa091d2c76bc8de5701384a80d37d39b',
+  status: undefined,
+  event: 'stream-started',
+  timestamp: '2025-10-21T14:55:43.776Z'
+}
+[2025-10-21T14:55:43.844Z] 🔵 INFO [connect-action] 
+=== 🔗 CONNECT ACTION WEBHOOK ===
+[2025-10-21T14:55:43.844Z] 🔵 INFO [connect-action] Received connect action: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  body: {
+    Called: '+15868734576',
+    ToState: 'MI',
+    CallerCountry: 'US',
+    Direction: 'outbound-api',
+    CallerState: 'MI',
+    ToZip: '48088',
+    CallSid: 'CAebda78408572142c1c65406ad79c37b1',
+    To: '+15868734576',
+    CallerZip: '',
+    ToCountry: 'US',
+    CalledZip: '48088',
+    ApiVersion: '2010-04-01',
+    CalledCity: 'WARREN',
+    CallStatus: 'in-progress',
+    From: '+15862570588',
+    AccountSid: 'ACa51d90f281e4710acc7cf7e90bb28451',
+    CalledCountry: 'US',
+    CallerCity: '',
+    ApplicationSid: 'AP39c00bba68d8d15831a1396bed7b0fc8',
+    ToCity: 'WARREN',
+    FromCountry: 'US',
+    Caller: '+15862570588',
+    FromCity: '',
+    CalledState: 'MI',
+    FromZip: '',
+    FromState: 'MI'
+  },
+  timestamp: '2025-10-21T14:55:43.844Z'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZaa091d2c76bc8de5701384a80d37d39b',
+  status: 'stream-started',
+  timestamp: '2025-10-21T14:55:43.864Z'
+}
+=== Stream Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAebda78408572142c1c65406ad79c37b1 in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAebda78408572142c1c65406ad79c37b1: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  streamSid: 'MZaa091d2c76bc8de5701384a80d37d39b',
+  status: undefined,
+  event: 'stream-error',
+  timestamp: '2025-10-21T14:55:43.879Z'
+}
+🔍 CONNECT-ACTION: Transfer mode check: {
+  callSid: 'CAebda78408572142c1c65406ad79c37b1',
+  transfer_mode: 'softphone',
+  transfer_number: 'NOT SET',
+  has_ultravox_call_id: true,
+  transfer_status: 'NOT SET'
+}
+💻 AI RECONNECTION PATH (Softphone/Regular AI): {
