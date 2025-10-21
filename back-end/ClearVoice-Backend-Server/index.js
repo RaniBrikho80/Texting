@@ -5997,22 +5997,111 @@ app.post('/api/v1/amd-result', async (req, res) => {
                         console.log(`[AMD] New call record created with answered_by='human' for ${callSid}`);
                     } else {
                         console.log(`[AMD] Campaign call ${callSid} should have existing record - this may indicate a race condition`);
+                        
+                        // Even in race condition, we should update the database with transfer settings and Ultravox ID
+                        if (ultravoxCallId) {
+                            console.log(`[AMD] Updating database for unknown AMD race condition:`, {
+                                callSid,
+                                ultravoxCallId,
+                                organizationId,
+                                timestamp: new Date().toISOString()
+                            });
+                            
+                            // Use service role client to bypass RLS for webhook operations
+                            const updateData = {
+                                ultravox_call_id: ultravoxCallId,
+                                answered_by: 'human',
+                                machine_detection_duration: MachineDetectionDuration,
+                                call_connected: true,
+                                call_outcome: 'human_answered',
+                                human_answer_timestamp: new Date().toISOString()
+                            };
+                            
+                            // Copy transfer settings from temp_call_details if available
+                            if (transferMode) {
+                                updateData.transfer_mode = transferMode;
+                                console.log(`[AMD] ✅ Copying transfer_mode from temp_call_details: ${transferMode}`);
+                            }
+                            if (transferNumber) {
+                                updateData.transfer_number = transferNumber;
+                                console.log(`[AMD] ✅ Copying transfer_number from temp_call_details: ${transferNumber}`);
+                            }
+                            if (callerIdMode) {
+                                updateData.caller_id_mode = callerIdMode;
+                                console.log(`[AMD] ✅ Copying caller_id_mode from temp_call_details: ${callerIdMode}`);
+                            }
+                            
+                            const { error: updateError } = await supabaseServiceRole
+                                .from('calls')
+                                .update(updateData)
+                                .eq('call_sid', callSid)
+                                .eq('organization_id', organizationId);
+                            
+                            if (updateError) {
+                                console.error(`[AMD] Failed to update call with Ultravox ID (unknown AMD):`, updateError);
+                            } else {
+                                console.log(`[AMD] Successfully updated call with Ultravox ID in database (unknown AMD)`);
+                                
+                                // Also add to the in-memory map
+                                if (callTracker && callTracker.ultravoxToTwilioMap) {
+                                    console.log(`[AMD] Adding Ultravox-to-Twilio mapping for race condition unknown AMD call:`, {
+                                        ultravoxCallId,
+                                        twilioCallSid: callSid,
+                                        timestamp: new Date().toISOString()
+                                    });
+                                    callTracker.ultravoxToTwilioMap.set(ultravoxCallId, callSid);
+                                    console.log(`[AMD] Mapping added successfully. Total mappings: ${callTracker.ultravoxToTwilioMap.size}`);
+                                }
+                            }
+                        }
                     }
                 } else {
                     // Call record exists (campaign calls) - update it
                     console.log(`[AMD] Updating existing call record with answered_by='human' for ${callSid} (was: ${AnsweredBy})`);
+                    
+                    const updateData = {
+                        answered_by: finalAnsweredBy, // Always 'human' for unknown AMD
+                        machine_detection_duration: MachineDetectionDuration,
+                        ultravox_call_id: ultravoxCallId,
+                        status: 'in-progress',
+                        amd_pending: false,
+                        call_connected: true,
+                        call_outcome: 'human_answered',
+                        human_answer_timestamp: new Date().toISOString()
+                    };
+                    
+                    // 🚀 CRITICAL FIX: Copy transfer settings from temp_call_details for unknown AMD results too!
+                    // This ensures campaign calls with unknown AMD get proper transfer configuration
+                    if (transferMode) {
+                        updateData.transfer_mode = transferMode;
+                        console.log(`[AMD] ✅ Copying transfer_mode from temp_call_details: ${transferMode}`);
+                    }
+                    if (transferNumber) {
+                        updateData.transfer_number = transferNumber;
+                        console.log(`[AMD] ✅ Copying transfer_number from temp_call_details: ${transferNumber}`);
+                    }
+                    if (callerIdMode) {
+                        updateData.caller_id_mode = callerIdMode;
+                        console.log(`[AMD] ✅ Copying caller_id_mode from temp_call_details: ${callerIdMode}`);
+                    }
+                    
                     await supabase
                         .from('calls')
-                        .update({
-                            answered_by: finalAnsweredBy, // Always 'human' for unknown AMD
-                            machine_detection_duration: MachineDetectionDuration,
-                            ultravox_call_id: ultravoxCallId,
-                            status: 'in-progress',
-                            amd_pending: false
-                        })
+                        .update(updateData)
                         .eq('call_sid', callSid)
                         .eq('organization_id', organizationId);
                     console.log(`[AMD] Existing call record updated with answered_by='human' for ${callSid}`);
+                    
+                    // IMPORTANT: Add the Ultravox-to-Twilio mapping for unknown AMD campaign calls
+                    if (ultravoxCallId && callTracker && callTracker.ultravoxToTwilioMap) {
+                        console.log(`[AMD] Adding Ultravox-to-Twilio mapping for unknown AMD campaign call:`, {
+                            ultravoxCallId,
+                            twilioCallSid: callSid,
+                            timestamp: new Date().toISOString()
+                        });
+                        callTracker.ultravoxToTwilioMap.set(ultravoxCallId, callSid);
+                        console.log(`[AMD] Mapping added successfully. Total mappings: ${callTracker.ultravoxToTwilioMap.size}`);
+                    }
                 }
                 
                 console.log(`[AMD] Unknown AMD result call record processing completed for ${callSid} - treating as human`);
