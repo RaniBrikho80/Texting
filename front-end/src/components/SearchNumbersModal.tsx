@@ -1,22 +1,57 @@
 import React, { useState, useEffect } from 'react';
-import { X, Search, Phone, Loader2, MapPin } from 'lucide-react';
+import { X, Search, Phone, Loader2, MapPin, ShoppingCart, Check, AlertCircle, Sparkles, ArrowRight, ArrowLeft, Trash2, CheckCircle2, ChevronRight, Info } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { AvailableNumber } from '../types';
 import { formatPhoneNumber } from '../utils/format';
 
 interface SearchNumbersModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onPurchase: (phoneNumber: string) => void;
+  onPurchase: (phoneNumbers: string[]) => Promise<void>;
   organizationId: string;
 }
 
+type Step = 'search' | 'review' | 'processing' | 'success';
+
+interface SelectedNumber extends AvailableNumber {
+  selected: boolean;
+}
+
+interface PurchaseResult {
+  phoneNumber: string;
+  success: boolean;
+  error?: string;
+}
+
 export function SearchNumbersModal({ isOpen, onClose, onPurchase, organizationId }: SearchNumbersModalProps) {
+  // Multi-step state
+  const [currentStep, setCurrentStep] = useState<Step>('search');
+  
+  // Search state
   const [areaCode, setAreaCode] = useState('');
   const [numberType, setNumberType] = useState<'local' | 'toll_free'>('local');
-  const [availableNumbers, setAvailableNumbers] = useState<AvailableNumber[]>([]);
+  const [availableNumbers, setAvailableNumbers] = useState<SelectedNumber[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchPerformed, setSearchPerformed] = useState(false);
+
+  // Cart state
+  const [selectedNumbers, setSelectedNumbers] = useState<SelectedNumber[]>([]);
+  
+  // Processing state
+  const [purchaseResults, setPurchaseResults] = useState<PurchaseResult[]>([]);
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  // Reset on modal open/close
+  useEffect(() => {
+    if (isOpen) {
+      setCurrentStep('search');
+      setSelectedNumbers([]);
+      setSearchPerformed(false);
+      setAvailableNumbers([]);
+      setPurchaseResults([]);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -52,10 +87,12 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, organizationId
       }
 
       const data = await response.json();
-      console.log('Search response:', data);
       
       if (data.success && Array.isArray(data.numbers)) {
-        setAvailableNumbers(data.numbers);
+        setAvailableNumbers(data.numbers.map((num: AvailableNumber) => ({
+          ...num,
+          selected: false
+        })));
       } else {
         setAvailableNumbers([]);
         setError('No numbers found matching your criteria');
@@ -68,164 +105,595 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, organizationId
     }
   };
 
-  const handlePurchase = async (phoneNumber: string) => {
-    try {
-      await onPurchase(phoneNumber);
-      onClose();
-    } catch (error) {
-      setError('Failed to purchase number');
+  const toggleNumberSelection = (phoneNumber: string) => {
+    setAvailableNumbers(prev => prev.map(num => 
+      num.phoneNumber === phoneNumber 
+        ? { ...num, selected: !num.selected }
+        : num
+    ));
+    
+    const number = availableNumbers.find(n => n.phoneNumber === phoneNumber);
+    if (number) {
+      if (selectedNumbers.find(n => n.phoneNumber === phoneNumber)) {
+        setSelectedNumbers(prev => prev.filter(n => n.phoneNumber !== phoneNumber));
+      } else {
+        setSelectedNumbers(prev => [...prev, { ...number, selected: true }]);
+      }
     }
   };
 
+  const selectAll = () => {
+    const allSelected = availableNumbers.every(n => n.selected);
+    if (allSelected) {
+      setAvailableNumbers(prev => prev.map(n => ({ ...n, selected: false })));
+      setSelectedNumbers([]);
+    } else {
+      setAvailableNumbers(prev => prev.map(n => ({ ...n, selected: true })));
+      setSelectedNumbers(availableNumbers.map(n => ({ ...n, selected: true })));
+    }
+  };
+
+  const removeFromCart = (phoneNumber: string) => {
+    setSelectedNumbers(prev => prev.filter(n => n.phoneNumber !== phoneNumber));
+    setAvailableNumbers(prev => prev.map(num => 
+      num.phoneNumber === phoneNumber 
+        ? { ...num, selected: false }
+        : num
+    ));
+  };
+
+  const proceedToReview = () => {
+    if (selectedNumbers.length === 0) {
+      setError('Please select at least one number');
+      return;
+    }
+    setCurrentStep('review');
+  };
+
+  const handleBulkPurchase = async () => {
+    setCurrentStep('processing');
+    setIsProcessing(true);
+    const results: PurchaseResult[] = [];
+
+    try {
+      const phoneNumbers = selectedNumbers.map(n => n.phoneNumber || '');
+      
+      // Call the bulk purchase function
+      await onPurchase(phoneNumbers);
+      
+      // Mark all as successful
+      for (const phoneNumber of phoneNumbers) {
+        results.push({ phoneNumber, success: true });
+      }
+    } catch (error: any) {
+      // Mark all as failed on error
+      for (const num of selectedNumbers) {
+        results.push({ 
+          phoneNumber: num.phoneNumber || '', 
+          success: false,
+          error: error.message || 'Purchase failed'
+        });
+      }
+    }
+
+    setPurchaseResults(results);
+    setIsProcessing(false);
+    setCurrentStep('success');
+  };
+
+  const handleClose = () => {
+    if (currentStep === 'success' || currentStep === 'search') {
+      onClose();
+    } else {
+      // Confirm before closing mid-purchase
+      if (confirm('Are you sure you want to cancel? Your selections will be lost.')) {
+        onClose();
+      }
+    }
+  };
+
+  const totalSetupCost = selectedNumbers.reduce((sum, num) => sum + (num.pricing?.setupCost || 0), 0);
+  const totalMonthlyCost = selectedNumbers.reduce((sum, num) => sum + (num.pricing?.monthlyCost || 0), 0);
+  const totalFirstMonth = totalSetupCost + totalMonthlyCost;
+
+  const successCount = purchaseResults.filter(r => r.success).length;
+  const failureCount = purchaseResults.filter(r => !r.success).length;
+
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50">
-      <div className="fixed inset-0 flex items-center justify-center p-4">
-        <div className="bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-hidden">
-          <div className="p-6 border-b border-slate-700/50">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-indigo-500/20 rounded-xl flex items-center justify-center">
-                  <Search className="w-5 h-5 text-indigo-400" />
-                </div>
-                <div>
-                  <h2 className="text-xl font-semibold text-white">Search & Purchase Numbers</h2>
-                  <p className="text-sm text-slate-400">Find and purchase new phone numbers</p>
-                </div>
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-50 flex items-center justify-center p-4">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95, y: 20 }}
+        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+        className="bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden"
+      >
+        {/* Header */}
+        <div className="p-6 border-b border-slate-700/50 bg-gradient-to-r from-indigo-500/10 to-purple-500/10">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/25">
+                <Phone className="w-6 h-6 text-white" />
               </div>
-              <button
-                onClick={onClose}
-                className="text-slate-400 hover:text-slate-300"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div>
+                <h2 className="text-2xl font-bold text-white">
+                  {currentStep === 'search' && 'Search & Purchase Numbers'}
+                  {currentStep === 'review' && 'Review Your Selection'}
+                  {currentStep === 'processing' && 'Processing Purchase'}
+                  {currentStep === 'success' && 'Purchase Complete!'}
+                </h2>
+                <p className="text-sm text-slate-400">
+                  {currentStep === 'search' && 'Find and select multiple phone numbers'}
+                  {currentStep === 'review' && `${selectedNumbers.length} number${selectedNumbers.length !== 1 ? 's' : ''} selected`}
+                  {currentStep === 'processing' && 'Please wait while we provision your numbers...'}
+                  {currentStep === 'success' && `${successCount} of ${purchaseResults.length} numbers purchased`}
+                </p>
+              </div>
             </div>
+            <button
+              onClick={handleClose}
+              className="text-slate-400 hover:text-white transition-colors p-2 hover:bg-slate-700/50 rounded-lg"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
 
-          <div className="p-6 space-y-6">
-            {/* Search Form */}
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-2">
-                  Number Type
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    onClick={() => setNumberType('local')}
-                    className={`p-3 rounded-lg border text-left transition-colors ${
-                      numberType === 'local'
-                        ? 'border-indigo-500 bg-indigo-500/20 text-indigo-300'
-                        : 'border-slate-600/50 hover:border-slate-500 text-slate-300 hover:text-white bg-slate-700/30'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <MapPin className="w-5 h-5" />
-                      <span className="font-medium">Local</span>
-                    </div>
-                    <p className="text-sm text-slate-400 mt-1">Geographic numbers</p>
-                  </button>
-                  <button
-                    onClick={() => setNumberType('toll_free')}
-                    className={`p-3 rounded-lg border text-left transition-colors ${
-                      numberType === 'toll_free'
-                        ? 'border-indigo-500 bg-indigo-500/20 text-indigo-300'
-                        : 'border-slate-600/50 hover:border-slate-500 text-slate-300 hover:text-white bg-slate-700/30'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <Phone className="w-5 h-5" />
-                      <span className="font-medium">Toll-Free</span>
-                    </div>
-                    <p className="text-sm text-slate-400 mt-1">800, 888, 877, etc.</p>
-                  </button>
-                </div>
-              </div>
+          {/* Progress Steps */}
+          <div className="flex items-center gap-2 mt-6">
+            {(['search', 'review', 'processing', 'success'] as Step[]).map((step, index) => {
+              const isActive = currentStep === step;
+              const isCompleted = (['search', 'review', 'processing', 'success'] as Step[]).indexOf(currentStep) > index;
+              
+              return (
+                <React.Fragment key={step}>
+                  <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full transition-all ${
+                    isActive 
+                      ? 'bg-indigo-500/20 border border-indigo-500/50 text-indigo-300' 
+                      : isCompleted
+                      ? 'bg-emerald-500/20 border border-emerald-500/50 text-emerald-300'
+                      : 'bg-slate-700/30 border border-slate-600/50 text-slate-400'
+                  }`}>
+                    {isCompleted ? (
+                      <CheckCircle2 className="w-4 h-4" />
+                    ) : (
+                      <div className={`w-4 h-4 rounded-full ${isActive ? 'bg-indigo-500' : 'bg-slate-600'}`} />
+                    )}
+                    <span className="text-xs font-medium capitalize">{step}</span>
+                  </div>
+                  {index < 3 && (
+                    <ChevronRight className="w-4 h-4 text-slate-600" />
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </div>
+        </div>
 
-              {numberType === 'local' && (
-                <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">
-                    Area Code
-                  </label>
-                  <input
-                    type="text"
-                    value={areaCode}
-                    onChange={(e) => setAreaCode(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                    placeholder="Enter area code (e.g., 586)"
-                    className="w-full px-4 py-2 border border-slate-600/50 bg-slate-700/50 text-white placeholder-slate-400 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
-                    maxLength={3}
-                  />
-                </div>
-              )}
-
-              <button
-                onClick={searchNumbers}
-                disabled={loading || (numberType === 'local' && !areaCode)}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        {/* Content - Animated Step Transitions */}
+        <div className="overflow-y-auto" style={{ maxHeight: 'calc(90vh - 200px)' }}>
+          <AnimatePresence mode="wait">
+            {/* STEP 1: SEARCH */}
+            {currentStep === 'search' && (
+              <motion.div
+                key="search"
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20 }}
+                transition={{ duration: 0.3 }}
+                className="p-6 space-y-6"
               >
-                {loading ? (
-                  <>
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    Searching...
-                  </>
-                ) : (
-                  <>
-                    <Search className="w-5 h-5" />
-                    Search Numbers
-                  </>
-                )}
-              </button>
-            </div>
+                {/* Search Form */}
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-300 mb-2">
+                      Number Type
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        onClick={() => setNumberType('local')}
+                        className={`p-4 rounded-xl border text-left transition-all ${
+                          numberType === 'local'
+                            ? 'border-indigo-500 bg-indigo-500/20 text-indigo-300 shadow-lg shadow-indigo-500/20'
+                            : 'border-slate-600/50 hover:border-slate-500 text-slate-300 hover:text-white bg-slate-700/30 hover:bg-slate-700/50'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <MapPin className="w-5 h-5" />
+                          <span className="font-semibold">Local</span>
+                        </div>
+                        <p className="text-xs text-slate-400 mt-1">Geographic numbers</p>
+                      </button>
+                      <button
+                        onClick={() => setNumberType('toll_free')}
+                        className={`p-4 rounded-xl border text-left transition-all ${
+                          numberType === 'toll_free'
+                            ? 'border-indigo-500 bg-indigo-500/20 text-indigo-300 shadow-lg shadow-indigo-500/20'
+                            : 'border-slate-600/50 hover:border-slate-500 text-slate-300 hover:text-white bg-slate-700/30 hover:bg-slate-700/50'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <Phone className="w-5 h-5" />
+                          <span className="font-semibold">Toll-Free</span>
+                        </div>
+                        <p className="text-xs text-slate-400 mt-1">800, 888, 877, etc.</p>
+                      </button>
+                    </div>
+                  </div>
 
-            {error && (
-              <div className="p-4 bg-red-500/20 text-red-300 border border-red-500/30 rounded-lg text-sm">
-                {error}
-              </div>
+                  {numberType === 'local' && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                    >
+                      <label className="block text-sm font-medium text-slate-300 mb-2">
+                        Area Code
+                      </label>
+                      <input
+                        type="text"
+                        value={areaCode}
+                        onChange={(e) => setAreaCode(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                        placeholder="Enter area code (e.g., 586)"
+                        className="w-full px-4 py-3 border border-slate-600/50 bg-slate-700/50 text-white placeholder-slate-400 rounded-xl focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
+                        maxLength={3}
+                      />
+                    </motion.div>
+                  )}
+
+                  <button
+                    onClick={searchNumbers}
+                    disabled={loading || (numberType === 'local' && !areaCode)}
+                    className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-indigo-500/25 font-semibold"
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        Searching...
+                      </>
+                    ) : (
+                      <>
+                        <Search className="w-5 h-5" />
+                        Search Numbers
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {error && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="p-4 bg-red-500/20 text-red-300 border border-red-500/30 rounded-xl text-sm flex items-start gap-2"
+                  >
+                    <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                    <span>{error}</span>
+                  </motion.div>
+                )}
+
+                {/* Results Section */}
+                {availableNumbers.length > 0 && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="space-y-4"
+                  >
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                        <Sparkles className="w-5 h-5 text-indigo-400" />
+                        Available Numbers ({availableNumbers.length})
+                      </h3>
+                      <button
+                        onClick={selectAll}
+                        className="text-sm text-indigo-400 hover:text-indigo-300 font-medium"
+                      >
+                        {availableNumbers.every(n => n.selected) ? 'Deselect All' : 'Select All'}
+                      </button>
+                    </div>
+
+                    <div className="max-h-96 overflow-y-auto space-y-3 pr-2">
+                      {availableNumbers.map((number, index) => (
+                        <motion.div
+                          key={number.phoneNumber || `number-${index}`}
+                          initial={{ opacity: 0, y: 20 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: index * 0.05 }}
+                          onClick={() => toggleNumberSelection(number.phoneNumber || '')}
+                          className={`flex items-center justify-between p-4 border rounded-xl transition-all cursor-pointer ${
+                            number.selected
+                              ? 'border-indigo-500 bg-indigo-500/10 shadow-lg shadow-indigo-500/20'
+                              : 'border-slate-700/50 bg-slate-700/30 hover:border-indigo-500/50 hover:bg-slate-700/50'
+                          }`}
+                        >
+                          <div className="flex items-center gap-4">
+                            <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${
+                              number.selected 
+                                ? 'border-indigo-500 bg-indigo-500' 
+                                : 'border-slate-500'
+                            }`}>
+                              {number.selected && <Check className="w-3 h-3 text-white" />}
+                            </div>
+                            <div>
+                              <div className="font-mono text-lg font-semibold text-white">
+                                {formatPhoneNumber(number.phoneNumber || '')}
+                              </div>
+                              <div className="text-sm text-slate-400 flex items-center gap-2">
+                                <MapPin className="w-3 h-3" />
+                                Area Code: {number.areaCode || 'N/A'} • {(number.numberType || '').replace('_', ' ')}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-sm font-medium text-slate-300">${(number.pricing?.monthlyCost || 0).toFixed(2)}/month</div>
+                            <div className="text-xs text-slate-400">Setup: ${(number.pricing?.setupCost || 0).toFixed(2)}</div>
+                          </div>
+                        </motion.div>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
+
+                {!loading && searchPerformed && availableNumbers.length === 0 && (
+                  <div className="text-center py-12 text-slate-400">
+                    <Phone className="w-16 h-16 mx-auto mb-4 text-slate-500" />
+                    <p className="text-lg font-medium">{error || "No numbers available for the selected criteria"}</p>
+                    <p className="text-sm mt-2">Try a different area code or number type</p>
+                  </div>
+                )}
+              </motion.div>
             )}
 
-            {/* Results Section */}
-            {availableNumbers.length > 0 && (
-              <div className="space-y-4">
-                <h3 className="text-lg font-medium text-white">Available Numbers</h3>
-                <div className="max-h-96 overflow-y-auto space-y-3">
-                  {availableNumbers.map((number, index) => (
-                    <div
-                      key={number.phone_number || `number-${index}`}
-                      className="flex items-center justify-between p-4 border border-slate-700/50 bg-slate-700/30 rounded-lg hover:border-indigo-500/50 hover:bg-slate-700/50 transition-colors"
+            {/* STEP 2: REVIEW */}
+            {currentStep === 'review' && (
+              <motion.div
+                key="review"
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20 }}
+                transition={{ duration: 0.3 }}
+                className="p-6 space-y-6"
+              >
+                <div className="bg-gradient-to-br from-indigo-500/10 to-purple-500/10 border border-indigo-500/20 rounded-xl p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div>
+                      <h3 className="text-lg font-semibold text-white mb-1">Order Summary</h3>
+                      <p className="text-sm text-slate-400">{selectedNumbers.length} number{selectedNumbers.length !== 1 ? 's' : ''} selected</p>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-2xl font-bold text-indigo-300">${totalFirstMonth.toFixed(2)}</div>
+                      <div className="text-xs text-slate-400">First month total</div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between text-slate-300">
+                      <span>Setup Fees:</span>
+                      <span className="font-medium">${totalSetupCost.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-300">
+                      <span>Monthly Fees:</span>
+                      <span className="font-medium">${totalMonthlyCost.toFixed(2)}</span>
+                    </div>
+                    <div className="h-px bg-indigo-500/20 my-2"></div>
+                    <div className="flex justify-between text-white font-semibold">
+                      <span>Recurring Monthly:</span>
+                      <span>${totalMonthlyCost.toFixed(2)}/month</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-3 max-h-96 overflow-y-auto">
+                  {selectedNumbers.map((number, index) => (
+                    <motion.div
+                      key={number.phoneNumber}
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: index * 0.05 }}
+                      className="flex items-center justify-between p-4 bg-slate-700/30 border border-slate-600/50 rounded-xl"
                     >
                       <div>
-                        <div className="font-mono text-lg font-medium text-white">
+                        <div className="font-mono text-lg font-semibold text-white">
                           {formatPhoneNumber(number.phoneNumber || '')}
                         </div>
                         <div className="text-sm text-slate-400">
-                          Area Code: {number.areaCode || 'N/A'} • {(number.numberType || '').replace('_', ' ')}
+                          {number.areaCode} • {(number.numberType || '').replace('_', ' ')}
                         </div>
                       </div>
                       <div className="flex items-center gap-4">
                         <div className="text-right">
-                          <div className="text-sm font-medium text-slate-300">${(number.pricing?.monthlyCost || 0).toFixed(2)}/month</div>
-                          <div className="text-xs text-slate-400">Setup: ${(number.pricing?.setupCost || 0).toFixed(2)}</div>
+                          <div className="text-sm text-slate-300">${((number.pricing?.setupCost || 0) + (number.pricing?.monthlyCost || 0)).toFixed(2)} first month</div>
+                          <div className="text-xs text-slate-400">${(number.pricing?.monthlyCost || 0).toFixed(2)}/month after</div>
                         </div>
                         <button
-                          onClick={() => handlePurchase(number.phoneNumber || '')}
-                          className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors"
+                          onClick={() => removeFromCart(number.phoneNumber || '')}
+                          className="p-2 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-colors"
                         >
-                          Purchase
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
-              </div>
+
+                <div className="flex items-start gap-2 p-4 bg-blue-500/10 border border-blue-500/20 rounded-xl text-sm text-blue-300">
+                  <Info className="w-5 h-5 flex-shrink-0 mt-0.5" />
+                  <p>
+                    Your numbers will be provisioned immediately and ready to use within minutes. 
+                    Monthly charges will be added to your bill starting next month.
+                  </p>
+                </div>
+              </motion.div>
             )}
 
-            {!loading && searchPerformed && availableNumbers.length === 0 && (
-              <div className="text-center py-8 text-slate-400">
-                <Phone className="w-12 h-12 mx-auto mb-4 text-slate-500" />
-                <p>{error || "No numbers available for the selected criteria"}</p>
-              </div>
+            {/* STEP 3: PROCESSING */}
+            {currentStep === 'processing' && (
+              <motion.div
+                key="processing"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="p-12 flex flex-col items-center justify-center space-y-6"
+              >
+                <motion.div
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                  className="w-20 h-20 border-4 border-indigo-500 border-t-transparent rounded-full"
+                />
+                <div className="text-center">
+                  <h3 className="text-2xl font-bold text-white mb-2">
+                    {isProcessing ? 'Processing Your Purchase...' : 'Provisioning Numbers...'}
+                  </h3>
+                  <p className="text-slate-400">
+                    Please wait while we set up your phone numbers
+                  </p>
+                </div>
+              </motion.div>
             )}
-          </div>
+
+            {/* STEP 4: SUCCESS */}
+            {currentStep === 'success' && (
+              <motion.div
+                key="success"
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="p-6 space-y-6"
+              >
+                <div className="text-center py-8">
+                  <motion.div
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: "spring", duration: 0.6, delay: 0.2 }}
+                    className="w-20 h-20 mx-auto mb-6 bg-gradient-to-br from-emerald-500 to-green-600 rounded-full flex items-center justify-center shadow-2xl shadow-emerald-500/50"
+                  >
+                    <CheckCircle2 className="w-12 h-12 text-white" />
+                  </motion.div>
+                  
+                  <motion.h3
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.3 }}
+                    className="text-3xl font-bold text-white mb-2"
+                  >
+                    Purchase Complete!
+                  </motion.h3>
+                  
+                  <motion.p
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.4 }}
+                    className="text-slate-400"
+                  >
+                    {successCount} of {purchaseResults.length} numbers successfully provisioned
+                  </motion.p>
+                </div>
+
+                {failureCount > 0 && (
+                  <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
+                    <p className="text-sm text-red-300">
+                      {failureCount} number{failureCount !== 1 ? 's' : ''} failed to provision. Please try again or contact support.
+                    </p>
+                  </div>
+                )}
+
+                <div className="bg-gradient-to-br from-emerald-500/10 to-green-500/10 border border-emerald-500/20 rounded-xl p-6">
+                  <h4 className="font-semibold text-white mb-4">Purchase Summary</h4>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex justify-between text-slate-300">
+                      <span>Numbers Purchased:</span>
+                      <span className="font-medium text-emerald-300">{successCount}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-300">
+                      <span>Setup Fees:</span>
+                      <span className="font-medium">${totalSetupCost.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-300">
+                      <span>Monthly Recurring:</span>
+                      <span className="font-medium">${totalMonthlyCost.toFixed(2)}/month</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex gap-3">
+                  <button
+                    onClick={onClose}
+                    className="flex-1 px-6 py-3 bg-slate-700 text-white rounded-xl hover:bg-slate-600 transition-colors font-semibold"
+                  >
+                    Close
+                  </button>
+                  <button
+                    onClick={() => {
+                      setCurrentStep('search');
+                      setSelectedNumbers([]);
+                      setSearchPerformed(false);
+                      setAvailableNumbers([]);
+                      setPurchaseResults([]);
+                    }}
+                    className="flex-1 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 transition-colors font-semibold"
+                  >
+                    Purchase More
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
-      </div>
+
+        {/* Footer with Actions */}
+        {(currentStep === 'search' || currentStep === 'review') && (
+          <div className="p-6 border-t border-slate-700/50 bg-slate-800/50">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                {selectedNumbers.length > 0 && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.9 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="flex items-center gap-2 px-4 py-2 bg-indigo-500/20 border border-indigo-500/30 rounded-xl"
+                  >
+                    <ShoppingCart className="w-5 h-5 text-indigo-300" />
+                    <span className="text-indigo-300 font-semibold">{selectedNumbers.length} selected</span>
+                    {selectedNumbers.length > 0 && (
+                      <span className="text-slate-400">•</span>
+                    )}
+                    {selectedNumbers.length > 0 && (
+                      <span className="text-slate-300">${totalFirstMonth.toFixed(2)} total</span>
+                    )}
+                  </motion.div>
+                )}
+              </div>
+
+              <div className="flex gap-3">
+                {currentStep === 'review' && (
+                  <button
+                    onClick={() => setCurrentStep('search')}
+                    className="flex items-center gap-2 px-6 py-3 bg-slate-700 text-white rounded-xl hover:bg-slate-600 transition-colors font-semibold"
+                  >
+                    <ArrowLeft className="w-5 h-5" />
+                    Back
+                  </button>
+                )}
+                
+                {currentStep === 'search' && selectedNumbers.length > 0 && (
+                  <button
+                    onClick={proceedToReview}
+                    className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg shadow-indigo-500/25 font-semibold"
+                  >
+                    Review Order
+                    <ArrowRight className="w-5 h-5" />
+                  </button>
+                )}
+
+                {currentStep === 'review' && (
+                  <button
+                    onClick={handleBulkPurchase}
+                    className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-600 to-green-600 text-white rounded-xl hover:from-emerald-700 hover:to-green-700 transition-all shadow-lg shadow-emerald-500/25 font-semibold"
+                  >
+                    <CheckCircle2 className="w-5 h-5" />
+                    Confirm Purchase
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </motion.div>
     </div>
   );
 }
