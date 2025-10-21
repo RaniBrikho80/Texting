@@ -1,0 +1,931 @@
+
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:50.413Z] 🔵 INFO [Autodialer] Initializing config for organization_id: dff0c806-d48b-4f83-ac7c-a54605cb7a1a
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CAc693561c614d292fd60b6a3afc86d8be in 'calls' table for path /api/v1/call-status.
+[2025-10-21T22:10:50.448Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: dff0c806-d48b-4f83-ac7c-a54605cb7a1a {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:50.448Z] 🔵 INFO [Autodialer] Initializing config for organization_id: e849d660-20e3-49e6-861a-01ff713261b8
+[2025-10-21T22:10:50.492Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: e849d660-20e3-49e6-861a-01ff713261b8 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 3
+  }
+}
+[2025-10-21T22:10:50.492Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 87541d02-387d-428e-a54e-6ba6f17d1ab2
+Successfully updated call status in Supabase: {
+  callSid: 'CAc693561c614d292fd60b6a3afc86d8be',
+  status: 'ringing',
+  duration: undefined,
+  timestamp: '2025-10-21T22:10:50.508Z'
+}
+[TwilioWebhook] Skipping billing - Status: ringing, Duration: undefined, Terminal: false
+[2025-10-21T22:10:50.530Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 87541d02-387d-428e-a54e-6ba6f17d1ab2 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 1
+  }
+}
+[2025-10-21T22:10:50.530Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 440adb86-3678-4a60-9ac8-778150c0aed0
+Call status updated successfully: {
+  callSid: 'CAc693561c614d292fd60b6a3afc86d8be',
+  status: 'ringing',
+  timestamp: '2025-10-21T22:10:50.545Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T22:10:50.580Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 440adb86-3678-4a60-9ac8-778150c0aed0 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:50.580Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 7187482b-cf6e-4a5c-af77-d627e94e050c
+[2025-10-21T22:10:50.623Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 7187482b-cf6e-4a5c-af77-d627e94e050c {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 2
+  }
+}
+[2025-10-21T22:10:50.623Z] 🔵 INFO [Autodialer] Initializing config for organization_id: b20ddd3f-758d-4618-8c3a-454ecbaf5c53
+[2025-10-21T22:10:50.656Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: b20ddd3f-758d-4618-8c3a-454ecbaf5c53 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 1
+  }
+}
+[2025-10-21T22:10:50.656Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 256fca45-7655-4a7c-8ea8-1516aa6dea19
+[2025-10-21T22:10:50.689Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 256fca45-7655-4a7c-8ea8-1516aa6dea19 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 100,
+    didCount: 25
+  }
+}
+[2025-10-21T22:10:50.689Z] 🔵 INFO [Autodialer] Initializing config for organization_id: cc3dae0b-b21c-4677-ae93-9d7201cde521
+[2025-10-21T22:10:50.730Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: cc3dae0b-b21c-4677-ae93-9d7201cde521 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:50.731Z] 🔵 INFO [Autodialer] Initializing config for organization_id: c9c71e1b-bfe6-43ea-8d1c-cc655e3ce428
+[2025-10-21T22:10:50.762Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: c9c71e1b-bfe6-43ea-8d1c-cc655e3ce428 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:50.762Z] 🔵 INFO [Autodialer] Initializing config for organization_id: f140e2b4-f5b1-4160-9c1c-3ce025491086
+[2025-10-21T22:10:50.800Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: f140e2b4-f5b1-4160-9c1c-3ce025491086 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:50.800Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 6752506f-f33a-42f6-b66f-af354908981a
+[2025-10-21T22:10:50.833Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 6752506f-f33a-42f6-b66f-af354908981a {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 2
+  }
+}
+[2025-10-21T22:10:50.833Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 617e7efb-6949-4b7f-8571-c244e7048eef
+[2025-10-21T22:10:50.874Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 617e7efb-6949-4b7f-8571-c244e7048eef {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:50.874Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-10-21T22:10:50.908Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 39f2c6df-be0a-4bd3-af25-0ea3683bafde {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 1
+  }
+}
+[2025-10-21T22:10:50.909Z] 🔵 INFO [Autodialer] Initializing config for organization_id: ea6e37f2-14a0-4646-ba80-f5c4408f4699
+[2025-10-21T22:10:50.952Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: ea6e37f2-14a0-4646-ba80-f5c4408f4699 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:50.952Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 7e675149-5c61-4e63-8209-cf809876d3f8
+[2025-10-21T22:10:50.984Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 7e675149-5c61-4e63-8209-cf809876d3f8 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:50.984Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 3b037d98-ba1a-4687-9432-1504194b1c38
+[2025-10-21T22:10:51.020Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 3b037d98-ba1a-4687-9432-1504194b1c38 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:51.020Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 6bbd3222-23b5-452f-a2f7-e67106aee5b5
+[2025-10-21T22:10:51.054Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 6bbd3222-23b5-452f-a2f7-e67106aee5b5 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:51.054Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 66460ac4-8caa-45b1-b9d2-9e20d40bc98d
+[2025-10-21T22:10:51.087Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 66460ac4-8caa-45b1-b9d2-9e20d40bc98d {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:51.087Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 4042b82a-6abe-4f72-bffc-5ad658ada6ce
+[2025-10-21T22:10:51.122Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 4042b82a-6abe-4f72-bffc-5ad658ada6ce {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 3
+  }
+}
+[2025-10-21T22:10:51.122Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 7ee97c3a-9f29-4e2c-a5d2-acce06fe5945
+[2025-10-21T22:10:51.155Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 7ee97c3a-9f29-4e2c-a5d2-acce06fe5945 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:51.155Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 2d1f0cc3-fa3b-413d-b520-241cd8c15fba
+[2025-10-21T22:10:51.189Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 2d1f0cc3-fa3b-413d-b520-241cd8c15fba {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:51.189Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 75bbd835-c383-4286-bc5c-988572222dc6
+[2025-10-21T22:10:51.223Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 75bbd835-c383-4286-bc5c-988572222dc6 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:51.223Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 9901d4e6-4aa5-4e66-97d9-acadc0e56909
+[2025-10-21T22:10:51.264Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 9901d4e6-4aa5-4e66-97d9-acadc0e56909 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 1
+  }
+}
+[2025-10-21T22:10:51.264Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[2025-10-21T22:10:51.294Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 09ea36df-b780-4e3f-9d90-7866ed53aa83 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 100,
+    didCount: 21
+  }
+}
+[2025-10-21T22:10:51.294Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 19b4a81c-d448-449c-9efe-b16daedec920
+[2025-10-21T22:10:51.328Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 19b4a81c-d448-449c-9efe-b16daedec920 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:51.329Z] 🔵 INFO [Autodialer] Initializing config for organization_id: e63e2aa6-4621-4d84-9918-09fff07a3e20
+[2025-10-21T22:10:51.397Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: e63e2aa6-4621-4d84-9918-09fff07a3e20 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:51.398Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 2285e5ba-7b4a-4c2b-8661-a4336924eec6
+[2025-10-21T22:10:51.442Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 2285e5ba-7b4a-4c2b-8661-a4336924eec6 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 100,
+    didCount: 2
+  }
+}
+[2025-10-21T22:10:51.442Z] 🔵 INFO [Autodialer] Initializing config for organization_id: e051b328-fa24-41c0-a370-b4a5f2559431
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CAaa4d53adf0de606f0112010c38b5dd65 in 'calls' table for path /api/v1/call-status.
+[2025-10-21T22:10:51.473Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: e051b328-fa24-41c0-a370-b4a5f2559431 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:51.474Z] 🔵 INFO [Autodialer] Initializing config for organization_id: a689c7e6-9776-4d70-b473-7705372900bb
+[2025-10-21T22:10:51.504Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: a689c7e6-9776-4d70-b473-7705372900bb {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 2
+  }
+}
+[2025-10-21T22:10:51.504Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 176a08f6-1447-4702-aebc-d584707310d0
+Successfully updated call status in Supabase: {
+  callSid: 'CAaa4d53adf0de606f0112010c38b5dd65',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-10-21T22:10:51.511Z'
+}
+[TwilioWebhook] Skipping billing - Status: in-progress, Duration: undefined, Terminal: false
+[2025-10-21T22:10:51.537Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 176a08f6-1447-4702-aebc-d584707310d0 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:51.538Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 38fc2936-10cf-45b3-908b-a9bd6f95fc5a
+Call status updated successfully: {
+  callSid: 'CAaa4d53adf0de606f0112010c38b5dd65',
+  status: 'in-progress',
+  timestamp: '2025-10-21T22:10:51.553Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T22:10:51.568Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 38fc2936-10cf-45b3-908b-a9bd6f95fc5a {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:51.568Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 0bc55423-1c53-4e1f-b2b9-a50f5a3562a3
+[2025-10-21T22:10:51.600Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 0bc55423-1c53-4e1f-b2b9-a50f5a3562a3 {
+  settings: {
+    isActive: false,
+    dialingRate: 5,
+    maxConcurrentCalls: 100,
+    didCount: 89
+  }
+}
+[2025-10-21T22:10:51.600Z] 🔵 INFO [Autodialer] Initializing config for organization_id: d3b940b9-5963-4b42-a184-2193ad1e9fbb
+[2025-10-21T22:10:51.633Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: d3b940b9-5963-4b42-a184-2193ad1e9fbb {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:51.634Z] 🔵 INFO [Autodialer] Initializing config for organization_id: dd7eea2e-4413-4751-961e-f11fcc904900
+[2025-10-21T22:10:51.667Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: dd7eea2e-4413-4751-961e-f11fcc904900 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 100,
+    didCount: 29
+  }
+}
+[2025-10-21T22:10:51.667Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 20a30d7b-ba4b-4f17-90d7-5c18e88794b2
+[2025-10-21T22:10:51.699Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 20a30d7b-ba4b-4f17-90d7-5c18e88794b2 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 1
+  }
+}
+[2025-10-21T22:10:51.699Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 3fa73a6b-d5ba-4b34-b8fe-d0ae872635be
+[2025-10-21T22:10:51.736Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 3fa73a6b-d5ba-4b34-b8fe-d0ae872635be {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:51.736Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 4f4a6528-0f56-43ff-a8d4-d9b517237e5d
+[2025-10-21T22:10:51.775Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 4f4a6528-0f56-43ff-a8d4-d9b517237e5d {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 100,
+    didCount: 61
+  }
+}
+[2025-10-21T22:10:51.776Z] 🔵 INFO [Autodialer] Initializing config for organization_id: c9d30e94-cd1d-4e1c-a73e-b42760611c48
+[2025-10-21T22:10:51.816Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: c9d30e94-cd1d-4e1c-a73e-b42760611c48 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:51.817Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 8f6970df-b3cb-4a5a-93b3-b7f2b5042010
+[2025-10-21T22:10:51.855Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 8f6970df-b3cb-4a5a-93b3-b7f2b5042010 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:51.856Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 4da24bba-7a84-4bc7-a89b-882be7eb23a0
+[2025-10-21T22:10:51.893Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 4da24bba-7a84-4bc7-a89b-882be7eb23a0 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 1
+  }
+}
+[2025-10-21T22:10:51.894Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 78a53fbf-e498-441f-8bca-2b6efcf9f601
+[2025-10-21T22:10:51.931Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 78a53fbf-e498-441f-8bca-2b6efcf9f601 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:51.931Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 80b98dcb-ec22-434e-9c1c-591af92970d2
+[2025-10-21T22:10:51.964Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 80b98dcb-ec22-434e-9c1c-591af92970d2 {
+  settings: {
+    isActive: false,
+    dialingRate: 10,
+    maxConcurrentCalls: 100,
+    didCount: 182
+  }
+}
+[2025-10-21T22:10:51.964Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 56e0644b-380b-47b1-b7dc-b06c735760fe
+[2025-10-21T22:10:52.004Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 56e0644b-380b-47b1-b7dc-b06c735760fe {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 1
+  }
+}
+[2025-10-21T22:10:52.004Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 4607cc7d-0944-4386-8b94-f8a631949d45
+[2025-10-21T22:10:52.036Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 4607cc7d-0944-4386-8b94-f8a631949d45 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:52.036Z] 🔵 INFO [Autodialer] Initializing config for organization_id: f4d19fd7-530a-46dc-b777-394d45986c7a
+[2025-10-21T22:10:52.076Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: f4d19fd7-530a-46dc-b777-394d45986c7a {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:52.077Z] 🔵 INFO [Autodialer] Initializing config for organization_id: aef9512e-e05d-4766-8168-b9a6418c216b
+[2025-10-21T22:10:52.118Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: aef9512e-e05d-4766-8168-b9a6418c216b {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 0
+  }
+}
+[2025-10-21T22:10:52.118Z] 🔵 INFO [Autodialer] Initializing config for organization_id: fe719c2e-adcf-44ad-ac26-e91682012122
+[2025-10-21T22:10:52.168Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: fe719c2e-adcf-44ad-ac26-e91682012122 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 5,
+    didCount: 2
+  }
+}
+[2025-10-21T22:10:52.169Z] 🔵 INFO [Autodialer] Initializing config for organization_id: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b
+[2025-10-21T22:10:52.204Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 100,
+    didCount: 35
+  }
+}
+[2025-10-21T22:10:52.204Z] 🔵 INFO [Autodialer] Initializing config for organization_id: 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[2025-10-21T22:10:52.255Z] 🔵 INFO [Autodialer] Configuration initialized for organization_id: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 {
+  settings: {
+    isActive: false,
+    dialingRate: 1,
+    maxConcurrentCalls: 100,
+    didCount: 2
+  }
+}
+[2025-10-21T22:10:52.255Z] 🔵 INFO [Autodialer] Loaded configurations for 54 organizations.
+[2025-10-21T22:10:52.255Z] 🔵 INFO [Autodialer] Master dial loop interval started. Interval ID: Set
+[2025-10-21T22:10:52.255Z] 🔵 INFO [Autodialer] Cleanup interval started. Interval ID: Set
+[2025-10-21T22:10:52.255Z] 🔵 INFO [Autodialer] === Autodialer Multi-Tenant Initialization Complete ===
+[Startup] Autodialer initialized.
+[Startup] Checking for organizations with active campaigns...
+[Startup] No active campaigns found. Autodialer will remain idle.
+[EnvSafety] Starting environment safety initialization...
+
+================================================================================
+[DevEnvironmentInit] Starting Development Environment Safety System
+================================================================================
+[DevEnvironmentInit] Step 1: Environment Configuration
+[EnvironmentService] Configuration Summary:
+  - Environment: development
+  - Is Development: true
+  - Is Production: false
+  - Twilio Account: AC21207992...
+  - Whitelist Size: 0 numbers
+  - Dev Restrictions: {
+  maxConcurrentCalls: 10,
+  callPrefix: '[DEV]',
+  rateLimitPerMinute: 20,
+  recordingAutoExpireDays: 7,
+  allowedHours: { start: '9', end: '20' }
+}
+
+[DevEnvironmentInit] Step 2: Running Runtime Assertions
+[RuntimeAssertions] Starting environment safety checks...
+[RuntimeAssertions] ✓ Environment variables validated (development)
+[EnvironmentService] Credentials validated for development
+[RuntimeAssertions] ✓ Twilio credentials validated for development
+[RuntimeAssertions] ✓ Database environment validated
+[RuntimeAssertions] ✓ Webhook configuration validated for development
+[RuntimeAssertions] No development organization found
+[RuntimeAssertions] ✅ All startup assertions passed
+[RuntimeAssertions] ⚠️ Warnings detected:
+  - Development organization not found - creating one is recommended
+
+[DevEnvironmentInit] Step 3: Checking Development Organization
+[DevEnvironmentInit] ✓ Development organization exists: lojiq Development Team
+
+[DevEnvironmentInit] Step 4: Installing Development Hooks
+[DevEnvironmentInit] ✓ Development hooks installed
+
+[DevEnvironmentInit] Step 5: Startup Summary
+
+============================================================
+DEVELOPMENT ENVIRONMENT SAFETY SYSTEM - STARTUP SUMMARY
+============================================================
+Environment: development
+Is Development: ✓
+Assertions Passed: ✓
+
+Active Warnings:
+  1. Development organization not found - creating one is recommended
+
+Development Restrictions Active:
+  - Max Concurrent Calls: 10
+  - Call Prefix: [DEV]
+  - Rate Limit: 20 calls/minute
+  - Recording Expiry: 7 days
+  - Allowed Hours: 9 - 20
+============================================================
+
+[DevEnvironmentInit] ✅ Development environment safety system initialized successfully
+================================================================================
+
+[EnvSafety] Environment safety initialization complete
+[Server] Twilio credentials status: {
+  accountSid: 'Present',
+  authToken: 'Present',
+  apiKey: 'Present',
+  apiSecret: 'Present',
+  twimlAppSid: 'Present',
+  maxConcurrentCalls: 150
+}
+[Server] Starting TwilioSyncService...
+🚀 Starting TwilioSyncService - syncing every 10 seconds...
+
+🔄 [2025-10-21T22:10:52.419Z] Starting Twilio sync #1...
+[2025-10-21T22:10:52.419Z] 🔵 INFO [SCHEDULER] Initializing scheduler processor. Checking every 60 seconds.
+[2025-10-21T22:10:52.420Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-10-21T22:10:52.420Z] 🔵 INFO [SCHEDULER] Scheduler processor started.
+[2025-10-21T22:10:52.420Z] 🔵 INFO [DIDDailyResetService] Starting daily reset scheduler
+[2025-10-21T22:10:52.420Z] 🔵 INFO [DIDDailyResetService] Next reset scheduled in 109 minutes
+[Server] ✅ DID Daily Reset Service started successfully
+[2025-10-21T22:10:52.421Z] 🔵 INFO [CampaignAutoLaunchService] Initializing campaign auto-launch scheduler
+[2025-10-21T22:10:52.421Z] 🔵 INFO [CampaignAutoLaunchService] Campaign auto-launch scheduler started (checking every 60 seconds)
+[2025-10-21T22:10:52.421Z] 🔵 INFO [CampaignAutoLaunchService] Campaign auto-launch service initialized successfully
+[Server] ✅ Campaign Auto-Launch Service started successfully
+[BillingMonitor] 🚀 Starting billing monitor (checks every 5 minutes)
+📋 Found 26 organizations with Twilio credentials
+[BillingService] ❌ Threshold charge failed: Error: Organization not found: column organizations.balance_cents does not exist
+    at BillingService.chargeThresholdAmount (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingService.js:2323:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async BillingMonitor.processOrganization (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:184:34)
+    at async BillingMonitor.checkAllOrganizations (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:136:17)
+    at async BillingMonitor.start (file:///root/ClearVoice-Backend-Server/src/domains/billing/services/BillingMonitor.js:45:9)
+    at async Immediate.<anonymous> (file:///root/ClearVoice-Backend-Server/index.js:8703:17)
+[BillingMonitor] Error recording billing attempt: {
+  code: '22P02',
+  details: null,
+  hint: null,
+  message: 'invalid input syntax for type integer: "125.88"'
+}
+[BillingMonitor] ✅ Billing monitor started successfully
+[Server] ✅ Billing Monitor Service started successfully (checks every 5 minutes)
+[2025-10-21T22:10:52.689Z] 🔵 INFO [[SalesforceRetryProcessor] Starting retry processor (runs every 5 minutes)] undefined
+[2025-10-21T22:10:52.689Z] 🔵 INFO [[SalesforceRetryProcessor] Processing retry queue] undefined
+[2025-10-21T22:10:52.722Z] 🟠 IMPORTANT [[SalesforceRetryProcessor] Error fetching retry queue:] [object Object]
+[Server] ✅ Salesforce Retry Processor started successfully (checks every 5 minutes)
+[Server] Background service initialization complete
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CAd2d0d70dbd7f2f5d1ee78a303988a4ff in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CAd2d0d70dbd7f2f5d1ee78a303988a4ff',
+  status: 'completed',
+  duration: 7,
+  timestamp: '2025-10-21T22:10:53.134Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] AMD/Voicemail scenario - billing Twilio only for CAd2d0d70dbd7f2f5d1ee78a303988a4ff
+Updated lead 54f9f768-9a52-4a97-b142-549fc5ad3cb0 status to 'contacted'
+Call status updated successfully: {
+  callSid: 'CAd2d0d70dbd7f2f5d1ee78a303988a4ff',
+  status: 'completed',
+  timestamp: '2025-10-21T22:10:53.212Z'
+}
+=== Call Status Webhook Complete ===
+
+[2025-10-21T22:10:53.257Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/54 active orgs
+Debited $0.01 from organization 09ea36df-b780-4e3f-9d90-7866ed53aa83
+[BillingService] ✅ Auto-deducted $0.0100 from org 09ea36df-b780-4e3f-9d90-7866ed53aa83 balance for twilio_call
+[TwilioWebhook] ✅ Billed Twilio only: 7s = $0.0100
+[MeteringService] ✅ Call metered successfully: twilio call CAd2d0d70dbd7f2f5d1ee78a303988a4ff, 7s, $0.0100
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+12482178451',
+  ToState: 'MI',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '48085',
+  StirStatus: 'B',
+  CallSid: 'CAaa4d53adf0de606f0112010c38b5dd65',
+  To: '+12482178451',
+  CallerZip: '48070',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '48085',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '2055',
+  CalledCity: 'ROYAL OAK',
+  CallStatus: 'in-progress',
+  From: '+12483318502',
+  AccountSid: 'AC24a1ac7e2a7ece812c1bebd2387b142e',
+  CalledCountry: 'US',
+  CallerCity: 'SOUTHFIELD',
+  ToCity: 'ROYAL OAK',
+  FromCountry: 'US',
+  Caller: '+12483318502',
+  FromCity: 'SOUTHFIELD',
+  CalledState: 'MI',
+  FromZip: '48070',
+  AnsweredBy: 'machine_start',
+  FromState: 'MI'
+}
+Request query: { temp_id: 'b4c4dcd3-a9dc-4cf2-94d8-1611de386a4d', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: b4c4dcd3-a9dc-4cf2-94d8-1611de386a4d
+[DB Query] Starting query with 3000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: 'b4c4dcd3-a9dc-4cf2-94d8-1611de386a4d',
+  callSid: 'CAaa4d53adf0de606f0112010c38b5dd65',
+  timestamp: '2025-10-21T22:10:53.513Z'
+}
+✅ [DB Query] Completed in 41ms {
+  operation: 'temp_call_details_query',
+  tempId: 'b4c4dcd3-a9dc-4cf2-94d8-1611de386a4d',
+  callSid: 'CAaa4d53adf0de606f0112010c38b5dd65',
+  duration: 41,
+  timestamp: '2025-10-21T22:10:53.554Z'
+}
+🔍 AMD Webhook: Query result for temp_id b4c4dcd3-a9dc-4cf2-94d8-1611de386a4d: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  created_at: '2025-10-21T22:10:44.866689+00:00',
+  expires_at: '2025-10-21T22:40:44.774+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: 'b4c4dcd3-a9dc-4cf2-94d8-1611de386a4d',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Keeping temp_call_details record b4c4dcd3-a9dc-4cf2-94d8-1611de386a4d for billing webhook
+AMD result for call CAaa4d53adf0de606f0112010c38b5dd65: {
+  answeredBy: 'machine_start',
+  status: 'in-progress',
+  machineDetectionDuration: '2055',
+  direction: 'outbound-api',
+  from: '+12483318502',
+  to: '+12482178451',
+  hasCallDetails: true,
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  callType: 'campaign',
+  tempId: 'b4c4dcd3-a9dc-4cf2-94d8-1611de386a4d',
+  timestamp: '2025-10-21T22:10:53.556Z'
+}
+Voicemail detected for call CAaa4d53adf0de606f0112010c38b5dd65 - playing message and hanging up
+[AMD] Voicemail detected for campaign call CAaa4d53adf0de606f0112010c38b5dd65
+[AMD] Campaign call CAaa4d53adf0de606f0112010c38b5dd65 should have existing record - this may indicate a race condition
+[AMD] Voicemail call record processing completed for CAaa4d53adf0de606f0112010c38b5dd65
+[Campaign AMD] Voicemail - updating lead dbd12719-25d9-46c6-b02f-a54e02550d28 status for retry eligibility
+[Campaign AMD] Lead status updated to voicemail for retry eligibility - lead dbd12719-25d9-46c6-b02f-a54e02550d28
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CAaf7118973eeb7b143899451d82111b4e in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CAaf7118973eeb7b143899451d82111b4e',
+  status: 'in-progress',
+  duration: undefined,
+  timestamp: '2025-10-21T22:10:53.925Z'
+}
+[TwilioWebhook] Skipping billing - Status: in-progress, Duration: undefined, Terminal: false
+Call status updated successfully: {
+  callSid: 'CAaf7118973eeb7b143899451d82111b4e',
+  status: 'in-progress',
+  timestamp: '2025-10-21T22:10:53.959Z'
+}
+=== Call Status Webhook Complete ===
+
+
+=== AMD Result Handler ===
+Request body: {
+  Called: '+12482177659',
+  ToState: 'MI',
+  CallerCountry: 'US',
+  Direction: 'outbound-api',
+  CallerState: 'MI',
+  ToZip: '48085',
+  StirStatus: 'B',
+  CallSid: 'CAaf7118973eeb7b143899451d82111b4e',
+  To: '+12482177659',
+  CallerZip: '48340',
+  ToCountry: 'US',
+  StirVerstat: 'TN-Validation-Passed-B',
+  CalledZip: '48085',
+  ApiVersion: '2010-04-01',
+  MachineDetectionDuration: '3025',
+  CalledCity: 'ROYAL OAK',
+  CallStatus: 'in-progress',
+  From: '+12482824143',
+  AccountSid: 'AC24a1ac7e2a7ece812c1bebd2387b142e',
+  CalledCountry: 'US',
+  CallerCity: 'PONTIAC',
+  ToCity: 'ROYAL OAK',
+  FromCountry: 'US',
+  Caller: '+12482824143',
+  FromCity: 'PONTIAC',
+  CalledState: 'MI',
+  FromZip: '48340',
+  AnsweredBy: 'human',
+  FromState: 'MI'
+}
+Request query: { temp_id: '06fcd91b-98c3-4264-b23d-3e8ae3e6c157', type: 'campaign' }
+🔍 AMD Webhook: Querying temp_call_details for temp_id: 06fcd91b-98c3-4264-b23d-3e8ae3e6c157
+[DB Query] Starting query with 3000ms timeout {
+  operation: 'temp_call_details_query',
+  tempId: '06fcd91b-98c3-4264-b23d-3e8ae3e6c157',
+  callSid: 'CAaf7118973eeb7b143899451d82111b4e',
+  timestamp: '2025-10-21T22:10:56.885Z'
+}
+✅ [DB Query] Completed in 32ms {
+  operation: 'temp_call_details_query',
+  tempId: '06fcd91b-98c3-4264-b23d-3e8ae3e6c157',
+  callSid: 'CAaf7118973eeb7b143899451d82111b4e',
+  duration: 32,
+  timestamp: '2025-10-21T22:10:56.917Z'
+}
+🔍 AMD Webhook: Query result for temp_id 06fcd91b-98c3-4264-b23d-3e8ae3e6c157: {
+  found: true,
+  hasError: false,
+  errorCode: undefined,
+  errorMessage: undefined,
+  dataKeys: [
+    'call_details',
+    'organization_id',
+    'id',
+    'created_at',
+    'expires_at',
+    'transfer_mode',
+    'transfer_number',
+    'caller_id_mode'
+  ],
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  created_at: '2025-10-21T22:10:41.208495+00:00',
+  expires_at: '2025-10-21T22:40:41.132+00:00',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Successfully retrieved temp_call_details: {
+  temp_id: '06fcd91b-98c3-4264-b23d-3e8ae3e6c157',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  has_call_details: true,
+  call_type: 'autodialer',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  caller_id_mode: 'lojiq_number'
+}
+✅ AMD Webhook: Keeping temp_call_details record 06fcd91b-98c3-4264-b23d-3e8ae3e6c157 for billing webhook
+AMD result for call CAaf7118973eeb7b143899451d82111b4e: {
+  answeredBy: 'human',
+  status: 'in-progress',
+  machineDetectionDuration: '3025',
+  direction: 'outbound-api',
+  from: '+12482824143',
+  to: '+12482177659',
+  hasCallDetails: true,
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  callType: 'campaign',
+  tempId: '06fcd91b-98c3-4264-b23d-3e8ae3e6c157',
+  timestamp: '2025-10-21T22:10:56.918Z'
+}
+Human detected for call CAaf7118973eeb7b143899451d82111b4e - creating Ultravox call and connecting
+
+=== Creating Ultravox Call (Human Detected) ===
+[Retry] Attempt 1/3 for createUltravoxCall {
+  operation: 'createUltravoxCall',
+  callSid: 'CAaf7118973eeb7b143899451d82111b4e',
+  tempId: '06fcd91b-98c3-4264-b23d-3e8ae3e6c157',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  callType: 'campaign',
+  attempt: 1,
+  timestamp: '2025-10-21T22:10:56.919Z'
+}
+🔍 ULTRAVOX DEBUG: Received callDetails: {
+  hasAgent: false,
+  hasAiAgent: false,
+  agentKeys: 'null',
+  agentVoice: 'no agent voice',
+  aiAgentVoice: 'no ai_agent voice',
+  callType: 'autodialer',
+  calledNumber: undefined
+}
+🔍 ULTRAVOX DEBUG: agentObject after extraction: {
+  isNull: false,
+  isUndefined: true,
+  hasVoice: false,
+  voice: undefined,
+  agentId: undefined
+}
+🎯 VOICE SELECTION FIXED DEBUG: {
+  agentObjectVoice: 'null',
+  callDetailsAgentVoice: 'null',
+  campaignVoiceId: 'null',
+  campaignVoiceConfig: 'null',
+  effectiveAgentVoice: 'null',
+  baseConfigVoice: 'Conversationalist-English',
+  voiceInput: 'Conversationalist-English',
+  resolvedVoiceId: 'Conversationalist-English',
+  calledNumber: undefined
+}
+🎤 Voice Selection Debug: {
+  step1_agentObjectFull: 'null',
+  step2_effectiveAgentVoice: 'null',
+  step3_baseConfigVoice: 'Conversationalist-English',
+  step4_voiceInput: 'Conversationalist-English',
+  step5_resolvedVoiceId: 'Conversationalist-English',
+  step6_configVoiceAfterSet: 'Conversationalist-English',
+  calledNumber: undefined,
+  isSpecialNumber: false
+}
+🔍 Final Voice Check Before Request: {
+  configVoice: 'Conversationalist-English',
+  configKeys: [
+    'model',
+    'voice',
+    'recordingEnabled',
+    'temperature',
+    'firstSpeaker',
+    'medium',
+    'experimentalSettings',
+    'selectedTools'
+  ],
+  willBeUsedInRequest: 'Conversationalist-English'
+}
+🎤 Voice Selection Summary:
+   Phone Number: +12482177659
+   Voice Input: Conversationalist-English
+   Resolved Voice ID: Conversationalist-English
+   Config Voice Before Spread: Conversationalist-English
+   RequestBody Voice After Spread: Conversationalist-English
+   Model: fixie-ai/ultravox
+✅ Ultravox call created for human: 991c78e4-0e57-4336-a323-2dc8f4b6de5d
+Using Ultravox joinUrl: wss://voice.ultravox.ai/calls/991c78e4-0e57-4336-a323-2dc8f4b6de5d/telephony
+✅ AMD Webhook: Updated temp_call_details 06fcd91b-98c3-4264-b23d-3e8ae3e6c157 with ultravox_call_id 991c78e4-0e57-4336-a323-2dc8f4b6de5d
+[AMD] Human detected - updating existing call record for campaign call CAaf7118973eeb7b143899451d82111b4e
+[AMD] Campaign call CAaf7118973eeb7b143899451d82111b4e should have existing record - this may indicate a race condition
+[AMD] Updating database with Ultravox ID despite race condition: {
+  callSid: 'CAaf7118973eeb7b143899451d82111b4e',
+  ultravoxCallId: '991c78e4-0e57-4336-a323-2dc8f4b6de5d',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  timestamp: '2025-10-21T22:10:57.260Z'
+}
+[AMD] ✅ Copying transfer_mode from temp_call_details: phone
+[AMD] ✅ Copying transfer_number from temp_call_details: 5868734576
+[AMD] ✅ Copying caller_id_mode from temp_call_details: lojiq_number
+[AMD] Successfully updated call with Ultravox ID in database
+[AMD] Adding Ultravox-to-Twilio mapping for race condition campaign call: {
+  ultravoxCallId: '991c78e4-0e57-4336-a323-2dc8f4b6de5d',
+  twilioCallSid: 'CAaf7118973eeb7b143899451d82111b4e',
+  timestamp: '2025-10-21T22:10:57.290Z'
+}
+[AMD] Mapping added successfully. Total mappings: 1
+[AMD] Call record processing completed successfully for CAaf7118973eeb7b143899451d82111b4e
+[Campaign AMD] Campaign attempt already recorded during call initiation for lead 65773c98-81e8-4a71-9991-9894d7986fa7
+Webhook OrgID Lookup: Found organization_id '09ea36df-b780-4e3f-9d90-7866ed53aa83' via CallSid CAaf7118973eeb7b143899451d82111b4e in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 09ea36df-b780-4e3f-9d90-7866ed53aa83, CallSid CAaf7118973eeb7b143899451d82111b4e: {
+  callSid: 'CAaf7118973eeb7b143899451d82111b4e',
+  streamSid: 'MZ8ed075d40a7484c977df4d945e02aadd',
+  status: undefined,
+  event: 'stream-started',
+  timestamp: '2025-10-21T22:10:57.448Z'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CAaf7118973eeb7b143899451d82111b4e',
+  streamSid: 'MZ8ed075d40a7484c977df4d945e02aadd',
+  status: 'stream-started',
+  timestamp: '2025-10-21T22:10:57.515Z'
+}
+=== Stream Status Webhook Complete ===
+
