@@ -142,16 +142,21 @@ export function DIDManagement() {
         throw new Error(responseData.error || 'Failed to purchase phone numbers');
       }
 
-      // Close modal and refresh data even on partial success
-      setShowSearchModal(false);
-      fetchData();
-      
       // Return the results for the modal to display
       return responseData;
     } catch (error: any) {
       console.error('Error purchasing numbers:', error);
       throw error;
     }
+  };
+
+  const handlePurchaseComplete = () => {
+    // Refresh data when purchase completes
+    fetchData();
+  };
+
+  const handleModalClose = () => {
+    setShowSearchModal(false);
   };
 
   const filteredDids = dids.filter(did => {
@@ -506,8 +511,9 @@ export function DIDManagement() {
       <SearchNumbersModal
         isOpen={showSearchModal}
         organizationId={organization?.id || ''}
-        onClose={() => setShowSearchModal(false)}
+        onClose={handleModalClose}
         onPurchase={handlePurchaseNumber}
+        onPurchaseComplete={handlePurchaseComplete}
       />
     </div>
   );

@@ -4,10 +4,25 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { AvailableNumber } from '../types';
 import { formatPhoneNumber } from '../utils/format';
 
+interface BulkPurchaseResponse {
+  success: boolean;
+  results: Array<{
+    phone_number: string;
+    success: boolean;
+    error?: string;
+  }>;
+  summary?: {
+    total: number;
+    success: number;
+    failed: number;
+  };
+}
+
 interface SearchNumbersModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onPurchase: (phoneNumbers: string[]) => Promise<void>;
+  onPurchase: (phoneNumbers: string[]) => Promise<BulkPurchaseResponse>;
+  onPurchaseComplete?: () => void;
   organizationId: string;
 }
 
@@ -23,7 +38,7 @@ interface PurchaseResult {
   error?: string;
 }
 
-export function SearchNumbersModal({ isOpen, onClose, onPurchase, organizationId }: SearchNumbersModalProps) {
+export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComplete, organizationId }: SearchNumbersModalProps) {
   // Multi-step state
   const [currentStep, setCurrentStep] = useState<Step>('search');
   
@@ -160,10 +175,15 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, organizationId
       // Call the bulk purchase function - it returns the response data
       const response = await onPurchase(phoneNumbers);
       
+      // Trigger data refresh callback
+      if (onPurchaseComplete) {
+        onPurchaseComplete();
+      }
+      
       // Parse the backend response
       if (response && response.results && Array.isArray(response.results)) {
         // Map backend results to our PurchaseResult format
-        const results: PurchaseResult[] = response.results.map((r: any) => ({
+        const results: PurchaseResult[] = response.results.map((r) => ({
           phoneNumber: r.phone_number,
           success: r.success,
           error: r.error
