@@ -643,13 +643,15 @@ async function cleanupOrphanedCalls() {
         }
         
         // Update orphaned calls to 'failed' status with ended_at timestamp
+        // CRITICAL: Also reset transfer_status to prevent stale 'in-progress' transfer data
         // Use call_sid only to handle duplicates properly
         const { data: updateData, error: updateError } = await supabase
             .from('calls')
             .update({
                 status: 'failed',
                 ended_at: new Date().toISOString(),
-                updated_at: new Date().toISOString()
+                updated_at: new Date().toISOString(),
+                transfer_status: 'failed' // Reset stale transfer status
             })
             .in('call_sid', uniqueCallSids)
             .select('call_sid, status'); // Return updated records for verification
@@ -2421,6 +2423,34 @@ app.post('/api/v1/connect-action', async (req, res) => {
         // 🚨 CRITICAL SAFEGUARD: Check if this is a PHONE TRANSFER (regardless of number validity)
         // This MUST happen BEFORE AI reconnection logic to prevent phone transfers from falling through
         if (transferMode === 'phone') {
+            // 🚨 STALE CALL PROTECTION: Verify call is still in active state before attempting phone transfer
+            const terminalStatuses = ['completed', 'failed', 'no-answer', 'busy', 'canceled'];
+            if (terminalStatuses.includes(call.status)) {
+                console.error('🛑 PHONE TRANSFER REJECTED: Call already in terminal status', {
+                    callSid: CallSid,
+                    status: call.status,
+                    transfer_mode: transferMode,
+                    transfer_number: transferNumber,
+                    organization_id: call.organization_id,
+                    note: 'Cannot execute phone transfer on ended call'
+                });
+                
+                // Mark transfer as failed
+                await supabaseServiceRole
+                    .from('calls')
+                    .update({ 
+                        transfer_status: 'failed',
+                        transfer_error: `Call already ${call.status} - cannot transfer`,
+                        ended_at: new Date().toISOString()
+                    })
+                    .eq('call_sid', CallSid);
+                
+                // Hang up gracefully
+                const hangupTwiml = new VoiceResponse();
+                hangupTwiml.hangup();
+                return res.type('text/xml').send(hangupTwiml.toString());
+            }
+            
             // Check if transfer number is provided and valid
             if (!transferNumber || transferNumber.trim() === '') {
                 console.error('❌ PHONE TRANSFER FAILED: Missing or invalid transfer number', {
@@ -3592,12 +3622,33 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                         });
                         
                         if (!callError && callRecord) {
+                            // 🚨 STALE CALL PROTECTION: Validate call is still in active state
+                            // Reject transfers on calls that have already ended or failed
+                            const terminalStatuses = ['completed', 'failed', 'no-answer', 'busy', 'canceled'];
+                            if (terminalStatuses.includes(callRecord.status)) {
+                                console.error(`🛑 STALE TRANSFER REJECTED: Call ${searchCallSid} is in terminal status '${callRecord.status}'`, {
+                                    call_sid: searchCallSid,
+                                    status: callRecord.status,
+                                    created_at: callRecord.created_at,
+                                    organization_id,
+                                    requested_callId: callId,
+                                    note: 'Cannot transfer a call that has already ended'
+                                });
+                                
+                                return res.status(409).json({
+                                    error: 'Call already ended',
+                                    message: `This call has already ended with status '${callRecord.status}'. Transfers cannot be initiated on completed calls.`,
+                                    callStatus: callRecord.status
+                                });
+                            }
+                            
                             // Get ai_agent_id from metadata
                             aiAgentId = callRecord.metadata?.ai_agent_id || callRecord.metadata?.leadData?.ai_agent_id;
                             
                             console.log('🔍 PHONE BOOK: Found call record for phone book lookup:', {
                                 callSid: callRecord.call_sid,
                                 ultravoxCallId: callRecord.ultravox_call_id,
+                                status: callRecord.status,
                                 hasMetadata: !!callRecord.metadata,
                                 metadataKeys: callRecord.metadata ? Object.keys(callRecord.metadata) : 'no metadata',
                                 aiAgentId: aiAgentId,
@@ -5543,6 +5594,36 @@ app.post('/api/v1/amd-result', async (req, res) => {
             transferNumber = data.transfer_number; // Store transfer number for later use
             callerIdMode = data.caller_id_mode; // Store caller ID mode for later use
             
+            // 🚨 STALE CALL PROTECTION: Check if temp_call_details is older than 2 minutes
+            // AMD normally completes in 5-10 seconds. If we're processing a temp record that's
+            // 2+ minutes old, it's likely from a crashed server session (zombie call).
+            const tempRecordAge = Date.now() - new Date(data.created_at).getTime();
+            const TEMP_RECORD_MAX_AGE_MS = 2 * 60 * 1000; // 2 minutes
+            
+            if (tempRecordAge > TEMP_RECORD_MAX_AGE_MS) {
+                const ageInSeconds = Math.floor(tempRecordAge / 1000);
+                console.error(`🛑 STALE CALL REJECTED: temp_call_details ${tempId} is ${ageInSeconds}s old (max: 120s)`, {
+                    temp_id: tempId,
+                    callSid,
+                    created_at: data.created_at,
+                    age_seconds: ageInSeconds,
+                    max_age_seconds: 120,
+                    organization_id: organizationId,
+                    note: 'This is likely a zombie call from a crashed server session'
+                });
+                
+                // Mark the temp record as expired to prevent future processing
+                await supabaseServiceRole
+                    .from('temp_call_details')
+                    .update({ 
+                        expires_at: new Date().toISOString(),
+                        processing_error: `Rejected as stale (${ageInSeconds}s old)`
+                    })
+                    .eq('id', tempId);
+                
+                return res.status(410).send('Call details expired - stale call rejected');
+            }
+            
             // 🔍 CRITICAL DEBUG: Log successful retrieval
             console.log(`✅ AMD Webhook: Successfully retrieved temp_call_details:`, {
                 temp_id: tempId,
@@ -5551,7 +5632,8 @@ app.post('/api/v1/amd-result', async (req, res) => {
                 call_type: callDetails?.call_type,
                 transfer_mode: transferMode,
                 transfer_number: transferNumber,
-                caller_id_mode: callerIdMode
+                caller_id_mode: callerIdMode,
+                age_seconds: Math.floor(tempRecordAge / 1000)
             });
             
             // DON'T delete temp_call_details yet - billing webhook needs it
