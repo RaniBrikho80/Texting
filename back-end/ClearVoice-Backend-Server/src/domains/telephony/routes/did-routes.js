@@ -101,6 +101,10 @@ router.post('/purchase', authenticateToken, requireAnyPermission(['dids:manage',
             return res.status(404).json({ error: 'No available numbers found for the specified area code' });
         }
         
+        // Refresh autodialer DID cache so new numbers are immediately available
+        console.log(`🔄 Refreshing autodialer DID cache for org ${organization_id} after DID purchase`);
+        await autodialer.loadOrganizationConfig(organization_id);
+        
         res.json({ 
             success: true, 
             phoneNumber,
@@ -127,6 +131,11 @@ router.post('/auto-provision', authenticateToken, requirePermission('dids:manage
         
         
         const result = await autoProvisionDIDs(organization_id);
+        
+        // Refresh autodialer DID cache so new numbers are immediately available
+        console.log(`🔄 Refreshing autodialer DID cache for org ${organization_id} after auto-provision`);
+        await autodialer.loadOrganizationConfig(organization_id);
+        
         res.json({ success: true, result });
     } catch (error) {
         console.error('Error auto-provisioning DIDs:', error);
@@ -217,6 +226,13 @@ router.post('/purchase-enhanced', authenticateToken, requireAnyPermission(['dids
         
         
         const purchaseResult = await purchaseDIDEnhanced(organization_id, phone_number, config, req.userId);
+        
+        // Refresh autodialer DID cache so new numbers are immediately available
+        if (purchaseResult.success) {
+            console.log(`🔄 Refreshing autodialer DID cache for org ${organization_id} after enhanced DID purchase`);
+            await autodialer.loadOrganizationConfig(organization_id);
+        }
+        
         res.json(purchaseResult);
     } catch (error) {
         console.error('Error purchasing DID (enhanced):', error);
@@ -284,6 +300,12 @@ router.post('/purchase-bulk', authenticateToken, requireAnyPermission(['dids:man
         console.log(`   Total: ${phone_numbers.length}`);
         console.log(`   Success: ${successCount}`);
         console.log(`   Failed: ${failureCount}`);
+        
+        // Refresh autodialer DID cache so new numbers are immediately available
+        if (successCount > 0) {
+            console.log(`🔄 Refreshing autodialer DID cache for org ${organization_id} after bulk DID purchase`);
+            await autodialer.loadOrganizationConfig(organization_id);
+        }
         
         res.json({
             success: successCount > 0,
