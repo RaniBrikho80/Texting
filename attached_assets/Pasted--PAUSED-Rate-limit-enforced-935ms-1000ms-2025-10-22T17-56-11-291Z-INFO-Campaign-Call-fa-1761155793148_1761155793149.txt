@@ -1,0 +1,47 @@
+ PAUSED: Rate limit enforced (935ms < 1000ms)
+[2025-10-22T17:56:11.291Z] 🔵 INFO [Campaign] Call failed for lead 9eae5acf-f23d-4ac3-881b-bcd58b3f1fdb: No suitable DID found
+[2025-10-22T17:56:11.522Z] 🔵 INFO [Campaign] Failed call attempt recorded: attempt #1 for lead 9eae5acf-f23d-4ac3-881b-bcd58b3f1fdb
+[2025-10-22T17:56:12.296Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead e7837879-e1f1-42a9-8add-160f7b2536c6 with transfer settings: { transfer_mode: 'phone', transfer_number: '2488502952' }
+[2025-10-22T17:56:12.297Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead e7837879-e1f1-42a9-8add-160f7b2536c6, campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:56:12.297Z] 🔵 INFO [Campaign] Processing campaign lead e7837879-e1f1-42a9-8add-160f7b2536c6 for campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:56:12.926Z] 🔵 INFO [Campaign] Initiating call for lead e7837879-e1f1-42a9-8add-160f7b2536c6, campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+⏸ 5:56:13 PM Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 PAUSED: Rate limit enforced (864ms < 1000ms)
+
+🔄 [2025-10-22T17:56:13.244Z] Starting Twilio sync #1...
+📋 Found 26 organizations with Twilio credentials
+[2025-10-22T17:56:13.334Z] 🔵 INFO [Campaign] Call failed for lead e7837879-e1f1-42a9-8add-160f7b2536c6: No suitable DID found
+[2025-10-22T17:56:13.596Z] 🔵 INFO [Campaign] Failed call attempt recorded: attempt #1 for lead e7837879-e1f1-42a9-8add-160f7b2536c6
+[2025-10-22T17:56:14.341Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead 2ef094eb-dbc9-49c4-9a75-9a76844b7508 with transfer settings: { transfer_mode: 'phone', transfer_number: '2488502952' }
+[2025-10-22T17:56:14.341Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead 2ef094eb-dbc9-49c4-9a75-9a76844b7508, campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:56:14.341Z] 🔵 INFO [Campaign] Processing campaign lead 2ef094eb-dbc9-49c4-9a75-9a76844b7508 for campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:56:15.040Z] 🔵 INFO [Campaign] Initiating call for lead 2ef094eb-dbc9-49c4-9a75-9a76844b7508, campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+⏸ 5:56:15 PM Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 PAUSED: Rate limit enforced (891ms < 1000ms)
+[2025-10-22T17:56:15.524Z] 🔵 INFO [Campaign] Call failed for lead 2ef094eb-dbc9-49c4-9a75-9a76844b7508: No suitable DID found
+[2025-10-22T17:56:15.710Z] 🔵 INFO [Campaign] Failed call attempt recorded: attempt #1 for lead 2ef094eb-dbc9-49c4-9a75-9a76844b7508
+[2025-10-22T17:56:16.201Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead 25dd1ed7-29b9-429e-afa7-634b66394ed1 with transfer settings: { transfer_mode: 'phone', transfer_number: '2488502952' }
+[2025-10-22T17:56:16.201Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead 25dd1ed7-29b9-429e-afa7-634b66394ed1, campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:56:16.201Z] 🔵 INFO [Campaign] Processing campaign lead 25dd1ed7-29b9-429e-afa7-634b66394ed1 for campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:56:16.702Z] 🔵 INFO [Campaign] Initiating call for lead 25dd1ed7-29b9-429e-afa7-634b66394ed1, campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-22T17:56:17.066Z] 🔵 INFO [Campaign] Call failed for lead 25dd1ed7-29b9-429e-afa7-634b66394ed1: No suitable DID found
+[2025-10-22T17:56:17.207Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead af407e08-0a83-4877-ade0-d405d5874c49 with transfer settings: { transfer_mode: 'phone', transfer_number: '2488502952' }
+[2025-10-22T17:56:17.208Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead af407e08-0a83-4877-ade0-d405d5874c49, campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:56:17.208Z] 🔵 INFO [Campaign] Processing campaign lead af407e08-0a83-4877-ade0-d405d5874c49 for campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:56:17.300Z] 🔵 INFO [Campaign] Failed call attempt recorded: attempt #1 for lead 25dd1ed7-29b9-429e-afa7-634b66394ed1
+[2025-10-22T17:56:17.829Z] 🔵 INFO [Campaign] Initiating call for lead af407e08-0a83-4877-ade0-d405d5874c49, campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+⏸ 5:56:18 PM Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 PAUSED: Rate limit enforced (928ms < 1000ms)
+[2025-10-22T17:56:18.328Z] 🔵 INFO [Campaign] Call failed for lead af407e08-0a83-4877-ade0-d405d5874c49: No suitable DID found
+[2025-10-22T17:56:18.528Z] 🔵 INFO [Campaign] Failed call attempt recorded: attempt #1 for lead af407e08-0a83-4877-ade0-d405d5874c49
+[2025-10-22T17:56:19.222Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead b44cc69c-2e52-47d3-b990-4cda97d0069d with transfer settings: { transfer_mode: 'phone', transfer_number: '2488502952' }
+[2025-10-22T17:56:19.222Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead b44cc69c-2e52-47d3-b990-4cda97d0069d, campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:56:19.222Z] 🔵 INFO [Campaign] Processing campaign lead b44cc69c-2e52-47d3-b990-4cda97d0069d for campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:56:19.791Z] 🔵 INFO [Campaign] Initiating call for lead b44cc69c-2e52-47d3-b990-4cda97d0069d, campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+⏸ 5:56:20 PM Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 PAUSED: Rate limit enforced (945ms < 1000ms)
+[2025-10-22T17:56:20.176Z] 🔵 INFO [Campaign] Call failed for lead b44cc69c-2e52-47d3-b990-4cda97d0069d: No suitable DID found
+[2025-10-22T17:56:20.352Z] 🔵 INFO [Campaign] Failed call attempt recorded: attempt #1 for lead b44cc69c-2e52-47d3-b990-4cda97d0069d
+✅ Sync #1 completed in 47244ms
+[2025-10-22T17:56:21.240Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead ae73ccbb-52d8-47a8-9803-3cdc5a6d6f39 with transfer settings: { transfer_mode: 'phone', transfer_number: '2488502952' }
+[2025-10-22T17:56:21.240Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead ae73ccbb-52d8-47a8-9803-3cdc5a6d6f39, campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:56:21.241Z] 🔵 INFO [Campaign] Processing campaign lead ae73ccbb-52d8-47a8-9803-3cdc5a6d6f39 for campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:56:21.721Z] 🔵 INFO [Campaign] Initiating call for lead ae73ccbb-52d8-47a8-9803-3cdc5a6d6f39, campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:56:22.050Z] 🔵 INFO [Campaign] Call failed for lead ae73ccbb-52d8-47a8-9803-3cdc5a6d6f39: No suitable DID f

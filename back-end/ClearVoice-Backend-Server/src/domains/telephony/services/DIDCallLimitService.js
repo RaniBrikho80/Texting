@@ -262,7 +262,7 @@ class DIDCallLimitService {
                 .from('phone_numbers')
                 .select('id, phone_number, area_code')
                 .eq('organization_id', organizationId)
-                .eq('active', true);
+                .eq('is_active', true);
 
             if (didsError || !allDIDs || allDIDs.length === 0) {
                 logDebug('DIDCallLimitService', `No active DIDs found for organization ${organizationId}`);
@@ -469,7 +469,7 @@ class DIDCallLimitService {
                 .from('phone_numbers')
                 .select('id, phone_number, area_code')
                 .eq('organization_id', organizationId)
-                .eq('active', true);
+                .eq('is_active', true);
 
             if (didsError || !allDIDs || allDIDs.length === 0) {
                 logDebug('DIDCallLimitService', `No active DIDs found for organization ${organizationId}`);
