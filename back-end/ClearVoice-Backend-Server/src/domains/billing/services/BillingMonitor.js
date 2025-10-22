@@ -242,9 +242,10 @@ class BillingMonitor {
             }
 
             // Record failed attempt
+            const attemptedAmountCents = Math.round((Math.abs(balanceDollars) + 100) * 100); // Convert dollars to cents
             await this.recordBillingAttempt(
                 org.id,
-                Math.abs(balanceDollars) + 100, // Attempted charge amount in dollars
+                attemptedAmountCents,
                 retryCount,
                 nextRetryAt ? 'pending' : 'failed',
                 {

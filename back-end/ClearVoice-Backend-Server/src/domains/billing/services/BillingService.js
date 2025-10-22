@@ -2312,10 +2312,10 @@ class BillingService {
         try {
             billingLog('💳 Attempting threshold charge', { organizationId });
 
-            // Get organization details including balance and Stripe customer ID
+            // Get organization details from organizations table
             const { data: org, error: orgError } = await this.supabase
                 .from('organizations')
-                .select('id, name, balance_cents, billing_threshold_cents, stripe_customer_id_dev, stripe_customer_id_prod, auto_billing_enabled, payment_retry_count')
+                .select('id, name, auto_billing_enabled, payment_retry_count')
                 .eq('id', organizationId)
                 .single();
 
@@ -2333,8 +2333,20 @@ class BillingService {
                 };
             }
 
-            const currentBalanceCents = org.balance_cents || 0;
-            const currentBalanceDollars = currentBalanceCents / 100;
+            // Get balance and Stripe customer ID from organization_balances table
+            const { data: balanceData, error: balanceError } = await this.supabase
+                .from('organization_balances')
+                .select('balance, stripe_customer_id')
+                .eq('organization_id', organizationId)
+                .single();
+
+            if (balanceError || !balanceData) {
+                throw new Error(`Organization balance not found: ${balanceError?.message || 'Unknown error'}`);
+            }
+
+            const currentBalanceDollars = balanceData.balance || 0;
+            const currentBalanceCents = Math.round(currentBalanceDollars * 100);
+            const stripeCustomerId = balanceData.stripe_customer_id;
 
             // Calculate charge amount: abs(balance) + $100 buffer
             const bufferCents = 10000; // $100
@@ -2348,11 +2360,9 @@ class BillingService {
                 buffer: bufferCents / 100
             });
 
-            // Get Stripe customer ID based on environment
+            // Initialize Stripe service
             const StripeService = require('./StripeService');
             const stripeService = new StripeService();
-            const customerIdField = stripeService._getCustomerIdField();
-            const stripeCustomerId = org[customerIdField];
 
             if (!stripeCustomerId) {
                 throw new Error('No Stripe customer ID found for organization');
