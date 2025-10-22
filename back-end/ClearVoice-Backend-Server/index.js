@@ -5636,6 +5636,48 @@ app.post('/api/v1/amd-result', async (req, res) => {
                 age_seconds: Math.floor(tempRecordAge / 1000)
             });
             
+            // 🛑 PAUSED CAMPAIGN PROTECTION: Check if campaign is paused
+            // Reject AMD results for paused campaigns to prevent zombie calls
+            const campaignId = callDetails?.campaign_id;
+            if (campaignId && isCampaignCall) {
+                const { data: campaign, error: campaignError } = await supabaseServiceRole
+                    .from('campaigns')
+                    .select('status, name')
+                    .eq('id', campaignId)
+                    .eq('organization_id', organizationId)
+                    .single();
+                
+                if (campaignError) {
+                    console.error(`⚠️ AMD Webhook: Error checking campaign status for ${campaignId}:`, campaignError);
+                    // Continue processing - don't block on campaign check errors
+                } else if (campaign && campaign.status !== 'active') {
+                    console.error(`🛑 PAUSED CAMPAIGN AMD REJECTED: Campaign "${campaign.name}" is ${campaign.status}`, {
+                        campaign_id: campaignId,
+                        campaign_name: campaign.name,
+                        campaign_status: campaign.status,
+                        callSid,
+                        temp_id: tempId,
+                        organization_id: organizationId,
+                        note: 'AMD result rejected because campaign was paused after call initiated'
+                    });
+                    
+                    // Mark temp record as rejected
+                    await supabaseServiceRole
+                        .from('temp_call_details')
+                        .update({ 
+                            processing_error: `Campaign ${campaign.status} - AMD result rejected`
+                        })
+                        .eq('id', tempId);
+                    
+                    // Return TwiML to hang up immediately
+                    const twiml = new twilio.twiml.VoiceResponse();
+                    twiml.hangup();
+                    return res.type('text/xml').send(twiml.toString());
+                }
+                
+                console.log(`✅ AMD Webhook: Campaign "${campaign?.name}" is active - proceeding with AMD result`);
+            }
+            
             // DON'T delete temp_call_details yet - billing webhook needs it
             // It will be cleaned up after billing completes or expire naturally
             console.log(`✅ AMD Webhook: Keeping temp_call_details record ${tempId} for billing webhook`);

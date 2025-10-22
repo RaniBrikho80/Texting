@@ -3,6 +3,7 @@ import { logInfo, logError, logWarn, logDebug } from '../../../shared/logger.js'
 import { getCampaignSuccessMetrics } from '../../../../tools/analysis/campaign-transcript-analyzer.js';
 import { BillingService } from '../../billing/services/BillingService.js';
 import { removeCampaignFromQueue } from './autodialer.js';
+import { getTwilioClientForOrganization } from '../../telephony/services/dids.js';
 
 /**
  * Campaign Service - Main business logic for campaign management
@@ -286,6 +287,95 @@ class CampaignService {
     }
 
     /**
+     * Cancel in-flight Twilio calls for a campaign
+     * @param {string} campaignId - Campaign ID
+     * @param {string} campaignName - Campaign name for logging
+     * @param {string} organizationId - Organization ID to get correct Twilio client
+     * @returns {Promise<Object>} Cancellation results
+     * @private
+     */
+    async _cancelInFlightCalls(campaignId, campaignName, organizationId) {
+        try {
+            logInfo('CampaignService', `🛑 Cancelling in-flight Twilio calls for paused campaign: ${campaignName} (${campaignId})`);
+
+            // Get organization-specific Twilio client (critical for organizations with their own subaccounts)
+            const twilioClient = await getTwilioClientForOrganization(organizationId);
+            if (!twilioClient) {
+                logError('CampaignService', `Cannot cancel calls - failed to get Twilio client for organization ${organizationId}`);
+                return { cancelled: 0, errors: 1, skipped: 0 };
+            }
+
+            // Query all active calls for this campaign
+            const { data: activeCalls, error: queryError } = await this.supabase
+                .from('calls')
+                .select('twilio_call_sid, status, lead_id')
+                .eq('campaign_id', campaignId)
+                .in('status', ['queued', 'ringing', 'in-progress']);
+
+            if (queryError) {
+                logError('CampaignService', `Error querying active calls for campaign ${campaignId}:`, queryError);
+                return { cancelled: 0, errors: 1, skipped: 0 };
+            }
+
+            if (!activeCalls || activeCalls.length === 0) {
+                logInfo('CampaignService', `✅ No active calls to cancel for campaign ${campaignName}`);
+                return { cancelled: 0, errors: 0, skipped: 0 };
+            }
+
+            logInfo('CampaignService', `Found ${activeCalls.length} active calls for campaign ${campaignName}:`, {
+                queued: activeCalls.filter(c => c.status === 'queued').length,
+                ringing: activeCalls.filter(c => c.status === 'ringing').length,
+                inProgress: activeCalls.filter(c => c.status === 'in-progress').length
+            });
+
+            const results = {
+                cancelled: 0,
+                errors: 0,
+                skipped: 0
+            };
+
+            // Cancel calls that are queued or ringing (can't cancel in-progress calls mid-conversation)
+            const cancellableCalls = activeCalls.filter(call => 
+                call.status === 'queued' || call.status === 'ringing'
+            );
+
+            for (const call of cancellableCalls) {
+                try {
+                    logInfo('CampaignService', `Cancelling Twilio call ${call.twilio_call_sid} (status: ${call.status})`);
+                    
+                    await twilioClient.calls(call.twilio_call_sid)
+                        .update({ status: 'canceled' });
+                    
+                    results.cancelled++;
+                    logInfo('CampaignService', `✅ Cancelled call ${call.twilio_call_sid}`);
+                } catch (twilioError) {
+                    results.errors++;
+                    logError('CampaignService', `❌ Failed to cancel call ${call.twilio_call_sid}:`, {
+                        error: twilioError.message,
+                        code: twilioError.code,
+                        status: twilioError.status,
+                        organization_id: organizationId,
+                        campaign_id: campaignId,
+                        note: 'Check if this organization uses its own Twilio subaccount'
+                    });
+                }
+            }
+
+            // Count in-progress calls as skipped (can't cancel mid-conversation)
+            results.skipped = activeCalls.filter(c => c.status === 'in-progress').length;
+            if (results.skipped > 0) {
+                logInfo('CampaignService', `⏭️ Skipped ${results.skipped} in-progress calls (will complete naturally)`);
+            }
+
+            logInfo('CampaignService', `🎯 Call cancellation complete for campaign ${campaignName}:`, results);
+            return results;
+        } catch (error) {
+            logError('CampaignService', `Error cancelling in-flight calls for campaign ${campaignId}:`, error);
+            return { cancelled: 0, errors: 1, skipped: 0 };
+        }
+    }
+
+    /**
      * Update campaign
      * @param {string} organizationId - Organization ID
      * @param {string} campaignId - Campaign ID
@@ -295,6 +385,16 @@ class CampaignService {
     async updateCampaign(organizationId, campaignId, updates) {
         try {
             logInfo('CampaignService', `Updating campaign ${campaignId}`, { updates });
+
+            // Check if status is being changed to 'paused'
+            const isPausing = updates.status === 'paused';
+            let campaignName = null;
+
+            if (isPausing) {
+                // Get campaign name for logging
+                const existingCampaign = await this.getCampaign(organizationId, campaignId);
+                campaignName = existingCampaign?.name || 'Unknown Campaign';
+            }
 
             // Remove fields that shouldn't be updated directly
             const allowedUpdates = { ...updates };
@@ -317,6 +417,13 @@ class CampaignService {
 
             if (!data) {
                 throw new Error('Campaign not found');
+            }
+
+            // If campaign was paused, cancel in-flight Twilio calls
+            if (isPausing) {
+                logInfo('CampaignService', `Campaign "${campaignName}" paused - cancelling in-flight calls...`);
+                const cancelResults = await this._cancelInFlightCalls(campaignId, campaignName, organizationId);
+                logInfo('CampaignService', `In-flight call cancellation results:`, cancelResults);
             }
 
             // Clear cache
