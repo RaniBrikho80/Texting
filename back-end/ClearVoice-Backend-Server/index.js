@@ -5689,7 +5689,7 @@ app.post('/api/v1/amd-result', async (req, res) => {
             });
             
             // 🛑 PAUSED CAMPAIGN PROTECTION: Check if campaign is paused
-            // Reject AMD results for paused campaigns to prevent zombie calls
+            // Only reject machine/voicemail calls - NEVER hang up on humans
             const campaignId = callDetails?.campaign_id;
             if (campaignId && isCampaignCall) {
                 const { data: campaign, error: campaignError } = await supabaseServiceRole
@@ -5703,31 +5703,61 @@ app.post('/api/v1/amd-result', async (req, res) => {
                     console.error(`⚠️ AMD Webhook: Error checking campaign status for ${campaignId}:`, campaignError);
                     // Continue processing - don't block on campaign check errors
                 } else if (campaign && campaign.status !== 'active') {
-                    console.error(`🛑 PAUSED CAMPAIGN AMD REJECTED: Campaign "${campaign.name}" is ${campaign.status}`, {
+                    // 🚨 CRITICAL: Only reject non-human calls for paused campaigns
+                    // If a human answered, we MUST continue the call - hanging up on a human is bad UX
+                    const isHuman = AnsweredBy === 'human';
+                    
+                    console.log(`🔍 PAUSED CAMPAIGN CHECK: Campaign "${campaign.name}" is ${campaign.status}`, {
                         campaign_id: campaignId,
                         campaign_name: campaign.name,
                         campaign_status: campaign.status,
+                        answered_by: AnsweredBy,
+                        is_human: isHuman,
                         callSid,
                         temp_id: tempId,
                         organization_id: organizationId,
-                        note: 'AMD result rejected because campaign was paused after call initiated'
+                        decision: isHuman ? 'CONTINUE - Human answered' : 'REJECT - Machine/voicemail for paused campaign'
                     });
                     
-                    // Mark temp record as rejected
-                    await supabaseServiceRole
-                        .from('temp_call_details')
-                        .update({ 
-                            processing_error: `Campaign ${campaign.status} - AMD result rejected`
-                        })
-                        .eq('id', tempId);
-                    
-                    // Return TwiML to hang up immediately
-                    const twiml = new twilio.twiml.VoiceResponse();
-                    twiml.hangup();
-                    return res.type('text/xml').send(twiml.toString());
+                    if (!isHuman) {
+                        // Safe to hang up on machine/voicemail calls
+                        console.error(`🛑 PAUSED CAMPAIGN AMD REJECTED: Campaign "${campaign.name}" is ${campaign.status} - rejecting ${AnsweredBy} call`, {
+                            campaign_id: campaignId,
+                            campaign_name: campaign.name,
+                            campaign_status: campaign.status,
+                            answered_by: AnsweredBy,
+                            callSid,
+                            temp_id: tempId,
+                            organization_id: organizationId,
+                            note: `AMD result rejected because campaign was ${campaign.status} and call went to ${AnsweredBy}`
+                        });
+                        
+                        // Mark temp record as rejected
+                        await supabaseServiceRole
+                            .from('temp_call_details')
+                            .update({ 
+                                processing_error: `Campaign ${campaign.status} - ${AnsweredBy} call rejected`
+                            })
+                            .eq('id', tempId);
+                        
+                        // Return TwiML to hang up immediately
+                        const twiml = new twilio.twiml.VoiceResponse();
+                        twiml.hangup();
+                        return res.type('text/xml').send(twiml.toString());
+                    } else {
+                        // Human answered - continue processing even though campaign is paused
+                        console.log(`✅ PAUSED CAMPAIGN OVERRIDE: Campaign "${campaign.name}" is ${campaign.status} BUT human answered - continuing call to avoid hanging up on person`, {
+                            campaign_id: campaignId,
+                            campaign_name: campaign.name,
+                            campaign_status: campaign.status,
+                            answered_by: AnsweredBy,
+                            callSid,
+                            note: 'Proceeding with human call despite paused campaign to avoid bad UX'
+                        });
+                    }
+                } else {
+                    console.log(`✅ AMD Webhook: Campaign "${campaign?.name}" is active - proceeding with AMD result`);
                 }
-                
-                console.log(`✅ AMD Webhook: Campaign "${campaign?.name}" is active - proceeding with AMD result`);
             }
             
             // DON'T delete temp_call_details yet - billing webhook needs it
