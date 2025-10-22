@@ -1962,7 +1962,7 @@ class CallTracker {
 
             const { data: staleCalls, error } = await supabase
                 .from('calls')
-                .select('call_sid, organization_id, status, created_at, updated_at')
+                .select('id, call_sid, organization_id, status, created_at, updated_at')
                 .lt('created_at', stalenessThreshold.toISOString()) // Check calls created a while ago
                 .not('status', 'in', `(${terminalStates.join(',')})`);
 
@@ -1984,24 +1984,26 @@ class CallTracker {
                     for (const call of orphanedCalls) {
                         try {
                             const duration = Math.floor((new Date(call.updated_at || now).getTime() - new Date(call.created_at).getTime()) / 1000);
-                            await supabase
+                            const { data, error: updateError } = await supabase
                                 .from('calls')
                                 .update({
                                     status: 'failed',
-                                    call_outcome: 'failed_to_initialize',
+                                    call_outcome: 'failed',
                                     ended_at: now.toISOString(),
                                     updated_at: now.toISOString(),
                                     duration: duration,
                                     metadata: { ended_reason: 'Orphaned call cleanup: Call never received Twilio SID' }
                                 })
-                                .eq('organization_id', call.organization_id)
-                                .eq('status', call.status)
-                                .eq('created_at', call.created_at);
+                                .eq('id', call.id);
                             
-                            logInfo('STALE_CALL_CLEANUP', `Cleaned up orphaned call (org: ${call.organization_id}), status: ${call.status}, created: ${call.created_at}`);
-                            this._broadcastUpdate(call.organization_id);
+                            if (updateError) {
+                                logError('STALE_CALL_CLEANUP', `Failed to update orphaned call ID ${call.id} (org: ${call.organization_id})`, updateError);
+                            } else {
+                                logInfo('STALE_CALL_CLEANUP', `✅ Cleaned up orphaned call ID ${call.id} (org: ${call.organization_id}), status: ${call.status}, created: ${call.created_at}`);
+                                this._broadcastUpdate(call.organization_id);
+                            }
                         } catch (updateError) {
-                            logError('STALE_CALL_CLEANUP', `Failed to update orphaned call (org: ${call.organization_id})`, updateError);
+                            logError('STALE_CALL_CLEANUP', `Exception updating orphaned call ID ${call.id} (org: ${call.organization_id})`, updateError);
                         }
                     }
                 }
