@@ -11,7 +11,7 @@ import {
 import { authenticateToken, requirePermission, requireAnyPermission } from '../../../shared/middleware/auth.js';
 import DIDCallLimitService from '../services/DIDCallLimitService.js';
 import DIDDailyResetService from '../services/DIDDailyResetService.js';
-import { autodialer } from '../../campaigns/services/autodialer.js';
+import autodialer from '../../campaigns/services/autodialer.js';
 
 const router = express.Router();
 
