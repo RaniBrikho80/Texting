@@ -84,6 +84,7 @@ Supabase (PostgreSQL) serves as the primary database, implementing comprehensive
 - **Premium Phone Number Provisioning System**: Fortune 500-quality bulk phone number purchasing with a multi-step modal flow and backend support.
 - **Stale Call Protection System**: Four-layer safeguard system preventing transfers on dead/orphaned calls.
 - **Paused Campaign Protection**: Critical safeguard in the master dial loop verifies campaign status is 'active' before initiating calls.
+- **Campaign Transfer Loop Protection**: Atomic state transition using optimistic locking prevents infinite reconnection loops when recipients hang up on campaign direct transfers. The connect-action webhook uses a conditional database update (`.is('transfer_status', null)`) to ensure only one request can initiate a phone transfer, preventing race conditions where multiple webhook invocations could re-dial the same number repeatedly.
 
 ## External Dependencies
 

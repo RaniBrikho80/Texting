@@ -2423,6 +2423,25 @@ app.post('/api/v1/connect-action', async (req, res) => {
         // 🚨 CRITICAL SAFEGUARD: Check if this is a PHONE TRANSFER (regardless of number validity)
         // This MUST happen BEFORE AI reconnection logic to prevent phone transfers from falling through
         if (transferMode === 'phone') {
+            // 🛑 INFINITE LOOP PROTECTION: Check if transfer has already been attempted
+            // This prevents multiple connect-action calls from re-dialing the same number repeatedly
+            const transferAlreadyAttempted = ['in-progress', 'completed', 'failed'].includes(call.transfer_status);
+            if (transferAlreadyAttempted) {
+                console.error('🛑 PHONE TRANSFER ALREADY ATTEMPTED - Preventing infinite loop:', {
+                    callSid: CallSid,
+                    transfer_status: call.transfer_status,
+                    transfer_mode: transferMode,
+                    transfer_number: transferNumber,
+                    organization_id: call.organization_id,
+                    note: 'Transfer has already been attempted for this call - hanging up to prevent reconnection loop'
+                });
+                
+                // Hang up immediately to prevent re-dialing
+                const hangupTwiml = new VoiceResponse();
+                hangupTwiml.hangup();
+                return res.type('text/xml').send(hangupTwiml.toString());
+            }
+            
             // 🚨 STALE CALL PROTECTION: Verify call is still in active state before attempting phone transfer
             const terminalStatuses = ['completed', 'failed', 'no-answer', 'busy', 'canceled'];
             if (terminalStatuses.includes(call.status)) {
@@ -2488,6 +2507,48 @@ app.post('/api/v1/connect-action', async (req, res) => {
             });
             
             try {
+                // 🚨 CRITICAL: Atomic state transition to prevent race conditions
+                // Only set transfer_status to 'in-progress' if it's currently NULL
+                // This ensures only ONE connect-action call can execute the dial
+                const { data: updateResult, error: updateError } = await supabaseServiceRole
+                    .from('calls')
+                    .update({ 
+                        transfer_status: 'in-progress',
+                        transfer_initiated_at: new Date().toISOString()
+                    })
+                    .eq('call_sid', CallSid)
+                    .is('transfer_status', null)
+                    .select('id');
+                
+                if (updateError) {
+                    console.error('❌ PHONE TRANSFER: Failed to update transfer status:', {
+                        callSid: CallSid,
+                        error: updateError.message,
+                        note: 'Database error during atomic status update'
+                    });
+                    
+                    // Database error - hang up to be safe
+                    const hangupTwiml = new VoiceResponse();
+                    hangupTwiml.hangup();
+                    return res.type('text/xml').send(hangupTwiml.toString());
+                }
+                
+                // Check if update succeeded (exactly 1 row updated)
+                if (!updateResult || updateResult.length === 0) {
+                    console.error('🛑 PHONE TRANSFER: Atomic update failed - another request already initiated transfer:', {
+                        callSid: CallSid,
+                        transfer_status: call.transfer_status,
+                        note: 'This is the second/third connect-action call - hanging up to prevent infinite loop'
+                    });
+                    
+                    // Another request won the race - hang up to prevent duplicate dial
+                    const hangupTwiml = new VoiceResponse();
+                    hangupTwiml.hangup();
+                    return res.type('text/xml').send(hangupTwiml.toString());
+                }
+                
+                console.log('✅ PHONE TRANSFER: Atomic transfer status update successful for', CallSid);
+                
                 // Get organization's Twilio client for caller ID
                 const orgTwilioClient = await getTwilioClientForOrganization(call.organization_id);
                 
@@ -2518,15 +2579,6 @@ app.post('/api/v1/connect-action', async (req, res) => {
                     method: 'POST'
                 });
                 dial.number(transferNumber);
-                
-                // Update transfer status to in-progress
-                await supabaseServiceRole
-                    .from('calls')
-                    .update({ 
-                        transfer_status: 'in-progress',
-                        transfer_initiated_at: new Date().toISOString()
-                    })
-                    .eq('call_sid', CallSid);
                 
                 console.log('✅ PHONE TRANSFER: TwiML generated successfully for', CallSid);
                 return res.type('text/xml').send(twiml.toString());
