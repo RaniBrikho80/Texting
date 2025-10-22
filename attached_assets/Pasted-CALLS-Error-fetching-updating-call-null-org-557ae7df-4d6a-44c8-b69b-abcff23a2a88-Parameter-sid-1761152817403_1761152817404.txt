@@ -1,0 +1,47 @@
+CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T17:06:48.398Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead b6a357b0-66b8-4c66-bb5e-ad99853fb809 with transfer settings: { transfer_mode: 'phone', transfer_number: '2488502952' }
+[2025-10-22T17:06:48.398Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead b6a357b0-66b8-4c66-bb5e-ad99853fb809, campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:06:48.398Z] 🔵 INFO [Campaign] Processing campaign lead b6a357b0-66b8-4c66-bb5e-ad99853fb809 for campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:06:48.834Z] 🔵 INFO [Campaign] Initiating call for lead b6a357b0-66b8-4c66-bb5e-ad99853fb809, campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:06:49.237Z] 🔵 INFO [Campaign] Call failed for lead b6a357b0-66b8-4c66-bb5e-ad99853fb809: No suitable DID found
+⏸ 5:06:49 PM Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 PAUSED: Rate limit enforced (942ms < 1000ms)
+[2025-10-22T17:06:49.449Z] 🔵 INFO [Campaign] Failed call attempt recorded: attempt #1 for lead b6a357b0-66b8-4c66-bb5e-ad99853fb809
+[2025-10-22T17:06:50.503Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead 6beca725-fff9-42b2-9a30-4518d25139c3 with transfer settings: { transfer_mode: 'phone', transfer_number: '2488502952' }
+[2025-10-22T17:06:50.503Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead 6beca725-fff9-42b2-9a30-4518d25139c3, campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:06:50.503Z] 🔵 INFO [Campaign] Processing campaign lead 6beca725-fff9-42b2-9a30-4518d25139c3 for campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:06:50.982Z] 🔵 INFO [Campaign] Initiating call for lead 6beca725-fff9-42b2-9a30-4518d25139c3, campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+⏸ 5:06:51 PM Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 PAUSED: Rate limit enforced (845ms < 1000ms)
+[2025-10-22T17:06:51.308Z] 🔵 INFO [Campaign] Call failed for lead 6beca725-fff9-42b2-9a30-4518d25139c3: No suitable DID found
+[2025-10-22T17:06:51.529Z] 🔵 INFO [Campaign] Failed call attempt recorded: attempt #1 for lead 6beca725-fff9-42b2-9a30-4518d25139c3
+[2025-10-22T17:06:52.427Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead ca27280f-f922-49c9-8194-9239336a9183 with transfer settings: { transfer_mode: 'phone', transfer_number: '2488502952' }
+[2025-10-22T17:06:52.427Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead ca27280f-f922-49c9-8194-9239336a9183, campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:06:52.427Z] 🔵 INFO [Campaign] Processing campaign lead ca27280f-f922-49c9-8194-9239336a9183 for campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:06:52.887Z] 🔵 INFO [CampaignService] Pausing campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:06:52.887Z] 🔵 INFO [CampaignService] Updating campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f {
+  updates: { status: 'paused', paused_at: '2025-10-22T17:06:52.887Z' }
+}
+[2025-10-22T17:06:52.913Z] 🔵 INFO [Campaign] Initiating call for lead ca27280f-f922-49c9-8194-9239336a9183, campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:06:53.001Z] 🔵 INFO [CampaignService] Campaign "Test12421342134213" paused - cancelling in-flight calls...
+[2025-10-22T17:06:53.001Z] 🔵 INFO [CampaignService] 🛑 Cancelling in-flight Twilio calls for paused campaign: Test12421342134213 (f045b355-208f-4e1e-8c5b-117c1bf9b78f)
+[2025-10-22T17:06:53.122Z] 🟠 IMPORTANT [CampaignService] Error querying active calls for campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f: {
+  code: '42703',
+  details: null,
+  hint: null,
+  message: 'column calls.twilio_call_sid does not exist'
+}
+[2025-10-22T17:06:53.122Z] 🔵 INFO [CampaignService] In-flight call cancellation results: { cancelled: 0, errors: 1, skipped: 0 }
+[2025-10-22T17:06:53.122Z] 🔵 INFO [CampaignService] Campaign updated successfully: f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:06:53.123Z] 🔵 INFO [CAMPAIGN_QUEUE] Removed 84 leads from campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88. Queue size: 0
+[2025-10-22T17:06:53.123Z] 🔵 INFO [CampaignService] Removed 84 queued leads from autodialer for paused campaign f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:06:53.123Z] 🔵 INFO [CampaignService] Campaign paused successfully: f045b355-208f-4e1e-8c5b-117c1bf9b78f
+[2025-10-22T17:06:53.123Z] 🔵 INFO [CampaignRoutes] Stopping autodialer for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88 due to campaign pause
+[2025-10-22T17:06:53.123Z] 🔵 INFO [Autodialer] === Stopping Autodialer for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[2025-10-22T17:06:53.190Z] 🔵 INFO [Autodialer] Autodialer stopped for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88: { isActive: false, timestamp: '2025-10-22T17:06:53.190Z' }
+[2025-10-22T17:06:53.190Z] 🔵 INFO [Autodialer] === Autodialer Stop Complete for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[2025-10-22T17:06:53.190Z] 🔵 INFO [CampaignRoutes] Autodialer stopped successfully for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+⏸ 5:06:53 PM Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 PAUSED: Rate limit enforced (896ms < 1000ms)
+[2025-10-22T17:06:53.329Z] 🔵 INFO [Campaign] Call failed for lead ca27280f-f922-49c9-8194-9239336a9183: No suitable DID found
+[2025-10-22T17:06:53.538Z] 🔵 INFO [Campaign] Failed call attempt recorded: attempt #1 for lead ca27280f-f922-49c9-8194-9239336a9183
+[2025-10-22T17:06:53.800Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-22T17:06:53.968Z] Starting Twilio sync #435...
