@@ -1973,7 +1973,41 @@ class CallTracker {
 
             if (staleCalls && staleCalls.length > 0) {
                 logImportant('STALE_CALL_CLEANUP', `Found ${staleCalls.length} potentially stale calls to process.`);
-                for (const call of staleCalls) {
+                
+                // Separate orphaned calls (null SID) from normal stale calls
+                const orphanedCalls = staleCalls.filter(call => !call.call_sid);
+                const normalStaleCalls = staleCalls.filter(call => call.call_sid);
+                
+                // Handle orphaned calls (no Twilio SID) - update database directly
+                if (orphanedCalls.length > 0) {
+                    logImportant('STALE_CALL_CLEANUP', `Found ${orphanedCalls.length} orphaned calls (null SID) to clean up.`);
+                    for (const call of orphanedCalls) {
+                        try {
+                            const duration = Math.floor((new Date(call.updated_at || now).getTime() - new Date(call.created_at).getTime()) / 1000);
+                            await supabase
+                                .from('calls')
+                                .update({
+                                    status: 'failed',
+                                    call_outcome: 'failed_to_initialize',
+                                    ended_at: now.toISOString(),
+                                    updated_at: now.toISOString(),
+                                    duration: duration,
+                                    metadata: { ended_reason: 'Orphaned call cleanup: Call never received Twilio SID' }
+                                })
+                                .eq('organization_id', call.organization_id)
+                                .eq('status', call.status)
+                                .eq('created_at', call.created_at);
+                            
+                            logInfo('STALE_CALL_CLEANUP', `Cleaned up orphaned call (org: ${call.organization_id}), status: ${call.status}, created: ${call.created_at}`);
+                            this._broadcastUpdate(call.organization_id);
+                        } catch (updateError) {
+                            logError('STALE_CALL_CLEANUP', `Failed to update orphaned call (org: ${call.organization_id})`, updateError);
+                        }
+                    }
+                }
+                
+                // Handle normal stale calls with Twilio SIDs
+                for (const call of normalStaleCalls) {
                     logImportant('STALE_CALL_CLEANUP', `Processing stale call ${call.call_sid} (org: ${call.organization_id}), current status: ${call.status}, created: ${call.created_at}`);
                     // endCall is now org-scoped and handles DB updates and broadcasts
                     await this.endCall(call.call_sid, call.organization_id, 'failed', {
@@ -4320,6 +4354,12 @@ class CallTracker {
                 const { call_sid: callSid, organization_id, status: currentStatus, created_at } = call;
                 if (!organization_id) {
                     logImportant('MONITOR_CALLS', `Skipping call ${callSid} in _monitorCalls due to missing organization_id.`);
+                    continue;
+                }
+                
+                // Skip orphaned calls (null SID) - these will be handled by cleanupStaleCalls
+                if (!callSid) {
+                    logTrace('MONITOR_CALLS', `Skipping orphaned call (null SID) for org ${organization_id}. Will be cleaned up by stale call cleanup.`);
                     continue;
                 }
                 
