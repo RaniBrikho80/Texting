@@ -1,0 +1,227 @@
+ Error recording billing attempt: {
+  code: '22P02',
+  details: null,
+  hint: null,
+  message: 'invalid input syntax for type integer: "125.53999999999999"'
+}
+[BillingMonitor] ✅ Billing monitor started successfully
+[Server] ✅ Billing Monitor Service started successfully (checks every 5 minutes)
+[2025-10-22T19:43:35.486Z] 🔵 INFO [[SalesforceRetryProcessor] Starting retry processor (runs every 5 minutes)] undefined
+[2025-10-22T19:43:35.486Z] 🔵 INFO [[SalesforceRetryProcessor] Processing retry queue] undefined
+[2025-10-22T19:43:35.523Z] 🟠 IMPORTANT [[SalesforceRetryProcessor] Error fetching retry queue:] [object Object]
+[Server] ✅ Salesforce Retry Processor started successfully (checks every 5 minutes)
+[Server] Background service initialization complete
+[2025-10-22T19:43:35.943Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/54 active orgs
+
+🔄 [2025-10-22T19:43:45.093Z] Starting Twilio sync #1...
+📋 Found 26 organizations with Twilio credentials
+[WARNING] getActiveCalls for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88: Found 89 active calls (created after 2025-10-22T19:13:50.172Z) - this may indicate orphaned calls
+[WARNING] /active-calls endpoint for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88: Returning 89 calls - this may indicate orphaned calls
+[2025-10-22T19:43:50.620Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: Bad Request
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+
+🔄 [2025-10-22T19:43:55.093Z] Starting Twilio sync #1...
+📋 Found 26 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-22T19:44:02.007Z] 🔵 INFO [MONITOR_CALLS] Monitoring 50 active calls from Supabase.
+[2025-10-22T19:44:02.046Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.089Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.103Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Found 1 potentially stale calls to process.
+[2025-10-22T19:44:02.103Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Processing stale call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88), current status: initiating, created: 2025-10-22T16:43:56.951+00:00
+[2025-10-22T19:44:02.103Z] 🔴 CRITICAL [END_CALL] Call SID missing for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88. Cannot end call.
+[2025-10-22T19:44:02.138Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.187Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.222Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.264Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.337Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.371Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.413Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.447Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.482Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.516Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.555Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.589Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.645Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.684Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.721Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.753Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.788Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.833Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.938Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:02.977Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.019Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.053Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.096Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.128Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.162Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.194Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.224Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.260Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.296Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.331Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.365Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.408Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.443Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.481Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.524Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.559Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.607Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.644Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.683Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.723Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.759Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.792Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.829Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.885Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.923Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.956Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:03.987Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:04.028Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+
+🔄 [2025-10-22T19:44:05.094Z] Starting Twilio sync #1...
+📋 Found 26 organizations with Twilio credentials
+✅ Sync #1 completed in 30766ms
+[2025-10-22T19:44:05.961Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/54 active orgs
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #2 completed in 29159ms
+
+🔄 [2025-10-22T19:44:15.094Z] Starting Twilio sync #3...
+📋 Found 26 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+
+🔄 [2025-10-22T19:44:25.094Z] Starting Twilio sync #3...
+📋 Found 26 organizations with Twilio credentials
+✅ Sync #3 completed in 30746ms
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-22T19:44:32.016Z] 🔵 INFO [MONITOR_CALLS] Monitoring 50 active calls from Supabase.
+[2025-10-22T19:44:32.046Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Found 1 potentially stale calls to process.
+[2025-10-22T19:44:32.046Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Processing stale call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88), current status: initiating, created: 2025-10-22T16:43:56.951+00:00
+[2025-10-22T19:44:32.046Z] 🔴 CRITICAL [END_CALL] Call SID missing for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88. Cannot end call.
+[2025-10-22T19:44:32.057Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.099Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.145Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.200Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.246Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.289Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.329Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.367Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.414Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.456Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.494Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.539Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.597Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.642Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.704Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.751Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.794Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.842Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.891Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.945Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:32.992Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:33.039Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:33.137Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:33.185Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:33.229Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:33.269Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:33.322Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:33.369Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:33.411Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:33.455Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:33.508Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:33.565Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:33.615Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:33.665Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:33.712Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:33.759Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:33.813Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:33.855Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:33.920Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:33.961Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:34.000Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:34.044Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:34.095Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:34.146Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:34.188Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:34.252Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:34.309Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:34.350Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:34.389Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:44:34.428Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+✅ Sync #4 completed in 29500ms
+[2025-10-22T19:44:35.094Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-22T19:44:35.096Z] Starting Twilio sync #5...
+📋 Found 26 organizations with Twilio credentials
+[2025-10-22T19:44:35.979Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/54 active orgs
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+
+🔄 [2025-10-22T19:44:45.097Z] Starting Twilio sync #5...
+📋 Found 26 organizations with Twilio credentials
+✅ Sync #5 completed in 31263ms
+[WARNING] getActiveCalls for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88: Found 77 active calls (created after 2025-10-22T19:14:50.020Z) - this may indicate orphaned calls
+[WARNING] /active-calls endpoint for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88: Returning 77 calls - this may indicate orphaned calls
+[2025-10-22T19:44:50.676Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: Bad Request
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+
+🔄 [2025-10-22T19:44:55.097Z] Starting Twilio sync #6...
+📋 Found 26 organizations with Twilio credentials
+✅ Sync #6 completed in 32163ms
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-22T19:45:02.014Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Found 1 potentially stale calls to process.
+[2025-10-22T19:45:02.014Z] 🟠 IMPORTANT [STALE_CALL_CLEANUP] Processing stale call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88), current status: initiating, created: 2025-10-22T16:43:56.951+00:00
+[2025-10-22T19:45:02.014Z] 🔴 CRITICAL [END_CALL] Call SID missing for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88. Cannot end call.
+[2025-10-22T19:45:02.056Z] 🔵 INFO [MONITOR_CALLS] Monitoring 50 active calls from Supabase.
+[2025-10-22T19:45:02.101Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:02.142Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:02.189Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:02.226Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:02.267Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:02.307Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:02.393Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:02.439Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:02.482Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:02.540Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:02.585Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:02.654Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:02.703Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:02.758Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:02.805Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:02.884Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:02.928Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:02.968Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.015Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.065Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.102Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.148Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.201Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.239Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.281Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.322Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.373Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.423Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.478Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.525Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.567Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.629Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.678Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.732Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.768Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.810Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.850Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.894Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.940Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:03.983Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:04.029Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:04.068Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:04.109Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:04.172Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:04.224Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:04.279Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:04.336Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:04.386Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:04.424Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+[2025-10-22T19:45:04.501Z] 🟠 IMPORTANT [MONITOR_CALLS] Error fetching/updating call null (org: 557ae7df-4d6a-44c8-b69b-abcff23a2a88): Parameter 'sid' is not valid.
+
+🔄 [2025-10-22T19:45:05.098Z] Starting Twilio sync #7...
+📋 Found 26 organizations with Twilio credentials
+[2025-10-22T19:45:06.002Z] 🔵 INFO [Autodialer] [MASTER
