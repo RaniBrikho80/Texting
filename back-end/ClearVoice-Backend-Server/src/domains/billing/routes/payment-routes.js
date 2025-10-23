@@ -69,8 +69,8 @@ router.post('/create-payment-intent', authenticateToken, async (req, res) => {
                 console.log(`💡 DETECTED DOLLARS: $${normalizedAmount}`);
             }
             
-            // TEMPORARY SAFETY LIMITS - $100 max to prevent overcharge issues
-            const MAX_AMOUNT = 100;   // $100 maximum (TEMPORARY LIMIT)
+            // Safety limits for top-up payments
+            const MAX_AMOUNT = 10000;   // $10,000 maximum per transaction
             const MIN_AMOUNT = 1;     // $1 minimum
             
             if (normalizedAmount > MAX_AMOUNT) {
@@ -85,9 +85,9 @@ router.post('/create-payment-intent', authenticateToken, async (req, res) => {
                 });
             }
             
-            // FINAL VALIDATION: Ensure amount makes sense
+            // FINAL VALIDATION: Log large payments for monitoring
             if (normalizedAmount > 5000) {
-                console.warn(`⚠️  LARGE PAYMENT: $${normalizedAmount} - requires extra validation`);
+                console.warn(`⚠️  LARGE PAYMENT: $${normalizedAmount} - monitoring for security`);
             }
             
             console.log(`✅ VALIDATED AMOUNT: $${normalizedAmount} (from input: ${amount})`);
