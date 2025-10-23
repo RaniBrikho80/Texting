@@ -199,6 +199,7 @@ async function checkAndProcessScheduledCalls() {
                 const call = await twilioClient.calls.create({
                     to: leadObject.phone_number,
                     from: fromNumber,
+                    timeout: 60, // Maximum ring time: 60 seconds before call is terminated
                     twiml: twimlString,
                     statusCallback: `${BASE_URL}/api/v1/call-status?temp_id=${tempRecord.id}`, // Include temp_id for webhook lookup
                     statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed'],

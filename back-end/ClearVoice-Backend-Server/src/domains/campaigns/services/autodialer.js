@@ -1407,6 +1407,7 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
             const callOptions = {
                 to: phoneNumber,
                 from: fromDID,
+                timeout: 60, // Maximum ring time: 60 seconds before call is terminated
                 statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/call-status?temp_id=${tempRecord.id}`,
                 statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed']
             };
