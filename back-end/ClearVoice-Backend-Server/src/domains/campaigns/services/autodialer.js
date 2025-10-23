@@ -1460,7 +1460,8 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
             
             // Check monthly call limit before creating the call
             try {
-                const { UserService } = await import('../../organizations/services/UserService.js');
+                const UserServiceModule = await import('../../organizations/services/UserService.js');
+                const UserService = UserServiceModule.default;
                 const userService = new UserService();
                 
                 const limitCheck = await userService.checkOrganizationCallLimit(organization_id);
@@ -1494,8 +1495,15 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                 if (error.message && error.message.includes('Monthly call limit exceeded')) {
                     throw error; // Re-throw call limit errors to stop call creation
                 }
-                logWarn('Campaign', `Call limit check failed for org ${organization_id}, proceeding with call:`, error.message);
-                // Continue with call creation if limit check fails (to avoid service disruption)
+                // CRITICAL FIX: Fail closed instead of proceeding when limit check fails
+                // This prevents overwhelming Twilio and causing calls to get stuck in "initiated" status
+                logError('Campaign', `🚨 CRITICAL: Call limit check service failed for org ${organization_id}. ABORTING call to prevent Twilio backlog.`, {
+                    error: error.message,
+                    stack: error.stack,
+                    leadId: lead.id,
+                    organization_id
+                });
+                return { success: false, reason: 'Call limit check service unavailable - aborting for safety' };
             }
             
             // RACE CONDITION FIX: Create database record BEFORE Twilio call
