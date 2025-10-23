@@ -887,23 +887,30 @@ export function requireAnyPermission(permissions, options = {}) {
         }
 
         // Check if user is an organization admin - bypass permission checks for org admins
-        const { data: userRole, error: roleError } = await supabase
+        // Query ALL roles (resilient to duplicate membership records)
+        const { data: userRoles, error: roleError } = await supabase
           .from('user_roles')
           .select('*, roles!inner(slug, name)')
           .eq('user_id', userId)
-          .eq('organization_id', organizationId)
-          .maybeSingle();
+          .eq('organization_id', organizationId);
 
         console.log(`requireAnyPermission: Checking user role for ${userId} in org ${organizationId}:`, { 
-          userRole, 
+          userRolesCount: userRoles?.length || 0,
           roleError,
           permissions,
           userEmail: req.user?.email 
         });
 
-        if (!roleError && userRole && userRole.roles && (userRole.roles.slug === 'admin' || userRole.roles.slug === 'owner' || userRole.roles.slug === 'law_firm_admin')) {
-          console.log(`requireAnyPermission: User ${userId} has role ${userRole.roles.slug} for org ${organizationId}, bypassing permission checks`);
-          return next();
+        // Grant access if ANY of the role records grant admin privileges
+        if (!roleError && userRoles && userRoles.length > 0) {
+          const adminRole = userRoles.find(ur => 
+            ur.roles && (ur.roles.slug === 'admin' || ur.roles.slug === 'owner' || ur.roles.slug === 'law_firm_admin')
+          );
+          
+          if (adminRole) {
+            console.log(`requireAnyPermission: User ${userId} has role ${adminRole.roles.slug} for org ${organizationId} (found in ${userRoles.length} membership record(s)), bypassing permission checks`);
+            return next();
+          }
         }
       }
 
@@ -976,16 +983,23 @@ export function requireAllPermissions(permissions, options = {}) {
         }
 
         // Check if user is an organization admin - bypass permission checks for org admins
-        const { data: userRole, error: roleError } = await supabase
+        // Query ALL roles (resilient to duplicate membership records)
+        const { data: userRoles, error: roleError } = await supabase
           .from('user_roles')
           .select('*, roles!inner(slug, name)')
           .eq('user_id', userId)
-          .eq('organization_id', organizationId)
-          .maybeSingle();
+          .eq('organization_id', organizationId);
 
-        if (!roleError && userRole && userRole.roles && (userRole.roles.slug === 'admin' || userRole.roles.slug === 'owner' || userRole.roles.slug === 'law_firm_admin')) {
-          console.log(`requireAllPermissions: User ${userId} is an organization admin/owner/law_firm_admin for org ${organizationId}, bypassing permission checks`);
-          return next();
+        // Grant access if ANY of the role records grant admin privileges
+        if (!roleError && userRoles && userRoles.length > 0) {
+          const adminRole = userRoles.find(ur => 
+            ur.roles && (ur.roles.slug === 'admin' || ur.roles.slug === 'owner' || ur.roles.slug === 'law_firm_admin')
+          );
+          
+          if (adminRole) {
+            console.log(`requireAllPermissions: User ${userId} has role ${adminRole.roles.slug} for org ${organizationId} (found in ${userRoles.length} membership record(s)), bypassing permission checks`);
+            return next();
+          }
         }
       }
 
