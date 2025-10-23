@@ -163,14 +163,18 @@ export async function getReportingSummary(organization_id, range = '30days') {
   // Fetch organization data to get subscription plan info
   const { data: orgData, error: orgError } = await supabase
     .from('organizations')
-    .select('enterprise_billing_config')
+    .select('enterprise_billing_config, bypass_payment')
     .eq('id', organization_id)
     .single();
     
   let subscriptionPlan = 'Standard';
-  if (orgData && orgData.enterprise_billing_config) {
-    // If billing_model is per_minute, it's an Enterprise plan
-    if (orgData.enterprise_billing_config.billing_model === 'per_minute') {
+  if (orgData) {
+    // Organizations with bypass_payment enabled are Enterprise trial customers
+    if (orgData.bypass_payment === true) {
+      subscriptionPlan = 'Enterprise';
+    } 
+    // Also check enterprise_billing_config for per_minute billing model
+    else if (orgData.enterprise_billing_config?.billing_model === 'per_minute') {
       subscriptionPlan = 'Enterprise';
     }
   }
