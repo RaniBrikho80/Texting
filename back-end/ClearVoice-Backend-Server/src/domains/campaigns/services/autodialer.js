@@ -1115,6 +1115,14 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
      */
     async _initiateCallForCampaign(lead, organization_id, orgConfig) {
         orgConfig.metrics.callsMade++;
+        
+        // Define campaign settings at function scope to use throughout
+        const campaignSettings = {
+            transfer_mode: lead._campaign_transfer_mode || 'softphone',
+            transfer_number: lead._campaign_transfer_number || null,
+            caller_id_mode: lead._campaign_caller_id_mode || 'lojiq_number'
+        };
+        
         try {
             const phoneNumber = lead?.phone_number;
             if (!phoneNumber) {
@@ -1252,13 +1260,6 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                     return { success: false, reason: 'No campaign prompt configured' };
                 }
                 // --- End Select AI Agent ---
-
-                // Use transfer settings from lead object (attached when queued)
-                const campaignSettings = {
-                    transfer_mode: lead._campaign_transfer_mode || 'softphone',
-                    transfer_number: lead._campaign_transfer_number || null,
-                    caller_id_mode: lead._campaign_caller_id_mode || 'lojiq_number'
-                };
                 
                 logInfo('Campaign', `🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead ${lead.id}`, {
                     organization_id,
