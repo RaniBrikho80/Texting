@@ -1,0 +1,416 @@
+
+    created_at: '2025-10-21T21:40:58.413',
+    credit_score: null,
+    email_address: null,
+    property_address: null,
+    annual_income: null,
+    notes: null,
+    status: 'pending',
+    call_duration: null,
+    last_call_attempt: null,
+    organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+    campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+    campaign_attempts: 0,
+    last_campaign_attempt_at: null,
+    campaign_disposition_id: null,
+    is_suppressed: false,
+    suppressed_at: null,
+    suppressed_reason: null,
+    _campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+    _campaign_name: 'Tester123',
+    _is_campaign_lead: true,
+    _campaign_transfer_mode: 'phone',
+    _campaign_transfer_number: '5868734576',
+    _campaign_caller_id_mode: 'lojiq_number',
+    _campaign_enable_amd: true,
+    _campaign_voice_config: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+  }
+}
+[2025-10-23T17:17:57.127Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead bf4a8906-0521-483f-803b-386906d9eba2 with transfer settings: { transfer_mode: 'phone', transfer_number: '5868734576' }
+[2025-10-23T17:17:57.127Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead bf4a8906-0521-483f-803b-386906d9eba2, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec
+[2025-10-23T17:17:57.127Z] 🔵 INFO [Campaign] Processing campaign lead bf4a8906-0521-483f-803b-386906d9eba2 for campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-23T17:17:57.730Z] 🔵 INFO [Campaign] Initiating call for lead bf4a8906-0521-483f-803b-386906d9eba2, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec
+  📞 ⚡ Fast DID selected: +12482438204 for area 248 (150ms, exact match)
+⏸ 5:17:57 PM Org 09ea36df-b780-4e3f-9d90-7866ed53aa83 PAUSED: Rate limit enforced (945ms < 1000ms)
+🔍 [CAMPAIGN PROMPT] Loading approved prompt for campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec: {
+  expectedPromptName: 'campaign_7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83'
+}
+✅ [CAMPAIGN PROMPT] Using approved campaign prompt: {
+  promptName: 'campaign_7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  campaignId: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  hasContent: true
+}
+[2025-10-23T17:17:58.139Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead bf4a8906-0521-483f-803b-386906d9eba2 {
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: 'bf4a8906-0521-483f-803b-386906d9eba2',
+  campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  timestamp: '2025-10-23T17:17:58.139Z'
+}
+[2025-10-23T17:17:58.139Z] 🔵 INFO [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: 'bf4a8906-0521-483f-803b-386906d9eba2',
+  campaignId: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  lead_name: 'Lead +12483213862'
+}
+✅ [CAMPAIGN CALL] Call details prepared: {
+  leadId: 'bf4a8906-0521-483f-803b-386906d9eba2',
+  campaignId: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  hasPrompt: true,
+  hasVoiceConfig: true,
+  voiceConfig: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+}
+[2025-10-23T17:17:58.139Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 3: About to create temp_call_details record for lead bf4a8906-0521-483f-803b-386906d9eba2 {
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: 'bf4a8906-0521-483f-803b-386906d9eba2',
+  campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  lead_phone: '+12483213862',
+  timestamp: '2025-10-23T17:17:58.139Z'
+}
+🔍 AUTODIALER: Database insert result: {
+  hasData: true,
+  hasError: false,
+  temp_id: 'fda6fa60-1379-412d-ad3c-1662c3b2ce23',
+  errorCode: undefined,
+  errorMessage: undefined,
+  errorDetails: undefined
+}
+✅ AUTODIALER: temp_call_details record created successfully: {
+  temp_id: 'fda6fa60-1379-412d-ad3c-1662c3b2ce23',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: 'bf4a8906-0521-483f-803b-386906d9eba2',
+  campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  expires_at: '2025-10-23T17:47:58.232Z',
+  timestamp: '2025-10-23T17:17:58.232Z'
+}
+[2025-10-23T17:17:58.232Z] 🔵 INFO [Campaign] ✅ temp_call_details record created successfully: {
+  temp_id: 'fda6fa60-1379-412d-ad3c-1662c3b2ce23',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: 'bf4a8906-0521-483f-803b-386906d9eba2',
+  campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  expires_at: '2025-10-23T17:47:58.232Z',
+  timestamp: '2025-10-23T17:17:58.232Z'
+}
+[2025-10-23T17:17:58.232Z] 🔵 INFO [Campaign] 🔒 Verifying temp_call_details record fda6fa60-1379-412d-ad3c-1662c3b2ce23 is readable before Twilio call...
+[2025-10-23T17:17:58.351Z] 🔵 INFO [Campaign] ✅ Verified temp_call_details record fda6fa60-1379-412d-ad3c-1662c3b2ce23 is readable - safe to create Twilio call
+[2025-10-23T17:17:58.351Z] 🔵 INFO [Campaign] 📞 Twilio call URLs configured: {
+  temp_id: 'fda6fa60-1379-412d-ad3c-1662c3b2ce23',
+  statusCallback: 'https://clearaivoice.com/api/v1/call-status?temp_id=fda6fa60-1379-412d-ad3c-1662c3b2ce23',
+  amdResultUrl: 'https://clearaivoice.com/api/v1/amd-result?temp_id=fda6fa60-1379-412d-ad3c-1662c3b2ce23&type=campaign',
+  lead_id: 'bf4a8906-0521-483f-803b-386906d9eba2',
+  phone: '+12483213862'
+}
+[2025-10-23T17:17:58.351Z] 🔵 INFO [Campaign] AMD enabled for campaign Tester123 - call will be screened for voicemail
+[2025-10-23T17:17:58.434Z] 🟠 IMPORTANT [Campaign] Call limit check failed for org 09ea36df-b780-4e3f-9d90-7866ed53aa83, proceeding with call: UserService is not a constructor
+[2025-10-23T17:17:58.434Z] 🔵 INFO [Campaign] Creating call record with temp_id AND transfer settings BEFORE Twilio call to prevent AMD race condition
+[2025-10-23T17:17:58.434Z] 🟠 IMPORTANT [Campaign] Error in _initiateCallForCampaign for lead bf4a8906-0521-483f-803b-386906d9eba2: ReferenceError: campaignSettings is not defined
+    at Autodialer._initiateCallForCampaign (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1514:32)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1051:32)
+[2025-10-23T17:17:58.434Z] 🟠 IMPORTANT [Campaign] Error processing campaign lead bf4a8906-0521-483f-803b-386906d9eba2: ReferenceError: campaignSettings is not defined
+    at Autodialer._initiateCallForCampaign (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1514:32)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1051:32)
+[2025-10-23T17:17:58.434Z] 🟠 IMPORTANT [Campaign] Error during campaign call for lead bf4a8906-0521-483f-803b-386906d9eba2 of org 09ea36df-b780-4e3f-9d90-7866ed53aa83: campaignSettings is not defined {
+  stack: 'ReferenceError: campaignSettings is not defined\n' +
+    '    at Autodialer._initiateCallForCampaign (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1514:32)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async Autodialer._processCampaignLead (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1051:32)',
+  leadData: {
+    id: 'bf4a8906-0521-483f-803b-386906d9eba2',
+    full_name: 'Lead +12483213862',
+    phone_number: '+12483213862',
+    created_at: '2025-10-21T21:40:58.413',
+    credit_score: null,
+    email_address: null,
+    property_address: null,
+    annual_income: null,
+    notes: null,
+    status: 'pending',
+    call_duration: null,
+    last_call_attempt: null,
+    organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+    campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+    campaign_attempts: 0,
+    last_campaign_attempt_at: null,
+    campaign_disposition_id: null,
+    is_suppressed: false,
+    suppressed_at: null,
+    suppressed_reason: null,
+    _campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+    _campaign_name: 'Tester123',
+    _is_campaign_lead: true,
+    _campaign_transfer_mode: 'phone',
+    _campaign_transfer_number: '5868734576',
+    _campaign_caller_id_mode: 'lojiq_number',
+    _campaign_enable_amd: true,
+    _campaign_voice_config: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+  }
+}
+[2025-10-23T17:17:59.123Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead f9152578-a520-4fae-a2d0-cfd1ca8c63eb with transfer settings: { transfer_mode: 'phone', transfer_number: '5868734576' }
+[2025-10-23T17:17:59.123Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead f9152578-a520-4fae-a2d0-cfd1ca8c63eb, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec
+[2025-10-23T17:17:59.123Z] 🔵 INFO [Campaign] Processing campaign lead f9152578-a520-4fae-a2d0-cfd1ca8c63eb for campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec
+[2025-10-23T17:17:59.609Z] 🔵 INFO [Campaign] Initiating call for lead f9152578-a520-4fae-a2d0-cfd1ca8c63eb, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec
+  📞 ⚡ Fast DID selected: +12482824143 for area 248 (163ms, exact match)
+⏸ 5:17:59 PM Org 09ea36df-b780-4e3f-9d90-7866ed53aa83 PAUSED: Rate limit enforced (886ms < 1000ms)
+🔍 [CAMPAIGN PROMPT] Loading approved prompt for campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec: {
+  expectedPromptName: 'campaign_7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83'
+}
+✅ [CAMPAIGN PROMPT] Using approved campaign prompt: {
+  promptName: 'campaign_7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  campaignId: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  hasContent: true
+}
+[2025-10-23T17:18:00.009Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead f9152578-a520-4fae-a2d0-cfd1ca8c63eb {
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: 'f9152578-a520-4fae-a2d0-cfd1ca8c63eb',
+  campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  timestamp: '2025-10-23T17:18:00.009Z'
+}
+[2025-10-23T17:18:00.009Z] 🔵 INFO [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: 'f9152578-a520-4fae-a2d0-cfd1ca8c63eb',
+  campaignId: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  lead_name: 'Lead +12483207850'
+}
+✅ [CAMPAIGN CALL] Call details prepared: {
+  leadId: 'f9152578-a520-4fae-a2d0-cfd1ca8c63eb',
+  campaignId: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  hasPrompt: true,
+  hasVoiceConfig: true,
+  voiceConfig: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+}
+[2025-10-23T17:18:00.009Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 3: About to create temp_call_details record for lead f9152578-a520-4fae-a2d0-cfd1ca8c63eb {
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: 'f9152578-a520-4fae-a2d0-cfd1ca8c63eb',
+  campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  lead_phone: '+12483207850',
+  timestamp: '2025-10-23T17:18:00.009Z'
+}
+🔍 AUTODIALER: Database insert result: {
+  hasData: true,
+  hasError: false,
+  temp_id: 'a146fa89-3da9-47d5-bb51-33425e0bb8b9',
+  errorCode: undefined,
+  errorMessage: undefined,
+  errorDetails: undefined
+}
+✅ AUTODIALER: temp_call_details record created successfully: {
+  temp_id: 'a146fa89-3da9-47d5-bb51-33425e0bb8b9',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: 'f9152578-a520-4fae-a2d0-cfd1ca8c63eb',
+  campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  expires_at: '2025-10-23T17:48:00.170Z',
+  timestamp: '2025-10-23T17:18:00.170Z'
+}
+[2025-10-23T17:18:00.170Z] 🔵 INFO [Campaign] ✅ temp_call_details record created successfully: {
+  temp_id: 'a146fa89-3da9-47d5-bb51-33425e0bb8b9',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: 'f9152578-a520-4fae-a2d0-cfd1ca8c63eb',
+  campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  expires_at: '2025-10-23T17:48:00.170Z',
+  timestamp: '2025-10-23T17:18:00.170Z'
+}
+[2025-10-23T17:18:00.170Z] 🔵 INFO [Campaign] 🔒 Verifying temp_call_details record a146fa89-3da9-47d5-bb51-33425e0bb8b9 is readable before Twilio call...
+[2025-10-23T17:18:00.336Z] 🔵 INFO [Campaign] ✅ Verified temp_call_details record a146fa89-3da9-47d5-bb51-33425e0bb8b9 is readable - safe to create Twilio call
+[2025-10-23T17:18:00.337Z] 🔵 INFO [Campaign] 📞 Twilio call URLs configured: {
+  temp_id: 'a146fa89-3da9-47d5-bb51-33425e0bb8b9',
+  statusCallback: 'https://clearaivoice.com/api/v1/call-status?temp_id=a146fa89-3da9-47d5-bb51-33425e0bb8b9',
+  amdResultUrl: 'https://clearaivoice.com/api/v1/amd-result?temp_id=a146fa89-3da9-47d5-bb51-33425e0bb8b9&type=campaign',
+  lead_id: 'f9152578-a520-4fae-a2d0-cfd1ca8c63eb',
+  phone: '+12483207850'
+}
+[2025-10-23T17:18:00.337Z] 🔵 INFO [Campaign] AMD enabled for campaign Tester123 - call will be screened for voicemail
+[2025-10-23T17:18:00.425Z] 🟠 IMPORTANT [Campaign] Call limit check failed for org 09ea36df-b780-4e3f-9d90-7866ed53aa83, proceeding with call: UserService is not a constructor
+[2025-10-23T17:18:00.425Z] 🔵 INFO [Campaign] Creating call record with temp_id AND transfer settings BEFORE Twilio call to prevent AMD race condition
+[2025-10-23T17:18:00.425Z] 🟠 IMPORTANT [Campaign] Error in _initiateCallForCampaign for lead f9152578-a520-4fae-a2d0-cfd1ca8c63eb: ReferenceError: campaignSettings is not defined
+    at Autodialer._initiateCallForCampaign (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1514:32)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1051:32)
+[2025-10-23T17:18:00.425Z] 🟠 IMPORTANT [Campaign] Error processing campaign lead f9152578-a520-4fae-a2d0-cfd1ca8c63eb: ReferenceError: campaignSettings is not defined
+    at Autodialer._initiateCallForCampaign (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1514:32)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1051:32)
+[2025-10-23T17:18:00.425Z] 🟠 IMPORTANT [Campaign] Error during campaign call for lead f9152578-a520-4fae-a2d0-cfd1ca8c63eb of org 09ea36df-b780-4e3f-9d90-7866ed53aa83: campaignSettings is not defined {
+  stack: 'ReferenceError: campaignSettings is not defined\n' +
+    '    at Autodialer._initiateCallForCampaign (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1514:32)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async Autodialer._processCampaignLead (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1051:32)',
+  leadData: {
+    id: 'f9152578-a520-4fae-a2d0-cfd1ca8c63eb',
+    full_name: 'Lead +12483207850',
+    phone_number: '+12483207850',
+    created_at: '2025-10-21T21:40:58.413',
+    credit_score: null,
+    email_address: null,
+    property_address: null,
+    annual_income: null,
+    notes: null,
+    status: 'pending',
+    call_duration: null,
+    last_call_attempt: null,
+    organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+    campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+    campaign_attempts: 0,
+    last_campaign_attempt_at: null,
+    campaign_disposition_id: null,
+    is_suppressed: false,
+    suppressed_at: null,
+    suppressed_reason: null,
+    _campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+    _campaign_name: 'Tester123',
+    _is_campaign_lead: true,
+    _campaign_transfer_mode: 'phone',
+    _campaign_transfer_number: '5868734576',
+    _campaign_caller_id_mode: 'lojiq_number',
+    _campaign_enable_amd: true,
+    _campaign_voice_config: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+  }
+}
+✅ Sync #34 completed in 47425ms
+[2025-10-23T17:18:01.110Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead 40a778ec-b562-42a1-8324-03b63c136601 with transfer settings: { transfer_mode: 'phone', transfer_number: '5868734576' }
+[2025-10-23T17:18:01.110Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead 40a778ec-b562-42a1-8324-03b63c136601, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec
+[2025-10-23T17:18:01.110Z] 🔵 INFO [Campaign] Processing campaign lead 40a778ec-b562-42a1-8324-03b63c136601 for campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec
+[2025-10-23T17:18:01.214Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: Bad Request
+[2025-10-23T17:18:01.447Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: Bad Request
+[2025-10-23T17:18:01.586Z] 🔵 INFO [Campaign] Initiating call for lead 40a778ec-b562-42a1-8324-03b63c136601, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec
+  📞 ⚡ Fast DID selected: +12483318502 for area 248 (136ms, exact match)
+🔍 [CAMPAIGN PROMPT] Loading approved prompt for campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec: {
+  expectedPromptName: 'campaign_7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83'
+}
+[2025-10-23T17:18:01.868Z] 🟠 IMPORTANT [CampaignService] Failed to get transfers count: Bad Request
+✅ [CAMPAIGN PROMPT] Using approved campaign prompt: {
+  promptName: 'campaign_7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  campaignId: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  hasContent: true
+}
+[2025-10-23T17:18:01.938Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 2: _initiateCallForCampaign EXECUTING for lead 40a778ec-b562-42a1-8324-03b63c136601 {
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: '40a778ec-b562-42a1-8324-03b63c136601',
+  campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  timestamp: '2025-10-23T17:18:01.938Z'
+}
+[2025-10-23T17:18:01.938Z] 🔵 INFO [Campaign] [AMD PATH] Using campaign transfer settings from lead: {
+  leadId: '40a778ec-b562-42a1-8324-03b63c136601',
+  campaignId: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  transfer_mode: 'phone',
+  transfer_number: '5868734576',
+  lead_name: 'Lead +12483212065'
+}
+✅ [CAMPAIGN CALL] Call details prepared: {
+  leadId: '40a778ec-b562-42a1-8324-03b63c136601',
+  campaignId: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  hasPrompt: true,
+  hasVoiceConfig: true,
+  voiceConfig: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+}
+[2025-10-23T17:18:01.938Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 3: About to create temp_call_details record for lead 40a778ec-b562-42a1-8324-03b63c136601 {
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: '40a778ec-b562-42a1-8324-03b63c136601',
+  campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  lead_phone: '+12483212065',
+  timestamp: '2025-10-23T17:18:01.938Z'
+}
+⏸ 5:18:01 PM Org 09ea36df-b780-4e3f-9d90-7866ed53aa83 PAUSED: Rate limit enforced (965ms < 1000ms)
+🔍 AUTODIALER: Database insert result: {
+  hasData: true,
+  hasError: false,
+  temp_id: '0596fa33-a560-4058-a736-2e22cd2b39ea',
+  errorCode: undefined,
+  errorMessage: undefined,
+  errorDetails: undefined
+}
+✅ AUTODIALER: temp_call_details record created successfully: {
+  temp_id: '0596fa33-a560-4058-a736-2e22cd2b39ea',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: '40a778ec-b562-42a1-8324-03b63c136601',
+  campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  expires_at: '2025-10-23T17:48:02.009Z',
+  timestamp: '2025-10-23T17:18:02.009Z'
+}
+[2025-10-23T17:18:02.009Z] 🔵 INFO [Campaign] ✅ temp_call_details record created successfully: {
+  temp_id: '0596fa33-a560-4058-a736-2e22cd2b39ea',
+  organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+  lead_id: '40a778ec-b562-42a1-8324-03b63c136601',
+  campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  expires_at: '2025-10-23T17:48:02.009Z',
+  timestamp: '2025-10-23T17:18:02.009Z'
+}
+[2025-10-23T17:18:02.010Z] 🔵 INFO [Campaign] 🔒 Verifying temp_call_details record 0596fa33-a560-4058-a736-2e22cd2b39ea is readable before Twilio call...
+[2025-10-23T17:18:02.089Z] 🔵 INFO [Campaign] ✅ Verified temp_call_details record 0596fa33-a560-4058-a736-2e22cd2b39ea is readable - safe to create Twilio call
+[2025-10-23T17:18:02.089Z] 🔵 INFO [Campaign] 📞 Twilio call URLs configured: {
+  temp_id: '0596fa33-a560-4058-a736-2e22cd2b39ea',
+  statusCallback: 'https://clearaivoice.com/api/v1/call-status?temp_id=0596fa33-a560-4058-a736-2e22cd2b39ea',
+  amdResultUrl: 'https://clearaivoice.com/api/v1/amd-result?temp_id=0596fa33-a560-4058-a736-2e22cd2b39ea&type=campaign',
+  lead_id: '40a778ec-b562-42a1-8324-03b63c136601',
+  phone: '+12483212065'
+}
+[2025-10-23T17:18:02.090Z] 🔵 INFO [Campaign] AMD enabled for campaign Tester123 - call will be screened for voicemail
+[2025-10-23T17:18:02.181Z] 🟠 IMPORTANT [Campaign] Call limit check failed for org 09ea36df-b780-4e3f-9d90-7866ed53aa83, proceeding with call: UserService is not a constructor
+[2025-10-23T17:18:02.181Z] 🔵 INFO [Campaign] Creating call record with temp_id AND transfer settings BEFORE Twilio call to prevent AMD race condition
+[2025-10-23T17:18:02.181Z] 🟠 IMPORTANT [Campaign] Error in _initiateCallForCampaign for lead 40a778ec-b562-42a1-8324-03b63c136601: ReferenceError: campaignSettings is not defined
+    at Autodialer._initiateCallForCampaign (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1514:32)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1051:32)
+[2025-10-23T17:18:02.181Z] 🟠 IMPORTANT [Campaign] Error processing campaign lead 40a778ec-b562-42a1-8324-03b63c136601: ReferenceError: campaignSettings is not defined
+    at Autodialer._initiateCallForCampaign (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1514:32)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Autodialer._processCampaignLead (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1051:32)
+[2025-10-23T17:18:02.181Z] 🟠 IMPORTANT [Campaign] Error during campaign call for lead 40a778ec-b562-42a1-8324-03b63c136601 of org 09ea36df-b780-4e3f-9d90-7866ed53aa83: campaignSettings is not defined {
+  stack: 'ReferenceError: campaignSettings is not defined\n' +
+    '    at Autodialer._initiateCallForCampaign (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1514:32)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n' +
+    '    at async Autodialer._processCampaignLead (file:///home/runner/workspace/back-end/ClearVoice-Backend-Server/src/domains/campaigns/services/autodialer.js:1051:32)',
+  leadData: {
+    id: '40a778ec-b562-42a1-8324-03b63c136601',
+    full_name: 'Lead +12483212065',
+    phone_number: '+12483212065',
+    created_at: '2025-10-21T21:40:58.413',
+    credit_score: null,
+    email_address: null,
+    property_address: null,
+    annual_income: null,
+    notes: null,
+    status: 'pending',
+    call_duration: null,
+    last_call_attempt: null,
+    organization_id: '09ea36df-b780-4e3f-9d90-7866ed53aa83',
+    campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+    campaign_attempts: 0,
+    last_campaign_attempt_at: null,
+    campaign_disposition_id: null,
+    is_suppressed: false,
+    suppressed_at: null,
+    suppressed_reason: null,
+    _campaign_id: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+    _campaign_name: 'Tester123',
+    _is_campaign_lead: true,
+    _campaign_transfer_mode: 'phone',
+    _campaign_transfer_number: '5868734576',
+    _campaign_caller_id_mode: 'lojiq_number',
+    _campaign_enable_amd: true,
+    _campaign_voice_config: { voice_id: 'Conversationalist-English', voice_name: 'Kyle' }
+  }
+}
+
+🔄 [2025-10-23T17:18:03.048Z] Starting Twilio sync #35...
+📋 Found 27 organizations with Twilio credentials
+[2025-10-23T17:18:03.177Z] 🔵 INFO [Campaign] [DIAL LOOP] Processing lead d0a4366d-8e39-4ff1-949f-cd054be53acb with transfer settings: { transfer_mode: 'phone', transfer_number: '5868734576' }
+[2025-10-23T17:18:03.184Z] 🔵 INFO [Campaign] 🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead d0a4366d-8e39-4ff1-949f-cd054be53acb, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec
+[2025-10-23T17:18:03.184Z] 🔵 INFO [Campaign] Processing campaign lead d0a4366d-8e39-4ff1-949f-cd054be53acb for campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec
+[2025-10-23T17:18:03.689Z] 🔵 INFO [Campaign] Initiating call for lead d0a4366d-8e39-4ff1-949f-cd054be53acb, campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec
+  📞 ⚡ Fast DID selected: +12484221139 for area 248 (157ms, exact match)
+⏸ 5:18:04 PM Org 09ea36df-b780-4e3f-9d90-7866ed53aa83 PAUSED: Rate limit enforced (918ms < 1000ms)
+🔍 [CAMPAIGN PROMPT] Loading approved prompt for campaign 7cfaaeb5-e18b-42be-9c75-cd0a28a37bec: {
+  expectedPromptName: 'campaign_7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  organizationId: '09ea36df-b780-4e3f-9d90-7866ed53aa83'
+}
+✅ [CAMPAIGN PROMPT] Using approved campaign prompt: {
+  promptName: 'campaign_7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  campaignId: '7cfaaeb5-e18b-42be-9c75-cd0a28a37bec',
+  hasContent: true
