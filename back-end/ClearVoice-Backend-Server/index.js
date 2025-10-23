@@ -5642,9 +5642,63 @@ app.post('/api/v1/amd-result', async (req, res) => {
             
             callDetails = data.call_details;
             organizationId = organizationId || data.organization_id; // Use org ID from temp record if not in query
-            transferMode = data.transfer_mode; // Store transfer mode for later use
-            transferNumber = data.transfer_number; // Store transfer number for later use
-            callerIdMode = data.caller_id_mode; // Store caller ID mode for later use
+            
+            // 🔒 AMD RACE FIX: Read transfer settings from calls table FIRST (primary source)
+            // Then fall back to temp_call_details if not found in calls table
+            // This prevents race condition where AMD fires before temp_call_details is fully populated
+            try {
+                const { data: callRecord, error: callError } = await supabaseServiceRole
+                    .from('calls')
+                    .select('transfer_mode, transfer_number, caller_id_mode')
+                    .eq('call_sid', callSid)
+                    .eq('organization_id', organizationId)
+                    .single();
+                
+                if (callRecord && !callError) {
+                    // Use transfer settings from calls table (most reliable source)
+                    transferMode = callRecord.transfer_mode;
+                    transferNumber = callRecord.transfer_number;
+                    callerIdMode = callRecord.caller_id_mode;
+                    console.log(`🔒 AMD RACE FIX: Using transfer settings from calls table (primary source):`, {
+                        callSid,
+                        transfer_mode: transferMode,
+                        transfer_number: transferNumber,
+                        caller_id_mode: callerIdMode
+                    });
+                } else {
+                    // Fallback to temp_call_details (for backward compatibility)
+                    transferMode = data.transfer_mode;
+                    transferNumber = data.transfer_number;
+                    callerIdMode = data.caller_id_mode;
+                    console.log(`⚠️ AMD: Call record not found, using temp_call_details transfer settings (fallback):`, {
+                        callSid,
+                        transfer_mode: transferMode,
+                        transfer_number: transferNumber,
+                        caller_id_mode: callerIdMode,
+                        callError: callError?.message
+                    });
+                }
+            } catch (transferLookupError) {
+                // If lookup fails, use temp_call_details as final fallback
+                transferMode = data.transfer_mode;
+                transferNumber = data.transfer_number;
+                callerIdMode = data.caller_id_mode;
+                console.error(`❌ AMD: Error looking up call record, using temp_call_details (fallback):`, transferLookupError);
+            }
+            
+            // 🚨 CRITICAL VALIDATION: Ensure transfer_number is not null for phone transfers
+            if (transferMode === 'phone' && !transferNumber) {
+                console.error(`🛑 AMD VALIDATION FAILED: transfer_mode is 'phone' but transfer_number is NULL`, {
+                    callSid,
+                    transfer_mode: transferMode,
+                    transfer_number: transferNumber,
+                    temp_id: tempId,
+                    organization_id: organizationId,
+                    note: 'This will cause transfer failure - campaign configuration error'
+                });
+                // Don't fail the call - let connect-action webhook handle the validation
+                // Just log the error for debugging
+            }
             
             // 🚨 STALE CALL PROTECTION: Check if temp_call_details is older than 2 minutes
             // AMD normally completes in 5-10 seconds. If we're processing a temp record that's

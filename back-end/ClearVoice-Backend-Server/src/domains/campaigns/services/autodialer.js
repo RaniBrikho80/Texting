@@ -1498,7 +1498,8 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
             
             // RACE CONDITION FIX: Create database record BEFORE Twilio call
             // This ensures webhooks can find the record immediately via temp_id
-            logInfo('Campaign', `Creating call record with temp_id BEFORE Twilio call to prevent race condition`);
+            // CRITICAL: Include transfer settings directly in call record to prevent AMD race condition
+            logInfo('Campaign', `Creating call record with temp_id AND transfer settings BEFORE Twilio call to prevent AMD race condition`);
             const callRecord = {
                 temp_id: tempRecord.id,
                 to_number: phoneNumber,
@@ -1508,8 +1509,21 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                 lead_id: lead.id,
                 status: 'initiating',
                 billing_status: 'pending',
+                // CRITICAL AMD RACE FIX: Store transfer settings directly on call record
+                // This prevents race condition where AMD webhook fires before temp_call_details is readable
+                transfer_mode: campaignSettings?.transfer_mode || 'softphone',
+                transfer_number: campaignSettings?.transfer_number || null,
+                caller_id_mode: campaignSettings?.caller_id_mode || 'lojiq_number',
                 created_at: new Date().toISOString()
             };
+            
+            logInfo('Campaign', `🔒 AMD RACE FIX: Call record includes transfer settings:`, {
+                transfer_mode: callRecord.transfer_mode,
+                transfer_number: callRecord.transfer_number,
+                caller_id_mode: callRecord.caller_id_mode,
+                leadId: lead.id,
+                campaignId: lead._campaign_id
+            });
             
             const { data: insertedCall, error: insertError } = await supabase
                 .from('calls')
@@ -1525,14 +1539,67 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
             logInfo('Campaign', `Call record created with id ${insertedCall.id} and temp_id ${tempRecord.id}`);
             
             // Now create Twilio call - webhooks can find the record via temp_id
-            const call = await orgTwilioClient.calls.create(callOptions);
-            logInfo('Campaign', `Twilio call created for org ${organization_id}:`, {
-                leadId: lead.id,
-                twilioCallSid: call.sid,
-                tempId: tempRecord.id,
-                amdEnabled: enableAMD,
-                campaignName: lead._campaign_name
-            });
+            let call;
+            try {
+                call = await orgTwilioClient.calls.create(callOptions);
+                logInfo('Campaign', `Twilio call created for org ${organization_id}:`, {
+                    leadId: lead.id,
+                    twilioCallSid: call.sid,
+                    tempId: tempRecord.id,
+                    amdEnabled: enableAMD,
+                    campaignName: lead._campaign_name
+                });
+            } catch (twilioError) {
+                // CRITICAL FIX: Handle Twilio API failures explicitly
+                logError('Campaign', `Twilio API failed to create call for lead ${lead.id}:`, {
+                    error: twilioError.message,
+                    code: twilioError.code,
+                    status: twilioError.status,
+                    leadId: lead.id,
+                    organization_id,
+                    phoneNumber,
+                    fromDID
+                });
+                
+                // Mark the call as failed in database
+                try {
+                    await supabase
+                        .from('calls')
+                        .update({ 
+                            status: 'failed',
+                            call_outcome: 'failed',
+                            ended_at: new Date().toISOString(),
+                            metadata: { 
+                                twilio_error: twilioError.message,
+                                twilio_error_code: twilioError.code,
+                                ended_reason: 'Twilio API rejected call initiation'
+                            }
+                        })
+                        .eq('id', insertedCall.id)
+                        .eq('organization_id', organization_id);
+                    
+                    logInfo('Campaign', `Marked call as failed in database after Twilio rejection`);
+                } catch (dbError) {
+                    logError('Campaign', `Failed to update call status after Twilio error:`, dbError);
+                }
+                
+                // Clean up temp_call_details
+                try {
+                    await supabase
+                        .from('temp_call_details')
+                        .delete()
+                        .eq('id', tempRecord.id);
+                } catch (cleanupError) {
+                    logError('Campaign', `Failed to cleanup temp_call_details after Twilio error:`, cleanupError);
+                }
+                
+                // Return failure to caller
+                return { 
+                    success: false, 
+                    reason: `Twilio API error: ${twilioError.message}`,
+                    twilioErrorCode: twilioError.code
+                };
+            }
             
             // Update database record with call_sid (record already exists with temp_id)
             logInfo('Campaign', `Updating call record with call_sid ${call.sid}`);
