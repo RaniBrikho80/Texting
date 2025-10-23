@@ -13,18 +13,18 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
   onClose, 
   onProceed 
 }) => {
-  const [customAmount, setCustomAmount] = useState<string>('100');
+  const [customAmount, setCustomAmount] = useState<string>('200');
 
   const presetAmounts = [
-    { value: 1, label: '$1' },
-    { value: 25, label: '$25' },
     { value: 50, label: '$50' },
-    { value: 100, label: '$100' },
+    { value: 200, label: '$200' },
+    { value: 500, label: '$500' },
+    { value: 1000, label: '$1000' },
   ];
 
   const handleProceed = () => {
     const amount = parseFloat(customAmount);
-    if (amount >= 1 && amount <= 100) {
+    if (amount >= 1 && amount <= 10000) {
       onProceed(amount);
     }
   };
@@ -119,14 +119,14 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
                   className="w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-700 rounded-lg
                            text-white focus:border-emerald-500 focus:outline-none focus:ring-2 
                            focus:ring-emerald-500/20 transition-all"
-                  placeholder="100"
+                  placeholder="200"
                   min="1"
-                  max="100"
+                  max="10000"
                   step="1"
                 />
               </div>
               <p className="text-xs text-slate-400 mt-1.5">
-                Minimum: $1 • Maximum: $100 per transaction
+                Minimum: $1 • Maximum: $10,000 per transaction
               </p>
             </div>
 
@@ -149,7 +149,7 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
               </button>
               <button
                 onClick={handleProceed}
-                disabled={!customAmount || parseFloat(customAmount) < 1 || parseFloat(customAmount) > 100}
+                disabled={!customAmount || parseFloat(customAmount) < 1 || parseFloat(customAmount) > 10000}
                 className="flex-1 px-4 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 
                          hover:from-emerald-600 hover:to-teal-700 text-white rounded-lg 
                          font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed
