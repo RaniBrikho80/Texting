@@ -500,32 +500,6 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
             <p className="text-sm text-slate-400 mt-1">Minutes Used</p>
           </div>
         </div>
-
-        {/* Low Balance Warning */}
-        {balance && balance.balance < balance.low_balance_threshold && !balance.auto_recharge_enabled && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            className="mt-6 p-4 bg-yellow-500/10 border border-yellow-400/30 rounded-lg"
-          >
-            <div className="flex items-center gap-3">
-              <AlertCircle className="w-5 h-5 text-yellow-400" />
-              <div className="flex-1">
-                <p className="text-yellow-300 font-medium">Low Balance Warning</p>
-                <p className="text-yellow-200/80 text-sm">
-                  Enable auto-recharge to avoid service interruptions
-                </p>
-              </div>
-              <button
-                onClick={() => setShowAutoRechargeModal(true)}
-                className="px-4 py-2 bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-300 
-                         rounded-lg text-sm font-medium transition-colors"
-              >
-                Setup Now
-              </button>
-            </div>
-          </motion.div>
-        )}
       </motion.div>
 
       {/* Payment Method Section */}
