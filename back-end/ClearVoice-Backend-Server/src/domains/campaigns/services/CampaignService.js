@@ -4,6 +4,7 @@ import { getCampaignSuccessMetrics } from '../../../../tools/analysis/campaign-t
 import { BillingService } from '../../billing/services/BillingService.js';
 import { removeCampaignFromQueue } from './autodialer.js';
 import { getTwilioClientForOrganization } from '../../telephony/services/dids.js';
+import { validatePhoneNumberOrThrow } from '../../../../utils/phoneValidation.js';
 
 /**
  * Campaign Service - Main business logic for campaign management
@@ -153,8 +154,22 @@ class CampaignService {
             if (campaign.transfer_mode === 'phone' && !campaign.transfer_phone_number) {
                 throw new Error('Transfer phone number is required when transfer mode is set to phone');
             }
+            
+            // Validate and normalize transfer phone number to E.164 format
+            if (campaign.transfer_phone_number) {
+                try {
+                    // Validate and normalize to E.164 format
+                    campaign.transfer_phone_number = validatePhoneNumberOrThrow(
+                        campaign.transfer_phone_number,
+                        'Transfer phone number'
+                    );
+                    logInfo('CampaignService', `Transfer phone number validated and normalized to E.164: ${campaign.transfer_phone_number}`);
+                } catch (validationError) {
+                    throw new Error(`Invalid transfer phone number: ${validationError.message}. Must be in E.164 format (+[country code][number], e.g., +14155552671)`);
+                }
+            }
 
-            const { data, error } = await this.supabase
+            const { data, error} = await this.supabase
                 .from('campaigns')
                 .insert(campaign)
                 .select()
