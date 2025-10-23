@@ -1217,29 +1217,39 @@ router.post('/:campaignId/leads', authenticateToken, requirePermission('campaign
         // Transform frontend JSON format to colon-separated format expected by storeLeadsInSupabase
         // Frontend format: { name, phone_number, email, company, address, notes }
         // Expected format: "full_name:phone_number:credit_score:email_address:property_address:annual_income"
-        const transformedLeads = req.body.leads.map((lead, index) => {
-            // Validate required field: phone_number
-            if (!lead.phone_number) {
-                throw new Error(`Lead at index ${index} is missing required field: phone_number is required.`);
-            }
+        const transformedLeads = req.body.leads
+            .map((lead, index) => {
+                // Validate required field: phone_number
+                if (!lead.phone_number) {
+                    logDebug('CampaignRoutes', `Skipping lead at index ${index}: missing phone_number`);
+                    return null;
+                }
 
-            // Map frontend fields to expected format
-            const phone_number = lead.phone_number.trim();
-            // Auto-generate name from phone number if not provided
-            const full_name = lead.name && lead.name.trim() ? lead.name.trim() : `Lead ${phone_number}`;
-            const credit_score = 'NO_CREDIT'; // Default since frontend doesn't provide this
-            const email_address = lead.email && lead.email.trim() ? lead.email.trim() : 'NO_EMAIL';
-            const property_address = lead.address && lead.address.trim() ? lead.address.trim() : 'NO_ADDRESS';
-            const annual_income = 'NO_INCOME'; // Default since frontend doesn't provide this
+                // Clean phone number: preserve leading +, remove all other non-digits
+                let cleanedPhone = lead.phone_number.trim();
+                const hasLeadingPlus = cleanedPhone.startsWith('+');
+                cleanedPhone = cleanedPhone.replace(/\D/g, ''); // Remove all non-digits
+                if (hasLeadingPlus && cleanedPhone.length > 0) {
+                    cleanedPhone = '+' + cleanedPhone; // Re-add leading + if it was there
+                }
 
-            // Validate phone number format
-            if (!/^\+?\d+$/.test(phone_number)) {
-                throw new Error(`Invalid phone number format at index ${index}: ${phone_number}. Phone numbers should contain only digits and optionally start with +.`);
-            }
+                // Validate cleaned phone number
+                if (!cleanedPhone || cleanedPhone.length < 10 || !/^\+?\d+$/.test(cleanedPhone)) {
+                    logDebug('CampaignRoutes', `Skipping lead at index ${index}: invalid phone number after cleaning: ${lead.phone_number} -> ${cleanedPhone}`);
+                    return null;
+                }
 
-            // Return colon-separated format
-            return `${full_name}:${phone_number}:${credit_score}:${email_address}:${property_address}:${annual_income}`;
-        });
+                // Auto-generate name from phone number if not provided
+                const full_name = lead.name && lead.name.trim() ? lead.name.trim() : `Lead ${cleanedPhone}`;
+                const credit_score = 'NO_CREDIT'; // Default since frontend doesn't provide this
+                const email_address = lead.email && lead.email.trim() ? lead.email.trim() : 'NO_EMAIL';
+                const property_address = lead.address && lead.address.trim() ? lead.address.trim() : 'NO_ADDRESS';
+                const annual_income = 'NO_INCOME'; // Default since frontend doesn't provide this
+
+                // Return colon-separated format
+                return `${full_name}:${cleanedPhone}:${credit_score}:${email_address}:${property_address}:${annual_income}`;
+            })
+            .filter(lead => lead !== null); // Remove null entries (skipped leads)
 
         logInfo('CampaignRoutes', `Uploading ${transformedLeads.length} leads to campaign ${campaignId}`, {
             organization_id,
