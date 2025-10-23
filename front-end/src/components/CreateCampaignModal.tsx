@@ -608,11 +608,25 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   // Remove old CSV parsing - now handled by AI service
 
   const uploadParsedLeads = async (campaignId: string) => {
-    if (parsedLeads.length === 0) return;
+    if (parsedLeads.length === 0) {
+      console.log('[uploadParsedLeads] No parsed leads to upload, returning early');
+      return;
+    }
+    
+    console.log('[uploadParsedLeads] Starting upload process', {
+      campaignId,
+      parsedLeadsCount: parsedLeads.length,
+      hasOrganization: !!organization,
+      organizationId: organization?.id
+    });
     
     setLeadListUploading(true);
     try {
       const token = localStorage.getItem('jwt_token');
+      
+      if (!organization?.id) {
+        throw new Error('Organization context is missing. Please refresh the page and try again.');
+      }
       
       // Transform AI-parsed leads to backend format
       const formattedLeads = parsedLeads.map(lead => ({
@@ -628,6 +642,8 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         throw new Error('No valid leads found with phone numbers.');
       }
       
+      console.log(`[uploadParsedLeads] Uploading ${formattedLeads.length} leads to campaign ${campaignId}`);
+      
       // Send formatted leads as JSON to backend
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaignId}/leads`, {
         method: 'POST',
@@ -640,8 +656,20 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
       });
       
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to upload leads');
+        let errorMessage = `Failed to upload leads (HTTP ${response.status})`;
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.message || errorData.error || errorMessage;
+        } catch (e) {
+          // Response wasn't JSON, try to get text
+          try {
+            const errorText = await response.text();
+            if (errorText) errorMessage = errorText;
+          } catch (textError) {
+            // Couldn't parse response at all
+          }
+        }
+        throw new Error(errorMessage);
       }
       
       console.log(`Successfully uploaded ${formattedLeads.length} AI-parsed leads to campaign`);
