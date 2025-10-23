@@ -642,53 +642,38 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
         throw new Error('No valid leads found with phone numbers.');
       }
       
-      // Upload in batches to avoid payload size limits
-      const BATCH_SIZE = 500;
-      const totalBatches = Math.ceil(formattedLeads.length / BATCH_SIZE);
-      let uploadedCount = 0;
+      console.log(`[uploadParsedLeads] Uploading ${formattedLeads.length} leads in single request (backend handles internal batching)`);
       
-      console.log(`[uploadParsedLeads] Uploading ${formattedLeads.length} leads in ${totalBatches} batches of ${BATCH_SIZE}`);
+      // Send all leads in one request - backend handles internal batching
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaignId}/leads`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organization.id,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ leads: formattedLeads })
+      });
       
-      for (let i = 0; i < totalBatches; i++) {
-        const start = i * BATCH_SIZE;
-        const end = Math.min(start + BATCH_SIZE, formattedLeads.length);
-        const batch = formattedLeads.slice(start, end);
-        
-        console.log(`[uploadParsedLeads] Uploading batch ${i + 1}/${totalBatches} (${batch.length} leads)`);
-        
-        // Send batch to backend
-        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaignId}/leads`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'X-Organization-ID': organization.id,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ leads: batch })
-        });
-        
-        if (!response.ok) {
-          let errorMessage = `Failed to upload batch ${i + 1}/${totalBatches} (HTTP ${response.status})`;
+      if (!response.ok) {
+        let errorMessage = `Failed to upload leads (HTTP ${response.status})`;
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.message || errorData.error || errorMessage;
+        } catch (e) {
+          // Response wasn't JSON, try to get text
           try {
-            const errorData = await response.json();
-            errorMessage = errorData.message || errorData.error || errorMessage;
-          } catch (e) {
-            // Response wasn't JSON, try to get text
-            try {
-              const errorText = await response.text();
-              if (errorText) errorMessage = errorText;
-            } catch (textError) {
-              // Couldn't parse response at all
-            }
+            const errorText = await response.text();
+            if (errorText) errorMessage = errorText;
+          } catch (textError) {
+            // Couldn't parse response at all
           }
-          throw new Error(errorMessage);
         }
-        
-        uploadedCount += batch.length;
-        console.log(`[uploadParsedLeads] Progress: ${uploadedCount}/${formattedLeads.length} leads uploaded`);
+        throw new Error(errorMessage);
       }
       
-      console.log(`Successfully uploaded ${uploadedCount} AI-parsed leads to campaign in ${totalBatches} batches`);
+      const result = await response.json();
+      console.log(`Successfully uploaded ${result.leads?.uploaded || formattedLeads.length} AI-parsed leads to campaign`);
     } catch (error) {
       console.error('Error uploading AI-parsed leads:', error);
       setError(`Lead upload failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
