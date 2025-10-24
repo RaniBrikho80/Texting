@@ -169,7 +169,7 @@ export function KpiCard({
             aria-live="polite"
            aria-label={`${label} updated to ${formatDisplayValue(value)}${suffix}`}
           >
-           {formatDisplayValue(parseFloat(currentDisplayValue))}
+           {currentDisplayValue}
             {suffix}
           </motion.span>
           <div className="text-slate-200 font-medium text-sm mt-1">
