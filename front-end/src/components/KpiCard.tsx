@@ -42,6 +42,15 @@ export function KpiCard({
     duration: shouldAnimate ? 600 + Math.random() * 300 : 0, // 0.6-0.9s
     bounce: 0.1
   });
+
+  // Update spring when value prop changes
+  useEffect(() => {
+    if (shouldAnimate) {
+      springValue.set(value);
+    } else {
+      springValue.jump(value);
+    }
+  }, [value, shouldAnimate, springValue]);
   
   const displayValue = useTransform(springValue, (latest) => {
     if (decimals > 0) {
