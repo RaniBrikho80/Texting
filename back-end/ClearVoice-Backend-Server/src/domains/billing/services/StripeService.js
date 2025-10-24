@@ -99,9 +99,9 @@ export class StripeService {
             
             console.log(`🔍 PAYMENT DEBUG: Received amount: ${amount}, Converting to cents: ${amountInCents}`);
             
-            // TEMPORARY Safety check to prevent massive charges
-            if (amountInCents > 10000) { // > $100 (TEMPORARY LIMIT)
-                throw new Error(`Amount ${amountInCents} cents ($${amountInCents/100}) exceeds temporary safety limit of $100`);
+            // Safety check to prevent excessive charges
+            if (amountInCents > 1000000) { // > $10,000 maximum per transaction
+                throw new Error(`Amount ${amountInCents} cents ($${amountInCents/100}) exceeds maximum limit of $10,000`);
             }
             
             if (amountInCents < 100) { // < $1
