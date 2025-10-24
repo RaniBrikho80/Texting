@@ -97,23 +97,21 @@ export async function analyzeTranscriptWithAI(organizationId, transcript, agentI
             .maybeSingle();
 
           if (campaignPrompt && campaignPrompt.prompt_content) {
-            // Get campaign details for context
-            const campaignIdMatch = campaignPrompt.prompt_name?.match(/campaign_(.+)/);
+            // Get campaign details for context using the prompt_id relationship
             let campaignMetadata = {};
             
-            if (campaignIdMatch) {
-              const { data: campaign } = await supabase
-                .from('campaigns')
-                .select('name, description')
-                .eq('id', campaignIdMatch[1])
-                .maybeSingle();
-              
-              if (campaign) {
-                campaignMetadata = {
-                  name: campaign.name,
-                  description: campaign.description
-                };
-              }
+            // Find campaign by prompt_id instead of parsing prompt_name
+            const { data: campaign } = await supabase
+              .from('campaigns')
+              .select('id, name, description')
+              .eq('prompt_id', promptVersionId || agentId)
+              .maybeSingle();
+            
+            if (campaign) {
+              campaignMetadata = {
+                name: campaign.name,
+                description: campaign.description
+              };
             }
 
             console.log(`[Meta-AI] Generating new campaign-specific prompt for agent ${agentId}`);

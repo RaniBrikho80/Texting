@@ -194,15 +194,28 @@ class CampaignService {
                         is_active: true
                     };
 
-                    const { error: promptError } = await this.supabase
+                    const { data: promptResult, error: promptError } = await this.supabase
                         .from('organization_prompts')
-                        .insert(promptData);
+                        .insert(promptData)
+                        .select('id')
+                        .single();
 
                     if (promptError) {
                         logError('CampaignService', `Failed to create prompt for library agent campaign: ${promptError.message}`);
                         // Continue anyway - prompt can be created later
-                    } else {
-                        logInfo('CampaignService', `Created prompt from library agent for campaign ${data.id}`);
+                    } else if (promptResult) {
+                        // Update campaign with prompt_id reference
+                        const { error: updateError } = await this.supabase
+                            .from('campaigns')
+                            .update({ prompt_id: promptResult.id })
+                            .eq('id', data.id);
+
+                        if (updateError) {
+                            logError('CampaignService', `Failed to link prompt to campaign: ${updateError.message}`);
+                        } else {
+                            data.prompt_id = promptResult.id;
+                            logInfo('CampaignService', `Created prompt and linked to campaign ${data.id}`);
+                        }
                     }
                 } catch (promptError) {
                     logError('CampaignService', `Error creating prompt from library agent:`, promptError);
