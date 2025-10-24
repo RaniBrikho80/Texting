@@ -44,7 +44,7 @@ class CampaignService {
         
         // Cache for campaign progress to improve performance for frequent polling
         this.progressCache = new Map();
-        this.progressCacheExpiry = 5000; // 5 seconds cache for progress data
+        this.progressCacheExpiry = 1000; // 1 second cache for progress data - matches real-time UI expectations
         
         // Minimum balance required to start a campaign (in dollars)
         this.minimumCampaignBalance = 10.00; // $10 minimum to cover initial calls
