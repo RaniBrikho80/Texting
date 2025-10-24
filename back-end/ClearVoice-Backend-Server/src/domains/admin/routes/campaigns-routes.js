@@ -254,7 +254,7 @@ router.get('/:campaignId/prompt', authenticateToken, requirePromptEngineer, asyn
   try {
     const { campaignId } = req.params;
 
-    // First, get the campaign to verify it exists and get the organization_id
+    // First, get the campaign to verify it exists and get the organization_id and prompt_id
     const { data: campaign, error: campaignError } = await supabase
       .from('campaigns')
       .select(`
@@ -263,6 +263,7 @@ router.get('/:campaignId/prompt', authenticateToken, requirePromptEngineer, asyn
         name,
         description,
         voice_config,
+        prompt_id,
         organizations!inner(id, name, industry)
       `)
       .eq('id', campaignId)
@@ -275,8 +276,23 @@ router.get('/:campaignId/prompt', authenticateToken, requirePromptEngineer, asyn
       });
     }
 
-    // Get the active prompt for this campaign (using the campaign name as prompt_name)
-    const prompt = await promptManagementService.getActivePrompt(campaign.organization_id, `campaign_${campaignId}`);
+    // Get the prompt using the prompt_id foreign key relationship
+    let prompt = null;
+    
+    if (campaign.prompt_id) {
+      // Use direct ID lookup instead of naming convention
+      const { data: promptData } = await supabase
+        .from('organization_prompts')
+        .select('*')
+        .eq('id', campaign.prompt_id)
+        .single();
+      
+      prompt = promptData;
+    } else {
+      // Legacy fallback: try naming convention if prompt_id not set
+      console.warn(`[Campaign Prompt] Campaign ${campaignId} has no prompt_id - using legacy naming convention`);
+      prompt = await promptManagementService.getActivePrompt(campaign.organization_id, `campaign_${campaignId}`);
+    }
 
     res.json({
       success: true,
@@ -327,13 +343,14 @@ router.post('/:campaignId/prompt', authenticateToken, requirePromptEngineer, asy
       });
     }
 
-    // First, get the campaign to verify it exists and get the organization_id
+    // First, get the campaign to verify it exists and get the organization_id and prompt_id
     const { data: campaign, error: campaignError } = await supabase
       .from('campaigns')
       .select(`
         id,
         organization_id,
         name,
+        prompt_id,
         organizations!inner(id, name, industry)
       `)
       .eq('id', campaignId)
@@ -346,37 +363,62 @@ router.post('/:campaignId/prompt', authenticateToken, requirePromptEngineer, asy
       });
     }
 
-    const promptName = `campaign_${campaignId}`;
-
-    // Check if prompt already exists
-    const existingPrompt = await promptManagementService.getPrompt(campaign.organization_id, promptName);
-
     let promptResult;
     
-    if (existingPrompt) {
-      // Update existing prompt
-      promptResult = await promptManagementService.updatePrompt(
-        campaign.organization_id,
-        promptName,
-        {
+    if (campaign.prompt_id) {
+      // Update existing prompt using direct ID lookup
+      const { data: updatedPrompt, error: updateError } = await supabase
+        .from('organization_prompts')
+        .update({
+          prompt_content,
+          prompt_type,
+          agent_type,
+          template_variables,
+          is_active: true,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', campaign.prompt_id)
+        .select()
+        .single();
+      
+      if (updateError) {
+        throw new Error(`Failed to update prompt: ${updateError.message}`);
+      }
+      
+      promptResult = updatedPrompt;
+    } else {
+      // Create new prompt and link it to the campaign
+      const promptName = `campaign_${campaignId}`;
+      
+      const { data: newPrompt, error: createError } = await supabase
+        .from('organization_prompts')
+        .insert({
+          organization_id: campaign.organization_id,
+          prompt_name: promptName,
           prompt_content,
           prompt_type,
           agent_type,
           template_variables,
           is_active: true
-        }
-      );
-    } else {
-      // Create new prompt
-      promptResult = await promptManagementService.createPrompt({
-        organization_id: campaign.organization_id,
-        prompt_name: promptName,
-        prompt_content,
-        prompt_type,
-        agent_type,
-        template_variables,
-        is_active: true
-      });
+        })
+        .select()
+        .single();
+      
+      if (createError) {
+        throw new Error(`Failed to create prompt: ${createError.message}`);
+      }
+      
+      promptResult = newPrompt;
+      
+      // Link the new prompt to the campaign
+      const { error: linkError } = await supabase
+        .from('campaigns')
+        .update({ prompt_id: newPrompt.id })
+        .eq('id', campaignId);
+      
+      if (linkError) {
+        console.error(`[Campaign Prompt] Failed to link prompt ${newPrompt.id} to campaign ${campaignId}:`, linkError);
+      }
     }
 
     // Update campaign with voice_config and configuration_status
