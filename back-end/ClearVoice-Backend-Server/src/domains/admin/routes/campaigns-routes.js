@@ -1441,12 +1441,31 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
       try {
         // Use supabase (already has SERVICE_ROLE_KEY) for ALL library queries to bypass RLS
         // (customers may not have read permissions on organization_prompts)
-        const { data: promptData, error: promptError } = await supabase
-          .from('organization_prompts')
-          .select('prompt_content')
-          .eq('organization_id', campaign.organization_id)
-          .eq('prompt_name', `campaign_${campaignId}`)
+        
+        // First get the campaign's prompt_id
+        const { data: campaignWithPrompt } = await supabase
+          .from('campaigns')
+          .select('prompt_id')
+          .eq('id', campaignId)
           .single();
+
+        let promptData = null;
+        let promptError = null;
+
+        if (campaignWithPrompt?.prompt_id) {
+          // Get prompt using the prompt_id relationship
+          const result = await supabase
+            .from('organization_prompts')
+            .select('prompt_content')
+            .eq('id', campaignWithPrompt.prompt_id)
+            .single();
+          
+          promptData = result.data;
+          promptError = result.error;
+        } else {
+          console.error(`[Agent Library] Campaign ${campaignId} has no prompt_id reference`);
+          libraryError = 'Campaign has no associated prompt';
+        }
 
         if (promptError) {
           console.error(`[Agent Library] Error fetching prompt for campaign ${campaignId}:`, promptError.message);
