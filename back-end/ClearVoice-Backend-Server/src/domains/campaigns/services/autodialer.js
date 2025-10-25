@@ -1414,26 +1414,29 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
             
             // Add AMD settings only if enabled for this campaign
             if (enableAMD) {
-                // Enable Synchronous AMD to avoid Ultravox costs for voicemail
+                // Enable Asynchronous AMD - webhook called immediately when detection completes
                 callOptions.machineDetection = 'Enable';
-                callOptions.asyncAmd = 'false'; // Synchronous - blocks until detection complete
+                callOptions.asyncAmd = 'true'; // Asynchronous - webhook called as soon as AMD completes
+                callOptions.asyncAmdStatusCallback = `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/amd-result?temp_id=${tempRecord.id}&type=campaign`;
+                callOptions.asyncAmdStatusCallbackMethod = 'POST';
                 callOptions.machineDetectionTimeout = 5000; // 5 seconds max detection time
                 callOptions.machineDetectionSpeechThreshold = 1000; // Minimum allowed value (1000ms) - detects humans with shorter greetings
                 callOptions.machineDetectionSpeechEndThreshold = 1200; // Time of silence after speech to consider end of greeting
                 callOptions.machineDetectionSilenceTimeout = 3000; // Increased from 2000ms - more time before considering it a machine
-                // AMD result handler - will create Ultravox call only for humans
-                callOptions.url = `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/amd-result?temp_id=${tempRecord.id}&type=campaign`;
+                // Connect action URL - called when call connects, returns TwiML to continue call
+                callOptions.url = `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/connect-action?temp_id=${tempRecord.id}&type=campaign`;
                 
                 // 🔍 CRITICAL DEBUG: Log the exact URLs being sent to Twilio
                 logInfo('Campaign', `📞 Twilio call URLs configured:`, {
                     temp_id: tempRecord.id,
                     statusCallback: callOptions.statusCallback,
-                    amdResultUrl: callOptions.url,
+                    asyncAmdCallback: callOptions.asyncAmdStatusCallback,
+                    connectActionUrl: callOptions.url,
                     lead_id: lead.id,
                     phone: phoneNumber
                 });
                 
-                logInfo('Campaign', `AMD enabled for campaign ${lead._campaign_name} - call will be screened for voicemail`);
+                logInfo('Campaign', `Async AMD enabled for campaign ${lead._campaign_name} - call will be screened for voicemail`);
             } else {
                 // Skip AMD and connect directly to Ultravox
                 callOptions.url = `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/amd-result?temp_id=${tempRecord.id}&type=campaign&skipAMD=true`;
