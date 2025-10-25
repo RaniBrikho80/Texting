@@ -5523,21 +5523,32 @@ app.post('/api/v1/amd-status', async (req, res) => {
 
 // AMD Result Handler - Creates Ultravox call only for humans (cost optimization)
 app.post('/api/v1/amd-result', async (req, res) => {
-    if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
-        console.log('\n=== AMD Result Handler ===');
-        console.log('Request body:', req.body);
-        console.log('Request query:', req.query);
-    }
+    // 🛡️ CRITICAL SAFETY NET: Ensure we ALWAYS return TwiML to prevent calls getting stuck in "initiated" status
+    // Twilio expects XML responses - HTTP errors leave calls orphaned
+    const createEmergencyHangupTwiML = (reason) => {
+        const twiml = new twilio.twiml.VoiceResponse();
+        twiml.say({ voice: 'alice' }, 'An error occurred. Please try again later.');
+        twiml.hangup();
+        console.error(`🚨 AMD SAFETY NET TRIGGERED: ${reason} - Returning hangup TwiML to prevent stuck call`);
+        return twiml.toString();
+    };
     
-    const { CallSid, AnsweredBy, CallStatus, MachineDetectionDuration, Direction, From, To } = req.body;
-    const callSid = CallSid; // Get CallSid from request body instead of URL params
-    const { temp_id, type, callDetailsId, organizationId: queryOrgId } = req.query;
-    
-    // Validate required parameters
-    if (!CallSid) {
-        console.error('AMD Result: Missing CallSid in request');
-        return res.status(400).send('Missing CallSid');
-    }
+    try {
+        if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+            console.log('\n=== AMD Result Handler ===');
+            console.log('Request body:', req.body);
+            console.log('Request query:', req.query);
+        }
+        
+        const { CallSid, AnsweredBy, CallStatus, MachineDetectionDuration, Direction, From, To } = req.body;
+        const callSid = CallSid; // Get CallSid from request body instead of URL params
+        const { temp_id, type, callDetailsId, organizationId: queryOrgId } = req.query;
+        
+        // Validate required parameters - but return TwiML instead of HTTP error
+        if (!CallSid) {
+            console.error('AMD Result: Missing CallSid in request');
+            return res.type('text/xml').send(createEmergencyHangupTwiML('Missing CallSid'));
+        }
     
     // Determine call type and get the correct temp ID
     const isManualCall = type !== 'campaign';
@@ -5637,7 +5648,8 @@ app.post('/api/v1/amd-result', async (req, res) => {
                     checkError: checkError
                 });
                 
-                return res.status(400).send('Call details not found');
+                // Return hangup TwiML instead of HTTP error
+                return res.type('text/xml').send(createEmergencyHangupTwiML(`Call details not found for temp_id: ${tempId}`));
             }
             
             callDetails = data.call_details;
@@ -5727,7 +5739,10 @@ app.post('/api/v1/amd-result', async (req, res) => {
                     })
                     .eq('id', tempId);
                 
-                return res.status(410).send('Call details expired - stale call rejected');
+                // Return hangup TwiML instead of HTTP error
+                const hangupTwiml = new twilio.twiml.VoiceResponse();
+                hangupTwiml.hangup();
+                return res.type('text/xml').send(hangupTwiml.toString());
             }
             
             // 🔍 CRITICAL DEBUG: Log successful retrieval
@@ -5822,7 +5837,8 @@ app.post('/api/v1/amd-result', async (req, res) => {
         }
     } catch (dbError) {
         console.error(`💥 Database error retrieving call details for ${callSid}:`, dbError);
-        return res.status(500).send('Database error');
+        // Return hangup TwiML instead of HTTP error
+        return res.type('text/xml').send(createEmergencyHangupTwiML(`Database error: ${dbError.message}`));
     }
     
     if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
@@ -5851,24 +5867,39 @@ app.post('/api/v1/amd-result', async (req, res) => {
             // NOW create Ultravox call (only for humans - cost optimization!)
             if (!callDetails) {
                 console.error(`No call details available for human call ${callSid}`);
-                return res.status(400).send('Missing call details for human connection');
+                // Return hangup TwiML instead of HTTP error
+                return res.type('text/xml').send(createEmergencyHangupTwiML('Missing call details'));
             }
             
             console.log('\n=== Creating Ultravox Call (Human Detected) ===');
             
-            // Use retry logic for Ultravox call creation (handles temporary API failures)
-            const ultravoxResponse = await retryWithExponentialBackoff(
-                () => createUltravoxCall(callDetails),
-                3, // maxRetries
-                500, // baseDelay (500ms, 1s, 2s)
-                {
-                    operation: 'createUltravoxCall',
-                    callSid,
-                    tempId,
-                    organizationId,
-                    callType: isCampaignCall ? 'campaign' : 'manual'
-                }
-            );
+            // 🛡️ SAFETY NET: Wrap Ultravox call creation with timeout protection
+            let ultravoxResponse;
+            try {
+                // Use retry logic for Ultravox call creation (handles temporary API failures)
+                // Maximum 3 seconds total for this operation to prevent Twilio timeout
+                ultravoxResponse = await Promise.race([
+                    retryWithExponentialBackoff(
+                        () => createUltravoxCall(callDetails),
+                        2, // maxRetries (reduced from 3)
+                        500, // baseDelay (500ms, 1s)
+                        {
+                            operation: 'createUltravoxCall',
+                            callSid,
+                            tempId,
+                            organizationId,
+                            callType: isCampaignCall ? 'campaign' : 'manual'
+                        }
+                    ),
+                    new Promise((_, reject) => 
+                        setTimeout(() => reject(new Error('Ultravox call creation timeout')), 3000)
+                    )
+                ]);
+            } catch (ultravoxError) {
+                console.error(`🚨 ULTRAVOX CALL CREATION FAILED for ${callSid}:`, ultravoxError);
+                // Return hangup TwiML instead of crashing
+                return res.type('text/xml').send(createEmergencyHangupTwiML(`Ultravox error: ${ultravoxError.message}`));
+            }
             
             ultravoxCallId = ultravoxResponse.callId;
             const ultravoxJoinUrl = ultravoxResponse.joinUrl;
