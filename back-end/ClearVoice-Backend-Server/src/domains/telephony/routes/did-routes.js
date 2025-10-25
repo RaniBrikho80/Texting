@@ -101,6 +101,10 @@ router.post('/purchase', authenticateToken, requireAnyPermission(['dids:manage',
             return res.status(404).json({ error: 'No available numbers found for the specified area code' });
         }
         
+        // CRITICAL FIX: Clear all DID caches so new numbers are immediately available
+        console.log(`🔄 Clearing DID caches for org ${organization_id} after legacy DID purchase`);
+        clearAllDIDCaches(organization_id);
+        
         // Refresh autodialer DID cache so new numbers are immediately available
         console.log(`🔄 Refreshing autodialer DID cache for org ${organization_id} after DID purchase`);
         await autodialer.loadOrganizationConfig(organization_id);
@@ -131,6 +135,10 @@ router.post('/auto-provision', authenticateToken, requirePermission('dids:manage
         
         
         const result = await autoProvisionDIDs(organization_id);
+        
+        // CRITICAL FIX: Clear all DID caches so new numbers are immediately available
+        console.log(`🔄 Clearing DID caches for org ${organization_id} after auto-provision`);
+        clearAllDIDCaches(organization_id);
         
         // Refresh autodialer DID cache so new numbers are immediately available
         console.log(`🔄 Refreshing autodialer DID cache for org ${organization_id} after auto-provision`);
