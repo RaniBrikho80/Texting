@@ -5549,15 +5549,15 @@ app.post('/api/v1/amd-result', async (req, res) => {
             console.error('AMD Result: Missing CallSid in request');
             return res.type('text/xml').send(createEmergencyHangupTwiML('Missing CallSid'));
         }
-    
-    // Determine call type and get the correct temp ID
-    const isManualCall = type !== 'campaign';
-    const isCampaignCall = type === 'campaign';
-    const tempId = temp_id || callDetailsId; // Support both parameter names for backward compatibility
-    
-    // 🔀 DEV WEBHOOK ROUTING: Forward to dev backend if this is a dev org
-    // Only route if this request wasn't already forwarded from production
-    const isForwardedRequest = req.headers['x-forwarded-from'] === 'production';
+        
+        // Determine call type and get the correct temp ID
+        const isManualCall = type !== 'campaign';
+        const isCampaignCall = type === 'campaign';
+        const tempId = temp_id || callDetailsId; // Support both parameter names for backward compatibility
+        
+        // 🔀 DEV WEBHOOK ROUTING: Forward to dev backend if this is a dev org
+        // Only route if this request wasn't already forwarded from production
+        const isForwardedRequest = req.headers['x-forwarded-from'] === 'production';
     
     if (!isForwardedRequest) {
         // We need to get the organization ID first before we can check routing
@@ -5589,16 +5589,16 @@ app.post('/api/v1/amd-result', async (req, res) => {
             }
         }
     }
-    
-    // Retrieve call details from database
-    let callDetails = null;
-    let ultravoxCallId = null;
-    let organizationId = queryOrgId; // Use mutable variable for organization ID
-    let transferMode = null; // Store transfer mode from temp_call_details
-    let transferNumber = null; // Store transfer number from temp_call_details
-    let callerIdMode = null; // Store caller ID mode from temp_call_details
-    try {
-        if (tempId) {
+        
+        // Retrieve call details from database
+        let callDetails = null;
+        let ultravoxCallId = null;
+        let organizationId = queryOrgId; // Use mutable variable for organization ID
+        let transferMode = null; // Store transfer mode from temp_call_details
+        let transferNumber = null; // Store transfer number from temp_call_details
+        let callerIdMode = null; // Store caller ID mode from temp_call_details
+        try {
+            if (tempId) {
             // 🔍 CRITICAL DEBUG: Log what we're querying for
             console.log(`🔍 AMD Webhook: Querying temp_call_details for temp_id: ${tempId}`);
             
@@ -5835,29 +5835,28 @@ app.post('/api/v1/amd-result', async (req, res) => {
         } else {
             console.log(`⚠️ AMD Webhook: No temp_id provided in query params`);
         }
-    } catch (dbError) {
-        console.error(`💥 Database error retrieving call details for ${callSid}:`, dbError);
-        // Return hangup TwiML instead of HTTP error
-        return res.type('text/xml').send(createEmergencyHangupTwiML(`Database error: ${dbError.message}`));
-    }
-    
-    if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
-        console.log(`AMD result for call ${callSid}:`, {
-            answeredBy: AnsweredBy,
-            status: CallStatus,
-            machineDetectionDuration: MachineDetectionDuration,
-            direction: Direction,
-            from: From,
-            to: To,
-            hasCallDetails: !!callDetails,
-            organizationId,
-            callType: isCampaignCall ? 'campaign' : 'manual',
-            tempId,
-            timestamp: new Date().toISOString()
-        });
-    }
+        } catch (dbError) {
+            console.error(`💥 Database error retrieving call details for ${callSid}:`, dbError);
+            // Return hangup TwiML instead of HTTP error
+            return res.type('text/xml').send(createEmergencyHangupTwiML(`Database error: ${dbError.message}`));
+        }
+        
+        if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+            console.log(`AMD result for call ${callSid}:`, {
+                answeredBy: AnsweredBy,
+                status: CallStatus,
+                machineDetectionDuration: MachineDetectionDuration,
+                direction: Direction,
+                from: From,
+                to: To,
+                hasCallDetails: !!callDetails,
+                organizationId,
+                callType: isCampaignCall ? 'campaign' : 'manual',
+                tempId,
+                timestamp: new Date().toISOString()
+            });
+        }
 
-    try {
         const twiml = new twilio.twiml.VoiceResponse();
 
         // Check AMD result
@@ -6282,8 +6281,9 @@ app.post('/api/v1/amd-result', async (req, res) => {
             
             // Create Ultravox call (treat as human)
             if (!callDetails) {
-                console.error(`No call details available for unknown AMD result call ${callSid}`);
-                return res.status(400).send('Missing call details for connection');
+                console.error(`No call details available for unknown AMD result call ${callSid} - returning emergency hangup TwiML`);
+                const emergencyTwiml = createEmergencyHangupTwiML('Missing call details');
+                return res.type('text/xml').send(emergencyTwiml.toString());
             }
             
             console.log('\n=== Creating Ultravox Call (Unknown AMD Result -> Human) ===');
@@ -6468,7 +6468,6 @@ app.post('/api/v1/amd-result', async (req, res) => {
         }
 
         res.type('text/xml').send(twiml.toString());
-
     } catch (error) {
         console.error(`💥 Critical error processing AMD result for call ${callSid}:`, {
             error: error.message,
