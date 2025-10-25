@@ -227,8 +227,11 @@ router.post('/purchase-enhanced', authenticateToken, requireAnyPermission(['dids
         
         const purchaseResult = await purchaseDIDEnhanced(organization_id, phone_number, config, req.userId);
         
-        // Refresh autodialer DID cache so new numbers are immediately available
+        // CRITICAL FIX: Clear all DID caches so new numbers are immediately available
         if (purchaseResult.success) {
+            console.log(`🔄 Clearing DID caches for org ${organization_id} after enhanced DID purchase`);
+            clearAllDIDCaches(organization_id);
+            
             console.log(`🔄 Refreshing autodialer DID cache for org ${organization_id} after enhanced DID purchase`);
             await autodialer.loadOrganizationConfig(organization_id);
         }
