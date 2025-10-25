@@ -5492,6 +5492,9 @@ async function getTalkTimeMetrics(organization_id, startDate = null, endDate = n
       query = query.lte('created_at', endDate);
     }
 
+    // Remove Supabase's default 1000 row limit to get accurate total call count
+    query = query.limit(null);
+
     const { data: callData, error: callError } = await query;
 
     if (callError) {
