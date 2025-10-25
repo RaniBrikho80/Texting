@@ -5477,12 +5477,36 @@ async function getTalkTimeMetrics(organization_id, startDate = null, endDate = n
     // If no date range provided, default to analyzing calls from the last 24 hours for "today" and all time for average
     const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
+    // First, get the total count of calls efficiently using count query
+    let countQuery = supabase
+      .from('calls')
+      .select('id', { count: 'exact', head: false })
+      .eq('organization_id', organization_id)
+      .gt('duration', 0);
+
+    // Apply same date filtering for count
+    if (startDate) {
+      countQuery = countQuery.gte('created_at', startDate);
+    }
+    if (endDate) {
+      countQuery = countQuery.lte('created_at', endDate);
+    }
+
+    const { count: totalCallCount, error: countError } = await countQuery;
+    
+    if (countError) {
+      logCritical('REPORTING', `Error counting calls for talk time metrics (org: ${organization_id})`, { error: countError });
+    }
+
     // Query the 'calls' table for duration stats, org-scoped with optional date filtering
+    // Limit to recent data for performance (last 10k calls should be enough for averages)
     let query = supabase
       .from('calls')
       .select('updated_at, duration, status, created_at')
       .eq('organization_id', organization_id)
-      .gt('duration', 0);
+      .gt('duration', 0)
+      .order('created_at', { ascending: false })
+      .limit(10000); // Get recent calls for duration calculations
 
     // Apply date filtering if provided
     if (startDate) {
@@ -5491,9 +5515,6 @@ async function getTalkTimeMetrics(organization_id, startDate = null, endDate = n
     if (endDate) {
       query = query.lte('created_at', endDate);
     }
-
-    // Remove Supabase's default 1000 row limit to get accurate total call count
-    query = query.limit(null);
 
     const { data: callData, error: callError } = await query;
 
@@ -5505,12 +5526,12 @@ async function getTalkTimeMetrics(organization_id, startDate = null, endDate = n
     let total_range_sec = 0; // Total duration within the specified range
     let total_today_sec = 0; // Total duration for today (last 24 hours)
     let total_duration_all = 0;
-    let call_count = 0; // Count all calls with duration > 0 for average
+    let call_count_for_avg = 0; // Count of calls sampled for average calculation
 
     callData.forEach(record => {
       const duration = record.duration || 0;
       total_duration_all += duration;
-      call_count++;
+      call_count_for_avg++;
 
       // Sum duration for the specified range (or all if no range specified)
       total_range_sec += duration;
@@ -5521,15 +5542,18 @@ async function getTalkTimeMetrics(organization_id, startDate = null, endDate = n
       }
     });
 
-    const avg_call_sec = call_count > 0 ? Math.round(total_duration_all / call_count) : 0;
+    const avg_call_sec = call_count_for_avg > 0 ? Math.round(total_duration_all / call_count_for_avg) : 0;
 
     // Return total for the range if specified, otherwise return today's total
     const total_sec = startDate ? total_range_sec : total_today_sec;
 
+    // Use the accurate count from the dedicated count query instead of the sample size
+    const accurate_total_calls = totalCallCount || call_count_for_avg;
+
     return {
       total_today_sec: total_sec, // This field name is kept for backwards compatibility but represents range total when range is specified
       avg_call_sec: avg_call_sec,
-      total_calls: call_count // Add total calls count for KPI dashboard
+      total_calls: accurate_total_calls // Use accurate count from count query
     };
 
   } catch (error) {
