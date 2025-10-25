@@ -185,7 +185,7 @@ Respond with a JSON object:
         }
 
         const body = JSON.stringify({
-            model: "openai/gpt-4o-mini",
+            model: "google/gemini-2.5-flash",
             messages,
             max_tokens: 500,
             temperature: 0.3
