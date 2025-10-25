@@ -1433,9 +1433,9 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                 callOptions.machineDetection = 'Enable';
                 callOptions.asyncAmd = 'false'; // Synchronous - Twilio waits for AMD before calling webhook
                 callOptions.machineDetectionTimeout = 5000; // 5 seconds max detection time
-                callOptions.machineDetectionSpeechThreshold = 1000; // Minimum allowed value (1000ms) - detects humans with shorter greetings
+                callOptions.machineDetectionSpeechThreshold = 2400; // Increased from 1000ms - allows for human greetings like "Hello?" without false voicemail detection
                 callOptions.machineDetectionSpeechEndThreshold = 1200; // Time of silence after speech to consider end of greeting
-                callOptions.machineDetectionSilenceTimeout = 3000; // Increased from 2000ms - more time before considering it a machine
+                callOptions.machineDetectionSilenceTimeout = 2500; // Reduced from 3000ms - faster detection while avoiding false positives
                 // AMD result handler - will create Ultravox call only for humans
                 // With sync AMD, Twilio calls this URL AFTER AMD completes with AMD result in POST params
                 callOptions.url = `${webhookBaseUrl}/api/v1/amd-result?temp_id=${tempRecord.id}&type=campaign`;
