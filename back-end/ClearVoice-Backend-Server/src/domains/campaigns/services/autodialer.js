@@ -1404,11 +1404,26 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
             // Create Twilio call with optional AMD (per-campaign setting)
             const enableAMD = lead._campaign_enable_amd !== false; // Default to true
             
+            // 🔀 DEV ENVIRONMENT WEBHOOK ROUTING
+            // Check if this is a dev organization and route webhooks to dev backend instead of production
+            const DEV_ORG_ID = '2285e5ba-7b4a-4c2b-8661-a4336924eec6'; // lojiq Development Team
+            const isDevOrg = organization_id === DEV_ORG_ID;
+            const webhookBaseUrl = isDevOrg && process.env.DEV_BACKEND_URL 
+                ? process.env.DEV_BACKEND_URL 
+                : (process.env.BASE_URL || 'https://clearaivoice.com');
+            
+            logInfo('Campaign', `🌍 Webhook routing configured:`, {
+                organization_id,
+                isDevOrg,
+                webhookBaseUrl,
+                hasDevBackendUrl: !!process.env.DEV_BACKEND_URL
+            });
+            
             const callOptions = {
                 to: phoneNumber,
                 from: fromDID,
                 timeout: 60, // Maximum ring time: 60 seconds before call is terminated
-                statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/call-status?temp_id=${tempRecord.id}`,
+                statusCallback: `${webhookBaseUrl}/api/v1/call-status?temp_id=${tempRecord.id}`,
                 statusCallbackEvent: ['initiated', 'ringing', 'answered', 'completed']
             };
             
@@ -1423,7 +1438,7 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                 callOptions.machineDetectionSilenceTimeout = 3000; // Increased from 2000ms - more time before considering it a machine
                 // AMD result handler - will create Ultravox call only for humans
                 // With sync AMD, Twilio calls this URL AFTER AMD completes with AMD result in POST params
-                callOptions.url = `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/amd-result?temp_id=${tempRecord.id}&type=campaign`;
+                callOptions.url = `${webhookBaseUrl}/api/v1/amd-result?temp_id=${tempRecord.id}&type=campaign`;
                 
                 // 🔍 CRITICAL DEBUG: Log the exact URLs being sent to Twilio
                 logInfo('Campaign', `📞 Twilio call URLs configured:`, {
@@ -1431,13 +1446,15 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                     statusCallback: callOptions.statusCallback,
                     amdResultUrl: callOptions.url,
                     lead_id: lead.id,
-                    phone: phoneNumber
+                    phone: phoneNumber,
+                    isDevOrg,
+                    routingTo: isDevOrg ? 'DEV' : 'PRODUCTION'
                 });
                 
                 logInfo('Campaign', `Sync AMD enabled for campaign ${lead._campaign_name} - call will be screened for voicemail`);
             } else {
                 // Skip AMD and connect directly to Ultravox
-                callOptions.url = `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/amd-result?temp_id=${tempRecord.id}&type=campaign&skipAMD=true`;
+                callOptions.url = `${webhookBaseUrl}/api/v1/amd-result?temp_id=${tempRecord.id}&type=campaign&skipAMD=true`;
                 
                 // 🔍 CRITICAL DEBUG: Log the exact URLs being sent to Twilio
                 logInfo('Campaign', `📞 Twilio call URLs configured (AMD disabled):`, {
@@ -1445,7 +1462,9 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                     statusCallback: callOptions.statusCallback,
                     amdResultUrl: callOptions.url,
                     lead_id: lead.id,
-                    phone: phoneNumber
+                    phone: phoneNumber,
+                    isDevOrg,
+                    routingTo: isDevOrg ? 'DEV' : 'PRODUCTION'
                 });
                 
                 logInfo('Campaign', `AMD disabled for campaign ${lead._campaign_name} - bypassing voicemail detection`);
