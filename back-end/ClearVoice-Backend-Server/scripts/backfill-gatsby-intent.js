@@ -29,8 +29,7 @@ async function backfillGatsbyIntent() {
                 .from('calls')
                 .select('id, call_sid, summary, transcript, duration, campaign_id')
                 .eq('campaign_id', campaignId)
-                .gte('duration', 30)
-                .not('summary', 'is', null);
+                .gte('duration', 30);
             
             if (error) {
                 logError('BackfillScript', `Failed to fetch calls for campaign ${campaignId}:`, error);
@@ -46,9 +45,15 @@ async function backfillGatsbyIntent() {
             
             for (const call of calls) {
                 try {
-                    const textToAnalyze = call.summary || call.transcript || '';
+                    // Prefer full transcript over summary for better analysis quality
+                    let textToAnalyze = '';
+                    if (call.transcript && call.transcript.trim().length >= 20) {
+                        textToAnalyze = call.transcript;
+                    } else if (call.summary && call.summary.trim().length >= 20) {
+                        textToAnalyze = call.summary;
+                    }
                     
-                    if (!textToAnalyze || textToAnalyze.trim().length < 20) {
+                    if (!textToAnalyze) {
                         logWarn('BackfillScript', `Skipping call ${call.call_sid} - no summary or transcript`);
                         
                         await supabase

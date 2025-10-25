@@ -304,6 +304,58 @@ export async function handleUltravoxCallCompletion(req, res) {
             );
         }
         
+        // === INTENT ANALYSIS FOR CAMPAIGN CALLS ===
+        // Analyze intent for campaign calls with sufficient duration and summary/transcript
+        if (metadata?.campaign_id && durationSeconds >= 30) {
+            try {
+                // Prefer full transcript over summary for better analysis quality
+                // Only use summary if it's substantial enough (>=20 chars) and transcript is unavailable
+                let textToAnalyze = '';
+                if (fullTranscript && fullTranscript.trim().length >= 20) {
+                    textToAnalyze = fullTranscript;
+                } else if (shortSummary && shortSummary.trim().length >= 20) {
+                    textToAnalyze = shortSummary;
+                }
+                
+                if (textToAnalyze) {
+                    logInfo('UltravoxWebhook', `Analyzing intent for campaign call ${ultravoxCallId}`);
+                    
+                    const transcriptAnalysisService = await import('../../analytics/services/TranscriptAnalysisService.js');
+                    const analysis = await transcriptAnalysisService.default.analyzeIntent(textToAnalyze, 'campaign');
+                    
+                    // Update the calls table with intent analysis result
+                    const { error: intentUpdateError } = await supabase
+                        .from('calls')
+                        .update({ 
+                            intent_identified: analysis.intent_identified
+                        })
+                        .eq('ultravox_call_id', ultravoxCallId)
+                        .eq('organization_id', organizationId);
+                    
+                    if (intentUpdateError) {
+                        logError('UltravoxWebhook', `Failed to update intent_identified: ${intentUpdateError.message}`);
+                    } else {
+                        logInfo('UltravoxWebhook', 
+                            `Intent analysis complete for ${ultravoxCallId}: ${analysis.intent_identified ? 'DETECTED' : 'NOT DETECTED'} ` +
+                            `(confidence: ${analysis.intent_confidence}%) - ${analysis.reasoning}`
+                        );
+                    }
+                } else {
+                    // Mark as false if no summary/transcript available
+                    await supabase
+                        .from('calls')
+                        .update({ intent_identified: false })
+                        .eq('ultravox_call_id', ultravoxCallId)
+                        .eq('organization_id', organizationId);
+                    
+                    logDebug('UltravoxWebhook', `No summary/transcript for campaign call ${ultravoxCallId}, marking intent as false`);
+                }
+            } catch (intentError) {
+                logError('UltravoxWebhook', `Failed to analyze intent for call ${ultravoxCallId}: ${intentError.message}`);
+                // Don't fail the entire webhook if intent analysis fails
+            }
+        }
+        
         // === UNIVERSAL CONVERSATION MEMORY EXTRACTION ===
         // Extract conversation insights for all agent types
         if (fullTranscript && fullTranscript.length > 0) {
