@@ -304,8 +304,11 @@ router.post('/purchase-bulk', authenticateToken, requireAnyPermission(['dids:man
         console.log(`   Success: ${successCount}`);
         console.log(`   Failed: ${failureCount}`);
         
-        // Refresh autodialer DID cache so new numbers are immediately available
+        // CRITICAL FIX: Clear all DID caches so new numbers are immediately available
         if (successCount > 0) {
+            console.log(`🔄 Clearing DID caches for org ${organization_id} after bulk DID purchase`);
+            clearAllDIDCaches(organization_id);
+            
             console.log(`🔄 Refreshing autodialer DID cache for org ${organization_id} after bulk DID purchase`);
             await autodialer.loadOrganizationConfig(organization_id);
         }
