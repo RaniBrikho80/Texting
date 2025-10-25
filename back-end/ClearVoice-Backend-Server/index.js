@@ -6287,9 +6287,29 @@ app.post('/api/v1/amd-result', async (req, res) => {
             }
             
             console.log('\n=== Creating Ultravox Call (Unknown AMD Result -> Human) ===');
-            const ultravoxResponse = await createUltravoxCall(callDetails);
-            ultravoxCallId = ultravoxResponse.callId;
-            console.log(`Ultravox call created for unknown AMD result (treating as human): ${ultravoxCallId}`);
+            
+            // FIXED: Use retry wrapper with timeout protection for Ultravox call creation
+            let ultravoxResponse;
+            try {
+                ultravoxResponse = await retryWithExponentialBackoff(
+                    () => createUltravoxCall(callDetails),
+                    2, // maxRetries (reduced from 3 for faster webhook response)
+                    500, // baseDelay: 500ms, then 1s retry
+                    {
+                        operation: 'createUltravoxCall_unknown_amd',
+                        callSid,
+                        tempId,
+                        organizationId,
+                        answeredBy: AnsweredBy
+                    }
+                );
+                ultravoxCallId = ultravoxResponse.callId;
+                console.log(`Ultravox call created for unknown AMD result (treating as human): ${ultravoxCallId}`);
+            } catch (ultravoxError) {
+                console.error(`Failed to create Ultravox call after retries for unknown AMD result ${callSid}:`, ultravoxError);
+                const emergencyTwiml = createEmergencyHangupTwiML('Ultravox service unavailable');
+                return res.type('text/xml').send(emergencyTwiml.toString());
+            }
             
             // Update temp_call_details with ultravox_call_id for billing webhook
             if (tempId && ultravoxCallId) {
