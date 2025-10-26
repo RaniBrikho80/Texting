@@ -470,7 +470,7 @@ const LiveCampaignMonitor: React.FC = () => {
               </div>
 
               {/* Configuration */}
-              <div className="grid grid-cols-4 gap-4 mb-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                 <div>
                   <label className="block text-sm font-medium text-slate-300 mb-2">
                     Campaigns
@@ -482,16 +482,16 @@ const LiveCampaignMonitor: React.FC = () => {
                     value={loadTestConfig.numCampaigns}
                     onChange={(e) => setLoadTestConfig({ ...loadTestConfig, numCampaigns: parseInt(e.target.value) })}
                     disabled={loadTestRunning}
-                    className="w-full"
+                    className="w-full h-8"
                   />
-                  <div className="text-center mt-1 text-lg font-bold text-white">
+                  <div className="text-center mt-1 text-xl font-bold text-white">
                     {loadTestConfig.numCampaigns}
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-slate-300 mb-2">
-                    Calls/Second (per campaign)
+                    Calls/Sec (each)
                   </label>
                   <input
                     type="range"
@@ -500,16 +500,16 @@ const LiveCampaignMonitor: React.FC = () => {
                     value={loadTestConfig.callsPerSecond}
                     onChange={(e) => setLoadTestConfig({ ...loadTestConfig, callsPerSecond: parseInt(e.target.value) })}
                     disabled={loadTestRunning}
-                    className="w-full"
+                    className="w-full h-8"
                   />
-                  <div className="text-center mt-1 text-lg font-bold text-white">
+                  <div className="text-center mt-1 text-xl font-bold text-white">
                     {loadTestConfig.callsPerSecond}
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-slate-300 mb-2">
-                    Duration (minutes)
+                    Duration (min)
                   </label>
                   <input
                     type="range"
@@ -518,9 +518,9 @@ const LiveCampaignMonitor: React.FC = () => {
                     value={loadTestConfig.durationMinutes}
                     onChange={(e) => setLoadTestConfig({ ...loadTestConfig, durationMinutes: parseInt(e.target.value) })}
                     disabled={loadTestRunning}
-                    className="w-full"
+                    className="w-full h-8"
                   />
-                  <div className="text-center mt-1 text-lg font-bold text-white">
+                  <div className="text-center mt-1 text-xl font-bold text-white">
                     {loadTestConfig.durationMinutes}m
                   </div>
                 </div>
@@ -536,17 +536,17 @@ const LiveCampaignMonitor: React.FC = () => {
                     value={loadTestConfig.successRate}
                     onChange={(e) => setLoadTestConfig({ ...loadTestConfig, successRate: parseInt(e.target.value) })}
                     disabled={loadTestRunning}
-                    className="w-full"
+                    className="w-full h-8"
                   />
-                  <div className="text-center mt-1 text-lg font-bold text-white">
+                  <div className="text-center mt-1 text-xl font-bold text-white">
                     {loadTestConfig.successRate}%
                   </div>
                 </div>
               </div>
 
               {/* Status & Controls */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full sm:w-auto">
                   {loadTestRunning ? (
                     <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-green-500/20 border border-green-500/30">
                       <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
@@ -560,46 +560,46 @@ const LiveCampaignMonitor: React.FC = () => {
                   )}
 
                   {loadTestStatus?.metrics && (
-                    <>
-                      <div className="text-sm text-slate-400">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <div className="text-sm text-slate-400 whitespace-nowrap">
                         <span className="text-white font-mono">{loadTestStatus.metrics.totalCallsSimulated || 0}</span> calls simulated
                       </div>
-                      <div className="text-sm text-slate-400">
+                      <div className="text-sm text-slate-400 whitespace-nowrap">
                         <span className="text-white font-mono">{loadTestStatus.metrics.totalCallsActive || 0}</span> active
                       </div>
-                      <div className="text-sm text-slate-400">
+                      <div className="text-sm text-slate-400 whitespace-nowrap">
                         <span className="text-white font-mono">{loadTestStatus.metrics.callsPerSecond?.toFixed(2) || '0.00'}</span> calls/sec
                       </div>
-                    </>
+                    </div>
                   )}
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 w-full sm:w-auto">
                   {loadTestRunning ? (
                     <button
                       onClick={stopLoadTest}
                       disabled={loadTestLoading}
-                      className="flex items-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 disabled:bg-red-600/50 text-white rounded-xl transition-colors font-medium"
+                      className="flex items-center justify-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 disabled:bg-red-600/50 text-white rounded-xl transition-colors font-medium w-full sm:w-auto min-h-[44px]"
                     >
                       {loadTestLoading ? (
                         <Loader2 className="w-5 h-5 animate-spin" />
                       ) : (
                         <Square className="w-5 h-5" />
                       )}
-                      Stop Test
+                      <span>Stop Test</span>
                     </button>
                   ) : (
                     <button
                       onClick={startLoadTest}
                       disabled={loadTestLoading}
-                      className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 disabled:from-purple-600/50 disabled:to-pink-600/50 text-white rounded-xl transition-colors font-medium"
+                      className="flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 disabled:from-purple-600/50 disabled:to-pink-600/50 text-white rounded-xl transition-colors font-medium w-full sm:w-auto min-h-[44px]"
                     >
                       {loadTestLoading ? (
                         <Loader2 className="w-5 h-5 animate-spin" />
                       ) : (
                         <Play className="w-5 h-5" />
                       )}
-                      Start Test
+                      <span>Start Test</span>
                     </button>
                   )}
                 </div>
