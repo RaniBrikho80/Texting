@@ -864,7 +864,41 @@ router.post('/:campaignId/test-call', authenticateToken, async (req, res) => {
     console.log(`[TestCall] Initiating test call for campaign ${campaignId} to ${phone_number}`);
 
     // Create the Ultravox call first (test calls skip AMD - we know a human is answering)
-    const callResult = await createUltravoxCall(testCallDetails);
+    let callResult;
+    try {
+      callResult = await createUltravoxCall(testCallDetails);
+      
+      // Validate the Ultravox response
+      if (!callResult || !callResult.callId || !callResult.joinUrl) {
+        console.error('[TestCall] ❌ ULTRAVOX CALL CREATION FAILED: Invalid response from Ultravox', {
+          hasCallResult: !!callResult,
+          hasCallId: !!callResult?.callId,
+          hasJoinUrl: !!callResult?.joinUrl,
+          callResult: callResult
+        });
+        throw new Error('Ultravox call creation returned invalid data (missing callId or joinUrl)');
+      }
+      
+      console.log('[TestCall] ✅ Ultravox call created successfully:', {
+        callId: callResult.callId,
+        hasJoinUrl: !!callResult.joinUrl,
+        campaignId: campaignId
+      });
+    } catch (ultravoxError) {
+      console.error('[TestCall] ❌ ULTRAVOX CALL CREATION ERROR:', {
+        error: ultravoxError.message,
+        stack: ultravoxError.stack,
+        campaignId: campaignId,
+        organizationId: campaign.organization_id,
+        phone_number: phone_number
+      });
+      
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to create AI call session',
+        details: ultravoxError.message
+      });
+    }
 
     // Now make the actual Twilio call using TwiML App (like Mike Morse)
     try {

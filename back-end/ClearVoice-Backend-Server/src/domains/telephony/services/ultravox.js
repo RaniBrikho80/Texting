@@ -989,7 +989,14 @@ export async function createUltravoxCall(callDetails) {
                 // debugLog('Ultravox Raw Response Body (truncated):', truncatedData);
 
                 if (response.statusCode !== 200 && response.statusCode !== 201) { // 201 is also success for POST creating a resource
-                    logError('Ultravox API Error:', { statusCode: response.statusCode, data: truncatedData, timestamp: apiResponseTime });
+                    logError('❌ ULTRAVOX API ERROR:', { 
+                        statusCode: response.statusCode, 
+                        responseBody: truncatedData, 
+                        timestamp: apiResponseTime,
+                        call_type: call_type,
+                        organization_id: context_organization_id,
+                        promptUsed: promptName_for_prompt || 'EXPLICIT_PROMPT_PROVIDED'
+                    });
                     
                     // Special handling for 429 Too Many Requests
                     if (response.statusCode === 429) {
@@ -1040,21 +1047,51 @@ export async function createUltravoxCall(callDetails) {
                     const parsedData = JSON.parse(data);
                     // debugLog('Ultravox Parsed Response Body:', parsedData);
                     if (!parsedData.joinUrl || !parsedData.callId) {
-                        const errorInfo = { error: parsedData.error || 'Unknown error', message: parsedData.message || 'Response missing joinUrl or callId', code: parsedData.code || 'No error code', response: parsedData };
-                        logError('Ultravox Error in Parsed Response:', errorInfo);
+                        const errorInfo = { 
+                            error: parsedData.error || 'Unknown error', 
+                            message: parsedData.message || 'Response missing joinUrl or callId', 
+                            code: parsedData.code || 'No error code', 
+                            response: parsedData,
+                            call_type: call_type,
+                            organization_id: context_organization_id,
+                            hasJoinUrl: !!parsedData.joinUrl,
+                            hasCallId: !!parsedData.callId
+                        };
+                        logError('❌ ULTRAVOX RESPONSE VALIDATION FAILED:', errorInfo);
                         throw new Error(`Ultravox response missing 'joinUrl' or 'callId'. Details: ${JSON.stringify(errorInfo)}`);
                     }
-                    campaignLog('Ultravox call created successfully:', { callId: parsedData.callId, joinUrlPresent: !!parsedData.joinUrl, metadataEcho: parsedData.metadata, timestamp: apiResponseTime });
+                    campaignLog('✅ Ultravox call created successfully:', { 
+                        callId: parsedData.callId, 
+                        joinUrlPresent: !!parsedData.joinUrl, 
+                        joinUrlLength: parsedData.joinUrl?.length || 0,
+                        metadataEcho: parsedData.metadata, 
+                        timestamp: apiResponseTime 
+                    });
                     campaignLog('=== Ultravox Call Creation Complete ===\n');
                     resolve(parsedData); // Resolve with the full parsed response (includes callId, joinUrl, etc.)
                 } catch (err) {
-                    logError('Ultravox Response Parse Error:', { error: err.message, stack: err.stack, rawDataFirstK: data.substring(0, 1000), timestamp: apiResponseTime });
+                    logError('❌ ULTRAVOX RESPONSE PARSE ERROR:', { 
+                        error: err.message, 
+                        stack: err.stack, 
+                        rawDataFirstK: data.substring(0, 1000), 
+                        timestamp: apiResponseTime,
+                        call_type: call_type,
+                        organization_id: context_organization_id
+                    });
                     reject(new Error(`Failed to parse Ultravox response: ${err.message}. Raw: ${data.substring(0,200)}`));
                 }
             });
         });
         request.on('error', (error) => {
-            logError('Ultravox HTTP Request Error:', { error: error.message, code: error.code, stack: error.stack, timestamp: new Date().toISOString() });
+            logError('❌ ULTRAVOX HTTP REQUEST ERROR:', { 
+                error: error.message, 
+                code: error.code, 
+                stack: error.stack, 
+                timestamp: new Date().toISOString(),
+                call_type: call_type,
+                organization_id: context_organization_id,
+                promptUsed: promptName_for_prompt || 'EXPLICIT_PROMPT_PROVIDED'
+            });
             reject(new Error(`Ultravox API request failed: ${error.message}`));
         });
         request.write(JSON.stringify(requestBody));
