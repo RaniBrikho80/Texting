@@ -277,10 +277,10 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
         }}
       />
 
-      {/* Sidebar Skeleton */}
+      {/* Sidebar Skeleton - Hidden on mobile, shown on desktop */}
       <motion.div 
         variants={itemVariants}
-        className="fixed top-0 left-0 bottom-0 w-80 z-50 bg-slate-800/50 backdrop-blur-xl 
+        className="hidden lg:block fixed top-0 left-0 bottom-0 w-80 z-50 bg-slate-800/50 backdrop-blur-xl 
                    border-r border-slate-700/50 shadow-[0_8px_32px_rgba(0,0,0,0.3)]"
       >
         {/* Sidebar Header */}
@@ -356,34 +356,34 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
         </div>
       </motion.div>
 
-      {/* Main Content */}
-      <div className="ml-80 p-8 space-y-6 relative z-10">
+      {/* Main Content - Responsive margins and padding */}
+      <div className="ml-0 lg:ml-80 p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 relative z-10">
         {/* Welcome Header Skeleton */}
         <motion.div 
           variants={itemVariants}
-          className="pt-8 mb-8"
+          className="pt-4 sm:pt-6 lg:pt-8 mb-4 sm:mb-6 lg:mb-8"
         >
-          <div className="flex items-center justify-between">
-            <div className="space-y-3">
+          <div className="flex items-center justify-between flex-wrap gap-4">
+            <div className="space-y-3 flex-1 min-w-0">
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="h-12 w-96 bg-gradient-to-r from-slate-600/50 to-slate-700/50 rounded-lg"
+                className="h-8 sm:h-10 lg:h-12 w-full max-w-xs lg:max-w-md bg-gradient-to-r from-slate-600/50 to-slate-700/50 rounded-lg"
               />
             </div>
             
             <motion.div 
               variants={pulseVariants}
               animate="animate"
-              className="h-10 w-32 bg-slate-700/50 rounded-xl border border-slate-600/50"
+              className="h-9 sm:h-10 w-28 sm:w-32 bg-slate-700/50 rounded-lg sm:rounded-xl border border-slate-600/50"
             />
           </div>
         </motion.div>
 
-        {/* KPI Tiles Row */}
+        {/* KPI Tiles Row - Responsive grid */}
         <motion.div 
           variants={itemVariants}
-          className="grid grid-cols-4 gap-4"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
         >
           <SkeletonKPITile icon={Phone} color="from-emerald-500 to-emerald-600" delay={0} />
           <SkeletonKPITile icon={Users} color="from-emerald-500 to-emerald-600" delay={0.1} />
@@ -391,13 +391,13 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
           <SkeletonKPITile icon={ArrowRightLeft} color="from-blue-500 to-blue-600" delay={0.3} />
         </motion.div>
 
-        {/* Second Row: User Activity + Today's Schedule + Recent Leads */}
+        {/* Second Row: User Activity + Today's Schedule + Recent Leads - Responsive grid */}
         <motion.div 
           variants={itemVariants}
-          className="grid grid-cols-12 gap-4"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4"
         >
-          {/* User Activity - 4 columns */}
-          <div className="col-span-4">
+          {/* User Activity - Full width on mobile, 4 columns on desktop */}
+          <div className="lg:col-span-4">
             <SkeletonCard title="User Activity" icon={Activity} delay={0.4}>
               <div className="flex justify-center mb-6">
                 <div className="relative w-24 h-24">
@@ -445,8 +445,8 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
             </SkeletonCard>
           </div>
           
-          {/* Today's Schedule - 4 columns */}
-          <div className="col-span-4">
+          {/* Today's Schedule - Full width on mobile, 4 columns on desktop */}
+          <div className="lg:col-span-4">
             <SkeletonCard title="Today's Schedule" icon={Calendar} delay={0.5}>
               <div className="text-center py-8">
                 <motion.div 
@@ -473,8 +473,8 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
             </SkeletonCard>
           </div>
           
-          {/* Recent Leads - 4 columns */}
-          <div className="col-span-4">
+          {/* Recent Leads - Full width on mobile, 4 columns on desktop */}
+          <div className="lg:col-span-4">
             <SkeletonCard title="Recent Leads" icon={User} delay={0.6}>
               <div className="space-y-3">
                 {Array.from({ length: 5 }).map((_, i) => (
@@ -515,13 +515,13 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
           </div>
         </motion.div>
 
-        {/* Third Row: Notifications + Quality Metrics */}
+        {/* Third Row: Notifications + Quality Metrics - Responsive grid */}
         <motion.div 
           variants={itemVariants}
-          className="grid grid-cols-12 gap-4"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4"
         >
-          {/* Notifications - 6 columns */}
-          <div className="col-span-6">
+          {/* Notifications - Full width on mobile, 6 columns on desktop */}
+          <div className="lg:col-span-6">
             <SkeletonCard title="Notifications" icon={Bell} delay={0.8}>
               <div className="space-y-3 max-h-96">
                 {Array.from({ length: 4 }).map((_, i) => (
@@ -568,8 +568,8 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
             </SkeletonCard>
           </div>
           
-          {/* Quality Metrics - 6 columns */}
-          <div className="col-span-6">
+          {/* Quality Metrics - Full width on mobile, 6 columns on desktop */}
+          <div className="lg:col-span-6">
             <SkeletonCard title="Quality Metrics" icon={BarChart3} delay={0.9}>
               <div className="space-y-6">
                 {/* Metric Selector */}
@@ -659,10 +659,10 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
             />
           </div>
 
-          {/* Call Management Cards Grid */}
-          <div className="grid grid-cols-12 gap-4">
-            {/* Phone Status - 4 columns */}
-            <div className="col-span-4">
+          {/* Call Management Cards Grid - Responsive */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
+            {/* Phone Status - Full width on mobile, 4 columns on desktop */}
+            <div className="lg:col-span-4">
               <SkeletonCard title="Phone Status" icon={Phone} height="h-80" delay={1.1}>
                 <div className="space-y-4">
                   <motion.div 
@@ -693,8 +693,8 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
               </SkeletonCard>
             </div>
             
-            {/* Active Calls - 4 columns */}
-            <div className="col-span-4">
+            {/* Active Calls - Full width on mobile, 4 columns on desktop */}
+            <div className="lg:col-span-4">
               <SkeletonCard title="Active Calls" icon={Phone} height="h-80" delay={1.2}>
                 <div className="text-center py-8">
                   <motion.div 
@@ -728,8 +728,8 @@ export function DashboardSkeleton({ className = "" }: DashboardSkeletonProps) {
               </SkeletonCard>
             </div>
             
-            {/* Transfer History - 4 columns */}
-            <div className="col-span-4">
+            {/* Transfer History - Full width on mobile, 4 columns on desktop */}
+            <div className="lg:col-span-4">
               <SkeletonCard title="Transfer History" icon={ArrowRightLeft} height="h-80" delay={1.3}>
                 <div className="space-y-4">
                   {Array.from({ length: 3 }).map((_, i) => (
