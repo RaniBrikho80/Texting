@@ -97,32 +97,20 @@ export function AgentCard({ agent, onSelect, onEdit, onDelete, showActions = tru
 
       {/* Header with Icon and Name */}
       <div className="p-6 pb-4">
-        <div className="flex items-start justify-between mb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-gradient-to-br from-[#6A8AAF] to-[#5B7A9F] rounded-xl flex items-center justify-center text-2xl shadow-lg">
-              {agent.custom_icon || '🤖'}
-            </div>
-            <div>
-              <h3 className="font-semibold text-gray-100 text-lg group-hover:text-[#6A8AAF] transition-colors">
-                {agent.name}
-              </h3>
-              {agent.industry && (
-                <p className="text-xs text-gray-400 mt-0.5">
-                  {agent.industry.charAt(0).toUpperCase() + agent.industry.slice(1)}
-                </p>
-              )}
-            </div>
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-12 h-12 bg-gradient-to-br from-[#6A8AAF] to-[#5B7A9F] rounded-xl flex items-center justify-center text-2xl shadow-lg">
+            {agent.custom_icon || '🤖'}
           </div>
-          
-          {/* Success KPI Badge (only show if defined) */}
-          {kpiInfo && (
-            <div className={`px-3 py-1.5 rounded-full border flex items-center gap-1.5 ${kpiInfo.badgeClasses}`}>
-              <span className="text-sm">{kpiInfo.icon}</span>
-              <span className={`text-xs font-medium ${kpiInfo.textClasses}`}>
-                {kpiInfo.label}
-              </span>
-            </div>
-          )}
+          <div>
+            <h3 className="font-semibold text-gray-100 text-lg group-hover:text-[#6A8AAF] transition-colors">
+              {agent.name}
+            </h3>
+            {agent.industry && (
+              <p className="text-xs text-gray-400 mt-0.5">
+                {agent.industry.charAt(0).toUpperCase() + agent.industry.slice(1)}
+              </p>
+            )}
+          </div>
         </div>
 
         {/* AI-Generated Summary */}
