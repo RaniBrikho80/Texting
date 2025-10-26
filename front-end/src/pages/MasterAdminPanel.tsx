@@ -12,6 +12,7 @@ import SystemOverview from './MasterAdmin/Dashboard/SystemOverview';
 import OrganizationsList from './MasterAdmin/Organizations/OrganizationsList';
 import CreateOrganizationWizard from './MasterAdmin/Organizations/CreateOrganizationWizard';
 import ServerAnalytics from './MasterAdmin/Analytics/ServerAnalytics';
+import LiveCampaignMonitor from './MasterAdmin/Analytics/LiveCampaignMonitor';
 import CampaignManagement from './MasterAdmin/Campaigns/CampaignManagement';
 import ReceptionistManagement from './MasterAdmin/Receptionists/ReceptionistManagement';
 import PromptEngineersManager from './MasterAdmin/Users/PromptEngineersManager';
@@ -80,6 +81,14 @@ const sidebarItems: SidebarItem[] = [
     section: 'users'
   },
   // Analytics Section
+  {
+    id: 'live-monitor',
+    label: 'Live Campaign Monitor',
+    icon: Activity,
+    description: 'Real-time campaign tracking',
+    color: 'purple',
+    section: 'analytics'
+  },
   {
     id: 'analytics',
     label: 'Server Analytics',
@@ -187,6 +196,8 @@ const MasterAdminPanel: React.FC = () => {
         return <ReceptionistManagement />;
       case 'prompt-engineers':
         return <PromptEngineersManager />;
+      case 'live-monitor':
+        return <LiveCampaignMonitor />;
       case 'analytics':
         return <ServerAnalytics />;
       case 'billing':

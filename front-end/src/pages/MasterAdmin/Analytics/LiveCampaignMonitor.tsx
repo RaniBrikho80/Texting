@@ -1,0 +1,512 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Activity,
+  Phone,
+  Users,
+  TrendingUp,
+  AlertCircle,
+  CheckCircle,
+  Clock,
+  ChevronDown,
+  ChevronUp,
+  Zap,
+  BarChart3,
+  Signal
+} from 'lucide-react';
+import { supabase } from '../../../lib/supabase';
+import { io, Socket } from 'socket.io-client';
+
+interface CallData {
+  call_sid: string;
+  phone_number: string;
+  lead_name: string;
+  campaign_id: string | null;
+  status: string;
+  started_at: string;
+  duration_seconds: number;
+}
+
+interface OrganizationStats {
+  organization_id: string;
+  organization_name: string | null;
+  active_calls: number;
+  queue_depth: number;
+  concurrency_used: number;
+  concurrency_limit: number;
+  call_states: {
+    ringing: number;
+    in_progress: number;
+    connecting: number;
+    transferred: number;
+  };
+  calls: CallData[];
+}
+
+interface GlobalStats {
+  total_active_calls: number;
+  total_organizations_with_calls: number;
+  total_queue_depth: number;
+  system_health: 'healthy' | 'warning' | 'critical';
+  timestamp: string;
+}
+
+interface LiveStats {
+  global_stats: GlobalStats;
+  organizations: OrganizationStats[];
+}
+
+const LiveCampaignMonitor: React.FC = () => {
+  const [stats, setStats] = useState<LiveStats | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [socketConnected, setSocketConnected] = useState(false);
+  const [expandedOrgs, setExpandedOrgs] = useState<Set<string>>(new Set());
+  const socketRef = useRef<Socket | null>(null);
+  const fetchIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+  const socketPath = '/api/v1/socket.io/';
+
+  // Fetch initial stats
+  const fetchStats = async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        setError('Authentication required');
+        setLoading(false);
+        return;
+      }
+
+      const response = await fetch(`${backendUrl}/api/v1/master-admin/live-campaign-stats`, {
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch stats: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+      if (data.success) {
+        setStats(data);
+        setError(null);
+      } else {
+        setError(data.error || 'Failed to fetch stats');
+      }
+    } catch (err) {
+      console.error('Error fetching stats:', err);
+      setError(err instanceof Error ? err.message : 'Failed to fetch stats');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Initialize Socket.io connection
+  useEffect(() => {
+    const initializeSocket = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        console.error('[LiveCampaignMonitor] No session token available');
+        return;
+      }
+
+      const socket = io(backendUrl, {
+        path: socketPath,
+        auth: {
+          token: session.access_token
+        },
+        transports: ['websocket', 'polling']
+      });
+
+      socketRef.current = socket;
+
+      socket.on('connect', () => {
+        console.log('[LiveCampaignMonitor] Socket.io connected');
+        setSocketConnected(true);
+        
+        // Join the master admin monitor room
+        socket.emit('join-master-admin-monitor');
+      });
+
+      socket.on('disconnect', () => {
+        console.log('[LiveCampaignMonitor] Socket.io disconnected');
+        setSocketConnected(false);
+      });
+
+      socket.on('master-admin:monitor-joined', (data) => {
+        console.log('[LiveCampaignMonitor] Successfully joined monitor room', data);
+      });
+
+      socket.on('master-admin:monitor-error', (data) => {
+        console.error('[LiveCampaignMonitor] Monitor room error:', data);
+        setError(data.error || 'Failed to join monitor room');
+      });
+
+      // Listen for real-time call events
+      socket.on('campaign:call:started', (event) => {
+        console.log('[LiveCampaignMonitor] Call started:', event);
+        fetchStats(); // Refresh stats when call starts
+      });
+
+      socket.on('campaign:call:updated', (event) => {
+        console.log('[LiveCampaignMonitor] Call updated:', event);
+        // Update specific call in state without full refresh
+        updateCallInState(event);
+      });
+
+      socket.on('campaign:call:ended', (event) => {
+        console.log('[LiveCampaignMonitor] Call ended:', event);
+        fetchStats(); // Refresh stats when call ends
+      });
+
+      socket.on('campaign:stats:refresh', (data) => {
+        console.log('[LiveCampaignMonitor] Stats refresh received:', data);
+        if (data.global_stats && data.organizations) {
+          setStats({
+            global_stats: data.global_stats,
+            organizations: data.organizations
+          });
+        }
+      });
+
+      return () => {
+        socket.emit('leave-master-admin-monitor');
+        socket.disconnect();
+      };
+    };
+
+    initializeSocket();
+
+    return () => {
+      if (socketRef.current) {
+        socketRef.current.emit('leave-master-admin-monitor');
+        socketRef.current.disconnect();
+      }
+    };
+  }, [backendUrl, socketPath]);
+
+  // Fetch stats every 10 seconds as fallback (Socket.io should handle real-time)
+  useEffect(() => {
+    fetchStats();
+    
+    fetchIntervalRef.current = setInterval(() => {
+      fetchStats();
+    }, 10000);
+
+    return () => {
+      if (fetchIntervalRef.current) {
+        clearInterval(fetchIntervalRef.current);
+      }
+    };
+  }, []);
+
+  const updateCallInState = (event: any) => {
+    setStats(prevStats => {
+      if (!prevStats) return prevStats;
+      
+      const updatedOrgs = prevStats.organizations.map(org => {
+        if (org.organization_id === event.organization_id) {
+          const updatedCalls = org.calls.map(call => {
+            if (call.call_sid === event.call_sid) {
+              return {
+                ...call,
+                status: event.call_data.status,
+                duration_seconds: event.call_data.duration || call.duration_seconds
+              };
+            }
+            return call;
+          });
+          
+          return { ...org, calls: updatedCalls };
+        }
+        return org;
+      });
+      
+      return {
+        ...prevStats,
+        organizations: updatedOrgs
+      };
+    });
+  };
+
+  const toggleOrgExpand = (orgId: string) => {
+    setExpandedOrgs(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(orgId)) {
+        newSet.delete(orgId);
+      } else {
+        newSet.add(orgId);
+      }
+      return newSet;
+    });
+  };
+
+  const getHealthColor = (health: string) => {
+    switch (health) {
+      case 'healthy': return 'green';
+      case 'warning': return 'yellow';
+      case 'critical': return 'red';
+      default: return 'gray';
+    }
+  };
+
+  const getHealthIcon = (health: string) => {
+    switch (health) {
+      case 'healthy': return CheckCircle;
+      case 'warning': return AlertCircle;
+      case 'critical': return AlertCircle;
+      default: return Activity;
+    }
+  };
+
+  const formatDuration = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500" />
+          <p className="text-slate-400">Loading campaign monitor...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error && !stats) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-center">
+          <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
+          <h3 className="text-xl font-bold text-white mb-2">Error Loading Monitor</h3>
+          <p className="text-slate-400 mb-4">{error}</p>
+          <button
+            onClick={fetchStats}
+            className="px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl transition-colors"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const globalStats = stats?.global_stats;
+  const organizations = stats?.organizations || [];
+  const HealthIcon = globalStats ? getHealthIcon(globalStats.system_health) : Activity;
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-white mb-2">Live Campaign Monitor</h1>
+          <p className="text-slate-400">Real-time monitoring of all active outbound campaigns</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className={`flex items-center gap-2 px-4 py-2 rounded-xl border ${socketConnected ? 'bg-green-500/10 border-green-500/30' : 'bg-red-500/10 border-red-500/30'}`}>
+            <Signal className={`w-5 h-5 ${socketConnected ? 'text-green-400' : 'text-red-400'}`} />
+            <span className={`text-sm font-medium ${socketConnected ? 'text-green-400' : 'text-red-400'}`}>
+              {socketConnected ? 'Live' : 'Disconnected'}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Global Stats Banner */}
+      {globalStats && (
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="bg-gradient-to-br from-purple-500/10 to-purple-600/10 border border-purple-500/30 rounded-xl p-6"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <Phone className="w-8 h-8 text-purple-400" />
+              <TrendingUp className="w-5 h-5 text-purple-400" />
+            </div>
+            <h3 className="text-3xl font-bold text-white mb-1">
+              {globalStats.total_active_calls}
+            </h3>
+            <p className="text-sm text-slate-400">Active Calls</p>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            className="bg-gradient-to-br from-blue-500/10 to-blue-600/10 border border-blue-500/30 rounded-xl p-6"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <Users className="w-8 h-8 text-blue-400" />
+              <BarChart3 className="w-5 h-5 text-blue-400" />
+            </div>
+            <h3 className="text-3xl font-bold text-white mb-1">
+              {globalStats.total_organizations_with_calls}
+            </h3>
+            <p className="text-sm text-slate-400">Active Organizations</p>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="bg-gradient-to-br from-yellow-500/10 to-yellow-600/10 border border-yellow-500/30 rounded-xl p-6"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <Clock className="w-8 h-8 text-yellow-400" />
+              <Zap className="w-5 h-5 text-yellow-400" />
+            </div>
+            <h3 className="text-3xl font-bold text-white mb-1">
+              {globalStats.total_queue_depth}
+            </h3>
+            <p className="text-sm text-slate-400">Queued Calls</p>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 }}
+            className={`bg-gradient-to-br from-${getHealthColor(globalStats.system_health)}-500/10 to-${getHealthColor(globalStats.system_health)}-600/10 border border-${getHealthColor(globalStats.system_health)}-500/30 rounded-xl p-6`}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <HealthIcon className={`w-8 h-8 text-${getHealthColor(globalStats.system_health)}-400`} />
+              <Activity className={`w-5 h-5 text-${getHealthColor(globalStats.system_health)}-400`} />
+            </div>
+            <h3 className="text-2xl font-bold text-white mb-1 capitalize">
+              {globalStats.system_health}
+            </h3>
+            <p className="text-sm text-slate-400">System Health</p>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Organizations List */}
+      <div className="space-y-4">
+        <h2 className="text-xl font-bold text-white">Organizations with Active Calls</h2>
+        
+        {organizations.length === 0 ? (
+          <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-12 text-center">
+            <Phone className="w-16 h-16 text-slate-600 mx-auto mb-4" />
+            <h3 className="text-xl font-bold text-slate-400 mb-2">No Active Calls</h3>
+            <p className="text-slate-500">All campaigns are currently idle</p>
+          </div>
+        ) : (
+          <AnimatePresence mode="popLayout">
+            {organizations.map((org, index) => (
+              <motion.div
+                key={org.organization_id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                transition={{ delay: index * 0.05 }}
+                className="bg-slate-800/50 border border-slate-700 rounded-xl overflow-hidden"
+              >
+                {/* Organization Header */}
+                <div
+                  onClick={() => toggleOrgExpand(org.organization_id)}
+                  className="p-6 cursor-pointer hover:bg-slate-800/70 transition-colors"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-4 flex-1">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
+                        <span className="text-white text-lg font-bold">
+                          {org.organization_name?.charAt(0).toUpperCase() || 'O'}
+                        </span>
+                      </div>
+                      <div className="flex-1">
+                        <h3 className="text-lg font-bold text-white">
+                          {org.organization_name || `Organization ${org.organization_id.slice(0, 8)}`}
+                        </h3>
+                        <p className="text-sm text-slate-400">
+                          {org.active_calls} active call{org.active_calls !== 1 ? 's' : ''} • 
+                          {org.concurrency_used}/{org.concurrency_limit} concurrency • 
+                          {org.queue_depth} queued
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Call State Pills */}
+                    <div className="flex items-center gap-2 mr-4">
+                      {org.call_states.ringing > 0 && (
+                        <div className="px-3 py-1 rounded-full bg-blue-500/20 border border-blue-500/30">
+                          <span className="text-blue-400 text-sm font-medium">
+                            {org.call_states.ringing} Ringing
+                          </span>
+                        </div>
+                      )}
+                      {org.call_states.in_progress > 0 && (
+                        <div className="px-3 py-1 rounded-full bg-green-500/20 border border-green-500/30">
+                          <span className="text-green-400 text-sm font-medium">
+                            {org.call_states.in_progress} In Progress
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    {expandedOrgs.has(org.organization_id) ? (
+                      <ChevronUp className="w-5 h-5 text-slate-400" />
+                    ) : (
+                      <ChevronDown className="w-5 h-5 text-slate-400" />
+                    )}
+                  </div>
+                </div>
+
+                {/* Expanded Call List */}
+                <AnimatePresence>
+                  {expandedOrgs.has(org.organization_id) && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      className="border-t border-slate-700"
+                    >
+                      <div className="p-6 space-y-3">
+                        {org.calls.map((call) => (
+                          <div
+                            key={call.call_sid}
+                            className="flex items-center justify-between p-4 bg-slate-900/50 rounded-lg border border-slate-700"
+                          >
+                            <div className="flex items-center gap-4">
+                              <Phone className="w-5 h-5 text-purple-400" />
+                              <div>
+                                <p className="text-white font-medium">{call.lead_name}</p>
+                                <p className="text-sm text-slate-400">{call.phone_number}</p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-4">
+                              <div className={`px-3 py-1 rounded-full ${
+                                call.status === 'in-progress' 
+                                  ? 'bg-green-500/20 border border-green-500/30 text-green-400'
+                                  : 'bg-blue-500/20 border border-blue-500/30 text-blue-400'
+                              }`}>
+                                <span className="text-sm font-medium capitalize">
+                                  {call.status.replace('-', ' ')}
+                                </span>
+                              </div>
+                              <div className="text-right min-w-[60px]">
+                                <p className="text-white font-mono">{formatDuration(call.duration_seconds)}</p>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default LiveCampaignMonitor;
