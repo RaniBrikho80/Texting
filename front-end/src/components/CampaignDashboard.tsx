@@ -705,7 +705,7 @@ export function CampaignDashboard() {
       {/* Active Campaign Status Section */}
       {activeCampaign && (
         <div
-          className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-8 
+          className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-4 sm:p-6 md:p-8 
                       shadow-[0_12px_40px_rgba(0,0,0,0.4)]
                       hover:shadow-[0_16px_48px_rgba(0,0,0,0.5)]
                       transition-all duration-300"
@@ -819,7 +819,7 @@ export function CampaignDashboard() {
 
           {/* Enhanced Real-time Stats */}
           {(campaignProgress || campaignStats) && (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 mb-8">
               <KpiCard
                 label="Total Calls"
                 value={
