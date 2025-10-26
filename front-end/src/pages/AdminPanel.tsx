@@ -300,17 +300,17 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
             onClick={() => setIsMobileMenuOpen(false)}
           />
           
-          {/* Centered modal wrapper */}
-          <div className="md:hidden fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+          {/* Top-aligned modal wrapper */}
+          <div className="md:hidden fixed inset-0 z-50 flex items-start justify-center pt-20 p-4 pointer-events-none">
             <motion.div 
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
               transition={{ type: "spring", stiffness: 300, damping: 30 }}
               className="w-full max-w-sm pointer-events-auto"
             >
               <div className="bg-slate-800/95 backdrop-blur-xl border border-slate-600/50 
-                            rounded-2xl shadow-2xl max-h-[70vh] overflow-hidden">
+                            rounded-2xl shadow-2xl max-h-[85vh] overflow-hidden">
               {/* Modal Header */}
               <div className="flex items-center justify-between p-4 border-b border-slate-700/50">
                 <h2 className="text-lg font-bold text-white">Admin Panel</h2>
@@ -323,7 +323,7 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
               </div>
               
               {/* Modal Content */}
-              <div className="p-3 space-y-2 overflow-y-auto max-h-[calc(70vh-4rem)]">
+              <div className="p-3 space-y-2 overflow-y-auto max-h-[calc(85vh-4rem)]">
                 {mobileNavItems.map((item) => (
                   <motion.button
                     key={item.label}
