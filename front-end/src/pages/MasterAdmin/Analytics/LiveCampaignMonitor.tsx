@@ -88,7 +88,10 @@ const LiveCampaignMonitor: React.FC = () => {
 
       const data = await response.json();
       if (data.success) {
-        setStats(data);
+        setStats({
+          global_stats: data.global_stats,
+          organizations: data.organizations
+        });
         setError(null);
       } else {
         setError(data.error || 'Failed to fetch stats');

@@ -91,16 +91,56 @@ router.get('/live-campaign-stats', requireMasterAdmin, async (req, res) => {
             }
         }
         
-        const concurrencyStats = unifiedConcurrencyManager.getAllOrganizationStats();
-        concurrencyStats.forEach(stats => {
-            if (organizationStats.has(stats.organization_id)) {
-                const orgStats = organizationStats.get(stats.organization_id);
-                orgStats.concurrency_used = stats.currentConcurrency || 0;
-                orgStats.concurrency_limit = stats.maxConcurrency || 0;
-                orgStats.queue_depth = stats.queueSize || 0;
-                totalInQueue += stats.queueSize || 0;
+        // Get queue and concurrency info from active campaigns
+        const { data: activeCampaigns } = await supabase
+            .from('outbound_campaigns')
+            .select('id, organization_id, status')
+            .eq('status', 'active');
+        
+        if (activeCampaigns && activeCampaigns.length > 0) {
+            const campaignIds = activeCampaigns.map(c => c.id);
+            
+            // Get queue depth from leads table
+            const { data: queueData } = await supabase
+                .from('leads')
+                .select('campaign_id, status')
+                .in('campaign_id', campaignIds)
+                .in('status', ['queued', 'pending']);
+            
+            if (queueData) {
+                const queueByCampaign = queueData.reduce((acc, lead) => {
+                    acc[lead.campaign_id] = (acc[lead.campaign_id] || 0) + 1;
+                    return acc;
+                }, {});
+                
+                // Map queue data to organizations
+                activeCampaigns.forEach(campaign => {
+                    const queueSize = queueByCampaign[campaign.id] || 0;
+                    if (organizationStats.has(campaign.organization_id)) {
+                        const orgStats = organizationStats.get(campaign.organization_id);
+                        orgStats.queue_depth += queueSize;
+                        totalInQueue += queueSize;
+                    }
+                });
             }
-        });
+            
+            // Get concurrency limits from organizations table
+            const campaignOrgIds = [...new Set(activeCampaigns.map(c => c.organization_id))];
+            const { data: orgData } = await supabase
+                .from('organizations')
+                .select('id, autodialer_max_concurrent_calls')
+                .in('id', campaignOrgIds);
+            
+            if (orgData) {
+                orgData.forEach(org => {
+                    if (organizationStats.has(org.id)) {
+                        const orgStats = organizationStats.get(org.id);
+                        orgStats.concurrency_used = orgStats.active_calls;
+                        orgStats.concurrency_limit = org.autodialer_max_concurrent_calls || 5;
+                    }
+                });
+            }
+        }
         
         const organizationsArray = Array.from(organizationStats.values()).sort((a, b) => 
             b.active_calls - a.active_calls
