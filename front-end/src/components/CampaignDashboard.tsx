@@ -710,7 +710,7 @@ export function CampaignDashboard() {
                       hover:shadow-[0_16px_48px_rgba(0,0,0,0.5)]
                       transition-all duration-300"
         >
-          <div className="flex items-center justify-between mb-8">
+          <div className="flex flex-col md:flex-row items-center md:justify-between gap-6 mb-8">
             <CampaignTitle
               name={activeCampaign.name}
               state={
@@ -722,7 +722,7 @@ export function CampaignDashboard() {
               onPowerDownComplete={handlePowerDownComplete}
             />
 
-            <div className="flex items-center gap-3">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-3 w-full sm:w-auto justify-items-stretch">
               <motion.button
                 onClick={() => setShowAnalyticsModal(true)}
                 whileHover={{ scale: 1.05 }}
