@@ -1,0 +1,134 @@
+erting +18106430979: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+[TestCall] Authorization check: {
+  user: {
+    id: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+    email: 'zoomvoice@clearvoice.ai',
+    system_role: 'master_admin'
+  },
+  campaign: {
+    id: '2f48e31f-f8f1-4a3a-bd43-658a1173010f',
+    organization_id: '256fca45-7655-4a7c-8ea8-1516aa6dea19',
+    agent_tested: false
+  },
+  checks: {
+    isMasterAdmin: true,
+    isPromptEngineer: true,
+    isCustomer: false,
+    agentPublished: false,
+    userRolesCount: 0
+  }
+}
+[TestCall] Using voice configuration: {
+  voice_id: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  voice_name: 'Sophia'
+}
+[TestCall] Initiating test call for campaign 2f48e31f-f8f1-4a3a-bd43-658a1173010f to +15868734576
+🔍 ULTRAVOX DEBUG: Received callDetails: {
+  hasAgent: true,
+  hasAiAgent: false,
+  agentKeys: [
+    'agent_id',
+    'agent_name',
+    'agent_role',
+    'organization_id',
+    'voice'
+  ],
+  agentVoice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  aiAgentVoice: 'no ai_agent voice',
+  callType: 'manual',
+  calledNumber: '+15868734576'
+}
+🔍 ULTRAVOX DEBUG: agentObject after extraction: {
+  isNull: false,
+  isUndefined: false,
+  hasVoice: true,
+  voice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  agentId: 'test_agent'
+}
+[2025-10-26T23:06:09.883Z] 🟠 IMPORTANT [AI Agent test_agent is missing default_prompt_name. Falling back to call_type/role-based prompt name.] undefined
+🎯 VOICE SELECTION FIXED DEBUG: {
+  agentObjectVoice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  callDetailsAgentVoice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  campaignVoiceId: 'null',
+  campaignVoiceConfig: 'null',
+  effectiveAgentVoice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  baseConfigVoice: 'Conversationalist-English',
+  voiceInput: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  resolvedVoiceId: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  calledNumber: '+15868734576'
+}
+🎤 Voice Selection Debug: {
+  step1_agentObjectFull: {
+    hasVoice: true,
+    voice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+    agentId: 'test_agent'
+  },
+  step2_effectiveAgentVoice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  step3_baseConfigVoice: 'Conversationalist-English',
+  step4_voiceInput: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  step5_resolvedVoiceId: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  step6_configVoiceAfterSet: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  calledNumber: '+15868734576',
+  isSpecialNumber: false
+}
+🔍 Final Voice Check Before Request: {
+  configVoice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  configKeys: [
+    'model',
+    'voice',
+    'recordingEnabled',
+    'temperature',
+    'firstSpeaker',
+    'medium',
+    'experimentalSettings',
+    'selectedTools'
+  ],
+  willBeUsedInRequest: 'e5562b04-3d9b-401d-95de-27817ef40083'
+}
+🎤 Voice Selection Summary:
+   Phone Number: +15868734576
+   Voice Input: e5562b04-3d9b-401d-95de-27817ef40083
+   Resolved Voice ID: e5562b04-3d9b-401d-95de-27817ef40083
+   Config Voice Before Spread: e5562b04-3d9b-401d-95de-27817ef40083
+   RequestBody Voice After Spread: e5562b04-3d9b-401d-95de-27817ef40083
+   Model: fixie-ai/ultravox
+[TestCall] ✅ Ultravox call created successfully: {
+  callId: '6a7b8ce2-3077-4ad3-af0f-6ad5fa83cde5',
+  hasJoinUrl: true,
+  campaignId: '2f48e31f-f8f1-4a3a-bd43-658a1173010f'
+}
+❌ Error inserting +17345266714: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+  📞 ⚡ Fast DID selected: +12525826338 for area 586 (128ms, fallback)
+❌ Error inserting +12487205912: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+❌ Error inserting +12489889001: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+[TestCall] Temp call details created with id 65ac9f38-7a03-4142-b4b4-1bc9c7a79b61
+[TestCall] Placing Twilio call from +12525826338 to +15868734576 using TwiML App
+[TestCall] Twilio call placed successfully. CallSid: CA0538f9baa1251c4ec1e64cc0c70ee082
+[TestCall] Call record created for CallSid: CA0538f9baa1251c4ec1e64cc0c70ee082
+
+=== Adding Call to Tracker ===
+Call details: {
+  callSid: 'CA0538f9baa1251c4ec1e64cc0c70ee082',
+  phoneNumber: '+15868734576',
+  leadId: 'test_lead',
+  ultravoxCallId: '6a7b8ce2-3077-4ad3-af0f-6ad5fa83cde5',
+  organization_id: '256fca45-7655-4a7c-8ea8-1516aa6dea19',
+  transferMode: 'softphone',
+  transferNumber: null,
+  timestamp: '2025-10-26T23:06:10.732Z'
+}
+Adding Ultravox to Twilio mapping: {
+  ultravoxCallId: '6a7b8ce2-3077-4ad3-af0f-6ad5fa83cde5',
+  twilioCallSid: 'CA0538f9baa1251c4ec1e64cc0c70ee082',
+  timestamp: '2025-10-26T23:06:10.732Z'
+}
+[2025-10-26T23:06:10.765Z] 🟠 IMPORTANT [ADD_CALL] Error checking lead existence for test_lead {
+  code: '22P02',
+  details: null,
+  hint: null,
+  message: 'invalid input syntax for type uuid: "test_lead"'
+}
+[2025-10-26T23:06:10.800Z] 🔵 INFO [ADD_CALL] Call CA0538f9baa1251c4ec1e64cc0c70ee082 already exists, updating with Ultravox call ID: 6a7b8ce2-3077-4ad3-af0f-6ad5fa83cde5
+[2025-10-26T23:06:10.834Z] 🔵 INFO [ADD_CALL] Call CA0538f9baa1251c4ec1e64cc0c70ee082 (org: 256fca45-7655-4a7c-8ea8-1516aa6dea19) successfully stored in Supabase. { phoneNumber: '+15868734576', leadId: 'test_lead' }
+[2025-10-26T23:06:10.836Z] 🔵 INFO [ADD_CALL] Call CA0538f9baa1251c4ec1e64cc0c70ee082 (org: 256fca45-7655-4a7c-8ea8-1516aa6dea19) processing complete. Status: initiated.
+[TestCall] Call mapping stored in callTracker for CallSid: 
