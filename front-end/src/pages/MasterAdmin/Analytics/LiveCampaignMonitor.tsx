@@ -65,9 +65,6 @@ const LiveCampaignMonitor: React.FC = () => {
   const socketRef = useRef<Socket | null>(null);
   const fetchIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
-  const socketPath = '/api/v1/socket.io/';
-
   // Fetch initial stats
   const fetchStats = async () => {
     try {
@@ -78,7 +75,7 @@ const LiveCampaignMonitor: React.FC = () => {
         return;
       }
 
-      const response = await fetch(`${backendUrl}/api/v1/master-admin/live-campaign-stats`, {
+      const response = await fetch('/api/v1/master-admin/live-campaign-stats', {
         headers: {
           'Authorization': `Bearer ${session.access_token}`,
           'Content-Type': 'application/json'
@@ -113,8 +110,8 @@ const LiveCampaignMonitor: React.FC = () => {
         return;
       }
 
-      const socket = io(backendUrl, {
-        path: socketPath,
+      const socket = io({
+        path: '/api/v1/socket.io/',
         auth: {
           token: session.access_token
         },
@@ -186,7 +183,7 @@ const LiveCampaignMonitor: React.FC = () => {
         socketRef.current.disconnect();
       }
     };
-  }, [backendUrl, socketPath]);
+  }, []);
 
   // Fetch stats every 10 seconds as fallback (Socket.io should handle real-time)
   useEffect(() => {
