@@ -20,7 +20,6 @@ import {
   MessageCircle,
   ChevronLeft,
   ChevronRight,
-  Search,
   Filter,
   ArrowUpDown,
   Wrench,
@@ -107,10 +106,10 @@ export function CampaignDashboard() {
   
   // Pagination, Search, and Filtering State
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [dateFilter, setDateFilter] = useState<string>("all");
+  const itemsPerPage = 10;
+  const searchTerm = "";
+  const statusFilter = "all";
+  const dateFilter = "all";
   const [sortBy, setSortBy] = useState<"name" | "created_at" | "status">("created_at");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [selectedCampaign, setSelectedCampaign] = useState<Campaign | null>(null);
@@ -1225,192 +1224,6 @@ export function CampaignDashboard() {
                   New Campaign
                 </motion.button>
               </div>
-            </div>
-
-            {/* Search and Filter Controls */}
-            <div className="flex flex-col md:flex-row gap-4">
-              {/* Search Bar */}
-              <div className="relative flex-1">
-                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Search campaigns..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-12 pr-4 py-3 bg-slate-700/50 border border-slate-600/50 
-                           rounded-xl text-white placeholder-slate-400
-                           focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50
-                           transition-all duration-200"
-                />
-              </div>
-
-              {/* Status Filter */}
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-white
-                         focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50
-                         transition-all duration-200 cursor-pointer"
-              >
-                <option value="all">All Status</option>
-                <option value="active">Active</option>
-                <option value="paused">Paused</option>
-                <option value="completed">Completed</option>
-                <option value="draft">Draft</option>
-                <option value="cancelled">Cancelled</option>
-              </select>
-
-              {/* Date Filter */}
-              <select
-                value={dateFilter}
-                onChange={(e) => setDateFilter(e.target.value)}
-                className="px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-white
-                         focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50
-                         transition-all duration-200 cursor-pointer"
-              >
-                <option value="all">All Time</option>
-                <option value="7days">Last 7 Days</option>
-                <option value="30days">Last 30 Days</option>
-                <option value="90days">Last 90 Days</option>
-              </select>
-
-              {/* Items Per Page */}
-              <select
-                value={itemsPerPage}
-                onChange={(e) => {
-                  setItemsPerPage(Number(e.target.value));
-                  setCurrentPage(1); // Reset to page 1 when changing page size
-                }}
-                className="px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl text-white
-                         focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50
-                         transition-all duration-200 cursor-pointer"
-              >
-                <option value={10}>10 per page</option>
-                <option value={20}>20 per page</option>
-              </select>
-            </div>
-
-            {/* Results Summary */}
-            <div className="mt-4 text-sm text-slate-400">
-              Showing {paginatedCampaigns.length} of {filteredAndSortedCampaigns.length} campaigns
-              {searchTerm || statusFilter !== "all" || dateFilter !== "all" ? " (filtered)" : ""}
-            </div>
-          </div>
-
-          {/* Enhanced KPI Stats Section */}
-          <div className="p-4 sm:p-6 md:p-8 border-b border-slate-600/50 bg-slate-800/20 backdrop-blur-sm">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-6">
-              <motion.div
-                whileHover={{ scale: 1.02, y: -4 }}
-                transition={{ duration: 0.2 }}
-                className="bg-slate-700/30 backdrop-blur-sm rounded-2xl border border-slate-600/50 p-6 
-                          shadow-[0_8px_24px_rgba(0,0,0,0.2)]
-                          hover:shadow-[0_16px_40px_rgba(59,130,246,0.4)]
-                          hover:border-blue-400/50 transition-all duration-300
-                          group cursor-pointer"
-              >
-                <div className="flex items-center gap-4">
-                  <motion.div
-                    whileHover={{ rotate: [0, -10, 10, 0] }}
-                    transition={{ duration: 0.5 }}
-                    className="w-12 h-12 bg-gradient-to-br from-blue-500 to-blue-600 
-                             rounded-xl flex items-center justify-center
-                             shadow-[0_4px_16px_rgba(59,130,246,0.4)]
-                             group-hover:shadow-[0_6px_24px_rgba(59,130,246,0.6)]
-                             transition-all duration-300"
-                  >
-                    <Phone className="w-6 h-6 text-white" />
-                  </motion.div>
-                  <div>
-                    <p className="text-sm font-medium text-slate-400 mb-1 group-hover:text-slate-300 transition-colors">
-                      Total Campaigns
-                    </p>
-                    <motion.p
-                      whileHover={{ scale: 1.05 }}
-                      className="text-2xl font-bold text-white group-hover:text-blue-300 transition-colors"
-                    >
-                      {campaigns.length}
-                    </motion.p>
-                  </div>
-                </div>
-              </motion.div>
-
-              <motion.div
-                whileHover={{ scale: 1.02, y: -4 }}
-                transition={{ duration: 0.2 }}
-                className="bg-slate-700/30 backdrop-blur-sm rounded-2xl border border-slate-600/50 p-6 
-                          shadow-[0_8px_24px_rgba(0,0,0,0.2)]
-                          hover:shadow-[0_16px_40px_rgba(16,185,129,0.4)]
-                          hover:border-emerald-400/50 transition-all duration-300
-                          group cursor-pointer"
-              >
-                <div className="flex items-center gap-4">
-                  <motion.div
-                    whileHover={{ rotate: [0, -10, 10, 0] }}
-                    transition={{ duration: 0.5 }}
-                    className="w-12 h-12 bg-gradient-to-br from-emerald-500 to-emerald-600 
-                             rounded-xl flex items-center justify-center
-                             shadow-[0_4px_16px_rgba(16,185,129,0.4)]
-                             group-hover:shadow-[0_6px_24px_rgba(16,185,129,0.6)]
-                             transition-all duration-300"
-                  >
-                    <TrendingUp className="w-6 h-6 text-white" />
-                  </motion.div>
-                  <div>
-                    <p className="text-sm font-medium text-slate-400 mb-1 group-hover:text-slate-300 transition-colors">
-                      Active Campaigns
-                    </p>
-                    <motion.p
-                      whileHover={{ scale: 1.05 }}
-                      className="text-2xl font-bold text-white group-hover:text-emerald-300 transition-colors"
-                    >
-                      {campaigns.filter((c) => c.status === "active").length}
-                    </motion.p>
-                  </div>
-                </div>
-              </motion.div>
-
-              <motion.div
-                whileHover={{ scale: 1.02, y: -4 }}
-                transition={{ duration: 0.2 }}
-                className="bg-slate-700/30 backdrop-blur-sm rounded-2xl border border-slate-600/50 p-6 
-                          shadow-[0_8px_24px_rgba(0,0,0,0.2)]
-                          hover:shadow-[0_16px_40px_rgba(147,51,234,0.4)]
-                          hover:border-purple-400/50 transition-all duration-300
-                          group cursor-pointer"
-              >
-                <div className="flex items-center gap-4">
-                  <motion.div
-                    whileHover={{ rotate: [0, -10, 10, 0] }}
-                    transition={{ duration: 0.5 }}
-                    className="w-12 h-12 bg-gradient-to-br from-purple-500 to-purple-600 
-                             rounded-xl flex items-center justify-center
-                             shadow-[0_4px_16px_rgba(147,51,234,0.4)]
-                             group-hover:shadow-[0_6px_24px_rgba(147,51,234,0.6)]
-                             transition-all duration-300"
-                  >
-                    <Users className="w-6 h-6 text-white" />
-                  </motion.div>
-                  <div>
-                    <p className="text-sm font-medium text-slate-400 mb-1 group-hover:text-slate-300 transition-colors">
-                      Avg. Success Rate
-                    </p>
-                    <motion.p
-                      whileHover={{ scale: 1.05 }}
-                      className="text-2xl font-bold text-white group-hover:text-purple-300 transition-colors"
-                    >
-                      {(() => {
-                        const successRateValue = campaignProgress
-                          ? `${campaignProgress.completionPercentage.toFixed(1)}%`
-                          : campaignStats
-                            ? `${((campaignStats.success_rate || 0) * 100).toFixed(1)}%`
-                            : "0%";
-                        return successRateValue;
-                      })()}
-                    </motion.p>
-                  </div>
-                </div>
-              </motion.div>
             </div>
           </div>
 
