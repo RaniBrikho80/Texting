@@ -214,8 +214,8 @@ class BillingService {
      */
     async recordUltravoxUsage(organizationId, durationSeconds, metadata = {}) {
         try {
-            // Ultravox pricing: $0.15/minute = 15 cents/minute
-            const unitPriceCents = 15;
+            // Ultravox pricing: $0.25/minute = 25 cents/minute
+            const unitPriceCents = 25;
             
             return await this.recordUsage(
                 organizationId,
