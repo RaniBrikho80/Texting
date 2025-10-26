@@ -2689,29 +2689,52 @@ app.post('/api/v1/connect-action', async (req, res) => {
             logInfo('connect-action', `✅ Found Ultravox joinUrl for call ID ${ultravoxCallId}, Twilio call ${CallSid} (retry ${retryCount + 1}/${MAX_RETRIES})`);
         } else if (ultravoxCallId) {
             // FIXED: If we have ultravox_call_id but no joinUrl, hang up instead of using invalid fallback
-            logError('connect-action', `❌ Ultravox call ID ${ultravoxCallId} found but no joinUrl in metadata for Twilio call ${CallSid} - hanging up`);
+            const errorDetails = {
+                ultravox_call_id: ultravoxCallId,
+                has_metadata: !!call?.metadata,
+                metadata_keys: call?.metadata ? Object.keys(call.metadata) : [],
+                call_type: call?.call_type,
+                campaign_id: call?.campaign_id,
+                organization_id: call?.organization_id
+            };
+            logError('connect-action', `❌ ULTRAVOX CONNECTION FAILURE: Ultravox call ID ${ultravoxCallId} found but no joinUrl in metadata for Twilio call ${CallSid}`, errorDetails);
+            
+            // Store detailed error information in database
             await supabase
                 .from('calls')
                 .update({
                     status: 'failed',
                     ended_at: new Date().toISOString(),
-                    notes: 'Failed: Missing Ultravox joinUrl in metadata'
+                    disposition: 'technical_error',
+                    notes: `Failed: Missing Ultravox joinUrl in metadata. Ultravox Call ID: ${ultravoxCallId}. This indicates the Ultravox API call succeeded but did not return a valid joinUrl for Twilio to connect to.`
                 })
                 .eq('call_sid', CallSid)
                 .eq('organization_id', call.organization_id);
+            
             return res.type('text/xml').send('<Response><Say voice="Polly.Joanna">We apologize, but we encountered a technical issue.</Say><Hangup/></Response>');
         } else {
             // FIXED: No Ultravox call ID means call setup failed - hang up gracefully
-            logError('connect-action', `❌ No Ultravox call ID found for Twilio call ${CallSid} - hanging up`);
+            const errorDetails = {
+                has_metadata: !!call?.metadata,
+                call_type: call?.call_type,
+                campaign_id: call?.campaign_id,
+                organization_id: call?.organization_id,
+                created_at: call?.created_at
+            };
+            logError('connect-action', `❌ ULTRAVOX CONNECTION FAILURE: No Ultravox call ID found for Twilio call ${CallSid}`, errorDetails);
+            
+            // Store detailed error information in database
             await supabase
                 .from('calls')
                 .update({
                     status: 'failed',
                     ended_at: new Date().toISOString(),
-                    notes: 'Failed: No Ultravox call ID found'
+                    disposition: 'setup_failed',
+                    notes: 'Failed: No Ultravox call ID found. This indicates the Ultravox API call failed entirely during call setup.'
                 })
                 .eq('call_sid', CallSid)
                 .eq('organization_id', call.organization_id);
+            
             return res.type('text/xml').send('<Response><Say voice="Polly.Joanna">We apologize, but we encountered a technical issue.</Say><Hangup/></Response>');
         }
         
