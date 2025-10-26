@@ -1504,7 +1504,7 @@ export function CampaignDashboard() {
                         {new Date(campaign.created_at).toLocaleDateString()}
                       </td>
                       <td className="px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 whitespace-nowrap text-xs sm:text-sm font-medium">
-                        <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3" onClick={(e) => e.stopPropagation()}>
                           {canConfigureAgent && (
                             <motion.button
                               onClick={() => {
@@ -1513,11 +1513,11 @@ export function CampaignDashboard() {
                               }}
                               whileHover={{ scale: 1.1, y: -2 }}
                               whileTap={{ scale: 0.95 }}
-                              className="p-2 text-purple-400 hover:text-purple-300 hover:bg-purple-500/20 
+                              className="p-1.5 sm:p-2 text-purple-400 hover:text-purple-300 hover:bg-purple-500/20 
                                      rounded-lg transition-all duration-200 shadow-sm hover:shadow-md"
                               title="Configure agent prompt & tools"
                             >
-                              <Wrench className="w-5 h-5" />
+                              <Wrench className="w-4 h-4 sm:w-5 sm:h-5" />
                             </motion.button>
                           )}
                           {campaign.status === "completed" && (
