@@ -267,6 +267,30 @@ export function OrganizationSelect() {
     });
   }, [organization, features, organizations]);
 
+  // Auto-redirect for single organization users
+  useEffect(() => {
+    // Only auto-redirect if:
+    // 1. Not currently loading
+    // 2. No organization selected yet
+    // 3. No error state
+    // 4. Exactly 1 organization available
+    // 5. That organization is active
+    if (!loading && !selectedOrg && !error && organizations.length === 1) {
+      const singleOrg = organizations[0];
+      
+      // Only auto-select if organization is active
+      if (singleOrg.status === 'active') {
+        console.log('[Organization] Auto-selecting single organization:', singleOrg.name);
+        handleOrganizationSelect(singleOrg);
+      } else {
+        console.log('[Organization] Single organization found but not active:', {
+          name: singleOrg.name,
+          status: singleOrg.status
+        });
+      }
+    }
+  }, [loading, organizations, selectedOrg, error]);
+
   // Show loading state while checking admin status
   if (loading && !selectedOrg) {
     return (
