@@ -1183,25 +1183,25 @@ export function CampaignDashboard() {
                       transition-all duration-300"
         >
           <div className="p-4 sm:p-6 md:p-8 border-b border-slate-600/50 bg-slate-800/30 backdrop-blur-sm">
-            <div className="flex items-center justify-between mb-6">
-              <div className="flex items-center gap-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-4 mb-4 sm:mb-6">
+              <div className="flex items-center gap-3 sm:gap-4">
                 <div
-                  className="w-12 h-12 bg-gradient-to-br from-purple-500/20 to-indigo-500/20 
+                  className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-purple-500/20 to-indigo-500/20 
                              rounded-2xl flex items-center justify-center
                              shadow-[0_4px_16px_rgba(147,51,234,0.3)]"
                 >
-                  <BarChart3 className="w-6 h-6 text-purple-600" />
+                  <BarChart3 className="w-5 h-5 sm:w-6 sm:h-6 text-purple-600" />
                 </div>
                 <div>
-                  <h3 className="text-2xl font-bold text-white tracking-tight">
+                  <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
                     All Campaigns
                   </h3>
-                  <p className="text-sm text-slate-400 mt-0.5 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-slate-400 mt-0.5 leading-relaxed">
                     Manage and monitor your campaign portfolio
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2 sm:gap-4 w-full sm:w-auto">
                 <motion.button
                   onClick={() => fetchCampaigns()}
                   whileHover={{ scale: 1.1, rotate: 45 }}
@@ -1298,8 +1298,8 @@ export function CampaignDashboard() {
           </div>
 
           {/* Enhanced KPI Stats Section */}
-          <div className="p-8 border-b border-slate-600/50 bg-slate-800/20 backdrop-blur-sm">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="p-4 sm:p-6 md:p-8 border-b border-slate-600/50 bg-slate-800/20 backdrop-blur-sm">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-6">
               <motion.div
                 whileHover={{ scale: 1.02, y: -4 }}
                 transition={{ duration: 0.2 }}
@@ -1420,32 +1420,32 @@ export function CampaignDashboard() {
                 <tr className="bg-gradient-to-r from-slate-700/40 to-slate-600/40 border-b border-slate-500/50">
                   <th 
                     onClick={() => handleSort("name")}
-                    className="px-8 py-6 text-left text-sm font-bold text-slate-200 uppercase tracking-wider cursor-pointer hover:text-white transition-colors"
+                    className="px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 text-left text-xs sm:text-sm font-bold text-slate-200 uppercase tracking-wider cursor-pointer hover:text-white transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       Campaign
-                      <ArrowUpDown className="w-4 h-4" />
+                      <ArrowUpDown className="w-3 h-3 sm:w-4 sm:h-4" />
                     </div>
                   </th>
                   <th 
                     onClick={() => handleSort("status")}
-                    className="px-8 py-6 text-left text-sm font-bold text-slate-200 uppercase tracking-wider cursor-pointer hover:text-white transition-colors"
+                    className="px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 text-left text-xs sm:text-sm font-bold text-slate-200 uppercase tracking-wider cursor-pointer hover:text-white transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       Status
-                      <ArrowUpDown className="w-4 h-4" />
+                      <ArrowUpDown className="w-3 h-3 sm:w-4 sm:h-4" />
                     </div>
                   </th>
                   <th 
                     onClick={() => handleSort("created_at")}
-                    className="px-8 py-6 text-left text-sm font-bold text-slate-200 uppercase tracking-wider cursor-pointer hover:text-white transition-colors"
+                    className="hidden sm:table-cell px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 text-left text-xs sm:text-sm font-bold text-slate-200 uppercase tracking-wider cursor-pointer hover:text-white transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       Created
-                      <ArrowUpDown className="w-4 h-4" />
+                      <ArrowUpDown className="w-3 h-3 sm:w-4 sm:h-4" />
                     </div>
                   </th>
-                  <th className="px-8 py-6 text-left text-sm font-bold text-slate-200 uppercase tracking-wider">
+                  <th className="px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 text-left text-xs sm:text-sm font-bold text-slate-200 uppercase tracking-wider">
                     Actions
                   </th>
                 </tr>
@@ -1475,35 +1475,35 @@ export function CampaignDashboard() {
                         boxShadow: "0 8px 32px rgba(0, 0, 0, 0.3)",
                       }}
                       className="hover:bg-slate-700/40 transition-all duration-300 cursor-pointer
-                             border-l-4 border-transparent hover:border-blue-400/50"
+                             border-l-2 sm:border-l-4 border-transparent hover:border-blue-400/50"
                     >
-                      <td className="px-8 py-6">
+                      <td className="px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6">
                         <motion.div
                           whileHover={{ x: 4 }}
                           transition={{ duration: 0.2 }}
                         >
-                          <div className="text-lg font-semibold text-white group-hover:text-blue-100 transition-colors">
+                          <div className="text-sm sm:text-base md:text-lg font-semibold text-white group-hover:text-blue-100 transition-colors">
                             {campaign.name}
                           </div>
-                          <div className="text-sm text-slate-400 mt-1 group-hover:text-slate-300 transition-colors">
+                          <div className="text-xs sm:text-sm text-slate-400 mt-1 group-hover:text-slate-300 transition-colors line-clamp-1">
                             {campaign.description || "No description"}
                           </div>
                         </motion.div>
                       </td>
-                      <td className="px-8 py-6 whitespace-nowrap">
+                      <td className="px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 whitespace-nowrap">
                         <motion.span
                           whileHover={{ scale: 1.05 }}
-                          className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-semibold border ${getStatusColor(campaign.status)}
+                          className={`inline-flex items-center px-2 sm:px-3 md:px-4 py-1 sm:py-1.5 md:py-2 rounded-full text-xs sm:text-sm font-semibold border ${getStatusColor(campaign.status)}
                                    shadow-sm hover:shadow-md transition-all duration-200`}
                         >
                           {campaign.status.charAt(0).toUpperCase() +
                             campaign.status.slice(1)}
                         </motion.span>
                       </td>
-                      <td className="px-8 py-6 whitespace-nowrap text-sm font-medium text-slate-400 group-hover:text-slate-300 transition-colors">
+                      <td className="hidden sm:table-cell px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 whitespace-nowrap text-xs sm:text-sm font-medium text-slate-400 group-hover:text-slate-300 transition-colors">
                         {new Date(campaign.created_at).toLocaleDateString()}
                       </td>
-                      <td className="px-8 py-6 whitespace-nowrap text-sm font-medium">
+                      <td className="px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 whitespace-nowrap text-xs sm:text-sm font-medium">
                         <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
                           {canConfigureAgent && (
                             <motion.button
