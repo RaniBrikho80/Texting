@@ -596,6 +596,7 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
       }
 
       onSuccess();
+      resetForm();
       onClose();
     } catch (error) {
       console.error('Error creating campaign:', error);
@@ -704,6 +705,9 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
     setParsedLeads([]);
     setParseResults(null);
     setIsParsingAI(false);
+    setAgentMode(null);
+    setSelectedAgent(null);
+    setSelectedVoice(null);
   };
 
   if (!isOpen) return null;
@@ -717,7 +721,10 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onClose}
+            onClick={() => {
+              resetForm();
+              onClose();
+            }}
             className="fixed inset-0 bg-black/70 backdrop-blur-sm pointer-events-auto z-[100]"
           />
 
@@ -743,7 +750,10 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
               </div>
             </div>
             <button
-              onClick={onClose}
+              onClick={() => {
+                resetForm();
+                onClose();
+              }}
               className="p-2 text-gray-400 hover:text-gray-200 rounded-lg hover:bg-[#2A3F5F]/50"
             >
               <X className="w-5 h-5" />
@@ -1898,7 +1908,10 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
             <div className="flex justify-between items-center">
               <button
                 type="button"
-                onClick={onClose}
+                onClick={() => {
+                  resetForm();
+                  onClose();
+                }}
                 className="px-6 py-2.5 text-gray-300 hover:text-gray-100 bg-[#2A3F5F]/50 
                          hover:bg-[#2A3F5F] border border-[#3D5573] hover:border-[#5B7A9F]
                          rounded-xl transition-all duration-200 font-medium hover:scale-105"
@@ -1907,12 +1920,16 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
               </button>
               
               <div className="flex gap-3">
-                {currentStep > 1 && (
+                {(currentStep > 1 || (currentStep === 1 && agentMode === 'reuse')) && (
                   <button
                     type="button"
                     onClick={() => {
-                      // Handle back button based on agent mode
-                      if (currentStep === 2) {
+                      // Handle back button based on agent mode and step
+                      if (currentStep === 1 && agentMode === 'reuse') {
+                        // Going back from agent library to mode selection
+                        setAgentMode(null);
+                        setSelectedAgent(null);
+                      } else if (currentStep === 2) {
                         // Going back to agent mode/selection from Voice (new) or Scheduling (reuse)
                         setAgentMode(null);
                         setCurrentStep(1);
