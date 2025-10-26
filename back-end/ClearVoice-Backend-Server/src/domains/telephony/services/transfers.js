@@ -12,6 +12,7 @@ import ZoomCredentialsService from './ZoomCredentialsService.js';
 import ZoomIntegrationService from './ZoomIntegrationService.js';
 import CallTranscriptService from '../../analytics/services/CallTranscriptService.js';
 import PhoneBookService from './PhoneBookService.js';
+import { emitCallStarted, emitCallUpdated, emitCallEnded } from './campaign-monitor-socket.js';
 
 // Load environment variables
 dotenv.config();
@@ -1645,6 +1646,20 @@ class CallTracker {
             
             this._broadcastUpdate(organization_id); // Broadcast initial call state for this org
 
+            // Emit real-time Socket.io event for master admin monitor
+            try {
+                emitCallStarted(callSid, organization_id, {
+                    to: formattedPhoneNumber,
+                    phone_number: formattedPhoneNumber,
+                    lead_name: leadData?.full_name || 'Unknown',
+                    campaign_id: leadData?.campaign_id || null,
+                    status: data.status,
+                    created_at: data.created_at
+                });
+            } catch (socketError) {
+                logWarn('ADD_CALL', `Socket.io emission failed for call ${callSid}`, socketError);
+            }
+
             // Metrics updates might need to be org-scoped if metrics are per-organization
             this.metrics.totalCalls++; // Global metric for now
             this._updateMinuteMetrics(); // Global metric for now
@@ -2136,6 +2151,18 @@ class CallTracker {
         }
 
         this._broadcastUpdate(organization_id);
+        
+        // Emit real-time Socket.io event for master admin monitor
+        try {
+            emitCallEnded(callSid, organization_id, {
+                status: finalStatus,
+                duration: updatePayload.duration,
+                ended_at: updatePayload.ended_at
+            });
+        } catch (socketError) {
+            logWarn('END_CALL', `Socket.io emission failed for call ${callSid}`, socketError);
+        }
+        
         logImportant('END_CALL', `Call ${callSid} (org: ${organization_id}) processing finished.`);
     }
 
