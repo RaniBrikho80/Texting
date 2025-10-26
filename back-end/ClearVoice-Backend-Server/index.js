@@ -8913,11 +8913,11 @@ io.on('connection', (socket) => {
             // Check if user is master admin
             const { data: user } = await supabase
                 .from('users')
-                .select('is_master_admin')
+                .select('system_role')
                 .eq('id', socket.user.id)
                 .single();
             
-            if (user && user.is_master_admin) {
+            if (user && user.system_role === 'master_admin') {
                 socket.join('master-admin:live-monitor');
                 console.log(`[Socket.IO] Master admin ${socket.user.id} joined live campaign monitor room`);
                 socket.emit('master-admin:monitor-joined', { success: true });
