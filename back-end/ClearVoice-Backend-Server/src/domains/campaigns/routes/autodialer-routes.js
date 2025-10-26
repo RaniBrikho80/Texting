@@ -178,8 +178,10 @@ router.get('/status', requireAnyPermission(['autodialer:read', 'autodialer:read_
 
 // Transform raw database call record to frontend-expected format
 function transformCallForFrontend(call) {
-    // Calculate duration in seconds
-    const startTime = call.created_at ? new Date(call.created_at) : new Date();
+    // Support both snake_case (database) and camelCase (upstream) field names
+    // Priority: created_at (DB field) > startTime (camelCase) > current time
+    const startTimeValue = call.created_at || call.startTime;
+    const startTime = startTimeValue ? new Date(startTimeValue) : new Date();
     const now = new Date();
     const durationSeconds = Math.floor((now - startTime) / 1000);
     
@@ -188,7 +190,7 @@ function transformCallForFrontend(call) {
         phoneNumber: call.phone_number || call.phoneNumber || '',
         leadName: call.lead_name || call.leadName || 'Unknown',
         status: call.status || 'unknown',
-        startTime: call.created_at || call.startTime || new Date().toISOString(),
+        startTime: startTimeValue || new Date().toISOString(),
         duration: durationSeconds
     };
 }
