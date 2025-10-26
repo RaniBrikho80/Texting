@@ -113,6 +113,9 @@ const LiveCampaignMonitor: React.FC = () => {
         return;
       }
 
+      // Connect to Socket.io (uses same origin, Vite proxy will forward to backend)
+      console.log('[LiveCampaignMonitor] Initializing Socket.io connection');
+      
       const socket = io({
         path: '/api/v1/socket.io/',
         auth: {
