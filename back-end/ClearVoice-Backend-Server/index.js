@@ -1072,6 +1072,10 @@ app.use('/api/v1/master/prompts', authenticateToken, masterAdminPromptsRouter);
 import liveStatsRoutes from './src/domains/master-admin/routes/live-stats-routes.js';
 app.use('/api/v1/master-admin', authenticateToken, liveStatsRoutes);
 
+// Master Admin Load Test Routes
+import loadTestRoutes from './src/domains/master-admin/routes/load-test-routes.js';
+app.use('/api/v1/master-admin/load-test', loadTestRoutes);
+
 // Ensure autodialer starts inactive
 await autodialer.StopAllOrgs(); // Call the new method to ensure all autodialers are off by default
 

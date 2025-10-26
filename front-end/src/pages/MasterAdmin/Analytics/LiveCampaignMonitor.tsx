@@ -12,7 +12,11 @@ import {
   ChevronUp,
   Zap,
   BarChart3,
-  Signal
+  Signal,
+  Beaker,
+  Play,
+  Square,
+  Loader2
 } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
 import { io, Socket } from 'socket.io-client';
@@ -64,6 +68,18 @@ const LiveCampaignMonitor: React.FC = () => {
   const [expandedOrgs, setExpandedOrgs] = useState<Set<string>>(new Set());
   const socketRef = useRef<Socket | null>(null);
   const fetchIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Load test state
+  const [showLoadTestPanel, setShowLoadTestPanel] = useState(false);
+  const [loadTestRunning, setLoadTestRunning] = useState(false);
+  const [loadTestConfig, setLoadTestConfig] = useState({
+    numCampaigns: 5,
+    callsPerSecond: 2,
+    durationMinutes: 5,
+    successRate: 80
+  });
+  const [loadTestStatus, setLoadTestStatus] = useState<any>(null);
+  const [loadTestLoading, setLoadTestLoading] = useState(false);
 
   // Fetch initial stats
   const fetchStats = async () => {
@@ -271,6 +287,106 @@ const LiveCampaignMonitor: React.FC = () => {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
+  // Load test control functions
+  const startLoadTest = async () => {
+    try {
+      setLoadTestLoading(true);
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        alert('Authentication required');
+        return;
+      }
+
+      const response = await fetch('/api/v1/master-admin/load-test/start', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(loadTestConfig)
+      });
+
+      const data = await response.json();
+      
+      if (data.success) {
+        setLoadTestRunning(true);
+        setLoadTestStatus(data);
+        console.log('[LoadTest] Started successfully:', data.testId);
+      } else {
+        alert(`Failed to start load test: ${data.error}`);
+      }
+    } catch (error) {
+      console.error('[LoadTest] Error starting test:', error);
+      alert('Failed to start load test');
+    } finally {
+      setLoadTestLoading(false);
+    }
+  };
+
+  const stopLoadTest = async () => {
+    try {
+      setLoadTestLoading(true);
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        alert('Authentication required');
+        return;
+      }
+
+      const response = await fetch('/api/v1/master-admin/load-test/stop-all', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      const data = await response.json();
+      
+      if (data.success) {
+        setLoadTestRunning(false);
+        setLoadTestStatus(null);
+        console.log('[LoadTest] Stopped successfully');
+      } else {
+        alert(`Failed to stop load test: ${data.error}`);
+      }
+    } catch (error) {
+      console.error('[LoadTest] Error stopping test:', error);
+      alert('Failed to stop load test');
+    } finally {
+      setLoadTestLoading(false);
+    }
+  };
+
+  const checkLoadTestStatus = async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) return;
+
+      const response = await fetch('/api/v1/master-admin/load-test/status', {
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      const data = await response.json();
+      
+      if (data.success) {
+        setLoadTestRunning(data.isRunning);
+        setLoadTestStatus(data);
+      }
+    } catch (error) {
+      console.error('[LoadTest] Error checking status:', error);
+    }
+  };
+
+  // Check load test status on mount and periodically
+  useEffect(() => {
+    checkLoadTestStatus();
+    const interval = setInterval(checkLoadTestStatus, 5000);
+    return () => clearInterval(interval);
+  }, []);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
@@ -313,6 +429,17 @@ const LiveCampaignMonitor: React.FC = () => {
           <p className="text-slate-400">Real-time monitoring of all active outbound campaigns</p>
         </div>
         <div className="flex items-center gap-3">
+          <button
+            onClick={() => setShowLoadTestPanel(!showLoadTestPanel)}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl border transition-colors ${
+              showLoadTestPanel 
+                ? 'bg-purple-500/20 border-purple-500/40 text-purple-300' 
+                : 'bg-slate-800/50 border-slate-700 text-slate-400 hover:bg-slate-800 hover:text-white'
+            }`}
+          >
+            <Beaker className="w-5 h-5" />
+            <span className="text-sm font-medium">Load Testing</span>
+          </button>
           <div className={`flex items-center gap-2 px-4 py-2 rounded-xl border ${socketConnected ? 'bg-green-500/10 border-green-500/30' : 'bg-red-500/10 border-red-500/30'}`}>
             <Signal className={`w-5 h-5 ${socketConnected ? 'text-green-400' : 'text-red-400'}`} />
             <span className={`text-sm font-medium ${socketConnected ? 'text-green-400' : 'text-red-400'}`}>
@@ -321,6 +448,178 @@ const LiveCampaignMonitor: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Load Test Control Panel */}
+      <AnimatePresence>
+        {showLoadTestPanel && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden"
+          >
+            <div className="bg-slate-800/50 border border-slate-700 rounded-xl p-6">
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
+                  <Beaker className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-white">Campaign Load Testing</h2>
+                  <p className="text-sm text-slate-400">Simulate high-volume campaign traffic to test system performance</p>
+                </div>
+              </div>
+
+              {/* Configuration */}
+              <div className="grid grid-cols-4 gap-4 mb-6">
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Campaigns
+                  </label>
+                  <input
+                    type="range"
+                    min="1"
+                    max="10"
+                    value={loadTestConfig.numCampaigns}
+                    onChange={(e) => setLoadTestConfig({ ...loadTestConfig, numCampaigns: parseInt(e.target.value) })}
+                    disabled={loadTestRunning}
+                    className="w-full"
+                  />
+                  <div className="text-center mt-1 text-lg font-bold text-white">
+                    {loadTestConfig.numCampaigns}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Calls/Second (per campaign)
+                  </label>
+                  <input
+                    type="range"
+                    min="1"
+                    max="10"
+                    value={loadTestConfig.callsPerSecond}
+                    onChange={(e) => setLoadTestConfig({ ...loadTestConfig, callsPerSecond: parseInt(e.target.value) })}
+                    disabled={loadTestRunning}
+                    className="w-full"
+                  />
+                  <div className="text-center mt-1 text-lg font-bold text-white">
+                    {loadTestConfig.callsPerSecond}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Duration (minutes)
+                  </label>
+                  <input
+                    type="range"
+                    min="1"
+                    max="30"
+                    value={loadTestConfig.durationMinutes}
+                    onChange={(e) => setLoadTestConfig({ ...loadTestConfig, durationMinutes: parseInt(e.target.value) })}
+                    disabled={loadTestRunning}
+                    className="w-full"
+                  />
+                  <div className="text-center mt-1 text-lg font-bold text-white">
+                    {loadTestConfig.durationMinutes}m
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Success Rate (%)
+                  </label>
+                  <input
+                    type="range"
+                    min="50"
+                    max="100"
+                    value={loadTestConfig.successRate}
+                    onChange={(e) => setLoadTestConfig({ ...loadTestConfig, successRate: parseInt(e.target.value) })}
+                    disabled={loadTestRunning}
+                    className="w-full"
+                  />
+                  <div className="text-center mt-1 text-lg font-bold text-white">
+                    {loadTestConfig.successRate}%
+                  </div>
+                </div>
+              </div>
+
+              {/* Status & Controls */}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  {loadTestRunning ? (
+                    <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-green-500/20 border border-green-500/30">
+                      <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                      <span className="text-sm font-medium text-green-400">Test Running</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-700/50 border border-slate-600">
+                      <div className="w-2 h-2 rounded-full bg-slate-400" />
+                      <span className="text-sm font-medium text-slate-400">Idle</span>
+                    </div>
+                  )}
+
+                  {loadTestStatus?.metrics && (
+                    <>
+                      <div className="text-sm text-slate-400">
+                        <span className="text-white font-mono">{loadTestStatus.metrics.totalCallsSimulated || 0}</span> calls simulated
+                      </div>
+                      <div className="text-sm text-slate-400">
+                        <span className="text-white font-mono">{loadTestStatus.metrics.totalCallsActive || 0}</span> active
+                      </div>
+                      <div className="text-sm text-slate-400">
+                        <span className="text-white font-mono">{loadTestStatus.metrics.callsPerSecond?.toFixed(2) || '0.00'}</span> calls/sec
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-3">
+                  {loadTestRunning ? (
+                    <button
+                      onClick={stopLoadTest}
+                      disabled={loadTestLoading}
+                      className="flex items-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 disabled:bg-red-600/50 text-white rounded-xl transition-colors font-medium"
+                    >
+                      {loadTestLoading ? (
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                      ) : (
+                        <Square className="w-5 h-5" />
+                      )}
+                      Stop Test
+                    </button>
+                  ) : (
+                    <button
+                      onClick={startLoadTest}
+                      disabled={loadTestLoading}
+                      className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 disabled:from-purple-600/50 disabled:to-pink-600/50 text-white rounded-xl transition-colors font-medium"
+                    >
+                      {loadTestLoading ? (
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                      ) : (
+                        <Play className="w-5 h-5" />
+                      )}
+                      Start Test
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Test Info */}
+              <div className="mt-4 p-4 bg-blue-500/10 border border-blue-500/30 rounded-xl">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
+                  <div className="text-sm text-blue-300">
+                    <strong>Note:</strong> Load testing simulates calls internally without making real Twilio/Ultravox API calls. 
+                    All simulated calls will appear in this dashboard in real-time via Socket.io events.
+                    Total throughput: <strong>{loadTestConfig.numCampaigns * loadTestConfig.callsPerSecond} calls/second</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Global Stats Banner */}
       {globalStats && (
