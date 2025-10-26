@@ -329,6 +329,7 @@ const organizationIdMiddleware = async (req, res, next) => {
         '/api/v1/admin/receptionist-workflow', // Prompt engineer receptionist workflow - works across all organizations
         '/api/v1/master/prompts',    // Master admin prompt management
         '/api/v1/master/reporting/system-summary', // Master admin system-wide reporting
+        '/api/v1/master-admin',      // Master admin live campaign stats and monitoring
         '/api/v1/chat/sessions',        // Chat session management - uses own auth system for lead generation
         '/api/v1/chat/tools',           // Chat tools endpoint
         '/api/v1/chat/context-session', // Context session endpoint
