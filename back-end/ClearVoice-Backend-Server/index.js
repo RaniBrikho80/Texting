@@ -8818,31 +8818,33 @@ io.use(async (socket, next) => {
             return next();
         }
 
-        // Verify JWT token
-        jwt.verify(token, process.env.JWT_SECRET, async (err, decoded) => {
-            if (err) {
-                console.error('[Socket.IO] JWT verification failed:', err);
-                // Allow anonymous connections even with invalid tokens
+        // Verify Supabase JWT token using Supabase auth
+        const { data: { user: authUser }, error: authError } = await supabase.auth.getUser(token);
+        
+        if (authError || !authUser) {
+            console.error('[Socket.IO] Supabase auth verification failed:', authError);
+            // Allow anonymous connections even with invalid tokens
+            socket.user = { id: null, isAnonymous: true };
+            return next();
+        }
+
+        try {
+            // Get user details from database
+            const { data: user, error: userError } = await supabase
+                .from('users')
+                .select('id, email, full_name, organization_id, system_role')
+                .eq('id', authUser.id)
+                .single();
+
+            if (userError || !user) {
+                console.error('[Socket.IO] User lookup failed:', userError);
+                // Allow anonymous connections if user lookup fails
                 socket.user = { id: null, isAnonymous: true };
                 return next();
             }
 
-            try {
-                // Get user details from database
-                const { data: user, error: userError } = await supabase
-                    .from('users')
-                    .select('id, email, full_name, organization_id, permissions')
-                    .eq('id', decoded.userId)
-                    .single();
-
-                if (userError || !user) {
-                    console.error('[Socket.IO] User lookup failed:', userError);
-                    // Allow anonymous connections if user lookup fails
-                    socket.user = { id: null, isAnonymous: true };
-                    return next();
-                }
-
-                // Add organization permissions
+            // Add organization permissions if not master admin
+            if (user.system_role !== 'master_admin' && user.organization_id) {
                 const { data: orgMembership } = await supabase
                     .from('organization_memberships')
                     .select('role')
@@ -8858,16 +8860,19 @@ io.use(async (socket, next) => {
 
                     user.permissions = rolePermissions?.map(rp => rp.permissions.name) || [];
                 }
-
-                socket.user = user;
-                next();
-            } catch (dbError) {
-                console.error('[Socket.IO] Database error during auth:', dbError);
-                // Allow anonymous connections if database errors occur
-                socket.user = { id: null, isAnonymous: true };
-                next();
+            } else {
+                user.permissions = ['all'];
             }
-        });
+
+            socket.user = user;
+            console.log('[Socket.IO] User authenticated:', { id: user.id, email: user.email, system_role: user.system_role });
+            next();
+        } catch (dbError) {
+            console.error('[Socket.IO] Database error during auth:', dbError);
+            // Allow anonymous connections if database errors occur
+            socket.user = { id: null, isAnonymous: true };
+            next();
+        }
     } catch (error) {
         console.error('[Socket.IO] Authentication error:', error);
         // Allow anonymous connections if auth fails
