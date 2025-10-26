@@ -275,8 +275,8 @@ class BillingService {
         // Apply usage-specific billing rules
         switch (usageType) {
             case 'ultravox_call':
-                // Minimum 12 second billing, but no rounding up beyond minimum
-                billableDuration = Math.max(12, durationSeconds);
+                // Minimum 30 second billing, but no rounding up beyond minimum
+                billableDuration = Math.max(30, durationSeconds);
                 quantity = billableDuration / 60;
                 break;
             case 'twilio_call':
