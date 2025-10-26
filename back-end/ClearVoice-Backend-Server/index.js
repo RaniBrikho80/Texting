@@ -1064,8 +1064,12 @@ import { authenticateChatbotToken } from './src/shared/middleware/chatbot-auth.j
 import { WebSocketServer } from 'ws';
 import jwt from 'jsonwebtoken';
 
-// Organization Management Routes
+// Master Admin Routes
 app.use('/api/v1/master/prompts', authenticateToken, masterAdminPromptsRouter);
+
+// Master Admin Live Stats Routes
+import liveStatsRoutes from './src/domains/master-admin/routes/live-stats-routes.js';
+app.use('/api/v1/master-admin', authenticateToken, liveStatsRoutes);
 
 // Ensure autodialer starts inactive
 await autodialer.StopAllOrgs(); // Call the new method to ensure all autodialers are off by default
@@ -8796,6 +8800,11 @@ const io = new SocketIOServer(server, {
 app.io = io;
 global.io = io;
 
+// Initialize Campaign Monitor Socket
+import { initializeCampaignMonitorSocket } from './src/domains/telephony/services/campaign-monitor-socket.js';
+initializeCampaignMonitorSocket(io);
+console.log('[Server] Campaign Monitor Socket.io initialized');
+
 // Socket.IO authentication middleware
 io.use(async (socket, next) => {
     try {
@@ -8895,6 +8904,33 @@ io.on('connection', (socket) => {
     socket.on('leave-campaign', (campaignId) => {
         socket.leave(`campaign:${campaignId}`);
         console.log(`[Socket.IO] User ${socket.user?.id || 'anonymous'} left campaign room: ${campaignId}`);
+    });
+
+    // Handle master admin live campaign monitor room join
+    socket.on('join-master-admin-monitor', async () => {
+        if (socket.user && socket.user.id && !socket.user.isAnonymous) {
+            // Check if user is master admin
+            const { data: user } = await supabase
+                .from('users')
+                .select('is_master_admin')
+                .eq('id', socket.user.id)
+                .single();
+            
+            if (user && user.is_master_admin) {
+                socket.join('master-admin:live-monitor');
+                console.log(`[Socket.IO] Master admin ${socket.user.id} joined live campaign monitor room`);
+                socket.emit('master-admin:monitor-joined', { success: true });
+            } else {
+                console.warn(`[Socket.IO] Non-master-admin user ${socket.user.id} attempted to join monitor room`);
+                socket.emit('master-admin:monitor-error', { error: 'Unauthorized: Master admin access required' });
+            }
+        }
+    });
+
+    // Handle master admin live campaign monitor room leave
+    socket.on('leave-master-admin-monitor', () => {
+        socket.leave('master-admin:live-monitor');
+        console.log(`[Socket.IO] User ${socket.user?.id || 'anonymous'} left live campaign monitor room`);
     });
 
     socket.on('disconnect', (reason) => {
