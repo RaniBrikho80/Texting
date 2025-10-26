@@ -444,7 +444,7 @@ router.post('/:campaignId/prompt', authenticateToken, requirePromptEngineer, asy
 
     res.json({
       success: true,
-      message: existingPrompt ? 'Prompt updated successfully' : 'Prompt created successfully',
+      message: campaign.prompt_id ? 'Prompt updated successfully' : 'Prompt created successfully',
       prompt: {
         id: promptResult.id,
         prompt_name: promptResult.prompt_name,
