@@ -1,0 +1,145 @@
+
+}
+🎤 Voice Selection Debug: {
+  step1_agentObjectFull: {
+    hasVoice: true,
+    voice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+    agentId: 'test_agent'
+  },
+  step2_effectiveAgentVoice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  step3_baseConfigVoice: 'Conversationalist-English',
+  step4_voiceInput: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  step5_resolvedVoiceId: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  step6_configVoiceAfterSet: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  calledNumber: '+15868734576',
+  isSpecialNumber: false
+}
+🔍 Final Voice Check Before Request: {
+  configVoice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  configKeys: [
+    'model',
+    'voice',
+    'recordingEnabled',
+    'temperature',
+    'firstSpeaker',
+    'medium',
+    'experimentalSettings',
+    'selectedTools'
+  ],
+  willBeUsedInRequest: 'e5562b04-3d9b-401d-95de-27817ef40083'
+}
+🎤 Voice Selection Summary:
+   Phone Number: +15868734576
+   Voice Input: e5562b04-3d9b-401d-95de-27817ef40083
+   Resolved Voice ID: e5562b04-3d9b-401d-95de-27817ef40083
+   Config Voice Before Spread: e5562b04-3d9b-401d-95de-27817ef40083
+   RequestBody Voice After Spread: e5562b04-3d9b-401d-95de-27817ef40083
+   Model: fixie-ai/ultravox
+[TestCall] ✅ Ultravox call created successfully: {
+  callId: '6a7b8ce2-3077-4ad3-af0f-6ad5fa83cde5',
+  hasJoinUrl: true,
+  campaignId: '2f48e31f-f8f1-4a3a-bd43-658a1173010f'
+}
+❌ Error inserting +17345266714: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+  📞 ⚡ Fast DID selected: +12525826338 for area 586 (128ms, fallback)
+❌ Error inserting +12487205912: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+❌ Error inserting +12489889001: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+[TestCall] Temp call details created with id 65ac9f38-7a03-4142-b4b4-1bc9c7a79b61
+[TestCall] Placing Twilio call from +12525826338 to +15868734576 using TwiML App
+[TestCall] Twilio call placed successfully. CallSid: CA0538f9baa1251c4ec1e64cc0c70ee082
+[TestCall] Call record created for CallSid: CA0538f9baa1251c4ec1e64cc0c70ee082
+
+=== Adding Call to Tracker ===
+Call details: {
+  callSid: 'CA0538f9baa1251c4ec1e64cc0c70ee082',
+  phoneNumber: '+15868734576',
+  leadId: 'test_lead',
+  ultravoxCallId: '6a7b8ce2-3077-4ad3-af0f-6ad5fa83cde5',
+  organization_id: '256fca45-7655-4a7c-8ea8-1516aa6dea19',
+  transferMode: 'softphone',
+  transferNumber: null,
+  timestamp: '2025-10-26T23:06:10.732Z'
+}
+Adding Ultravox to Twilio mapping: {
+  ultravoxCallId: '6a7b8ce2-3077-4ad3-af0f-6ad5fa83cde5',
+  twilioCallSid: 'CA0538f9baa1251c4ec1e64cc0c70ee082',
+  timestamp: '2025-10-26T23:06:10.732Z'
+}
+[2025-10-26T23:06:10.765Z] 🟠 IMPORTANT [ADD_CALL] Error checking lead existence for test_lead {
+  code: '22P02',
+  details: null,
+  hint: null,
+  message: 'invalid input syntax for type uuid: "test_lead"'
+}
+[2025-10-26T23:06:10.800Z] 🔵 INFO [ADD_CALL] Call CA0538f9baa1251c4ec1e64cc0c70ee082 already exists, updating with Ultravox call ID: 6a7b8ce2-3077-4ad3-af0f-6ad5fa83cde5
+[2025-10-26T23:06:10.834Z] 🔵 INFO [ADD_CALL] Call CA0538f9baa1251c4ec1e64cc0c70ee082 (org: 256fca45-7655-4a7c-8ea8-1516aa6dea19) successfully stored in Supabase. { phoneNumber: '+15868734576', leadId: 'test_lead' }
+[2025-10-26T23:06:10.836Z] 🔵 INFO [ADD_CALL] Call CA0538f9baa1251c4ec1e64cc0c70ee082 (org: 256fca45-7655-4a7c-8ea8-1516aa6dea19) processing complete. Status: initiated.
+[TestCall] Call mapping stored in callTracker for CallSid: CA0538f9baa1251c4ec1e64cc0c70ee082
+Error logging test call (table may not exist): {}
+[2025-10-26T23:06:10.934Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CA0538f9baa1251c4ec1e64cc0c70ee082 added to check queue for org 256fca45-7655-4a7c-8ea8-1516aa6dea19
+[2025-10-26T23:06:10.987Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CA0538f9baa1251c4ec1e64cc0c70ee082 { organizationId: '256fca45-7655-4a7c-8ea8-1516aa6dea19' }
+❌ Error inserting +13134353271: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+❌ Error inserting +12482669730: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+[2025-10-26T23:06:11.993Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CA0538f9baa1251c4ec1e64cc0c70ee082 { organizationId: '256fca45-7655-4a7c-8ea8-1516aa6dea19' }
+✅ Sync #8 completed in 32815ms
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-26T23:06:12.993Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CA0538f9baa1251c4ec1e64cc0c70ee082 { organizationId: '256fca45-7655-4a7c-8ea8-1516aa6dea19' }
+[2025-10-26T23:06:13.981Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CA0538f9baa1251c4ec1e64cc0c70ee082 { organizationId: '256fca45-7655-4a7c-8ea8-1516aa6dea19' }
+[2025-10-26T23:06:14.124Z] 🔵 INFO [AI_AGENTS] [CA0538f9baa1251c4ec1e64cc0c70ee082] Incoming webhook received {
+  to: '+15868734576',
+  from: '+12525826338',
+  callSid: 'CA0538f9baa1251c4ec1e64cc0c70ee082',
+  timestamp: '2025-10-26T23:06:14.124Z'
+}
+No organization found for called number +15868734576. Cannot route call.
+[2025-10-26T23:06:14.989Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CA0538f9baa1251c4ec1e64cc0c70ee082 { organizationId: '256fca45-7655-4a7c-8ea8-1516aa6dea19' }
+[2025-10-26T23:06:15.853Z] 🔵 INFO [CALL] Call CA0538f9baa1251c4ec1e64cc0c70ee082 (org: 256fca45-7655-4a7c-8ea8-1516aa6dea19) status changed: initiated -> in-progress { duration: '0', answeredBy: null }
+[2025-10-26T23:06:15.853Z] 🟠 IMPORTANT [CALL] Call CA0538f9baa1251c4ec1e64cc0c70ee082 (org: 256fca45-7655-4a7c-8ea8-1516aa6dea19) is active (in-progress) - keeping alive for transfers
+[2025-10-26T23:06:15.986Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CA0538f9baa1251c4ec1e64cc0c70ee082 { organizationId: '256fca45-7655-4a7c-8ea8-1516aa6dea19' }
+[2025-10-26T23:06:16.983Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CA0538f9baa1251c4ec1e64cc0c70ee082 { organizationId: '256fca45-7655-4a7c-8ea8-1516aa6dea19' }
+[2025-10-26T23:06:18.003Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CA0538f9baa1251c4ec1e64cc0c70ee082 { organizationId: '256fca45-7655-4a7c-8ea8-1516aa6dea19' }
+[2025-10-26T23:06:18.977Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CA0538f9baa1251c4ec1e64cc0c70ee082 { organizationId: '256fca45-7655-4a7c-8ea8-1516aa6dea19' }
+❌ Error inserting +15866841706: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+❌ Error inserting +12485099410: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+
+🔄 [2025-10-26T23:06:19.203Z] Starting Twilio sync #9...
+📋 Found 28 organizations with Twilio credentials
+❌ Error inserting +18106430979: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+[2025-10-26T23:06:19.974Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CA0538f9baa1251c4ec1e64cc0c70ee082 { organizationId: '256fca45-7655-4a7c-8ea8-1516aa6dea19' }
+❌ Error inserting +17345266714: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+❌ Error inserting +12487205912: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+❌ Error inserting +12489889001: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+❌ Error inserting +13134353271: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+❌ Error inserting +12482669730: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+[2025-10-26T23:06:20.996Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CA0538f9baa1251c4ec1e64cc0c70ee082 { organizationId: '256fca45-7655-4a7c-8ea8-1516aa6dea19' }
+✅ Sync #9 completed in 32570ms
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-26T23:06:21.988Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CA0538f9baa1251c4ec1e64cc0c70ee082 { organizationId: '256fca45-7655-4a7c-8ea8-1516aa6dea19' }
+[2025-10-26T23:06:22.974Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CA0538f9baa1251c4ec1e64cc0c70ee082 { organizationId: '256fca45-7655-4a7c-8ea8-1516aa6dea19' }
+[2025-10-26T23:06:23.977Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CA0538f9baa1251c4ec1e64cc0c70ee082 { organizationId: '256fca45-7655-4a7c-8ea8-1516aa6dea19' }
+[2025-10-26T23:06:24.994Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CA0538f9baa1251c4ec1e64cc0c70ee082 { organizationId: '256fca45-7655-4a7c-8ea8-1516aa6dea19' }
+[2025-10-26T23:06:25.811Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call CA0538f9baa1251c4ec1e64cc0c70ee082: {
+  callId: 380455,
+  previousStatus: 'in-progress',
+  newStatus: 'completed',
+  answeredBy: null,
+  duration: '4',
+  organizationId: '256fca45-7655-4a7c-8ea8-1516aa6dea19',
+  classification: 'OTHER'
+}
+[2025-10-26T23:06:26.005Z] 🔵 INFO [CallHistoryRoutes] Getting call details for CA0538f9baa1251c4ec1e64cc0c70ee082 { organizationId: '256fca45-7655-4a7c-8ea8-1516aa6dea19' }
+❌ Error inserting +15866841706: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+[2025-10-26T23:06:29.200Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-26T23:06:29.203Z] Starting Twilio sync #10...
+❌ Error inserting +12485099410: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+📋 Found 28 organizations with Twilio credentials
+❌ Error inserting +18106430979: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+[2025-10-26T23:06:30.113Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/56 active orgs
+❌ Error inserting +17345266714: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+❌ Error inserting +12487205912: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+❌ Error inserting +12489889001: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+❌ Error inserting +13134353271: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+❌ Error inserting +12482669730: null value in column "area_code" of relation "phone_numbers" violates not-null constraint
+✅ Sync #10 completed in 32641ms
