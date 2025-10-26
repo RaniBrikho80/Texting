@@ -1182,7 +1182,7 @@ export function CampaignDashboard() {
                       hover:shadow-[0_16px_48px_rgba(0,0,0,0.5)]
                       transition-all duration-300"
         >
-          <div className="p-8 border-b border-slate-600/50 bg-slate-800/30 backdrop-blur-sm">
+          <div className="p-4 sm:p-6 md:p-8 border-b border-slate-600/50 bg-slate-800/30 backdrop-blur-sm">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-4">
                 <div
