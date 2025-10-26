@@ -3,6 +3,7 @@ import callTracker from '../../telephony/services/transfers.js';
 import unifiedConcurrencyManager from '../../telephony/services/UnifiedConcurrencyManager.js';
 import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
+import { requireMasterAdmin } from '../../../shared/middleware/auth.js';
 
 dotenv.config();
 
@@ -22,7 +23,7 @@ const supabase = createClient(supabaseUrl, serviceRoleKey, {
     }
 });
 
-router.get('/live-campaign-stats', async (req, res) => {
+router.get('/live-campaign-stats', requireMasterAdmin, async (req, res) => {
     try {
         const allCalls = await callTracker.getActiveCalls();
         
