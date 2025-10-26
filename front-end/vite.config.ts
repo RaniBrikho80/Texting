@@ -10,6 +10,12 @@ export default defineConfig({
     port: 5000,
     strictPort: false,
     proxy: {
+      '/api/v1/socket.io': {
+        target: 'http://localhost:6000',
+        changeOrigin: true,
+        secure: false,
+        ws: true,
+      },
       '/api/v1': {
         target: 'http://localhost:6000',
         changeOrigin: true,
