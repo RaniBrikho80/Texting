@@ -176,6 +176,23 @@ router.get('/status', requireAnyPermission(['autodialer:read', 'autodialer:read_
     }
 });
 
+// Transform raw database call record to frontend-expected format
+function transformCallForFrontend(call) {
+    // Calculate duration in seconds
+    const startTime = call.created_at ? new Date(call.created_at) : new Date();
+    const now = new Date();
+    const durationSeconds = Math.floor((now - startTime) / 1000);
+    
+    return {
+        callSid: call.call_sid || call.callSid || '',
+        phoneNumber: call.phone_number || call.phoneNumber || '',
+        leadName: call.lead_name || call.leadName || 'Unknown',
+        status: call.status || 'unknown',
+        startTime: call.created_at || call.startTime || new Date().toISOString(),
+        duration: durationSeconds
+    };
+}
+
 // Get active calls for a specific organization
 // Protected by isMasterAdminOrOrgMember, uses organization_id from header
 router.get('/active-calls', requireAnyPermission(['autodialer:read', 'autodialer:read_own']), async (req, res) => {
@@ -201,9 +218,15 @@ router.get('/active-calls', requireAnyPermission(['autodialer:read', 'autodialer
         if (calls && calls.error) {
              return res.status(404).json({ success: false, message: calls.error });
         }
+        
+        // Transform raw database records to frontend-expected format
+        const transformedCalls = Array.isArray(calls) 
+            ? calls.map(call => transformCallForFrontend(call))
+            : [];
+        
         res.json({
             success: true,
-            calls: calls
+            calls: transformedCalls
         });
     } catch (error) {
         console.error(`Error getting active calls for organization ${organization_id}:`, error);
