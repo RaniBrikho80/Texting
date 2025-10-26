@@ -21,7 +21,7 @@ export function CampaignTitle({ name, state, onPowerUpComplete, onPowerDownCompl
   };
 
   return (
-    <div className="flex items-center gap-6">
+    <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6 w-full sm:w-auto">
       <motion.div 
         initial={{ scale: 0, rotate: -180 }}
         animate={{ scale: 1, rotate: 0 }}
@@ -35,7 +35,7 @@ export function CampaignTitle({ name, state, onPowerUpComplete, onPowerDownCompl
         />
       </motion.div>
       
-      <div>
+      <div className="text-center sm:text-left">
         <motion.h3 
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}

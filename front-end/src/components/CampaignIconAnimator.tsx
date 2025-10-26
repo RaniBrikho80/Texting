@@ -133,7 +133,7 @@ export const CampaignIconAnimator: React.FC<CampaignIconAnimatorProps> = ({
   }, [animationState]);
 
   return (
-    <div className="relative max-w-[192px]" style={{ borderRadius: '0.75rem', overflow: 'hidden' }}>
+    <div className="relative w-full max-w-[120px] sm:max-w-[160px] md:max-w-[192px] mx-auto" style={{ borderRadius: '0.75rem', overflow: 'hidden' }}>
       {/* All elements are always mounted - we control visibility with opacity */}
       
       {/* Idle State - Still Image */}
