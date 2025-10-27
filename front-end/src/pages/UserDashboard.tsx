@@ -54,7 +54,7 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
     loading: false,
     error: null
   });
-  const [dateRange, setDateRange] = useState<DateRange>('ytd');
+  const [dateRange, setDateRange] = useState<DateRange>('last_campaign');
 
   const { user, signOut } = useAuth();
   const { organization } = useOrganization();
@@ -118,29 +118,32 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
           <div
             className="pt-4 sm:pt-6 lg:pt-8 mb-4 sm:mb-6 lg:mb-8 relative"
           >
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-0">
-              <h1
-                className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight leading-tight"
-                style={{
-                  background: `linear-gradient(135deg, 
-                    #ffffff 0%, 
-                    #e0e7ff 15%, 
-                    #c7d2fe 35%, 
-                    #a5b4fc 60%, 
-                    #8b5cf6 85%, 
-                    #7c3aed 100%
-                  )`,
-                  WebkitBackgroundClip: 'text',
-                  WebkitTextFillColor: 'transparent',
-                  backgroundClip: 'text',
-                  backgroundSize: '200% 100%',
-                  filter: 'drop-shadow(0 0 20px rgba(139, 92, 246, 0.3))'
-                }}
-              >
-              </h1>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
+              <div className="flex items-center gap-3 sm:gap-4">
+                <h2 className="text-base sm:text-lg font-medium text-slate-300">
+                  {dateRange === 'last_campaign' 
+                    ? 'Results from your most recent campaign' 
+                    : dateRange === 'today'
+                    ? "Today's Results"
+                    : dateRange === '7days'
+                    ? 'Results from the last 7 days'
+                    : dateRange === '30days'
+                    ? 'Results from the last 30 days'
+                    : 'Year to Date Results'
+                  }
+                </h2>
+                
+                {/* Date Range Selector next to the text */}
+                <div className="hidden sm:block">
+                  <DateRangeSelector 
+                    value={dateRange} 
+                    onChange={setDateRange}
+                  />
+                </div>
+              </div>
               
-              {/* Date Range Selector */}
-              <div className="w-full sm:w-auto">
+              {/* Mobile Date Range Selector */}
+              <div className="w-full sm:hidden">
                 <DateRangeSelector 
                   value={dateRange} 
                   onChange={setDateRange}

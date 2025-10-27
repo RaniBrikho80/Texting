@@ -17,6 +17,8 @@ interface DashboardMetrics {
   avgHandleTime: number;
   transfersCompleted: number;
   subscriptionPlan?: string;
+  intentIdentified?: number;
+  minutesUsed?: number;
 }
 
 const isToday = (dateString: string): boolean => {
@@ -200,6 +202,11 @@ export function KPITiles({ dateRange }: KPITilesProps) {
         const startOfYear = new Date(today.getFullYear(), 0, 1);
         return startOfYear.toISOString().split('T')[0];
       }
+      case 'last_campaign': {
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(today.getDate() - 30);
+        return thirtyDaysAgo.toISOString().split('T')[0];
+      }
       default:
         return today.toISOString().split('T')[0];
     }
@@ -257,6 +264,8 @@ export function KPITiles({ dateRange }: KPITilesProps) {
       let avgHandleTime = 0;
       let minutesUsed = 0;
       let subscriptionPlan = 'Standard';
+      let transfersCompleted = 0;
+      let intentIdentified = 0;
       
       if (reportingData.billing_metrics) {
         // New enhanced data from backend
@@ -264,6 +273,8 @@ export function KPITiles({ dateRange }: KPITilesProps) {
         avgHandleTime = reportingData.billing_metrics.avg_duration_sec || 0;
         minutesUsed = reportingData.billing_metrics.minutes_used || 0;
         subscriptionPlan = reportingData.billing_metrics.subscription_plan || 'Standard';
+        transfersCompleted = reportingData.billing_metrics.transfers_completed || 0;
+        intentIdentified = reportingData.billing_metrics.intent_identified || 0;
       } else {
         // Fallback to old calculation method
         todayCalls = reportingData.talk_time?.total_calls ||
@@ -283,6 +294,10 @@ export function KPITiles({ dateRange }: KPITilesProps) {
         if (reportingData.talk_time?.total_today_sec) {
           minutesUsed = Math.round(reportingData.talk_time.total_today_sec / 60);
         }
+        
+        // Extract transfers and intent from reporting data if available
+        transfersCompleted = reportingData.transfers?.total_transfers || 0;
+        intentIdentified = reportingData.intent?.total_intent_identified || 0;
       }
 
       const potentialDeals = dealsData.filter((deal: any) => 
@@ -294,15 +309,19 @@ export function KPITiles({ dateRange }: KPITilesProps) {
         todayCalls, 
         avgHandleTime,
         minutesUsed,
-        subscriptionPlan 
+        subscriptionPlan,
+        transfersCompleted,
+        intentIdentified
       });
 
       setData({
         todayCalls,
         potentialDeals,
         avgHandleTime,
-        transfersCompleted: minutesUsed, // Repurpose this field for minutes used
-        subscriptionPlan // Add subscription plan
+        transfersCompleted,
+        subscriptionPlan,
+        intentIdentified,
+        minutesUsed
       });
       
       console.log('[KPITiles] Metrics updated:', { 
@@ -324,6 +343,8 @@ export function KPITiles({ dateRange }: KPITilesProps) {
     fetchData();
   }, [user, organization?.id, dateRange]);
 
+
+  const isMarijuanaDispensary = organization?.organization_type === 'marijuana_dispensary';
 
   const kpiTiles = data ? [
     {
@@ -348,8 +369,8 @@ export function KPITiles({ dateRange }: KPITilesProps) {
     },
     {
       icon: TrendingUp,
-      title: 'Minutes Used',
-      value: data.transfersCompleted, // This field now contains minutes used
+      title: isMarijuanaDispensary ? 'Intent Identified' : 'Transfers',
+      value: isMarijuanaDispensary ? (data.intentIdentified || 0) : (data.transfersCompleted || 0),
       color: 'from-purple-500 to-purple-600',
       showInfo: false,
       infoTooltip: undefined,

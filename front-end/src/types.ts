@@ -302,7 +302,7 @@ type DialingRate = {
   formatted: string;
 };
 
-export type DateRange = 'today' | '7days' | '30days' | 'ytd';
+export type DateRange = 'today' | '7days' | '30days' | 'ytd' | 'last_campaign';
 
 // Add missing types used in AutodialerPanel
 interface AutodialerStatus {
