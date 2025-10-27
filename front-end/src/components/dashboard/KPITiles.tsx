@@ -235,9 +235,9 @@ export function KPITiles({ dateRange }: KPITilesProps) {
 
       const apiBase = import.meta.env.VITE_API_BASE_URL || '';
       
-      // For 'last_campaign', fetch campaign-specific metrics
+      // For 'last_campaign', fetch campaign-specific metrics AND subscription plan
       if (dateRange === 'last_campaign') {
-        const campaignResponse = await axios.get(
+        const campaignRequest = axios.get(
           `${apiBase}/api/v1/reporting/campaign/latest`, 
           { headers }
         ).catch(err => {
@@ -245,7 +245,22 @@ export function KPITiles({ dateRange }: KPITilesProps) {
           return { data: { success: false, data: null } };
         });
 
+        const reportingRequest = axios.get(
+          `${apiBase}/api/v1/reporting/summary?range=ytd`, 
+          { headers }
+        ).catch(err => {
+          console.warn('[KPITiles] Reporting summary failed:', err);
+          return { data: null };
+        });
+
+        const [campaignResponse, reportingResponse] = await Promise.all([
+          campaignRequest,
+          reportingRequest
+        ]);
+
         const campaignData = campaignResponse.data?.data;
+        const reportingData = reportingResponse.data?.summary || {};
+        const subscriptionPlan = reportingData.billing_metrics?.subscription_plan || 'Standard';
         
         if (campaignData && campaignData.metrics) {
           const metrics = campaignData.metrics;
@@ -255,7 +270,7 @@ export function KPITiles({ dateRange }: KPITilesProps) {
             potentialDeals: 0,
             avgHandleTime: metrics.avg_duration_sec || 0,
             transfersCompleted: metrics.transfers_completed || 0,
-            subscriptionPlan: 'Campaign',
+            subscriptionPlan: subscriptionPlan,
             intentIdentified: metrics.intent_identified || 0,
             minutesUsed: 0
           });
@@ -267,7 +282,7 @@ export function KPITiles({ dateRange }: KPITilesProps) {
             potentialDeals: 0,
             avgHandleTime: 0,
             transfersCompleted: 0,
-            subscriptionPlan: 'No Campaigns',
+            subscriptionPlan: subscriptionPlan,
             intentIdentified: 0,
             minutesUsed: 0
           });
