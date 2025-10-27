@@ -1313,7 +1313,7 @@ export function CampaignDashboard() {
                             campaign.status.slice(1)}
                         </motion.span>
                       </td>
-                      <td className="hidden sm:table-cell px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 whitespace-nowrap text-xs sm:text-sm font-medium text-slate-200 group-hover:text-white transition-colors">
+                      <td className="hidden sm:table-cell px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 whitespace-nowrap text-xs sm:text-sm font-medium text-white group-hover:text-cyan-300 transition-colors">
                         {new Date(campaign.created_at).toLocaleDateString()}
                       </td>
                       <td className="px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 whitespace-nowrap text-xs sm:text-sm font-medium">
