@@ -113,45 +113,7 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
       </div>
 
       <DashboardLayout>
-        <div className="px-3 sm:px-6 lg:px-8 relative z-10">
-          {/* Welcome Header */}
-          <div
-            className="pt-4 sm:pt-6 lg:pt-8 mb-4 sm:mb-6 lg:mb-8 relative"
-          >
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
-              <div className="flex items-center gap-3 sm:gap-4">
-                <h2 className="text-base sm:text-lg font-medium text-slate-300">
-                  {dateRange === 'last_campaign' 
-                    ? 'Results from your most recent campaign' 
-                    : dateRange === 'today'
-                    ? "Today's Results"
-                    : dateRange === '7days'
-                    ? 'Results from the last 7 days'
-                    : dateRange === '30days'
-                    ? 'Results from the last 30 days'
-                    : 'Year to Date Results'
-                  }
-                </h2>
-                
-                {/* Date Range Selector next to the text */}
-                <div className="hidden sm:block">
-                  <DateRangeSelector 
-                    value={dateRange} 
-                    onChange={setDateRange}
-                  />
-                </div>
-              </div>
-              
-              {/* Mobile Date Range Selector */}
-              <div className="w-full sm:hidden">
-                <DateRangeSelector 
-                  value={dateRange} 
-                  onChange={setDateRange}
-                />
-              </div>
-            </div>
-          </div>
-
+        <div className="px-3 sm:px-6 lg:px-8 relative z-10 pt-4 sm:pt-6 lg:pt-8">
           {/* CTA Buttons */}
           <div className="mb-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -226,6 +188,42 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent 
                               -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
               </motion.button>
+            </div>
+          </div>
+
+          {/* Results Header with Date Range Selector */}
+          <div className="mb-4 sm:mb-6">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
+              <div className="flex items-center gap-3 sm:gap-4">
+                <h2 className="text-base sm:text-lg font-medium text-slate-300">
+                  {dateRange === 'last_campaign' 
+                    ? 'Results from your most recent campaign' 
+                    : dateRange === 'today'
+                    ? "Today's Results"
+                    : dateRange === '7days'
+                    ? 'Results from the last 7 days'
+                    : dateRange === '30days'
+                    ? 'Results from the last 30 days'
+                    : 'Year to Date Results'
+                  }
+                </h2>
+                
+                {/* Date Range Selector next to the text */}
+                <div className="hidden sm:block">
+                  <DateRangeSelector 
+                    value={dateRange} 
+                    onChange={setDateRange}
+                  />
+                </div>
+              </div>
+              
+              {/* Mobile Date Range Selector */}
+              <div className="w-full sm:hidden">
+                <DateRangeSelector 
+                  value={dateRange} 
+                  onChange={setDateRange}
+                />
+              </div>
             </div>
           </div>
 
