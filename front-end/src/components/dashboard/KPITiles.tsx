@@ -19,7 +19,6 @@ interface DashboardMetrics {
   subscriptionPlan?: string;
   intentIdentified?: number;
   minutesUsed?: number;
-  campaignName?: string;
 }
 
 const isToday = (dateString: string): boolean => {
@@ -253,27 +252,24 @@ export function KPITiles({ dateRange }: KPITilesProps) {
           
           setData({
             todayCalls: metrics.total_calls || 0,
-            potentialDeals: 0, // Not applicable for campaign view
+            potentialDeals: 0,
             avgHandleTime: metrics.avg_duration_sec || 0,
             transfersCompleted: metrics.transfers_completed || 0,
-            subscriptionPlan: undefined,
+            subscriptionPlan: 'Campaign',
             intentIdentified: metrics.intent_identified || 0,
-            minutesUsed: 0,
-            campaignName: campaignData.campaign_name || 'No Name'
+            minutesUsed: 0
           });
           
           console.log('[KPITiles] Campaign metrics loaded:', metrics);
         } else {
-          // No campaign data available
           setData({
             todayCalls: 0,
             potentialDeals: 0,
             avgHandleTime: 0,
             transfersCompleted: 0,
-            subscriptionPlan: undefined,
+            subscriptionPlan: 'No Campaigns',
             intentIdentified: 0,
-            minutesUsed: 0,
-            campaignName: 'No Campaigns'
+            minutesUsed: 0
           });
         }
       } else {
@@ -382,7 +378,6 @@ export function KPITiles({ dateRange }: KPITilesProps) {
 
 
   const isMarijuanaDispensary = organization?.organization_type === 'marijuana_dispensary';
-  const isCampaignView = dateRange === 'last_campaign';
 
   const kpiTiles = data ? [
     {
@@ -417,8 +412,8 @@ export function KPITiles({ dateRange }: KPITilesProps) {
     },
     {
       icon: Target,
-      title: isCampaignView ? 'Campaign' : 'Current Plan',
-      value: isCampaignView ? (data.campaignName || 'No Campaigns') : (data.subscriptionPlan || 'Standard'),
+      title: 'Current Plan',
+      value: data.subscriptionPlan || 'Standard',
       color: 'from-amber-500 to-amber-600',
       isText: true,
       showInfo: false,
