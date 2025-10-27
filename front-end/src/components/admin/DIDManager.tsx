@@ -89,12 +89,25 @@ export default function DIDManager() {
         }
       });
       
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
       const data = await response.json();
-      setDids(data.dids);
-      setTotalPages(data.pagination.totalPages);
-      setSummary(data.summary);
+      
+      if (data.dids && data.pagination && data.summary) {
+        setDids(data.dids);
+        setTotalPages(data.pagination.totalPages);
+        setSummary(data.summary);
+      } else {
+        console.error('Invalid response structure:', data);
+        setDids([]);
+        setTotalPages(1);
+      }
     } catch (error) {
       console.error('Error fetching DIDs:', error);
+      setDids([]);
+      setTotalPages(1);
     } finally {
       setLoading(false);
     }
