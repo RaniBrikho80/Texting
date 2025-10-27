@@ -2,14 +2,11 @@ import { createClient } from '@supabase/supabase-js';
 import StripeService from '../../billing/services/StripeService.js';
 import { logError, logDebug } from '../../../shared/logger.js';
 
-const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
+const supabaseServiceRole = createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY
+);
 
-if (!supabaseUrl || !supabaseAnonKey) {
-    throw new Error('Missing Supabase environment variables: SUPABASE_URL and SUPABASE_ANON_KEY are required');
-}
-
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
 const stripeService = new StripeService();
 
 export async function checkReceptionistRequirements(req, res, next) {
@@ -27,7 +24,7 @@ export async function checkReceptionistRequirements(req, res, next) {
 
         // Get organization's Stripe customer ID and bypass_payment flag from organizations table
         const customerIdField = stripeService._getCustomerIdField();
-        const { data: org, error: orgError } = await supabase
+        const { data: org, error: orgError } = await supabaseServiceRole
             .from('organizations')
             .select(`${customerIdField}, bypass_payment`)
             .eq('id', organizationId)
@@ -41,7 +38,7 @@ export async function checkReceptionistRequirements(req, res, next) {
         }
 
         // Get organization's balance from organization_balances table
-        const { data: balanceRecord, error: balanceError } = await supabase
+        const { data: balanceRecord, error: balanceError } = await supabaseServiceRole
             .from('organization_balances')
             .select('balance')
             .eq('organization_id', organizationId)
