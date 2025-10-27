@@ -9,6 +9,7 @@ export { default as AdminAnalyticsService } from './services/AdminAnalyticsServi
 export { default as AuditLogService } from './services/AuditLogService.js';
 export { default as AdminCampaignService } from './services/AdminCampaignService.js';
 export { default as AdminUserService } from './services/AdminUserService.js';
+export { default as DIDManagementService } from './services/DIDManagementService.js';
 
 // Routes
 export { default as adminSystemRouter } from './routes/system-routes.js';
@@ -19,3 +20,4 @@ export { default as adminAuditRouter } from './routes/audit-routes.js';
 export { default as adminCampaignsRouter } from './routes/campaigns-routes.js';
 export { default as adminUsersRouter } from './routes/users-routes.js';
 export { default as campaignAgentsRouter } from './routes/campaign-agents-routes.js';
+export { default as didManagementRouter } from './routes/did-management-routes.js';

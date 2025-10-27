@@ -5,7 +5,7 @@ import {
   Shield, Activity, Building2, DollarSign, Settings, 
   Database, Server, Menu, X, Home,
   Plus, Bell, Search, ChevronDown, BarChart3, PhoneCall,
-  Users, PhoneForwarded, PhoneIncoming
+  Users, PhoneForwarded, PhoneIncoming, Phone
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import SystemOverview from './MasterAdmin/Dashboard/SystemOverview';
@@ -17,6 +17,7 @@ import CampaignManagement from './MasterAdmin/Campaigns/CampaignManagement';
 import ReceptionistManagement from './MasterAdmin/Receptionists/ReceptionistManagement';
 import PromptEngineersManager from './MasterAdmin/Users/PromptEngineersManager';
 import TransferEventLogsDashboard from './MasterAdmin/Telephony/TransferEventLogsDashboard';
+import DIDManager from '../components/admin/DIDManager';
 
 interface SidebarItem {
   id: string;
@@ -132,6 +133,14 @@ const sidebarItems: SidebarItem[] = [
   },
   // Telephony Section
   {
+    id: 'did-management',
+    label: 'DID Management',
+    icon: Phone,
+    description: 'Manage phone numbers across all accounts',
+    color: 'blue',
+    section: 'telephony'
+  },
+  {
     id: 'transfer-logs',
     label: 'Transfer Event Logs',
     icon: PhoneForwarded,
@@ -208,6 +217,8 @@ const MasterAdminPanel: React.FC = () => {
         return <ServerStatus />;
       case 'settings':
         return <SystemSettings />;
+      case 'did-management':
+        return <DIDManager />;
       case 'transfer-logs':
         return <TransferEventLogsDashboard />;
       default:

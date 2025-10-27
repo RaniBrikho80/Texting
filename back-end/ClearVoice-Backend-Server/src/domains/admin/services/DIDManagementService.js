@@ -1,0 +1,416 @@
+import { createClient } from '@supabase/supabase-js';
+import twilio from 'twilio';
+import { decrypt } from '../../../shared/encryption.js';
+
+const SUPABASE_URL = process.env.SUPABASE_URL;
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const TWILIO_MASTER_ACCOUNT_SID = process.env.TWILIO_MASTER_ACCOUNT_SID;
+const TWILIO_MASTER_AUTH_TOKEN = process.env.TWILIO_MASTER_AUTH_TOKEN;
+const TWILIO_MASTER_API_KEY = process.env.TWILIO_MASTER_API_KEY;
+const TWILIO_MASTER_API_SECRET = process.env.TWILIO_MASTER_API_SECRET;
+
+if (!SUPABASE_SERVICE_ROLE_KEY) {
+  throw new Error('[DIDManagementService] FATAL: SUPABASE_SERVICE_ROLE_KEY is required');
+}
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false }
+});
+
+class DIDManagementService {
+  constructor() {
+    this.masterClient = null;
+    this.initMasterClient();
+  }
+
+  initMasterClient() {
+    if (TWILIO_MASTER_ACCOUNT_SID && TWILIO_MASTER_AUTH_TOKEN) {
+      this.masterClient = twilio(TWILIO_MASTER_ACCOUNT_SID, TWILIO_MASTER_AUTH_TOKEN);
+      console.log('[DIDManagement] Master Twilio client initialized');
+    } else {
+      console.warn('[DIDManagement] Master Twilio credentials not configured');
+    }
+  }
+
+  async getTwilioClientForOrg(orgId) {
+    const { data: org, error } = await supabase
+      .from('organizations')
+      .select('twilio_account_sid, twilio_auth_token, twilio_api_key, twilio_api_secret')
+      .eq('id', orgId)
+      .single();
+
+    if (error || !org) {
+      throw new Error(`Failed to fetch Twilio credentials for org ${orgId}`);
+    }
+
+    // Prefer API Key/Secret
+    if (org.twilio_api_key && org.twilio_api_secret) {
+      const decryptedSecret = decrypt(org.twilio_api_secret);
+      return twilio(org.twilio_api_key, decryptedSecret, {
+        accountSid: org.twilio_account_sid
+      });
+    }
+
+    // Fallback to Auth Token
+    if (org.twilio_auth_token) {
+      const decryptedToken = decrypt(org.twilio_auth_token);
+      return twilio(org.twilio_account_sid, decryptedToken);
+    }
+
+    throw new Error(`No valid Twilio credentials for org ${orgId}`);
+  }
+
+  /**
+   * Get all DIDs from master account and all sub-accounts
+   */
+  async getAllDIDs({ search, organizationId, status, page = 1, limit = 100 }) {
+    try {
+      console.log('[DIDManagement] Fetching all DIDs across all accounts');
+
+      // Get all organizations with Twilio credentials
+      const { data: orgs, error: orgError } = await supabase
+        .from('organizations')
+        .select('id, name, twilio_account_sid, twilio_auth_token, twilio_api_key, twilio_api_secret')
+        .not('twilio_account_sid', 'is', null);
+
+      if (orgError) throw orgError;
+
+      const allDIDs = [];
+
+      // Fetch DIDs from master account
+      if (this.masterClient) {
+        try {
+          const masterNumbers = await this.masterClient.incomingPhoneNumbers.list({ limit: 1000 });
+          masterNumbers.forEach(number => {
+            allDIDs.push({
+              phoneNumber: number.phoneNumber,
+              friendlyName: number.friendlyName,
+              sid: number.sid,
+              accountSid: TWILIO_MASTER_ACCOUNT_SID,
+              organizationId: null,
+              organizationName: 'Master Account',
+              capabilities: number.capabilities,
+              addressRequirements: number.addressRequirements,
+              beta: number.beta,
+              voiceUrl: number.voiceUrl,
+              smsUrl: number.smsUrl,
+              statusCallback: number.statusCallback,
+              dateCreated: number.dateCreated,
+              dateUpdated: number.dateUpdated
+            });
+          });
+          console.log(`[DIDManagement] Fetched ${masterNumbers.length} DIDs from master account`);
+        } catch (error) {
+          console.error('[DIDManagement] Error fetching master account DIDs:', error.message);
+        }
+      }
+
+      // Fetch DIDs from each sub-account
+      for (const org of orgs) {
+        try {
+          const client = await this.getTwilioClientForOrg(org.id);
+          const numbers = await client.incomingPhoneNumbers.list({ limit: 1000 });
+          
+          numbers.forEach(number => {
+            allDIDs.push({
+              phoneNumber: number.phoneNumber,
+              friendlyName: number.friendlyName,
+              sid: number.sid,
+              accountSid: org.twilio_account_sid,
+              organizationId: org.id,
+              organizationName: org.name,
+              capabilities: number.capabilities,
+              addressRequirements: number.addressRequirements,
+              beta: number.beta,
+              voiceUrl: number.voiceUrl,
+              smsUrl: number.smsUrl,
+              statusCallback: number.statusCallback,
+              dateCreated: number.dateCreated,
+              dateUpdated: number.dateUpdated
+            });
+          });
+          console.log(`[DIDManagement] Fetched ${numbers.length} DIDs from ${org.name}`);
+        } catch (error) {
+          console.error(`[DIDManagement] Error fetching DIDs for ${org.name}:`, error.message);
+        }
+      }
+
+      // Apply filters
+      let filteredDIDs = allDIDs;
+
+      if (search) {
+        const searchLower = search.toLowerCase();
+        filteredDIDs = filteredDIDs.filter(did =>
+          did.phoneNumber.includes(search) ||
+          (did.friendlyName && did.friendlyName.toLowerCase().includes(searchLower)) ||
+          (did.organizationName && did.organizationName.toLowerCase().includes(searchLower))
+        );
+      }
+
+      if (organizationId) {
+        if (organizationId === 'master') {
+          filteredDIDs = filteredDIDs.filter(did => did.organizationId === null);
+        } else {
+          filteredDIDs = filteredDIDs.filter(did => did.organizationId === organizationId);
+        }
+      }
+
+      // Sort by organization name, then by phone number
+      filteredDIDs.sort((a, b) => {
+        if (a.organizationName !== b.organizationName) {
+          return a.organizationName.localeCompare(b.organizationName);
+        }
+        return a.phoneNumber.localeCompare(b.phoneNumber);
+      });
+
+      // Pagination
+      const total = filteredDIDs.length;
+      const start = (page - 1) * limit;
+      const end = start + limit;
+      const paginatedDIDs = filteredDIDs.slice(start, end);
+
+      console.log(`[DIDManagement] Returning ${paginatedDIDs.length} of ${total} DIDs (page ${page})`);
+
+      return {
+        dids: paginatedDIDs,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages: Math.ceil(total / limit)
+        },
+        summary: {
+          totalDIDs: allDIDs.length,
+          masterAccountDIDs: allDIDs.filter(d => d.organizationId === null).length,
+          subAccountDIDs: allDIDs.filter(d => d.organizationId !== null).length,
+          organizationCount: orgs.length
+        }
+      };
+    } catch (error) {
+      console.error('[DIDManagement] Error in getAllDIDs:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Move a DID from one account to another
+   * Security: Verifies ownership by fetching the DID first to ensure it belongs to the source account
+   * Uses Twilio's atomic account transfer via parent account update (not release/repurchase)
+   */
+  async moveDID({ phoneNumberSid, fromOrgId, toOrgId }) {
+    try {
+      console.log(`[DIDManagement] Moving DID ${phoneNumberSid} from ${fromOrgId || 'master'} to ${toOrgId || 'master'}`);
+
+      // Validate that source and destination are different
+      if (fromOrgId === toOrgId) {
+        throw new Error('Source and destination accounts must be different');
+      }
+
+      // Ensure master client is available (required for account transfers)
+      if (!this.masterClient) {
+        throw new Error('Master Twilio client not initialized. Cannot perform account transfers.');
+      }
+
+      // Get source client and verify ownership
+      const sourceClient = fromOrgId 
+        ? await this.getTwilioClientForOrg(fromOrgId)
+        : this.masterClient;
+
+      // Fetch the phone number to verify it exists and belongs to source account
+      const phoneNumber = await sourceClient.incomingPhoneNumbers(phoneNumberSid).fetch();
+      const number = phoneNumber.phoneNumber;
+      const sourceAccountSid = phoneNumber.accountSid;
+      console.log(`[DIDManagement] Verified ownership of ${number} (SID: ${phoneNumberSid}) in account ${sourceAccountSid}`);
+
+      // Get destination account SID
+      let destAccountSid;
+      if (toOrgId) {
+        const { data: destOrg, error } = await supabase
+          .from('organizations')
+          .select('twilio_account_sid')
+          .eq('id', toOrgId)
+          .single();
+        
+        if (error || !destOrg) {
+          throw new Error(`Destination organization not found: ${toOrgId}`);
+        }
+        destAccountSid = destOrg.twilio_account_sid;
+      } else {
+        destAccountSid = TWILIO_MASTER_ACCOUNT_SID;
+      }
+
+      console.log(`[DIDManagement] Transferring ${number} from ${sourceAccountSid} to ${destAccountSid}`);
+
+      // ATOMIC TRANSFER: Use master client to update the phone number's account SID
+      // This is the proper Twilio API pattern - it reassigns the number without releasing it
+      const updatedNumber = await this.masterClient
+        .incomingPhoneNumbers(phoneNumberSid)
+        .update({
+          accountSid: destAccountSid
+        });
+
+      console.log(`[DIDManagement] Successfully transferred ${number} to account ${destAccountSid}`);
+      console.log(`[DIDManagement] Phone number SID remains: ${updatedNumber.sid}`);
+
+      // Update database to reflect new ownership
+      const { error: dbError } = await supabase
+        .from('phone_numbers')
+        .update({ 
+          organization_id: toOrgId,
+          updated_at: new Date().toISOString()
+        })
+        .eq('phone_number', number);
+
+      if (dbError) {
+        console.error(`[DIDManagement] Database update failed for ${number}:`, dbError);
+        // Number was transferred in Twilio, but database is out of sync - log warning
+        console.warn(`[DIDManagement] WARNING: ${number} transferred in Twilio but database update failed. Manual sync may be required.`);
+      } else {
+        console.log(`[DIDManagement] Database updated for ${number}`);
+      }
+
+      return {
+        success: true,
+        phoneNumber: number,
+        sid: phoneNumberSid,
+        fromOrganization: fromOrgId,
+        toOrganization: toOrgId,
+        fromAccountSid: sourceAccountSid,
+        toAccountSid: destAccountSid
+      };
+    } catch (error) {
+      console.error('[DIDManagement] Error moving DID:', error);
+      
+      // Provide more specific error messages
+      if (error.code === 20404) {
+        throw new Error(`Phone number not found in source account. It may have already been moved.`);
+      } else if (error.code === 20003) {
+        throw new Error(`Authentication failed. Master account credentials may be invalid.`);
+      } else if (error.code === 21608) {
+        throw new Error(`Destination account cannot accept this phone number.`);
+      }
+      
+      throw new Error(`Failed to move DID: ${error.message}`);
+    }
+  }
+
+  /**
+   * Release/deprovision a DID
+   * Security: Verifies ownership by fetching the DID first to ensure it belongs to the specified account
+   */
+  async releaseDID({ phoneNumberSid, organizationId }) {
+    try {
+      console.log(`[DIDManagement] Releasing DID ${phoneNumberSid} from ${organizationId || 'master'}`);
+
+      // First, verify ownership by fetching the number
+      // This prevents releasing numbers from wrong accounts
+      let verifiedClient;
+      let verifiedNumber;
+      let actualOrgId = null;
+
+      // Try to find the number in the specified account
+      if (organizationId) {
+        try {
+          const client = await this.getTwilioClientForOrg(organizationId);
+          verifiedNumber = await client.incomingPhoneNumbers(phoneNumberSid).fetch();
+          verifiedClient = client;
+          actualOrgId = organizationId;
+          console.log(`[DIDManagement] Verified ${verifiedNumber.phoneNumber} belongs to organization ${organizationId}`);
+        } catch (error) {
+          // If not found in specified org, check master account
+          if (error.code === 20404) {
+            console.log(`[DIDManagement] Number not found in org ${organizationId}, checking master account...`);
+            try {
+              verifiedNumber = await this.masterClient.incomingPhoneNumbers(phoneNumberSid).fetch();
+              verifiedClient = this.masterClient;
+              actualOrgId = null;
+              console.log(`[DIDManagement] Found ${verifiedNumber.phoneNumber} in master account`);
+            } catch (masterError) {
+              throw new Error(`Phone number ${phoneNumberSid} not found in specified account or master account`);
+            }
+          } else {
+            throw error;
+          }
+        }
+      } else {
+        // Check master account
+        try {
+          verifiedNumber = await this.masterClient.incomingPhoneNumbers(phoneNumberSid).fetch();
+          verifiedClient = this.masterClient;
+          actualOrgId = null;
+          console.log(`[DIDManagement] Verified ${verifiedNumber.phoneNumber} in master account`);
+        } catch (error) {
+          throw new Error(`Phone number ${phoneNumberSid} not found in master account`);
+        }
+      }
+
+      const number = verifiedNumber.phoneNumber;
+
+      // Release the number from Twilio
+      await verifiedClient.incomingPhoneNumbers(phoneNumberSid).remove();
+      console.log(`[DIDManagement] Released ${number} from Twilio account`);
+
+      // Remove from database
+      const { error: dbError } = await supabase
+        .from('phone_numbers')
+        .delete()
+        .eq('phone_number', number);
+
+      if (dbError) {
+        console.error(`[DIDManagement] Database deletion failed for ${number}:`, dbError);
+        // Continue anyway - Twilio number is already released
+      } else {
+        console.log(`[DIDManagement] Removed ${number} from database`);
+      }
+
+      return {
+        success: true,
+        phoneNumber: number,
+        organizationId: actualOrgId,
+        sid: phoneNumberSid
+      };
+    } catch (error) {
+      console.error('[DIDManagement] Error releasing DID:', error);
+      
+      // Provide specific error messages
+      if (error.code === 20404) {
+        throw new Error(`Phone number not found. It may have already been released.`);
+      }
+      
+      throw new Error(`Failed to release DID: ${error.message}`);
+    }
+  }
+
+  /**
+   * Get statistics about DID distribution
+   */
+  async getDIDStatistics() {
+    try {
+      const result = await this.getAllDIDs({ limit: 10000 });
+      
+      const stats = {
+        total: result.summary.totalDIDs,
+        masterAccount: result.summary.masterAccountDIDs,
+        subAccounts: result.summary.subAccountDIDs,
+        organizations: result.summary.organizationCount,
+        byOrganization: {}
+      };
+
+      // Count DIDs by organization
+      result.dids.forEach(did => {
+        const orgName = did.organizationName || 'Master Account';
+        if (!stats.byOrganization[orgName]) {
+          stats.byOrganization[orgName] = 0;
+        }
+        stats.byOrganization[orgName]++;
+      });
+
+      return stats;
+    } catch (error) {
+      console.error('[DIDManagement] Error getting statistics:', error);
+      throw error;
+    }
+  }
+}
+
+export default new DIDManagementService();
