@@ -295,8 +295,8 @@ class BillingService {
         let totalCostCents;
         
         if (usageType === 'twilio_call') {
-            // For Twilio: minimum 1 cent for any call duration > 0
-            totalCostCents = durationSeconds > 0 ? Math.max(1, Math.round(exactCostCents)) : 0;
+            // For Twilio: minimum 3 cents for any call duration > 0 (covers voicemail beeps + connection overhead)
+            totalCostCents = durationSeconds > 0 ? Math.max(3, Math.round(exactCostCents)) : 0;
         } else {
             // For other types: round normally
             totalCostCents = Math.round(exactCostCents);

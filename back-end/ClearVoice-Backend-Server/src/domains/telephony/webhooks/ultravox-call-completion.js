@@ -75,7 +75,7 @@ export async function handleUltravoxCallCompletion(req, res) {
         // Look up the call in our database to get organization_id and other metadata
         const { data: existingCall, error: callLookupError } = await supabase
             .from('calls')
-            .select('id, metadata, organization_id, call_sid')
+            .select('id, metadata, organization_id, call_sid, campaign_id')
             .eq('ultravox_call_id', ultravoxCallId)
             .single();
         
