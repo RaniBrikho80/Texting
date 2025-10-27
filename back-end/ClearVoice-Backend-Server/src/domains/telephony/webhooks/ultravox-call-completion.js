@@ -149,7 +149,7 @@ export async function handleUltravoxCallCompletion(req, res) {
         // Get organization details to check if enterprise
         const { data: organization, error: orgError } = await supabase
             .from('organizations')
-            .select('id, name, organization_type, enterprise_billing_config')
+            .select('id, name, organization_type, billing_model, enterprise_billing_config')
             .eq('id', organizationId)
             .single();
 
@@ -158,7 +158,7 @@ export async function handleUltravoxCallCompletion(req, res) {
             return res.status(404).json({ error: 'Organization not found' });
         }
 
-        const isEnterprise = organization.organization_type === 'enterprise';
+        const isEnterprise = organization.billing_model === 'enterprise';
         const serviceType = metadata.service_type || 'receptionist';
         
         // Determine if call is legitimate (minimum 6 seconds for billing)
