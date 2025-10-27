@@ -85,6 +85,7 @@ Supabase (PostgreSQL) serves as the primary database, implementing comprehensive
 - **Stale Call Protection System**: Four-layer safeguard system preventing transfers on dead/orphaned calls.
 - **Paused Campaign Protection**: Multi-layer safeguard system prevents unwanted calls for paused campaigns. The master dial loop verifies campaign status is 'active' before initiating calls, and the AMD webhook intelligently rejects machine/voicemail AMD results for paused campaigns while allowing human conversations to continue (to avoid hanging up on real people).
 - **Campaign Transfer Loop Protection**: Atomic state transition using optimistic locking prevents infinite reconnection loops when recipients hang up on campaign direct transfers. The connect-action webhook uses a conditional database update (`.is('transfer_status', null)`) to ensure only one request can initiate a phone transfer, preventing race conditions where multiple webhook invocations could re-dial the same number repeatedly.
+- **Master Admin DID Management System**: Comprehensive phone number (DID) management system for master admins to view, move, and release phone numbers across all Twilio accounts (master + all sub-accounts). Features atomic Twilio account transfers using parent account API, server-side ownership verification, searchable/filterable interface, and complete audit logging.
 
 ## External Dependencies
 
