@@ -181,40 +181,14 @@ export async function getReportingSummary(organization_id, range = '30days') {
   
   // Get enhanced talk time metrics with total calls and minutes
   const talkTimeMetrics = await getTalkTimeMetrics(organization_id, startDate, endDate);
-  const transfersMetrics = await getTransfersMetrics(organization_id, startDate, endDate);
   
   // Calculate total minutes used and format for display
   const totalMinutesUsed = Math.round(talkTimeMetrics.total_today_sec / 60);
   const totalCalls = talkTimeMetrics.total_calls || 0;
   const avgDurationSec = talkTimeMetrics.avg_call_sec || 0;
-  const transfersCompleted = transfersMetrics.successful || 0;
-  
-  // Get intent identified count from calls with intent_analysis
-  let intentIdentifiedCount = 0;
-  try {
-    let intentQuery = supabase
-      .from('calls')
-      .select('id', { count: 'exact', head: true })
-      .eq('organization_id', organization_id)
-      .not('intent_analysis', 'is', null);
-    
-    if (startDate) {
-      intentQuery = intentQuery.gte('created_at', startDate);
-    }
-    if (endDate) {
-      intentQuery = intentQuery.lte('created_at', endDate);
-    }
-    
-    const { count, error: intentError } = await intentQuery;
-    if (!intentError && count !== null) {
-      intentIdentifiedCount = count;
-    }
-  } catch (error) {
-    console.error('[Reporting] Error fetching intent identified count:', error);
-  }
   
   return {
-    transfers: transfersMetrics,
+    transfers: await getTransfersMetrics(organization_id, startDate, endDate),
     potential_deals: await getPotentialDealsMetrics(organization_id, startDate, endDate),
     talk_time: talkTimeMetrics,
     document_collection: await getDocumentCollectionMetrics(organization_id, startDate, endDate),
@@ -224,14 +198,12 @@ export async function getReportingSummary(organization_id, range = '30days') {
     errors: await getErrorMetrics(organization_id, startDate, endDate),
     missing_area_codes: await getMissingAreaCodes(organization_id, startDate, endDate),
     online_users: await getOnlineUsersMetrics(organization_id, startDate, endDate),
-    // Add new billing metrics for the dashboard KPIs
+    // Billing metrics for subscription plan tracking only
     billing_metrics: {
       total_calls: totalCalls,
       avg_duration_sec: avgDurationSec,
       minutes_used: totalMinutesUsed,
-      subscription_plan: subscriptionPlan,
-      transfers_completed: transfersCompleted,
-      intent_identified: intentIdentifiedCount
+      subscription_plan: subscriptionPlan
     }
   };
 }
@@ -375,6 +347,100 @@ router.get('/system-summary', requirePermission('reporting:read'), async (req, r
   } catch (error) {
     console.error('Error in /api/v1/master/reporting/system-summary endpoint:', error);
     res.status(500).json({ error: 'Failed to retrieve system-wide reporting summary.' });
+  }
+});
+
+// New endpoint to get metrics for the most recent campaign
+router.get('/campaign/latest', requirePermission('reporting:read'), async (req, res) => {
+  try {
+    const organization_id = req.headers['x-organization-id'] || req.query.organization_id;
+    
+    if (!organization_id) {
+      return res.status(400).json({
+        error: 'organization_id is required'
+      });
+    }
+
+    // Find the most recent campaign for this organization
+    const { data: campaigns, error: campaignError } = await supabase
+      .from('campaigns')
+      .select('id, name, last_call_completed_at, updated_at, status')
+      .eq('organization_id', organization_id)
+      .in('status', ['active', 'completed', 'paused'])
+      .order('last_call_completed_at', { ascending: false, nullsLast: true })
+      .order('updated_at', { ascending: false })
+      .limit(1);
+
+    if (campaignError) {
+      console.error('[CampaignLatest] Error fetching latest campaign:', campaignError);
+      return res.status(500).json({ error: 'Failed to fetch latest campaign' });
+    }
+
+    if (!campaigns || campaigns.length === 0) {
+      // No campaigns found - return zeros
+      return res.json({
+        success: true,
+        data: {
+          campaign_id: null,
+          campaign_name: null,
+          metrics: {
+            total_calls: 0,
+            avg_duration_sec: 0,
+            transfers_completed: 0,
+            intent_identified: 0
+          }
+        }
+      });
+    }
+
+    const latestCampaign = campaigns[0];
+
+    // Fetch campaign metrics from calls table
+    const { data: callsData, error: callsError } = await supabase
+      .from('calls')
+      .select('duration_seconds, transfer_status, intent_analysis')
+      .eq('campaign_id', latestCampaign.id)
+      .eq('organization_id', organization_id);
+
+    if (callsError) {
+      console.error('[CampaignLatest] Error fetching campaign calls:', callsError);
+      return res.status(500).json({ error: 'Failed to fetch campaign metrics' });
+    }
+
+    // Calculate metrics
+    const totalCalls = callsData ? callsData.length : 0;
+    const totalDuration = callsData?.reduce((sum, call) => sum + (call.duration_seconds || 0), 0) || 0;
+    const avgDurationSec = totalCalls > 0 ? Math.round(totalDuration / totalCalls) : 0;
+    
+    // Count successful transfers
+    const transfersCompleted = callsData?.filter(call => 
+      call.transfer_status === 'completed' || call.transfer_status === 'success'
+    ).length || 0;
+    
+    // Count calls with intent analysis
+    const intentIdentified = callsData?.filter(call => 
+      call.intent_analysis && call.intent_analysis !== null
+    ).length || 0;
+
+    res.json({
+      success: true,
+      data: {
+        campaign_id: latestCampaign.id,
+        campaign_name: latestCampaign.name,
+        metrics: {
+          total_calls: totalCalls,
+          avg_duration_sec: avgDurationSec,
+          transfers_completed: transfersCompleted,
+          intent_identified: intentIdentified
+        }
+      }
+    });
+  } catch (error) {
+    console.error('Error in campaign latest endpoint:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to retrieve latest campaign metrics.'
+    });
   }
 });
 
