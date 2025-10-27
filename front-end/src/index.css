@@ -164,7 +164,7 @@
   input,
   textarea,
   [contenteditable="true"],
-  .table-cell,
+  .app-table-cell,
   .selectable,
   p {
     @apply select-text;
@@ -281,8 +281,8 @@
     @apply px-6 py-4 text-left text-sm font-bold text-gray-700 uppercase tracking-wider whitespace-nowrap;
   }
 
-  .table-cell {
-    @apply px-6 py-4 text-sm font-medium text-gray-900 whitespace-nowrap;
+  .app-table-cell {
+    @apply px-6 py-4 text-sm font-medium whitespace-nowrap;
   }
 }
 
