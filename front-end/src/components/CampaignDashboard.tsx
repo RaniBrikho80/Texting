@@ -540,15 +540,15 @@ export function CampaignDashboard() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "active":
-        return "bg-emerald-100 text-emerald-800 border-emerald-200";
+        return "bg-emerald-500/20 text-emerald-300 border-emerald-500/40";
       case "paused":
-        return "bg-amber-100 text-amber-800 border-amber-200";
+        return "bg-amber-500/20 text-amber-300 border-amber-500/40";
       case "completed":
-        return "bg-blue-100 text-blue-800 border-blue-200";
+        return "bg-blue-500/20 text-blue-300 border-blue-500/40";
       case "cancelled":
-        return "bg-red-100 text-red-800 border-red-200";
+        return "bg-red-500/20 text-red-300 border-red-500/40";
       default:
-        return "bg-gray-100 text-gray-800 border-gray-200";
+        return "bg-slate-500/20 text-slate-300 border-slate-500/40";
     }
   };
 
@@ -1313,7 +1313,7 @@ export function CampaignDashboard() {
                             campaign.status.slice(1)}
                         </motion.span>
                       </td>
-                      <td className="hidden sm:table-cell px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 whitespace-nowrap text-xs sm:text-sm font-medium text-slate-400 group-hover:text-slate-300 transition-colors">
+                      <td className="hidden sm:table-cell px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 whitespace-nowrap text-xs sm:text-sm font-medium text-slate-200 group-hover:text-white transition-colors">
                         {new Date(campaign.created_at).toLocaleDateString()}
                       </td>
                       <td className="px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 whitespace-nowrap text-xs sm:text-sm font-medium">
