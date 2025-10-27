@@ -835,7 +835,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                 Cancel
               </button>
               
-              {currentStep < 3 ? (
+              {currentStep < WIZARD_STEPS.length - 1 ? (
                 <button
                   onClick={handleNext}
                   disabled={!isFormValid()}
