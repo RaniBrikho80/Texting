@@ -222,12 +222,13 @@ class DIDManagementService {
       const sourceAccountSid = phoneNumber.accountSid;
       console.log(`[DIDManagement] Verified ownership of ${number} (SID: ${phoneNumberSid}) in account ${sourceAccountSid}`);
 
-      // Get destination account SID
+      // Get destination account SID and TwiML App SID
       let destAccountSid;
+      let destTwimlAppSid = null;
       if (toOrgId) {
         const { data: destOrg, error } = await supabase
           .from('organizations')
-          .select('twilio_account_sid')
+          .select('twilio_account_sid, twiml_app_sid')
           .eq('id', toOrgId)
           .single();
         
@@ -235,21 +236,41 @@ class DIDManagementService {
           throw new Error(`Destination organization not found: ${toOrgId}`);
         }
         destAccountSid = destOrg.twilio_account_sid;
+        destTwimlAppSid = destOrg.twiml_app_sid;
+        
+        if (!destTwimlAppSid) {
+          console.warn(`[DIDManagement] WARNING: Destination organization ${toOrgId} has no TwiML app configured. Incoming calls may not route correctly.`);
+        }
       } else {
         destAccountSid = TWILIO_MASTER_ACCOUNT_SID;
+        // Master account may not use TwiML app - this is expected
+        console.log(`[DIDManagement] Transferring to master account - TwiML app will not be set`);
       }
 
       console.log(`[DIDManagement] Transferring ${number} from ${sourceAccountSid} to ${destAccountSid}`);
+      if (destTwimlAppSid) {
+        console.log(`[DIDManagement] Will configure TwiML app: ${destTwimlAppSid}`);
+      } else {
+        console.log(`[DIDManagement] Will clear TwiML app (destination has none configured)`);
+      }
 
-      // ATOMIC TRANSFER: Use master client to update the phone number's account SID
-      // This is the proper Twilio API pattern - it reassigns the number without releasing it
+      // ATOMIC TRANSFER: Use master client to update the phone number's account SID and TwiML app
+      // CRITICAL: Always update voiceApplicationSid to prevent calls routing to wrong organization
+      const updateParams = {
+        accountSid: destAccountSid,
+        voiceApplicationSid: destTwimlAppSid || ''  // Set to destination's TwiML app or clear it
+      };
+      
       const updatedNumber = await this.masterClient
         .incomingPhoneNumbers(phoneNumberSid)
-        .update({
-          accountSid: destAccountSid
-        });
+        .update(updateParams);
 
       console.log(`[DIDManagement] Successfully transferred ${number} to account ${destAccountSid}`);
+      if (destTwimlAppSid) {
+        console.log(`[DIDManagement] TwiML app configured: ${updatedNumber.voiceApplicationSid}`);
+      } else {
+        console.log(`[DIDManagement] TwiML app cleared (was: ${phoneNumber.voiceApplicationSid || 'none'})`);
+      }
       console.log(`[DIDManagement] Phone number SID remains: ${updatedNumber.sid}`);
 
       // Update database to reflect new ownership
