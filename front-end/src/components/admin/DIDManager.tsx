@@ -14,7 +14,6 @@ import {
   AlertTriangle,
   Check
 } from 'lucide-react';
-import api from '../../services/api';
 
 interface DID {
   phoneNumber: string;
@@ -83,11 +82,17 @@ export default function DIDManager() {
       if (searchTerm) params.append('search', searchTerm);
       if (selectedOrg) params.append('organizationId', selectedOrg);
 
-      const response = await api.get(`/api/v1/admin/dids?${params}`);
+      const response = await fetch(`/api/v1/admin/dids?${params}`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('jwt_token')}`,
+          'Content-Type': 'application/json'
+        }
+      });
       
-      setDids(response.data.dids);
-      setTotalPages(response.data.pagination.totalPages);
-      setSummary(response.data.summary);
+      const data = await response.json();
+      setDids(data.dids);
+      setTotalPages(data.pagination.totalPages);
+      setSummary(data.summary);
     } catch (error) {
       console.error('Error fetching DIDs:', error);
     } finally {
@@ -97,8 +102,14 @@ export default function DIDManager() {
 
   const fetchOrganizations = async () => {
     try {
-      const response = await api.get('/api/v1/admin/master-organizations?limit=1000');
-      const orgs = response.data.organizations || [];
+      const response = await fetch('/api/v1/admin/master-organizations?limit=1000', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('jwt_token')}`,
+          'Content-Type': 'application/json'
+        }
+      });
+      const data = await response.json();
+      const orgs = data.organizations || [];
       setOrganizations([
         { id: 'master', name: 'Master Account' },
         ...orgs.map((org: any) => ({ id: org.id, name: org.name }))
@@ -113,18 +124,30 @@ export default function DIDManager() {
 
     try {
       setMoveLoading(true);
-      await api.post('/api/v1/admin/dids/move', {
-        phoneNumberSid: moveDIDModal.did.sid,
-        fromOrgId: moveDIDModal.did.organizationId || 'master',
-        toOrgId: moveTargetOrg
+      const response = await fetch('/api/v1/admin/dids/move', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('jwt_token')}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          phoneNumberSid: moveDIDModal.did.sid,
+          fromOrgId: moveDIDModal.did.organizationId || 'master',
+          toOrgId: moveTargetOrg
+        })
       });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to move DID');
+      }
 
       setMoveDIDModal({ isOpen: false, did: null });
       setMoveTargetOrg('');
       fetchDIDs();
     } catch (error: any) {
       console.error('Error moving DID:', error);
-      alert(`Failed to move DID: ${error.response?.data?.error || error.message}`);
+      alert(`Failed to move DID: ${error.message}`);
     } finally {
       setMoveLoading(false);
     }
@@ -135,16 +158,28 @@ export default function DIDManager() {
 
     try {
       setReleaseLoading(true);
-      await api.post('/api/v1/admin/dids/release', {
-        phoneNumberSid: releaseDIDModal.did.sid,
-        organizationId: releaseDIDModal.did.organizationId || 'master'
+      const response = await fetch('/api/v1/admin/dids/release', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('jwt_token')}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          phoneNumberSid: releaseDIDModal.did.sid,
+          organizationId: releaseDIDModal.did.organizationId || 'master'
+        })
       });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to release DID');
+      }
 
       setReleaseDIDModal({ isOpen: false, did: null });
       fetchDIDs();
     } catch (error: any) {
       console.error('Error releasing DID:', error);
-      alert(`Failed to release DID: ${error.response?.data?.error || error.message}`);
+      alert(`Failed to release DID: ${error.message}`);
     } finally {
       setReleaseLoading(false);
     }
