@@ -639,17 +639,19 @@ export function ReceptionistManager() {
               {/* Enhanced Create Receptionist Button - Primary CTA */}
               <motion.button
                 onClick={handleCreateReceptionist}
-                disabled={true}
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 0.5, duration: 0.3 }}
+                whileHover={{ scale: 1.02, y: -2 }}
+                whileTap={{ scale: 0.98 }}
                 className="group relative flex items-center justify-center gap-2 sm:gap-3 px-4 sm:px-8 py-3 sm:py-4 
-                         bg-gradient-to-r from-slate-600 to-slate-700
-                         text-slate-400 rounded-xl sm:rounded-2xl
-                         shadow-lg font-semibold sm:font-bold text-sm sm:text-lg border border-slate-600/50
-                         overflow-hidden flex-1 sm:flex-initial transition-all duration-200 cursor-not-allowed opacity-50"
+                         bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500
+                         text-white rounded-xl sm:rounded-2xl
+                         shadow-lg hover:shadow-[0_12px_32px_rgba(99,102,241,0.4)] font-semibold sm:font-bold text-sm sm:text-lg border border-indigo-500/20
+                         overflow-hidden flex-1 sm:flex-initial transition-all duration-200"
               >
-                <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/10 to-white/0 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/10 to-white/0 
+                             -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
                 <div className="relative z-10 flex items-center gap-3">
                   <div>
                     <Plus className="w-5 h-5 sm:w-6 sm:h-6" />
@@ -971,13 +973,18 @@ export function ReceptionistManager() {
                 {/* Enhanced Primary CTA */}
                 <motion.button
                   onClick={handleCreateReceptionist}
-                  disabled={true}
-                  className="group relative inline-flex items-center gap-4 px-12 py-5 bg-gradient-to-r from-slate-600 to-slate-700
-                           text-slate-400 rounded-2xl
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="group relative inline-flex items-center gap-4 px-12 py-5 bg-gradient-to-r from-indigo-600 to-purple-600
+                           hover:from-indigo-500 hover:to-purple-500
+                           text-white rounded-2xl
                            transition-all duration-300 shadow-2xl
-                           text-xl font-bold border border-slate-600/50
-                           overflow-hidden cursor-not-allowed opacity-50"
+                           hover:shadow-[0_12px_40px_rgba(99,102,241,0.4)]
+                           text-xl font-bold border border-indigo-500/20
+                           overflow-hidden"
                 >
+                  <div className="absolute inset-0 bg-gradient-to-r from-white/0 via-white/10 to-white/0 
+                               -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
                   <div className="relative z-10 flex items-center gap-4">
                     <div className="w-8 h-8 bg-white/10 rounded-xl flex items-center justify-center group-hover:bg-white/20 transition-colors">
                       <Plus className="w-5 h-5" />
