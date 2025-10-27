@@ -181,14 +181,40 @@ export async function getReportingSummary(organization_id, range = '30days') {
   
   // Get enhanced talk time metrics with total calls and minutes
   const talkTimeMetrics = await getTalkTimeMetrics(organization_id, startDate, endDate);
+  const transfersMetrics = await getTransfersMetrics(organization_id, startDate, endDate);
   
   // Calculate total minutes used and format for display
   const totalMinutesUsed = Math.round(talkTimeMetrics.total_today_sec / 60);
   const totalCalls = talkTimeMetrics.total_calls || 0;
   const avgDurationSec = talkTimeMetrics.avg_call_sec || 0;
+  const transfersCompleted = transfersMetrics.successful || 0;
+  
+  // Get intent identified count from calls with intent_analysis
+  let intentIdentifiedCount = 0;
+  try {
+    let intentQuery = supabase
+      .from('calls')
+      .select('id', { count: 'exact', head: true })
+      .eq('organization_id', organization_id)
+      .not('intent_analysis', 'is', null);
+    
+    if (startDate) {
+      intentQuery = intentQuery.gte('created_at', startDate);
+    }
+    if (endDate) {
+      intentQuery = intentQuery.lte('created_at', endDate);
+    }
+    
+    const { count, error: intentError } = await intentQuery;
+    if (!intentError && count !== null) {
+      intentIdentifiedCount = count;
+    }
+  } catch (error) {
+    console.error('[Reporting] Error fetching intent identified count:', error);
+  }
   
   return {
-    transfers: await getTransfersMetrics(organization_id, startDate, endDate),
+    transfers: transfersMetrics,
     potential_deals: await getPotentialDealsMetrics(organization_id, startDate, endDate),
     talk_time: talkTimeMetrics,
     document_collection: await getDocumentCollectionMetrics(organization_id, startDate, endDate),
@@ -203,7 +229,9 @@ export async function getReportingSummary(organization_id, range = '30days') {
       total_calls: totalCalls,
       avg_duration_sec: avgDurationSec,
       minutes_used: totalMinutesUsed,
-      subscription_plan: subscriptionPlan
+      subscription_plan: subscriptionPlan,
+      transfers_completed: transfersCompleted,
+      intent_identified: intentIdentifiedCount
     }
   };
 }

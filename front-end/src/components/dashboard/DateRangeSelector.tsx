@@ -9,6 +9,7 @@ interface DateRangeSelectorProps {
 }
 
 const dateRangeOptions = [
+  { value: 'last_campaign' as const, label: 'Last Campaign' },
   { value: 'today' as const, label: 'Today' },
   { value: '7days' as const, label: '7 Days' },
   { value: '30days' as const, label: '30 Days' },
