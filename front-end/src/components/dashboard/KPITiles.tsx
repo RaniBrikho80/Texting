@@ -19,6 +19,7 @@ interface DashboardMetrics {
   subscriptionPlan?: string;
   intentIdentified?: number;
   minutesUsed?: number;
+  campaignName?: string;
 }
 
 const isToday = (dateString: string): boolean => {
@@ -233,103 +234,139 @@ export function KPITiles({ dateRange }: KPITilesProps) {
         'Accept': 'application/json'
       };
 
-      // Prepare API requests
-      const startDate = getDateRangeStartDate(dateRange);
-      
       const apiBase = import.meta.env.VITE_API_BASE_URL || '';
-      const reportingSummaryRequest = axios.get(`${apiBase}/api/v1/reporting/summary?range=${dateRange}`, { headers });
-      const potentialDealsRequest = axios.get(`${apiBase}/api/v1/potential_deals?start_date=${startDate}&limit=100`, { headers });
-
-      // Execute requests concurrently
-      const [reportingResponse, dealsResponse] = await Promise.all([
-        reportingSummaryRequest.catch(err => {
-          console.warn('[KPITiles] Reporting summary failed:', err);
-          return { data: null };
-        }),
-        potentialDealsRequest.catch(err => {
-          console.warn('[KPITiles] Potential deals failed:', err);
-          return { data: { data: [] } };
-        })
-      ]);
-
-      // The API response contains the data under 'summary'
-      const reportingData = reportingResponse.data?.summary || {};
-      const dealsData = dealsResponse.data?.data || [];
-
-      console.log('[KPITiles] Reporting data structure:', reportingData);
-      console.log('[KPITiles] Billing metrics:', reportingData.billing_metrics);
-
-      // Use new billing_metrics data if available, fallback to old logic
-      let todayCalls = 0;
-      let avgHandleTime = 0;
-      let minutesUsed = 0;
-      let subscriptionPlan = 'Standard';
-      let transfersCompleted = 0;
-      let intentIdentified = 0;
       
-      if (reportingData.billing_metrics) {
-        // New enhanced data from backend
-        todayCalls = reportingData.billing_metrics.total_calls || 0;
-        avgHandleTime = reportingData.billing_metrics.avg_duration_sec || 0;
-        minutesUsed = reportingData.billing_metrics.minutes_used || 0;
-        subscriptionPlan = reportingData.billing_metrics.subscription_plan || 'Standard';
-        transfersCompleted = reportingData.billing_metrics.transfers_completed || 0;
-        intentIdentified = reportingData.billing_metrics.intent_identified || 0;
+      // For 'last_campaign', fetch campaign-specific metrics
+      if (dateRange === 'last_campaign') {
+        const campaignResponse = await axios.get(
+          `${apiBase}/api/v1/reporting/campaign/latest`, 
+          { headers }
+        ).catch(err => {
+          console.warn('[KPITiles] Campaign latest failed:', err);
+          return { data: { success: false, data: null } };
+        });
+
+        const campaignData = campaignResponse.data?.data;
+        
+        if (campaignData && campaignData.metrics) {
+          const metrics = campaignData.metrics;
+          
+          setData({
+            todayCalls: metrics.total_calls || 0,
+            potentialDeals: 0, // Not applicable for campaign view
+            avgHandleTime: metrics.avg_duration_sec || 0,
+            transfersCompleted: metrics.transfers_completed || 0,
+            subscriptionPlan: undefined,
+            intentIdentified: metrics.intent_identified || 0,
+            minutesUsed: 0,
+            campaignName: campaignData.campaign_name || 'No Name'
+          });
+          
+          console.log('[KPITiles] Campaign metrics loaded:', metrics);
+        } else {
+          // No campaign data available
+          setData({
+            todayCalls: 0,
+            potentialDeals: 0,
+            avgHandleTime: 0,
+            transfersCompleted: 0,
+            subscriptionPlan: undefined,
+            intentIdentified: 0,
+            minutesUsed: 0,
+            campaignName: 'No Campaigns'
+          });
+        }
       } else {
-        // Fallback to old calculation method
-        todayCalls = reportingData.talk_time?.total_calls ||
-                      reportingData.autodialer?.total_calls || 
-                      reportingData.leads?.total_leads || 0;
+        // For other date ranges, use the standard reporting summary
+        const startDate = getDateRangeStartDate(dateRange);
         
-        // Parse avg handle time from formatted string or use raw seconds
-        if (reportingData.talk_time?.average_duration_formatted) {
-          const formatted = reportingData.talk_time.average_duration_formatted;
-          const [minutes, seconds] = formatted.split(':').map(Number);
-          avgHandleTime = (minutes * 60) + (seconds || 0);
-        } else if (reportingData.talk_time?.avg_call_sec) {
-          avgHandleTime = reportingData.talk_time.avg_call_sec;
+        const reportingSummaryRequest = axios.get(`${apiBase}/api/v1/reporting/summary?range=${dateRange}`, { headers });
+        const potentialDealsRequest = axios.get(`${apiBase}/api/v1/potential_deals?start_date=${startDate}&limit=100`, { headers });
+
+        // Execute requests concurrently
+        const [reportingResponse, dealsResponse] = await Promise.all([
+          reportingSummaryRequest.catch(err => {
+            console.warn('[KPITiles] Reporting summary failed:', err);
+            return { data: null };
+          }),
+          potentialDealsRequest.catch(err => {
+            console.warn('[KPITiles] Potential deals failed:', err);
+            return { data: { data: [] } };
+          })
+        ]);
+
+        // The API response contains the data under 'summary'
+        const reportingData = reportingResponse.data?.summary || {};
+        const dealsData = dealsResponse.data?.data || [];
+
+        console.log('[KPITiles] Reporting data structure:', reportingData);
+        console.log('[KPITiles] Billing metrics:', reportingData.billing_metrics);
+
+        // Use billing_metrics data if available, fallback to old logic
+        let todayCalls = 0;
+        let avgHandleTime = 0;
+        let minutesUsed = 0;
+        let subscriptionPlan = 'Standard';
+        let transfersCompleted = 0;
+        let intentIdentified = 0;
+        
+        if (reportingData.billing_metrics) {
+          // New enhanced data from backend
+          todayCalls = reportingData.billing_metrics.total_calls || 0;
+          avgHandleTime = reportingData.billing_metrics.avg_duration_sec || 0;
+          minutesUsed = reportingData.billing_metrics.minutes_used || 0;
+          subscriptionPlan = reportingData.billing_metrics.subscription_plan || 'Standard';
+        } else {
+          // Fallback to old calculation method
+          todayCalls = reportingData.talk_time?.total_calls ||
+                        reportingData.autodialer?.total_calls || 
+                        reportingData.leads?.total_leads || 0;
+          
+          // Parse avg handle time from formatted string or use raw seconds
+          if (reportingData.talk_time?.average_duration_formatted) {
+            const formatted = reportingData.talk_time.average_duration_formatted;
+            const [minutes, seconds] = formatted.split(':').map(Number);
+            avgHandleTime = (minutes * 60) + (seconds || 0);
+          } else if (reportingData.talk_time?.avg_call_sec) {
+            avgHandleTime = reportingData.talk_time.avg_call_sec;
+          }
+          
+          // Calculate minutes used from total seconds
+          if (reportingData.talk_time?.total_today_sec) {
+            minutesUsed = Math.round(reportingData.talk_time.total_today_sec / 60);
+          }
         }
         
-        // Calculate minutes used from total seconds
-        if (reportingData.talk_time?.total_today_sec) {
-          minutesUsed = Math.round(reportingData.talk_time.total_today_sec / 60);
-        }
+        // For non-campaign views, get transfers and intent from reporting data
+        transfersCompleted = reportingData.transfers?.successful || 0;
         
-        // Extract transfers and intent from reporting data if available
-        transfersCompleted = reportingData.transfers?.total_transfers || 0;
-        intentIdentified = reportingData.intent?.total_intent_identified || 0;
+        // Count intent from calls in this date range (aggregate, not campaign-specific)
+        intentIdentified = 0; // Will show 0 for aggregated views, only campaign view shows intent
+
+        const potentialDeals = dealsData.filter((deal: any) => 
+          deal.ai_confidence > 70 && 
+          isToday(deal.call_datetime)
+        ).length;
+
+        console.log('[KPITiles] Metrics extracted:', { 
+          todayCalls, 
+          avgHandleTime,
+          minutesUsed,
+          subscriptionPlan,
+          transfersCompleted,
+          intentIdentified
+        });
+
+        setData({
+          todayCalls,
+          potentialDeals,
+          avgHandleTime,
+          transfersCompleted,
+          subscriptionPlan,
+          intentIdentified,
+          minutesUsed
+        });
       }
-
-      const potentialDeals = dealsData.filter((deal: any) => 
-        deal.ai_confidence > 70 && 
-        isToday(deal.call_datetime)
-      ).length;
-
-      console.log('[KPITiles] Metrics extracted:', { 
-        todayCalls, 
-        avgHandleTime,
-        minutesUsed,
-        subscriptionPlan,
-        transfersCompleted,
-        intentIdentified
-      });
-
-      setData({
-        todayCalls,
-        potentialDeals,
-        avgHandleTime,
-        transfersCompleted,
-        subscriptionPlan,
-        intentIdentified,
-        minutesUsed
-      });
-      
-      console.log('[KPITiles] Metrics updated:', { 
-        todayCalls, 
-        potentialDeals, 
-        avgHandleTime, 
-        transfersCompleted: minutesUsed 
-      });
 
     } catch (err) {
       console.error('[KPITiles] Error fetching metrics:', err);
@@ -345,6 +382,7 @@ export function KPITiles({ dateRange }: KPITilesProps) {
 
 
   const isMarijuanaDispensary = organization?.organization_type === 'marijuana_dispensary';
+  const isCampaignView = dateRange === 'last_campaign';
 
   const kpiTiles = data ? [
     {
@@ -379,8 +417,8 @@ export function KPITiles({ dateRange }: KPITilesProps) {
     },
     {
       icon: Target,
-      title: 'Current Plan',
-      value: data.subscriptionPlan || 'Standard',
+      title: isCampaignView ? 'Campaign' : 'Current Plan',
+      value: isCampaignView ? (data.campaignName || 'No Campaigns') : (data.subscriptionPlan || 'Standard'),
       color: 'from-amber-500 to-amber-600',
       isText: true,
       showInfo: false,
