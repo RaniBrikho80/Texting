@@ -120,4 +120,76 @@ router.post('/release', async (req, res) => {
   }
 });
 
+/**
+ * POST /api/v1/admin/dids/bulk-move
+ * Move multiple DIDs to a new organization
+ */
+router.post('/bulk-move', async (req, res) => {
+  try {
+    const { phoneNumberSids, toOrgId } = req.body;
+
+    if (!phoneNumberSids || !Array.isArray(phoneNumberSids) || phoneNumberSids.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'phoneNumberSids array is required and must not be empty'
+      });
+    }
+
+    if (!toOrgId) {
+      return res.status(400).json({
+        success: false,
+        error: 'toOrgId is required'
+      });
+    }
+
+    const result = await DIDManagementService.bulkMoveDIDs({
+      phoneNumberSids,
+      toOrgId: toOrgId === 'master' ? null : toOrgId
+    });
+
+    res.json({
+      success: true,
+      ...result
+    });
+  } catch (error) {
+    console.error('[DIDManagement] Error in POST /dids/bulk-move:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+/**
+ * POST /api/v1/admin/dids/bulk-release
+ * Release/deprovision multiple DIDs
+ */
+router.post('/bulk-release', async (req, res) => {
+  try {
+    const { phoneNumberSids } = req.body;
+
+    if (!phoneNumberSids || !Array.isArray(phoneNumberSids) || phoneNumberSids.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'phoneNumberSids array is required and must not be empty'
+      });
+    }
+
+    const result = await DIDManagementService.bulkReleaseDIDs({
+      phoneNumberSids
+    });
+
+    res.json({
+      success: true,
+      ...result
+    });
+  } catch (error) {
+    console.error('[DIDManagement] Error in POST /dids/bulk-release:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
 export default router;

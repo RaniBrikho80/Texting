@@ -411,6 +411,166 @@ class DIDManagementService {
       throw error;
     }
   }
+
+  /**
+   * Bulk move multiple DIDs to a new organization
+   */
+  async bulkMoveDIDs({ phoneNumberSids, toOrgId }) {
+    console.log(`[DIDManagement] Bulk moving ${phoneNumberSids.length} DIDs to ${toOrgId || 'master'}`);
+    
+    const results = {
+      successful: [],
+      failed: []
+    };
+
+    for (const sid of phoneNumberSids) {
+      try {
+        // Get current owner by checking all accounts
+        let fromOrgId = null;
+        
+        // Try master account first
+        if (this.masterClient) {
+          try {
+            await this.masterClient.incomingPhoneNumbers(sid).fetch();
+            fromOrgId = null; // It's in master
+          } catch (error) {
+            // Not in master, will search sub-accounts
+          }
+        }
+
+        // If not in master, search sub-accounts
+        if (fromOrgId === undefined) {
+          const { data: orgs } = await supabase
+            .from('organizations')
+            .select('id, twilio_account_sid, twilio_auth_token, twilio_api_key, twilio_api_secret')
+            .not('twilio_account_sid', 'is', null);
+
+          for (const org of orgs) {
+            try {
+              const client = await this.getTwilioClientForOrg(org.id);
+              await client.incomingPhoneNumbers(sid).fetch();
+              fromOrgId = org.id;
+              break;
+            } catch (error) {
+              // Not in this account, continue searching
+            }
+          }
+        }
+
+        if (fromOrgId === undefined) {
+          throw new Error(`Could not find phone number ${sid} in any account`);
+        }
+
+        // Move the DID
+        const result = await this.moveDID({
+          phoneNumberSid: sid,
+          fromOrgId,
+          toOrgId
+        });
+
+        results.successful.push({
+          sid,
+          phoneNumber: result.phoneNumber,
+          fromOrganization: fromOrgId,
+          toOrganization: toOrgId
+        });
+      } catch (error) {
+        console.error(`[DIDManagement] Failed to move ${sid}:`, error.message);
+        results.failed.push({
+          sid,
+          error: error.message
+        });
+      }
+    }
+
+    console.log(`[DIDManagement] Bulk move complete: ${results.successful.length} successful, ${results.failed.length} failed`);
+
+    return {
+      totalRequested: phoneNumberSids.length,
+      successful: results.successful.length,
+      failed: results.failed.length,
+      results
+    };
+  }
+
+  /**
+   * Bulk release multiple DIDs
+   */
+  async bulkReleaseDIDs({ phoneNumberSids }) {
+    console.log(`[DIDManagement] Bulk releasing ${phoneNumberSids.length} DIDs`);
+    
+    const results = {
+      successful: [],
+      failed: []
+    };
+
+    for (const sid of phoneNumberSids) {
+      try {
+        // Find which account owns this DID
+        let organizationId = null;
+        
+        // Try master account first
+        if (this.masterClient) {
+          try {
+            await this.masterClient.incomingPhoneNumbers(sid).fetch();
+            organizationId = null; // It's in master
+          } catch (error) {
+            // Not in master, will search sub-accounts
+          }
+        }
+
+        // If not in master, search sub-accounts
+        if (organizationId === undefined) {
+          const { data: orgs } = await supabase
+            .from('organizations')
+            .select('id, twilio_account_sid, twilio_auth_token, twilio_api_key, twilio_api_secret')
+            .not('twilio_account_sid', 'is', null);
+
+          for (const org of orgs) {
+            try {
+              const client = await this.getTwilioClientForOrg(org.id);
+              await client.incomingPhoneNumbers(sid).fetch();
+              organizationId = org.id;
+              break;
+            } catch (error) {
+              // Not in this account, continue searching
+            }
+          }
+        }
+
+        if (organizationId === undefined) {
+          throw new Error(`Could not find phone number ${sid} in any account`);
+        }
+
+        // Release the DID
+        const result = await this.releaseDID({
+          phoneNumberSid: sid,
+          organizationId
+        });
+
+        results.successful.push({
+          sid,
+          phoneNumber: result.phoneNumber,
+          organizationId: result.organizationId
+        });
+      } catch (error) {
+        console.error(`[DIDManagement] Failed to release ${sid}:`, error.message);
+        results.failed.push({
+          sid,
+          error: error.message
+        });
+      }
+    }
+
+    console.log(`[DIDManagement] Bulk release complete: ${results.successful.length} successful, ${results.failed.length} failed`);
+
+    return {
+      totalRequested: phoneNumberSids.length,
+      successful: results.successful.length,
+      failed: results.failed.length,
+      results
+    };
+  }
 }
 
 export default new DIDManagementService();
