@@ -692,7 +692,8 @@ export function DraftCampaignManager({ campaign, onRefresh }: DraftCampaignManag
           organization: organization || { id: '', name: '', industry: '' },
           agent_configured: campaign.agent_configured || false,
           agent_tested: campaign.agent_tested || false,
-          ready_for_launch: campaign.ready_for_launch || false
+          ready_for_launch: campaign.ready_for_launch || false,
+          campaign_agent_id: campaign.campaign_agent_id
         }}
         onSuccess={handleTestCallSuccess}
       />
