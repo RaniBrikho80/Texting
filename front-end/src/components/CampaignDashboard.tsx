@@ -51,6 +51,7 @@ interface Campaign {
   dialing_window_end: string;
   auto_flag_threshold: number;
   created_at: string;
+  campaign_agent_id?: string | null;
 }
 
 interface CampaignProgress {
