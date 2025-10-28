@@ -30,6 +30,7 @@ interface Campaign {
   agent_tested: boolean;
   ready_for_launch: boolean;
   configuration_status?: string;
+  campaign_agent_id?: string | null; // Track if campaign was created from a library agent
 }
 
 interface TestAgentModalProps {
@@ -56,6 +57,10 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
   const entityLabel = isReceptionist ? 'receptionist' : 'campaign';
   const entityLabelCap = isReceptionist ? 'Receptionist' : 'Campaign';
   const { addNotification } = useNotifications();
+
+  // Determine if this is a brand new agent (vs. one from the library)
+  // Only show "Save to library" checkbox for brand new agents
+  const isNewAgent = !campaign?.campaign_agent_id;
 
   // State management
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -325,7 +330,8 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
-            save_to_library: isReceptionist ? false : saveToLibrary // Only campaigns use library
+            // Only save to library for brand new agents (not from library) when checkbox is checked
+            save_to_library: isReceptionist ? false : (isNewAgent && saveToLibrary)
           })
         }
       );
@@ -606,28 +612,30 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
               {/* Approval workflow - Only show to customers, not prompt engineers */}
               {!isPromptEngineer && !campaign.ready_for_launch && (
                 <>
-                  {/* Save to library checkbox - prominently displayed */}
-                  <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4">
-                    <label className="flex items-start gap-3 cursor-pointer group">
-                      <input
-                        type="checkbox"
-                        checked={saveToLibrary}
-                        onChange={(e) => setSaveToLibrary(e.target.checked)}
-                        className="mt-1 w-5 h-5 rounded border-2 border-slate-500 
-                                 checked:bg-blue-600 checked:border-blue-600
-                                 focus:ring-2 focus:ring-blue-500/50 
-                                 cursor-pointer transition-colors"
-                      />
-                      <div className="flex-1">
-                        <span className="text-white font-medium block mb-1">
-                          Save this agent to my library for future campaigns
-                        </span>
-                        <span className="text-slate-400 text-sm">
-                          Approved agents can be instantly reused in future campaigns, skipping the configuration and testing workflow entirely.
-                        </span>
-                      </div>
-                    </label>
-                  </div>
+                  {/* Save to library checkbox - only show for brand new agents (not from library) */}
+                  {!isReceptionist && isNewAgent && (
+                    <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4">
+                      <label className="flex items-start gap-3 cursor-pointer group">
+                        <input
+                          type="checkbox"
+                          checked={saveToLibrary}
+                          onChange={(e) => setSaveToLibrary(e.target.checked)}
+                          className="mt-1 w-5 h-5 rounded border-2 border-slate-500 
+                                   checked:bg-blue-600 checked:border-blue-600
+                                   focus:ring-2 focus:ring-blue-500/50 
+                                   cursor-pointer transition-colors"
+                        />
+                        <div className="flex-1">
+                          <span className="text-white font-medium block mb-1">
+                            Save this agent to my library for future campaigns
+                          </span>
+                          <span className="text-slate-400 text-sm">
+                            Approved agents can be instantly reused in future campaigns, skipping the configuration and testing workflow entirely.
+                          </span>
+                        </div>
+                      </label>
+                    </div>
+                  )}
 
                   {/* Optional message for request changes */}
                   <div className="space-y-2">

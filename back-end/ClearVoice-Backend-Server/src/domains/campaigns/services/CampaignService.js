@@ -142,6 +142,7 @@ class CampaignService {
 
             // If using library agent, set campaign to ready-for-testing state
             if (isLibraryAgent) {
+                campaign.campaign_agent_id = campaignData.library_agent_id; // Track which library agent was used
                 campaign.agent_configured = true;
                 campaign.configuration_status = 'published';
                 campaign.configuration_completed_at = new Date().toISOString();
