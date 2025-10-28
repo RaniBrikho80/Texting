@@ -6,6 +6,37 @@ const router = express.Router();
 const userRolesService = new UserRolesService();
 
 /**
+ * GET /api/v1/admin/users
+ * Get all system users
+ * @access Protected - Requires master_admin role
+ */
+router.get('/',
+    authenticateToken,
+    requireSystemRole('master_admin'),
+    async (req, res) => {
+        try {
+            const users = await userRolesService.getAllUsers();
+
+            res.json({
+                success: true,
+                users: users,
+                count: users.length
+            });
+
+        } catch (error) {
+            console.error('[UserRolesRoutes] Error fetching all users:', {
+                error: error.message
+            });
+            res.status(500).json({
+                success: false,
+                error: 'Failed to fetch users',
+                message: error.message
+            });
+        }
+    }
+);
+
+/**
  * GET /api/v1/admin/users/:userId/system-roles
  * Get all system roles assigned to a user
  * @access Protected - Requires master_admin role
