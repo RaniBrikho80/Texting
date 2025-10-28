@@ -61,6 +61,18 @@ export function TestAgentModal({ isOpen, onClose, campaign, onSuccess, userRole,
   // Determine if this is a brand new agent (vs. one from the library)
   // Only show "Save to library" checkbox for brand new agents
   const isNewAgent = !campaign?.campaign_agent_id;
+  
+  // DEBUG: Log campaign data to see if campaign_agent_id is present
+  useEffect(() => {
+    if (isOpen && campaign) {
+      console.log('[TestAgentModal] Campaign data:', {
+        id: campaign.id,
+        name: campaign.name,
+        campaign_agent_id: campaign.campaign_agent_id,
+        isNewAgent: isNewAgent
+      });
+    }
+  }, [isOpen, campaign, isNewAgent]);
 
   // State management
   const [phoneNumber, setPhoneNumber] = useState('');
