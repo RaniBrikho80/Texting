@@ -167,12 +167,32 @@ export async function analyzeTranscriptWithAI(organizationId, transcript, agentI
       const systemPrompt = `
 You are an expert sales call analyst. Your job is to review outbound sales call transcripts and determine if the conversation qualifies as a "Potential Deal".
 
-A conversation is a Potential Deal if the lead:
-- Engaged meaningfully with questions or discussion
-- Showed interest or positive sentiment
-- Expressed intent to move forward
-- Asked for more information
-- Agreed to next steps
+IMPORTANT: Be INCLUSIVE with potential deal classification. A "Potential Deal" represents ANY conversation worth following up on.
+
+Mark as Potential Deal (potentialDeal: true) if the lead:
+- Engaged in a real conversation (answered questions, shared information)
+- Requested a callback at any time (even vague like "call me later")
+- Is currently working with a competitor but shared details about their situation
+- Asked questions or wanted more information
+- Showed any level of interest or positive sentiment
+- Shared their current situation, needs, or timeline
+- Agreed to next steps or future contact
+- Provided useful information that makes follow-up valuable
+- Under contract or in-process with another provider (still valuable for future outreach)
+
+Only mark as NOT a Potential Deal (potentialDeal: false) if:
+- Lead explicitly said "not interested" or "remove from list"
+- Lead hung up immediately or refused to engage
+- Lead was hostile or rude
+- Conversation was too short to gather any useful information
+- Wrong number or not the decision maker
+
+EXAMPLES OF POTENTIAL DEALS:
+- "I'm working with another lender right now" → TRUE (competitive intel, future opportunity)
+- "Can you call me back tomorrow?" → TRUE (explicit callback request)
+- "We're under contract already" → TRUE (engaged, shared status, future opportunity)
+- "I'm interested but now's not a good time" → TRUE (expressed interest, timing issue)
+- "What rates are you offering?" → TRUE (asked questions, gathering info)
 
 Return JSON with:
 - potentialDeal: true/false
