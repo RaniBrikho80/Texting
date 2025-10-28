@@ -24,6 +24,7 @@ interface DraftCampaignManagerProps {
     agent_tested?: boolean;
     ready_for_launch?: boolean;
     configuration_status?: 'draft' | 'published' | null;
+    campaign_agent_id?: string | null;
   };
   onRefresh: () => void;
 }
