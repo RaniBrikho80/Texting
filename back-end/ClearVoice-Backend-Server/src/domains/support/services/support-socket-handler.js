@@ -44,13 +44,21 @@ export function initializeSupportSocket(io) {
         // Verify user has access to this ticket
         const { data: ticket, error } = await supabaseServiceRole
           .from('support_tickets')
-          .select('organization_id')
+          .select('organization_id, status')
           .eq('id', ticketId)
           .single();
 
         if (error || !ticket || ticket.organization_id !== socket.organizationId) {
           socket.emit('error', { message: 'Access denied to this ticket' });
           return;
+        }
+
+        // Notify if ticket is closed
+        if (ticket.status === 'closed') {
+          socket.emit('support:ticket_is_closed', { 
+            ticketId,
+            message: 'This ticket is closed. You cannot send new messages.' 
+          });
         }
 
         socket.join(`ticket:${ticketId}`);

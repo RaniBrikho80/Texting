@@ -86,6 +86,8 @@ const SupportChatWidget: React.FC = () => {
 
   // Load message history for a ticket
   const loadTicketMessages = async (ticketId: string) => {
+    if (!organizationId) return;
+    
     try {
       const token = localStorage.getItem('jwt_token');
       const response = await fetch(`${API_BASE_URL}/api/v1/support/tickets/${ticketId}/messages`, {
