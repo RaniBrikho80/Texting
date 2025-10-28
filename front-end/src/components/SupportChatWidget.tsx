@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageCircle, X, Send, Minimize2, User, Bot } from 'lucide-react';
+import { MessageCircle, X, Send, Minimize2, User, Bot, XCircle } from 'lucide-react';
 import { io, Socket } from 'socket.io-client';
 import { useAuth } from '../lib/auth';
 import { useOrganization } from '../lib/context';
+import ReopenTicketModal from './ReopenTicketModal';
 
 interface Message {
   id: string;
@@ -18,6 +19,9 @@ interface Ticket {
   status: string;
   subject: string;
   ai_handled: boolean;
+  closed_by_type?: 'user' | 'staff';
+  allow_reopen?: boolean;
+  reopen_prompt_shown?: boolean;
 }
 
 const SupportChatWidget: React.FC = () => {
@@ -28,10 +32,14 @@ const SupportChatWidget: React.FC = () => {
   const [currentTicket, setCurrentTicket] = useState<Ticket | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [showReopenModal, setShowReopenModal] = useState(false);
+  const [closedTicket, setClosedTicket] = useState<Ticket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const socketRef = useRef<Socket | null>(null);
   const { user } = useAuth();
   const { currentOrganizationId: organizationId } = useOrganization();
+
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
 
   // Scroll to bottom of messages
   const scrollToBottom = () => {
@@ -42,11 +50,64 @@ const SupportChatWidget: React.FC = () => {
     scrollToBottom();
   }, [messages]);
 
+  // Check for existing active ticket on mount
+  useEffect(() => {
+    if (!user || !organizationId) return;
+
+    const checkExistingTicket = async () => {
+      try {
+        const token = localStorage.getItem('jwt_token');
+        const response = await fetch(`${API_BASE_URL}/api/v1/support/tickets/active`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-Organization-ID': organizationId
+          }
+        });
+
+        const data = await response.json();
+        
+        if (data.ticket) {
+          // Check if ticket is closed and hasn't shown reopen prompt
+          if (data.ticket.status === 'closed' && !data.ticket.reopen_prompt_shown) {
+            setClosedTicket(data.ticket);
+          } else if (data.ticket.status !== 'closed') {
+            // Load active ticket
+            setCurrentTicket(data.ticket);
+            loadTicketMessages(data.ticket.id);
+          }
+        }
+      } catch (error) {
+        console.error('[SupportChat] Error checking existing ticket:', error);
+      }
+    };
+
+    checkExistingTicket();
+  }, [user, organizationId]);
+
+  // Load message history for a ticket
+  const loadTicketMessages = async (ticketId: string) => {
+    try {
+      const token = localStorage.getItem('jwt_token');
+      const response = await fetch(`${API_BASE_URL}/api/v1/support/tickets/${ticketId}/messages`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organizationId
+        }
+      });
+
+      const data = await response.json();
+      if (data.messages) {
+        setMessages(data.messages);
+      }
+    } catch (error) {
+      console.error('[SupportChat] Error loading messages:', error);
+    }
+  };
+
   // Initialize Socket.io connection
   useEffect(() => {
     if (!user || !organizationId) return;
 
-    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
     const token = localStorage.getItem('jwt_token');
     const socket = io(`${API_BASE_URL}/support`, {
       path: '/api/v1/socket.io/',
@@ -60,6 +121,10 @@ const SupportChatWidget: React.FC = () => {
 
     socket.on('connect', () => {
       console.log('[SupportChat] Socket connected');
+      // Join current ticket room if we have one
+      if (currentTicket) {
+        socket.emit('join_ticket', currentTicket.id);
+      }
     });
 
     socket.on('support:new_message', (message: Message) => {
@@ -79,12 +144,42 @@ const SupportChatWidget: React.FC = () => {
       }]);
     });
 
+    socket.on('support:ticket_closed', (data: { ticketId: string; closedBy: string; allowReopen: boolean }) => {
+      if (data.ticketId === currentTicket?.id) {
+        setCurrentTicket(prev => prev ? { ...prev, status: 'closed', closed_by_type: data.closedBy as 'user' | 'staff', allow_reopen: data.allowReopen } : null);
+        
+        // Add system message
+        setMessages(prev => [...prev, {
+          id: Date.now().toString(),
+          sender_type: 'ai',
+          sender_name: 'System',
+          message_text: `This conversation has been ${data.closedBy === 'staff' ? 'closed by support staff' : 'ended'}. ${data.allowReopen ? 'You can reopen it or start a new conversation.' : 'Please start a new conversation if you need further assistance.'}`,
+          created_at: new Date().toISOString()
+        }]);
+      }
+    });
+
+    socket.on('support:ticket_reopened', (data: { ticketId: string }) => {
+      if (data.ticketId === currentTicket?.id) {
+        setCurrentTicket(prev => prev ? { ...prev, status: 'open' } : null);
+        
+        // Add system message
+        setMessages(prev => [...prev, {
+          id: Date.now().toString(),
+          sender_type: 'ai',
+          sender_name: 'System',
+          message_text: 'This conversation has been reopened. Feel free to continue.',
+          created_at: new Date().toISOString()
+        }]);
+      }
+    });
+
     socketRef.current = socket;
 
     return () => {
       socket.disconnect();
     };
-  }, [user, organizationId, isOpen]);
+  }, [user, organizationId, isOpen, currentTicket?.id]);
 
   // Create new ticket
   const createTicket = async () => {
@@ -93,7 +188,7 @@ const SupportChatWidget: React.FC = () => {
     setIsLoading(true);
     try {
       const token = localStorage.getItem('jwt_token');
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/support/tickets`, {
+      const response = await fetch(`${API_BASE_URL}/api/v1/support/tickets`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -136,6 +231,12 @@ const SupportChatWidget: React.FC = () => {
   const sendMessage = async () => {
     if (!inputMessage.trim() || !currentTicket || !user || !organizationId) return;
 
+    // Prevent sending messages to closed tickets
+    if (currentTicket.status === 'closed') {
+      alert('This conversation is closed. Please reopen it or start a new conversation.');
+      return;
+    }
+
     const tempMessage: Message = {
       id: Date.now().toString(),
       sender_type: 'user',
@@ -145,11 +246,12 @@ const SupportChatWidget: React.FC = () => {
     };
 
     setMessages(prev => [...prev, tempMessage]);
+    const messageToSend = inputMessage;
     setInputMessage('');
 
     try {
       const token = localStorage.getItem('jwt_token');
-      await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/support/tickets/${currentTicket.id}/messages`, {
+      await fetch(`${API_BASE_URL}/api/v1/support/tickets/${currentTicket.id}/messages`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -157,7 +259,7 @@ const SupportChatWidget: React.FC = () => {
           'X-Organization-ID': organizationId
         },
         body: JSON.stringify({
-          message: inputMessage
+          message: messageToSend
         })
       });
     } catch (error) {
@@ -165,14 +267,95 @@ const SupportChatWidget: React.FC = () => {
     }
   };
 
+  // Close ticket (user ending conversation)
+  const endConversation = async () => {
+    if (!currentTicket || !organizationId) return;
+
+    try {
+      const token = localStorage.getItem('jwt_token');
+      await fetch(`${API_BASE_URL}/api/v1/support/tickets/${currentTicket.id}/close`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organizationId
+        },
+        body: JSON.stringify({
+          reason: 'User ended conversation'
+        })
+      });
+
+      // Update UI
+      setCurrentTicket(null);
+      setMessages([]);
+      setIsOpen(false);
+    } catch (error) {
+      console.error('[SupportChat] Error ending conversation:', error);
+    }
+  };
+
+  // Reopen ticket
+  const handleReopenTicket = async () => {
+    if (!closedTicket || !organizationId) return;
+
+    try {
+      const token = localStorage.getItem('jwt_token');
+      const response = await fetch(`${API_BASE_URL}/api/v1/support/tickets/${closedTicket.id}/reopen`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'X-Organization-ID': organizationId
+        }
+      });
+
+      const data = await response.json();
+      if (data.ticket) {
+        setCurrentTicket(data.ticket);
+        await loadTicketMessages(data.ticket.id);
+        socketRef.current?.emit('join_ticket', data.ticket.id);
+      }
+
+      setShowReopenModal(false);
+      setClosedTicket(null);
+    } catch (error) {
+      console.error('[SupportChat] Error reopening ticket:', error);
+      alert('Unable to reopen ticket. Please start a new conversation.');
+      handleStartNewTicket();
+    }
+  };
+
+  // Start new ticket (after closed ticket)
+  const handleStartNewTicket = async () => {
+    if (closedTicket && organizationId) {
+      try {
+        const token = localStorage.getItem('jwt_token');
+        await fetch(`${API_BASE_URL}/api/v1/support/tickets/${closedTicket.id}/mark-prompt-shown`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'X-Organization-ID': organizationId
+          }
+        });
+      } catch (error) {
+        console.error('[SupportChat] Error marking prompt shown:', error);
+      }
+    }
+
+    setShowReopenModal(false);
+    setClosedTicket(null);
+    setCurrentTicket(null);
+    setMessages([]);
+  };
+
   const handleOpen = () => {
+    // Check if we need to show reopen modal
+    if (closedTicket && !closedTicket.reopen_prompt_shown) {
+      setShowReopenModal(true);
+    }
+    
     setIsOpen(true);
     setIsMinimized(false);
     setUnreadCount(0);
-    
-    if (!currentTicket && inputMessage) {
-      createTicket();
-    }
   };
 
   const handleClose = () => {
@@ -199,6 +382,15 @@ const SupportChatWidget: React.FC = () => {
 
   return (
     <>
+      {/* Reopen Ticket Modal */}
+      <ReopenTicketModal
+        isOpen={showReopenModal}
+        onReopen={handleReopenTicket}
+        onNewTicket={handleStartNewTicket}
+        onClose={() => setShowReopenModal(false)}
+        allowReopen={closedTicket?.allow_reopen ?? true}
+      />
+
       {/* Chat Widget Button */}
       <AnimatePresence>
         {!isOpen && (
@@ -249,7 +441,11 @@ const SupportChatWidget: React.FC = () => {
                 <div>
                   <h3 className="font-semibold">Support Chat</h3>
                   <p className="text-xs opacity-90">
-                    {currentTicket?.ai_handled ? 'AI Assistant' : 'We\'re here to help'}
+                    {currentTicket?.status === 'closed' 
+                      ? 'Conversation Closed' 
+                      : currentTicket?.ai_handled 
+                        ? 'AI Assistant' 
+                        : 'We\'re here to help'}
                   </p>
                 </div>
               </div>
@@ -289,7 +485,7 @@ const SupportChatWidget: React.FC = () => {
                       <div className={`flex items-start gap-2 max-w-[80%] ${
                         message.sender_type === 'user' ? 'flex-row-reverse' : 'flex-row'
                       }`}>
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
                           message.sender_type === 'ai' 
                             ? 'bg-purple-100 text-purple-600' 
                             : message.sender_type === 'staff'
@@ -313,7 +509,7 @@ const SupportChatWidget: React.FC = () => {
                               ? 'bg-purple-600 text-white'
                               : 'bg-white text-gray-800'
                           }`}>
-                            <p className="text-sm">{message.message_text}</p>
+                            <p className="text-sm whitespace-pre-wrap">{message.message_text}</p>
                           </div>
                           <div className={`text-xs text-gray-400 mt-1 ${
                             message.sender_type === 'user' ? 'text-right' : 'text-left'
@@ -330,6 +526,19 @@ const SupportChatWidget: React.FC = () => {
                   <div ref={messagesEndRef} />
                 </div>
 
+                {/* Action Bar (End Conversation button) */}
+                {currentTicket && currentTicket.status !== 'closed' && (
+                  <div className="px-4 py-2 bg-gray-100 border-t border-gray-200">
+                    <button
+                      onClick={endConversation}
+                      className="text-xs text-red-600 hover:text-red-700 font-medium flex items-center gap-1"
+                    >
+                      <XCircle className="w-3 h-3" />
+                      End Conversation
+                    </button>
+                  </div>
+                )}
+
                 {/* Input */}
                 <div className="p-4 border-t border-gray-200">
                   <div className="flex items-center gap-2">
@@ -338,15 +547,21 @@ const SupportChatWidget: React.FC = () => {
                       value={inputMessage}
                       onChange={(e) => setInputMessage(e.target.value)}
                       onKeyPress={handleKeyPress}
-                      placeholder={currentTicket ? 'Type your message...' : 'Describe your issue...'}
-                      disabled={isLoading}
+                      placeholder={
+                        currentTicket?.status === 'closed'
+                          ? 'Conversation closed...'
+                          : currentTicket 
+                            ? 'Type your message...' 
+                            : 'Describe your issue...'
+                      }
+                      disabled={isLoading || currentTicket?.status === 'closed'}
                       className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 
                                focus:ring-purple-500 focus:border-transparent outline-none
-                               text-gray-900 placeholder-gray-400"
+                               text-gray-900 placeholder-gray-400 disabled:bg-gray-100 disabled:cursor-not-allowed"
                     />
                     <button
                       onClick={currentTicket ? sendMessage : createTicket}
-                      disabled={!inputMessage.trim() || isLoading}
+                      disabled={!inputMessage.trim() || isLoading || currentTicket?.status === 'closed'}
                       className="bg-purple-600 text-white p-2 rounded-lg hover:bg-purple-700 
                                disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
