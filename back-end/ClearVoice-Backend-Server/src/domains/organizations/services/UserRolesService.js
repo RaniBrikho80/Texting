@@ -433,6 +433,32 @@ class UserRolesService {
             throw error;
         }
     }
+
+    /**
+     * Get all users with basic information
+     * @returns {Promise<Array>} Array of users with id, email, full_name, status, system_role
+     */
+    async getAllUsers() {
+        try {
+            const { data: users, error } = await this.supabase
+                .from('users')
+                .select('id, email, full_name, status, system_role, created_at')
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                throw new Error(`Failed to fetch users: ${error.message}`);
+            }
+
+            console.log('[UserRolesService] Fetched all users:', { count: users?.length || 0 });
+            return users || [];
+
+        } catch (error) {
+            console.error('[UserRolesService] Error in getAllUsers', {
+                error: error.message
+            });
+            throw error;
+        }
+    }
 }
 
 export default UserRolesService;
