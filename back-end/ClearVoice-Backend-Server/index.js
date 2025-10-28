@@ -2573,7 +2573,7 @@ app.post('/api/v1/connect-action', async (req, res) => {
                 if (call.campaign_id && call.caller_id_mode) {
                     if (call.caller_id_mode === 'lojiq_number') {
                         callerId = call.from_did; // Use organization's DID
-                    } else if (call.caller_id_mode === 'direct_cell') {
+                    } else if (call.caller_id_mode === 'customer_number') {
                         callerId = call.to_number; // Use the lead's cell number
                     }
                 }
