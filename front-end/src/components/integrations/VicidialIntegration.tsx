@@ -166,7 +166,7 @@ export function VicidialIntegration() {
       {!status.connected && !showConfig && (
         <div className="mb-4 p-3 bg-slate-700/30 rounded-lg border border-slate-600/30">
           <p className="text-slate-300 text-sm leading-relaxed">
-            When enabled, ClearVoice will automatically send phone number and AI summary to your Vicidial endpoint when calls are transferred.
+            When enabled, the system will automatically send phone number and AI summary to your Vicidial endpoint when calls are transferred.
           </p>
         </div>
       )}

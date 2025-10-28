@@ -419,7 +419,8 @@ export const vicidialApi = {
     const response = await fetch(`/api/v1/integrations/vicidial/status?organization_id=${organizationId}`, {
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': token ? `Bearer ${token}` : ''
+        'Authorization': token ? `Bearer ${token}` : '',
+        'X-Organization-ID': organizationId
       }
     });
     
@@ -434,7 +435,8 @@ export const vicidialApi = {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': token ? `Bearer ${token}` : ''
+        'Authorization': token ? `Bearer ${token}` : '',
+        'X-Organization-ID': organizationId
       },
       body: JSON.stringify({
         organization_id: organizationId,
@@ -453,7 +455,8 @@ export const vicidialApi = {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': token ? `Bearer ${token}` : ''
+        'Authorization': token ? `Bearer ${token}` : '',
+        'X-Organization-ID': organizationId
       }
     });
     
@@ -467,7 +470,8 @@ export const vicidialApi = {
     const response = await fetch(`/api/v1/integrations/vicidial/webhook-logs?organization_id=${organizationId}&limit=${limit}`, {
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': token ? `Bearer ${token}` : ''
+        'Authorization': token ? `Bearer ${token}` : '',
+        'X-Organization-ID': organizationId
       }
     });
     
