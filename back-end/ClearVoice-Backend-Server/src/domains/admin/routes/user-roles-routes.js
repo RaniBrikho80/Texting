@@ -1,7 +1,6 @@
 import express from 'express';
 import { authenticateToken, requireSystemRole } from '../../../shared/middleware/auth.js';
 import UserRolesService from '../../organizations/services/UserRolesService.js';
-import { logInfo, logError } from '../../../shared/utils/logger.js';
 
 const router = express.Router();
 const userRolesService = new UserRolesService();
@@ -27,7 +26,7 @@ router.get('/:userId/system-roles',
             });
 
         } catch (error) {
-            logError('UserRolesRoutes', 'Error fetching user roles', {
+            console.error('[UserRolesRoutes] Error fetching user roles:', {
                 userId: req.params.userId,
                 error: error.message
             });
@@ -68,7 +67,7 @@ router.post('/:userId/system-roles',
                 notes
             );
 
-            logInfo('UserRolesRoutes', 'Role assigned to user', {
+            console.log('[UserRolesRoutes] Role assigned to user:', {
                 userId,
                 roleName: role_name,
                 assignedBy
@@ -82,7 +81,7 @@ router.post('/:userId/system-roles',
             });
 
         } catch (error) {
-            logError('UserRolesRoutes', 'Error assigning role', {
+            console.error('[UserRolesRoutes] Error assigning role:', {
                 userId: req.params.userId,
                 roleName: req.body.role_name,
                 error: error.message
@@ -115,7 +114,7 @@ router.delete('/:userId/system-roles/:roleName',
                 removedBy
             );
 
-            logInfo('UserRolesRoutes', 'Role removed from user', {
+            console.log('[UserRolesRoutes] Role removed from user:', {
                 userId,
                 roleName,
                 removedBy
@@ -127,7 +126,7 @@ router.delete('/:userId/system-roles/:roleName',
             });
 
         } catch (error) {
-            logError('UserRolesRoutes', 'Error removing role', {
+            console.error('[UserRolesRoutes] Error removing role:', {
                 userId: req.params.userId,
                 roleName: req.params.roleName,
                 error: error.message
@@ -169,7 +168,7 @@ router.put('/:userId/system-roles',
                 notes
             );
 
-            logInfo('UserRolesRoutes', 'User roles updated', {
+            console.log('[UserRolesRoutes] User roles updated:', {
                 userId,
                 roles: result.roles,
                 assignedBy
@@ -184,7 +183,7 @@ router.put('/:userId/system-roles',
             });
 
         } catch (error) {
-            logError('UserRolesRoutes', 'Error setting user roles', {
+            console.error('[UserRolesRoutes] Error setting user roles:', {
                 userId: req.params.userId,
                 roles: req.body.roles,
                 error: error.message
@@ -216,7 +215,7 @@ router.get('/system-roles',
             });
 
         } catch (error) {
-            logError('UserRolesRoutes', 'Error fetching valid roles', {
+            console.error('[UserRolesRoutes] Error fetching valid roles:', {
                 error: error.message
             });
             res.status(500).json({
@@ -250,7 +249,7 @@ router.get('/system-roles/:roleName/users',
             });
 
         } catch (error) {
-            logError('UserRolesRoutes', 'Error fetching users by role', {
+            console.error('[UserRolesRoutes] Error fetching users by role:', {
                 roleName: req.params.roleName,
                 error: error.message
             });
