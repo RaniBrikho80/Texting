@@ -1,0 +1,78 @@
+-a9db709bc506
+[2025-10-28T17:47:00.650Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call 4b8a30b0-eeac-412c-9562-a9db709bc506
+[2025-10-28T17:47:00.711Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to store transcript in call_transcripts: undefined
+[2025-10-28T17:47:00.712Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for 4b8a30b0-eeac-412c-9562-a9db709bc506 in 1352ms
+[2025-10-28T17:47:01.275Z] 🔵 INFO [TRANSFER] Creating transfer request for queue
+[2025-10-28T17:47:01.275Z] 🔵 INFO [QUEUE] Adding request to queue for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 {
+  callSid: 'CA4c182a8bfd8a372949a3b8c4ca1706d1',
+  transferTo: null,
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  position: 1
+}
+[2025-10-28T17:47:01.276Z] 🔵 INFO [QUEUE] Starting queue processor
+[2025-10-28T17:47:01.276Z] 🔵 INFO [TRANSFER] Added to transfer queue {
+  originalCallId: '4b8a30b0-eeac-412c-9562-a9db709bc506',
+  twilioCallSid: 'CA4c182a8bfd8a372949a3b8c4ca1706d1',
+  queuePosition: 1,
+  timestamp: '2025-10-28T17:47:01.276Z'
+}
+[2025-10-28T17:47:01.276Z] 🔵 INFO [QUEUE] Processing next transfer in queue for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 {
+  transferId: '4ce162e4-8155-47a6-9aa6-d97445fd2e41',
+  callSid: 'CA4c182a8bfd8a372949a3b8c4ca1706d1',
+  transferTo: null,
+  retries: 0,
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88'
+}
+[2025-10-28T17:47:01.277Z] 🟠 IMPORTANT [TRANSFER] Starting transfer request processing
+[2025-10-28T17:47:01.277Z] 🔵 INFO [TRANSFER] Processing transfer request {
+  callSid: 'CA4c182a8bfd8a372949a3b8c4ca1706d1',
+  transferTo: 'any available',
+  timestamp: '2025-10-28T17:47:01.277Z'
+}
+Inserted initial call_transfers record for call CA4c182a8bfd8a372949a3b8c4ca1706d1
+Error inserting initial transfer_history record: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'from_phone' column of 'transfer_history' in the schema cache"
+}
+[2025-10-28T17:47:01.423Z] 🔴 CRITICAL [MONITOR] Organization ID missing for transfer monitor for call CA4c182a8bfd8a372949a3b8c4ca1706d1
+[2025-10-28T17:47:01.469Z] 🔵 INFO [TRANSFER] No available agents - caller placed in queue
+Transfer request received: {
+  originalCallId: '4b8a30b0-eeac-412c-9562-a9db709bc506',
+  twilioCallId: 'CA4c182a8bfd8a372949a3b8c4ca1706d1',
+  status: 'queued',
+  queuePosition: 1,
+  phoneNumber: '+15862572601',
+  timestamp: '2025-10-28T17:47:01.469Z'
+}
+[2025-10-28T17:47:01.471Z] 🟠 IMPORTANT [QUEUE] Processing next queued transfer for org: all
+[2025-10-28T17:47:01.471Z] 🟠 IMPORTANT [QUEUE] Mutex lock status: agentMutex=false, transferQueueMutex=true
+[2025-10-28T17:47:01.471Z] 🔴 CRITICAL [QUEUE] Transfer queue system not properly initialized
+[2025-10-28T17:47:01.486Z] 🔵 INFO [TRANSFER] Processing phone number transfer {
+  transferNumber: '+17346868703',
+  callSid: 'CA4c182a8bfd8a372949a3b8c4ca1706d1'
+}
+[2025-10-28T17:47:01.486Z] 🟠 IMPORTANT [TRANSFER] Connecting call to phone number with Twilio API
+[2025-10-28T17:47:01.531Z] 🔵 INFO [TRANSFER] Formatted 11-digit number to E.164 { original: '+17346868703', formatted: '+17346868703' }
+[2025-10-28T17:47:01.531Z] 🔵 INFO [TRANSFER] Using Lojiq DID as caller ID { displayCallerId: '+15862572601', mode: 'lojiq_number' }
+[2025-10-28T17:47:01.590Z] 🟠 IMPORTANT [TRANSFER] Successfully initiated phone number transfer {
+  callId: 'CA4c182a8bfd8a372949a3b8c4ca1706d1',
+  transferNumber: '+17346868703',
+  leadPhoneNumber: '+15862572601'
+}
+[2025-10-28T17:47:01.687Z] 🟠 IMPORTANT [TRANSFER] Phone transfer request processing complete
+[2025-10-28T17:47:01.688Z] 🔵 INFO [QUEUE] Successfully processed and removed transfer from org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 queue, remaining: 0
+[2025-10-28T17:47:01.689Z] 🔵 INFO [QUEUE] Stopped queue processor
+[2025-10-28T17:47:02.676Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-28T17:47:07.706Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-28T17:47:07.710Z] Starting Twilio sync #9...
+📋 Found 31 organizations with Twilio credentials
+[2025-10-28T17:47:08.571Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/59 active orgs
+✅ Sync #9 completed in 41856ms
+
+🔄 [2025-10-28T17:47:17.710Z] Starting Twilio sync #10...
+📋 Found 31 organizations with Twilio credentials
+✅ Sync #10 completed in 40669ms

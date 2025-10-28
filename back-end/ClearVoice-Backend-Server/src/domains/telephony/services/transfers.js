@@ -2845,7 +2845,7 @@ class CallTracker {
                 organization_id,
                 transferMode,
                 transferNumber,
-                callerIdMode: call.callerIdMode || 'lojiq_number', // Include caller ID mode from call
+                callerIdMode: call.caller_id_mode || 'lojiq_number', // Include caller ID mode from call
                 handler: async (request) => {
                     await this._processTransferRequest(request);
                 }

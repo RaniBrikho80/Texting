@@ -1,0 +1,176 @@
+
+
+🔄 [2025-10-28T17:46:47.711Z] Starting Twilio sync #7...
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+📋 Found 31 organizations with Twilio credentials
+✅ Sync #7 completed in 41899ms
+api POST /api/v1/initiate-transfer
+api Request payload: {
+  reason: 'caller requested transfer to human',
+  target: 'human representative',
+  transfer_notes: 'caller asked to be transferred to a human representative',
+  callId: '4b8a30b0-eeac-412c-9562-a9db709bc506'
+}
+
+=== 📞 TRANSFER INITIATION REQUEST ===
+🔍 Transfer request details: {
+  requestedCallId: '4b8a30b0-eeac-412c-9562-a9db709bc506',
+  reason: 'caller requested transfer to human',
+  notes: undefined,
+  target: 'human representative',
+  transfer_notes: 'caller asked to be transferred to a human representative',
+  organization_id: undefined,
+  transfer_mode: 'NOT PROVIDED',
+  transfer_number: 'NOT PROVIDED',
+  timestamp: '2025-10-28T17:46:56.738Z',
+  requestBody: {
+    reason: 'caller requested transfer to human',
+    target: 'human representative',
+    transfer_notes: 'caller asked to be transferred to a human representative',
+    callId: '4b8a30b0-eeac-412c-9562-a9db709bc506'
+  }
+}
+Currently active calls: {
+  trackerCallsCount: 0,
+  trackerCalls: [],
+  autodialerCallsCount: 0,
+  autodialerCalls: [],
+  timestamp: '2025-10-28T17:46:56.739Z'
+}
+Non-Twilio call ID format detected: {
+  callId: '4b8a30b0-eeac-412c-9562-a9db709bc506',
+  isUuid: true,
+  timestamp: '2025-10-28T17:46:56.739Z'
+}
+Fetching Ultravox call details to extract organization_id...
+Extracted organization_id 557ae7df-4d6a-44c8-b69b-abcff23a2a88 from Ultravox call metadata
+Attempting transfer with potential Ultravox call ID: 4b8a30b0-eeac-412c-9562-a9db709bc506
+🔍 TRANSFER SETTINGS LOOKUP: Querying call record: {
+  callId: '4b8a30b0-eeac-412c-9562-a9db709bc506',
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  lookingFor: 'transfer_mode, transfer_number, caller_id_mode, campaign_id, lead_id'
+}
+✅ TRANSFER SETTINGS LOOKUP: Found settings in call record: {
+  transferMode: 'phone',
+  transferNumber: '+17346868703',
+  callerIdMode: 'customer_number',
+  campaignId: 'a8703af9-cbcf-42f1-95f6-d3e3ca4e7bce',
+  source: 'calls_table_direct'
+}
+
+=== Transfer Initiation Details ===
+Transfer request: {
+  callId: '4b8a30b0-eeac-412c-9562-a9db709bc506',
+  agentId: null,
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  hasTransferNotes: true,
+  transferMode: 'phone',
+  transferNumber: '+17346868703',
+  screened: false,
+  timestamp: '2025-10-28T17:46:56.899Z'
+}
+Received non-Twilio call ID format, checking Ultravox mapping: {
+  originalCallId: '4b8a30b0-eeac-412c-9562-a9db709bc506',
+  timestamp: '2025-10-28T17:46:56.900Z'
+}
+[Transfer] Looking up Ultravox-to-Twilio mapping: {
+  ultravoxCallId: '4b8a30b0-eeac-412c-9562-a9db709bc506',
+  mapSize: 1,
+  hasMapping: true,
+  timestamp: '2025-10-28T17:46:56.900Z'
+}
+Successfully mapped Ultravox call ID to Twilio call SID: {
+  ultravoxCallId: '4b8a30b0-eeac-412c-9562-a9db709bc506',
+  twilioCallSid: 'CA4c182a8bfd8a372949a3b8c4ca1706d1',
+  timestamp: '2025-10-28T17:46:56.900Z'
+}
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[Transfer] Retrieved DID from Twilio call: {
+  callSid: 'CA4c182a8bfd8a372949a3b8c4ca1706d1',
+  from: '+15862572601',
+  to: '+15868734576',
+  direction: 'outbound-api',
+  timestamp: '2025-10-28T17:46:57.123Z'
+}
+[Transfer] Using DID for transfer: {
+  originalCallerNumber: '+15862572601',
+  leadPhoneNumber: undefined,
+  note: 'Using organization DID, not lead phone number',
+  timestamp: '2025-10-28T17:46:57.123Z'
+}
+[Transfer] Moving customer to temporary hold: {
+  originalCallId: '4b8a30b0-eeac-412c-9562-a9db709bc506',
+  twilioCallSid: 'CA4c182a8bfd8a372949a3b8c4ca1706d1',
+  tempConferenceName: 'temp_conf_CA4c182a8bfd8a372949a3b8c4ca1706d1_1761673617123',
+  leadPhoneNumber: '+15862572601',
+  timestamp: '2025-10-28T17:46:57.183Z'
+}
+[Transfer] Successfully moved call to hold conference: {
+  originalCallId: '4b8a30b0-eeac-412c-9562-a9db709bc506',
+  twilioCallSid: 'CA4c182a8bfd8a372949a3b8c4ca1706d1',
+  tempConferenceName: 'temp_conf_CA4c182a8bfd8a372949a3b8c4ca1706d1_1761673617123',
+  timestamp: '2025-10-28T17:46:57.274Z'
+}
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CA4c182a8bfd8a372949a3b8c4ca1706d1 in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CA4c182a8bfd8a372949a3b8c4ca1706d1: {
+  callSid: 'CA4c182a8bfd8a372949a3b8c4ca1706d1',
+  streamSid: 'MZ480e30de9afaa9b173276e40d51d2765',
+  status: undefined,
+  event: 'stream-stopped',
+  timestamp: '2025-10-28T17:46:57.350Z'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CA4c182a8bfd8a372949a3b8c4ca1706d1',
+  streamSid: 'MZ480e30de9afaa9b173276e40d51d2765',
+  status: 'stream-stopped',
+  timestamp: '2025-10-28T17:46:57.435Z'
+}
+=== Stream Status Webhook Complete ===
+
+
+🔄 [2025-10-28T17:46:57.710Z] Starting Twilio sync #8...
+📋 Found 31 organizations with Twilio credentials
+[2025-10-28T17:46:59.357Z] 🔵 INFO [UltravoxWebhookRouter] Received POST request to /call-completion
+[UltravoxWebhook] Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'python-httpx/0.28.1',
+  'content-length': '7551',
+  accept: '*/*',
+  'accept-encoding': 'gzip, deflate',
+  'content-type': 'application/json',
+  'x-b3-sampled': '1',
+  'x-b3-spanid': '3d12cbdaf95f3037',
+  'x-b3-traceid': '30998a07749f5f290112696d1bc1f4e6',
+  'x-forwarded-for': '34.96.45.146',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-ultravox-webhook-signature': '03354cd456b81ec89e5fc00e5b8e244a5c490993b0ab7877da3ab5f2cc986e0b',
+  'x-ultravox-webhook-timestamp': '2025-10-28T17:46:59.193649+00:00'
+}
+[UltravoxWebhook] Body: {
+  event: 'call.ended',
+  call: {
+    callId: '4b8a30b0-eeac-412c-9562-a9db709bc506',
+    clientVersion: 'phone(api_v1)',
+    created: '2025-10-28T17:46:44.104678Z',
+    joined: '2025-10-28T17:46:44.617637Z',
+    ended: '2025-10-28T17:46:58.696288Z',
+    endReason: 'hangup',
+    billedDuration: '18s',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox',
+    recordingEnabled: true,
+    systemPrompt: '########################  SYSTEM  ########################\n' +
+      'ROLE\n' +
+      'You are “Kyle,” a warm, confident outreach assistant for **Rocket Mortgage**, reaching out to recent credit‑trigger leads who may benefit from a new home loan or refinance.\n' +
+      '\n' +
