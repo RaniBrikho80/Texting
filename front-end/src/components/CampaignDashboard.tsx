@@ -100,6 +100,26 @@ export function CampaignDashboard() {
   const [campaignToStop, setCampaignToStop] = useState<string | null>(null);
   const [pendingResumeId, setPendingResumeId] = useState<string | null>(null);
   const [pendingPauseId, setPendingPauseId] = useState<string | null>(null);
+  const [showRequirementsModal, setShowRequirementsModal] = useState(false);
+  
+  // Balance Requirements Check
+  const [requirementsCheck, setRequirementsCheck] = useState<{
+    loading: boolean;
+    meetsAllRequirements: boolean;
+    hasPaymentMethod: boolean;
+    hasMinimumBalance: boolean;
+    currentBalance: number;
+    minimumBalance: number;
+    message: string;
+  }>({
+    loading: true,
+    meetsAllRequirements: false,
+    hasPaymentMethod: false,
+    hasMinimumBalance: false,
+    currentBalance: 0,
+    minimumBalance: 20,
+    message: ''
+  });
   
   // Check if user can configure agents (master_admin or prompt_engineer)
   const canConfigureAgent = systemRole === 'master_admin' || systemRole === 'prompt_engineer';
@@ -114,6 +134,63 @@ export function CampaignDashboard() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [selectedCampaign, setSelectedCampaign] = useState<Campaign | null>(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
+
+  // Check balance requirements
+  useEffect(() => {
+    const checkRequirements = async () => {
+      if (!organization?.id) {
+        setRequirementsCheck(prev => ({ ...prev, loading: false, meetsAllRequirements: true }));
+        return;
+      }
+      
+      setRequirementsCheck(prev => ({ ...prev, loading: true }));
+      
+      try {
+        const token = localStorage.getItem('jwt_token');
+        const response = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/payments/balance-requirements`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'X-Organization-ID': organization.id
+            }
+          }
+        );
+        
+        if (response.ok) {
+          const data = await response.json();
+          let message = '';
+          
+          if (!data.hasPaymentMethod && !data.hasMinimumBalance) {
+            message = 'Payment method and $20 minimum balance required';
+          } else if (!data.hasPaymentMethod) {
+            message = 'Payment method required';
+          } else if (!data.hasMinimumBalance) {
+            const shortfall = data.balanceShortfall || (data.minimumBalance - data.currentBalance);
+            message = `Insufficient balance (need $${shortfall.toFixed(2)} more)`;
+          }
+          
+          setRequirementsCheck({
+            loading: false,
+            meetsAllRequirements: data.meetsAllRequirements,
+            hasPaymentMethod: data.hasPaymentMethod,
+            hasMinimumBalance: data.hasMinimumBalance,
+            currentBalance: data.currentBalance,
+            minimumBalance: data.minimumBalance,
+            message
+          });
+        } else {
+          console.error('Balance requirements check failed:', response.status);
+          setRequirementsCheck(prev => ({ ...prev, loading: false, meetsAllRequirements: false }));
+        }
+      } catch (error) {
+        console.error('Error checking balance requirements:', error);
+        setRequirementsCheck(prev => ({ ...prev, loading: false, meetsAllRequirements: false }));
+      }
+    };
+    
+    checkRequirements();
+  }, [organization?.id]);
 
   // Use custom interval hook for more reliable polling
   useEffect(() => {
@@ -534,6 +611,15 @@ export function CampaignDashboard() {
       setError("Failed to delete campaign");
     } finally {
       setActionLoading(null);
+    }
+  };
+
+  // Handle create campaign button click - check requirements first
+  const handleCreateCampaignClick = () => {
+    if (!requirementsCheck.loading && !requirementsCheck.meetsAllRequirements) {
+      setShowRequirementsModal(true);
+    } else {
+      setShowCreateModal(true);
     }
   };
 
@@ -1024,7 +1110,7 @@ export function CampaignDashboard() {
             {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <motion.button
-                onClick={() => setShowCreateModal(true)}
+                onClick={handleCreateCampaignClick}
                 className="inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-emerald-600 to-blue-600 
                          text-white rounded-2xl hover:from-emerald-700 hover:to-blue-700
                          transition-all duration-200 shadow-lg hover:shadow-xl
@@ -1463,6 +1549,95 @@ export function CampaignDashboard() {
         onClose={() => setShowCreateModal(false)}
         onSuccess={fetchCampaigns}
       />
+
+      {/* Requirements Not Met Modal */}
+      {showRequirementsModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            transition={{ duration: 0.2 }}
+            className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl shadow-2xl max-w-md w-full border border-red-500/50"
+          >
+            <div className="p-6">
+              {/* Header */}
+              <div className="flex items-start gap-4 mb-6">
+                <div className="flex-shrink-0">
+                  <div className="p-3 bg-red-500/20 rounded-xl">
+                    <AlertCircle className="w-8 h-8 text-red-400" />
+                  </div>
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-2xl font-bold text-white mb-2">
+                    Requirements Not Met
+                  </h3>
+                  <p className="text-slate-300 text-sm">
+                    You need to meet the following requirements before creating a campaign
+                  </p>
+                </div>
+              </div>
+
+              {/* Requirements List */}
+              <div className="bg-red-900/20 border border-red-500/30 rounded-xl p-4 mb-6">
+                <div className="space-y-3">
+                  {!requirementsCheck.hasPaymentMethod && (
+                    <div className="flex items-start gap-3">
+                      <div className="flex-shrink-0 mt-0.5">
+                        <div className="w-5 h-5 rounded-full bg-red-500/20 flex items-center justify-center">
+                          <div className="w-2 h-2 rounded-full bg-red-400"></div>
+                        </div>
+                      </div>
+                      <div>
+                        <p className="text-white font-semibold">Payment Method Required</p>
+                        <p className="text-red-200/80 text-sm">Add a default payment method to your account</p>
+                      </div>
+                    </div>
+                  )}
+                  
+                  {!requirementsCheck.hasMinimumBalance && (
+                    <div className="flex items-start gap-3">
+                      <div className="flex-shrink-0 mt-0.5">
+                        <div className="w-5 h-5 rounded-full bg-red-500/20 flex items-center justify-center">
+                          <div className="w-2 h-2 rounded-full bg-red-400"></div>
+                        </div>
+                      </div>
+                      <div>
+                        <p className="text-white font-semibold">Minimum Balance Required</p>
+                        <p className="text-red-200/80 text-sm">
+                          You need ${requirementsCheck.minimumBalance.toFixed(2)} minimum balance
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowRequirementsModal(false)}
+                  className="flex-1 px-4 py-3 text-slate-300 bg-slate-700/50 hover:bg-slate-700 
+                           rounded-xl transition-all duration-200 font-medium border border-slate-600/50"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    setShowRequirementsModal(false);
+                    window.location.href = '/billing';
+                  }}
+                  className="flex-1 px-4 py-3 bg-gradient-to-r from-emerald-600 to-blue-600 text-white 
+                           rounded-xl hover:from-emerald-700 hover:to-blue-700 
+                           transition-all duration-200 font-semibold border border-white/10"
+                >
+                  Go to Billing
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
 
       {activeCampaign && (
         <>
