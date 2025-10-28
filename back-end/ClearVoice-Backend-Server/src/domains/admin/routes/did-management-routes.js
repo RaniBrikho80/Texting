@@ -1,13 +1,15 @@
 import express from 'express';
 import DIDManagementService from '../services/DIDManagementService.js';
+import { requireMasterAdmin } from '../../../shared/middleware/auth.js';
 
 const router = express.Router();
 
 /**
  * GET /api/v1/admin/dids
  * Get all DIDs across master and all sub-accounts
+ * REQUIRES: Master Admin privileges
  */
-router.get('/', async (req, res) => {
+router.get('/', requireMasterAdmin, async (req, res) => {
   try {
     const { search, organizationId, status, page, limit } = req.query;
 
@@ -35,8 +37,9 @@ router.get('/', async (req, res) => {
 /**
  * GET /api/v1/admin/dids/statistics
  * Get DID distribution statistics
+ * REQUIRES: Master Admin privileges
  */
-router.get('/statistics', async (req, res) => {
+router.get('/statistics', requireMasterAdmin, async (req, res) => {
   try {
     const stats = await DIDManagementService.getDIDStatistics();
 
@@ -56,8 +59,9 @@ router.get('/statistics', async (req, res) => {
 /**
  * POST /api/v1/admin/dids/move
  * Move a DID from one account to another
+ * REQUIRES: Master Admin privileges
  */
-router.post('/move', async (req, res) => {
+router.post('/move', requireMasterAdmin, async (req, res) => {
   try {
     const { phoneNumberSid, fromOrgId, toOrgId } = req.body;
 
@@ -90,8 +94,9 @@ router.post('/move', async (req, res) => {
 /**
  * POST /api/v1/admin/dids/release
  * Release/deprovision a DID
+ * REQUIRES: Master Admin privileges
  */
-router.post('/release', async (req, res) => {
+router.post('/release', requireMasterAdmin, async (req, res) => {
   try {
     const { phoneNumberSid, organizationId } = req.body;
 
@@ -123,8 +128,9 @@ router.post('/release', async (req, res) => {
 /**
  * POST /api/v1/admin/dids/bulk-move
  * Move multiple DIDs to a new organization
+ * REQUIRES: Master Admin privileges
  */
-router.post('/bulk-move', async (req, res) => {
+router.post('/bulk-move', requireMasterAdmin, async (req, res) => {
   try {
     const { phoneNumberSids, toOrgId } = req.body;
 
@@ -163,8 +169,9 @@ router.post('/bulk-move', async (req, res) => {
 /**
  * POST /api/v1/admin/dids/bulk-release
  * Release/deprovision multiple DIDs
+ * REQUIRES: Master Admin privileges
  */
-router.post('/bulk-release', async (req, res) => {
+router.post('/bulk-release', requireMasterAdmin, async (req, res) => {
   try {
     const { phoneNumberSids } = req.body;
 
