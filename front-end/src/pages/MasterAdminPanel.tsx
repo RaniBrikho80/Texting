@@ -15,7 +15,7 @@ import ServerAnalytics from './MasterAdmin/Analytics/ServerAnalytics';
 import LiveCampaignMonitor from './MasterAdmin/Analytics/LiveCampaignMonitor';
 import CampaignManagement from './MasterAdmin/Campaigns/CampaignManagement';
 import ReceptionistManagement from './MasterAdmin/Receptionists/ReceptionistManagement';
-import PromptEngineersManager from './MasterAdmin/Users/PromptEngineersManager';
+import SystemUsersManager from './MasterAdmin/Users/SystemUsersManager';
 import TransferEventLogsDashboard from './MasterAdmin/Telephony/TransferEventLogsDashboard';
 import DIDManager from '../components/admin/DIDManager';
 
@@ -74,10 +74,10 @@ const sidebarItems: SidebarItem[] = [
   },
   // User Management Section
   {
-    id: 'prompt-engineers',
-    label: 'Prompt Engineers',
+    id: 'users',
+    label: 'Users',
     icon: Users,
-    description: 'Manage prompt engineer accounts',
+    description: 'Manage user accounts and roles',
     color: 'indigo',
     section: 'users'
   },
@@ -203,8 +203,8 @@ const MasterAdminPanel: React.FC = () => {
         return <CampaignManagement />;
       case 'receptionists':
         return <ReceptionistManagement />;
-      case 'prompt-engineers':
-        return <PromptEngineersManager />;
+      case 'users':
+        return <SystemUsersManager />;
       case 'live-monitor':
         return <LiveCampaignMonitor />;
       case 'analytics':
