@@ -127,6 +127,7 @@ import transferEventLogsRouter from './src/domains/admin/routes/transfer-event-l
 import receptionistWorkflowRoutes from './src/domains/admin/routes/receptionist-workflow-routes.js';
 import adminReceptionistsRouter from './src/domains/admin/routes/receptionists-routes.js';
 import toolsRouter from './src/domains/admin/routes/tools-routes.js';
+import userRolesRouter from './src/domains/admin/routes/user-roles-routes.js';
 import supportRoutes from './src/domains/support/routes/support-routes.js';
 import salesforceToolRoutes from './src/domains/integrations/routes/salesforce-tool-routes.js';
 import salesforceAdminRoutes from './src/domains/integrations/routes/salesforce-admin-routes.js';
@@ -1204,6 +1205,7 @@ app.use('/api/v1/admin/audit', authenticateToken, adminAuditRouter);
 app.use('/api/v1/admin/campaigns', authenticateToken, adminCampaignsRouter);
 app.use('/api/v1/admin/receptionists', authenticateToken, adminReceptionistsRouter);
 app.use('/api/v1/admin/users', authenticateToken, adminUsersRouter);
+app.use('/api/v1/admin/users', authenticateToken, userRolesRouter);
 app.use('/api/v1/admin/transfer-event-logs', authenticateToken, transferEventLogsRouter);
 app.use('/api/v1/admin/receptionist-workflow', authenticateToken, receptionistWorkflowRoutes);
 app.use('/api/v1/admin/tools', authenticateToken, toolsRouter);

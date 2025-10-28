@@ -1225,3 +1225,54 @@ export async function requireSystemPermission(userId, permission) {
   }
 }
 export const requireOrgView = requirePermission('organization.view');
+
+/**
+ * Middleware factory to require a user to have a specific system role
+ * SUPPORTS MULTI-ROLE SYSTEM: Checks both user_system_roles table and legacy system_role column
+ * @param {string|string[]} roles - Single role string or array of allowed roles
+ * @returns {Function} Express middleware
+ * 
+ * @example
+ * // Require user to be a prompt engineer
+ * router.get('/prompts', authenticateToken, requireSystemRole('prompt_engineer'), async (req, res) => {...});
+ * 
+ * // Require user to have any of multiple roles
+ * router.get('/admin', authenticateToken, requireSystemRole(['master_admin', 'admin']), async (req, res) => {...});
+ */
+export function requireSystemRole(roles) {
+  // Normalize to array
+  const allowedRoles = Array.isArray(roles) ? roles : [roles];
+
+  return async (req, res, next) => {
+    const userId = req.user?.id;
+
+    if (!userId) {
+      console.warn('requireSystemRole: No user ID found in request. Ensure authentication middleware runs first.');
+      return res.status(401).json({ error: 'Unauthorized: Authentication required.' });
+    }
+
+    try {
+      // Import UserRolesService (can't do at top level due to circular dependencies)
+      const UserRolesService = (await import('../../domains/organizations/services/UserRolesService.js')).default;
+      const userRolesService = new UserRolesService();
+
+      // Check if user has any of the allowed roles
+      const hasRole = await userRolesService.hasAnyRole(userId, allowedRoles);
+
+      if (!hasRole) {
+        console.warn(`requireSystemRole: User ${userId} does not have any of required roles: ${allowedRoles.join(', ')}`);
+        return res.status(403).json({
+          error: 'Forbidden: You do not have the required system role(s)',
+          required: allowedRoles
+        });
+      }
+
+      // User has required role - proceed
+      next();
+
+    } catch (error) {
+      console.error('requireSystemRole: Error checking system role:', error);
+      return res.status(500).json({ error: 'Internal server error during role check.' });
+    }
+  };
+}
