@@ -400,6 +400,78 @@ export const salesforceApi = {
     });
     
     return handleApiResponse(response);
+  }
+};
+
+// VICIDIAL INTEGRATION API
+export const vicidialApi = {
+  // Get Vicidial integration status
+  getStatus: async (organizationId: string): Promise<{
+    connected: boolean;
+    endpointUrl?: string;
+    isActive?: boolean;
+    lastWebhookSent?: string;
+    lastWebhookStatus?: string;
+    lastWebhookError?: string;
+  }> => {
+    const token = localStorage.getItem('jwt_token');
+    
+    const response = await fetch(`/api/v1/integrations/vicidial/status?organization_id=${organizationId}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : ''
+      }
+    });
+    
+    return handleApiResponse(response);
+  },
+
+  // Configure Vicidial integration
+  configure: async (organizationId: string, endpointUrl: string) => {
+    const token = localStorage.getItem('jwt_token');
+    
+    const response = await fetch('/api/v1/integrations/vicidial/configure', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : ''
+      },
+      body: JSON.stringify({
+        organization_id: organizationId,
+        endpoint_url: endpointUrl
+      })
+    });
+    
+    return handleApiResponse(response);
+  },
+
+  // Disable Vicidial integration
+  disable: async (organizationId: string) => {
+    const token = localStorage.getItem('jwt_token');
+    
+    const response = await fetch(`/api/v1/integrations/vicidial/disable?organization_id=${organizationId}`, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : ''
+      }
+    });
+    
+    return handleApiResponse(response);
+  },
+
+  // Get webhook delivery logs (for debugging)
+  getWebhookLogs: async (organizationId: string, limit = 50) => {
+    const token = localStorage.getItem('jwt_token');
+    
+    const response = await fetch(`/api/v1/integrations/vicidial/webhook-logs?organization_id=${organizationId}&limit=${limit}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : ''
+      }
+    });
+    
+    return handleApiResponse(response);
   },
 
   // Get fields for a specific Salesforce object

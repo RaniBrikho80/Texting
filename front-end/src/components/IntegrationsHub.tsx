@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Plug, Settings, Activity } from 'lucide-react';
 import { SalesforceIntegration } from './integrations/SalesforceIntegration';
+import { VicidialIntegration } from './integrations/VicidialIntegration';
 
 export function IntegrationsHub() {
   const [activeTab, setActiveTab] = useState<'available' | 'settings'>('available');
@@ -61,6 +62,7 @@ export function IntegrationsHub() {
             className="grid gap-4 md:grid-cols-2 lg:grid-cols-3"
           >
             <SalesforceIntegration />
+            <VicidialIntegration />
             
             {/* Placeholder for future integrations */}
             <div className="bg-slate-800/50 rounded-xl p-6 border border-slate-700/50 opacity-50">

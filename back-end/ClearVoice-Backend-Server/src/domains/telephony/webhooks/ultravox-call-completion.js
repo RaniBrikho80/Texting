@@ -473,6 +473,30 @@ export async function handleUltravoxCallCompletion(req, res) {
             }
         }
 
+        // === VICIDIAL INTEGRATION: Send transfer data to configured endpoint ===
+        // Send phone_number and ai_summary to Vicidial when call involves a transfer
+        if (metadata?.transfer_phone_number && (shortSummary || fullTranscript)) {
+            try {
+                const { VicidialWebhookService } = await import('../../integrations/services/VicidialWebhookService.js');
+                
+                // Use full transcript if available, otherwise use short summary
+                const aiSummary = fullTranscript || shortSummary || 'No summary available';
+                
+                await VicidialWebhookService.sendTransferWebhook({
+                    organizationId,
+                    phoneNumber: metadata.transfer_phone_number,
+                    aiSummary,
+                    callId: existingCall.id,
+                    ultravoxCallId
+                });
+                
+                logInfo('UltravoxWebhook', `✅ Vicidial webhook sent for transfer to ${metadata.transfer_phone_number.substring(0, 6)}...`);
+            } catch (vicidialError) {
+                logError('UltravoxWebhook', `Failed to send Vicidial webhook: ${vicidialError.message}`);
+                // Don't fail the entire webhook if Vicidial delivery fails
+            }
+        }
+        
         const processingTime = Date.now() - startTime;
         
         // Send success response
