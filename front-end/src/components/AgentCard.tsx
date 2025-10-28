@@ -74,7 +74,7 @@ export function AgentCard({ agent, onSelect, onEdit, onDelete, showActions = tru
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -4, scale: 1.02 }}
       transition={{ duration: 0.2 }}
-      className={`rounded-xl border-2 overflow-hidden group cursor-pointer transition-all duration-200 relative
+      className={`rounded-xl border-2 group cursor-pointer transition-all duration-200 relative
         ${isSelected 
           ? 'bg-gradient-to-br from-[#5B7A9F]/20 to-[#4A6B8A]/20 border-[#6A8AAF] shadow-lg shadow-[#6A8AAF]/20' 
           : 'bg-[#1A2332] border-[#2A3F5F] hover:border-[#3D5573] hover:shadow-md'
