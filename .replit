@@ -101,12 +101,12 @@ localPort = 39969
 externalPort = 3002
 
 [[ports]]
-localPort = 44383
-externalPort = 3000
+localPort = 43373
+externalPort = 9000
 
 [[ports]]
-localPort = 45799
-externalPort = 9000
+localPort = 44383
+externalPort = 3000
 
 [[ports]]
 localPort = 46059
