@@ -1,5 +1,4 @@
 import { createClient } from '@supabase/supabase-js';
-import { logInfo, logError, logDebug } from '../../../shared/utils/logger.js';
 
 /**
  * UserRolesService - Manages multiple system roles per user
@@ -50,7 +49,7 @@ class UserRolesService {
      */
     async getUserRoles(userId) {
         try {
-            logDebug('UserRolesService', 'Getting roles for user', { userId });
+            console.log('[UserRolesService] Getting roles for user', { userId });
 
             // Get roles from new user_system_roles table
             const { data: newRoles, error: newRolesError } = await this.supabase
@@ -60,7 +59,7 @@ class UserRolesService {
                 .order('created_at', { ascending: true });
 
             if (newRolesError) {
-                logError('UserRolesService', 'Error fetching roles from user_system_roles', { error: newRolesError });
+                console.error('[UserRolesService] Error fetching roles from user_system_roles', { error: newRolesError });
             }
 
             // Get legacy system_role from users table
@@ -71,7 +70,7 @@ class UserRolesService {
                 .single();
 
             if (userError && userError.code !== 'PGRST116') {
-                logError('UserRolesService', 'Error fetching user legacy role', { error: userError });
+                console.error('[UserRolesService] Error fetching user legacy role', { error: userError });
             }
 
             // Combine roles (deduplicate)
@@ -105,7 +104,7 @@ class UserRolesService {
 
             const roles = Array.from(rolesMap.values());
 
-            logInfo('UserRolesService', 'Retrieved user roles', { 
+            console.log('[UserRolesService] Retrieved user roles', { 
                 userId, 
                 roleCount: roles.length,
                 roles: roles.map(r => r.role_name)
@@ -114,7 +113,7 @@ class UserRolesService {
             return roles;
 
         } catch (error) {
-            logError('UserRolesService', 'Error in getUserRoles', { userId, error: error.message });
+            console.error('[UserRolesService] Error in getUserRoles', { userId, error: error.message });
             throw error;
         }
     }
@@ -136,7 +135,7 @@ class UserRolesService {
                 .maybeSingle();
 
             if (roleError && roleError.code !== 'PGRST116') {
-                logError('UserRolesService', 'Error checking role in user_system_roles', { error: roleError });
+                console.error('[UserRolesService] Error checking role in user_system_roles', { error: roleError });
             }
 
             if (roleData) {
@@ -151,14 +150,14 @@ class UserRolesService {
                 .single();
 
             if (userError && userError.code !== 'PGRST116') {
-                logError('UserRolesService', 'Error checking legacy role', { error: userError });
+                console.error('[UserRolesService] Error checking legacy role', { error: userError });
                 return false;
             }
 
             return user && user.system_role === roleName;
 
         } catch (error) {
-            logError('UserRolesService', 'Error in hasRole', { userId, roleName, error: error.message });
+            console.error('[UserRolesService] Error in hasRole', { userId, roleName, error: error.message });
             return false;
         }
     }
@@ -178,7 +177,7 @@ class UserRolesService {
             }
             return false;
         } catch (error) {
-            logError('UserRolesService', 'Error in hasAnyRole', { userId, roleNames, error: error.message });
+            console.error('[UserRolesService] Error in hasAnyRole', { userId, roleNames, error: error.message });
             return false;
         }
     }
@@ -212,7 +211,7 @@ class UserRolesService {
             // Check if role already exists
             const hasRoleAlready = await this.hasRole(userId, roleName);
             if (hasRoleAlready) {
-                logInfo('UserRolesService', 'Role already assigned to user', { userId, roleName });
+                console.log('[UserRolesService] Role already assigned to user', { userId, roleName });
                 return {
                     success: true,
                     message: 'Role already assigned',
@@ -236,7 +235,7 @@ class UserRolesService {
                 throw new Error(`Failed to assign role: ${insertError.message}`);
             }
 
-            logInfo('UserRolesService', 'Role assigned successfully', {
+            console.log('[UserRolesService] Role assigned successfully', {
                 userId,
                 userEmail: user.email,
                 roleName,
@@ -250,7 +249,7 @@ class UserRolesService {
             };
 
         } catch (error) {
-            logError('UserRolesService', 'Error in assignRole', { 
+            console.error('[UserRolesService] Error in assignRole', { 
                 userId, 
                 roleName, 
                 error: error.message 
@@ -284,7 +283,7 @@ class UserRolesService {
                 throw new Error(`Failed to remove role: ${deleteError.message}`);
             }
 
-            logInfo('UserRolesService', 'Role removed successfully', {
+            console.log('[UserRolesService] Role removed successfully', {
                 userId,
                 roleName,
                 removedBy
@@ -296,7 +295,7 @@ class UserRolesService {
             };
 
         } catch (error) {
-            logError('UserRolesService', 'Error in removeRole', { 
+            console.error('[UserRolesService] Error in removeRole', { 
                 userId, 
                 roleName, 
                 error: error.message 
@@ -342,7 +341,7 @@ class UserRolesService {
                 await this.assignRole(userId, roleName, assignedBy, notes);
             }
 
-            logInfo('UserRolesService', 'User roles updated', {
+            console.log('[UserRolesService] User roles updated', {
                 userId,
                 added: rolesToAdd,
                 removed: rolesToRemove,
@@ -358,7 +357,7 @@ class UserRolesService {
             };
 
         } catch (error) {
-            logError('UserRolesService', 'Error in setUserRoles', {
+            console.error('[UserRolesService] Error in setUserRoles', {
                 userId,
                 roleNames,
                 error: error.message
@@ -427,7 +426,7 @@ class UserRolesService {
             return Array.from(usersMap.values());
 
         } catch (error) {
-            logError('UserRolesService', 'Error in getUsersByRole', {
+            console.error('[UserRolesService] Error in getUsersByRole', {
                 roleName,
                 error: error.message
             });
