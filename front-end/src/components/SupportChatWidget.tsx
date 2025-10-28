@@ -148,7 +148,15 @@ const SupportChatWidget: React.FC = () => {
 
     socket.on('support:ticket_closed', (data: { ticketId: string; closedBy: string; allowReopen: boolean }) => {
       if (data.ticketId === currentTicket?.id) {
-        setCurrentTicket(prev => prev ? { ...prev, status: 'closed', closed_by_type: data.closedBy as 'user' | 'staff', allow_reopen: data.allowReopen } : null);
+        const updatedTicket = { 
+          ...currentTicket, 
+          status: 'closed', 
+          closed_by_type: data.closedBy as 'user' | 'staff', 
+          allow_reopen: data.allowReopen,
+          reopen_prompt_shown: false
+        };
+        
+        setCurrentTicket(updatedTicket);
         
         // Add system message
         setMessages(prev => [...prev, {
@@ -158,6 +166,11 @@ const SupportChatWidget: React.FC = () => {
           message_text: `This conversation has been ${data.closedBy === 'staff' ? 'closed by support staff' : 'ended'}. ${data.allowReopen ? 'You can reopen it or start a new conversation.' : 'Please start a new conversation if you need further assistance.'}`,
           created_at: new Date().toISOString()
         }]);
+        
+        // If staff closed it, prepare to show reopen modal on next open
+        if (data.closedBy === 'staff') {
+          setClosedTicket(updatedTicket);
+        }
       }
     });
 
@@ -350,14 +363,14 @@ const SupportChatWidget: React.FC = () => {
   };
 
   const handleOpen = () => {
-    // Check if we need to show reopen modal
-    if (closedTicket && !closedTicket.reopen_prompt_shown) {
-      setShowReopenModal(true);
-    }
-    
     setIsOpen(true);
     setIsMinimized(false);
     setUnreadCount(0);
+    
+    // Check if we need to show reopen modal after opening
+    if (closedTicket && !closedTicket.reopen_prompt_shown) {
+      setShowReopenModal(true);
+    }
   };
 
   const handleClose = () => {
