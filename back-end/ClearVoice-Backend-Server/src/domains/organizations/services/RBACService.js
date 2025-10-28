@@ -1,8 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
+import UserRolesService from './UserRolesService.js';
 
 /**
  * RBAC Service - Manages role-based access control for both organization and system-level users
  * Provides comprehensive permission checking for users with and without organizations
+ * NOW SUPPORTS MULTI-ROLE SYSTEM: Users can have multiple system roles simultaneously
  */
 class RBACService {
     constructor() {
@@ -18,11 +20,17 @@ class RBACService {
             }
         );
 
+        // Initialize UserRolesService for multi-role support
+        this.userRolesService = new UserRolesService();
+
         // Define system role hierarchy (higher index = more permissions)
         this.systemRoleHierarchy = [
             'user',
             'beta_tester',
             'developer',
+            'prompt_engineer',
+            'support_agent',
+            'client_portal_admin',
             'admin',
             'master_admin'
         ];
@@ -47,6 +55,31 @@ class RBACService {
                 'beta_features:access',
                 'developer_tools:access'
             ],
+            prompt_engineer: [
+                'profile:read',
+                'profile:update',
+                'onboarding:access',
+                'prompt_engineering:access',
+                'prompt_engineering:manage',
+                'campaign_prompts:approve',
+                'receptionist_prompts:approve'
+            ],
+            support_agent: [
+                'profile:read',
+                'profile:update',
+                'onboarding:access',
+                'support:access',
+                'support:manage_tickets',
+                'support:view_all_tickets'
+            ],
+            client_portal_admin: [
+                'profile:read',
+                'profile:update',
+                'onboarding:access',
+                'customer_success:access',
+                'portal:manage_leads',
+                'portal:view_analytics'
+            ],
             admin: [
                 'profile:read',
                 'profile:update',
@@ -64,6 +97,13 @@ class RBACService {
                 'beta_features:access',
                 'developer_tools:access',
                 'customer_success:access',
+                'prompt_engineering:access',
+                'prompt_engineering:manage',
+                'campaign_prompts:approve',
+                'receptionist_prompts:approve',
+                'support:access',
+                'support:manage_tickets',
+                'support:view_all_tickets',
                 'organization:create',
                 'organization:view_all',
                 'organization:manage_all',
@@ -76,16 +116,17 @@ class RBACService {
 
     /**
      * Check if a user has a specific system permission
+     * NOW SUPPORTS MULTI-ROLE: Checks all assigned roles for the permission
      * @param {string} userId - User ID
      * @param {string} permission - Permission to check
      * @returns {Promise<boolean>} Whether user has the permission
      */
     async hasSystemPermission(userId, permission) {
         try {
-            // Get user's system role
+            // Get user status
             const { data: user, error } = await this.supabase
                 .from('users')
-                .select('system_role, status')
+                .select('status')
                 .eq('id', userId)
                 .single();
 
@@ -99,9 +140,18 @@ class RBACService {
                 return false;
             }
 
-            // Check if role has the permission
-            const rolePermissions = this.systemPermissions[user.system_role] || [];
-            return rolePermissions.includes(permission);
+            // Get all roles for the user (includes both legacy and new system)
+            const userRoles = await this.userRolesService.getUserRoles(userId);
+
+            // Check if any of the user's roles have the permission
+            for (const roleData of userRoles) {
+                const rolePermissions = this.systemPermissions[roleData.role_name] || [];
+                if (rolePermissions.includes(permission)) {
+                    return true;
+                }
+            }
+
+            return false;
 
         } catch (error) {
             console.error(`[RBACService] Error checking system permission ${permission} for user ${userId}:`, error);
@@ -131,14 +181,15 @@ class RBACService {
 
     /**
      * Get all system permissions for a user
+     * NOW SUPPORTS MULTI-ROLE: Combines permissions from all assigned roles
      * @param {string} userId - User ID
-     * @returns {Promise<Array<string>>} Array of permissions
+     * @returns {Promise<Array<string>>} Array of unique permissions
      */
     async getUserSystemPermissions(userId) {
         try {
             const { data: user, error } = await this.supabase
                 .from('users')
-                .select('system_role, status')
+                .select('status')
                 .eq('id', userId)
                 .single();
 
@@ -146,7 +197,17 @@ class RBACService {
                 return [];
             }
 
-            return this.systemPermissions[user.system_role] || [];
+            // Get all roles for the user
+            const userRoles = await this.userRolesService.getUserRoles(userId);
+
+            // Collect all permissions from all roles (deduplicate)
+            const permissionsSet = new Set();
+            for (const roleData of userRoles) {
+                const rolePermissions = this.systemPermissions[roleData.role_name] || [];
+                rolePermissions.forEach(perm => permissionsSet.add(perm));
+            }
+
+            return Array.from(permissionsSet);
 
         } catch (error) {
             console.error(`[RBACService] Error getting system permissions for user ${userId}:`, error);
