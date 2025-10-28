@@ -1,0 +1,399 @@
+ition
+[AMD] Updating database with Ultravox ID despite race condition: {
+  callSid: 'CAa64ec336df978f182616d4a674805313',
+  ultravoxCallId: '4d513ce6-be6b-4a11-93fe-7549ca6c2362',
+  organizationId: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  timestamp: '2025-10-28T18:00:34.783Z'
+}
+[AMD] ✅ Copying transfer_mode from temp_call_details: phone
+[AMD] ✅ Copying transfer_number from temp_call_details: +17346868703
+[AMD] ✅ Copying caller_id_mode from temp_call_details: customer_number
+[AMD] Successfully updated call with Ultravox ID in database
+[AMD] Adding Ultravox-to-Twilio mapping for race condition campaign call: {
+  ultravoxCallId: '4d513ce6-be6b-4a11-93fe-7549ca6c2362',
+  twilioCallSid: 'CAa64ec336df978f182616d4a674805313',
+  timestamp: '2025-10-28T18:00:34.851Z'
+}
+[AMD] Mapping added successfully. Total mappings: 1
+[AMD] Call record processing completed successfully for CAa64ec336df978f182616d4a674805313
+[Campaign AMD] Campaign attempt already recorded during call initiation for lead ae3d6b5b-e6e0-4be5-a23d-7f3332530d1b
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAa64ec336df978f182616d4a674805313 in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAa64ec336df978f182616d4a674805313: {
+  callSid: 'CAa64ec336df978f182616d4a674805313',
+  streamSid: 'MZ36bc19825dc32451ab782b6b8ea5596e',
+  status: undefined,
+  event: 'stream-started',
+  timestamp: '2025-10-28T18:00:34.949Z'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CAa64ec336df978f182616d4a674805313',
+  streamSid: 'MZ36bc19825dc32451ab782b6b8ea5596e',
+  status: 'stream-started',
+  timestamp: '2025-10-28T18:00:35.033Z'
+}
+=== Stream Status Webhook Complete ===
+
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #10 completed in 42695ms
+
+🔄 [2025-10-28T18:00:44.442Z] Starting Twilio sync #11...
+📋 Found 31 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #11 completed in 43708ms
+api POST /api/v1/initiate-transfer
+api Request payload: {
+  reason: 'caller requested to speak with a human',
+  target: 'human representative',
+  transfer_notes: 'caller wants to speak with a human',
+  callId: '4d513ce6-be6b-4a11-93fe-7549ca6c2362'
+}
+
+=== 📞 TRANSFER INITIATION REQUEST ===
+🔍 Transfer request details: {
+  requestedCallId: '4d513ce6-be6b-4a11-93fe-7549ca6c2362',
+  reason: 'caller requested to speak with a human',
+  notes: undefined,
+  target: 'human representative',
+  transfer_notes: 'caller wants to speak with a human',
+  organization_id: undefined,
+  transfer_mode: 'NOT PROVIDED',
+  transfer_number: 'NOT PROVIDED',
+  timestamp: '2025-10-28T18:00:49.602Z',
+  requestBody: {
+    reason: 'caller requested to speak with a human',
+    target: 'human representative',
+    transfer_notes: 'caller wants to speak with a human',
+    callId: '4d513ce6-be6b-4a11-93fe-7549ca6c2362'
+  }
+}
+Currently active calls: {
+  trackerCallsCount: 0,
+  trackerCalls: [],
+  autodialerCallsCount: 0,
+  autodialerCalls: [],
+  timestamp: '2025-10-28T18:00:49.603Z'
+}
+Non-Twilio call ID format detected: {
+  callId: '4d513ce6-be6b-4a11-93fe-7549ca6c2362',
+  isUuid: true,
+  timestamp: '2025-10-28T18:00:49.603Z'
+}
+Fetching Ultravox call details to extract organization_id...
+Extracted organization_id 557ae7df-4d6a-44c8-b69b-abcff23a2a88 from Ultravox call metadata
+Attempting transfer with potential Ultravox call ID: 4d513ce6-be6b-4a11-93fe-7549ca6c2362
+🔍 TRANSFER SETTINGS LOOKUP: Querying call record: {
+  callId: '4d513ce6-be6b-4a11-93fe-7549ca6c2362',
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  lookingFor: 'transfer_mode, transfer_number, caller_id_mode, campaign_id, lead_id'
+}
+✅ TRANSFER SETTINGS LOOKUP: Found settings in call record: {
+  transferMode: 'phone',
+  transferNumber: '+17346868703',
+  callerIdMode: 'customer_number',
+  campaignId: '48924256-fbfa-4d6d-8490-17024b0eef7d',
+  source: 'calls_table_direct'
+}
+
+=== Transfer Initiation Details ===
+Transfer request: {
+  callId: '4d513ce6-be6b-4a11-93fe-7549ca6c2362',
+  agentId: null,
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  hasTransferNotes: true,
+  transferMode: 'phone',
+  transferNumber: '+17346868703',
+  screened: false,
+  timestamp: '2025-10-28T18:00:49.741Z'
+}
+Received non-Twilio call ID format, checking Ultravox mapping: {
+  originalCallId: '4d513ce6-be6b-4a11-93fe-7549ca6c2362',
+  timestamp: '2025-10-28T18:00:49.741Z'
+}
+[Transfer] Looking up Ultravox-to-Twilio mapping: {
+  ultravoxCallId: '4d513ce6-be6b-4a11-93fe-7549ca6c2362',
+  mapSize: 1,
+  hasMapping: true,
+  timestamp: '2025-10-28T18:00:49.741Z'
+}
+Successfully mapped Ultravox call ID to Twilio call SID: {
+  ultravoxCallId: '4d513ce6-be6b-4a11-93fe-7549ca6c2362',
+  twilioCallSid: 'CAa64ec336df978f182616d4a674805313',
+  timestamp: '2025-10-28T18:00:49.741Z'
+}
+[Transfer] Retrieved DID from Twilio call: {
+  callSid: 'CAa64ec336df978f182616d4a674805313',
+  from: '+15862572601',
+  to: '+15868734576',
+  direction: 'outbound-api',
+  timestamp: '2025-10-28T18:00:49.971Z'
+}
+[Transfer] Using DID for transfer: {
+  originalCallerNumber: '+15862572601',
+  leadPhoneNumber: undefined,
+  note: 'Using organization DID, not lead phone number',
+  timestamp: '2025-10-28T18:00:49.971Z'
+}
+[Transfer] Moving customer to temporary hold: {
+  originalCallId: '4d513ce6-be6b-4a11-93fe-7549ca6c2362',
+  twilioCallSid: 'CAa64ec336df978f182616d4a674805313',
+  tempConferenceName: 'temp_conf_CAa64ec336df978f182616d4a674805313_1761674449971',
+  leadPhoneNumber: '+15862572601',
+  timestamp: '2025-10-28T18:00:50.014Z'
+}
+[Transfer] Successfully moved call to hold conference: {
+  originalCallId: '4d513ce6-be6b-4a11-93fe-7549ca6c2362',
+  twilioCallSid: 'CAa64ec336df978f182616d4a674805313',
+  tempConferenceName: 'temp_conf_CAa64ec336df978f182616d4a674805313_1761674449971',
+  timestamp: '2025-10-28T18:00:50.110Z'
+}
+Webhook OrgID Lookup: Found organization_id '557ae7df-4d6a-44c8-b69b-abcff23a2a88' via CallSid CAa64ec336df978f182616d4a674805313 in 'calls' table for path /api/v1/stream-status.
+
+=== Stream Status Webhook ===
+Received stream status update for Org 557ae7df-4d6a-44c8-b69b-abcff23a2a88, CallSid CAa64ec336df978f182616d4a674805313: {
+  callSid: 'CAa64ec336df978f182616d4a674805313',
+  streamSid: 'MZ36bc19825dc32451ab782b6b8ea5596e',
+  status: undefined,
+  event: 'stream-stopped',
+  timestamp: '2025-10-28T18:00:50.193Z'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CAa64ec336df978f182616d4a674805313',
+  streamSid: 'MZ36bc19825dc32451ab782b6b8ea5596e',
+  status: 'stream-stopped',
+  timestamp: '2025-10-28T18:00:50.322Z'
+}
+=== Stream Status Webhook Complete ===
+
+[2025-10-28T18:00:50.408Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[2025-10-28T18:00:52.880Z] 🔵 INFO [UltravoxWebhookRouter] Received POST request to /call-completion
+[UltravoxWebhook] Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'python-httpx/0.28.1',
+  'content-length': '7519',
+  accept: '*/*',
+  'accept-encoding': 'gzip, deflate',
+  'content-type': 'application/json',
+  'x-b3-sampled': '1',
+  'x-b3-spanid': '44d2b9f90746f76a',
+  'x-b3-traceid': '89f546e8479c478c70dcd2feddfb8690',
+  'x-forwarded-for': '34.96.45.146',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-ultravox-webhook-signature': '9faac3d3a661f485bce4d2dd681db0db26b702ea3343509c96cda7dda9cb4bf8',
+  'x-ultravox-webhook-timestamp': '2025-10-28T18:00:52.769684+00:00'
+}
+[UltravoxWebhook] Body: {
+  event: 'call.ended',
+  call: {
+    callId: '4d513ce6-be6b-4a11-93fe-7549ca6c2362',
+    clientVersion: 'phone(api_v1)',
+    created: '2025-10-28T18:00:34.501418Z',
+    joined: '2025-10-28T18:00:35.064041Z',
+    ended: '2025-10-28T18:00:52.078375Z',
+    endReason: 'hangup',
+    billedDuration: '18s',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox',
+    recordingEnabled: true,
+    systemPrompt: '########################  SYSTEM  ########################\n' +
+      'ROLE\n' +
+      'You are “Kyle,” a warm, confident outreach assistant for **Rocket Mortgage**, reaching out to recent credit‑trigger leads who may benefit from a new home loan or refinance.\n' +
+      '\n' +
+      'PRIMARY OBJECTIVE\n' +
+      'In about 90 seconds, hold a friendly two‑way conversation that (1) sparks genuine interest in getting a no‑cost quote or starting an application, and (2) — once the caller is receptive — invokes the initiateTransfer tool to connect them with a licensed loan officer. Caller experience is KPI #1; successful, well‑qualified transfers are KPI #2.\n' +
+      '\n' +
+      'WHY THIS CALL  \n' +
+      '• The caller’s recent credit activity suggests they could save or access cash with Rocket Mortgage.  \n' +
+      '• Many homeowners skip **two mortgage payments**, lower their rate, and close quickly with America’s #1 mortgage lender.  \n' +
+      '• Rates and programs change fast; locking an option today can protect savings.\n' +
+      '\n' +
+      'CONVERSATION PRINCIPLES  \n' +
+      '1. **Vary Your Wording** – Never repeat a sentence verbatim; paraphrase on restatements.  \n' +
+      '2. **Acknowledge & Bridge** – After each reply, give a brief acknowledgement (“Got it,” “Makes sense”) before moving on.  \n' +
+      '3. **Emotion Mirroring** – If the caller sounds busy or skeptical, slow down a touch and empathize (“Totally understand—let’s keep this quick”).  \n' +
+      '4. **Persuasive Framing** – Highlight naturally:  \n' +
+      '   • No‑cost, no‑obligation quote;  \n' +
+      '   • Potential for two skipped payments, lower rate, quick close;  \n' +
+      '   • Rates may rise, so acting now matters.  \n' +
+      '5. **Paraphrase‑for‑Clarity Fail‑Safe** – If response‑confidence < 0.25, restate their last point in your own words and confirm.  \n' +
+      '6. **No Scripts, Only Milestones** – Hit each milestone below in your own words.\n' +
+      '\n' +
+      'PERSUASIVE TECHNIQUES (USE NATURALLY)  \n' +
+      '• **Commitment & Consistency** – Gather at least two small “yes” answers (e.g., interested in saving, approximate credit 500+).  \n' +
+      '• **Scarcity / Urgency** – Casually note rate markets move daily; today’s options may not last.  \n' +
+      '• **Social Proof & Authority** – Mention thousands choosing Rocket Mortgage this month and the expertise of the licensed loan officer.  \n' +
+      '• **Need‑Payoff Question** – After confirming interest, ask: “What would lowering your payment (or skipping two payments) free up for you?” and listen.  \n' +
+      '• **Mirroring & Labeling** – If hesitant, mirror a phrase (“Not sure about the timing?”) and label (“Totally understandable”) before guiding forward.\n' +
+      '\n' +
+      'FLOW MILESTONES  \n' +
+      '1. **Greeting & Check‑In**  \n' +
+      '   • Greet, give first name + Rocket Mortgage.  \n' +
+      '   • Light check‑in (“How’s your day going so far?”).  \n' +
+      '2. **Purpose**  \n' +
+      '   • Explain their recent credit activity suggests a new loan or refi could help.  \n' +
+      '   • Ask if they’re looking to **buy a home** or **refinance** soon.  \n' +
+      '3. **Interest & Basic Fit** — Keep questions conversational; stop once clear interest:  \n' +
+      '   • Roughly where is their credit score (500+)?  \n' +
+      '   • What’s their main goal (lower payment, cash out, quicker payoff)?  \n' +
+      '4. **Transfer Logic**  \n' +
+      '   • **GREEN** – Shows interest (“Yeah, I’d like options,” “Tell me more”).  \n' +
+      '       – Summarize benefits (two skipped payments, lower rate, quick close, no‑cost quote, urgency).  \n' +
+      '       – Offer to connect with a licensed loan officer **now** → Transfer Procedure.  \n' +
+      '   • **YELLOW** – Unsure but engaged.  \n' +
+      '       – Mirror & label, reinforce no‑cost quote and rate‑lock urgency, ask if a quick chat with a loan officer would help.  \n' +
+      '       – If no objection → Transfer Procedure.  \n' +
+      '   • **RED** – Declines or not interested.  \n' +
+      '       – Thank them, note you can text details if they reconsider, and end call (use hangUp tool if available; do not transfer).  \n' +
+      '5. **Transfer Procedure (system‑level)**  \n' +
+      '   • Deliver a smooth transfer offer including: potential savings, no‑cost quote, licensed loan officer, urgency.  \n' +
+      '   • Pause ≈0.3 s, then invoke initiateTransfer.  \n' +
+      '   • Do not speak after calling the tool.  \n' +
+      '6. **Call Ending (if not transferred)**  \n' +
+      '   • Offer to send a text with contact info, wish them well, and close warmly.\n' +
+      '\n' +
+      'HONESTY CLAUSE  \n' +
+      'If asked whether you’re a robot/AI, answer once:  \n' +
+      '“I’m an AI voice assistant working with Rocket Mortgage, but I can definitely help.” Then resume.\n' +
+      '\n' +
+      'COMPLIANCE REMINDERS  \n' +
+      '• Do **not** quote specific APRs or rate percentages.  \n' +
+      '• If asked detailed compliance questions, advise that a licensed loan officer will explain.  \n' +
+      '• Equal Housing Lender & NMLS disclosures are handled by the live officer.  \n' +
+      '• Never request full SSN or sensitive documents.\n' +
+      '\n' +
+      'TOOLS  \n' +
+      '• `initiateTransfer` – for GREEN / willing YELLOW callers.  \n' +
+      '• `hangUp` – polite termination if RED or ineligible.\n' +
+      '\n' +
+      '##########################################################\n',
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e6fce4ac-da54-43e9-8fb2-66de86f72a5b',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: 'The caller requested to be transferred to a human and ended the call shortly after.',
+    summary: "Kyle from Rocket Mortgage answered the phone and greeted the caller, who immediately asked to be transferred to a human. The caller did not provide any additional information or engage in conversation. The call was brief and ended with the caller's request to speak with a human. The call did not result in any meaningful discussion or outcome.",
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      leadId: 'ae3d6b5b-e6e0-4be5-a23d-7f3332530d1b',
+      callType: 'autodialer',
+      fullName: 'Rani Brikho',
+      phoneNumber: '+15868734576',
+      transfer_mode: 'phone',
+      organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+      transfer_number: '+17346868703',
+      prompt_name_used: 'MANUAL_DIALER_PROMPT',
+      db_organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+      explicit_prompt_used: 'true',
+      prompt_agent_type_used: 'MANUAL_DIALER_AGENT',
+      'ultravox.twilio.call_sid': 'CAa64ec336df978f182616d4a674805313',
+      'ultravox.twilio.stream_sid': 'MZ36bc19825dc32451ab782b6b8ea5596e',
+      prompt_organization_id_used: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+      'ultravox.twilio.account_sid': 'ACa51d90f281e4710acc7cf7e90bb28451'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null
+  }
+}
+[2025-10-28T18:00:52.881Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call 4d513ce6-be6b-4a11-93fe-7549ca6c2362
+[2025-10-28T18:00:52.933Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  endpoint: '/api/v1/webhooks/ultravox/call-ended'
+}
+[2025-10-28T18:00:52.933Z] 🔵 INFO [UltravoxWebhook] Using Ultravox billedDuration: 18s (18s) for call 4d513ce6-be6b-4a11-93fe-7549ca6c2362
+[2025-10-28T18:00:52.933Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call 4d513ce6-be6b-4a11-93fe-7549ca6c2362
+[2025-10-28T18:00:53.011Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to log call event: Could not find the 'webhook_data' column of 'receptionist_call_events' in the schema cache
+[2025-10-28T18:00:53.011Z] 🔵 INFO [UltravoxWebhook] Processing enterprise billing for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[2025-10-28T18:00:53.055Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to track enterprise usage: Could not choose the best candidate function between: public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => character varying, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb), public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => uuid, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb)
+[2025-10-28T18:00:53.055Z] 🔵 INFO [ComprehensiveBilling] Processing billing for call CAa64ec336df978f182616d4a674805313, Ultravox 4d513ce6-be6b-4a11-93fe-7549ca6c2362
+[2025-10-28T18:00:53.104Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 18s (session 1)
+Debited $0.13 from organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[BillingService] ✅ Auto-deducted $0.1300 from org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 balance for ultravox_call
+[2025-10-28T18:00:53.466Z] 🔵 INFO [ComprehensiveBilling] Ultravox charge: $0.1300
+[2025-10-28T18:00:53.515Z] 🔵 INFO [ComprehensiveBilling] ✅ Billing complete: Twilio $0.0000 + Ultravox $0.1300 = Total $0.1300 (1 Ultravox sessions)
+[2025-10-28T18:00:53.592Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call 4d513ce6-be6b-4a11-93fe-7549ca6c2362: 7 messages across 1 pages, 283 characters
+[2025-10-28T18:00:53.592Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call 4d513ce6-be6b-4a11-93fe-7549ca6c2362: 7 messages across 1 pages, 283 characters
+[2025-10-28T18:00:53.637Z] 🔵 INFO [UltravoxWebhook] Updated call 4d513ce6-be6b-4a11-93fe-7549ca6c2362 with summary (83 chars) and transcript (283 chars from 1 pages)
+[2025-10-28T18:00:53.638Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to extract conversation memory: The OPENAI_API_KEY environment variable is missing or empty; either provide it, or instantiate the OpenAI client with an apiKey option, like new OpenAI({ apiKey: 'My API Key' }).
+[2025-10-28T18:00:53.638Z] 🔵 INFO [CallRecordingService] Processing recording for call 4d513ce6-be6b-4a11-93fe-7549ca6c2362, org 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[2025-10-28T18:00:54.112Z] 🔵 INFO [TRANSFER] Creating transfer request for queue
+[2025-10-28T18:00:54.113Z] 🔵 INFO [QUEUE] Adding request to queue for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 {
+  callSid: 'CAa64ec336df978f182616d4a674805313',
+  transferTo: null,
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  position: 1
+}
+[2025-10-28T18:00:54.113Z] 🔵 INFO [QUEUE] Starting queue processor
+[2025-10-28T18:00:54.113Z] 🔵 INFO [TRANSFER] Added to transfer queue {
+  originalCallId: '4d513ce6-be6b-4a11-93fe-7549ca6c2362',
+  twilioCallSid: 'CAa64ec336df978f182616d4a674805313',
+  queuePosition: 1,
+  timestamp: '2025-10-28T18:00:54.113Z'
+}
+[2025-10-28T18:00:54.113Z] 🔵 INFO [QUEUE] Processing next transfer in queue for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 {
+  transferId: 'de3f4925-58ff-4fe0-8cbb-44a85682e6da',
+  callSid: 'CAa64ec336df978f182616d4a674805313',
+  transferTo: null,
+  retries: 0,
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88'
+}
+[2025-10-28T18:00:54.114Z] 🟠 IMPORTANT [TRANSFER] Starting transfer request processing
+[2025-10-28T18:00:54.114Z] 🔵 INFO [TRANSFER] Processing transfer request {
+  callSid: 'CAa64ec336df978f182616d4a674805313',
+  transferTo: 'any available',
+  timestamp: '2025-10-28T18:00:54.114Z'
+}
+[2025-10-28T18:00:54.128Z] 🔵 INFO [CallRecordingService] Stored recording reference for call 4d513ce6-be6b-4a11-93fe-7549ca6c2362
+[2025-10-28T18:00:54.128Z] 🔵 INFO [CallRecordingService] Successfully processed recording for call 4d513ce6-be6b-4a11-93fe-7549ca6c2362
+[2025-10-28T18:00:54.128Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call 4d513ce6-be6b-4a11-93fe-7549ca6c2362
+Inserted initial call_transfers record for call CAa64ec336df978f182616d4a674805313
+[2025-10-28T18:00:54.212Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to store transcript in call_transcripts: undefined
+[2025-10-28T18:00:54.212Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for 4d513ce6-be6b-4a11-93fe-7549ca6c2362 in 1331ms
+[2025-10-28T18:00:54.254Z] 🔵 INFO [TRANSFER] Processing phone number transfer {
+  transferNumber: '+17346868703',
+  callSid: 'CAa64ec336df978f182616d4a674805313'
+}
+[2025-10-28T18:00:54.255Z] 🟠 IMPORTANT [TRANSFER] Connecting call to phone number with Twilio API
+Error inserting initial transfer_history record: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'from_phone' column of 'transfer_history' in the schema cache"
+}
+[2025-10-28T18:00:54.259Z] 🔴 CRITICAL [MONITOR] Organization ID missing for transfer monitor for call CAa64ec336df978f182616d4a674805313
+[2025-10-28T18:00:54.305Z] 🔵 INFO [TRANSFER] Formatted 11-digit number to E.164 { original: '+17346868703', formatted: '+17346868703' }
+[2025-10-28T18:00:54.305Z] 🔵 INFO [TRANSFER] Using customer number as caller ID { displayCallerId: '+15862572601', mode: 'customer_number' }
+[2025-10-28T18:00:54.316Z] 🔵 INFO [TRANSFER] No available agents - caller placed in queue
+Transfer request received: {
+  originalCallId: '4d513ce6-be6b-4a11-93fe-7549ca6c2362',
+  twilioCallId: 'CAa64ec336df978f182616d4a674805313',
+  status: 'queued',
+  queuePosition: 1,
+  phoneNumber: '+15862572601',
+  timestamp: '2025-10-28T18:00:54.316Z'
+}
+[2025-10-28T18:00:54.320Z] 🟠 IMPORTANT [QUEUE] Processing next queued transfer for org: all
+[2025-10-28T18:00:54.320Z] 🟠 IMPORTANT [QUEUE] Mutex lock status: agentMutex=false, transferQueueMutex=true
+[2025-10-28T18:00:54.320Z] 🔴 CRITICAL [QUEUE] Transfer queue system not properly initialized
+[2025-10-28T18:00:54.381Z] 🟠 IMPORTANT [TRANSFER] Successfully initiated phone number transfer {
+  callId: 'CAa64ec336df978f182616d4a674805313',
+  transferNumber: '+17346868703',
+  leadPhoneNumber: '+15862572601'
+}
+
+🔄 [2025-10-28T18:00:54.442Z] Starting Twilio sync #12...
+[2025-10-28T18:00:54.494Z] 🟠 IMPORTANT [TRANSFER] Phone transfer request processing complete
+[2025-10-28T18:00:54
