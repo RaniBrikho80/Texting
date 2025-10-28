@@ -222,6 +222,28 @@ class DIDManagementService {
       const sourceAccountSid = phoneNumber.accountSid;
       console.log(`[DIDManagement] Verified ownership of ${number} (SID: ${phoneNumberSid}) in account ${sourceAccountSid}`);
 
+      // Check if this DID has any active calls - prevent transfer during active conversation
+      try {
+        // Query for active calls using proper Twilio API (status must be individual values, not array)
+        const inProgressCalls = await sourceClient.calls.list({ to: number, status: 'in-progress', limit: 1 });
+        const ringingCalls = await sourceClient.calls.list({ to: number, status: 'ringing', limit: 1 });
+        const queuedCalls = await sourceClient.calls.list({ to: number, status: 'queued', limit: 1 });
+        
+        const activeCallCount = inProgressCalls.length + ringingCalls.length + queuedCalls.length;
+        
+        if (activeCallCount > 0) {
+          throw new Error(`Cannot transfer DID ${number} - it has ${activeCallCount} active call(s). Please wait for calls to complete.`);
+        }
+        console.log(`[DIDManagement] No active calls detected for ${number}`);
+      } catch (callCheckError) {
+        if (callCheckError.message.includes('Cannot transfer DID')) {
+          throw callCheckError; // Re-throw our active call error
+        }
+        // CRITICAL: Fail closed - don't allow transfer if we can't verify no active calls
+        console.error(`[DIDManagement] CRITICAL: Cannot verify active call status for ${number}:`, callCheckError.message);
+        throw new Error(`Cannot transfer DID ${number} - unable to verify active call status. This is a safety measure to prevent disrupting active conversations.`);
+      }
+
       // Get destination account SID and TwiML App SID
       let destAccountSid;
       let destTwimlAppSid = null;
@@ -254,11 +276,26 @@ class DIDManagementService {
         console.log(`[DIDManagement] Will clear TwiML app (destination has none configured)`);
       }
 
-      // ATOMIC TRANSFER: Use master client to update the phone number's account SID and TwiML app
-      // CRITICAL: Always update voiceApplicationSid to prevent calls routing to wrong organization
+      // Store original configuration for potential rollback
+      const originalConfig = {
+        accountSid: sourceAccountSid,
+        voiceApplicationSid: phoneNumber.voiceApplicationSid || '',
+        smsApplicationSid: phoneNumber.smsApplicationSid || '',
+        voiceUrl: phoneNumber.voiceUrl || '',
+        smsUrl: phoneNumber.smsUrl || '',
+        statusCallback: phoneNumber.statusCallback || ''
+      };
+      console.log(`[DIDManagement] Stored original config for rollback:`, originalConfig);
+
+      // ATOMIC TRANSFER: Use master client to update the phone number's account SID and ALL webhook configurations
+      // CRITICAL: Always update ALL application/webhook settings to prevent calls/SMS routing to wrong organization
       const updateParams = {
         accountSid: destAccountSid,
-        voiceApplicationSid: destTwimlAppSid || ''  // Set to destination's TwiML app or clear it
+        voiceApplicationSid: destTwimlAppSid || '',  // Set to destination's TwiML app or clear it
+        smsApplicationSid: '',  // Clear SMS application to prevent SMS routing issues
+        voiceUrl: '',  // Clear voice webhook URL
+        smsUrl: '',  // Clear SMS webhook URL
+        statusCallback: ''  // Clear status callback URL
       };
       
       const updatedNumber = await this.masterClient
@@ -274,6 +311,7 @@ class DIDManagementService {
       console.log(`[DIDManagement] Phone number SID remains: ${updatedNumber.sid}`);
 
       // Update database to reflect new ownership
+      // CRITICAL: If database update fails, attempt to rollback the Twilio transfer
       const { error: dbError } = await supabase
         .from('phone_numbers')
         .update({ 
@@ -283,11 +321,47 @@ class DIDManagementService {
         .eq('phone_number', number);
 
       if (dbError) {
-        console.error(`[DIDManagement] Database update failed for ${number}:`, dbError);
-        // Number was transferred in Twilio, but database is out of sync - log warning
-        console.warn(`[DIDManagement] WARNING: ${number} transferred in Twilio but database update failed. Manual sync may be required.`);
+        console.error(`[DIDManagement] CRITICAL: Database update failed for ${number}:`, dbError);
+        console.error(`[DIDManagement] Attempting to rollback Twilio transfer to maintain data consistency...`);
+        
+        // Attempt rollback: transfer the number back to source account with ALL original settings
+        try {
+          await this.masterClient
+            .incomingPhoneNumbers(phoneNumberSid)
+            .update(originalConfig);
+          console.log(`[DIDManagement] Successfully rolled back Twilio transfer for ${number} with full configuration`);
+          throw new Error(`Database update failed and Twilio transfer was rolled back. Please try again or contact support.`);
+        } catch (rollbackError) {
+          console.error(`[DIDManagement] CRITICAL: Rollback failed for ${number}:`, rollbackError);
+          console.error(`[DIDManagement] DATA INCONSISTENCY: ${number} is in account ${destAccountSid} in Twilio but database still shows ${fromOrgId || 'master'}. Manual intervention required.`);
+          throw new Error(`Database update failed and rollback also failed. DID ${number} is now in an inconsistent state and requires manual intervention.`);
+        }
       } else {
         console.log(`[DIDManagement] Database updated for ${number}`);
+      }
+
+      // Log audit trail for DID transfer
+      try {
+        await supabase
+          .from('audit_logs')
+          .insert({
+            action: 'DID_TRANSFERRED',
+            resource_type: 'phone_number',
+            resource_id: phoneNumberSid,
+            details: {
+              phoneNumber: number,
+              fromOrganization: fromOrgId || 'master',
+              toOrganization: toOrgId || 'master',
+              fromAccountSid: sourceAccountSid,
+              toAccountSid: destAccountSid,
+              twimlAppConfigured: !!destTwimlAppSid
+            },
+            created_at: new Date().toISOString()
+          });
+        console.log(`[DIDManagement] Audit log created for DID transfer: ${number}`);
+      } catch (auditError) {
+        // Don't fail the operation if audit logging fails
+        console.error(`[DIDManagement] Failed to create audit log for ${number}:`, auditError);
       }
 
       return {
@@ -367,6 +441,28 @@ class DIDManagementService {
 
       const number = verifiedNumber.phoneNumber;
 
+      // Check if this DID has any active calls - prevent release during active conversation
+      try {
+        // Query for active calls using proper Twilio API (status must be individual values, not array)
+        const inProgressCalls = await verifiedClient.calls.list({ to: number, status: 'in-progress', limit: 1 });
+        const ringingCalls = await verifiedClient.calls.list({ to: number, status: 'ringing', limit: 1 });
+        const queuedCalls = await verifiedClient.calls.list({ to: number, status: 'queued', limit: 1 });
+        
+        const activeCallCount = inProgressCalls.length + ringingCalls.length + queuedCalls.length;
+        
+        if (activeCallCount > 0) {
+          throw new Error(`Cannot release DID ${number} - it has ${activeCallCount} active call(s). Please wait for calls to complete.`);
+        }
+        console.log(`[DIDManagement] No active calls detected for ${number}`);
+      } catch (callCheckError) {
+        if (callCheckError.message.includes('Cannot release DID')) {
+          throw callCheckError; // Re-throw our active call error
+        }
+        // CRITICAL: Fail closed - don't allow release if we can't verify no active calls
+        console.error(`[DIDManagement] CRITICAL: Cannot verify active call status for ${number}:`, callCheckError.message);
+        throw new Error(`Cannot release DID ${number} - unable to verify active call status. This is a safety measure to prevent disrupting active conversations.`);
+      }
+
       // Release the number from Twilio
       await verifiedClient.incomingPhoneNumbers(phoneNumberSid).remove();
       console.log(`[DIDManagement] Released ${number} from Twilio account`);
@@ -382,6 +478,26 @@ class DIDManagementService {
         // Continue anyway - Twilio number is already released
       } else {
         console.log(`[DIDManagement] Removed ${number} from database`);
+      }
+
+      // Log audit trail for DID release
+      try {
+        await supabase
+          .from('audit_logs')
+          .insert({
+            action: 'DID_RELEASED',
+            resource_type: 'phone_number',
+            resource_id: phoneNumberSid,
+            details: {
+              phoneNumber: number,
+              organization: actualOrgId || 'master'
+            },
+            created_at: new Date().toISOString()
+          });
+        console.log(`[DIDManagement] Audit log created for DID release: ${number}`);
+      } catch (auditError) {
+        // Don't fail the operation if audit logging fails
+        console.error(`[DIDManagement] Failed to create audit log for ${number}:`, auditError);
       }
 
       return {
