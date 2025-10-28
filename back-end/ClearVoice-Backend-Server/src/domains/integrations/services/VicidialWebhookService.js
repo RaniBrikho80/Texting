@@ -95,7 +95,7 @@ export class VicidialWebhookService {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'User-Agent': 'ClearVoice-AI/1.0'
+            'User-Agent': 'lojiq-AI/1.0'
           },
           body: JSON.stringify(payload),
           signal: AbortSignal.timeout(10000) // 10 second timeout

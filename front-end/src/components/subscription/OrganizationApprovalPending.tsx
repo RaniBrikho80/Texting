@@ -178,7 +178,7 @@ export function OrganizationApprovalPending({ data }: OrganizationApprovalPendin
               </motion.button>
               
               <motion.a 
-                href="mailto:support@clearvoice.com?subject=Organization Approval - Review Status"
+                href="mailto:support@lojiq.ai?subject=Organization Approval - Review Status"
                 whileHover={{ scale: 1.05, y: -2 }}
                 whileTap={{ scale: 0.95 }}
                 className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 

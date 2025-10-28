@@ -1,5 +1,5 @@
 /**
- * Escalation Phrase Generation Prompt for ClearVoice AI Chatbot
+ * Escalation Phrase Generation Prompt for lojiq AI Chatbot
  * This prompt creates a conversational AI that helps users generate escalation rules
  * through natural conversation, similar to the lead collection flow
  */

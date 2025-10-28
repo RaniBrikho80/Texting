@@ -11,7 +11,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
-const HTTP_REFERER = "https://clearaivoice.com";
+const HTTP_REFERER = "https://lojiq.ai";
 
 /**
  * Analyze a campaign call transcript to determine success/failure
@@ -76,7 +76,7 @@ export async function analyzeCampaignTranscript(transcript, campaignType = 'mort
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
         'HTTP-Referer': HTTP_REFERER,
-        'X-Title': 'ClearVoice Campaign Analysis',
+        'X-Title': 'lojiq Campaign Analysis',
         'Content-Length': Buffer.byteLength(body)
       }
     };

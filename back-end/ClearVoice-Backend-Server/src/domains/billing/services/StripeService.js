@@ -123,7 +123,7 @@ export class StripeService {
                 console.log(`⚙️ No ${this.isLiveMode ? 'LIVE' : 'TEST'} customer found, creating new customer...`);
                 const newCustomer = await this.createCustomer(
                     organizationId,
-                    `billing@${org.name.toLowerCase().replace(/\s+/g, '-')}.clearvoice.ai`,
+                    `billing@${org.name.toLowerCase().replace(/\s+/g, '-')}.lojiq.ai`,
                     org.name
                 );
                 validCustomerId = newCustomer.id;
@@ -137,7 +137,7 @@ export class StripeService {
                         console.warn(`⚠️ Customer ${validCustomerId} not found in Stripe, creating new...`);
                         const newCustomer = await this.createCustomer(
                             organizationId,
-                            `billing@${org.name.toLowerCase().replace(/\s+/g, '-')}.clearvoice.ai`,
+                            `billing@${org.name.toLowerCase().replace(/\s+/g, '-')}.lojiq.ai`,
                             org.name
                         );
                         validCustomerId = newCustomer.id;

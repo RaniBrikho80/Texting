@@ -199,8 +199,8 @@ Be strict but fair. Protect against fraud while not being overly harsh on minor 
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
-          'HTTP-Referer': 'https://clearaivoice.com',
-          'X-Title': 'ClearVoice Document Verification',
+          'HTTP-Referer': 'https://lojiq.ai',
+          'X-Title': 'lojiq Document Verification',
           'Content-Length': Buffer.byteLength(body)
         }
       };

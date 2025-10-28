@@ -54,8 +54,8 @@ export async function sendNewTicketEmailNotification(ticket, organizationId) {
     const emailContent = {
       to: notificationEmails,
       from: {
-        email: 'support@clearvoice.ai',
-        name: 'ClearVoice Support System'
+        email: 'support@lojiq.ai',
+        name: 'lojiq Support System'
       },
       subject: `New Support Ticket: ${ticket.subject}`,
       html: `
@@ -213,8 +213,8 @@ export async function sendNewMessageNotification(message, ticket, organizationId
       const emailContent = {
         to: settings.notification_emails,
         from: {
-          email: 'support@clearvoice.ai',
-          name: 'ClearVoice Support System'
+          email: 'support@lojiq.ai',
+          name: 'lojiq Support System'
         },
         subject: `New Message: ${ticket.subject}`,
         html: `

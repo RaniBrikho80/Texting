@@ -43,8 +43,8 @@ class OpenRouterService extends EventEmitter {
         url: `${this.baseURL}/chat/completions`,
         headers: {
           'Authorization': `Bearer ${this.apiKey}`,
-          'HTTP-Referer': process.env.APP_URL || 'https://clearvoice.ai',
-          'X-Title': 'ClearVoice AI Chat',
+          'HTTP-Referer': process.env.APP_URL || 'https://lojiq.ai',
+          'X-Title': 'lojiq AI Chat',
           'Content-Type': 'application/json'
         },
         data: {
@@ -353,8 +353,8 @@ class OpenRouterService extends EventEmitter {
         url: `${this.baseURL}/chat/completions`,
         headers: {
           'Authorization': `Bearer ${this.apiKey}`,
-          'HTTP-Referer': process.env.APP_URL || 'https://clearvoice.ai',
-          'X-Title': 'ClearVoice AI Chat',
+          'HTTP-Referer': process.env.APP_URL || 'https://lojiq.ai',
+          'X-Title': 'lojiq AI Chat',
           'Content-Type': 'application/json'
         },
         data: {
