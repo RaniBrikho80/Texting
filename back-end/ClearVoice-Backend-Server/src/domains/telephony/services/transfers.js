@@ -2663,7 +2663,7 @@ class CallTracker {
             
             console.log('[Transfer] Using DID for transfer:', {
                 originalCallerNumber,
-                leadPhoneNumber: call.leadData?.phone_number || call.phoneNumber || call.toNumber,
+                leadPhoneNumber: call.leadData?.phone_number || call.phone_number || call.to_number,
                 note: 'Using organization DID, not lead phone number',
                 timestamp: new Date().toISOString()
             });
@@ -3189,7 +3189,7 @@ class CallTracker {
                 
                 if (callerIdMode === 'customer_number') {
                     // Show the customer's phone number being called
-                    displayCallerId = call.toNumber || call.phoneNumber || request.originalCallerNumber;
+                    displayCallerId = call.to_number || call.phone_number || request.originalCallerNumber;
                     logInfo('TRANSFER', 'Using customer number as caller ID', {
                         displayCallerId,
                         mode: 'customer_number'
@@ -3607,7 +3607,7 @@ class CallTracker {
             return;
         }
         
-        const leadPhoneNumber = call.leadData?.phone_number || call.phoneNumber || call.toNumber;
+        const leadPhoneNumber = call.leadData?.phone_number || call.phone_number || call.to_number;
         
         // Store conference name in call data
         call.conferenceRoom = conferenceName;
