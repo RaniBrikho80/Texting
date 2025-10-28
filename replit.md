@@ -1,7 +1,7 @@
-# ClearVoice AI Backend System
+# lojiq AI Backend System
 
 ## Overview
-ClearVoice is an AI-powered voice communication platform for businesses, offering automated receptionist services, outbound campaigns, and intelligent call management. It supports multi-tenant operations, AI voice agents, subscription billing, and comprehensive analytics. The platform aims to deliver a scalable and intelligent communication solution, enabling AI receptionists to handle inbound calls, manage routing, process leads, and provide performance analytics across various industries.
+lojiq is an AI-powered voice communication platform for businesses, offering automated receptionist services, outbound campaigns, and intelligent call management. It supports multi-tenant operations, AI voice agents, subscription billing, and comprehensive analytics. The platform aims to deliver a scalable and intelligent communication solution, enabling AI receptionists to handle inbound calls, manage routing, process leads, and provide performance analytics across various industries.
 
 ## User Preferences
 ### Database Update Policy

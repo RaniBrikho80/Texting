@@ -47,7 +47,7 @@ router.post('/connect', async (req, res) => {
         }
 
         // Generate OAuth authorization URL
-        const callbackUrl = `${process.env.APP_BASE_URL || 'https://clearvoice.ai'}/api/v1/salesforce/admin/callback`;
+        const callbackUrl = `${process.env.APP_BASE_URL || 'https://lojiq.ai'}/api/v1/salesforce/admin/callback`;
         const state = Buffer.from(JSON.stringify({ organizationId })).toString('base64');
         
         const authUrl = `${instanceUrl}/services/oauth2/authorize?` +
@@ -98,7 +98,7 @@ router.get('/callback', async (req, res) => {
         const { clientId, clientSecret, instanceUrl } = credResult.credentials;
 
         // Exchange authorization code for tokens
-        const callbackUrl = `${process.env.APP_BASE_URL || 'https://clearvoice.ai'}/api/v1/salesforce/admin/callback`;
+        const callbackUrl = `${process.env.APP_BASE_URL || 'https://lojiq.ai'}/api/v1/salesforce/admin/callback`;
         
         const tokenResponse = await fetch(`${instanceUrl}/services/oauth2/token`, {
             method: 'POST',
@@ -159,7 +159,7 @@ router.get('/callback', async (req, res) => {
                 <body style="font-family: Arial; padding: 50px; text-align: center;">
                     <h1 style="color: green;">✓ Salesforce Connected Successfully!</h1>
                     <p>Your organization is now connected to Salesforce.</p>
-                    <p>You can close this window and return to ClearVoice.</p>
+                    <p>You can close this window and return to lojiq.</p>
                 </body>
             </html>
         `);

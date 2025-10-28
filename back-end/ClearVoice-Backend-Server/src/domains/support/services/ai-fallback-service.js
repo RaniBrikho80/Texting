@@ -187,7 +187,7 @@ export async function processAIFallback() {
             sender_type: 'ai',
             sender_id: null,
             sender_name: 'AI Assistant',
-            sender_email: 'ai@clearvoice.ai',
+            sender_email: 'ai@lojiq.ai',
             message_text: aiResponse
           });
 

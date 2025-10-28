@@ -183,7 +183,7 @@ logDebug('IndexJS', '[IndexJS_MainBlock] Reached main block of code after import
 // These MUST be before any middleware to respond immediately for deployment health checks
 // ==========================================
 app.get('/', (req, res) => {
-  res.status(200).json({ status: 'ok', service: 'ClearVoice-Backend' });
+  res.status(200).json({ status: 'ok', service: 'lojiq-Backend' });
 });
 
 app.get('/health', (req, res) => {
@@ -283,7 +283,7 @@ app.use(bodyParser.urlencoded({ extended: true, limit: '50mb' }));  // Required 
 app.get('/', (req, res) => {
     res.status(200).json({ 
         status: 'ok', 
-        service: 'ClearVoice Backend',
+        service: 'lojiq Backend',
         timestamp: new Date().toISOString()
     });
 });
@@ -291,7 +291,7 @@ app.get('/', (req, res) => {
 app.get('/health', (req, res) => {
     res.status(200).json({ 
         status: 'healthy', 
-        service: 'ClearVoice Backend',
+        service: 'lojiq Backend',
         timestamp: new Date().toISOString()
     });
 });
@@ -9001,7 +9001,7 @@ async function startServer() {
     // Start the server FIRST - health checks must pass immediately
     console.log(`[ServerSetup] Attempting to start server on port ${PORT}...`);
     server.listen(PORT, '0.0.0.0', () => {
-        console.log(`[Server] ClearVoice Backend Server listening on 0.0.0.0:${PORT}`);
+        console.log(`[Server] lojiq Backend Server listening on 0.0.0.0:${PORT}`);
         console.log(`[Server] Server is ready to accept connections`);
         
         // Defer heavy initialization to run after server is listening

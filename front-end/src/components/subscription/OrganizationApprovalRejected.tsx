@@ -146,7 +146,7 @@ export function OrganizationApprovalRejected({ data }: OrganizationApprovalRejec
               className="flex flex-col sm:flex-row gap-4 justify-center mb-8"
             >
               <motion.a 
-                href={`mailto:support@clearvoice.com?subject=Organization Approval - ${encodeURIComponent(data.organization_name)}`}
+                href={`mailto:support@lojiq.ai?subject=Organization Approval - ${encodeURIComponent(data.organization_name)}`}
                 whileHover={{ scale: 1.05, y: -2 }}
                 whileTap={{ scale: 0.95 }}
                 className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 
@@ -192,7 +192,7 @@ export function OrganizationApprovalRejected({ data }: OrganizationApprovalRejec
                   <Mail className="w-4 h-4 text-blue-400" />
                   <div>
                     <div className="text-white font-medium">Email</div>
-                    <div className="text-white/60">support@clearvoice.com</div>
+                    <div className="text-white/60">support@lojiq.ai</div>
                   </div>
                 </div>
                 
@@ -200,7 +200,7 @@ export function OrganizationApprovalRejected({ data }: OrganizationApprovalRejec
                   <Phone className="w-4 h-4 text-emerald-400" />
                   <div>
                     <div className="text-white font-medium">Phone</div>
-                    <div className="text-white/60">1-800-CLEARVOICE</div>
+                    <div className="text-white/60">1-800-LOJIQ</div>
                   </div>
                 </div>
                 

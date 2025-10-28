@@ -8,8 +8,8 @@ const openai = new OpenAI({
   apiKey: process.env.OPENROUTER_API_KEY,
   baseURL: 'https://openrouter.ai/api/v1',
   defaultHeaders: {
-    'HTTP-Referer': process.env.APP_BASE_URL || 'https://clearvoice.ai',
-    'X-Title': 'ClearVoice AI Lead Parser'
+    'HTTP-Referer': process.env.APP_BASE_URL || 'https://lojiq.ai',
+    'X-Title': 'lojiq AI Lead Parser'
   }
 });
 
