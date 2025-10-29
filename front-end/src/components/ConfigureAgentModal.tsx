@@ -111,7 +111,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
       // Set initial configuration status
       setConfigurationStatus(campaign.configuration_status === 'published' ? 'published' : 'draft');
     }
-  }, [isOpen, campaign]);
+  }, [isOpen, campaign?.id]);
 
   // Update preview when content or variables change
   useEffect(() => {
