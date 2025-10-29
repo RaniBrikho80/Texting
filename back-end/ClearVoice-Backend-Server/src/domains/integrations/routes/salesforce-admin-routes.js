@@ -9,9 +9,6 @@ import SalesforceApiService from '../services/SalesforceApiService.js';
 
 const router = express.Router();
 
-// Store for PKCE verifiers (in production, use Redis or database)
-const pkceVerifiers = new Map();
-
 const supabaseServiceRole = createClient(
     process.env.SUPABASE_URL,
     process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -32,6 +29,72 @@ function generatePKCE() {
     const codeChallenge = hash.toString('base64url');
     
     return { codeVerifier, codeChallenge };
+}
+
+/**
+ * Store PKCE verifier in database with 10-minute expiration
+ * @param {string} organizationId 
+ * @param {string} codeVerifier 
+ * @param {string} state 
+ */
+async function storePKCEVerifier(organizationId, codeVerifier, state) {
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes from now
+    
+    // Delete any existing sessions for this organization
+    await supabaseServiceRole
+        .from('oauth_sessions')
+        .delete()
+        .eq('organization_id', organizationId);
+    
+    // Insert new session
+    const { error } = await supabaseServiceRole
+        .from('oauth_sessions')
+        .insert({
+            organization_id: organizationId,
+            code_verifier: codeVerifier,
+            state: state,
+            expires_at: expiresAt.toISOString()
+        });
+    
+    if (error) {
+        throw new Error(`Failed to store PKCE verifier: ${error.message}`);
+    }
+}
+
+/**
+ * Retrieve and delete PKCE verifier from database
+ * @param {string} organizationId 
+ * @returns {string|null} codeVerifier or null if not found/expired
+ */
+async function retrievePKCEVerifier(organizationId) {
+    // Fetch and delete in one operation
+    const { data, error } = await supabaseServiceRole
+        .from('oauth_sessions')
+        .select('code_verifier, expires_at')
+        .eq('organization_id', organizationId)
+        .single();
+    
+    if (error || !data) {
+        return null;
+    }
+    
+    // Check if expired
+    if (new Date(data.expires_at) < new Date()) {
+        // Delete expired session
+        await supabaseServiceRole
+            .from('oauth_sessions')
+            .delete()
+            .eq('organization_id', organizationId);
+        return null;
+    }
+    
+    // Delete the session (one-time use)
+    await supabaseServiceRole
+        .from('oauth_sessions')
+        .delete()
+        .eq('organization_id', organizationId);
+    
+    return data.code_verifier;
 }
 
 /**
@@ -70,13 +133,12 @@ router.post('/connect', async (req, res) => {
         // Generate PKCE parameters
         const { codeVerifier, codeChallenge } = generatePKCE();
         
-        // Store code verifier for later use in callback (expires in 10 minutes)
-        pkceVerifiers.set(organizationId, codeVerifier);
-        setTimeout(() => pkceVerifiers.delete(organizationId), 10 * 60 * 1000);
-        
         // Generate OAuth authorization URL with PKCE
         const callbackUrl = `${process.env.APP_BASE_URL || 'https://app.lojiq.ai'}/api/v1/salesforce/admin/callback`;
         const state = Buffer.from(JSON.stringify({ organizationId })).toString('base64');
+        
+        // Store code verifier in database (expires in 10 minutes)
+        await storePKCEVerifier(organizationId, codeVerifier, state);
         
         const authUrl = `${instanceUrl}/services/oauth2/authorize?` +
             `response_type=code&` +
@@ -87,7 +149,7 @@ router.post('/connect', async (req, res) => {
             `code_challenge_method=S256&` +
             `prompt=consent`;
 
-        logInfo('SalesforceAdminRoutes', 'OAuth connection initiated with PKCE', { organizationId });
+        logInfo('SalesforceAdminRoutes', 'OAuth connection initiated with PKCE (stored in DB)', { organizationId });
 
         res.json({
             success: true,
@@ -147,15 +209,45 @@ router.get('/callback', async (req, res) => {
         // Decode state to get organization ID
         const { organizationId } = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
 
-        // Get stored PKCE verifier
-        const codeVerifier = pkceVerifiers.get(organizationId);
+        // Retrieve stored PKCE verifier from database (one-time use)
+        const codeVerifier = await retrievePKCEVerifier(organizationId);
         if (!codeVerifier) {
             logError('SalesforceAdminRoutes', 'PKCE verifier not found or expired', { organizationId });
-            return res.status(400).send('OAuth session expired. Please try connecting again.');
+            return res.status(400).send(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Salesforce Connection Failed</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 40px; text-align: center; }
+                        h1 { color: #c41e3a; }
+                        p { color: #666; margin: 20px 0; }
+                        .instructions { background: #f5f5f5; padding: 20px; border-radius: 8px; margin: 30px auto; max-width: 600px; }
+                        .button { display: inline-block; padding: 12px 24px; background: #0070f3; color: white; text-decoration: none; border-radius: 6px; margin-top: 20px; }
+                    </style>
+                </head>
+                <body>
+                    <h1>⚠️ OAuth Session Expired</h1>
+                    <p>Your connection session has expired. This can happen if you waited too long to authorize.</p>
+                    <div class="instructions">
+                        <strong>Please try again:</strong>
+                        <ol style="text-align: left;">
+                            <li>Go back to the Integrations page</li>
+                            <li>Click "Connect Salesforce" again</li>
+                            <li>Complete the authorization within 10 minutes</li>
+                        </ol>
+                    </div>
+                    <a href="https://app.lojiq.ai/admin" class="button">Return to Dashboard</a>
+                    <script>
+                        // Auto-close after 3 seconds if opened in popup
+                        if (window.opener) {
+                            setTimeout(() => window.close(), 3000);
+                        }
+                    </script>
+                </body>
+                </html>
+            `);
         }
-
-        // Clean up the verifier immediately after retrieving it
-        pkceVerifiers.delete(organizationId);
 
         // Get stored credentials
         const credResult = await SalesforceCredentialsService.getCredentials(organizationId);
