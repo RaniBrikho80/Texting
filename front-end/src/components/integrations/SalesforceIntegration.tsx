@@ -104,6 +104,13 @@ export function SalesforceIntegration() {
     }
   };
 
+  const handleShowConfig = () => {
+    console.log('[Salesforce] handleShowConfig called!');
+    console.log('[Salesforce] Current state before toggle:', { showConfig, connected: status.connected });
+    setShowConfig(true);
+    console.log('[Salesforce] State updated to showConfig=true');
+  };
+
   const handleDisconnect = async () => {
     if (!organization?.id) return;
     
@@ -176,13 +183,13 @@ export function SalesforceIntegration() {
       <div className="space-y-2">
         {!status.connected && !showConfig && (
           <button
-            onClick={() => {
-              console.log('[Salesforce] Connect button clicked!');
-              console.log('[Salesforce] Current state - showConfig:', showConfig, 'connected:', status.connected);
-              setShowConfig(true);
-              console.log('[Salesforce] setShowConfig(true) called');
+            onClick={handleShowConfig}
+            onMouseDown={(e) => {
+              console.log('[Salesforce] onMouseDown event fired!', e);
             }}
-            className="w-full px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors"
+            type="button"
+            className="w-full px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors cursor-pointer"
+            style={{ pointerEvents: 'auto', zIndex: 10 }}
           >
             Connect Salesforce
           </button>
