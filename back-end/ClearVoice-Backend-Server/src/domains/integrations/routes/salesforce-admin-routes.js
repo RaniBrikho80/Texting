@@ -47,7 +47,7 @@ router.post('/connect', async (req, res) => {
         }
 
         // Generate OAuth authorization URL
-        const callbackUrl = `${process.env.APP_BASE_URL || 'https://lojiq.ai'}/api/v1/salesforce/admin/callback`;
+        const callbackUrl = `${process.env.APP_BASE_URL || 'https://app.lojiq.ai'}/api/v1/salesforce/admin/callback`;
         const state = Buffer.from(JSON.stringify({ organizationId })).toString('base64');
         
         const authUrl = `${instanceUrl}/services/oauth2/authorize?` +
@@ -98,7 +98,7 @@ router.get('/callback', async (req, res) => {
         const { clientId, clientSecret, instanceUrl } = credResult.credentials;
 
         // Exchange authorization code for tokens
-        const callbackUrl = `${process.env.APP_BASE_URL || 'https://lojiq.ai'}/api/v1/salesforce/admin/callback`;
+        const callbackUrl = `${process.env.APP_BASE_URL || 'https://app.lojiq.ai'}/api/v1/salesforce/admin/callback`;
         
         const tokenResponse = await fetch(`${instanceUrl}/services/oauth2/token`, {
             method: 'POST',
