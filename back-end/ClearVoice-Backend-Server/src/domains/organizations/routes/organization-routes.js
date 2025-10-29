@@ -940,10 +940,31 @@ router.post('/:orgId/members', requireApprovedOrganization, requireAnyPermission
 
     // MIGRATION: Assign role using RoleService instead of direct INSERT to organization_memberships
     try {
+      // First, get the role ID from the role name/slug
+      const { data: roleData, error: roleError } = await supabase
+        .from('roles')
+        .select('id')
+        .eq('organization_id', orgId)
+        .eq('name', role.trim())
+        .eq('is_active', true)
+        .single();
+
+      if (roleError || !roleData) {
+        return res.status(400).json({ error: `Role "${role}" not found in organization.`, details: roleError?.message });
+      }
+
       const RoleService = (await import('../services/RoleService.js')).default;
       const roleService = new RoleService();
       
-      const roleAssignment = await roleService.assignRole(user_id, orgId, role.trim());
+      // Call the correct method with correct parameters
+      const roleAssignment = await roleService.assignUserToRole(
+        user_id,
+        roleData.id,
+        orgId,
+        req.user.id, // assignedBy
+        null, // expiresAt
+        null  // notes
+      );
       
       if (!roleAssignment) {
         return res.status(409).json({ error: 'User already has a role in this organization or role assignment failed.' });
