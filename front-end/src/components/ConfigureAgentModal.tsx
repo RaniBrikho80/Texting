@@ -89,6 +89,9 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
   const [availableTools, setAvailableTools] = useState<any[]>([]);
   const [selectedToolIds, setSelectedToolIds] = useState<string[] | null>(null); // null = use defaults
   const [toolsLoading, setToolsLoading] = useState(false);
+  const [toolsError, setToolsError] = useState<string | null>(null);
+  const [toolsRetryCount, setToolsRetryCount] = useState(0);
+  const MAX_TOOL_RETRIES = 3;
   
   // Industry templates
   const [industryTemplates, setIndustryTemplates] = useState<IndustryTemplate[]>([]);
@@ -182,8 +185,15 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
   const loadTools = async () => {
     if (!campaign) return;
     
+    // Prevent infinite retry loops
+    if (toolsRetryCount >= MAX_TOOL_RETRIES) {
+      setToolsError('Failed to load tools after multiple attempts. Please refresh the page.');
+      return;
+    }
+    
     try {
       setToolsLoading(true);
+      setToolsError(null);
       
       // Load available tools library
       const libraryResponse = await fetchWithAuth(
@@ -193,6 +203,8 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
       if (libraryResponse.ok) {
         const libraryData = await libraryResponse.json();
         setAvailableTools(libraryData.tools || []);
+      } else {
+        throw new Error(`Failed to load tools library: ${libraryResponse.status}`);
       }
       
       // Load entity's configured tools
@@ -205,9 +217,13 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
         const entityData = await entityResponse.json();
         setSelectedToolIds(entityData.toolIds || null); // null = use defaults
       }
+      
+      // Reset retry count on success
+      setToolsRetryCount(0);
     } catch (error) {
       console.error(`Error loading ${entityLabel} tools:`, error);
-      // Don't show error - tools are optional
+      setToolsRetryCount(prev => prev + 1);
+      setToolsError('Failed to load tools configuration. This tab may not function properly.');
     } finally {
       setToolsLoading(false);
     }
@@ -551,14 +567,17 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
   if (!isOpen || !campaign) return null;
 
   return (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-        onClick={onClose}
-      >
+    <>
+      <AnimatePresence mode="wait">
+        {isOpen && (
+          <motion.div
+            key="configure-agent-modal"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={onClose}
+          >
         <motion.div
           initial={{ scale: 0.95, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
@@ -891,12 +910,35 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                         </div>
                       </div>
 
+                      {toolsError && (
+                        <div className="bg-red-500/10 border border-red-400/30 rounded-lg p-4 flex items-start gap-3">
+                          <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                          <div className="flex-1">
+                            <p className="text-sm text-red-300 font-medium mb-1">Tools Loading Error</p>
+                            <p className="text-xs text-red-200/80 mb-3">{toolsError}</p>
+                            <motion.button
+                              onClick={() => {
+                                setToolsRetryCount(0);
+                                setToolsError(null);
+                                loadTools();
+                              }}
+                              whileHover={{ scale: 1.02 }}
+                              whileTap={{ scale: 0.98 }}
+                              className="px-3 py-1.5 bg-red-500/20 text-red-300 rounded text-xs hover:bg-red-500/30 flex items-center gap-1.5"
+                            >
+                              <RefreshCw className="w-3 h-3" />
+                              Retry Loading Tools
+                            </motion.button>
+                          </div>
+                        </div>
+                      )}
+
                       {toolsLoading ? (
                         <div className="flex items-center justify-center py-12">
                           <Loader2 className="w-6 h-6 animate-spin text-purple-400" />
                           <span className="ml-3 text-slate-400">Loading tools...</span>
                         </div>
-                      ) : (
+                      ) : !toolsError && (
                         <>
                           <div className="bg-blue-500/10 border border-blue-400/30 rounded-lg p-4 flex items-start gap-3">
                             <AlertCircle className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
@@ -1106,11 +1148,14 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
           </div>
         </motion.div>
       </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Publish Confirmation Dialog */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {showPublishConfirm && (
           <motion.div
+            key="publish-confirmation-dialog"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -1175,6 +1220,6 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
           </motion.div>
         )}
       </AnimatePresence>
-    </AnimatePresence>
+    </>
   );
 }
