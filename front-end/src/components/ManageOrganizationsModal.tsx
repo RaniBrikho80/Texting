@@ -11,7 +11,6 @@ interface OrganizationMembership {
   role_id: string;
   role_name: string;
   role_slug: string;
-  role_display_name: string;
   is_active: boolean;
   joined_at: string;
 }
@@ -24,7 +23,6 @@ interface Organization {
     id: string;
     name: string;
     slug: string;
-    display_name: string;
   }[];
 }
 
@@ -260,7 +258,7 @@ export function ManageOrganizationsModal({
                             )}
                           </div>
                           <p className="text-sm text-slate-400">
-                            Role: <span className="text-purple-400">{membership.role_display_name || membership.role_name}</span>
+                            Role: <span className="text-purple-400">{membership.role_name}</span>
                           </p>
                           <p className="text-xs text-slate-500 mt-1">
                             Joined {new Date(membership.joined_at).toLocaleDateString()}
@@ -338,7 +336,7 @@ export function ManageOrganizationsModal({
                       <option value="">Choose a role...</option>
                       {selectedOrgData.roles.map(role => (
                         <option key={role.id} value={role.slug}>
-                          {role.display_name || role.name}
+                          {role.name}
                         </option>
                       ))}
                     </select>
