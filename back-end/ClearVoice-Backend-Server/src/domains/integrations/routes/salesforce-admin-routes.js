@@ -1,5 +1,6 @@
 import express from 'express';
 import { createClient } from '@supabase/supabase-js';
+import crypto from 'crypto';
 import { logInfo, logError, logWarn, logDebug } from '../../../../logger.js';
 import SalesforceCredentialsService from '../services/SalesforceCredentialsService.js';
 import SalesforceIntegrationsService from '../services/SalesforceIntegrationsService.js';
@@ -8,10 +9,30 @@ import SalesforceApiService from '../services/SalesforceApiService.js';
 
 const router = express.Router();
 
+// Store for PKCE verifiers (in production, use Redis or database)
+const pkceVerifiers = new Map();
+
 const supabaseServiceRole = createClient(
     process.env.SUPABASE_URL,
     process.env.SUPABASE_SERVICE_ROLE_KEY
 );
+
+/**
+ * Generate PKCE code verifier and challenge
+ * @returns {Object} { codeVerifier, codeChallenge }
+ */
+function generatePKCE() {
+    // Generate a random code verifier (43-128 characters)
+    const codeVerifier = crypto.randomBytes(32).toString('base64url');
+    
+    // Create SHA-256 hash of the verifier
+    const hash = crypto.createHash('sha256').update(codeVerifier).digest();
+    
+    // Base64url encode the hash to create the challenge
+    const codeChallenge = hash.toString('base64url');
+    
+    return { codeVerifier, codeChallenge };
+}
 
 /**
  * POST /api/v1/salesforce/admin/connect
@@ -46,7 +67,14 @@ router.post('/connect', async (req, res) => {
             });
         }
 
-        // Generate OAuth authorization URL
+        // Generate PKCE parameters
+        const { codeVerifier, codeChallenge } = generatePKCE();
+        
+        // Store code verifier for later use in callback (expires in 10 minutes)
+        pkceVerifiers.set(organizationId, codeVerifier);
+        setTimeout(() => pkceVerifiers.delete(organizationId), 10 * 60 * 1000);
+        
+        // Generate OAuth authorization URL with PKCE
         const callbackUrl = `${process.env.APP_BASE_URL || 'https://app.lojiq.ai'}/api/v1/salesforce/admin/callback`;
         const state = Buffer.from(JSON.stringify({ organizationId })).toString('base64');
         
@@ -55,9 +83,11 @@ router.post('/connect', async (req, res) => {
             `client_id=${encodeURIComponent(clientId)}&` +
             `redirect_uri=${encodeURIComponent(callbackUrl)}&` +
             `state=${state}&` +
+            `code_challenge=${codeChallenge}&` +
+            `code_challenge_method=S256&` +
             `prompt=consent`;
 
-        logInfo('SalesforceAdminRoutes', 'OAuth connection initiated', { organizationId });
+        logInfo('SalesforceAdminRoutes', 'OAuth connection initiated with PKCE', { organizationId });
 
         res.json({
             success: true,
@@ -117,6 +147,16 @@ router.get('/callback', async (req, res) => {
         // Decode state to get organization ID
         const { organizationId } = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
 
+        // Get stored PKCE verifier
+        const codeVerifier = pkceVerifiers.get(organizationId);
+        if (!codeVerifier) {
+            logError('SalesforceAdminRoutes', 'PKCE verifier not found or expired', { organizationId });
+            return res.status(400).send('OAuth session expired. Please try connecting again.');
+        }
+
+        // Clean up the verifier immediately after retrieving it
+        pkceVerifiers.delete(organizationId);
+
         // Get stored credentials
         const credResult = await SalesforceCredentialsService.getCredentials(organizationId);
         if (!credResult.success) {
@@ -125,7 +165,7 @@ router.get('/callback', async (req, res) => {
 
         const { clientId, clientSecret, instanceUrl } = credResult.credentials;
 
-        // Exchange authorization code for tokens
+        // Exchange authorization code for tokens with PKCE verifier
         const callbackUrl = `${process.env.APP_BASE_URL || 'https://app.lojiq.ai'}/api/v1/salesforce/admin/callback`;
         
         const tokenResponse = await fetch(`${instanceUrl}/services/oauth2/token`, {
@@ -138,7 +178,8 @@ router.get('/callback', async (req, res) => {
                 code,
                 client_id: clientId,
                 client_secret: clientSecret,
-                redirect_uri: callbackUrl
+                redirect_uri: callbackUrl,
+                code_verifier: codeVerifier
             })
         });
 
