@@ -33,14 +33,19 @@ export function SalesforceIntegration() {
   }, [organization?.id]);
 
   const loadStatus = async () => {
-    if (!organization?.id) return;
+    if (!organization?.id) {
+      console.log('[Salesforce] No organization ID, skipping status load');
+      return;
+    }
     
+    console.log('[Salesforce] Loading status for org:', organization.id);
     try {
       setLoading(true);
       const result = await salesforceApi.getStatus(organization.id);
+      console.log('[Salesforce] Status loaded:', result);
       setStatus(result);
     } catch (error) {
-      console.error('Failed to load Salesforce status:', error);
+      console.error('[Salesforce] Failed to load status:', error);
       setStatus({ connected: false, error: 'Failed to load status' });
     } finally {
       setLoading(false);
@@ -48,20 +53,33 @@ export function SalesforceIntegration() {
   };
 
   const handleConnect = async () => {
-    if (!organization?.id) return;
+    if (!organization?.id) {
+      console.log('[Salesforce] No organization ID, cannot connect');
+      return;
+    }
+    
+    console.log('[Salesforce] Starting connection with config:', {
+      instanceUrl: config.instanceUrl,
+      hasClientId: !!config.clientId,
+      hasClientSecret: !!config.clientSecret
+    });
     
     try {
       setConnecting(true);
       const result = await salesforceApi.connect(organization.id, config);
+      console.log('[Salesforce] Connect API response:', result);
       
       if (result.success && result.authorizationUrl) {
+        console.log('[Salesforce] Opening OAuth window:', result.authorizationUrl);
         // Open OAuth flow in new window
         window.open(result.authorizationUrl, '_blank', 'width=600,height=700');
         
         // Poll for connection completion
         const pollInterval = setInterval(async () => {
+          console.log('[Salesforce] Polling for connection status...');
           const newStatus = await salesforceApi.getStatus(organization.id);
           if (newStatus.connected) {
+            console.log('[Salesforce] Connection successful!');
             clearInterval(pollInterval);
             setStatus(newStatus);
             setShowConfig(false);
@@ -71,12 +89,16 @@ export function SalesforceIntegration() {
 
         // Stop polling after 5 minutes
         setTimeout(() => {
+          console.log('[Salesforce] Stopping poll after timeout');
           clearInterval(pollInterval);
           setConnecting(false);
         }, 300000);
+      } else {
+        console.error('[Salesforce] Connect failed:', result);
+        setConnecting(false);
       }
     } catch (error) {
-      console.error('Failed to connect Salesforce:', error);
+      console.error('[Salesforce] Connect error:', error);
       setConnecting(false);
     }
   };
@@ -153,7 +175,12 @@ export function SalesforceIntegration() {
       <div className="space-y-2">
         {!status.connected && !showConfig && (
           <button
-            onClick={() => setShowConfig(true)}
+            onClick={() => {
+              console.log('[Salesforce] Connect button clicked!');
+              console.log('[Salesforce] Current state - showConfig:', showConfig, 'connected:', status.connected);
+              setShowConfig(true);
+              console.log('[Salesforce] setShowConfig(true) called');
+            }}
             className="w-full px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors"
           >
             Connect Salesforce
