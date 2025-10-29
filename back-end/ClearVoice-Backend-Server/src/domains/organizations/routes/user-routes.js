@@ -1074,8 +1074,7 @@ router.get('/admin/users', isMasterAdmin, async (req, res) => {
                 roles!inner(
                     id,
                     name,
-                    slug,
-                    display_name
+                    slug
                 ),
                 organizations!inner(
                     id,
@@ -1107,7 +1106,6 @@ router.get('/admin/users', isMasterAdmin, async (req, res) => {
                     role_id: m.role_id,
                     role_name: m.roles?.name,
                     role_slug: m.roles?.slug,
-                    role_display_name: m.roles?.display_name,
                     is_active: m.is_active,
                     joined_at: m.created_at
                 }))
