@@ -80,7 +80,35 @@ router.post('/connect', async (req, res) => {
  */
 router.get('/callback', async (req, res) => {
     try {
-        const { code, state } = req.query;
+        const { code, state, error, error_description } = req.query;
+
+        // Handle OAuth errors from Salesforce
+        if (error) {
+            logError('SalesforceAdminRoutes', 'OAuth error from Salesforce', { 
+                error,
+                error_description,
+                state 
+            });
+            return res.send(`
+                <html>
+                    <head><title>Salesforce Connection Error</title></head>
+                    <body style="font-family: Arial; padding: 50px; text-align: center;">
+                        <h1 style="color: red;">✗ Salesforce Connection Failed</h1>
+                        <p style="font-size: 18px; color: #666;"><strong>Error:</strong> ${error}</p>
+                        <p style="font-size: 16px; color: #666;">${error_description || 'No description provided'}</p>
+                        <div style="margin-top: 30px; padding: 20px; background: #f5f5f5; border-radius: 8px; text-align: left;">
+                            <h3>Common Solutions:</h3>
+                            <ul>
+                                <li><strong>Invalid Client ID:</strong> Make sure the Client ID matches your Salesforce Connected App's Consumer Key</li>
+                                <li><strong>Redirect URI Mismatch:</strong> Verify your Salesforce Connected App has this callback URL: <code>https://app.lojiq.ai/api/v1/salesforce/admin/callback</code></li>
+                                <li><strong>App Not Approved:</strong> Wait 2-10 minutes after creating the Connected App for Salesforce to activate it</li>
+                            </ul>
+                        </div>
+                        <p style="margin-top: 30px;">You can close this window and try again.</p>
+                    </body>
+                </html>
+            `);
+        }
 
         if (!code || !state) {
             return res.status(400).send('Missing code or state parameter');
