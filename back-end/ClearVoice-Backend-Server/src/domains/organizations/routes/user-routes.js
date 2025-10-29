@@ -1002,4 +1002,133 @@ router.post('/cleanup-orphaned', isMasterAdmin, async (req, res) => {
     }
 });
 
+// --- Get all users with organization memberships (Master Admin only) ---
+router.get('/admin/users', isMasterAdmin, async (req, res) => {
+    try {
+        let { limit = 50, page = 1, search } = req.query;
+        limit = parseInt(limit, 10);
+        page = parseInt(page, 10);
+        
+        const offset = (page - 1) * limit;
+
+        if (isNaN(limit) || isNaN(page) || limit < 1 || page < 1) {
+            return res.status(400).json({ message: 'Invalid limit or page parameter. Both must be > 0.' });
+        }
+
+        const serviceRoleSupabase = createClient(
+            process.env.SUPABASE_URL,
+            process.env.SUPABASE_SERVICE_ROLE_KEY,
+            {
+                auth: {
+                    autoRefreshToken: false,
+                    persistSession: false
+                }
+            }
+        );
+
+        // Build query for all users with their organization memberships and system roles
+        let userQuery = serviceRoleSupabase
+            .from('users')
+            .select(`
+                id, username, email, full_name, created_at, last_login, status, updated_at
+            `, { count: 'exact' })
+            .order('created_at', { ascending: false });
+
+        // Apply search filter if provided
+        if (search) {
+            const escapedSearch = search.replace(/[%_]/g, '\\$&');
+            userQuery = userQuery.or(`email.ilike.%${escapedSearch}%,full_name.ilike.%${escapedSearch}%`);
+        }
+
+        const { data: users, error: usersError, count } = await userQuery
+            .range(offset, offset + limit - 1);
+
+        if (usersError) {
+            console.error('[AdminUsers] Error fetching users:', usersError);
+            return res.status(500).json({ 
+                message: 'Error fetching users',
+                error: usersError.message 
+            });
+        }
+
+        // Fetch system roles for all users
+        const userIds = users.map(u => u.id);
+        const { data: systemRoles, error: rolesError } = await serviceRoleSupabase
+            .from('user_system_roles')
+            .select('user_id, role_name, assigned_at')
+            .in('user_id', userIds);
+
+        if (rolesError) {
+            console.error('[AdminUsers] Error fetching system roles:', rolesError);
+        }
+
+        // Fetch organization memberships for all users
+        const { data: orgMemberships, error: orgError } = await serviceRoleSupabase
+            .from('user_roles')
+            .select(`
+                user_id,
+                organization_id,
+                role_id,
+                is_active,
+                created_at,
+                roles!inner(
+                    id,
+                    name,
+                    slug,
+                    display_name
+                ),
+                organizations!inner(
+                    id,
+                    name,
+                    status
+                )
+            `)
+            .in('user_id', userIds);
+
+        if (orgError) {
+            console.error('[AdminUsers] Error fetching organization memberships:', orgError);
+        }
+
+        // Combine data
+        const enrichedUsers = users.map(user => {
+            const userSystemRoles = systemRoles?.filter(r => r.user_id === user.id) || [];
+            const userOrgMemberships = orgMemberships?.filter(m => m.user_id === user.id) || [];
+
+            return {
+                ...user,
+                system_roles: userSystemRoles.map(r => ({
+                    role_name: r.role_name,
+                    assigned_at: r.assigned_at
+                })),
+                organization_memberships: userOrgMemberships.map(m => ({
+                    organization_id: m.organization_id,
+                    organization_name: m.organizations?.name,
+                    organization_status: m.organizations?.status,
+                    role_id: m.role_id,
+                    role_name: m.roles?.name,
+                    role_slug: m.roles?.slug,
+                    role_display_name: m.roles?.display_name,
+                    is_active: m.is_active,
+                    joined_at: m.created_at
+                }))
+            };
+        });
+
+        return res.status(200).json({
+            data: enrichedUsers,
+            total: count,
+            limit,
+            offset,
+            page
+        });
+
+    } catch (error) {
+        console.error('[AdminUsers] Unexpected error:', error);
+        return res.status(500).json({
+            message: 'Unexpected error fetching users',
+            error: process.env.NODE_ENV === 'development' ? error.message : undefined
+        });
+    }
+});
+
 export default router;
