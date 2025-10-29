@@ -29,7 +29,6 @@ interface OrganizationMembership {
   role_id: string;
   role_name: string;
   role_slug: string;
-  role_display_name: string;
   is_active: boolean;
   joined_at: string;
 }
@@ -609,7 +608,7 @@ const SystemUsersManager: React.FC = () => {
                                 <div
                                   key={org.organization_id}
                                   className="px-3 py-1 bg-purple-500/20 border border-purple-500/30 text-purple-300 rounded-lg"
-                                  title={`${org.role_display_name || org.role_name}`}
+                                  title={org.role_name}
                                 >
                                   <span className="text-xs font-medium">{org.organization_name}</span>
                                 </div>
