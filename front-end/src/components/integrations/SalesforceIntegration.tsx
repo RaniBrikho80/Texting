@@ -12,6 +12,7 @@ interface SalesforceStatus {
 }
 
 export function SalesforceIntegration() {
+  console.log('[Salesforce] Component mounted/rendered');
   const { organization } = useOrganization();
   const [status, setStatus] = useState<SalesforceStatus>({ connected: false });
   const [loading, setLoading] = useState(true);
