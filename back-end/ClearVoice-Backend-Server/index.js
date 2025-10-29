@@ -344,7 +344,8 @@ const organizationIdMiddleware = async (req, res, next) => {
         '/api/v1/subscriptions/status', // Subscription status check - determines user's organization state
         '/api/v1/subscriptions',     // New subscription creation - creates organization as part of process
         '/api/v1/onboarding',        // Onboarding routes - organization setup after subscription
-        '/api/v1/support/tickets'    // Support tickets - header optional for "All Organizations" view
+        '/api/v1/support/tickets',    // Support tickets - header optional for "All Organizations" view
+        '/api/v1/salesforce'         // Salesforce OAuth callbacks and intake webhooks - org ID in state/webhook payload
     ];
 
     // Check if the current request path starts with any of the noHeaderRequiredRoutes

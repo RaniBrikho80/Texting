@@ -6,8 +6,10 @@ import { salesforceApi } from '../../lib/portalApi';
 
 interface SalesforceStatus {
   connected: boolean;
+  connectionStatus?: 'active' | 'error';
   instanceUrl?: string;
-  lastSync?: string;
+  tokenExpiry?: string;
+  lastError?: string;
   error?: string;
 }
 
@@ -18,6 +20,11 @@ export function SalesforceIntegration() {
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState(false);
   const [showConfig, setShowConfig] = useState(false);
+  
+  // Helper to check if Salesforce is truly connected (has valid OAuth tokens)
+  const isActuallyConnected = (statusData: SalesforceStatus) => {
+    return statusData.connected && statusData.connectionStatus === 'active';
+  };
   
   // Connection form state
   const [config, setConfig] = useState({
@@ -79,7 +86,7 @@ export function SalesforceIntegration() {
         const pollInterval = setInterval(async () => {
           console.log('[Salesforce] Polling for connection status...');
           const newStatus = await salesforceApi.getStatus(organization.id);
-          if (newStatus.connected) {
+          if (isActuallyConnected(newStatus)) {
             console.log('[Salesforce] Connection successful!');
             clearInterval(pollInterval);
             setStatus(newStatus);
@@ -146,8 +153,8 @@ export function SalesforceIntegration() {
       {/* Header */}
       <div className="flex items-start justify-between mb-4">
         <div className="flex items-center gap-3">
-          <div className={`p-2 rounded-lg ${status.connected ? 'bg-green-500/20' : 'bg-blue-500/20'}`}>
-            <Cloud className={`w-6 h-6 ${status.connected ? 'text-green-400' : 'text-blue-400'}`} />
+          <div className={`p-2 rounded-lg ${isActuallyConnected(status) ? 'bg-green-500/20' : 'bg-blue-500/20'}`}>
+            <Cloud className={`w-6 h-6 ${isActuallyConnected(status) ? 'text-green-400' : 'text-blue-400'}`} />
           </div>
           <div>
             <h3 className="text-lg font-semibold text-white">Salesforce</h3>
@@ -155,7 +162,7 @@ export function SalesforceIntegration() {
           </div>
         </div>
         
-        {status.connected ? (
+        {isActuallyConnected(status) ? (
           <CheckCircle className="w-5 h-5 text-green-400" />
         ) : (
           <AlertCircle className="w-5 h-5 text-slate-500" />
@@ -166,12 +173,12 @@ export function SalesforceIntegration() {
       <div className="space-y-3 mb-4">
         <div className="flex items-center justify-between text-sm">
           <span className="text-slate-400">Status:</span>
-          <span className={status.connected ? 'text-green-400' : 'text-slate-500'}>
-            {status.connected ? 'Connected' : 'Not Connected'}
+          <span className={isActuallyConnected(status) ? 'text-green-400' : 'text-slate-500'}>
+            {isActuallyConnected(status) ? 'Connected' : 'Not Connected'}
           </span>
         </div>
         
-        {status.connected && status.instanceUrl && (
+        {isActuallyConnected(status) && status.instanceUrl && (
           <div className="flex items-center justify-between text-sm">
             <span className="text-slate-400">Instance:</span>
             <span className="text-white">{status.instanceUrl.replace('https://', '')}</span>
@@ -181,7 +188,7 @@ export function SalesforceIntegration() {
 
       {/* Actions */}
       <div className="space-y-2">
-        {!status.connected && !showConfig && (
+        {!isActuallyConnected(status) && !showConfig && (
           <button
             onClick={handleShowConfig}
             onMouseDown={(e) => {
@@ -195,7 +202,7 @@ export function SalesforceIntegration() {
           </button>
         )}
 
-        {showConfig && !status.connected && (
+        {showConfig && !isActuallyConnected(status) && (
           <div className="space-y-3 pt-2 border-t border-slate-700/50">
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-1">
@@ -270,7 +277,7 @@ export function SalesforceIntegration() {
           </div>
         )}
 
-        {status.connected && (
+        {isActuallyConnected(status) && (
           <div className="flex gap-2">
             <button
               onClick={() => window.location.href = `/admin?tab=integrations&config=salesforce`}
@@ -290,7 +297,7 @@ export function SalesforceIntegration() {
       </div>
 
       {/* Help Text */}
-      {!status.connected && !showConfig && (
+      {!isActuallyConnected(status) && !showConfig && (
         <div className="mt-4 pt-4 border-t border-slate-700/50">
           <p className="text-xs text-slate-400">
             Connect your Salesforce account to automatically capture leads and intake information during AI receptionist calls.
