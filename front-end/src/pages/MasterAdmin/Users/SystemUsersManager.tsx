@@ -468,7 +468,7 @@ const SystemUsersManager: React.FC = () => {
   };
 
   const filteredUsers = users.filter(user =>
-    user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (user.email || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
     (user.full_name || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
 
