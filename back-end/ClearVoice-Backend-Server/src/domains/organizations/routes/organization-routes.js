@@ -940,12 +940,12 @@ router.post('/:orgId/members', requireApprovedOrganization, requireAnyPermission
 
     // MIGRATION: Assign role using RoleService instead of direct INSERT to organization_memberships
     try {
-      // First, get the role ID from the role name/slug
+      // First, get the role ID from the role slug
       const { data: roleData, error: roleError } = await supabase
         .from('roles')
-        .select('id')
+        .select('id, name')
         .eq('organization_id', orgId)
-        .eq('name', role.trim())
+        .eq('slug', role.trim())
         .eq('is_active', true)
         .single();
 
