@@ -940,7 +940,7 @@ router.post('/:orgId/members', requireApprovedOrganization, requireAnyPermission
 
     // MIGRATION: Assign role using RoleService instead of direct INSERT to organization_memberships
     try {
-      const RoleService = (await import('./services/RoleService.js')).default;
+      const RoleService = (await import('../services/RoleService.js')).default;
       const roleService = new RoleService();
       
       const roleAssignment = await roleService.assignRole(user_id, orgId, role.trim());
@@ -1049,7 +1049,7 @@ router.put('/:orgId/members/:userId', requireApprovedOrganization, requireAnyPer
   try {
     // MIGRATION: Update role using RoleService instead of direct UPDATE to organization_memberships
     try {
-      const RoleService = (await import('./services/RoleService.js')).default;
+      const RoleService = (await import('../services/RoleService.js')).default;
       const roleService = new RoleService();
       
       // First remove existing role, then assign new role
@@ -1102,7 +1102,7 @@ router.delete('/:orgId/members/:userId', requireApprovedOrganization, requireAny
   try {
     // MIGRATION: Remove user from organization using RoleService instead of direct DELETE from organization_memberships
     try {
-      const RoleService = (await import('./services/RoleService.js')).default;
+      const RoleService = (await import('../services/RoleService.js')).default;
       const roleService = new RoleService();
       
       const removeResult = await roleService.removeUserFromOrganization(userId, orgId);
