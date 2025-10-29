@@ -1265,9 +1265,9 @@ router.get('/admin/all-with-roles', isMasterAdmin, async (req, res) => {
     const orgIds = organizations.map(org => org.id);
     const { data: roles, error: rolesError } = await supabase
       .from('roles')
-      .select('id, name, slug, display_name, description, organization_id')
+      .select('id, name, slug, description, organization_id')
       .in('organization_id', orgIds)
-      .order('display_name');
+      .order('name');
 
     if (rolesError) {
       console.error('Error fetching roles:', rolesError);
