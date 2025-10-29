@@ -7,8 +7,15 @@ import { VicidialIntegration } from './integrations/VicidialIntegration';
 export function IntegrationsHub() {
   const [activeTab, setActiveTab] = useState<'available' | 'settings'>('available');
 
+  console.log('[IntegrationsHub] Component rendered, activeTab:', activeTab);
+
+  const handleTabClick = (tab: 'available' | 'settings') => {
+    console.log('[IntegrationsHub] Tab clicked:', tab);
+    setActiveTab(tab);
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" style={{ pointerEvents: 'auto', position: 'relative', zIndex: 1 }}>
       {/* Header */}
       <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-xl p-6 border border-slate-700/50 shadow-xl">
         <div className="flex items-center gap-3 mb-2">
@@ -25,12 +32,15 @@ export function IntegrationsHub() {
       {/* Tabs */}
       <div className="flex gap-2 border-b border-slate-700/50">
         <button
-          onClick={() => setActiveTab('available')}
-          className={`px-4 py-2 font-medium transition-all ${
+          onClick={() => handleTabClick('available')}
+          onMouseDown={(e) => console.log('[IntegrationsHub] Available tab mousedown', e)}
+          type="button"
+          className={`px-4 py-2 font-medium transition-all cursor-pointer ${
             activeTab === 'available'
               ? 'text-purple-400 border-b-2 border-purple-400'
               : 'text-slate-400 hover:text-slate-300'
           }`}
+          style={{ pointerEvents: 'auto', zIndex: 10 }}
         >
           <div className="flex items-center gap-2">
             <Plug className="w-4 h-4" />
@@ -38,12 +48,15 @@ export function IntegrationsHub() {
           </div>
         </button>
         <button
-          onClick={() => setActiveTab('settings')}
-          className={`px-4 py-2 font-medium transition-all ${
+          onClick={() => handleTabClick('settings')}
+          onMouseDown={(e) => console.log('[IntegrationsHub] Settings tab mousedown', e)}
+          type="button"
+          className={`px-4 py-2 font-medium transition-all cursor-pointer ${
             activeTab === 'settings'
               ? 'text-purple-400 border-b-2 border-purple-400'
               : 'text-slate-400 hover:text-slate-300'
           }`}
+          style={{ pointerEvents: 'auto', zIndex: 10 }}
         >
           <div className="flex items-center gap-2">
             <Settings className="w-4 h-4" />
