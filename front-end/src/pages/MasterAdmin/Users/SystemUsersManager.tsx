@@ -9,16 +9,29 @@ import {
   CheckCircle2,
   Search,
   Shield,
-  Edit3,
-  X
+  X,
+  Building2
 } from 'lucide-react';
 import { fetchWithAuth } from '../../../lib/fetchWithAuth';
 import { useNotifications } from '../../../components/NotificationSystem';
+import { ManageOrganizationsModal } from '../../../components/ManageOrganizationsModal';
 
 interface SystemRole {
   role_name: string;
   assigned_at: string;
-  assigned_by: string | null;
+  assigned_by?: string | null;
+}
+
+interface OrganizationMembership {
+  organization_id: string;
+  organization_name: string;
+  organization_status: string;
+  role_id: string;
+  role_name: string;
+  role_slug: string;
+  role_display_name: string;
+  is_active: boolean;
+  joined_at: string;
 }
 
 interface User {
@@ -28,6 +41,7 @@ interface User {
   created_at: string;
   system_role: string | null; // Legacy role
   system_roles?: SystemRole[]; // New multi-role system
+  organization_memberships?: OrganizationMembership[];
 }
 
 interface RoleDefinition {
@@ -341,6 +355,7 @@ const SystemUsersManager: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [managingOrgsUser, setManagingOrgsUser] = useState<User | null>(null);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -358,34 +373,14 @@ const SystemUsersManager: React.FC = () => {
     try {
       setLoading(true);
       
-      // Fetch all users with system roles
+      // Fetch all users with system roles and organization memberships
       const response = await fetchWithAuth(
-        `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/users`
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/users/admin/users?limit=100`
       );
 
       if (response.ok) {
         const data = await response.json();
-        
-        // Fetch roles for each user
-        const usersWithRoles = await Promise.all(
-          (data.users || []).map(async (user: User) => {
-            try {
-              const rolesResponse = await fetchWithAuth(
-                `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/users/${user.id}/system-roles`
-              );
-              
-              if (rolesResponse.ok) {
-                const rolesData = await rolesResponse.json();
-                return { ...user, system_roles: rolesData.roles };
-              }
-              return user;
-            } catch {
-              return user;
-            }
-          })
-        );
-        
-        setUsers(usersWithRoles);
+        setUsers(data.data || []);
       } else {
         throw new Error('Failed to load users');
       }
@@ -515,8 +510,33 @@ const SystemUsersManager: React.FC = () => {
 
       {/* Users List */}
       {loading ? (
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="w-8 h-8 animate-spin text-indigo-400" />
+        <div className="grid gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              className="p-6 bg-slate-800/50 rounded-xl border border-slate-700 animate-pulse"
+            >
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 bg-slate-700 rounded-full" />
+                <div className="flex-1 space-y-3">
+                  <div className="h-5 bg-slate-700 rounded w-1/3" />
+                  <div className="h-4 bg-slate-700 rounded w-1/2" />
+                  <div className="flex gap-2">
+                    <div className="h-8 bg-slate-700 rounded w-24" />
+                    <div className="h-8 bg-slate-700 rounded w-28" />
+                  </div>
+                  <div className="flex gap-2 pt-2">
+                    <div className="h-6 bg-slate-700 rounded w-32" />
+                    <div className="h-6 bg-slate-700 rounded w-36" />
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <div className="h-10 w-32 bg-slate-700 rounded-lg" />
+                  <div className="h-10 w-40 bg-slate-700 rounded-lg" />
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       ) : filteredUsers.length === 0 ? (
         <motion.div
@@ -564,31 +584,67 @@ const SystemUsersManager: React.FC = () => {
                           {user.email}
                         </p>
                         
-                        {/* Roles */}
-                        <div className="flex flex-wrap gap-2 mt-3">
-                          {roles.length > 0 ? (
-                            roles.map(role => (
-                              <RoleBadge key={role} roleName={role} />
-                            ))
-                          ) : (
-                            <div className="px-3 py-1 bg-slate-700/50 border border-slate-600 rounded-lg">
-                              <span className="text-xs text-slate-400">No roles assigned</span>
-                            </div>
-                          )}
+                        {/* System Roles */}
+                        <div className="space-y-2 mt-3">
+                          <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">System Roles</p>
+                          <div className="flex flex-wrap gap-2">
+                            {roles.length > 0 ? (
+                              roles.map(role => (
+                                <RoleBadge key={role} roleName={role} />
+                              ))
+                            ) : (
+                              <div className="px-3 py-1 bg-slate-700/50 border border-slate-600 rounded-lg">
+                                <span className="text-xs text-slate-400">No system roles</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Organization Memberships */}
+                        <div className="space-y-2 mt-4">
+                          <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Organizations</p>
+                          <div className="flex flex-wrap gap-2">
+                            {user.organization_memberships && user.organization_memberships.length > 0 ? (
+                              user.organization_memberships.map(org => (
+                                <div
+                                  key={org.organization_id}
+                                  className="px-3 py-1 bg-purple-500/20 border border-purple-500/30 text-purple-300 rounded-lg"
+                                  title={`${org.role_display_name || org.role_name}`}
+                                >
+                                  <span className="text-xs font-medium">{org.organization_name}</span>
+                                </div>
+                              ))
+                            ) : (
+                              <div className="px-3 py-1 bg-slate-700/50 border border-slate-600 rounded-lg">
+                                <span className="text-xs text-slate-400">No organizations</span>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-3 flex-shrink-0">
-                      <motion.button
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                        onClick={() => setEditingUser(user)}
-                        className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition-colors"
-                      >
-                        <Edit3 className="w-4 h-4" />
-                        Edit Roles
-                      </motion.button>
+                      <div className="flex flex-col gap-2">
+                        <motion.button
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => setEditingUser(user)}
+                          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium transition-colors"
+                        >
+                          <Shield className="w-4 h-4" />
+                          System Roles
+                        </motion.button>
+                        <motion.button
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => setManagingOrgsUser(user)}
+                          className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-sm font-medium transition-colors"
+                        >
+                          <Building2 className="w-4 h-4" />
+                          Organizations
+                        </motion.button>
+                      </div>
                       <p className="text-xs text-slate-500">
                         Created {new Date(user.created_at).toLocaleDateString()}
                       </p>
@@ -723,6 +779,19 @@ const SystemUsersManager: React.FC = () => {
           />
         )}
       </AnimatePresence>
+
+      {/* Manage Organizations Modal */}
+      {managingOrgsUser && (
+        <ManageOrganizationsModal
+          isOpen={!!managingOrgsUser}
+          onClose={() => setManagingOrgsUser(null)}
+          user={{
+            ...managingOrgsUser,
+            organization_memberships: managingOrgsUser.organization_memberships || []
+          }}
+          onUpdate={loadUsers}
+        />
+      )}
     </div>
   );
 };

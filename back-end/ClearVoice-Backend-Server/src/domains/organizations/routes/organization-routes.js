@@ -7,7 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import twilio from 'twilio';
 import { v4 as uuidv4, validate as uuidValidate } from 'uuid'; // For generating unique names if needed or placeholder IDs
 import crypto from 'crypto'; // For encryption
-import { authenticateToken, requirePermission, requireAnyPermission } from '../../../shared/middleware/auth.js'; // Import the centralized middleware
+import { authenticateToken, requirePermission, requireAnyPermission, isMasterAdmin } from '../../../shared/middleware/auth.js'; // Import the centralized middleware
 import {
   requireApprovedOrganization,
   allowPendingOrganization,
@@ -1237,5 +1237,62 @@ router.get('/:orgId/features', requireApprovedOrganization, async (req, res) => 
   } catch (error) {
     console.error(`Unhandled error in GET /api/v1/organizations/${orgId}/features:`, error.message);
     res.status(500).json({ error: 'An unexpected error occurred while fetching organization features.', details: error.message });
+  }
+});
+
+/**
+ * @route GET /api/v1/organizations/admin/all-with-roles
+ * @description Get all organizations with their available roles (Master Admin only)
+ * @access Master Administrator
+ */
+router.get('/admin/all-with-roles', isMasterAdmin, async (req, res) => {
+  try {
+    // Fetch all organizations
+    const { data: organizations, error: orgsError } = await supabase
+      .from('organizations')
+      .select('id, name, status, organization_type, created_at')
+      .order('name');
+
+    if (orgsError) {
+      console.error('Error fetching organizations:', orgsError);
+      return res.status(500).json({ 
+        error: 'Failed to fetch organizations',
+        details: orgsError.message 
+      });
+    }
+
+    // Fetch all roles for these organizations
+    const orgIds = organizations.map(org => org.id);
+    const { data: roles, error: rolesError } = await supabase
+      .from('roles')
+      .select('id, name, slug, display_name, description, organization_id')
+      .in('organization_id', orgIds)
+      .order('display_name');
+
+    if (rolesError) {
+      console.error('Error fetching roles:', rolesError);
+      return res.status(500).json({ 
+        error: 'Failed to fetch roles',
+        details: rolesError.message 
+      });
+    }
+
+    // Combine organizations with their roles
+    const orgsWithRoles = organizations.map(org => ({
+      ...org,
+      roles: roles?.filter(role => role.organization_id === org.id) || []
+    }));
+
+    res.json({
+      data: orgsWithRoles,
+      total: orgsWithRoles.length
+    });
+
+  } catch (error) {
+    console.error('Unexpected error fetching organizations with roles:', error);
+    res.status(500).json({ 
+      error: 'An unexpected error occurred',
+      details: error.message 
+    });
   }
 });
