@@ -912,7 +912,9 @@ export async function createUltravoxCall(callDetails) {
                 agentId: effectiveAgent?.agent_id, // ID of the AI agent used
                 leadId: lead?.id,
                 schedulerId: call_type === 'scheduled' ? lead?.scheduler_id : undefined,
-                phoneNumber: lead?.phone_number || lead?.lead_phone || caller_id,
+                // CRITICAL FIX: Ensure phoneNumber is ALWAYS set, even if empty string to prevent filtering
+                // Try multiple sources: lead.phone_number (campaign calls), lead.lead_phone (legacy), caller_id (inbound), or callDetails.to_number (manual dialer)
+                phoneNumber: lead?.phone_number || lead?.lead_phone || caller_id || callDetails.to_number || '',
                 fullName: leadFullName,
                 db_organization_id: context_organization_id, // Organization context of the call
                 organization_id: context_organization_id, // Add organization_id for webhook processing
@@ -922,6 +924,13 @@ export async function createUltravoxCall(callDetails) {
                 explicit_prompt_used: explicit_prompt_content ? 'true' : 'false', // Flag to indicate explicit prompt was used (as string)
                 transfer_mode: transfer_mode || 'softphone', // Transfer mode setting
                 transfer_number: transfer_number || null, // Transfer number setting
+                
+                // Campaign-specific metadata (include campaign_id and agent_id for potential deals detection)
+                ...(callDetails.campaign_id ? {
+                    campaign_id: callDetails.campaign_id,
+                    agent_id: effectiveAgent?.agent_id || callDetails.agent_id,
+                    prompt_version_id: callDetails.prompt_version_id || null
+                } : {}),
                 
                 // Receptionist-specific metadata
                 ...(call_type === 'inbound' && effectiveAgent ? {
@@ -937,7 +946,12 @@ export async function createUltravoxCall(callDetails) {
                 } : {}),
                 
                 ...(lead?.metadata || {}) // Merge any lead-specific metadata
-            }).filter(([_, v]) => v !== undefined && v !== null) // Filter out null/undefined metadata
+            }).filter(([key, v]) => {
+                // CRITICAL: Never filter out phoneNumber, even if empty - we need it in metadata
+                if (key === 'phoneNumber') return true;
+                // Filter out other null/undefined values
+                return v !== undefined && v !== null;
+            })
         )
     };
 

@@ -8575,14 +8575,53 @@ if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
             const callDateTime = details.created || new Date().toISOString();
             // Extract lead info from metadata (adjust keys if necessary)
             const leadName = details.metadata?.full_name || details.metadata?.lead_name || details.metadata?.fullName || '';
-            const phoneNumber = details.metadata?.phoneNumber || ''; // Corrected key to camelCase
+            let phoneNumber = details.metadata?.phoneNumber || ''; // Corrected key to camelCase
             const callLengthSeconds = calculateDuration(details.created, details.ended);
             // No longer fetch or store recordingUrl; handled by new endpoint
 
-            // Validate phone number
-            if (!phoneNumber) {
-                console.error('Missing required phone_number in Ultravox metadata for potential deal:', {
+            // RESILIENCE FIX: If phone number is missing from metadata, try to get it from calls table
+            if (!phoneNumber || phoneNumber.trim() === '') {
+                console.warn('⚠️ Phone number missing from Ultravox metadata, attempting fallback from calls table:', {
                     callId,
+                    organization_id: current_organization_id,
+                    timestamp: new Date().toISOString()
+                });
+                
+                try {
+                    // Try to get phone number from calls table using ultravox_call_id
+                    const { data: callRecord, error: callError } = await supabase
+                        .from('calls')
+                        .select('phone_number, lead_id')
+                        .eq('ultravox_call_id', callId)
+                        .eq('organization_id', current_organization_id)
+                        .maybeSingle();
+                    
+                    if (callRecord?.phone_number) {
+                        phoneNumber = callRecord.phone_number;
+                        console.log('✅ Fallback successful: Retrieved phone number from calls table:', phoneNumber);
+                    } else if (callRecord?.lead_id) {
+                        // Second fallback: Try to get phone number from leads table
+                        const { data: leadRecord, error: leadError } = await supabase
+                            .from('leads')
+                            .select('phone_number')
+                            .eq('id', callRecord.lead_id)
+                            .maybeSingle();
+                        
+                        if (leadRecord?.phone_number) {
+                            phoneNumber = leadRecord.phone_number;
+                            console.log('✅ Fallback successful: Retrieved phone number from leads table:', phoneNumber);
+                        }
+                    }
+                } catch (fallbackError) {
+                    console.error('❌ Fallback phone number lookup failed:', fallbackError);
+                }
+            }
+
+            // Validate phone number after all fallback attempts
+            if (!phoneNumber || phoneNumber.trim() === '') {
+                console.error('❌ CRITICAL: Could not find phone number in metadata or database for potential deal:', {
+                    callId,
+                    organization_id: current_organization_id,
                     metadata: details.metadata,
                     timestamp: new Date().toISOString()
                 });
