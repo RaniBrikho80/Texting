@@ -80,15 +80,29 @@ class SalesforceRetryProcessor {
     }
 
     async retrySubmission(retryItem) {
-        const { id, submission_id, organization_id, salesforce_integration_id, payload, retry_count } = retryItem;
+        const { id, salesforce_submission_id, retry_count } = retryItem;
 
         try {
-            logInfo(`[SalesforceRetryProcessor] Retrying submission ${submission_id} (attempt ${retry_count + 1})`);
+            logInfo(`[SalesforceRetryProcessor] Retrying submission ${salesforce_submission_id} (attempt ${retry_count + 1})`);
 
+            // Get submission details
+            const { data: submission, error: submissionError } = await supabaseServiceRole
+                .from('salesforce_submissions')
+                .select('*')
+                .eq('id', salesforce_submission_id)
+                .single();
+
+            if (submissionError || !submission) {
+                logError(`[SalesforceRetryProcessor] Submission not found for retry item ${id}`);
+                await this.markAsFailed(id, 'Submission record not found');
+                return;
+            }
+
+            // Get integration config
             const { data: integration, error: integrationError } = await supabaseServiceRole
                 .from('salesforce_integrations')
                 .select('*')
-                .eq('id', salesforce_integration_id)
+                .eq('id', submission.salesforce_integration_id)
                 .single();
 
             if (integrationError || !integration) {
@@ -97,63 +111,59 @@ class SalesforceRetryProcessor {
                 return;
             }
 
-            // Fetch credentials separately via organization_id
-            const { data: credentials, error: credentialsError } = await supabaseServiceRole
-                .from('salesforce_credentials')
-                .select('*')
-                .eq('organization_id', organization_id)
-                .eq('is_active', true)
-                .single();
-
-            if (credentialsError || !credentials) {
-                logError(`[SalesforceRetryProcessor] No credentials found for organization ${organization_id}`);
-                await this.markAsFailed(id, 'Salesforce credentials not found');
-                return;
-            }
-
-            const salesforceService = new SalesforceApiService(credentials.id);
-
-            let salesforceRecordId;
-
-            if (integration.object_type === 'Lead') {
-                const leadData = this.mapToLead(payload, integration);
-                const result = await salesforceService.createLead(leadData);
-                salesforceRecordId = result.id;
-            } else if (integration.object_type === 'Case') {
-                const caseData = this.mapToCase(payload, integration);
-                const result = await salesforceService.createCase(caseData);
-                salesforceRecordId = result.id;
-            } else if (integration.object_type === 'Contact') {
-                const contactData = this.mapToContact(payload, integration);
-                const result = await salesforceService.createContact(contactData);
-                salesforceRecordId = result.id;
-            } else {
-                throw new Error(`Unsupported object type: ${integration.object_type}`);
-            }
-
-            await SalesforceSubmissionsService.updateSubmissionStatus(
-                submission_id,
-                'success',
-                salesforceRecordId
+            // Use the updated SalesforceApiService.submitIntakeData method
+            // This automatically routes to Lead or Opportunity based on data completeness
+            const result = await SalesforceApiService.submitIntakeData(
+                submission.organization_id,
+                integration,
+                submission.submission_data
             );
 
+            if (!result.success) {
+                throw new Error(result.error);
+            }
+
+            // Update submission record with success
+            await supabaseServiceRole
+                .from('salesforce_submissions')
+                .update({
+                    submission_status: 'success',
+                    salesforce_record_id: result.recordId,
+                    salesforce_object_type: result.objectType,
+                    submission_path: result.submissionPath || null,
+                    updated_at: new Date().toISOString()
+                })
+                .eq('id', salesforce_submission_id);
+
+            // Remove from retry queue
             await this.removeFromQueue(id);
 
-            logInfo(`[SalesforceRetryProcessor] Successfully retried submission ${submission_id}`);
+            logInfo(`[SalesforceRetryProcessor] Successfully retried submission ${salesforce_submission_id}`, {
+                objectType: result.objectType,
+                recordId: result.recordId,
+                submissionPath: result.submissionPath
+            });
+
         } catch (error) {
-            logError(`[SalesforceRetryProcessor] Retry failed for submission ${submission_id}:`, error);
+            logError(`[SalesforceRetryProcessor] Retry failed for submission ${salesforce_submission_id}:`, error);
 
             const newRetryCount = retry_count + 1;
 
             if (newRetryCount >= 5) {
                 await this.markAsFailed(id, error.message);
-                await SalesforceSubmissionsService.updateSubmissionStatus(
-                    submission_id,
-                    'failed',
-                    null,
-                    error.message
-                );
-                logError(`[SalesforceRetryProcessor] Max retries reached for submission ${submission_id}`);
+                
+                // Update submission as failed
+                await supabaseServiceRole
+                    .from('salesforce_submissions')
+                    .update({
+                        submission_status: 'failed',
+                        error_message: error.message,
+                        max_retries_reached: true,
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq('id', salesforce_submission_id);
+
+                logError(`[SalesforceRetryProcessor] Max retries reached for submission ${salesforce_submission_id}`);
             } else {
                 const nextRetryAt = this.calculateNextRetry(newRetryCount);
                 await this.updateRetryItem(id, newRetryCount, nextRetryAt, error.message);

@@ -8,6 +8,7 @@ import { logInfo, logError, logWarn } from '../../../shared/logger.js';
 import { debugLog, webhookLog, campaignLog, logCampaignDebug, logWebhookDebug, logDIDDebug } from '../../../shared/logging-config.js';
 import ContextAwarenessEngine from '../../campaigns/services/ContextAwarenessEngine.js';
 import PromptBuilder from '../../campaigns/services/PromptBuilder.js';
+import { buildSelectedTools } from './ToolRegistry.js';
 
 dotenv.config();
 
@@ -831,7 +832,13 @@ export async function createUltravoxCall(callDetails) {
     });
     
     config.temperature = effectiveAgent?.temperature ?? baseCallConfig.temperature;
-    config.selectedTools = effectiveAgent?.tools || selectedTools; // Agent-specific tools or default
+    
+    // Build proper tool definitions from tool IDs
+    if (effectiveAgent?.tools && Array.isArray(effectiveAgent.tools)) {
+        config.selectedTools = buildSelectedTools(effectiveAgent.tools) || selectedTools;
+    } else {
+        config.selectedTools = selectedTools; // Use default tools
+    }
     
     // Enhanced voice selection debugging for special numbers
     console.log('🎤 Voice Selection Debug:', {

@@ -152,6 +152,8 @@ router.post('/submit_intake', async (req, res) => {
             .update({
                 submission_status: 'success',
                 salesforce_record_id: salesforceResult.recordId,
+                salesforce_object_type: salesforceResult.objectType,
+                submission_path: salesforceResult.submissionPath || null,
                 updated_at: new Date().toISOString()
             })
             .eq('id', submission.id);
@@ -159,7 +161,9 @@ router.post('/submit_intake', async (req, res) => {
         console.log('[SalesforceTool] Salesforce submission successful:', {
             submissionId: submission.id,
             salesforceRecordId: salesforceResult.recordId,
-            objectType: salesforceResult.objectType
+            objectType: salesforceResult.objectType,
+            submissionPath: salesforceResult.submissionPath,
+            accountId: salesforceResult.accountId
         });
 
         // Step 6: Log activity
