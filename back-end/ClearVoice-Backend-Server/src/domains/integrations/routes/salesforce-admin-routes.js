@@ -329,6 +329,92 @@ router.get('/callback', async (req, res) => {
         const tokenData = await tokenResponse.json();
         const { access_token, refresh_token, instance_url } = tokenData;
 
+        // Log the token response for debugging (excluding sensitive tokens)
+        logInfo('SalesforceAdminRoutes', 'Token exchange response received', {
+            organizationId,
+            hasAccessToken: !!access_token,
+            hasRefreshToken: !!refresh_token,
+            instanceUrl: instance_url,
+            tokenType: tokenData.token_type,
+            scope: tokenData.scope
+        });
+
+        // CRITICAL: Validate that Salesforce returned a refresh token
+        if (!refresh_token) {
+            logError('SalesforceAdminRoutes', 'MISSING REFRESH TOKEN - Salesforce did not return a refresh token', {
+                organizationId,
+                tokenDataKeys: Object.keys(tokenData),
+                scope: tokenData.scope,
+                hint: 'Check Connected App OAuth scopes - must include "Perform requests at any time (refresh_token, offline_access)" AND uncheck "Require Secret for Web Server Flow"'
+            });
+            
+            return res.status(500).send(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Salesforce Configuration Error</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 40px; max-width: 800px; margin: 0 auto; }
+                        h1 { color: #c41e3a; }
+                        .error { background: #fee; padding: 20px; border-radius: 8px; margin: 30px 0; border: 1px solid #fcc; }
+                        .fix-steps { background: #f5f5f5; padding: 20px; border-radius: 8px; margin: 30px 0; }
+                        .fix-steps ol { text-align: left; line-height: 1.8; }
+                        .fix-steps li { margin: 10px 0; }
+                        .highlight { background: #ffe; padding: 2px 6px; border: 1px solid #ee6; border-radius: 3px; font-family: monospace; }
+                        .checkbox { color: #0a0; font-weight: bold; }
+                        .unchecked { color: #c00; font-weight: bold; }
+                        .button { display: inline-block; padding: 12px 24px; background: #0070f3; color: white; text-decoration: none; border-radius: 6px; margin-top: 20px; }
+                    </style>
+                </head>
+                <body>
+                    <h1>⚠️ Salesforce Connected App Misconfigured</h1>
+                    <div class="error">
+                        <strong>Error:</strong> Salesforce did not return a refresh token.<br>
+                        This means your Connected App is not configured correctly for OAuth.
+                    </div>
+                    
+                    <div class="fix-steps">
+                        <h2>How to Fix This:</h2>
+                        <ol>
+                            <li>In Salesforce, go to <strong>Setup → Apps → App Manager</strong></li>
+                            <li>Find your Connected App and click <strong>Edit</strong></li>
+                            <li>Scroll to <strong>OAuth Settings</strong> section</li>
+                            <li>Under <strong>Selected OAuth Scopes</strong>, make sure you have:
+                                <ul>
+                                    <li><span class="checkbox">✓</span> <strong>Full access (full)</strong></li>
+                                    <li><span class="checkbox">✓</span> <strong>Perform requests at any time (refresh_token, offline_access)</strong> ← CRITICAL!</li>
+                                </ul>
+                            </li>
+                            <li>Make sure this checkbox is <span class="unchecked">UNCHECKED</span>:
+                                <ul>
+                                    <li><span class="unchecked">☐</span> Require Secret for Web Server Flow</li>
+                                </ul>
+                            </li>
+                            <li>Make sure this checkbox is <span class="checkbox">CHECKED</span>:
+                                <ul>
+                                    <li><span class="checkbox">☑</span> Require Proof Key for Code Exchange (PKCE) Extension for Supported Authorization Flows</li>
+                                </ul>
+                            </li>
+                            <li>Click <strong>Save</strong></li>
+                            <li><strong>Wait 2-10 minutes</strong> for Salesforce to activate changes</li>
+                            <li>Go back to lojiq and try connecting again</li>
+                        </ol>
+                    </div>
+                    
+                    <p><strong>Note:</strong> The "offline_access" scope is what allows lojiq to access Salesforce even when you're not logged in. Without it, the connection will fail.</p>
+                    
+                    <a href="https://app.lojiq.ai/admin" class="button">Return to Dashboard</a>
+                    <script>
+                        // Auto-close after 30 seconds if opened in popup
+                        if (window.opener) {
+                            setTimeout(() => window.close(), 30000);
+                        }
+                    </script>
+                </body>
+                </html>
+            `);
+        }
+
         // Calculate token expiration (typically 2 hours for Salesforce)
         const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
 
