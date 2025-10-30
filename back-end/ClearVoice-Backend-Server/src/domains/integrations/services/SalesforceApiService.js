@@ -542,7 +542,7 @@ class SalesforceApiService {
                     missingFields 
                 });
 
-                result = await this.createPartialIntakeLead(organizationId, intakeData);
+                result = await this.createPartialIntakeLead(organizationId, intakeData, integrationConfig.field_mappings);
                 
                 if (!result.success) {
                     throw new Error(result.error);
@@ -561,7 +561,7 @@ class SalesforceApiService {
                 // COMPLETE INTAKE → Create Person Account + Opportunity
                 logInfo('SalesforceApiService', 'Creating Person Account + Opportunity for complete intake');
 
-                result = await this.createCompleteIntakeOpportunity(organizationId, intakeData);
+                result = await this.createCompleteIntakeOpportunity(organizationId, intakeData, integrationConfig.field_mappings);
                 
                 if (!result.success) {
                     throw new Error(result.error);
@@ -585,8 +585,9 @@ class SalesforceApiService {
 
     /**
      * Create Lead for partial intake (missing some required fields)
+     * Uses field mappings to dynamically build the Salesforce payload
      */
-    async createPartialIntakeLead(organizationId, intakeData) {
+    async createPartialIntakeLead(organizationId, intakeData, fieldMappings = {}) {
         try {
             // Split name into first and last
             const fullName = intakeData.full_legal_name || 'Unknown Caller';
@@ -594,7 +595,7 @@ class SalesforceApiService {
             const firstName = nameParts.slice(0, -1).join(' ') || '';
             const lastName = nameParts.slice(-1)[0] || fullName;
 
-            // Build Lead payload with available data
+            // Build Lead payload with standard fields
             const leadData = {
                 FirstName: firstName || undefined,
                 LastName: lastName,
@@ -605,27 +606,23 @@ class SalesforceApiService {
                 Description: this.buildLeadDescription(intakeData)
             };
 
-            // Add custom fields if available
-            if (intakeData.case_type) {
-                leadData.Case_Type__c = intakeData.case_type;
-            }
-            if (intakeData.incident_date) {
-                leadData.Incident_Date__c = intakeData.incident_date;
-            }
-            if (intakeData.injured !== undefined) {
-                leadData.Injured__c = intakeData.injured;
-            }
-            if (intakeData.treatment) {
-                leadData.Treatment__c = intakeData.treatment;
-            }
-            if (intakeData.text_permissions !== undefined) {
-                leadData.Text_Permission__c = intakeData.text_permissions;
-            }
-            if (intakeData.police_report_number) {
-                leadData.Police_Report_Number__c = intakeData.police_report_number;
-            }
-            if (intakeData.kluiq_id) {
-                leadData.Kluiq_ID__c = intakeData.kluiq_id;
+            // Dynamically add custom fields based on field mappings
+            // This ensures we only send fields that actually exist in Salesforce
+            for (const [intakeField, salesforceField] of Object.entries(fieldMappings)) {
+                // Skip standard fields we already set above
+                if (['full_legal_name', 'phone_number', 'email_address', 'lead_source'].includes(intakeField)) {
+                    continue;
+                }
+
+                // Skip incident_summary - we build it into Description
+                if (intakeField === 'incident_summary') {
+                    continue;
+                }
+
+                // Add the field if it exists in intake data
+                if (intakeData[intakeField] !== undefined && intakeData[intakeField] !== null) {
+                    leadData[salesforceField] = intakeData[intakeField];
+                }
             }
 
             // Remove undefined fields
@@ -651,7 +648,7 @@ class SalesforceApiService {
     /**
      * Create Person Account + Opportunity for complete intake
      */
-    async createCompleteIntakeOpportunity(organizationId, intakeData) {
+    async createCompleteIntakeOpportunity(organizationId, intakeData, fieldMappings = {}) {
         try {
             // Step 1: Create Person Account
             const accountResult = await this.createPersonAccount(organizationId, intakeData);
