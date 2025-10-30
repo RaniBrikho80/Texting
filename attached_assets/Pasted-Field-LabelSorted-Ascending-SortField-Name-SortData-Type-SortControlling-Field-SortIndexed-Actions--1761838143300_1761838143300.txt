@@ -1,0 +1,264 @@
+Field LabelSorted Ascending	SortField Name	SortData Type	SortControlling Field	SortIndexed	Actions
+(dep)Auto Ins Carrier - PIP Priority	MM_Auto_Insurance_Carrier__c	Text(255)		False	
+(dep)Has your Dr. taken you off of work?	MM_Doctor_Disabling_Client__c	Checkbox		False	
+(deprecated) Bus Accident	MM_Bus_Accident__c	Checkbox		False	
+(deprecated) Citation or Fault?	mm_Citation_Fault__c	Checkbox		False	
+(deprecated) Commercial/Large Truck	mm_Commercial_Large_Truck__c	Checkbox		False	
+(deprecated) Construction Zone	MM_Construction_Zone__c	Checkbox		False	
+(deprecated) Employed on DOI	mm_Employed_DOI__c	Checkbox		False	
+(deprecated) Employer Address	MM_Employer_Address__c	Address		False	
+(deprecated) Employer City/State	mm_Employer_City_State__c	Text(255)		False	
+(deprecated) Employer Details	MM_Employer_Details__c	Text(255)		False	
+(deprecated) Employer Name	MM_Employer_Name__c	Text(255)		False	
+(deprecated) Incident Location	MM_Incident_Location__c	Address		False	
+(deprecated) Injured	MM_Injured__c	Checkbox		False	
+(deprecated) Intersection	mm_Intersection__c	Text(255)		False	
+(deprecated) Other occupants	MM_Passengers_Injured__c	Checkbox		False	
+(deprecated) Police Report	mm_Police_Report__c	Checkbox		False	
+(deprecated) Police Report Agency	MM_Police_Report_Agency__c	Text(255)		False	
+(deprecated) Prior Injury	mm_Prior_Injury__c	Checkbox		False	
+(deprecated) Treatment	MM_Treatment__c	Checkbox		False	
+(deprecated) Vehicle Damage	mm_Vehicle_Damage__c	Text(255)		False	
+(deprecated) Vehicle Insured	mm_Vehicle_Insured__c	Text(255)		False	
+18 Char Id	X18_Char_Id__c	Formula (Text)		False	
+ACC	ACC__c	Picklist		False	
+Account API URL	mm_Account_API_URL__c	Formula (Text)		False	
+Account Name	AccountId	Lookup(Account)		True	
+Ad Group ID	mm_Ad_Group_ID__c	Text(255)		False	
+Address on Policy	MM_Address_on_Policy__c	Text(255)		False	
+Amount	Amount	Currency(16, 2)		False	
+Animal Control Report Number	MM_Animal_Control_Report_Number__c	Text(255)		False	
+At Fault or Citation?	mm_At_Fault_or_Citation__c	Picklist		False	
+Attorney	mm_Attorney__c	Lookup(User)		True	
+Auto Insurance Carrier	mm_Auto_Insurance_Carrier_Formula__c	Formula (Text)		False	
+Auto Insurance Carrier	mm_Auto_Insurance_Carrier_2__c	Picklist		False	
+Auto Insurance Carrier - Other	mm_Auto_Insurance_Carrier_Other__c	Text(255)		False	
+Block Close Date	mm_Block_Close_Date__c	Checkbox		False	
+Body Shop Referral	mm_Body_Shop_Referral2__c	Lookup(Referral)		True	
+Budget Confirmed	Budget_Confirmed__c	Checkbox		False	
+Bus Accident?	mm_Bus_Accident_2__c	Picklist		False	
+ByPass CasePacer	mm_ByPass_CasePacer__c	Checkbox		False	
+Caller Role	mm_Caller_Role__c	Picklist		False	
+CallRail ID	mm_CallRail_ID__c	Text(255)		False	
+Campaign	mm_Campaign__c	Text(255)		False	
+Car Owner	MM_Car_Owner__c	Text(255)		False	
+Case Manager	mm_Case_Manager__c	Lookup(User)		True	
+CasePacer Accident Date Id	mm_CasePacer_Accident_Date_Id__c	Formula (Text)		False	
+CasePacer Case Number	mm_CasePacer_Case_Number__c	Text(50)		False	
+CasePacer City Of Accident Id	mm_CasePacer_City_Of_Accident_Id__c	Formula (Text)		False	
+CasePacer CLRole Id	mm_CasePacer_CLRole_Id__c	Formula (Text)		False	
+CasePacer CustomField Response	mm_CasePacer_CustomField_Response__c	Long Text Area(32768)		False	
+CasePacer ID	mm_CasePacer_Id__c	Text(100)		False	
+CasePacer Incident Report Id	mm_CasePacer_Incident_Report_Id__c	Formula (Text)		False	
+CasePacer InjuryList Id	mm_CasePacer_InjuryList_Id__c	Formula (Text)		False	
+Casepacer Integration File Response	Casepacer_Integration_File_Response__c	Long Text Area(32768)		False	
+Casepacer Integration Response	mm_Casepacer_Integration_Response__c	Long Text Area(32768)		False	
+CasePacer Intersection of Accident Id	mm_CasePacer_Intersection_of_Accident_Id__c	Formula (Text)		False	
+CasePacer Lead Source	mm_CasePacer_Lead_Source__c	Formula (Text)		False	
+CasePacer PIP Priority Notes Id	mm_CasePacer_PIP_Priority_Notes_Id__c	Formula (Text)		False	
+CasePacer Reporting Agency Id	mm_CasePacer_Reporting_Agency_Id__c	Formula (Text)		False	
+CasePacer Salesforce Intake Summary Id	mm_CasePacer_SalesforceIntakeSummary_Id__c	Formula (Text)		False	
+CasePacer State of Accident Id	mm_CasePacer_State_of_Accident_Id__c	Formula (Text)		False	
+CasePacerCustomFieldId	mm_CasePacerCustomFieldId__c	Formula (Text)		False	
+Claim Number	mm_Claim_Number__c	Text(255)		False	
+ClickID	MM_ClickID__c	Text(20)		False	
+Client Role	MM_Client_Role__c	Picklist		False	
+Close Date	CloseDate	Date		True	
+Commercial/Large Truck?	mm_Commercial_Large_Truck_2__c	Picklist		False	
+Companion	mm_Companion__c	Text(255)		False	
+Construction Zone?	mm_Construction_Zone_2__c	Picklist		False	
+Contact Name	mm_Contact_Name__c	Text(255)		False	
+Contact Phone	mm_Contact_Phone__c	Phone		False	
+Contact Source	mm_Contact_Source__c	Picklist		False	
+Contract	ContractId	Lookup(Contract)		True	
+Created By	CreatedById	Lookup(User)		False	
+Creative	mm_Creative__c	Text(255)		False	
+Current URL	MM_Current_URL__c	Long Text Area(1000)		False	
+Currently Working	MM_Currently_Working__c	Checkbox		False	
+Date of Application Denial	MM_Date_of_Application_Denial__c	Date		False	
+Death/Major Injury	MM_Death_Major_Injury__c	Checkbox		False	
+Death?	mm_Death__c	Picklist		False	
+Description	Description	Long Text Area(32000)		False	
+Device	mm_Device__c	Text(255)		False	
+Diagnoses	mm_Diagnoses__c	Picklist (Multi-Select)		False	
+Discovery Completed	Discovery_Completed__c	Checkbox		False	
+Doctor Referral	mm_Doctor_Referral__c	Picklist		False	
+Doctor Referral	mm_Doctor_Referral2__c	Lookup(Referral)		True	
+Doctor-Ordered Work Leave?	mm_Doctor_Ordered_Work_Leave__c	Picklist		False	
+Driver	mm_Driver__c	Text(255)		False	
+Emergency Contact	mm_Emergency_Contact__c	Text(255)		False	
+Employed on DOI?	mm_Employed_on_DOI__c	Picklist		False	
+Employer Name and Title	mm_Employer_Name_and_Title__c	Long Text Area(1000)		False	
+Employment Status	MM_Employment_Status__c	Picklist		False	
+Eve ID	Eve_ID__c	Text(255)		False	
+Expected Revenue	ExpectedRevenue	Currency(16, 2)		False	
+Facebook Click ID	mm_Facebook_Click_ID__c	Text(255)		False	
+Faucets	Faucets__c	Picklist (Multi-Select)		False	
+Fault	mm_Fault__c	Text(255)		False	
+First Treatment	mm_First_Treatment__c	Date		False	
+FlowByPassCheckBox	FlowByPassCheckBox__c	Formula (Checkbox)		False	
+FlowByPassDateTime	FlowByPassDateTime__c	Date/Time		False	
+Forecast Category	ForecastCategoryName	Picklist		False	
+Full Time Work	MM_Full_Time_Work__c	Checkbox		False	
+Garbage Disposal	Garbage_Disposal__c	Picklist (Multi-Select)		False	
+GBRAID	mm_GBRAID__c	Text(255)		False	
+Google Click ID	mm_Google_Click_ID__c	Text(255)		False	
+Health Insurance	mm_Health_Insurance__c	Picklist		False	
+Health Insurance Carrier	MM_Health_Insurance_Carrier__c	Text(255)		False	
+Implant Date	mm_Implant_Date__c	Date		False	
+Incident City	mm_Incident_City__c	Picklist		False	
+Incident City - Other	mm_Incident_City_Other__c	Text(255)		False	
+Incident Date	MM_Incident_Date__c	Date		False	
+Incident Intersection	mm_Incident_Intersection__c	Text(255)		False	
+Incident State	mm_Incident_State__c	Picklist		False	
+Incident Summary	mm_Additional_Notes__c	Long Text Area(32768)		False	
+Initial message send date	mm_Initial_message_send_date__c	Date		False	
+Injured Name	mm_Injured_Name__c	Text(100)		False	
+Injured On Boat	mm_Injured_On_Boat__c	Checkbox		False	
+Injured?	mm_Injured_2__c	Picklist		False	
+Injury Details	MM_Injury_Details__c	Long Text Area(13100)		False	
+Injury Last 3 Years	mm_Injury_Last_3_Years__c	Checkbox		False	
+Intake Agent	mm_Intake_Agent__c	Lookup(User)		True	
+Intake Agent Notes	mm_Intake_Agent_Notes__c	Long Text Area(32768)		False	
+Intake Einstein Summary	mm_Intake_Einstein_Summary__c	Long Text Area(32768)		False	
+Intake Name	Name	Text(120)		True	
+Intake Owner	OwnerId	Lookup(User)		True	
+Intake Record Type	RecordTypeId	Record Type		True	
+Integration Method	mm_Integration_Method__c	Picklist		False	
+Involved in Litigation?	mm_Involved_Litigation__c	Picklist		False	
+Is the type = vehicular accident	Is_the_type_vehicular_accident__c	Formula (Checkbox)		False	
+Job Rating	MM_Job_Rating__c	Picklist		False	
+Keyword	mm_Keyword__c	Text(255)		False	
+Kluiq ID	Kluiq_ID__c	Text(255)		False	
+Last Date of Work	MM_Last_Date_of_Work__c	Date		False	
+Last Modified By	LastModifiedById	Lookup(User)		False	
+Last Referral Rejected Partner	mm_Last_Referral_Rejected_Partner__c	Text(80)		False	
+Last Related Intake	mm_Last_Related_Intake__c	Formula (Checkbox)		False	
+Law Firm Source	mm_Law_Firm_Source__c	Picklist		False	
+LawsuitTypeId	mm_LawsuitTypeId__c	Formula (Text)		False	
+Lawyerline Reps	mm_Lawyerline_Reps__c	Picklist		False	
+LCC Call Outcome	mm_LCC_Call_Outcome__c	Picklist		False	
+LCC Client Type	mm_LCC_Client_Type__c	Picklist		False	
+LCC Disqualification	mm_LCC_Disqualification__c	Long Text Area(32768)		False	
+LCC Lead Source	mm_LCC_Lead_Source__c	Text(255)		False	
+Lead Received Datetime	mm_Lead_Received_Datetime__c	Date/Time		False	
+Lead Source	LeadSource	Picklist		False	
+LeadDocket Lead ID	mm_LeadDocket_Lead_ID__c	Text(10)		False	
+Lexamica Case Id	LexamicaCaseId__c	Text(255)		False	
+Lexamica Initial SMS message date	mm_Lexamica_Intial_SMS_message_date__c	Date/Time		False	
+Lexamica SMS Status	Lexamica_SMS_Status__c	Text(255)		False	
+Lexamica Status	mm_Lexamica_Status__c	Text(255)		False	
+Litigation Involvement	mm_Litigation_Involvement__c	Text(255)		False	
+Loss Reason	Loss_Reason__c	Picklist		False	
+Make	Make__c	Picklist		False	
+Manufacturer	Manufacturer__c	Lookup(Manufacturer)		True	
+Marketing Cloud Notes	mm_Marketing_Cloud_Notes__c	Long Text Area(5000)		False	
+Match Type	mm_Match_Type__c	Text(255)		False	
+Milestone Campaign ID	mm_Campaign_ID__c	Text(255)		False	
+Missed Work	mm_Missed_Work__c	Checkbox		False	
+Monthly Gross Income	MM_Monthly_Gross_Income__c	Currency(16, 2)		False	
+Motorcycle Owner	mm_Motorcycle_Owner__c	Checkbox		False	
+Network	mm_Network__c	Text(255)		False	
+Neurobehavioral Effects	mm_Neurobehavioral_Effects__c	Picklist (Multi-Select)		False	
+New Client Video	New_Client_Video__c	Formula (Text)		False	
+New Client Video Delivery Status	mm_New_Client_Video_Delivery_Status__c	Text(255)		False	
+New Client Video Open Status	mm_New_Client_Video_Open_Status__c	Text(255)		False	
+New Client Video URL	mm_New_Client_Video_URL__c	URL(255)		False	
+Next Day Pending Signup	mm_Next_Day_Pending_Signup__c	Date		False	
+Next Step	NextStep	Text(255)		False	
+No Doctor Referral Reason	mm_No_Doctor_Referral_Reason__c	Picklist		False	
+Nursing Home	mm_Nursing_Home_c__c	Text(255)		False	
+Occupants Injured?	mm_Occupants_Injured__c	Picklist		False	
+Opened Last 7 Days	mm_Opened_Last_7_Days__c	Formula (Checkbox)		False	
+Opportunity Score	IqScore	Number(9, 0)		False	
+Original Intake	mm_Original_Intake__c	Lookup(Intake)		True	
+Other Leaky Plumbing	Other_Leaky_Plumbing__c	Picklist (Multi-Select)		False	
+Other Occupants Names	mm_Passengers_Names__c	Text(255)		False	
+Other Occupants?	mm_Other_Occupants__c	Picklist		False	
+Pain Severity Level	MM_Injury_Rating__c	Picklist		False	
+Partner Account	PartnerAccountId	Lookup(Account)		True	
+Partner Email	mm_Partner_Email__c	Email		False	
+Partner Name	mm_Partner_Name__c	Text(255)		False	
+Partner Phone	mm_Partner_Phone__c	Phone		False	
+Pause Reminders	mm_Pause_Reminders__c	Checkbox		False	
+PersonEmail	Person_Email__c	Email		False	
+Phone	MM_Phone__c	Phone		False	
+Photo	mm_Photo__c	Checkbox		False	
+Photos of Vehicle Damage?	mm_Photos_of_Vehicle_Damage__c	Picklist		False	
+PIP Opt Out?	mm_PIP_Opt_Out__c	Picklist		False	
+PIP Priority	mm_PIP_Priority__c	Picklist		False	
+PIP Priority - Other	mm_PIP_Priority_Other__c	Text(255)		False	
+Police Report Agency City?	mm_Police_Report_Agency_City__c	Picklist		False	
+Police Report Agency Other City	mm_Police_Report_Agency_Other_City__c	Text(255)		False	
+Police Report Number	MM_Police_Report_Number__c	Text(100)		False	
+Police Report?	mm_Police_Report_2__c	Picklist		False	
+Policy Holder	MM_Policy_Holder__c	Text(255)		False	
+Present for 30 days	mm_Present_for_30_days__c	Checkbox		False	
+Price Book	Pricebook2Id	Lookup(Price Book)		True	
+Primary Campaign Source	CampaignId	Lookup(Campaign)		True	
+Primary Contact	mm_Primary_Contact__c	Lookup(Contact)		True	
+Primary Contact equal ACC?	mm_Primary_Contact_equal_ACC__c	Formula (Checkbox)		False	
+Primary Contact Role	mm_Primary_Contact_Role__c	Text(255)		False	
+Primary Is Injured	mm_Primary_Is_Injured__c	Formula (Checkbox)		False	
+Prior Injuries	mm_Prior_Injuries__c	Long Text Area(32768)		False	
+Prior Injury Details	mm_Prior_Injury_Details__c	Long Text Area(13100)		False	
+Prior Injury?	mm_Prior_Injury_2__c	Picklist		False	
+Private	IsPrivate	Checkbox		False	
+Probability (%)	Probability	Percent(3, 0)		False	
+Property Damage Referral	mm_Property_Damage_Referral__c	Picklist		False	
+Quantity	TotalOpportunityQuantity	Number(16, 2)		False	
+Ref/Rej Reason	mm_Referral_Reason__c	Picklist		False	
+Referral Flag	mm_Referral_Flag__c	Checkbox		False	
+Referral Permission	mm_Referral_Permission__c	Checkbox		False	
+Referral Type	mm_Referral_Type__c	Picklist		False	
+Referred By	mm_Referred_By__c	Text(255)		False	
+Referred IDs	mm_Referred_IDs__c	Long Text Area(3000)		False	
+Referring URL	MM_Referring_URL__c	Long Text Area(4000)		False	
+Reminder Due Date	MM_Reminder_Due_Date__c	Date		False	
+Reminder Start Date	MM_Reminder_Start_Date__c	Date		False	
+Reminder Video	mm_Reminder_Video__c	Formula (Text)		False	
+Reminder Video Delivery Status	mm_Reminder_Video_Delivery_Status__c	Text(255)		False	
+Reminder Video URL	mm_Reminder_Video_URL__c	URL(255)		False	
+Reporting Agency/PR Number	MM_Reporting_Agency_PR_Number__c	Text(255)		False	
+Repped/Signed with Another Attorney?	mm_Repped_Signed_with_Another_Attorney__c	Picklist		False	
+Revision Surgery	mm_Revision_Surgery__c	Checkbox		False	
+RFD	mm_RFD__c	Checkbox		False	
+ROI Analysis Completed	ROI_Analysis_Completed__c	Checkbox		False	
+Severity Level	MM_Severity_Level__c	Picklist		False	
+Sewer/Septic System	Sewer_Septic_System__c	Picklist (Multi-Select)		False	
+Signed by Client	mm_Signed_by_Client__c	Checkbox		False	
+Signer	mm_Signer__c	Formula (Text)		False	
+Signup Flag	mm_Signup_Flag__c	Checkbox		False	
+SMS Trigger	mm_SMS_Trigger__c	Text(255)		False	
+Source Name	mm_Source_Name__c	Text(255)		False	
+Stage	StageName	Picklist		False	
+Start Date	mm_Start_Date__c	Date		False	
+Sub Type	MM_Sub_Type__c	Picklist	Type	False	
+Surgery Method	mm_Surgery_Method__c	Picklist		False	
+Synced Quote	SyncedQuoteId	Lookup(Quote)		False	
+Test Record	mm_Test_Record__c	Checkbox		False	
+Texting Allowed?	mm_Texting_Allowed__c	Picklist		False	
+Transfer Date	mm_Transfer_Date__c	Date		False	
+Treating Doctor Address	MM_Treating_Doctor_Address__c	Address		False	
+Treating Doctor Name	MM_Treating_Doctor_Name__c	Text(255)		False	
+Treating Doctor Phone	MM_Treating_Doctor_Phone__c	Phone		False	
+Treatment Date	mm_Treatment_Date__c	Date		False	
+Treatment Diagnosis	mm_Treatment_Notes__c	Long Text Area(32768)		False	
+Treatment Location	mm_Treatment_Location__c	Text(255)		False	
+Treatment?	mm_Treatment_2__c	Picklist		False	
+Type	Type	Picklist		False	
+Under Review Reasons	MM_Under_Review_Reasons__c	Picklist (Multi-Select)		False	
+Union	MM_Union__c	Checkbox		False	
+Unsigned Reason	mm_Unsigned_Reason__c	Picklist		False	
+UTM Content	mm_UTM_Content__c	Text(255)		False	
+UTM Medium	mm_UTM_Medium__c	Text(255)		False	
+UTM Parameters	MM_UTM_parameters__c	Long Text Area(4000)		False	
+UTM Source	mm_UTM_Source__c	Text(255)		False	
+UTM Term	mm_UTM_Term__c	Text(255)		False	
+Vehicle Damage Location?	mm_Vehicle_Damage_Location__c	Picklist		False	
+Vehicle Damage Severity?	mm_Vehicle_Damage_Severity__c	Picklist		False	
+Vehicle Damage?	mm_Vehicle_Damage_2__c	Picklist		False	
+Vehicle Insured?	mm_Vehicle_Insured_2__c	Picklist		False	
+Wanted Field Criteria Met	mm_Wanted_Field_Criteria_Met__c	Formula (Checkbox)		False	
+Wanted?	mm_Wanted__c	Checkbox		False	
+WBRAID	mm_WBRAID__c	Text(255)
