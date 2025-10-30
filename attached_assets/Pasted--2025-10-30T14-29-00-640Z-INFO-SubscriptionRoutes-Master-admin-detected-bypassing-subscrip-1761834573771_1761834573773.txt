@@ -1,0 +1,456 @@
+
+[2025-10-30T14:29:00.640Z] 🔵 INFO [SubscriptionRoutes] Master admin detected - bypassing subscription requirements { userId: '1fd40992-5550-44ba-9a44-32dc5fc7714f' }
+[Reporting] Fetching summary for organization: 4042b82a-6abe-4f72-bffc-5ad658ada6ce, range: ytd (2025-01-01T00:00:00.000Z to 2025-10-30T14:29:00.653Z)
+DEBUG: Querying call_transfers for organization: 4042b82a-6abe-4f72-bffc-5ad658ada6ce Date range: 2025-09-30T14:29:00.563Z to 2025-10-30T14:29:00.563Z
+[AdminStatus] Checking admin status for user: zoomvoice@clearvoice.ai (ID: 1fd40992-5550-44ba-9a44-32dc5fc7714f)
+DEBUG: Querying call_transfers for organization: 4042b82a-6abe-4f72-bffc-5ad658ada6ce Date range: 2025-01-01T00:00:00.000Z to 2025-10-30T14:29:00.653Z
+[AdminStatus] User data for zoomvoice@clearvoice.ai: { systemRole: 'master_admin', email: 'zoomvoice@clearvoice.ai' }
+[AdminStatus] User zoomvoice@clearvoice.ai is master admin
+
+=== Manage Extension Request ===
+Request headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36',
+  'content-length': '52',
+  accept: 'application/json',
+  'accept-encoding': 'gzip, deflate, br, zstd',
+  'accept-language': 'en-US,en;q=0.9',
+  authorization: 'Bearer eyJhbGciOiJIUzI1NiIsImtpZCI6ImVxNEo0RHhGVFZYTXdNZHciLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL3Rsa251YWt1cXJxa3RyanJmb2d2LnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIxZmQ0MDk5Mi01NTUwLTQ0YmEtOWE0NC0zMmRjNWZjNzcxNGYiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzYxODM2NjQwLCJpYXQiOjE3NjE4MzMwNDAsImVtYWlsIjoiem9vbXZvaWNlQGNsZWFydm9pY2UuYWkiLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc2MTgzMzA0MH1dLCJzZXNzaW9uX2lkIjoiNjQ5OTZmYzItYmM1NC00OGNmLTgxNjgtY2M3YTYxMDZmYWU1IiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.pFGJ7ODvaD1-MOSXIu8JLT_D1E2bFhnHYBTgOytxxoM',
+  'content-type': 'application/json',
+  cookie: '__stripe_mid=434ee280-c794-40a3-b265-6375ca3d8af6bd1fa4; __stripe_sid=289630aa-6cc2-4315-af0f-f915fd68b681110c84',
+  origin: 'https://app.lojiq.ai',
+  priority: 'u=1, i',
+  referer: 'https://app.lojiq.ai/transfers',
+  'sec-ch-ua': '"Google Chrome";v="141", "Not?A_Brand";v="8", "Chromium";v="141"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"Windows"',
+  'sec-fetch-dest': 'empty',
+  'sec-fetch-mode': 'cors',
+  'sec-fetch-site': 'same-origin',
+  'x-forwarded-for': '24.127.117.208',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-organization-id': '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+Request body: { email: 'zoomvoice@clearvoice.ai', extension: '20' }
+Processing extension registration: {
+  email: 'zoomvoice@clearvoice.ai',
+  extension: '20',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+DEBUG: Supabase query result: {
+  error: null,
+  dataLength: 169,
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  dateRange: '2025-01-01T00:00:00.000Z to 2025-10-30T14:29:00.653Z'
+}
+DEBUG: Transfer data for metrics: {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  recordCount: 169,
+  dateRange: '2025-01-01T00:00:00.000Z to 2025-10-30T14:29:00.653Z',
+  sampleRecords: [
+    {
+      transfer_status: 'completed',
+      transfer_duration: null,
+      transfer_timestamp: '2025-10-09T19:08:07.044+00:00'
+    },
+    {
+      transfer_status: 'completed',
+      transfer_duration: null,
+      transfer_timestamp: '2025-10-09T19:11:13.523+00:00'
+    },
+    {
+      transfer_status: 'completed',
+      transfer_duration: null,
+      transfer_timestamp: '2025-10-13T17:16:03.851+00:00'
+    }
+  ]
+}
+DEBUG: Transfer metrics calculation: {
+  successful: 147,
+  failed: 0,
+  totalDuration: 0,
+  recordsProcessed: 169,
+  dateRange: '2025-01-01T00:00:00.000Z to 2025-10-30T14:29:00.653Z'
+}
+DEBUG: Supabase query result: {
+  error: null,
+  dataLength: 82,
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  dateRange: '2025-09-30T14:29:00.563Z to 2025-10-30T14:29:00.563Z'
+}
+DEBUG: Transfer data for metrics: {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  recordCount: 82,
+  dateRange: '2025-09-30T14:29:00.563Z to 2025-10-30T14:29:00.563Z',
+  sampleRecords: [
+    {
+      transfer_status: 'completed',
+      transfer_duration: null,
+      transfer_timestamp: '2025-10-09T19:08:07.044+00:00'
+    },
+    {
+      transfer_status: 'completed',
+      transfer_duration: null,
+      transfer_timestamp: '2025-10-09T19:11:13.523+00:00'
+    },
+    {
+      transfer_status: 'completed',
+      transfer_duration: null,
+      transfer_timestamp: '2025-10-01T06:01:45.561+00:00'
+    }
+  ]
+}
+DEBUG: Transfer metrics calculation: {
+  successful: 76,
+  failed: 0,
+  totalDuration: 0,
+  recordsProcessed: 82,
+  dateRange: '2025-09-30T14:29:00.563Z to 2025-10-30T14:29:00.563Z'
+}
+Existing extension found for this organization, updating: {
+  id: 'bb846e42-d356-478b-814b-ffa9ffe783ea',
+  user_email: 'zoomvoice@clearvoice.ai',
+  extension: '20',
+  client_name: 'client:extension20',
+  created_at: '2025-08-13T22:12:11.364241+00:00',
+  status: 'offline',
+  last_seen: '2025-10-30T14:26:08.595731+00:00',
+  device_status: 'offline',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+Supabase update successful: {
+  id: 'bb846e42-d356-478b-814b-ffa9ffe783ea',
+  user_email: 'zoomvoice@clearvoice.ai',
+  extension: '20',
+  client_name: 'client:extension20',
+  created_at: '2025-08-13T22:12:11.364241+00:00',
+  status: 'offline',
+  last_seen: '2025-10-30T14:29:00.915174+00:00',
+  device_status: 'offline',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+Agent zoomvoice@clearvoice.ai (ext: 20) already exists in database for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce, skipping registration
+=== Manage Extension Complete ===
+
+[OnlineUsers] Org 4042b82a-6abe-4f72-bffc-5ad658ada6ce: 1 online out of 5 total (20%)
+[OnlineUsers] Org 4042b82a-6abe-4f72-bffc-5ad658ada6ce: 1 online out of 5 total (20%)
+
+🔄 [2025-10-30T14:29:01.592Z] Starting Twilio sync #202...
+📋 Found 32 organizations with Twilio credentials
+
+=== Token Generation Request ===
+Request URL: /api/v1/twilio-token?agentEmail=zoomvoice%40clearvoice.ai&clientName=client%3Aextension20&extension=20
+Query parameters: {
+  agentEmail: 'zoomvoice@clearvoice.ai',
+  clientName: 'client:extension20',
+  extension: '20'
+}
+Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36',
+  accept: 'application/json',
+  'accept-encoding': 'gzip, deflate, br, zstd',
+  'accept-language': 'en-US,en;q=0.9',
+  authorization: 'Bearer eyJhbGciOiJIUzI1NiIsImtpZCI6ImVxNEo0RHhGVFZYTXdNZHciLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL3Rsa251YWt1cXJxa3RyanJmb2d2LnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIxZmQ0MDk5Mi01NTUwLTQ0YmEtOWE0NC0zMmRjNWZjNzcxNGYiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzYxODM2NjQwLCJpYXQiOjE3NjE4MzMwNDAsImVtYWlsIjoiem9vbXZvaWNlQGNsZWFydm9pY2UuYWkiLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc2MTgzMzA0MH1dLCJzZXNzaW9uX2lkIjoiNjQ5OTZmYzItYmM1NC00OGNmLTgxNjgtY2M3YTYxMDZmYWU1IiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.pFGJ7ODvaD1-MOSXIu8JLT_D1E2bFhnHYBTgOytxxoM',
+  'content-type': 'application/json',
+  cookie: '__stripe_mid=434ee280-c794-40a3-b265-6375ca3d8af6bd1fa4; __stripe_sid=289630aa-6cc2-4315-af0f-f915fd68b681110c84',
+  'if-none-match': 'W/"311-dBKe5SExB2rjCEKLCDXe7WBZKzY"',
+  priority: 'u=1, i',
+  referer: 'https://app.lojiq.ai/transfers',
+  'sec-ch-ua': '"Google Chrome";v="141", "Not?A_Brand";v="8", "Chromium";v="141"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"Windows"',
+  'sec-fetch-dest': 'empty',
+  'sec-fetch-mode': 'cors',
+  'sec-fetch-site': 'same-origin',
+  'x-forwarded-for': '24.127.117.208',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-organization-id': '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  origin: undefined
+}
+Found extension data: {
+  clientName: 'client:extension20',
+  extension: '20',
+  email: 'zoomvoice@clearvoice.ai'
+}
+Credential format check: {
+  accountSidLength: 34,
+  accountSidPrefix: 'AC',
+  apiKeyLength: 34,
+  apiKeyPrefix: 'SK',
+  apiSecretLength: 122,
+  twimlAppSidLength: 34,
+  twimlAppSidPrefix: 'AP'
+}
+Token details: {
+  length: 542,
+  identity: 'client:extension20',
+  grants: [
+    {
+      key: 'voice',
+      incomingAllow: true,
+      outgoingApplicationSid: 'AP58fa8d0f793f472afaced86be494953e'
+    }
+  ],
+  ttl: 3600,
+  timestamp: '2025-10-30T14:29:01.851Z'
+}
+[2025-10-30T14:29:04.316Z] 🔵 INFO [CallHistoryRoutes] Getting call history for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce { page: 1, pageSize: 50, filtersApplied: 4 }
+[2025-10-30T14:29:04.320Z] 🔵 INFO [CallHistoryRoutes] Getting call history stats for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce {
+  dateRange: {
+    start: '2025-09-30T14:29:03.790Z',
+    end: '2025-10-30T14:29:03.790Z'
+  }
+}
+[2025-10-30T14:29:04.813Z] 🔵 INFO [CallHistoryRoutes] Getting call history for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce { page: 1, pageSize: 50, filtersApplied: 4 }
+[2025-10-30T14:29:04.815Z] 🔵 INFO [CallHistoryRoutes] Getting call history stats for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce {
+  dateRange: {
+    start: '2025-09-30T14:29:04.292Z',
+    end: '2025-10-30T14:29:04.292Z'
+  }
+}
+[2025-10-30T14:29:05.456Z] 🔵 INFO [SalesforceCredentialsService] Token expired or expiring soon, refreshing { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-10-30T14:29:05.456Z] 🔵 INFO [SalesforceCredentialsService] Refreshing access token { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-10-30T14:29:05.498Z] 🟠 IMPORTANT [SalesforceCredentialsService] Failed to refresh access token {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: No refresh token available
+      at SalesforceCredentialsService.refreshAccessToken (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:240:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceCredentialsService.getValidAccessToken (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:417:39)
+      at async SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:19:33)
+      at async SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:278:28)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:05.498Z] 🟠 IMPORTANT [SalesforceCredentialsService] Failed to get valid access token {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: Failed to refresh token: No refresh token available
+      at SalesforceCredentialsService.getValidAccessToken (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:419:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:19:33)
+      at async SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:278:28)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:05.499Z] 🟠 IMPORTANT [SalesforceApiService] API request failed {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  endpoint: '/query?q=SELECT%20Id%20FROM%20User%20LIMIT%201',
+  error: Error: Failed to get access token: Failed to refresh token: No refresh token available
+      at SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:21:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:278:28)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:05.499Z] 🟠 IMPORTANT [SalesforceApiService] Query failed {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  soqlQuery: 'SELECT Id FROM User LIMIT 1',
+  error: Error: Failed to get access token: Failed to refresh token: No refresh token available
+      at SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:283:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+✅ Sync #202 completed in 44567ms
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-30T14:29:11.068Z] 🔵 INFO [SalesforceCredentialsService] Saving credentials { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-10-30T14:29:11.119Z] 🔵 INFO [SalesforceCredentialsService] Credentials saved successfully { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-10-30T14:29:11.206Z] 🔵 INFO [SalesforceAdminRoutes] OAuth connection initiated with PKCE (stored in DB) { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+
+🔄 [2025-10-30T14:29:11.592Z] Starting Twilio sync #203...
+📋 Found 32 organizations with Twilio credentials
+[2025-10-30T14:29:13.467Z] 🔵 INFO [SalesforceCredentialsService] Token expired or expiring soon, refreshing { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-10-30T14:29:13.468Z] 🔵 INFO [SalesforceCredentialsService] Refreshing access token { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-10-30T14:29:13.512Z] 🟠 IMPORTANT [SalesforceCredentialsService] Failed to refresh access token {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: No refresh token available
+      at SalesforceCredentialsService.refreshAccessToken (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:240:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceCredentialsService.getValidAccessToken (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:417:39)
+      at async SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:19:33)
+      at async SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:278:28)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:13.513Z] 🟠 IMPORTANT [SalesforceCredentialsService] Failed to get valid access token {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: Failed to refresh token: No refresh token available
+      at SalesforceCredentialsService.getValidAccessToken (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:419:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:19:33)
+      at async SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:278:28)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:13.513Z] 🟠 IMPORTANT [SalesforceApiService] API request failed {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  endpoint: '/query?q=SELECT%20Id%20FROM%20User%20LIMIT%201',
+  error: Error: Failed to get access token: Failed to refresh token: No refresh token available
+      at SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:21:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:278:28)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:13.513Z] 🟠 IMPORTANT [SalesforceApiService] Query failed {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  soqlQuery: 'SELECT Id FROM User LIMIT 1',
+  error: Error: Failed to get access token: Failed to refresh token: No refresh token available
+      at SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:283:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:15.466Z] 🔵 INFO [SalesforceCredentialsService] Token expired or expiring soon, refreshing { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-10-30T14:29:15.466Z] 🔵 INFO [SalesforceCredentialsService] Refreshing access token { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-10-30T14:29:15.506Z] 🟠 IMPORTANT [SalesforceCredentialsService] Failed to refresh access token {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: No refresh token available
+      at SalesforceCredentialsService.refreshAccessToken (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:240:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceCredentialsService.getValidAccessToken (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:417:39)
+      at async SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:19:33)
+      at async SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:278:28)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:15.506Z] 🟠 IMPORTANT [SalesforceCredentialsService] Failed to get valid access token {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: Failed to refresh token: No refresh token available
+      at SalesforceCredentialsService.getValidAccessToken (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:419:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:19:33)
+      at async SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:278:28)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:15.506Z] 🟠 IMPORTANT [SalesforceApiService] API request failed {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  endpoint: '/query?q=SELECT%20Id%20FROM%20User%20LIMIT%201',
+  error: Error: Failed to get access token: Failed to refresh token: No refresh token available
+      at SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:21:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:278:28)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:15.507Z] 🟠 IMPORTANT [SalesforceApiService] Query failed {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  soqlQuery: 'SELECT Id FROM User LIMIT 1',
+  error: Error: Failed to get access token: Failed to refresh token: No refresh token available
+      at SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:283:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #203 completed in 45102ms
+[2025-10-30T14:29:17.466Z] 🔵 INFO [SalesforceCredentialsService] Token expired or expiring soon, refreshing { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-10-30T14:29:17.466Z] 🔵 INFO [SalesforceCredentialsService] Refreshing access token { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-10-30T14:29:17.512Z] 🟠 IMPORTANT [SalesforceCredentialsService] Failed to refresh access token {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: No refresh token available
+      at SalesforceCredentialsService.refreshAccessToken (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:240:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceCredentialsService.getValidAccessToken (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:417:39)
+      at async SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:19:33)
+      at async SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:278:28)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:17.512Z] 🟠 IMPORTANT [SalesforceCredentialsService] Failed to get valid access token {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: Failed to refresh token: No refresh token available
+      at SalesforceCredentialsService.getValidAccessToken (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:419:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:19:33)
+      at async SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:278:28)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:17.512Z] 🟠 IMPORTANT [SalesforceApiService] API request failed {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  endpoint: '/query?q=SELECT%20Id%20FROM%20User%20LIMIT%201',
+  error: Error: Failed to get access token: Failed to refresh token: No refresh token available
+      at SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:21:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:278:28)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:17.512Z] 🟠 IMPORTANT [SalesforceApiService] Query failed {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  soqlQuery: 'SELECT Id FROM User LIMIT 1',
+  error: Error: Failed to get access token: Failed to refresh token: No refresh token available
+      at SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:283:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:19.473Z] 🔵 INFO [SalesforceCredentialsService] Token expired or expiring soon, refreshing { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-10-30T14:29:19.473Z] 🔵 INFO [SalesforceCredentialsService] Refreshing access token { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-10-30T14:29:19.512Z] 🟠 IMPORTANT [SalesforceCredentialsService] Failed to refresh access token {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: No refresh token available
+      at SalesforceCredentialsService.refreshAccessToken (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:240:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceCredentialsService.getValidAccessToken (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:417:39)
+      at async SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:19:33)
+      at async SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:278:28)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:19.512Z] 🟠 IMPORTANT [SalesforceCredentialsService] Failed to get valid access token {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: Failed to refresh token: No refresh token available
+      at SalesforceCredentialsService.getValidAccessToken (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:419:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:19:33)
+      at async SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:278:28)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:19.512Z] 🟠 IMPORTANT [SalesforceApiService] API request failed {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  endpoint: '/query?q=SELECT%20Id%20FROM%20User%20LIMIT%201',
+  error: Error: Failed to get access token: Failed to refresh token: No refresh token available
+      at SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:21:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:278:28)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:19.513Z] 🟠 IMPORTANT [SalesforceApiService] Query failed {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  soqlQuery: 'SELECT Id FROM User LIMIT 1',
+  error: Error: Failed to get access token: Failed to refresh token: No refresh token available
+      at SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:283:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:21.520Z] 🔵 INFO [SalesforceCredentialsService] Token expired or expiring soon, refreshing { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-10-30T14:29:21.521Z] 🔵 INFO [SalesforceCredentialsService] Refreshing access token { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-10-30T14:29:21.560Z] 🟠 IMPORTANT [SalesforceCredentialsService] Failed to refresh access token {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: No refresh token available
+      at SalesforceCredentialsService.refreshAccessToken (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:240:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceCredentialsService.getValidAccessToken (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:417:39)
+      at async SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:19:33)
+      at async SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:278:28)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:21.560Z] 🟠 IMPORTANT [SalesforceCredentialsService] Failed to get valid access token {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: Failed to refresh token: No refresh token available
+      at SalesforceCredentialsService.getValidAccessToken (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceCredentialsService.js:419:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:19:33)
+      at async SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:278:28)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:21.561Z] 🟠 IMPORTANT [SalesforceApiService] API request failed {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  endpoint: '/query?q=SELECT%20Id%20FROM%20User%20LIMIT%201',
+  error: Error: Failed to get access token: Failed to refresh token: No refresh token available
+      at SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:21:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:278:28)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+[2025-10-30T14:29:21.561Z] 🟠 IMPORTANT [SalesforceApiService] Query failed {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  soqlQuery: 'SELECT Id FROM User LIMIT 1',
+  error: Error: Failed to get access token: Failed to refresh token: No refresh token available
+      at SalesforceApiService.query (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:283:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-admin-routes.js:448:28
+}
+
+🔄 [2025-10-30T14:29:21.592Z] Starting Twilio sync #204...
+📋 Found 32 organizations with Twilio credentials
+[2025-10-30T14:29:23.269Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/60 active orgs
+[2025-10-30T14:29:23.485Z] 🔵 INFO [SalesforceCredentialsService] Token expired or expiring soon, refreshing { org
