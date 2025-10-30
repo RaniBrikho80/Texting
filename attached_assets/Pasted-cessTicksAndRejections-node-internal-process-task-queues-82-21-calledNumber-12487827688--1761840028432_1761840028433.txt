@@ -1,0 +1,169 @@
+cessTicksAndRejections (node:internal/process/task_queues:82:21)',
+  calledNumber: '+12487827688',
+  callerId: '+15868734576',
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  processingTime: 491,
+  timestamp: '2025-10-30T15:59:45.439Z'
+}
+[2025-10-30T15:59:45.440Z] 🟠 IMPORTANT [AI_AGENTS] [CA8f231938a83de6e149953163ab390f15] Even fallback TwiML generation failed {
+  error: 'receptionistConfigId is not defined',
+  stack: 'ReferenceError: receptionistConfigId is not defined\n' +
+    '    at file:///root/ClearVoice-Backend-Server/src/domains/agents/services/ai-agents.js:1648:30\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)'
+}
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #746 completed in 44475ms
+[2025-10-30T15:59:51.548Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-10-30T15:59:51.686Z] 🔵 INFO [[SalesforceRetryProcessor] Processing retry queue] undefined
+[2025-10-30T15:59:51.721Z] 🟠 IMPORTANT [[SalesforceRetryProcessor] Error fetching retry queue:] [object Object]
+
+🔄 [2025-10-30T15:59:51.882Z] Starting Twilio sync #747...
+📋 Found 32 organizations with Twilio credentials
+✅ Sync #747 completed in 43388ms
+[2025-10-30T15:59:55.951Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/60 active orgs
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[2025-10-30T16:00:01.627Z] 🔵 INFO [AI_AGENTS] [CA65143c6fdcd6d2b7c3b4640d78002db0] Incoming webhook received {
+  to: '+12487827688',
+  from: '+15868734576',
+  callSid: 'CA65143c6fdcd6d2b7c3b4640d78002db0',
+  timestamp: '2025-10-30T16:00:01.627Z'
+}
+[2025-10-30T16:00:01.713Z] 🔵 INFO [AI_AGENTS] [CA65143c6fdcd6d2b7c3b4640d78002db0] Organization resolved {
+  calledNumber: '+12487827688',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  callerId: '+15868734576',
+  processingTime: 86
+}
+[2025-10-30T16:00:01.713Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  endpoint: '/api/v1/ai-agents/incoming'
+}
+[2025-10-30T16:00:01.713Z] 🔵 INFO [AI_AGENTS] [CA65143c6fdcd6d2b7c3b4640d78002db0] Starting time-based routing check
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+[2025-10-30T16:00:01.766Z] 🔵 INFO [AI_AGENTS] [CA65143c6fdcd6d2b7c3b4640d78002db0] Time-based routing completed, looking up agent
+[2025-10-30T16:00:01.824Z] 🔵 INFO [AI_AGENTS] [CA65143c6fdcd6d2b7c3b4640d78002db0] Agent lookup completed {
+  agent_id: '2d12e07a-206e-4ccd-be3e-c6c1431b06b2',
+  agent_type: 'receptionist',
+  phone_number: '+12487827688'
+}
+📞 Agent voice before Ultravox call: undefined
+📞 Has explicit prompt: false
+[2025-10-30T16:00:01.825Z] 🔵 INFO [AI_AGENTS] [CA65143c6fdcd6d2b7c3b4640d78002db0] Initiating Ultravox call {
+  agent_id: '2d12e07a-206e-4ccd-be3e-c6c1431b06b2',
+  voice: undefined,
+  model: undefined,
+  hasExplicitPrompt: false,
+  hasRoutingContext: false,
+  processingTime: 198
+}
+🔍 ULTRAVOX DEBUG: Received callDetails: {
+  hasAgent: true,
+  hasAiAgent: false,
+  agentKeys: [
+    'agent_id',
+    'agent_name',
+    'agent_role',
+    'voice_persona',
+    'phone_number',
+    'created_at',
+    'updated_at',
+    'organization_id',
+    'default_prompt_name',
+    'agent_type',
+    'config_id',
+    'configuration_status',
+    'assigned_prompt_engineer_id',
+    'agent_configured',
+    'approval_notes',
+    'library_agent_id',
+    'tools'
+  ],
+  agentVoice: 'no agent voice',
+  aiAgentVoice: 'no ai_agent voice',
+  callType: 'inbound',
+  calledNumber: '+12487827688'
+}
+🔍 ULTRAVOX DEBUG: agentObject after extraction: {
+  isNull: false,
+  isUndefined: false,
+  hasVoice: false,
+  voice: undefined,
+  agentId: '2d12e07a-206e-4ccd-be3e-c6c1431b06b2'
+}
+
+🔄 [2025-10-30T16:00:01.885Z] Starting Twilio sync #748...
+[2025-10-30T16:00:01.891Z] 🟠 IMPORTANT [[ContextAwarenessEngine] Error fetching previous interactions:] [object Object]
+📋 Found 32 organizations with Twilio credentials
+🎯 VOICE SELECTION FIXED DEBUG: {
+  agentObjectVoice: 'null',
+  callDetailsAgentVoice: 'null',
+  campaignVoiceId: 'null',
+  campaignVoiceConfig: 'null',
+  effectiveAgentVoice: 'null',
+  baseConfigVoice: 'Conversationalist-English',
+  voiceInput: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  resolvedVoiceId: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  calledNumber: '+12487827688'
+}
+🎤 Voice Selection Debug: {
+  step1_agentObjectFull: {
+    hasVoice: false,
+    voice: undefined,
+    agentId: '2d12e07a-206e-4ccd-be3e-c6c1431b06b2'
+  },
+  step2_effectiveAgentVoice: 'null',
+  step3_baseConfigVoice: 'Conversationalist-English',
+  step4_voiceInput: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  step5_resolvedVoiceId: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  step6_configVoiceAfterSet: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  calledNumber: '+12487827688',
+  isSpecialNumber: false
+}
+🔍 Final Voice Check Before Request: {
+  configVoice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  configKeys: [
+    'model',
+    'voice',
+    'recordingEnabled',
+    'temperature',
+    'firstSpeaker',
+    'medium',
+    'experimentalSettings',
+    'selectedTools'
+  ],
+  willBeUsedInRequest: 'e5562b04-3d9b-401d-95de-27817ef40083'
+}
+🎤 Voice Selection Summary:
+   Phone Number: +15868734576
+   Voice Input: e5562b04-3d9b-401d-95de-27817ef40083
+   Resolved Voice ID: e5562b04-3d9b-401d-95de-27817ef40083
+   Config Voice Before Spread: e5562b04-3d9b-401d-95de-27817ef40083
+   RequestBody Voice After Spread: e5562b04-3d9b-401d-95de-27817ef40083
+   Model: fixie-ai/ultravox
+[2025-10-30T16:00:02.280Z] 🟠 IMPORTANT [❌ ULTRAVOX API ERROR:] [object Object]
+[2025-10-30T16:00:02.281Z] 🟠 IMPORTANT [AI_AGENTS] [CA65143c6fdcd6d2b7c3b4640d78002db0] Critical error in incoming webhook {
+  error: `Ultravox API error: 400 - "Failed to parse selectedTools field: Message type \\"ultravox.v1.SelectedTool\\" has no field named \\"h\\" at \\"StartCallRequest.selectedTools[0]\\".\\n Available Fields(except extensions): \\"['toolId', 'toolName', 'temporaryTool', 'nameOverride', 'descriptionOverride', 'authTokens', 'parameterOverrides', 'transitionId']\\"."`,
+  stack: `Error: Ultravox API error: 400 - "Failed to parse selectedTools field: Message type \\"ultravox.v1.SelectedTool\\" has no field named \\"h\\" at \\"StartCallRequest.selectedTools[0]\\".\\n Available Fields(except extensions): \\"['toolId', 'toolName', 'temporaryTool', 'nameOverride', 'descriptionOverride', 'authTokens', 'parameterOverrides', 'transitionId']\\"."\n` +
+    '    at IncomingMessage.<anonymous> (file:///root/ClearVoice-Backend-Server/src/domains/telephony/services/ultravox.js:1043:35)\n' +
+    '    at IncomingMessage.emit (node:events:530:35)\n' +
+    '    at endReadableNT (node:internal/streams/readable:1698:12)\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:82:21)',
+  calledNumber: '+12487827688',
+  callerId: '+15868734576',
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  processingTime: 654,
+  timestamp: '2025-10-30T16:00:02.281Z'
+}
+[2025-10-30T16:00:02.281Z] 🟠 IMPORTANT [AI_AGENTS] [CA65143c6fdcd6d2b7c3b4640d78002db0] Even fallback TwiML generation failed {
+  error: 'receptionistConfigId is not defined',
+  stack: 'ReferenceError: receptionistConfigId is not defined\n' +
+    '    at file:///root/ClearVoice-Backend-Server/src/domains/agents/services/ai-agents.js:1648:30\n' +
+    '    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)'
+}
+✅ Sync #748 completed in 44057ms
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+
+🔄 [2025-10-30T16:00:11.885Z] Starting Twilio sync #749...
+📋 Found 32 organizations with Twilio credentials
+✅ Sync #749 completed in 44730ms
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate

@@ -381,7 +381,142 @@ class SalesforceApiService {
     }
 
     /**
+     * Check if intake data is complete for Mike Morse Law Firm
+     * Complete intake has all 12 required fields
+     */
+    isCompleteIntake(intakeData) {
+        const requiredFields = [
+            'full_legal_name',
+            'phone_number',
+            'email_address',
+            'text_permissions',
+            'case_type',
+            'incident_date',
+            'incident_summary',
+            'injured',
+            'treatment',
+            'lead_source',
+            'police_report_number',
+            'kluiq_id'
+        ];
+
+        const missingFields = requiredFields.filter(field => 
+            intakeData[field] === undefined || 
+            intakeData[field] === null || 
+            intakeData[field] === ''
+        );
+
+        return {
+            isComplete: missingFields.length === 0,
+            missingFields
+        };
+    }
+
+    /**
+     * Create Person Account in Salesforce
+     * Person Accounts combine Account and Contact into one record
+     * Note: Person Accounts are enabled by default in Mike Morse's org
+     */
+    async createPersonAccount(organizationId, contactData) {
+        try {
+            logInfo('SalesforceApiService', 'Creating Person Account', { organizationId });
+
+            // Split name into first and last
+            const fullName = contactData.full_legal_name || '';
+            const nameParts = fullName.trim().split(' ').filter(Boolean); // Remove empty parts
+            
+            // Handle edge cases for name parsing
+            let firstName = '';
+            let lastName = 'Unknown';
+            
+            if (nameParts.length === 0) {
+                // No name provided
+                firstName = '';
+                lastName = 'Unknown';
+            } else if (nameParts.length === 1) {
+                // Only one name part (could be first or last)
+                firstName = '';
+                lastName = nameParts[0];
+            } else {
+                // Multiple name parts
+                firstName = nameParts.slice(0, -1).join(' ');
+                lastName = nameParts[nameParts.length - 1];
+            }
+
+            const payload = {
+                FirstName: firstName || undefined, // Don't send empty string
+                LastName: lastName, // Required field
+                PersonEmail: contactData.email_address,
+                Phone: contactData.phone_number || contactData.MM_Phone__c
+            };
+
+            // Remove undefined fields
+            Object.keys(payload).forEach(key => 
+                payload[key] === undefined && delete payload[key]
+            );
+
+            const result = await this.makeRequest(organizationId, '/sobjects/Account', {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+
+            if (!result.success) {
+                throw new Error(result.error);
+            }
+
+            logInfo('SalesforceApiService', 'Person Account created successfully', { 
+                organizationId, 
+                accountId: result.data.id 
+            });
+
+            return {
+                success: true,
+                recordId: result.data.id,
+                data: result.data
+            };
+        } catch (error) {
+            logError('SalesforceApiService', 'Failed to create Person Account', { organizationId, error });
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Create Opportunity (Intake) in Salesforce
+     */
+    async createOpportunity(organizationId, opportunityData) {
+        try {
+            logInfo('SalesforceApiService', 'Creating Opportunity (Intake)', { organizationId });
+
+            const result = await this.makeRequest(organizationId, '/sobjects/Opportunity', {
+                method: 'POST',
+                body: JSON.stringify(opportunityData)
+            });
+
+            if (!result.success) {
+                throw new Error(result.error);
+            }
+
+            logInfo('SalesforceApiService', 'Opportunity created successfully', { 
+                organizationId, 
+                opportunityId: result.data.id 
+            });
+
+            return {
+                success: true,
+                recordId: result.data.id,
+                data: result.data
+            };
+        } catch (error) {
+            logError('SalesforceApiService', 'Failed to create Opportunity', { organizationId, error });
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
      * Submit intake data to Salesforce based on integration configuration
+     * Implements hybrid Lead/Opportunity routing for Mike Morse Law Firm:
+     * - Partial intake (missing any of 12 required fields) → Create Lead
+     * - Complete intake (all 12 fields present) → Create Person Account + Opportunity
      */
     async submitIntakeData(organizationId, integrationConfig, intakeData) {
         try {
@@ -390,64 +525,228 @@ class SalesforceApiService {
                 objectType: integrationConfig.salesforce_object_type 
             });
 
-            const { salesforce_object_type, field_mappings, additional_fields } = integrationConfig;
-
-            // Map intake data to Salesforce fields using field_mappings
-            const salesforceData = {};
+            // Check if this is a complete or partial intake
+            const { isComplete, missingFields } = this.isCompleteIntake(intakeData);
             
-            // Apply field mappings
-            if (field_mappings && typeof field_mappings === 'object') {
-                Object.keys(field_mappings).forEach(intakeField => {
-                    const salesforceField = field_mappings[intakeField];
-                    if (intakeData[intakeField] !== undefined && intakeData[intakeField] !== null) {
-                        salesforceData[salesforceField] = intakeData[intakeField];
-                    }
-                });
-            }
-
-            // Add additional static fields
-            if (additional_fields && typeof additional_fields === 'object') {
-                Object.assign(salesforceData, additional_fields);
-            }
-
-            // Route to appropriate method based on object type
-            let result;
-            switch (salesforce_object_type) {
-                case 'Lead':
-                    result = await this.createLead(organizationId, salesforceData);
-                    break;
-                case 'Case':
-                    result = await this.createCase(organizationId, salesforceData);
-                    break;
-                case 'Contact':
-                    result = await this.createContact(organizationId, salesforceData);
-                    break;
-                default:
-                    // Custom object
-                    result = await this.createCustomObject(organizationId, salesforce_object_type, salesforceData);
-                    break;
-            }
-
-            if (!result.success) {
-                throw new Error(result.error);
-            }
-
-            logInfo('SalesforceApiService', 'Intake data submitted successfully', { 
-                organizationId,
-                objectType: salesforce_object_type,
-                recordId: result.recordId 
+            logInfo('SalesforceApiService', 'Intake completeness check', {
+                isComplete,
+                missingFields,
+                providedFields: Object.keys(intakeData)
             });
 
-            return {
-                success: true,
-                recordId: result.recordId,
-                objectType: salesforce_object_type,
-                submittedData: salesforceData
-            };
+            let result;
+
+            if (!isComplete) {
+                // PARTIAL INTAKE → Create Lead
+                logInfo('SalesforceApiService', 'Creating Lead for partial intake', { 
+                    missingFields 
+                });
+
+                result = await this.createPartialIntakeLead(organizationId, intakeData);
+                
+                if (!result.success) {
+                    throw new Error(result.error);
+                }
+
+                return {
+                    success: true,
+                    recordId: result.recordId,
+                    objectType: 'Lead',
+                    submissionPath: 'partial_intake',
+                    missingFields,
+                    submittedData: result.submittedData
+                };
+
+            } else {
+                // COMPLETE INTAKE → Create Person Account + Opportunity
+                logInfo('SalesforceApiService', 'Creating Person Account + Opportunity for complete intake');
+
+                result = await this.createCompleteIntakeOpportunity(organizationId, intakeData);
+                
+                if (!result.success) {
+                    throw new Error(result.error);
+                }
+
+                return {
+                    success: true,
+                    recordId: result.opportunityId,
+                    accountId: result.accountId,
+                    objectType: 'Opportunity',
+                    submissionPath: 'complete_intake',
+                    submittedData: result.submittedData
+                };
+            }
+
         } catch (error) {
             logError('SalesforceApiService', 'Failed to submit intake data', { organizationId, error });
             return { success: false, error: error.message };
         }
+    }
+
+    /**
+     * Create Lead for partial intake (missing some required fields)
+     */
+    async createPartialIntakeLead(organizationId, intakeData) {
+        try {
+            // Split name into first and last
+            const fullName = intakeData.full_legal_name || 'Unknown Caller';
+            const nameParts = fullName.trim().split(' ');
+            const firstName = nameParts.slice(0, -1).join(' ') || '';
+            const lastName = nameParts.slice(-1)[0] || fullName;
+
+            // Build Lead payload with available data
+            const leadData = {
+                FirstName: firstName || undefined,
+                LastName: lastName,
+                Company: 'Mike Morse Law Firm - Intake', // Required for Lead
+                Phone: intakeData.phone_number,
+                Email: intakeData.email_address,
+                LeadSource: intakeData.lead_source || 'AI Receptionist',
+                Description: this.buildLeadDescription(intakeData)
+            };
+
+            // Add custom fields if available
+            if (intakeData.case_type) {
+                leadData.Type__c = intakeData.case_type; // Custom field if exists
+            }
+            if (intakeData.incident_date) {
+                leadData.Incident_Date__c = intakeData.incident_date;
+            }
+            if (intakeData.incident_summary) {
+                leadData.Incident_Summary__c = intakeData.incident_summary;
+            }
+            if (intakeData.kluiq_id) {
+                leadData.Kluiq_ID__c = intakeData.kluiq_id;
+            }
+
+            // Remove undefined fields
+            Object.keys(leadData).forEach(key => 
+                leadData[key] === undefined && delete leadData[key]
+            );
+
+            const result = await this.createLead(organizationId, leadData);
+            
+            return {
+                success: result.success,
+                recordId: result.recordId,
+                submittedData: leadData,
+                error: result.error
+            };
+
+        } catch (error) {
+            logError('SalesforceApiService', 'Failed to create partial intake Lead', { organizationId, error });
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Create Person Account + Opportunity for complete intake
+     */
+    async createCompleteIntakeOpportunity(organizationId, intakeData) {
+        try {
+            // Step 1: Create Person Account
+            const accountResult = await this.createPersonAccount(organizationId, intakeData);
+            
+            if (!accountResult.success) {
+                throw new Error(`Failed to create Person Account: ${accountResult.error}`);
+            }
+
+            const accountId = accountResult.recordId;
+
+            // Step 2: Create Opportunity (Intake) linked to Person Account
+            const opportunityData = this.buildOpportunityData(intakeData, accountId);
+            
+            const oppResult = await this.createOpportunity(organizationId, opportunityData);
+            
+            if (!oppResult.success) {
+                // Account created but Opportunity failed - log for manual cleanup
+                logError('SalesforceApiService', 'Opportunity creation failed after Account created', {
+                    organizationId,
+                    accountId,
+                    error: oppResult.error
+                });
+                throw new Error(`Opportunity creation failed: ${oppResult.error}`);
+            }
+
+            return {
+                success: true,
+                accountId,
+                opportunityId: oppResult.recordId,
+                submittedData: {
+                    account: accountResult.data,
+                    opportunity: opportunityData
+                }
+            };
+
+        } catch (error) {
+            logError('SalesforceApiService', 'Failed to create complete intake', { organizationId, error });
+            return { success: false, error: error.message };
+        }
+    }
+
+    /**
+     * Build Opportunity data payload for Mike Morse Law Firm
+     */
+    buildOpportunityData(intakeData, accountId) {
+        // Split name for Name field (Opportunity uses "Name" not FirstName/LastName)
+        const fullName = intakeData.full_legal_name || 'Intake';
+        
+        return {
+            // Standard Opportunity fields
+            Name: `${fullName} - ${intakeData.case_type || 'Intake'}`,
+            AccountId: accountId,
+            CloseDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 30 days from now
+            StageName: 'Initial Contact',
+            LeadSource: intakeData.lead_source || 'AI Receptionist',
+            Type: intakeData.case_type,
+
+            // Mike Morse custom fields
+            MM_Incident_Date__c: intakeData.incident_date,
+            mm_Additional_Notes__c: intakeData.incident_summary,
+            mm_Injured_2__c: intakeData.injured === true ? 'Yes' : 'No',
+            MM_Injury_Details__c: intakeData.treatment,
+            MM_Phone__c: intakeData.phone_number,
+            Person_Email__c: intakeData.email_address,
+            MM_Police_Report_Number__c: intakeData.police_report_number,
+            Kluiq_ID__c: intakeData.kluiq_id,
+            Text_Permission__c: intakeData.text_permissions === true ? 'Yes' : 'No',
+            mm_Intake_Agent__c: null, // Will be set by workflow/automation if needed
+            mm_Primary_Contact__c: null // Contact lookup - can be set later
+        };
+    }
+
+    /**
+     * Build description field for Lead from available intake data
+     */
+    buildLeadDescription(intakeData) {
+        const parts = [];
+        
+        if (intakeData.case_type) {
+            parts.push(`Case Type: ${intakeData.case_type}`);
+        }
+        if (intakeData.incident_date) {
+            parts.push(`Incident Date: ${intakeData.incident_date}`);
+        }
+        if (intakeData.incident_summary) {
+            parts.push(`Incident: ${intakeData.incident_summary}`);
+        }
+        if (intakeData.injured !== undefined) {
+            parts.push(`Injured: ${intakeData.injured ? 'Yes' : 'No'}`);
+        }
+        if (intakeData.treatment) {
+            parts.push(`Treatment: ${intakeData.treatment}`);
+        }
+        if (intakeData.police_report_number) {
+            parts.push(`Police Report: ${intakeData.police_report_number}`);
+        }
+        if (intakeData.kluiq_id) {
+            parts.push(`Kluiq ID: ${intakeData.kluiq_id}`);
+        }
+        if (intakeData.text_permissions !== undefined) {
+            parts.push(`Text Permission: ${intakeData.text_permissions ? 'Yes' : 'No'}`);
+        }
+
+        return parts.join('\n') || 'Intake information collected via AI Receptionist';
     }
 }
 
