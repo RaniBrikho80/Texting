@@ -73,19 +73,19 @@ class SalesforceApiService {
         try {
             logInfo('SalesforceApiService', 'Creating Lead', { organizationId, leadData });
 
-            const { firstName, lastName, company, phone, email, ...otherFields } = leadData;
+            const { FirstName, LastName, Company, Phone, Email, ...otherFields } = leadData;
 
             // Validate required fields
-            if (!lastName || !company) {
+            if (!LastName || !Company) {
                 throw new Error('LastName and Company are required for Lead creation');
             }
 
             const payload = {
-                LastName: lastName,
-                Company: company,
-                ...(firstName && { FirstName: firstName }),
-                ...(phone && { Phone: phone }),
-                ...(email && { Email: email }),
+                LastName,
+                Company,
+                ...(FirstName && { FirstName }),
+                ...(Phone && { Phone }),
+                ...(Email && { Email }),
                 ...otherFields // Additional custom fields
             };
 
