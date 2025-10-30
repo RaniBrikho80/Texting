@@ -279,9 +279,51 @@ router.get('/callback', async (req, res) => {
             const errorData = await tokenResponse.text();
             logError('SalesforceAdminRoutes', 'Token exchange failed', { 
                 status: tokenResponse.status,
-                error: errorData 
+                error: errorData,
+                organizationId
             });
-            return res.status(500).send('Failed to exchange authorization code for tokens');
+            
+            // Try to parse error message from Salesforce
+            let errorMessage = 'Failed to exchange authorization code for tokens';
+            try {
+                const errorJson = JSON.parse(errorData);
+                errorMessage = errorJson.error_description || errorJson.error || errorMessage;
+            } catch (e) {
+                // If not JSON, use the raw error data
+                errorMessage = errorData || errorMessage;
+            }
+            
+            return res.status(500).send(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Salesforce Connection Failed</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; padding: 40px; text-align: center; }
+                        h1 { color: #c41e3a; }
+                        p { color: #666; margin: 20px 0; }
+                        .error { background: #fee; padding: 20px; border-radius: 8px; margin: 30px auto; max-width: 600px; border: 1px solid #fcc; }
+                        .error-details { font-family: monospace; font-size: 12px; color: #c00; margin-top: 10px; }
+                        .button { display: inline-block; padding: 12px 24px; background: #0070f3; color: white; text-decoration: none; border-radius: 6px; margin-top: 20px; }
+                    </style>
+                </head>
+                <body>
+                    <h1>✗ Salesforce Connection Failed</h1>
+                    <div class="error">
+                        <strong>Error from Salesforce:</strong>
+                        <div class="error-details">${errorMessage}</div>
+                    </div>
+                    <p>Status Code: ${tokenResponse.status}</p>
+                    <a href="https://app.lojiq.ai/admin" class="button">Return to Dashboard</a>
+                    <script>
+                        // Auto-close after 5 seconds if opened in popup
+                        if (window.opener) {
+                            setTimeout(() => window.close(), 5000);
+                        }
+                    </script>
+                </body>
+                </html>
+            `);
         }
 
         const tokenData = await tokenResponse.json();
