@@ -221,22 +221,23 @@ router.post('/submit_intake', async (req, res) => {
 
         // Step 6: Log activity
         if (callId) {
-            await supabaseServiceRole
-                .from('call_activities')
-                .insert({
-                    call_id: callId,
-                    activity_type: 'salesforce_submission',
-                    activity_description: `Intake data submitted to Salesforce as ${integration.salesforce_object_type}`,
-                    metadata: {
-                        salesforce_record_id: salesforceResult.recordId,
-                        object_type: integration.salesforce_object_type,
-                        submission_id: submission.id
-                    }
-                })
-                .catch(err => {
-                    // Non-critical error, just log it
-                    console.warn('[SalesforceTool] Failed to log call activity:', err);
-                });
+            try {
+                await supabaseServiceRole
+                    .from('call_activities')
+                    .insert({
+                        call_id: callId,
+                        activity_type: 'salesforce_submission',
+                        activity_description: `Intake data submitted to Salesforce as ${integration.salesforce_object_type}`,
+                        metadata: {
+                            salesforce_record_id: salesforceResult.recordId,
+                            object_type: integration.salesforce_object_type,
+                            submission_id: submission.id
+                        }
+                    });
+            } catch (err) {
+                // Non-critical error, just log it
+                console.warn('[SalesforceTool] Failed to log call activity:', err);
+            }
         }
 
         // Return success to Ultravox with clear instruction to continue conversation

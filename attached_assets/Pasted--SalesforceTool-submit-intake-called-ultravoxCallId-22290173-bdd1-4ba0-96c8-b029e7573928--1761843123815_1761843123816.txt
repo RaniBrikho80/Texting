@@ -1,0 +1,166 @@
+[SalesforceTool] submit_intake called: {
+  ultravoxCallId: '22290173-bdd1-4ba0-96c8-b029e7573928',
+  intakeDataKeys: [
+    'full_legal_name',
+    'phone_number',
+    'case_type',
+    'incident_date',
+    'incident_summary',
+    'injured'
+  ]
+}
+[SalesforceTool] Call details resolved: {
+  ultravoxCallId: '22290173-bdd1-4ba0-96c8-b029e7573928',
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  aiAgentId: '2d12e07a-206e-4ccd-be3e-c6c1431b06b2',
+  callSid: 'CAdd046e7f9c99fe7e5b94048bcd6f2190'
+}
+[SalesforceTool] Integration found: {
+  integrationId: '32904047-dde4-472c-ad3d-f9897b75c5df',
+  objectType: 'Lead',
+  fieldMappings: {
+    injured: 'Injured__c',
+    kluiq_id: 'Kluiq_ID__c',
+    case_type: 'Case_Type__c',
+    treatment: 'Treatment__c',
+    lead_source: 'LeadSource',
+    phone_number: 'Phone',
+    email_address: 'Email',
+    incident_date: 'Incident_Date__c',
+    full_legal_name: 'LastName',
+    incident_summary: 'Description',
+    text_permissions: 'Text_Permission__c',
+    police_report_number: 'Police_Report_Number__c'
+  }
+}
+[SalesforceTool] Submission record created: { submissionId: '88e8ef17-7ae9-4143-95f3-0d9102cee921' }
+[2025-10-30T16:51:33.310Z] 🔵 INFO [SalesforceApiService] Submitting intake data {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  objectType: 'Lead'
+}
+[2025-10-30T16:51:33.310Z] 🔵 INFO [SalesforceApiService] Intake completeness check {
+  isComplete: false,
+  missingFields: [
+    'email_address',
+    'text_permissions',
+    'incident_summary',
+    'treatment',
+    'lead_source',
+    'police_report_number',
+    'kluiq_id'
+  ],
+  providedFields: [
+    'full_legal_name',
+    'phone_number',
+    'case_type',
+    'incident_date',
+    'incident_summary',
+    'injured'
+  ]
+}
+[2025-10-30T16:51:33.310Z] 🔵 INFO [SalesforceApiService] Creating Lead for partial intake {
+  missingFields: [
+    'email_address',
+    'text_permissions',
+    'incident_summary',
+    'treatment',
+    'lead_source',
+    'police_report_number',
+    'kluiq_id'
+  ]
+}
+[2025-10-30T16:51:33.311Z] 🔵 INFO [SalesforceApiService] Creating Lead {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  leadData: {
+    FirstName: 'Rony',
+    LastName: 'Brico',
+    Company: 'Mike Morse Law Firm - Intake',
+    Phone: '5868734576',
+    LeadSource: 'AI Receptionist',
+    Description: 'Case Type: Dog Bite\nIncident Date: 2025-10-30\nInjured: Yes',
+    Injured__c: true,
+    Case_Type__c: 'Dog Bite',
+    Incident_Date__c: '2025-10-30'
+  }
+}
+[2025-10-30T16:51:33.550Z] 🟠 IMPORTANT [SalesforceApiService] API request failed {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  endpoint: '/sobjects/Lead',
+  error: Error: No such column 'Injured__c' on sobject of type Lead
+      at SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:58:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.createLead (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:92:28)
+      at async SalesforceApiService.createPartialIntakeLead (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:637:26)
+      at async SalesforceApiService.submitIntakeData (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:545:26)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-tool-routes.js:162:34
+}
+[2025-10-30T16:51:33.551Z] 🟠 IMPORTANT [SalesforceApiService] Failed to create Lead {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: No such column 'Injured__c' on sobject of type Lead
+      at SalesforceApiService.createLead (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:98:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.createPartialIntakeLead (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:637:26)
+      at async SalesforceApiService.submitIntakeData (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:545:26)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-tool-routes.js:162:34
+}
+[2025-10-30T16:51:33.551Z] 🔵 INFO [SalesforceApiService] Custom fields not available on Lead object, retrying with standard fields only {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  attemptedFields: [
+    'FirstName',
+    'LastName',
+    'Company',
+    'Phone',
+    'LeadSource',
+    'Description',
+    'Injured__c',
+    'Case_Type__c',
+    'Incident_Date__c'
+  ],
+  error: "No such column 'Injured__c' on sobject of type Lead"
+}
+[2025-10-30T16:51:33.551Z] 🔵 INFO [SalesforceApiService] Creating Lead {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  leadData: {
+    FirstName: 'Rony',
+    LastName: 'Brico',
+    Company: 'Mike Morse Law Firm - Intake',
+    Phone: '5868734576',
+    LeadSource: 'AI Receptionist',
+    Description: 'Case Type: Dog Bite\nIncident Date: 2025-10-30\nInjured: Yes'
+  }
+}
+
+🔄 [2025-10-30T16:51:35.613Z] Starting Twilio sync #1...
+📋 Found 32 organizations with Twilio credentials
+[2025-10-30T16:51:36.435Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/60 active orgs
+[2025-10-30T16:51:38.979Z] 🔵 INFO [SalesforceApiService] Lead created successfully {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  leadId: '00QSu00000GrBLuMAN'
+}
+[2025-10-30T16:51:38.979Z] 🔵 INFO [SalesforceApiService] Lead created successfully with standard fields only {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  submittedFields: [
+    'FirstName',
+    'LastName',
+    'Company',
+    'Phone',
+    'LeadSource',
+    'Description'
+  ]
+}
+[SalesforceTool] Salesforce submission successful: {
+  submissionId: '88e8ef17-7ae9-4143-95f3-0d9102cee921',
+  salesforceRecordId: '00QSu00000GrBLuMAN',
+  objectType: 'Lead',
+  submissionPath: 'partial_intake',
+  accountId: undefined
+}
+[SalesforceTool] submit_intake error: TypeError: supabaseServiceRole.from(...).insert(...).catch is not a function
+    at file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-tool-routes.js:236:23
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+
+🔄 [2025-10-30T16:51:45.613Z] Starting Twilio sync #1...
+📋 Found 32 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #1 completed in 47716ms
