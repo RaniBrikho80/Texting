@@ -1,0 +1,140 @@
+12edd-804b-421a-b51c-16f73fb86f56',
+  twilioCallSid: 'CAb3484f1824d47716909197f48f965ed6',
+  callerId: '+15868734576',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+Ultravox session created for inbound call CAb3484f1824d47716909197f48f965ed6: Ultravox ID 95f12edd-804b-421a-b51c-16f73fb86f56
+[2025-10-30T16:41:41.508Z] 🔵 INFO [AI_AGENTS] [CAb3484f1824d47716909197f48f965ed6] Request completed successfully { totalProcessingTime: 812, responseLength: 186 }
+[2025-10-30T16:41:41.605Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CAb3484f1824d47716909197f48f965ed6 added to check queue for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce
+[2025-10-30T16:41:46.605Z] 🔵 INFO [CALL] Call CAb3484f1824d47716909197f48f965ed6 (org: 4042b82a-6abe-4f72-bffc-5ad658ada6ce) status changed: initiated -> in-progress { duration: '0', answeredBy: null }
+[2025-10-30T16:41:46.605Z] 🟠 IMPORTANT [CALL] Call CAb3484f1824d47716909197f48f965ed6 (org: 4042b82a-6abe-4f72-bffc-5ad658ada6ce) is active (in-progress) - keeping alive for transfers
+
+🔄 [2025-10-30T16:41:50.638Z] Starting Twilio sync #1...
+📋 Found 32 organizations with Twilio credentials
+
+🔄 [2025-10-30T16:42:00.639Z] Starting Twilio sync #1...
+📋 Found 32 organizations with Twilio credentials
+[2025-10-30T16:42:06.541Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[SalesforceTool] submit_intake called: {
+  ultravoxCallId: '95f12edd-804b-421a-b51c-16f73fb86f56',
+  intakeDataKeys: [
+    'full_legal_name',
+    'phone_number',
+    'case_type',
+    'incident_date',
+    'incident_summary',
+    'injured',
+    'treatment'
+  ]
+}
+[SalesforceTool] Call details resolved: {
+  ultravoxCallId: '95f12edd-804b-421a-b51c-16f73fb86f56',
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  aiAgentId: '2d12e07a-206e-4ccd-be3e-c6c1431b06b2',
+  callSid: 'CAb3484f1824d47716909197f48f965ed6'
+}
+[SalesforceTool] Integration found: {
+  integrationId: '32904047-dde4-472c-ad3d-f9897b75c5df',
+  objectType: 'Lead',
+  fieldMappings: {
+    injured: 'Injured__c',
+    kluiq_id: 'Kluiq_ID__c',
+    case_type: 'Case_Type__c',
+    treatment: 'Treatment__c',
+    lead_source: 'LeadSource',
+    phone_number: 'Phone',
+    email_address: 'Email',
+    incident_date: 'Incident_Date__c',
+    full_legal_name: 'LastName',
+    incident_summary: 'Description',
+    text_permissions: 'Text_Permission__c',
+    police_report_number: 'Police_Report_Number__c'
+  }
+}
+[SalesforceTool] Submission record created: { submissionId: '38849e28-d4d4-4ed3-9d54-ec0bea0e25da' }
+[2025-10-30T16:42:09.785Z] 🔵 INFO [SalesforceApiService] Submitting intake data {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  objectType: 'Lead'
+}
+[2025-10-30T16:42:09.786Z] 🔵 INFO [SalesforceApiService] Intake completeness check {
+  isComplete: false,
+  missingFields: [
+    'email_address',
+    'text_permissions',
+    'incident_summary',
+    'lead_source',
+    'police_report_number',
+    'kluiq_id'
+  ],
+  providedFields: [
+    'full_legal_name',
+    'phone_number',
+    'case_type',
+    'incident_date',
+    'incident_summary',
+    'injured',
+    'treatment'
+  ]
+}
+[2025-10-30T16:42:09.786Z] 🔵 INFO [SalesforceApiService] Creating Lead for partial intake {
+  missingFields: [
+    'email_address',
+    'text_permissions',
+    'incident_summary',
+    'lead_source',
+    'police_report_number',
+    'kluiq_id'
+  ]
+}
+[2025-10-30T16:42:09.786Z] 🔵 INFO [SalesforceApiService] Creating Lead {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  leadData: {
+    FirstName: 'Rony',
+    LastName: 'Brico',
+    Company: 'Mike Morse Law Firm - Intake',
+    Phone: '5868734576',
+    LeadSource: 'AI Receptionist',
+    Description: 'Case Type: Dog Bite\n' +
+      'Incident Date: 2025-10-30\n' +
+      'Injured: Yes\n' +
+      'Treatment: Seeking treatment right now',
+    Type__c: 'Dog Bite',
+    Incident_Date__c: '2025-10-30'
+  }
+}
+[2025-10-30T16:42:09.838Z] 🔵 INFO [SalesforceCredentialsService] Token expired or expiring soon, refreshing { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-10-30T16:42:09.838Z] 🔵 INFO [SalesforceCredentialsService] Refreshing access token { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-10-30T16:42:10.129Z] 🔵 INFO [SalesforceCredentialsService] Updating access token { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-10-30T16:42:10.169Z] 🔵 INFO [SalesforceCredentialsService] Access token updated successfully { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-10-30T16:42:10.169Z] 🔵 INFO [SalesforceCredentialsService] Access token refreshed successfully { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-10-30T16:42:10.373Z] 🟠 IMPORTANT [SalesforceApiService] API request failed {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  endpoint: '/sobjects/Lead',
+  error: Error: No such column 'Type__c' on sobject of type Lead
+      at SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:58:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.createLead (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:92:28)
+      at async SalesforceApiService.createPartialIntakeLead (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:627:28)
+      at async SalesforceApiService.submitIntakeData (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:545:26)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-tool-routes.js:162:34
+}
+[2025-10-30T16:42:10.375Z] 🟠 IMPORTANT [SalesforceApiService] Failed to create Lead {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: No such column 'Type__c' on sobject of type Lead
+      at SalesforceApiService.createLead (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:98:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.createPartialIntakeLead (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:627:28)
+      at async SalesforceApiService.submitIntakeData (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:545:26)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-tool-routes.js:162:34
+}
+[2025-10-30T16:42:10.375Z] 🟠 IMPORTANT [SalesforceApiService] Failed to submit intake data {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: No such column 'Type__c' on sobject of type Lead
+      at SalesforceApiService.submitIntakeData (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:548:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-tool-routes.js:162:34
+}
+[SalesforceTool] Salesforce submission failed: No such column 'Type__c' on sobject of type Lead
+
+🔄 [2025-10-30T16:42:10.639Z] Starting Twilio sync #1...
+📋 Found 32 organizations with Twilio credentials
