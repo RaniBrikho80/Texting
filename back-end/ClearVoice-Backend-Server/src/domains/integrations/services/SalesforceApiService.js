@@ -586,6 +586,7 @@ class SalesforceApiService {
     /**
      * Create Lead for partial intake (missing some required fields)
      * Uses field mappings to dynamically build the Salesforce payload
+     * Gracefully handles fields that don't exist in Salesforce
      */
     async createPartialIntakeLead(organizationId, intakeData, fieldMappings = {}) {
         try {
@@ -607,7 +608,7 @@ class SalesforceApiService {
             };
 
             // Dynamically add custom fields based on field mappings
-            // This ensures we only send fields that actually exist in Salesforce
+            const customFields = {};
             for (const [intakeField, salesforceField] of Object.entries(fieldMappings)) {
                 // Skip standard fields we already set above
                 if (['full_legal_name', 'phone_number', 'email_address', 'lead_source'].includes(intakeField)) {
@@ -621,21 +622,56 @@ class SalesforceApiService {
 
                 // Add the field if it exists in intake data
                 if (intakeData[intakeField] !== undefined && intakeData[intakeField] !== null) {
-                    leadData[salesforceField] = intakeData[intakeField];
+                    customFields[salesforceField] = intakeData[intakeField];
                 }
             }
 
+            // Try to create Lead with custom fields, falling back to standard fields if custom fields don't exist
+            const fieldsToTry = { ...leadData, ...customFields };
+            
             // Remove undefined fields
-            Object.keys(leadData).forEach(key => 
-                leadData[key] === undefined && delete leadData[key]
+            Object.keys(fieldsToTry).forEach(key => 
+                fieldsToTry[key] === undefined && delete fieldsToTry[key]
             );
 
-            const result = await this.createLead(organizationId, leadData);
+            let result = await this.createLead(organizationId, fieldsToTry);
+            
+            // If failed due to missing custom fields, retry with only standard Lead fields
+            if (!result.success && result.error && result.error.includes('No such column')) {
+                logInfo('SalesforceApiService', 'Custom fields not available on Lead object, retrying with standard fields only', {
+                    organizationId,
+                    attemptedFields: Object.keys(fieldsToTry),
+                    error: result.error
+                });
+
+                // Retry with only standard Lead fields
+                const standardLeadData = { ...leadData };
+                Object.keys(standardLeadData).forEach(key => 
+                    standardLeadData[key] === undefined && delete standardLeadData[key]
+                );
+
+                result = await this.createLead(organizationId, standardLeadData);
+                
+                if (result.success) {
+                    logInfo('SalesforceApiService', 'Lead created successfully with standard fields only', {
+                        organizationId,
+                        submittedFields: Object.keys(standardLeadData)
+                    });
+                }
+
+                return {
+                    success: result.success,
+                    recordId: result.recordId,
+                    submittedData: standardLeadData,
+                    error: result.error,
+                    warning: 'Custom fields not available on Lead object - submitted with standard fields only'
+                };
+            }
             
             return {
                 success: result.success,
                 recordId: result.recordId,
-                submittedData: leadData,
+                submittedData: fieldsToTry,
                 error: result.error
             };
 
