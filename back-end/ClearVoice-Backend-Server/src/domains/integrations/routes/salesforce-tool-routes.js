@@ -70,7 +70,35 @@ router.post('/submit_intake', async (req, res) => {
             fieldMappings: integration.field_mappings
         });
 
-        // Step 2: Get call_id from database if available
+        // Step 2: Check for duplicate submission (same ultravoxCallId)
+        if (ultravoxCallId) {
+            const { data: existingSubmission } = await supabaseServiceRole
+                .from('salesforce_submissions')
+                .select('*')
+                .eq('ultravox_call_id', ultravoxCallId)
+                .eq('submission_status', 'success')
+                .maybeSingle();
+
+            if (existingSubmission) {
+                console.log('[SalesforceTool] Duplicate submission detected - already submitted:', {
+                    ultravoxCallId,
+                    existingSubmissionId: existingSubmission.id,
+                    salesforceRecordId: existingSubmission.salesforce_record_id
+                });
+
+                // Return success response to prevent AI from calling again
+                return res.json({
+                    success: true,
+                    message: 'Information already submitted to Salesforce. Thank you, you can continue the conversation.',
+                    salesforceRecordId: existingSubmission.salesforce_record_id,
+                    objectType: existingSubmission.salesforce_object_type,
+                    submissionId: existingSubmission.id,
+                    duplicate: true
+                });
+            }
+        }
+
+        // Step 3: Get call_id from database if available
         let callId = null;
         if (callSid) {
             const { data: callData } = await supabaseServiceRole
@@ -130,7 +158,7 @@ router.post('/submit_intake', async (req, res) => {
                 .from('salesforce_retry_queue')
                 .insert({
                     salesforce_submission_id: submission.id,
-                    retry_attempt: 0,
+                    retry_count: 0,
                     next_retry_at: new Date(Date.now() + 60000).toISOString(), // Retry in 1 minute
                     backoff_seconds: 60,
                     queue_status: 'pending',
@@ -186,12 +214,13 @@ router.post('/submit_intake', async (req, res) => {
                 });
         }
 
-        // Return success to Ultravox
+        // Return success to Ultravox with clear instruction to continue conversation
         res.json({
             success: true,
-            message: `Intake information successfully submitted to Salesforce as ${integration.salesforce_object_type}`,
+            message: 'Thank you! The intake information has been successfully submitted to Salesforce. You can continue helping the caller with any additional questions.',
             salesforceRecordId: salesforceResult.recordId,
             objectType: salesforceResult.objectType,
+            submissionPath: salesforceResult.submissionPath,
             submissionId: submission.id
         });
 

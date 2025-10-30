@@ -1,0 +1,91 @@
+
+🔄 [2025-10-30T16:17:49.674Z] Starting Twilio sync #9...
+📋 Found 32 organizations with Twilio credentials
+[2025-10-30T16:17:50.542Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/60 active orgs
+[SalesforceTool] submit_intake called: {
+  ultravoxCallId: '013bb6a6-7159-4bd9-ac61-101db9286514',
+  callSid: undefined,
+  organizationId: undefined,
+  aiAgentId: undefined,
+  intakeDataKeys: [
+    'full_legal_name',
+    'phone_number',
+    'case_type',
+    'incident_date',
+    'incident_summary',
+    'injured'
+  ]
+}
+✅ Sync #9 completed in 44984ms
+
+🔄 [2025-10-30T16:17:59.674Z] Starting Twilio sync #10...
+📋 Found 32 organizations with Twilio credentials
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+
+🔄 [2025-10-30T16:18:09.675Z] Starting Twilio sync #10...
+📋 Found 32 organizations with Twilio credentials
+✅ Sync #10 completed in 51726ms
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #11 completed in 45668ms
+[2025-10-30T16:18:15.545Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+
+🔄 [2025-10-30T16:18:19.675Z] Starting Twilio sync #12...
+📋 Found 32 organizations with Twilio credentials
+[2025-10-30T16:18:20.557Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/60 active orgs
+✅ Sync #12 completed in 44963ms
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+[SalesforceTool] submit_intake called: {
+  ultravoxCallId: '013bb6a6-7159-4bd9-ac61-101db9286514',
+  callSid: undefined,
+  organizationId: undefined,
+  aiAgentId: undefined,
+  intakeDataKeys: [
+    'full_legal_name',
+    'phone_number',
+    'case_type',
+    'incident_date',
+    'incident_summary',
+    'injured',
+    'treatment',
+    'lead_source',
+    'police_report_number',
+    'email_address',
+    'text_permissions'
+  ]
+}
+
+🔄 [2025-10-30T16:18:29.676Z] Starting Twilio sync #13...
+📋 Found 32 organizations with Twilio credentials
+✅ Sync #13 completed in 44892ms
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+
+🔄 [2025-10-30T16:18:39.677Z] Starting Twilio sync #14...
+📋 Found 32 organizations with Twilio credentials
+[2025-10-30T16:18:45.581Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #14 completed in 47845ms
+[2025-10-30T16:18:49.671Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-10-30T16:18:49.678Z] Starting Twilio sync #15...
+📋 Found 32 organizations with Twilio credentials
+[2025-10-30T16:18:50.576Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/60 active orgs
+❌ Error syncing First Class Cannabis: Twilio API error: Authenticate
+✅ Sync #15 completed in 46015ms
+[SalesforceTool] submit_intake called: {
+  ultravoxCallId: '013bb6a6-7159-4bd9-ac61-101db9286514',
+  callSid: undefined,
+  organizationId: undefined,
+  aiAgentId: undefined,
+  intakeDataKeys: [
+    'full_legal_name',
+    'phone_number',
+    'case_type',
+    'incident_date',
+    'incident_summary',
+    'injured'
+  ]
+}
+
+🔄 [2025-10-30T16:18:59.679Z] Starting Twilio sync #16...
+📋 Found 32 organizations with Twilio credentials
