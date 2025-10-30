@@ -607,13 +607,22 @@ class SalesforceApiService {
 
             // Add custom fields if available
             if (intakeData.case_type) {
-                leadData.Type__c = intakeData.case_type; // Custom field if exists
+                leadData.Case_Type__c = intakeData.case_type;
             }
             if (intakeData.incident_date) {
                 leadData.Incident_Date__c = intakeData.incident_date;
             }
-            if (intakeData.incident_summary) {
-                leadData.Incident_Summary__c = intakeData.incident_summary;
+            if (intakeData.injured !== undefined) {
+                leadData.Injured__c = intakeData.injured;
+            }
+            if (intakeData.treatment) {
+                leadData.Treatment__c = intakeData.treatment;
+            }
+            if (intakeData.text_permissions !== undefined) {
+                leadData.Text_Permission__c = intakeData.text_permissions;
+            }
+            if (intakeData.police_report_number) {
+                leadData.Police_Report_Number__c = intakeData.police_report_number;
             }
             if (intakeData.kluiq_id) {
                 leadData.Kluiq_ID__c = intakeData.kluiq_id;
