@@ -19,29 +19,67 @@ router.post('/submit_intake', async (req, res) => {
     try {
         const {
             ultravoxCallId,
-            callSid,
-            organizationId,
-            aiAgentId,
             intakeData
         } = req.body;
 
         console.log('[SalesforceTool] submit_intake called:', {
             ultravoxCallId,
-            callSid,
-            organizationId,
-            aiAgentId,
             intakeDataKeys: Object.keys(intakeData || {})
         });
 
         // Validate required parameters
-        if (!organizationId || !aiAgentId || !intakeData) {
+        if (!ultravoxCallId || !intakeData) {
             return res.status(400).json({
                 error: 'Missing required parameters',
-                message: 'organizationId, aiAgentId, and intakeData are required'
+                message: 'ultravoxCallId and intakeData are required'
             });
         }
 
-        // Step 1: Check if this AI agent has Salesforce integration enabled
+        // Step 1: Look up the call details from database using ultravox_call_id
+        const { data: callRecord, error: callError } = await supabaseServiceRole
+            .from('calls')
+            .select('id, call_sid, organization_id, metadata')
+            .eq('ultravox_call_id', ultravoxCallId)
+            .maybeSingle();
+
+        if (callError || !callRecord) {
+            console.error('[SalesforceTool] Call not found:', {
+                ultravoxCallId,
+                error: callError
+            });
+            
+            return res.status(404).json({
+                error: 'Call not found',
+                message: 'Unable to find call record for this Ultravox call ID'
+            });
+        }
+
+        // Extract values from call record
+        const organizationId = callRecord.organization_id;
+        const callSid = callRecord.call_sid;
+        const callId = callRecord.id;
+        const aiAgentId = callRecord.metadata?.ai_agent_id;
+
+        if (!aiAgentId) {
+            console.error('[SalesforceTool] AI agent ID not found in call metadata:', {
+                ultravoxCallId,
+                metadata: callRecord.metadata
+            });
+            
+            return res.status(400).json({
+                error: 'AI agent not identified',
+                message: 'Unable to determine which AI agent handled this call'
+            });
+        }
+
+        console.log('[SalesforceTool] Call details resolved:', {
+            ultravoxCallId,
+            organizationId,
+            aiAgentId,
+            callSid
+        });
+
+        // Step 2: Check if this AI agent has Salesforce integration enabled
         const { data: integration, error: integrationError } = await supabaseServiceRole
             .from('salesforce_integrations')
             .select('*')
@@ -70,46 +108,33 @@ router.post('/submit_intake', async (req, res) => {
             fieldMappings: integration.field_mappings
         });
 
-        // Step 2: Check for duplicate submission (same ultravoxCallId)
-        if (ultravoxCallId) {
-            const { data: existingSubmission } = await supabaseServiceRole
-                .from('salesforce_submissions')
-                .select('*')
-                .eq('ultravox_call_id', ultravoxCallId)
-                .eq('submission_status', 'success')
-                .maybeSingle();
+        // Step 3: Check for duplicate submission (same ultravoxCallId)
+        const { data: existingSubmission } = await supabaseServiceRole
+            .from('salesforce_submissions')
+            .select('*')
+            .eq('ultravox_call_id', ultravoxCallId)
+            .eq('submission_status', 'success')
+            .maybeSingle();
 
-            if (existingSubmission) {
-                console.log('[SalesforceTool] Duplicate submission detected - already submitted:', {
-                    ultravoxCallId,
-                    existingSubmissionId: existingSubmission.id,
-                    salesforceRecordId: existingSubmission.salesforce_record_id
-                });
+        if (existingSubmission) {
+            console.log('[SalesforceTool] Duplicate submission detected - already submitted:', {
+                ultravoxCallId,
+                existingSubmissionId: existingSubmission.id,
+                salesforceRecordId: existingSubmission.salesforce_record_id
+            });
 
-                // Return success response to prevent AI from calling again
-                return res.json({
-                    success: true,
-                    message: 'Information already submitted to Salesforce. Thank you, you can continue the conversation.',
-                    salesforceRecordId: existingSubmission.salesforce_record_id,
-                    objectType: existingSubmission.salesforce_object_type,
-                    submissionId: existingSubmission.id,
-                    duplicate: true
-                });
-            }
+            // Return success response to prevent AI from calling again
+            return res.json({
+                success: true,
+                message: 'Information already submitted to Salesforce. Thank you, you can continue the conversation.',
+                salesforceRecordId: existingSubmission.salesforce_record_id,
+                objectType: existingSubmission.salesforce_object_type,
+                submissionId: existingSubmission.id,
+                duplicate: true
+            });
         }
 
-        // Step 3: Get call_id from database if available
-        let callId = null;
-        if (callSid) {
-            const { data: callData } = await supabaseServiceRole
-                .from('calls')
-                .select('id')
-                .eq('call_sid', callSid)
-                .single();
-            callId = callData?.id;
-        }
-
-        // Step 3: Create pending submission record
+        // Step 4: Create pending submission record
         const { data: submission, error: submissionError } = await supabaseServiceRole
             .from('salesforce_submissions')
             .insert({

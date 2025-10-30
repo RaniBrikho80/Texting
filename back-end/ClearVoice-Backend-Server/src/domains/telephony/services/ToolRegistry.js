@@ -260,21 +260,6 @@ export const TOOL_LIBRARY = {
             name: "ultravoxCallId",
             location: "PARAMETER_LOCATION_BODY",
             knownValue: "KNOWN_PARAM_CALL_ID"
-          },
-          {
-            name: "callSid",
-            location: "PARAMETER_LOCATION_BODY",
-            knownValue: "KNOWN_PARAM_CONVERSATION_ID"
-          },
-          {
-            name: "organizationId",
-            location: "PARAMETER_LOCATION_BODY",
-            knownValue: "KNOWN_PARAM_ORGANIZATION_ID"
-          },
-          {
-            name: "aiAgentId",
-            location: "PARAMETER_LOCATION_BODY",
-            knownValue: "KNOWN_PARAM_SELECTED_AGENT_ID"
           }
         ],
         dynamicParameters: [
