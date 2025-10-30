@@ -1,0 +1,253 @@
+SortLabelSorted Ascending	SortAPI Name	Type	SortDescription	SortLast Modified	SortDeployed	Actions
+AB Test	et4ae5__abTest__c	Custom Object		10/26/2024	True	
+Account	Account	Standard Object			False	
+Account Brand	AccountBrand	Standard Object			False	
+Account Contact Relationship	AccountContactRelation	Standard Object			False	
+Action Plan	ActionPlan	Standard Object			False	
+Activity	Activity	Standard Object			False	
+Add File Attachment	echosign_dev1__Attachment_Template__c	Custom Object		7/4/2023	True	
+Add Form Field Template	echosign_dev1__Layer_Template__c	Custom Object		7/4/2023	True	
+Add Recipient	echosign_dev1__Recipient_Template__c	Custom Object		7/4/2023	True	
+Address	Address	Standard Object			False	
+Aggregate Link Level Detail	et4ae5__AggregateLink__c	Custom Object	This object is used to store the Aggregate Level Link Details for each email send	10/26/2024	True	
+Agreement	echosign_dev1__SIGN_Agreement__c	Custom Object		5/9/2024	True	
+Agreement Access	echosign_dev1__Agreement_Access__c	Custom Object		5/9/2024	True	
+Agreement Event	echosign_dev1__SIGN_AgreementEvent__c	Custom Object		7/4/2023	True	
+Agreement Notification	echosign_dev1__Agreement_Notification__c	Custom Object		7/4/2023	True	
+Agreement Template	echosign_dev1__Agreement_Template__c	Custom Object	Agreement Templates allow you to predefine default settings and options for your agreements which can save you time and help minimize errors.	7/4/2023	True	
+Agreement Type	echosign_dev1__Agreement_Type__c	Custom Object		7/4/2023	True	
+Alternative Payment Method	AlternativePaymentMethod	Standard Object			False	
+Approval Submission	ApprovalSubmission	Standard Object			False	
+Approval Submission Detail	ApprovalSubmissionDetail	Standard Object			False	
+Approval Work Item	ApprovalWorkItem	Standard Object			False	
+Asset	Asset	Standard Object			False	
+Asset Relationship	AssetRelationship	Standard Object			False	
+Associated Location	AssociatedLocation	Standard Object			False	
+Attachment Mutex	echosign_dev1__Attachment_Mutex__c	Custom Object		7/4/2023	True	
+Attorney Share Referral	AttorneyShare__Attorney_Share_Referral__c	Custom Object	Outbound referrals sent from Salesforce to Attorney Share will be recorded as records in this object. Similarly, inbound referrals sent from Attorney Share to Salesforce will be recorded as records in this object.	5/14/2025	True	
+Attorney Share Referral Note	AttorneyShare__Attorney_Share_Referral_Note__c	Custom Object	Any notes attached to an Attorney Share Referral. This object data is sources from AttorneyShare	5/14/2025	True	
+Attorney Share Request Log	AttorneyShare__Attorney_Share_Request_Log__c	Custom Object	Log all valid Attorney Share requests to support reprocessing or handling of requests through Flows or other non-Apex methods.	5/14/2025	True	
+Business Alert	BusinessAlert	Standard Object			False	
+Business Alert Status	BusinessAlertStatus	Standard Object			False	
+Business Unit	et4ae5__Business_Unit__c	Custom Object		10/26/2024	True	
+Calculated Insight Range Bound	CalculatedInsightRangeBound	Standard Object			False	
+Calculation Procedure	CalculationProcedure	Standard Object			False	
+Calculation Procedure Step	CalculationProcedureStep	Standard Object			False	
+Calculation Procedure Variable	CalculationProcedureVariable	Standard Object			False	
+Calculation Procedure Version	CalculationProcedureVersion	Standard Object			False	
+Campaign	Campaign	Standard Object			False	
+Campaign Influence	CampaignInfluence	Standard Object			False	
+Campaign Member	CampaignMember	Standard Object			False	
+Campaign Member Configuration	et4ae5__Campaign_Member_Configuration__c	Custom Object	Contains the fields used to determine the configuration for Campaign Member tracking and updates.	10/26/2024	True	
+Card Payment Method	CardPaymentMethod	Standard Object			False	
+Case Related Issue	CaseRelatedIssue	Standard Object			False	
+CCI Config	ZVC__CCI_Config__c	Custom Object		3/6/2024	True	
+CCI Presence Status Relationship	ZVC__CCI_Presence_Status_Relationship__c	Custom Object		3/6/2024	True	
+Change Request	ChangeRequest	Standard Object			False	
+Change Request Related Issue	ChangeRequestRelatedIssue	Standard Object			False	
+Change Request Related Item	ChangeRequestRelatedItem	Standard Object			False	
+Channel Program	ChannelProgram	Standard Object			False	
+Channel Program Level	ChannelProgramLevel	Standard Object			False	
+Channel Program Member	ChannelProgramMember	Standard Object			False	
+Child Field Mapping	adobesign__Related_Object_Child_Field_Mapping__c	Custom Object		7/4/2023	True	
+Claim	mm_Claim__c	Custom Object		9/17/2024	True	
+Configuration	et4ae5__Configuration__c	Custom Object		10/26/2024	True	
+Contact	Contact	Standard Object			False	
+Contact Request	ContactRequest	Standard Object			False	
+Content Version	ContentVersion	Standard Object			False	
+Contract	Contract	Standard Object			False	
+Contract Line Item	ContractLineItem	Standard Object			False	
+Credit Memo	CreditMemo	Standard Object			False	
+Credit Memo Invoice Application	CreditMemoInvApplication	Standard Object			False	
+Credit Memo Line	CreditMemoLine	Standard Object			False	
+Data Mapping	echosign_dev1__SIGN_Data_Mapping__c	Custom Object		7/4/2023	True	
+Decision Matrix	CalculationMatrix	Standard Object			False	
+Decision Matrix Column	CalculationMatrixColumn	Standard Object			False	
+Decision Matrix Column Range	CalcMatrixColumnRange	Standard Object			False	
+Decision Matrix Row	CalculationMatrixRow	Standard Object			False	
+Decision Matrix Version	CalculationMatrixVersion	Standard Object			False	
+Describe	rh2__PS_Describe__c	Custom Object	Manages Rollup Helper Visualforce data structures, Rollup Helper unit testing, and stores information on real-time rollups that require asynchronous processing.	10/1/2025	True	
+Describe	rh2__PS_Rollup_Dummy__c	Custom Object	Test object for rolling up data	10/1/2025	True	
+Digital Wallet	DigitalWallet	Standard Object			False	
+Document Builder Document	adobesign__Document__c	Custom Object		7/4/2023	True	
+Document Builder Template	adobesign__Document_Template__c	Custom Object	Document Templates allow you to predefine merge data fields for documents.	5/9/2024	True	
+Document Job Status	adobesign__Document_Job_Status__c	Custom Object		7/4/2023	True	
+Document Key Mutex	echosign_dev1__DocumentKeyMutex__c	Custom Object		7/4/2023	True	
+Duplicate Record Item	DuplicateRecordItem	Standard Object			False	
+Duplicate Record Set	DuplicateRecordSet	Standard Object			False	
+Email Linkage	et4ae5__Email_Linkage__c	Custom Object		10/26/2024	True	
+Email Message	EmailMessage	Standard Object			False	
+Email Send	et4ae5__SendDefinition__c	Custom Object	Holds send-specific information.	10/26/2024	True	
+Employee	Employee	Standard Object			False	
+Engagement Attendee	EngagementAttendee	Standard Object			False	
+Engagement Interaction	EngagementInteraction	Standard Object			False	
+Engagement Topic	EngagementTopic	Standard Object			False	
+Entitlement	Entitlement	Standard Object			False	
+Entitlement Contact	EntitlementContact	Standard Object			False	
+Environment	DevopsEnvironment	Standard Object			False	
+Event	Event	Standard Object			False	
+Expression Set	ExpressionSet	Standard Object			False	
+Expression Set Step Relationship	CalcProcStepRelationship	Standard Object			False	
+Expression Set Version	ExpressionSetVersion	Standard Object			False	
+Field Mapping	echosign_dev1__SIGN_Field_Mapping__c	Custom Object		7/4/2023	True	
+Field Mapping Entry	adobesign__Object_Field_Mapping_Entry__c	Custom Object		7/4/2023	True	
+File Mapping	echosign_dev1__SIGN_File_Mapping__c	Custom Object		7/4/2023	True	
+Filter	rh2__Filter__c	Custom Object		10/1/2025	True	
+Filter	rh2__HS_Filter__c	Custom Object		10/1/2025	True	
+Flow Personal Configuration	FlowPersonalConfiguration__c	Custom Object		10/6/2025	True	
+FlowTableViewDefinition	FlowTableViewDefinition__c	Custom Object	Store attributes for the Column Wizard Flow that is part of the Datatable CPE	10/6/2025	True	
+Forecasting Custom Data	ForecastingCustomData	Standard Object			False	
+Form Field Child Mapping	echosign_dev1__Form_Field_Child_Mapping__c	Custom Object		7/4/2023	True	
+Form Field Child Mapping Entry	echosign_dev1__Form_Field_Child_Mapping_Entry__c	Custom Object		7/4/2023	True	
+Form Field Import	echosign_dev1__SIGN_Form_Field_Import__c	Custom Object		7/4/2023	True	
+Form Field Mapping	echosign_dev1__SIGN_Form_Field_Mapping__c	Custom Object		7/4/2023	True	
+Form Field Mapping Entry	echosign_dev1__SIGN_Form_Field_Mapping_Entry__c	Custom Object		7/4/2023	True	
+Goal Assignment	GoalAssignment	Standard Object			False	
+Goal Definition	GoalDefinition	Standard Object			False	
+Group Mapping	echosign_dev1__EchoSignGroupMapping__c	Custom Object		7/4/2023	True	
+Image	Image	Standard Object			False	
+Incident	Incident	Standard Object			False	
+Incident Related Item	IncidentRelatedItem	Standard Object			False	
+Individual Email Result	et4ae5__IndividualEmailResult__c	Custom Object		10/26/2024	True	
+Individual Link Level Detail	et4ae5__IndividualLink__c	Custom Object		10/26/2024	True	
+Intake	Opportunity	Standard Object			False	
+Intake Contact Role	OpportunityContactRole	Standard Object			False	
+Intake Team Member	OpportunityTeamMember	Standard Object			False	
+Integration Log	mm_Integration_Log__c	Custom Object		4/16/2024	True	
+Integration Mapping	mm_Integration_Mapping__c	Custom Object		10/20/2023	True	
+Internal Organization Unit	InternalOrganizationUnit	Standard Object			False	
+Invoice	Invoice	Standard Object			False	
+Invoice Line	InvoiceLine	Standard Object			False	
+Lead	Lead	Standard Object			False	
+Learning Item	LearningItem	Standard Object			False	
+Library Template	echosign_dev1__Library_Template__c	Custom Object		7/4/2023	True	
+List Email	ListEmail	Standard Object			False	
+Location	Location	Standard Object			False	
+Location Trust Measure	LocationTrustMeasure	Standard Object			False	
+Macro	Macro	Standard Object			False	
+Manufacturer	Manufacturer__c	Custom Object		6/23/2025	True	
+Map Data into Agreement Field	echosign_dev1__Field_Template__c	Custom Object		7/4/2023	True	
+Matter	mm_Matter__c	Custom Object		7/1/2025	True	
+MC CDC Journey	et4ae5__MC_CDC_Journey__c	Custom Object	Shows the details of published Journeys that are dependent on CampaignId	10/26/2024	True	
+Merge Mapping	echosign_dev1__SIGN_Merge_Mapping__c	Custom Object		7/4/2023	True	
+Messaging Session	MessagingSession	Standard Object			False	
+Messaging User	MessagingEndUser	Standard Object			False	
+Mobile Send	et4ae5__SMSDefinition__c	Custom Object		10/26/2024	True	
+Object Field Mapping	adobesign__Object_Field_Mapping__c	Custom Object		7/4/2023	True	
+Object Mapping	echosign_dev1__SIGN_Object_Mapping__c	Custom Object		7/4/2023	True	
+Object Milestone	EntityMilestone	Standard Object			False	
+Opportunity Product	OpportunityLineItem	Standard Object			False	
+Orchestration Run	FlowOrchestrationInstance	Standard Object			False	
+Orchestration Run Log	FlowOrchestrationLog	Standard Object			False	
+Orchestration Stage Run	FlowOrchestrationStageInstance	Standard Object			False	
+Orchestration Step Run	FlowOrchestrationStepInstance	Standard Object			False	
+Orchestration Work Item	FlowOrchestrationWorkItem	Standard Object			False	
+Order	Order	Standard Object			False	
+Order Product	OrderItem	Standard Object			False	
+Package Customization	echosign_dev1__PKG_Customization__c	Custom Object	Custom object holding Adobe Acrobat Sign package customization configurations.	7/4/2023	True	
+ParticipantSet	echosign_dev1__ParticipantSet__c	Custom Object	This object stores the participant set info returned from sign.	7/4/2023	True	
+Payment	Payment	Standard Object			False	
+Payment Authorization	PaymentAuthorization	Standard Object			False	
+Payment Authorization Adjustment	PaymentAuthAdjustment	Standard Object			False	
+Payment Gateway	PaymentGateway	Standard Object			False	
+Payment Group	PaymentGroup	Standard Object			False	
+Payment Line Invoice	PaymentLineInvoice	Standard Object			False	
+Person Account	PersonAccount	Standard Object			False	
+Potential Conflict	mm_Potential_Conflict__c	Custom Object		7/3/2024	True	
+Price Book	Pricebook2	Standard Object			False	
+Price Book Entry	PricebookEntry	Standard Object			False	
+Problem	Problem	Standard Object			False	
+Problem Related Item	ProblemRelatedItem	Standard Object			False	
+Process Exception	ProcessException	Standard Object			False	
+Product	Product2	Standard Object			False	
+Provider Relation	mm_Provider_Relation__c	Custom Object		7/31/2024	True	
+Quick Text	QuickText	Standard Object			False	
+Quote	Quote	Standard Object			False	
+Quote Line Item	QuoteLineItem	Standard Object			False	
+Received Document	ReceivedDocument	Standard Object			False	
+Received Document Type	ReceivedDocumentType	Standard Object			False	
+Recipient	echosign_dev1__SIGN_Recipients__c	Custom Object		7/4/2023	True	
+Recommendation	Recommendation	Standard Object			False	
+Record	mm_Bill__c	Custom Object		9/25/2024	True	
+Record Alert	RecordAlert	Standard Object			False	
+Record Collection	SharingRecordCollection	Standard Object			False	
+Referral	mm_Referral__c	Custom Object		1/3/2025	True	
+Refund	Refund	Standard Object			False	
+Refund Line Payment	RefundLinePayment	Standard Object			False	
+Related Object Mapping	adobesign__Related_Object_Mapping__c	Custom Object		7/4/2023	True	
+Related Problem and Incident	ProblemIncident	Standard Object			False	
+Related To Setting	ZVC__Related_To_Setting__c	Custom Object		3/6/2024	True	
+Request	Case	Standard Object			False	
+Request Info	DevopsRequestInfo	Standard Object			False	
+Rollup Audit	rh2__PS_Rollup_Audit__c	Custom Object	Tracks field history on Date Sync	10/1/2025	True	
+Rollup Export	rh2__PS_Export_Rollups__c	Custom Object	Used for staging rollup helper metadata for export and import.	10/1/2025	True	
+Rollup Group	rh2__PS_Rollup_Group__c	Custom Object	Used for organizing rollups into group for mass actions.	10/1/2025	True	
+Rollup Helper Exception	rh2__PS_Exception__c	Custom Object		10/1/2025	True	
+Rollup Job	rh2__RH_Job__c	Custom Object		10/1/2025	True	
+Rollup Queue	rh2__PS_Queue__c	Custom Object	Management of asynchronous processing in Rollup Helper.	10/1/2025	True	
+Scorecard	Scorecard	Standard Object			False	
+Scorecard Association	ScorecardAssociation	Standard Object			False	
+Scorecard Metric	ScorecardMetric	Standard Object			False	
+Script	Script__c	Custom Object		3/24/2024	True	
+Send Junction	et4ae5__SendJunction__c	Custom Object		10/26/2024	True	
+Service Catalog Request	SvcCatalogRequest	Standard Object			False	
+Service Catalog Request Related Item	SvcCatalogReqRelatedItem	Standard Object			False	
+Service Contract	ServiceContract	Standard Object			False	
+Session History	ZVC__Session_History__c	Custom Object		3/6/2024	True	
+Settlement	mm_Settlement__c	Custom Object		12/6/2024	True	
+Sign Group	echosign_dev1__Sign_Group__c	Custom Object		7/4/2023	True	
+Sign Workflow	echosign_dev1__Sign_Workflow__c	Custom Object		7/4/2023	True	
+Signed Agreement	echosign_dev1__SIGN_SignedAgreement__c	Custom Object		7/4/2023	True	
+SMS Junction	et4ae5__SMSJunction__c	Custom Object		10/26/2024	True	
+SMS Tracking	mm_SMS_Tracking__c	Custom Object		9/19/2023	True	
+Social Persona	SocialPersona	Standard Object			False	
+Social Post	SocialPost	Standard Object			False	
+Stage History Tracking	mm_Stage_History_Tracking__c	Custom Object		9/4/2024	True	
+Support Request	et4ae5__SupportRequest__c	Custom Object		10/26/2024	True	
+Task	Task	Standard Object			False	
+Trigger	echosign_dev1__SIGN_Trigger__c	Custom Object		7/4/2023	True	
+Triggered Send	et4ae5__Automated_Send__c	Custom Object		10/26/2024	True	
+Triggered Send Execution	et4ae5__Triggered_Send_Execution__c	Custom Object	Stores information about triggered send executions such as scheduled time and status.	10/26/2024	True	
+User	User	Standard Object			False	
+User Enabled Business Unit	et4ae5__UEBU__c	Custom Object	Deprecated	10/26/2024	True	
+User Provisioning Request	UserProvisioningRequest	Standard Object			False	
+User Sync Result	echosign_dev1__EchoSign_User_Sync_Result__c	Custom Object		7/4/2023	True	
+Video Call	VideoCall	Standard Object			False	
+Video Call Participant	VideoCallParticipant	Standard Object			False	
+Voice Call	VoiceCall	Standard Object			False	
+Work Order	WorkOrder	Standard Object			False	
+Work Order Line Item	WorkOrderLineItem	Standard Object			False	
+Work Plan	WorkPlan	Standard Object			False	
+Work Plan Template	WorkPlanTemplate	Standard Object			False	
+Work Plan Template Entry	WorkPlanTemplateEntry	Standard Object			False	
+Work Step	WorkStep	Standard Object			False	
+Work Step Template	WorkStepTemplate	Standard Object			False	
+Zoom	zoom_app__Zoom__c	Custom Object	This object saves the API configuration details of Salesforce and Zoom integration.
+It will have only one record per ORG. API details will be used of Zoom Admin account.
+Zoom users of admin account will be different users in Salesforce.	7/7/2023	True	
+Zoom Backup Call Log	ZVC__Zoom_Backup_Call_Log__c	Custom Object		3/6/2024	True	
+Zoom Call Backup Log	zoom_app__Zoom_Call_Backup_Log__c	Custom Object		7/7/2023	True	
+Zoom Call Log	zoom_app__Zoom_Call_Log__c	Custom Object		7/7/2023	True	
+Zoom Call Log	ZVC__Zoom_Call_Log__c	Custom Object		3/6/2024	True	
+Zoom Event	zoom_app__Zoom_Event__c	Custom Object	This object is the extension to "Event" object. It saves all zoom meeting info.	7/7/2023	True	
+Zoom Event	ZVC__Zoom_Event__c	Custom Object		3/6/2024	True	
+Zoom Event Attendee	ZVC__Zoom_Event_Attendee__c	Custom Object		3/6/2024	True	
+Zoom Event Fields Mapping	ZVC__Zoom_Event_Fields_Mapping__c	Custom Object		3/6/2024	True	
+Zoom Event Registrant	ZVC__Zoom_Event_Registrant__c	Custom Object		3/6/2024	True	
+Zoom Events Q&A and Poll	ZVC__Zoom_Events_Q_A_and_Poll__c	Custom Object		3/6/2024	True	
+Zoom Meeting	ZVC__Zoom_Meeting__c	Custom Object		3/6/2024	True	
+Zoom Product Set Up	ZVC__Zoom_Product_Set_Up__c	Custom Object		3/6/2024	True	
+Zoom Product Setting	ZVC__Zoom_Product_Setting__c	Custom Object		3/6/2024	True	
+Zoom Voice User	zoom_app__Zoom_Voice_User__c	Custom Object		7/7/2023	True	
+Zoom Webinar	zoom_app__Zoom_Webinar__c	Custom Object	present a Webinar on Zoom Side	7/7/2023	True	
+Zoom Webinar	ZVC__Zoom_Webinar__c	Custom Object		3/6/2024	True	
+Zoom Webinar Attendee	zoom_app__Zoom_Webinar_Attendee__c	Custom Object		7/7/2023	True	
+Zoom Webinar Attendee	ZVC__Zoom_Webinar_Attendee__c	Custom Object		3/6/2024	True	
+Zoom Webinar Config	zoom_app__Zoom_Webinar_Config__c	Custom Object		7/7/2023	True	
+Zoom Webinar History	zoom_app__Zoom_Webinar_History__c	Custom Object		7/7/2023	True	
+Zoom Webinar Link	ZVC__Zoom_Webinar_Link__c	Custom Object		3/6/2024	True	
+Zoom Webinar Panelist	zoom_app__Zoom_Webinar_Panelist__c	Custom Object		7/7/2023	True	
+Zoom Webinar Panelist	ZVC__Zoom_Webinar_Panelist__c	Custom Object		3/6/2024	True	
+Zoom Webinar Registrant	zoom_app__Zoom_Webinar_Registrant__c	Custom Object		7/7/2023	True	
+Zoom Webinar Registrant	ZVC__Zoom_Webinar_Registrant__c	Custom Object		3/6/2024	True	
+Zoom ZRA Analysis	ZVC__Zoom_ZRA_Analysis__c	Custom Object		3/6/2024	True	
