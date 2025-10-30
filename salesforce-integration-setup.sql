@@ -36,12 +36,13 @@ INSERT INTO salesforce_integrations (
     'injured', 'Injured__c',
     'treatment', 'Treatment__c',
     'police_report_number', 'Police_Report_Number__c',
-    'kluiq_id', 'Kluiq_ID__c'
+    'kluiq_id', 'Kluiq_ID__c',
+    'lead_source', 'LeadSource',
+    'text_permissions', 'Text_Permission__c'
   ),
   
   -- Additional static fields to include in every submission
   jsonb_build_object(
-    'LeadSource', 'AI Receptionist',
     'Company', 'Mike Morse Law Firm',
     'Status', 'Open - Not Contacted'
   ),
@@ -89,12 +90,13 @@ INSERT INTO salesforce_integrations (
     'injured', 'Injured__c',
     'treatment', 'Treatment__c',
     'police_report_number', 'Police_Report_Number__c',
-    'kluiq_id', 'Kluiq_ID__c'
+    'kluiq_id', 'Kluiq_ID__c',
+    'lead_source', 'LeadSource',
+    'text_permissions', 'Text_Permission__c'
   ),
   
   -- Additional static fields
   jsonb_build_object(
-    'LeadSource', 'AI Receptionist',
     'Company', 'Mike Morse Law Firm',
     'Status', 'Open - Not Contacted'
   ),
@@ -149,6 +151,8 @@ WHERE aa.organization_id = '4042b82a-6abe-4f72-bffc-5ad658ada6ce';
 -- - treatment -> Treatment__c (custom text field - you may need to create this)
 -- - police_report_number -> Police_Report_Number__c (custom field - you may need to create this)
 -- - kluiq_id -> Kluiq_ID__c (custom field - you may need to create this)
+-- - lead_source -> LeadSource (standard Lead field - captures how caller found the firm)
+-- - text_permissions -> Text_Permission__c (custom boolean field - you may need to create this)
 --
 -- To verify your Salesforce field names:
 -- 1. Log into Salesforce

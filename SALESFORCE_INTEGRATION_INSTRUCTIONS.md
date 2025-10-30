@@ -115,6 +115,8 @@ The SQL script maps AI-collected data to Salesforce fields:
 | `treatment` | `Treatment__c` | Custom text field (may need to create) |
 | `police_report_number` | `Police_Report_Number__c` | Custom field (may need to create) |
 | `kluiq_id` | `Kluiq_ID__c` | Custom field for internal tracking |
+| `lead_source` | `LeadSource` | Standard Lead field - captures how caller found the firm |
+| `text_permissions` | `Text_Permission__c` | Custom boolean field (may need to create) |
 
 **Note**: Some custom fields may need to be created in your Salesforce Lead object if they don't exist yet.
 
