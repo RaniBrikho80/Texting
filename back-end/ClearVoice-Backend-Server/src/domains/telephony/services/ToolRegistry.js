@@ -254,7 +254,7 @@ export const TOOL_LIBRARY = {
     ultravoxDefinition: {
       temporaryTool: {
         modelToolName: "submitIntakeToSalesforce",
-        description: "Submit collected intake information directly to Salesforce during the call. Use this when you have gathered key information about the caller (name, contact details, case details) and the receptionist is configured for Salesforce integration. This creates a Lead, Case, or Contact record in Salesforce immediately.",
+        description: "Submit collected intake information directly to Salesforce during the call. CALL THIS TOOL after you have collected the essential intake information from the caller. This creates a record in Salesforce immediately with the information gathered so far.",
         automaticParameters: [
           {
             name: "ultravoxCallId",
@@ -268,31 +268,55 @@ export const TOOL_LIBRARY = {
             location: 'PARAMETER_LOCATION_BODY',
             schema: {
               type: 'object',
-              description: 'The intake information collected from the caller. Include fields like caller_name, caller_phone, caller_email, case_type, incident_description, etc.',
+              description: 'The intake information collected from the caller during the conversation.',
               properties: {
-                caller_name: {
+                full_legal_name: {
                   type: 'string',
-                  description: 'Full name of the caller'
+                  description: 'Full legal name of the caller (required)'
                 },
-                caller_phone: {
+                phone_number: {
                   type: 'string',
-                  description: 'Phone number of the caller'
+                  description: 'Phone number of the caller (required)'
                 },
-                caller_email: {
+                email_address: {
                   type: 'string',
-                  description: 'Email address of the caller'
+                  description: 'Email address of the caller (optional but recommended)'
+                },
+                text_permissions: {
+                  type: 'boolean',
+                  description: 'Whether the caller consented to receive text messages (true/false)'
                 },
                 case_type: {
                   type: 'string',
-                  description: 'Type of case or inquiry'
-                },
-                incident_description: {
-                  type: 'string',
-                  description: 'Detailed description of the incident or inquiry'
+                  description: 'Type of legal case (e.g., "Auto Accident", "Slip and Fall", "Medical Malpractice", "Workers Compensation")'
                 },
                 incident_date: {
                   type: 'string',
-                  description: 'Date of the incident (if applicable)'
+                  description: 'Date when the incident occurred (format: YYYY-MM-DD or "approximate date like March 2025")'
+                },
+                incident_summary: {
+                  type: 'string',
+                  description: 'Brief summary of what happened during the incident'
+                },
+                injured: {
+                  type: 'boolean',
+                  description: 'Whether the caller was injured (true/false)'
+                },
+                treatment: {
+                  type: 'string',
+                  description: 'What medical treatment the caller received or is receiving (e.g., "ER visit, ongoing physical therapy", "None yet")'
+                },
+                lead_source: {
+                  type: 'string',
+                  description: 'How the caller found the firm (e.g., "AI Receptionist", "Google", "Referral", "TV Ad")'
+                },
+                police_report_number: {
+                  type: 'string',
+                  description: 'Police report number if available (optional)'
+                },
+                kluiq_id: {
+                  type: 'string',
+                  description: 'Internal tracking ID (system generated, usually the call ID)'
                 }
               }
             },
