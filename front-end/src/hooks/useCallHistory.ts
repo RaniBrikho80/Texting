@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { callHistoryAPI, CallHistoryParams, CallRecord, CallStatsResponse, DetailedCallRecord, handleApiError, convertDateRangeToApi } from '../services/callHistoryApi';
 import { useDebouncedCallback } from './useDebounce';
 import { useAuth } from '../lib/auth';
@@ -40,6 +40,7 @@ export function useCallHistory(): UseCallHistoryReturn {
     sortBy: 'created_at',
     sortOrder: 'desc'
   });
+  const hasInitiallyFetched = React.useRef(false);
 
   // Memoized fetch function that doesn't change unless organization changes
   const fetchCallHistory = useCallback(async (newFilters: Partial<CallHistoryParams> = {}) => {
@@ -96,6 +97,12 @@ export function useCallHistory(): UseCallHistoryReturn {
       // Update filters state
       setFilters(mergedFilters);
       
+      // Mark that initial fetch has completed successfully
+      if (!hasInitiallyFetched.current) {
+        hasInitiallyFetched.current = true;
+        console.log('[useCallHistory] Initial fetch completed, marking hasInitiallyFetched = true');
+      }
+      
     } catch (err: any) {
       const errorMessage = handleApiError(err, 'Failed to load call history');
       setError(errorMessage);
@@ -148,9 +155,15 @@ export function useCallHistory(): UseCallHistoryReturn {
     }
   }, 500);
 
-  const searchCalls = (query: string, searchOptions: any = {}) => {
+  const searchCalls = useCallback((query: string, searchOptions: any = {}) => {
+    // Prevent redundant fetches on mount - only trigger search if query is non-empty
+    // or if initial fetch has already happened (meaning this is a user-initiated clear)
+    if (!query.trim() && !hasInitiallyFetched.current) {
+      console.log('[useCallHistory] Skipping search - empty query on initial mount');
+      return;
+    }
     debouncedSearch(query, searchOptions);
-  };
+  }, [debouncedSearch]);
 
   const updateFilters = useCallback((newFilters: Partial<CallHistoryParams>, triggerFetch: boolean = true) => {
     console.log('[useCallHistory] Updating filters:', newFilters);
@@ -226,6 +239,7 @@ export function useCallHistory(): UseCallHistoryReturn {
       setCallHistory(null);
       setStats(null);
       setError(null);
+      hasInitiallyFetched.current = false;
     }
   }, [user, organization?.id, fetchCallHistory]);
 

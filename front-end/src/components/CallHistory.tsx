@@ -57,8 +57,6 @@ export function CallHistory() {
   const [expandedCall, setExpandedCall] = useState<CallRecord | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [searchTimeoutId, setSearchTimeoutId] = useState<NodeJS.Timeout | null>(null);
-  const isInitialMount = React.useRef(true);
   
   // Audio playback state
   const [playingAudio, setPlayingAudio] = useState<number | null>(null);
@@ -74,39 +72,10 @@ export function CallHistory() {
     disposition: ''
   });
 
-  // Handle search with proper debouncing to prevent excessive API calls
+  // Handle search - debouncing is handled in the hook
   useEffect(() => {
-    // Skip refreshData on initial mount when searchQuery is empty
-    // This prevents double-fetching (initial fetch + unnecessary refresh)
-    if (isInitialMount.current && !searchQuery.trim()) {
-      isInitialMount.current = false;
-      return;
-    }
-    
-    // Clear existing timeout
-    if (searchTimeoutId) {
-      clearTimeout(searchTimeoutId);
-    }
-    
-    // Set new timeout for search
-    const timeoutId = setTimeout(() => {
-      if (searchQuery.trim()) {
-        searchCalls(searchQuery);
-      } else {
-        // Only update filters if search query was actually cleared
-        refreshData();
-      }
-    }, 500); // 500ms debounce
-    
-    setSearchTimeoutId(timeoutId);
-    
-    // Cleanup timeout on unmount or dependency change
-    return () => {
-      if (timeoutId) {
-        clearTimeout(timeoutId);
-      }
-    };
-  }, [searchQuery]); // Only depend on searchQuery to prevent infinite loops
+    searchCalls(searchQuery);
+  }, [searchQuery, searchCalls]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
