@@ -111,15 +111,452 @@ const didService = new DIDService(supabase);
 const billingService = new BillingService(supabase);
 const auditService = new AuditService(supabase);
 
+// NEGATIVE CACHE for failed area code lookups
+// Stores area codes that have NO available DIDs to avoid repeated DB queries
+// Format: Map<'areaCode:organizationId', { timestamp, attemptedFallbacks }>
+const negativeAreaCodeCache = new Map();
+const NEGATIVE_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
-// Add area code fallback mapping
-// For area codes where we don't have DIDs, specify alternative area codes to use
+// Helper function to check negative cache
+function isAreaCodeCached(areaCode, organization_id) {
+    const cacheKey = `${areaCode}:${organization_id}`;
+    const cached = negativeAreaCodeCache.get(cacheKey);
+    
+    if (!cached) return false;
+    
+    // Check if cache entry is still valid (within TTL)
+    const isExpired = (Date.now() - cached.timestamp) > NEGATIVE_CACHE_TTL;
+    if (isExpired) {
+        negativeAreaCodeCache.delete(cacheKey);
+        return false;
+    }
+    
+    return true;
+}
+
+// Helper function to add to negative cache
+function cacheNoAvailableDIDs(areaCode, organization_id, attemptedFallbacks = []) {
+    const cacheKey = `${areaCode}:${organization_id}`;
+    negativeAreaCodeCache.set(cacheKey, {
+        timestamp: Date.now(),
+        attemptedFallbacks
+    });
+    
+    if (!DISABLE_DID_LOOKUP_LOGS) {
+        console.log(`📝 Cached negative result: No DIDs for area code ${areaCode} (org ${organization_id}), tried fallbacks: ${attemptedFallbacks.join(', ')}`);
+    }
+}
+
+
+// COMPREHENSIVE GEOGRAPHIC AREA CODE FALLBACK MAP
+// Each area code has up to 5 fallback options based on geographic proximity, metro relationships, and state boundaries
+// Format: 'targetAreaCode': ['priority1', 'priority2', 'priority3', 'priority4', 'priority5']
 const areaCodeFallbackMap = {
-    // Connecticut area codes
-    '203': '860', // Connecticut: 203 -> 860
-    '475': '860', // Connecticut: 475 -> 860
-    '959': '860', // Connecticut: 959 -> 860
-    // Add more mappings as needed
+    // === MICHIGAN (Detroit Metro) ===
+    '313': ['248', '586', '734', '810', '947'], // Detroit → Oakland → Macomb → SW Metro → N. Suburbs → Flint
+    '248': ['586', '313', '947', '734', '810'], // Oakland → Macomb → Detroit → SW Metro → Flint
+    '586': ['248', '313', '947', '734', '810'], // Macomb → Oakland → Detroit → SW Metro → Flint
+    '734': ['313', '248', '586', '947', '810'], // Ann Arbor/SW → Detroit → Oakland → Macomb → Flint
+    '810': ['248', '586', '947', '313', '734'], // Flint → Oakland → Macomb → Detroit → SW Metro
+    '947': ['248', '586', '313', '734', '810'], // Oakland overlay → Macomb → Detroit → SW Metro → Flint
+    '269': ['616', '517', '231', '810', '248'], // SW Michigan → Grand Rapids → Lansing → N. Michigan
+    '517': ['517', '734', '313', '248', '616'], // Lansing → SW Metro → Detroit → Oakland → Grand Rapids
+    '616': ['269', '231', '517', '248', '586'], // Grand Rapids → SW MI → N. Michigan → Lansing
+    '231': ['616', '906', '269', '517', '248'], // N. Michigan → Grand Rapids → UP → SW Michigan
+    '906': ['715', '231', '616', '218', '920'], // Upper Peninsula → N. Wisconsin → N. Michigan
+    '989': ['810', '517', '248', '231', '616'], // Central Michigan → Flint → Lansing
+    
+    // === NEW YORK (NYC Metro) ===
+    '212': ['646', '917', '332', '718', '347'], // Manhattan → Manhattan overlays → Outer boroughs
+    '646': ['212', '917', '332', '718', '347'], // Manhattan overlay → Original → Citywide → Outer
+    '332': ['212', '646', '917', '718', '347'], // Manhattan newest → Older Manhattan → Outer
+    '917': ['212', '646', '718', '347', '929'], // Citywide → Manhattan → Outer boroughs
+    '718': ['347', '917', '929', '212', '646'], // Outer boroughs → Overlays → Manhattan
+    '347': ['718', '917', '929', '212', '646'], // Outer overlay → Original → Citywide → Manhattan
+    '929': ['718', '347', '917', '212', '646'], // Outer newest → Older outer → Manhattan
+    '516': ['631', '914', '845', '718', '347'], // Long Island Nassau → Suffolk → Westchester → Outer NYC
+    '631': ['516', '914', '718', '347', '845'], // Long Island Suffolk → Nassau → Westchester → NYC
+    '914': ['845', '203', '475', '516', '631'], // Westchester → Hudson Valley → CT → Long Island
+    '845': ['914', '862', '973', '201', '551'], // Hudson Valley → Westchester → North NJ
+    '315': ['585', '607', '716', '518', '613'], // Syracuse → Rochester → Southern Tier → Albany → Ontario
+    '585': ['716', '315', '607', '518', '716'], // Rochester → Buffalo → Syracuse → Southern Tier
+    '607': ['315', '585', '518', '607', '570'], // Southern Tier → Syracuse → Rochester → Albany → PA
+    '716': ['585', '716', '315', '905', '289'], // Buffalo → Rochester → Syracuse → Ontario
+    '518': ['518', '802', '413', '315', '603'], // Albany → Vermont → W. Mass → Syracuse
+    
+    // === CALIFORNIA (Los Angeles) ===
+    '213': ['323', '310', '424', '818', '747'], // Downtown LA → Central overlay → West LA → Valley
+    '323': ['213', '310', '424', '626', '818'], // Central LA → Downtown → West → East → Valley
+    '310': ['424', '213', '323', '818', '562'], // West LA → Overlay → Downtown → Central → Valley
+    '424': ['310', '213', '323', '818', '747'], // West overlay → Original → Downtown → Valley
+    '818': ['747', '213', '323', '818', '661'], // Valley → Overlay → Central → Downtown → N. LA County
+    '747': ['818', '213', '323', '310', '661'], // Valley overlay → Original → Central → West
+    '626': ['323', '213', '818', '747', '909'], // East LA/Pasadena → Central → Downtown → Valley
+    '562': ['714', '310', '424', '213', '323'], // SE LA/LB → Orange → West LA → Downtown
+    '661': ['818', '747', '805', '559', '213'], // N. LA County → Valley → Ventura → Central Valley
+    
+    // === CALIFORNIA (SF Bay Area) ===
+    '415': ['628', '510', '341', '408', '669'], // SF → SF overlay → East Bay → South Bay
+    '628': ['415', '510', '341', '408', '669'], // SF overlay → Original → East Bay → South Bay
+    '510': ['341', '415', '628', '925', '408'], // East Bay → Overlay → SF → Contra Costa → South Bay
+    '341': ['510', '925', '415', '628', '408'], // East Bay overlay → Original → Contra Costa → SF
+    '408': ['669', '415', '628', '510', '650'], // San Jose → Overlay → SF → East Bay → Peninsula
+    '669': ['408', '415', '628', '510', '831'], // South Bay overlay → Original → SF → East Bay
+    '650': ['415', '628', '408', '669', '510'], // Peninsula → SF → South Bay → East Bay
+    '925': ['510', '341', '415', '628', '707'], // Contra Costa → East Bay → SF → North Bay
+    '707': ['415', '628', '510', '925', '530'], // North Bay → SF → East Bay → Far North
+    '831': ['408', '669', '650', '415', '805'], // Monterey/Santa Cruz → South Bay → Peninsula → SF
+    
+    // === CALIFORNIA (San Diego) ===
+    '619': ['858', '760', '442', '951', '909'], // SD Central → SD North → N. County → Riverside → Inland
+    '858': ['619', '760', '442', '951', '909'], // SD North → SD Central → N. County → Inland Empire
+    '760': ['442', '619', '858', '951', '909'], // N. San Diego County → Overlay → SD → Inland
+    '442': ['760', '619', '858', '951', '760'], // N. County overlay → Original → SD → Inland
+    
+    // === TEXAS (Dallas) ===
+    '214': ['972', '469', '945', '817', '682'], // Dallas → Overlays → Fort Worth
+    '972': ['214', '469', '945', '817', '682'], // Dallas overlay → Original → Fort Worth
+    '469': ['214', '972', '945', '817', '682'], // Dallas overlay → Originals → Fort Worth
+    '945': ['214', '972', '469', '817', '682'], // Dallas newest → Older Dallas → Fort Worth
+    '817': ['682', '214', '972', '469', '940'], // Fort Worth → Overlay → Dallas → N. Texas
+    '682': ['817', '214', '972', '469', '940'], // Fort Worth overlay → Original → Dallas
+    '940': ['817', '682', '214', '469', '903'], // N. Texas → Fort Worth → Dallas → E. Texas
+    '903': ['214', '469', '972', '430', '469'], // E. Texas → Dallas → Overlays
+    
+    // === TEXAS (Houston) ===
+    '713': ['281', '832', '346', '621', '409'], // Houston → Overlays → Galveston
+    '281': ['713', '832', '346', '621', '409'], // Houston overlay → Original → Others
+    '832': ['713', '281', '346', '621', '713'], // Houston overlay → Originals
+    '346': ['713', '281', '832', '621', '713'], // Houston overlay → Older codes
+    '621': ['713', '281', '832', '346', '409'], // Houston newest → Older codes → Galveston
+    '409': ['713', '281', '832', '346', '621'], // Galveston → Houston codes
+    '936': ['713', '281', '832', '409', '903'], // N. Houston → Houston metro → E. Texas
+    
+    // === TEXAS (San Antonio & Austin) ===
+    '210': ['726', '830', '512', '737', '737'], // San Antonio → Overlay → Austin
+    '726': ['210', '830', '512', '737', '830'], // SA overlay → Original → Austin
+    '512': ['737', '210', '726', '830', '979'], // Austin → Overlay → SA → Central TX
+    '737': ['512', '210', '726', '830', '979'], // Austin overlay → Original → SA
+    '830': ['210', '726', '512', '737', '361'], // Hill Country → SA → Austin → Coast
+    
+    // === ILLINOIS (Chicago) ===
+    '312': ['773', '872', '708', '464', '630'], // Downtown Chicago → Rest of Chicago → S. Suburbs → W. Suburbs
+    '773': ['312', '872', '708', '847', '224'], // Chicago → Downtown overlay → Suburbs
+    '872': ['312', '773', '708', '847', '630'], // Chicago overlay → Originals → Suburbs
+    '708': ['464', '773', '312', '630', '331'], // S. Suburbs → Overlay → Chicago → W. Suburbs
+    '464': ['708', '773', '312', '630', '872'], // S. Suburbs overlay → Original → Chicago
+    '630': ['331', '708', '464', '312', '773'], // W. Suburbs → Overlay → S. Suburbs → Chicago
+    '331': ['630', '708', '464', '773', '312'], // W. Suburbs overlay → Original → S. Suburbs → Chicago
+    '847': ['224', '773', '312', '872', '630'], // N. Suburbs → Overlay → Chicago → W. Suburbs
+    '224': ['847', '773', '312', '872', '630'], // N. Suburbs overlay → Original → Chicago
+    '815': ['779', '630', '331', '815', '608'], // Rockford/Joliet → Overlay → W. Suburbs → Wisconsin
+    '779': ['815', '630', '331', '708', '608'], // N. IL overlay → Original → Suburbs
+    
+    // === FLORIDA (Miami) ===
+    '305': ['786', '645', '561', '954', '754'], // Miami → Overlays → Palm Beach → Ft. Laud
+    '786': ['305', '645', '954', '754', '561'], // Miami overlay → Original → Ft. Laud → Palm Beach
+    '645': ['305', '786', '954', '754', '561'], // Miami newest → Older Miami → Ft. Laud
+    '954': ['754', '305', '786', '561', '772'], // Ft. Lauderdale → Overlay → Miami → Palm Beach
+    '754': ['954', '305', '786', '561', '772'], // Ft. Laud overlay → Original → Miami
+    '561': ['305', '786', '772', '954', '754'], // Palm Beach → Miami → Treasure Coast → Ft. Laud
+    
+    // === FLORIDA (Orlando & Tampa) ===
+    '407': ['321', '689', '727', '813', '656'], // Orlando → Overlay → Space Coast → Tampa
+    '321': ['407', '689', '386', '727', '813'], // Space Coast → Orlando → N. Central → Tampa
+    '689': ['407', '321', '352', '813', '727'], // Orlando newest → Space Coast → Tampa
+    '813': ['656', '727', '352', '407', '321'], // Tampa → Overlay → Clearwater → Orlando
+    '656': ['813', '727', '352', '407', '941'], // Tampa overlay → Original → Clearwater
+    '727': ['813', '656', '352', '941', '407'], // Clearwater/St. Pete → Tampa → Sarasota
+    '941': ['727', '813', '656', '239', '352'], // Sarasota/Bradenton → Tampa Bay → SW Florida
+    '239': ['941', '813', '727', '305', '786'], // SW Florida/Naples → Sarasota → Tampa → Miami
+    
+    // === PENNSYLVANIA (Philadelphia) ===
+    '215': ['267', '445', '484', '610', '835'], // Philadelphia → Overlays → Suburbs
+    '267': ['215', '445', '484', '610', '835'], // Philly overlay → Original → Suburbs
+    '445': ['215', '267', '484', '610', '835'], // Philly newest → Older Philly → Suburbs
+    '610': ['484', '835', '215', '267', '717'], // Philly suburbs → Overlays → City → Harrisburg
+    '484': ['610', '835', '215', '267', '717'], // Suburbs overlay → Original → City
+    '835': ['610', '484', '215', '267', '717'], // Suburbs newest → Older → City
+    '717': ['610', '484', '215', '267', '570'], // Harrisburg → Philly suburbs → NE PA
+    '412': ['878', '724', '878', '304', '330'], // Pittsburgh → Overlays → WV → Ohio
+    '878': ['412', '724', '304', '330', '614'], // Pittsburgh overlay → Original → Surrounds
+    '724': ['878', '412', '304', '330', '740'], // Pittsburgh suburbs → City → WV → Ohio
+    
+    // === OHIO (Major Cities) ===
+    '216': ['440', '234', '330', '419', '567'], // Cleveland → Suburbs → Akron → Toledo
+    '440': ['216', '234', '330', '436', '234'], // Cleveland suburbs → City → Akron
+    '436': ['440', '216', '234', '330', '216'], // Cleveland suburbs overlay → City → Akron
+    '330': ['234', '216', '440', '234', '724'], // Akron/Canton → Overlays → Cleveland → Pittsburgh
+    '234': ['330', '216', '440', '330', '614'], // Akron overlay → Original → Cleveland
+    '419': ['567', '567', '734', '313', '248'], // Toledo → Overlay → SE Michigan
+    '567': ['419', '734', '313', '248', '586'], // Toledo overlay → Original → Michigan
+    '614': ['380', '740', '937', '513', '234'], // Columbus → Overlay → SW OH → Cincinnati → Akron
+    '380': ['614', '740', '937', '513', '330'], // Columbus overlay → Original → SW → Cincinnati
+    '513': ['283', '859', '937', '614', '812'], // Cincinnati → Overlay → N. Kentucky → Dayton → Columbus
+    '283': ['513', '859', '937', '614', '859'], // Cincinnati overlay → Original → N. KY → Dayton
+    '937': ['326', '513', '283', '614', '380'], // Dayton/Springfield → Overlay → Cincinnati → Columbus
+    '326': ['937', '513', '614', '859', '283'], // Dayton overlay → Original → Cincinnati → Columbus
+    
+    // === MASSACHUSETTS (Boston) ===
+    '617': ['857', '781', '339', '508', '774'], // Boston → Overlay → Inner suburbs → Metro West
+    '857': ['617', '781', '339', '508', '774'], // Boston overlay → Original → Suburbs
+    '781': ['339', '617', '857', '508', '774'], // Inner suburbs → Overlay → Boston → Metro West
+    '339': ['781', '617', '857', '508', '774'], // Suburbs overlay → Original → Boston
+    '508': ['774', '508', '617', '857', '401'], // Metro West/Cape → Overlay → Boston → RI
+    '774': ['508', '617', '857', '401', '781'], // Metro West overlay → Original → Boston → RI
+    '413': ['860', '518', '802', '603', '617'], // W. Mass → CT → Albany → VT → Boston
+    '978': ['351', '603', '978', '617', '857'], // N. Suburbs/Lowell → Overlay → NH → Boston
+    '351': ['978', '603', '617', '857', '781'], // N. Suburbs overlay → Original → NH → Boston
+    
+    // === WASHINGTON (Seattle) ===
+    '206': ['564', '425', '253', '360', '509'], // Seattle → Overlay → Eastside → Tacoma → WA
+    '564': ['206', '425', '253', '360', '509'], // Seattle overlay → Original → Eastside
+    '425': ['206', '564', '253', '360', '509'], // Eastside/Bellevue → Seattle → Tacoma
+    '253': ['206', '564', '425', '360', '509'], // Tacoma/South Sound → Seattle → Eastside
+    '360': ['564', '206', '425', '253', '503'], // SW WA/Olympia → Seattle → Tacoma → Portland
+    '509': ['564', '206', '425', '253', '208'], // E. Washington → Seattle → Idaho
+    
+    // === ARIZONA (Phoenix) ===
+    '602': ['480', '623', '520', '928', '575'], // Phoenix → Overlays (boundary eliminated) → Tucson → N. AZ
+    '480': ['602', '623', '520', '928', '702'], // Phoenix overlay → Others → Tucson → Vegas
+    '623': ['602', '480', '520', '928', '702'], // Phoenix overlay → Others → Tucson → Vegas
+    '520': ['928', '602', '480', '623', '575'], // Tucson → N. Arizona → Phoenix → NM
+    '928': ['520', '602', '480', '623', '505'], // N. Arizona → Tucson → Phoenix → NM
+    
+    // === COLORADO (Denver) ===
+    '303': ['720', '970', '719', '505', '307'], // Denver → Overlay → N. CO → CO Springs → NM → WY
+    '720': ['303', '970', '719', '505', '307'], // Denver overlay → Original → N. CO
+    '970': ['303', '720', '719', '307', '505'], // N. Colorado → Denver → CO Springs → WY
+    '719': ['303', '720', '970', '505', '575'], // CO Springs → Denver → N. CO → NM
+    
+    // === GEORGIA (Atlanta) ===
+    '404': ['678', '470', '770', '943', '706'], // Atlanta → Overlays → Suburbs → N. Georgia
+    '678': ['404', '470', '770', '943', '706'], // Atlanta overlay → Original → Suburbs
+    '470': ['404', '678', '770', '943', '706'], // Atlanta overlay → Older → Suburbs
+    '770': ['678', '470', '404', '943', '706'], // Atlanta suburbs → City overlays → N. GA
+    '943': ['770', '678', '470', '404', '706'], // Suburbs overlay → City → N. GA
+    '706': ['762', '404', '678', '770', '423'], // N. Georgia/Augusta → Overlays → Atlanta → Chattanooga
+    '762': ['706', '404', '678', '770', '423'], // N. GA overlay → Original → Atlanta
+    '912': ['229', '478', '706', '904', '386'], // Savannah → SW GA → N. GA → Jacksonville
+    
+    // === NORTH CAROLINA (Charlotte & Raleigh) ===
+    '704': ['980', '828', '919', '984', '336'], // Charlotte → Overlay → W. NC → Raleigh → Greensboro
+    '980': ['704', '828', '919', '984', '336'], // Charlotte overlay → Original → W. NC → Raleigh
+    '828': ['704', '980', '336', '864', '423'], // W. NC/Asheville → Charlotte → Greensboro → Greenville SC
+    '919': ['984', '984', '336', '704', '910'], // Raleigh → Overlay → Greensboro → Charlotte
+    '984': ['919', '336', '704', '980', '910'], // Raleigh overlay → Original → Greensboro → Charlotte
+    '336': ['743', '919', '984', '704', '980'], // Greensboro/Winston-Salem → Overlay → Raleigh → Charlotte
+    '743': ['336', '919', '984', '704', '980'], // Greensboro overlay → Original → Raleigh → Charlotte
+    '910': ['252', '919', '984', '704', '843'], // Fayetteville/Wilmington → E. NC → Raleigh → Charlotte → SC
+    '252': ['910', '919', '984', '252', '757'], // E. NC → Wilmington → Raleigh → Virginia
+    
+    // === TENNESSEE ===
+    '615': ['629', '931', '423', '865', '931'], // Nashville → Overlay → Middle TN → Chattanooga → Knoxville
+    '629': ['615', '931', '423', '865', '256'], // Nashville overlay → Original → Middle TN → Chattanooga
+    '423': ['729', '865', '615', '629', '706'], // Chattanooga → Overlay → Knoxville → Nashville → GA
+    '729': ['423', '865', '615', '629', '706'], // Chattanooga overlay → Original → Knoxville → Nashville
+    '865': ['423', '729', '615', '629', '828'], // Knoxville → Chattanooga → Nashville → W. NC
+    '901': ['731', '662', '870', '615', '629'], // Memphis → W. TN → MS → AR → Nashville
+    '731': ['901', '270', '618', '662', '615'], // W. TN → Memphis → W. KY → S. IL → MS
+    
+    // === VIRGINIA & DC ===
+    '703': ['571', '202', '301', '240', '410'], // N. Virginia → Overlay → DC → MD
+    '571': ['703', '202', '301', '240', '410'], // N. VA overlay → Original → DC → MD
+    '202': ['703', '571', '301', '240', '410'], // DC → N. VA → MD
+    '757': ['948', '804', '252', '910', '252'], // Hampton Roads → Overlay → Richmond → E. NC
+    '948': ['757', '804', '686', '252', '910'], // Hampton Roads overlay → Original → Richmond → E. NC
+    '804': ['686', '757', '948', '540', '434'], // Richmond → Overlay → Hampton Roads → Central VA
+    '686': ['804', '757', '948', '540', '434'], // Richmond overlay → Original → Hampton Roads
+    '540': ['434', '304', '681', '703', '571'], // W. Virginia → Central VA → WV → N. VA
+    '434': ['540', '804', '686', '919', '984'], // Central VA → W. VA → Richmond → Raleigh
+    
+    // === MARYLAND & DELAWARE ===
+    '301': ['240', '202', '703', '571', '410'], // W. Maryland → Overlay → DC → N. VA → E. MD
+    '240': ['301', '202', '703', '571', '410'], // W. MD overlay → Original → DC → N. VA
+    '410': ['443', '667', '301', '240', '302'], // E. Maryland/Baltimore → Overlays → W. MD → Delaware
+    '443': ['410', '667', '301', '240', '302'], // E. MD overlay → Original → W. MD → DE
+    '667': ['410', '443', '301', '240', '302'], // E. MD overlay → Older → W. MD → DE
+    '302': ['410', '443', '667', '609', '856'], // Delaware → E. MD → S. NJ
+    
+    // === NEW JERSEY ===
+    '201': ['551', '973', '862', '212', '646'], // N. NJ/Hudson → Overlay → Newark → NYC
+    '551': ['201', '973', '862', '212', '646'], // N. NJ overlay → Original → Newark → NYC
+    '973': ['862', '201', '551', '212', '646'], // Newark → Overlay → N. NJ → NYC
+    '862': ['973', '201', '551', '212', '646'], // Newark overlay → Original → N. NJ → NYC
+    '908': ['732', '848', '609', '856', '215'], // Central NJ → Overlays → S. NJ → Philly
+    '732': ['848', '908', '609', '856', '212'], // Central NJ → Overlay → S. NJ → NYC
+    '848': ['732', '908', '609', '856', '212'], // Central NJ overlay → Original → S. NJ
+    '609': ['640', '856', '732', '848', '215'], // S. NJ → Overlay → Central → Philly
+    '640': ['609', '856', '732', '848', '267'], // S. NJ overlay → Original → Central → Philly
+    '856': ['609', '640', '215', '267', '302'], // S. NJ → Atlantic City → Philly → DE
+    
+    // === CONNECTICUT ===
+    '203': ['475', '860', '959', '914', '845'], // SW CT/New Haven → Overlays → Hartford → Westchester
+    '475': ['203', '860', '959', '914', '845'], // SW CT overlay → Original → Hartford → NY
+    '860': ['959', '203', '475', '413', '401'], // Hartford → Overlay → SW CT → W. Mass → RI
+    '959': ['860', '203', '475', '413', '401'], // Hartford overlay → Original → SW CT → MA → RI
+    
+    // === RHODE ISLAND ===
+    '401': ['508', '774', '860', '959', '617'], // Rhode Island → SE Mass → CT → Boston
+    
+    // === MINNESOTA (Twin Cities) ===
+    '612': ['763', '952', '651', '320', '218'], // Minneapolis → N. Suburbs → S. Suburbs → St. Paul → Outstate
+    '763': ['612', '952', '651', '218', '320'], // N. Suburbs → Minneapolis → S. Suburbs → St. Paul
+    '952': ['612', '763', '651', '507', '218'], // S. Suburbs → Minneapolis → N. Suburbs → St. Paul
+    '651': ['612', '763', '952', '218', '715'], // St. Paul → Minneapolis → Suburbs → N. MN → W. WI
+    '507': ['952', '612', '651', '608', '515'], // S. Minnesota → Twin Cities → S. WI → Iowa
+    '218': ['320', '612', '651', '715', '906'], // N. Minnesota → Central MN → Twin Cities → N. WI → UP
+    '320': ['612', '763', '218', '651', '507'], // Central MN → Twin Cities → N. MN
+    
+    // === WISCONSIN ===
+    '414': ['262', '920', '608', '715', '312'], // Milwaukee → Overlay → Suburbs → Madison → N. WI → Chicago
+    '262': ['414', '920', '608', '715', '847'], // Milwaukee suburbs → City → Madison → N. WI → Chicago suburbs
+    '608': ['262', '414', '920', '319', '563'], // Madison → Milwaukee → Green Bay → Iowa
+    '920': ['262', '414', '608', '715', '906'], // Green Bay → Milwaukee → Madison → N. WI → UP
+    '715': ['534', '218', '906', '920', '608'], // N. Wisconsin → Overlay → N. MN → UP → Green Bay
+    '534': ['715', '218', '906', '920', '608'], // N. WI overlay → Original → N. MN → UP
+    
+    // === MISSOURI ===
+    '314': ['636', '573', '235', '217', '618'], // St. Louis → Overlay → Suburbs → Central MO → IL
+    '636': ['314', '573', '235', '618', '217'], // St. Louis suburbs → City → Central MO → IL
+    '816': ['975', '913', '660', '785', '913'], // Kansas City → Overlay → KS side → N. MO → KS
+    '975': ['816', '913', '660', '785', '316'], // KC overlay → Original → KS side → N. MO
+    '417': ['660', '870', '479', '501', '918'], // Springfield → N. MO → AR
+    '573': ['235', '314', '636', '660', '217'], // Central/SE MO → Overlay → St. Louis → N. MO → IL
+    '235': ['573', '314', '636', '660', '870'], // Central MO overlay → Original → St. Louis → AR
+    
+    // === KANSAS ===
+    '316': ['620', '785', '913', '816', '975'], // Wichita → Overlay → SW KS → Topeka → Kansas City
+    '620': ['316', '785', '913', '417', '918'], // SW Kansas → Wichita → Topeka → KC → MO
+    '785': ['913', '816', '975', '316', '402'], // Topeka/N. KS → KC → Wichita → NE
+    '913': ['816', '975', '785', '660', '913'], // KC Kansas side → KC MO → Topeka → N. MO
+    
+    // === KENTUCKY ===
+    '502': ['270', '812', '513', '859', '606'], // Louisville → Overlay → W. KY → S. IN → Cincinnati → Lexington
+    '270': ['364', '812', '931', '618', '502'], // W. Kentucky → Overlay → S. IN → TN → S. IL → Louisville
+    '364': ['270', '812', '931', '618', '502'], // W. KY overlay → Original → S. IN → TN
+    '859': ['513', '283', '937', '606', '740'], // Lexington/N. KY → Cincinnati → Dayton → E. KY → OH
+    '606': ['859', '304', '681', '423', '865'], // E. Kentucky → Lexington → WV → Chattanooga → Knoxville
+    
+    // === INDIANA ===
+    '317': ['463', '765', '812', '513', '937'], // Indianapolis → Overlay → Central IN → S. IN → Cincinnati
+    '463': ['317', '765', '812', '513', '937'], // Indy overlay → Original → Central → S. IN → Cincinnati
+    '260': ['765', '574', '269', '419', '567'], // Fort Wayne → Central IN → N. IN → W. MI → Toledo
+    '574': ['260', '765', '219', '312', '773'], // South Bend/N. IN → Fort Wayne → Central → NW IN → Chicago
+    '219': ['574', '260', '312', '773', '708'], // NW Indiana → South Bend → Fort Wayne → Chicago
+    '812': ['317', '463', '502', '270', '618'], // S. Indiana → Indianapolis → Louisville → W. KY → S. IL
+    '765': ['317', '463', '260', '574', '937'], // Central Indiana → Indianapolis → Fort Wayne → South Bend
+    
+    // === IOWA ===
+    '515': ['641', '319', '563', '712', '402'], // Des Moines → Overlay → Central IA → E. IA → W. IA → NE
+    '641': ['515', '319', '563', '712', '608'], // Central Iowa → Des Moines → E. IA → W. IA → WI
+    '319': ['563', '641', '515', '608', '309'], // E. Iowa → Overlay → Central → Des Moines → WI → IL
+    '563': ['319', '641', '515', '608', '608'], // E. Iowa → Cedar Rapids → Central → Des Moines → WI
+    '712': ['515', '641', '402', '308', '605'], // W. Iowa → Des Moines → Central → NE → SD
+    
+    // === NEBRASKA ===
+    '402': ['531', '308', '712', '605', '785'], // Omaha/E. NE → Overlay → W. NE → W. IA → SD → KS
+    '531': ['402', '308', '712', '605', '316'], // Omaha overlay → Original → W. NE → IA → SD
+    '308': ['402', '531', '605', '307', '712'], // W. Nebraska → Omaha → SD → WY → W. IA
+    
+    // === SOUTH DAKOTA & NORTH DAKOTA ===
+    '605': ['308', '402', '507', '218', '701'], // South Dakota → W. NE → Omaha → S. MN → N. MN → ND
+    '701': ['605', '218', '320', '406', '307'], // North Dakota → SD → N. MN → MT → WY
+    
+    // === MONTANA & WYOMING ===
+    '406': ['701', '208', '509', '605', '307'], // Montana → ND → ID → E. WA → SD → WY
+    '307': ['406', '701', '605', '208', '303'], // Wyoming → MT → ND → SD → ID → Denver
+    
+    // === IDAHO ===
+    '208': ['509', '406', '435', '801', '775'], // Idaho → E. WA → MT → UT → NV
+    
+    // === UTAH ===
+    '801': ['385', '435', '208', '307', '702'], // Salt Lake City → Overlay → Rest of UT → ID → WY → Vegas
+    '385': ['801', '435', '208', '702', '720'], // SLC overlay → Original → Rest of UT → ID → Vegas
+    '435': ['801', '385', '208', '307', '702'], // Rest of Utah → SLC → ID → WY → Vegas
+    
+    // === NEVADA (Las Vegas & Reno) ===
+    '702': ['725', '775', '480', '602', '213'], // Las Vegas → Overlay → Reno → Phoenix → LA
+    '725': ['702', '775', '480', '602', '213'], // Vegas overlay → Original → Reno → Phoenix
+    '775': ['702', '725', '530', '916', '208'], // Reno → Vegas → N. CA → Sacramento → ID
+    
+    // === OREGON ===
+    '503': ['971', '458', '541', '360', '206'], // Portland → Overlays → Rest of OR → SW WA → Seattle
+    '971': ['503', '458', '541', '360', '206'], // Portland overlay → Original → Rest of OR
+    '458': ['503', '971', '541', '360', '564'], // Portland overlay → Older → Rest of OR → SW WA
+    '541': ['503', '971', '458', '775', '208'], // Rest of Oregon → Portland → Reno → ID
+    
+    // === NEW MEXICO ===
+    '505': ['575', '928', '520', '915', '432'], // Albuquerque → Overlay → N. AZ → Tucson → El Paso → W. TX
+    '575': ['505', '928', '520', '915', '432'], // Rest of NM → Albuquerque → AZ → El Paso
+    
+    // === OKLAHOMA ===
+    '405': ['572', '918', '539', '316', '620'], // Oklahoma City → Overlay → Tulsa → KS
+    '572': ['405', '918', '539', '580', '316'], // OKC overlay → Original → Tulsa → S. OK → KS
+    '918': ['539', '405', '572', '479', '316'], // Tulsa → Overlay → OKC → AR → KS
+    '539': ['918', '405', '572', '316', '479'], // Tulsa overlay → Original → OKC → KS → AR
+    '580': ['405', '572', '940', '817', '682'], // S. Oklahoma → OKC → N. TX → Fort Worth
+    
+    // === ARKANSAS ===
+    '501': ['870', '327', '479', '573', '235'], // Little Rock → Overlays → E. AR → NW AR → MO
+    '870': ['327', '501', '479', '662', '731'], // E. Arkansas → Overlay → Little Rock → NW AR → MS → W. TN
+    '327': ['501', '870', '479', '573', '235'], // AR overlay → Little Rock → E. AR → NW AR → MO
+    '479': ['501', '870', '918', '539', '417'], // NW Arkansas → Little Rock → E. AR → Tulsa → Springfield
+    
+    // === LOUISIANA ===
+    '504': ['985', '225', '337', '318', '601'], // New Orleans → Overlay → N. Shore → Baton Rouge → Rest
+    '985': ['504', '225', '228', '601', '662'], // N. Shore → New Orleans → Baton Rouge → MS
+    '225': ['504', '985', '337', '601', '662'], // Baton Rouge → New Orleans → N. Shore → Lafayette → MS
+    '337': ['225', '504', '985', '409', '936'], // Lafayette/SW LA → Baton Rouge → New Orleans → E. TX
+    '318': ['337', '870', '327', '601', '662'], // N. Louisiana → Lafayette → E. AR → MS
+    
+    // === MISSISSIPPI ===
+    '601': ['769', '662', '228', '985', '504'], // Jackson → Overlay → N. MS → Gulf Coast → New Orleans
+    '769': ['601', '662', '228', '985', '225'], // Jackson overlay → Original → N. MS → Gulf → LA
+    '662': ['601', '769', '870', '327', '731'], // N. Mississippi → Jackson → E. AR → W. TN
+    '228': ['601', '769', '985', '504', '251'], // Gulf Coast → Jackson → New Orleans → Mobile
+    
+    // === ALABAMA ===
+    '205': ['659', '256', '938', '334', '483'], // Birmingham → Overlay → N. AL → Rest of state
+    '659': ['205', '256', '938', '334', '483'], // Birmingham overlay → Original → N. AL
+    '256': ['938', '205', '659', '423', '865'], // N. Alabama → Overlay → Birmingham → Chattanooga → Knoxville
+    '938': ['256', '205', '659', '423', '615'], // N. AL overlay → Original → Birmingham → Chattanooga
+    '334': ['483', '850', '229', '478', '912'], // Montgomery/SE AL → Overlay → Panhandle FL → GA
+    '483': ['334', '850', '229', '478', '251'], // Montgomery overlay → Original → Panhandle → GA
+    '251': ['228', '601', '850', '334', '483'], // Mobile → Gulf Coast MS → Panhandle → Montgomery
+    
+    // === SOUTH CAROLINA ===
+    '803': ['839', '864', '821', '980', '704'], // Columbia → Overlay → Greenville → Charlotte
+    '839': ['803', '864', '821', '704', '980'], // Columbia overlay → Original → Greenville → Charlotte
+    '843': ['854', '910', '252', '912', '229'], // Charleston/Coast → Overlay → Wilmington NC → Savannah
+    '854': ['843', '910', '252', '912', '762'], // Charleston overlay → Original → Wilmington → Savannah
+    '864': ['821', '828', '704', '980', '706'], // Greenville/Upstate → Overlay → W. NC → Charlotte → GA
+    '821': ['864', '828', '704', '980', '423'], // Greenville overlay → Original → W. NC → Charlotte
+    
+    // === WEST VIRGINIA ===
+    '304': ['681', '740', '740', '606', '540'], // West Virginia → Overlay → SE OH → E. KY → W. VA
+    '681': ['304', '740', '606', '540', '434'], // WV overlay → Original → SE OH → E. KY → W. VA
+    
+    // === VERMONT & NEW HAMPSHIRE ===
+    '802': ['518', '413', '603', '207', '315'], // Vermont → Albany → W. Mass → NH → Maine → Syracuse
+    '603': ['978', '351', '207', '617', '857'], // New Hampshire → N. Mass → Maine → Boston
+    
+    // === MAINE ===
+    '207': ['603', '802', '506', '978', '351'], // Maine → NH → VT → New Brunswick → N. Mass
+    
+    // === HAWAII ===
+    '808': ['671', '684', '670', '907', '206'], // Hawaii → Guam → Am. Samoa → Marianas → Alaska → Seattle
+    
+    // === ALASKA ===
+    '907': ['206', '564', '360', '503', '971'], // Alaska → Seattle → SW WA → Portland
+    
+    // === PUERTO RICO & US TERRITORIES ===
+    '787': ['939', '407', '321', '305', '786'], // Puerto Rico → Overlay → Orlando → Miami
+    '939': ['787', '407', '321', '305', '786'], // PR overlay → Original → Orlando → Miami
+    '671': ['808', '670', '684', '808', '808'], // Guam → Hawaii → Marianas → Am. Samoa
+    '670': ['671', '808', '684', '808', '808'], // N. Marianas → Guam → Hawaii
+    '684': ['808', '671', '670', '808', '808'], // American Samoa → Hawaii → Guam
+    '340': ['787', '939', '305', '786', '954'], // US Virgin Islands → Puerto Rico → Miami
 };
 
 // Add ANSI color codes
@@ -913,6 +1350,14 @@ async function getMatchingDID(toNumber, organization_id, suppressLogs = false) {
             normalizedToNumber.substring(1, 4) :
             normalizedToNumber.substring(0, 3);
 
+        // CHECK NEGATIVE CACHE FIRST - avoid repeated lookups for area codes we know have no DIDs
+        if (isAreaCodeCached(targetAreaCode, organization_id)) {
+            if (!DISABLE_DID_LOOKUP_LOGS) {
+                console.log(`⚡ CACHE HIT: Area code ${targetAreaCode} has no available DIDs for org ${organization_id} (cached result)`);
+            }
+            return null; // Return immediately from cache
+        }
+
         if (!DISABLE_DID_LOOKUP_LOGS) {
             console.log(`\n${colors.green}=== Local Presence DID Lookup ===${colors.reset}`);
             console.log(`Attempting to find DID for: ${toNumber} (Area Code: ${targetAreaCode}) for Organization ID: ${organization_id}`);
@@ -920,6 +1365,7 @@ async function getMatchingDID(toNumber, organization_id, suppressLogs = false) {
 
         let didToReturn = null;
         let didSource = ""; // For logging how the DID was found
+        const attemptedAreaCodes = [targetAreaCode]; // Track attempted area codes for negative caching
 
         // 1. Special handling for area code '586' (if applicable, or other specific DIDs)
         if (targetAreaCode === '586') {
@@ -947,19 +1393,34 @@ async function getMatchingDID(toNumber, organization_id, suppressLogs = false) {
             }
         }
 
-        // 3. Fallback area code mapping
+        // 3. COMPREHENSIVE MULTI-TIER FALLBACK SYSTEM
+        // Try all 5 fallback tiers from the comprehensive geographic fallback map
         if (!didToReturn) {
-            const fallbackMappedAreaCode = areaCodeFallbackMap[targetAreaCode];
-            if (fallbackMappedAreaCode) {
-                if (!DISABLE_DID_LOOKUP_LOGS) console.log(`Checking fallback area code mapping: ${targetAreaCode} -> ${fallbackMappedAreaCode} for Org ID: ${organization_id}.`);
-                const fallbackDID = await getAvailableDIDByAreaCode(fallbackMappedAreaCode, organization_id, suppressLogs);
-                if (fallbackDID) {
-                    if (!DISABLE_DID_LOOKUP_LOGS) console.log(`Using fallback DID ${fallbackDID} (for original area code ${targetAreaCode} via ${fallbackMappedAreaCode})`);
-                    didToReturn = fallbackDID;
-                    didSource = `fallback area code (${fallbackMappedAreaCode} for ${targetAreaCode})`;
-                } else {
-                    if (!DISABLE_DID_LOOKUP_LOGS) console.log(`No available fallback DIDs found for ${fallbackMappedAreaCode} (all may have reached daily limits).`);
+            const fallbackTiers = areaCodeFallbackMap[targetAreaCode];
+            if (fallbackTiers && Array.isArray(fallbackTiers)) {
+                if (!DISABLE_DID_LOOKUP_LOGS) console.log(`Trying ${fallbackTiers.length} fallback tiers for area code ${targetAreaCode}`);
+                
+                for (let i = 0; i < fallbackTiers.length; i++) {
+                    const fallbackAreaCode = fallbackTiers[i];
+                    attemptedAreaCodes.push(fallbackAreaCode); // Track for negative caching
+                    if (!DISABLE_DID_LOOKUP_LOGS) console.log(`  Tier ${i + 1}: Checking fallback area code ${fallbackAreaCode} for Org ID: ${organization_id}`);
+                    
+                    const fallbackDID = await getAvailableDIDByAreaCode(fallbackAreaCode, organization_id, suppressLogs);
+                    if (fallbackDID) {
+                        if (!DISABLE_DID_LOOKUP_LOGS) console.log(`  ✅ SUCCESS! Using fallback DID ${fallbackDID} (Tier ${i + 1}: ${targetAreaCode} -> ${fallbackAreaCode})`);
+                        didToReturn = fallbackDID;
+                        didSource = `fallback tier ${i + 1} (${fallbackAreaCode} for ${targetAreaCode})`;
+                        break; // Stop once we find a DID
+                    } else {
+                        if (!DISABLE_DID_LOOKUP_LOGS) console.log(`  ❌ No available DIDs found for fallback area code ${fallbackAreaCode}`);
+                    }
                 }
+                
+                if (!didToReturn && !DISABLE_DID_LOOKUP_LOGS) {
+                    console.log(`All ${fallbackTiers.length} fallback tiers exhausted for area code ${targetAreaCode}`);
+                }
+            } else {
+                if (!DISABLE_DID_LOOKUP_LOGS) console.log(`No fallback mapping defined for area code ${targetAreaCode}`);
             }
         }
 
@@ -1063,8 +1524,12 @@ async function getMatchingDID(toNumber, organization_id, suppressLogs = false) {
  
         // 5. If no DIDs are available at all for the organization after all checks
         if (!didToReturn) {
+            // ADD TO NEGATIVE CACHE to avoid repeated lookups for this area code
+            cacheNoAvailableDIDs(targetAreaCode, organization_id, attemptedAreaCodes);
+            
             if (!DISABLE_DID_LOOKUP_LOGS) {
-                console.warn(`No suitable DID found for organization ${organization_id} for number ${toNumber} after all checks. Returning null.`);
+                console.warn(`❌ No suitable DID found for organization ${organization_id} for number ${toNumber} (area code ${targetAreaCode}) after all checks. Returning null.`);
+                console.warn(`   Attempted area codes: ${attemptedAreaCodes.join(', ')}`);
             }
             return null; // Explicitly return null if no DID is found after all strategies
         }
@@ -1075,6 +1540,48 @@ async function getMatchingDID(toNumber, organization_id, suppressLogs = false) {
     } catch (error) {
         console.error(`Critical error in getMatchingDID for Org ID ${organization_id}, ToNumber ${toNumber}: ${error.message}`);
         return null; // Return null on any unhandled exception
+    }
+}
+
+// FAST PRE-VALIDATION FUNCTION for autodialer queue filtering
+// Quickly checks if a phone number has a suitable DID without doing full lookup
+// Returns true if we can call this number, false otherwise
+async function canCallPhoneNumber(phoneNumber, organization_id) {
+    try {
+        if (!phoneNumber || !organization_id) return false;
+        
+        const normalizedNumber = phoneNumber.replace(/\D/g, '');
+        const areaCode = normalizedNumber.startsWith('1') ?
+            normalizedNumber.substring(1, 4) :
+            normalizedNumber.substring(0, 3);
+        
+        // Check negative cache first - instant rejection
+        if (isAreaCodeCached(areaCode, organization_id)) {
+            return false; // We know this area code has no DIDs
+        }
+        
+        // Quick check: Do we have DIDs for this area code or any of its fallbacks?
+        // Check primary area code
+        const primaryDID = await getAvailableDIDByAreaCode(areaCode, organization_id, true);
+        if (primaryDID) return true;
+        
+        // Check fallback tiers (only first 2 tiers for speed)
+        const fallbackTiers = areaCodeFallbackMap[areaCode];
+        if (fallbackTiers && Array.isArray(fallbackTiers)) {
+            // Only check first 2 fallback tiers for pre-validation (faster)
+            for (let i = 0; i < Math.min(2, fallbackTiers.length); i++) {
+                const fallbackDID = await getAvailableDIDByAreaCode(fallbackTiers[i], organization_id, true);
+                if (fallbackDID) return true;
+            }
+        }
+        
+        // If primary + first 2 fallbacks fail, likely no DID available
+        // Don't cache here - let full getMatchingDID do comprehensive check
+        return false;
+        
+    } catch (error) {
+        console.error(`Error in canCallPhoneNumber for ${phoneNumber}:`, error);
+        return true; // Fail open - allow through to full validation
     }
 }
 
@@ -2019,6 +2526,7 @@ async function getOrganizationVoicemailConfig(organizationId) {
 // Export all necessary functions
 export {
     getMatchingDID,
+    canCallPhoneNumber, // NEW: Fast pre-validation for autodialer queue filtering
     addDID,
     removeDID,
     listActiveDIDs,
