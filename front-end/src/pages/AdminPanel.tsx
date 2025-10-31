@@ -362,48 +362,36 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
       <div className="pt-16 sm:pt-20 px-3 sm:px-4 md:px-0 md:pt-16 md:ml-72 pb-[calc(3rem+env(safe-area-inset-bottom))] sm:pb-[calc(4rem+env(safe-area-inset-bottom))]">
         <main className="flex-1 w-full">
           {/* Call History Section */}
-          {activeSection === 'Call History' && (
-            <div className="max-w-[1400px] mx-auto md:px-6">
-              <CallHistory />
-            </div>
-          )}
+          <div className={`max-w-[1400px] mx-auto md:px-6 ${activeSection === 'Call History' ? 'block' : 'hidden'}`}>
+            <CallHistory />
+          </div>
 
           {/* Billing Section */}
-          {activeSection === 'Billing' && (
-            <div className="space-y-4 sm:space-y-6">
-              <BillingManagement 
-                organization={organization} 
-              />
-            </div>
-          )}
+          <div className={`space-y-4 sm:space-y-6 ${activeSection === 'Billing' ? 'block' : 'hidden'}`}>
+            <BillingManagement 
+              organization={organization} 
+            />
+          </div>
 
           {/* Users Section */}
-          {activeSection === 'Users' && (
-            <div className="max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6">
-              <UserManagement />
-            </div>
-          )}
+          <div className={`max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6 ${activeSection === 'Users' ? 'block' : 'hidden'}`}>
+            <UserManagement />
+          </div>
 
           {/* Phone Numbers Section */}
-          {activeSection === 'Phone Numbers' && (
-            <div className="max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6">
-              <DIDManagement />
-            </div>
-          )}
+          <div className={`max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6 ${activeSection === 'Phone Numbers' ? 'block' : 'hidden'}`}>
+            <DIDManagement />
+          </div>
 
           {/* Reports Section */}
-          {activeSection === 'Reports' && (
-            <div className="max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6">
-              <ReportingDashboard />
-            </div>
-          )}
+          <div className={`max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6 ${activeSection === 'Reports' ? 'block' : 'hidden'}`}>
+            <ReportingDashboard />
+          </div>
 
           {/* Integrations Section */}
-          {activeSection === 'Integrations' && (
-            <div className="max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6">
-              <IntegrationsHub />
-            </div>
-          )}
+          <div className={`max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6 ${activeSection === 'Integrations' ? 'block' : 'hidden'}`}>
+            <IntegrationsHub />
+          </div>
         </main>
         
       </div>
