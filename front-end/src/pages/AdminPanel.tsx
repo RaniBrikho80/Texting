@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Home, ChevronLeft, Menu, X, PhoneCall, PhoneIncoming, History, Users2, PieChart, Settings, UserCog, Phone, CreditCard, Loader2, RefreshCcw, Plug } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
 import { CallHistory } from '../components/CallHistory';
@@ -73,6 +73,16 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
   const requestedTab = (location.state as { tab?: string })?.tab;
   const [activeSection, setActiveSection] = useState(requestedTab || 'Call History');
   
+  // Track tab visit counts to force remounting (fresh data + loading skeleton on every visit)
+  const tabVisitCounts = useRef<Record<string, number>>({
+    'Call History': 0,
+    'Billing': 0,
+    'Users': 0,
+    'Phone Numbers': 0,
+    'Reports': 0,
+    'Integrations': 0
+  });
+  
   const { isAdmin, adminLoading } = useAuth();
   const { organization } = useOrganization();
   const isVisible = useRef(true);
@@ -120,6 +130,8 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
   };
 
   const handleSectionChange = (section: string) => {
+    // Increment visit count to force remount (fresh data + loading skeleton)
+    tabVisitCounts.current[section] = (tabVisitCounts.current[section] || 0) + 1;
     setActiveSection(section);
     onSectionChange?.(section);
   };
@@ -226,10 +238,7 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
                       : `bg-gradient-to-r ${item.gradient} text-white shadow-lg`
                     : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
                 }`}
-                onClick={() => {
-                  setActiveSection(item.label);
-                  onSectionChange?.(item.label);
-                }}
+                onClick={() => handleSectionChange(item.label)}
               >
                 <div className="flex items-center space-x-3">
                   <item.icon className={`w-5 h-5 ${
@@ -334,9 +343,8 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
                               text-white shadow-sm hover:shadow-lg
                               ${activeSection === item.label ? 'ring-2 ring-white/30 shadow-lg' : ''}`}
                     onClick={() => {
-                      setActiveSection(item.label);
+                      handleSectionChange(item.label);
                       setIsMobileMenuOpen(false);
-                      onSectionChange?.(item.label);
                     }}
                   >
                     <div className="flex-shrink-0 w-10 h-10 flex items-center justify-center bg-white/20 rounded-lg">
@@ -361,37 +369,93 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
       {/* Main Content Area */}
       <div className="pt-16 sm:pt-20 px-3 sm:px-4 md:px-0 md:pt-16 md:ml-72 pb-[calc(3rem+env(safe-area-inset-bottom))] sm:pb-[calc(4rem+env(safe-area-inset-bottom))]">
         <main className="flex-1 w-full">
-          {/* Call History Section */}
-          <div className={`max-w-[1400px] mx-auto md:px-6 ${activeSection === 'Call History' ? 'block' : 'hidden'}`}>
-            <CallHistory />
-          </div>
+          <AnimatePresence mode="wait">
+            {/* Call History Section */}
+            {activeSection === 'Call History' && (
+              <motion.div
+                key={`call-history-${tabVisitCounts.current['Call History']}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="max-w-[1400px] mx-auto md:px-6"
+              >
+                <CallHistory />
+              </motion.div>
+            )}
 
-          {/* Billing Section */}
-          <div className={`space-y-4 sm:space-y-6 ${activeSection === 'Billing' ? 'block' : 'hidden'}`}>
-            <BillingManagement 
-              organization={organization} 
-            />
-          </div>
+            {/* Billing Section */}
+            {activeSection === 'Billing' && (
+              <motion.div
+                key={`billing-${tabVisitCounts.current['Billing']}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="space-y-4 sm:space-y-6"
+              >
+                <BillingManagement 
+                  organization={organization} 
+                />
+              </motion.div>
+            )}
 
-          {/* Users Section */}
-          <div className={`max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6 ${activeSection === 'Users' ? 'block' : 'hidden'}`}>
-            <UserManagement />
-          </div>
+            {/* Users Section */}
+            {activeSection === 'Users' && (
+              <motion.div
+                key={`users-${tabVisitCounts.current['Users']}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6"
+              >
+                <UserManagement />
+              </motion.div>
+            )}
 
-          {/* Phone Numbers Section */}
-          <div className={`max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6 ${activeSection === 'Phone Numbers' ? 'block' : 'hidden'}`}>
-            <DIDManagement />
-          </div>
+            {/* Phone Numbers Section */}
+            {activeSection === 'Phone Numbers' && (
+              <motion.div
+                key={`phone-numbers-${tabVisitCounts.current['Phone Numbers']}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6"
+              >
+                <DIDManagement />
+              </motion.div>
+            )}
 
-          {/* Reports Section */}
-          <div className={`max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6 ${activeSection === 'Reports' ? 'block' : 'hidden'}`}>
-            <ReportingDashboard />
-          </div>
+            {/* Reports Section */}
+            {activeSection === 'Reports' && (
+              <motion.div
+                key={`reports-${tabVisitCounts.current['Reports']}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6"
+              >
+                <ReportingDashboard />
+              </motion.div>
+            )}
 
-          {/* Integrations Section */}
-          <div className={`max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6 ${activeSection === 'Integrations' ? 'block' : 'hidden'}`}>
-            <IntegrationsHub />
-          </div>
+            {/* Integrations Section */}
+            {activeSection === 'Integrations' && (
+              <motion.div
+                key={`integrations-${tabVisitCounts.current['Integrations']}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6"
+              >
+                <IntegrationsHub />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </main>
         
       </div>
