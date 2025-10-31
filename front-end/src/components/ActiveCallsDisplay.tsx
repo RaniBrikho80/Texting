@@ -24,7 +24,10 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
   const [callsError, setCallsError] = useState<string | null>(null);
 
   const fetchActiveCalls = async () => {
-    if (!organizationId) return;
+    if (!organizationId) {
+      setIsLoadingCalls(false);
+      return;
+    }
 
     try {
       setCallsError(null);
@@ -68,10 +71,13 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
     }
   };
 
-  // Initial fetch
+  // Initial fetch or clear loading state when no org
   useEffect(() => {
     if (organizationId) {
+      setIsLoadingCalls(true);
       fetchActiveCalls();
+    } else {
+      setIsLoadingCalls(false);
     }
   }, [organizationId]);
 
@@ -153,7 +159,29 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-600/30">
-            {displayedCalls.length === 0 ? (
+            {isLoadingCalls ? (
+              <>
+                {[1, 2, 3].map((i) => (
+                  <tr key={i} className="animate-pulse">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 bg-slate-700/50 rounded-xl"></div>
+                        <div className="h-5 bg-slate-700/50 rounded w-32"></div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="h-10 bg-slate-700/30 rounded-lg w-40"></div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="h-8 bg-slate-700/50 rounded-full w-24"></div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="h-10 bg-slate-700/30 rounded-lg w-20 mx-auto"></div>
+                    </td>
+                  </tr>
+                ))}
+              </>
+            ) : displayedCalls.length === 0 ? (
               <tr>
                 <td colSpan={4} className="px-6 py-12 text-center">
                   <div className="w-16 h-16 bg-slate-700/50 rounded-2xl flex items-center justify-center mx-auto mb-4
