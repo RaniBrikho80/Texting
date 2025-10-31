@@ -1174,17 +1174,21 @@ export function ReceptionistManager() {
                         </motion.button>
                       )}
 
-                      {/* Original Configure Button - unchanged */}
+                      {/* Configure Button */}
                       <motion.button
                         onClick={() => handleConfigureReceptionist(receptionist)}
-                        disabled
-                        className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-indigo-400/50 bg-indigo-500/10 
-                                 border border-indigo-400/30 rounded-lg sm:rounded-xl transition-all duration-200
-                                 shadow-lg text-xs sm:text-sm font-medium opacity-50 cursor-not-allowed"
+                        whileHover={{ scale: 1.02, y: -1 }}
+                        whileTap={{ scale: 0.98 }}
+                        className="group flex items-center gap-1 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 text-indigo-400 bg-indigo-500/20 
+                                 hover:bg-indigo-500/30 border border-indigo-400/50 rounded-lg sm:rounded-xl transition-all duration-200
+                                 shadow-lg hover:shadow-xl text-xs sm:text-sm font-medium"
                       >
-                        <div>
+                        <motion.div
+                          whileHover={{ rotate: 15 }}
+                          transition={{ type: "spring", stiffness: 300 }}
+                        >
                           <Edit2 className="w-4 h-4" />
-                        </div>
+                        </motion.div>
                         <span className="hidden sm:inline">Configure</span>
                         <span className="sm:hidden">Edit</span>
                       </motion.button>
