@@ -573,27 +573,57 @@ class Autodialer {
                 config.processingLeadIds = new Set();
             }
 
+            // PRE-VALIDATION: Filter out leads we know we can't call (no suitable DIDs)
+            // This prevents queue pollution and improves efficiency
+            const { canCallPhoneNumber } = await import('../../telephony/services/dids.js');
+            
             const dedupedLeads = [];
+            let skippedNoDID = 0;
+            let skippedDuplicate = 0;
+            
             for (const lead of allFetchedLeads) {
                 const normNum = normalizeNumber(lead.phone_number);
                 
                 // Skip if phone number, lead ID, or currently being processed
-                if (!existingNumbersInQueue.has(normNum) &&
-                    !existingLeadIdsInQueue.has(lead.id) &&
-                    !config.processingLeadIds.has(lead.id)) {
-                    
-                    existingNumbersInQueue.add(normNum); // Add to set for current batch deduplication
-                    existingLeadIdsInQueue.add(lead.id);
-                    dedupedLeads.push(lead);
+                if (existingNumbersInQueue.has(normNum) ||
+                    existingLeadIdsInQueue.has(lead.id) ||
+                    config.processingLeadIds.has(lead.id)) {
+                    skippedDuplicate++;
+                    continue;
                 }
+                
+                // PRE-VALIDATE: Can we actually call this number? (check for suitable DIDs)
+                const hasAvailableDID = await canCallPhoneNumber(lead.phone_number, organization_id);
+                if (!hasAvailableDID) {
+                    skippedNoDID++;
+                    logDebug('Campaign', `⏭️ Skipping lead ${lead.id} (${lead.phone_number}): No suitable DID available`);
+                    
+                    // Mark lead as error_no_did to prevent re-queuing
+                    try {
+                        await supabase.from('leads').update({
+                            status: 'error_no_did',
+                            last_call_attempt: new Date().toISOString(),
+                            notes: (lead.notes ? lead.notes + '\n' : '') + `[Auto-filtered] No suitable DID for area code during queue pre-validation.`
+                        }).eq('id', lead.id);
+                    } catch (updateError) {
+                        logWarn('Campaign', `Failed to update lead ${lead.id} status:`, updateError);
+                    }
+                    continue;
+                }
+                
+                existingNumbersInQueue.add(normNum); // Add to set for current batch deduplication
+                existingLeadIdsInQueue.add(lead.id);
+                dedupedLeads.push(lead);
             }
             
-            // All leads are now campaign leads
+            // All leads are now campaign leads that have been pre-validated for DID availability
             config.callQueue.push(...dedupedLeads);
             config.metrics.leadsInQueue = config.callQueue.length;
 
-            logInfo('Campaign', `Campaign leads queued for organization ${organization_id}:`, {
+            logInfo('Campaign', `📋 Campaign leads processed for organization ${organization_id}:`, {
                 fetched: allFetchedLeads.length,
+                skippedDuplicate,
+                skippedNoDID,
                 addedToQueue: dedupedLeads.length,
                 totalQueueSize: config.callQueue.length,
                 timestamp: new Date().toISOString()
