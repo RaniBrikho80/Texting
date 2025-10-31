@@ -118,8 +118,6 @@ async function getEnterpriseUsageOverview(req, res) {
             return res.status(400).json({ error: 'Organization not configured for enterprise billing' });
         }
 
-        const perMinuteRateCents = org.enterprise_billing_config.per_minute_rate_cents || 22;
-
         // Build date range
         let rangeStart, rangeEnd;
         if (startDate && endDate) {
@@ -136,103 +134,135 @@ async function getEnterpriseUsageOverview(req, res) {
             rangeStart.setDate(rangeStart.getDate() - 30);
         }
 
-        // Query real call data from calls table - Include all statuses for accurate billing
-        console.log('[DEBUG EnterpriseBilling] Query parameters:', {
-            organizationId,
-            rangeStart: rangeStart.toISOString(),
-            rangeEnd: rangeEnd.toISOString(),
-            statusFilter: 'All billable calls (completed, connected, no-answer, etc.)'
-        });
+        // CRITICAL FIX: Fetch ACTUAL usage records instead of recalculating from calls table
+        // The usage_records table contains the TRUE charges (Ultravox + Twilio) that were deducted from balance
+        // This fixes the discrepancy where dashboard showed $0.22/min but actual rate is $0.27/min
+        const PAGE_SIZE = 1000;
+        let allUsageRecords = [];
+        let page = 0;
+        let hasMoreData = true;
 
-        // Get all calls for the organization in the date range
-        // For billing purposes, we include all call attempts as they consume resources
-        const { data: calls, error: callsError } = await supabase
-            .from('calls')
-            .select(`
-                id, 
-                organization_id,
-                created_at,
-                duration,
-                status,
-                ultravox_call_id,
-                campaign_id
-            `)
-            .eq('organization_id', organizationId)
-            .gte('created_at', rangeStart.toISOString())
-            .lte('created_at', rangeEnd.toISOString())
-            .order('created_at', { ascending: false });
+        while (hasMoreData) {
+            const from = page * PAGE_SIZE;
+            const to = from + PAGE_SIZE - 1;
 
-        console.log('[DEBUG EnterpriseBilling] Query result:', {
-            callsCount: calls?.length || 0,
-            error: callsError,
-            sampleCalls: calls?.slice(0, 3)
-        });
+            const { data: pageData, error: pageError} = await supabase
+                .from('usage_records')
+                .select(`
+                    id,
+                    organization_id,
+                    call_id,
+                    campaign_id,
+                    usage_type,
+                    description,
+                    created_at,
+                    started_at,
+                    ended_at,
+                    duration_seconds,
+                    billable_duration_seconds,
+                    unit_price_cents,
+                    quantity,
+                    total_cost_cents
+                `)
+                .eq('organization_id', organizationId)
+                .gte('created_at', rangeStart.toISOString())
+                .lte('created_at', rangeEnd.toISOString())
+                .order('created_at', { ascending: false })
+                .range(from, to);
 
-        if (callsError) {
-            logError('EnterpriseBilling', `Failed to get calls: ${callsError.message}`);
-            return res.status(500).json({ error: 'Failed to fetch call data' });
+            if (pageError) {
+                logError('EnterpriseBilling', `Failed to get usage records (page ${page}): ${pageError.message}`);
+                return res.status(500).json({ error: 'Failed to fetch usage data' });
+            }
+
+            if (pageData && pageData.length > 0) {
+                allUsageRecords = allUsageRecords.concat(pageData);
+                page++;
+                
+                // If we got less than PAGE_SIZE rows, we've reached the end
+                if (pageData.length < PAGE_SIZE) {
+                    hasMoreData = false;
+                }
+            } else {
+                hasMoreData = false;
+            }
         }
 
-        // Calculate usage metrics with per-call minute ceiling
-        // Only bill for completed calls that actually used resources
-        const billableStatuses = ['completed', 'connected'];
-        const totals = calls.reduce((acc, call) => {
-            acc.total_calls++;
-            const seconds = call.duration || 0;
+        const usageRecords = allUsageRecords;
+
+        // Calculate totals from ACTUAL usage records (source of truth)
+        // This includes both Ultravox ($0.25/min) and Twilio ($0.02/min) charges
+        const totals = usageRecords.reduce((acc, record) => {
+            const costCents = parseInt(record.total_cost_cents) || 0;
+            const minutes = parseFloat(record.quantity) || 0;
+            const seconds = parseInt(record.duration_seconds) || 0;
+            
+            // Track totals
+            acc.total_charges_cents += costCents;
+            acc.total_minutes += minutes;
             acc.total_seconds += seconds;
             
-            // Only charge for calls that connected and used AI resources
-            if (billableStatuses.includes(call.status)) {
-                // Per-call minute ceiling (critical for enterprise billing)
-                const billedMinutes = Math.max(1, Math.ceil(seconds / 60)); // Minimum 1 minute billing
-                acc.total_billed_minutes += billedMinutes;
-                
-                const callCostCents = billedMinutes * perMinuteRateCents;
-                acc.total_charges_cents += callCostCents;
-
-                // Determine service type based on call properties
-                let serviceKey;
-                if (call.campaign_id) {
-                    // Campaign calls are outbound agents
-                    serviceKey = 'outbound_campaigns';
-                } else if (call.ultravox_call_id) {
-                    // Receptionist calls have ultravox_call_id
-                    serviceKey = 'ai_receptionist';
-                } else {
-                    // Default to ai_receptionist for backward compatibility
-                    serviceKey = 'ai_receptionist';
-                }
-                
-                if (!acc.by_service[serviceKey]) {
-                    acc.by_service[serviceKey] = {
-                        total_calls: 0,
-                        total_seconds: 0,
-                        total_billed_minutes: 0,
-                        total_charges_cents: 0
-                    };
-                }
-                
-                acc.by_service[serviceKey].total_calls++;
-                acc.by_service[serviceKey].total_seconds += seconds;
-                acc.by_service[serviceKey].total_billed_minutes += billedMinutes;
-                acc.by_service[serviceKey].total_charges_cents += callCostCents;
-            } else {
-                // Track non-billable calls for statistics but don't charge
-                console.log(`[DEBUG] Non-billable call: ${call.status}, duration: ${seconds}s`);
+            // Track by usage type (Ultravox vs Twilio)
+            if (!acc.by_usage_type[record.usage_type]) {
+                acc.by_usage_type[record.usage_type] = {
+                    count: 0,
+                    total_minutes: 0,
+                    total_seconds: 0,
+                    total_charges_cents: 0,
+                    unit_price_cents: record.unit_price_cents
+                };
             }
+            acc.by_usage_type[record.usage_type].count++;
+            acc.by_usage_type[record.usage_type].total_minutes += minutes;
+            acc.by_usage_type[record.usage_type].total_seconds += seconds;
+            acc.by_usage_type[record.usage_type].total_charges_cents += costCents;
+            
+            // Track by service (AI Receptionist vs Outbound Campaigns)
+            let serviceKey;
+            if (record.campaign_id) {
+                serviceKey = 'outbound_campaigns';
+            } else {
+                serviceKey = 'ai_receptionist';
+            }
+            
+            if (!acc.by_service[serviceKey]) {
+                acc.by_service[serviceKey] = {
+                    total_calls: 0,
+                    total_seconds: 0,
+                    total_minutes: 0,
+                    total_charges_cents: 0
+                };
+            }
+            
+            // Count unique calls (not usage records, since each call has 2 records)
+            if (record.usage_type === 'ultravox_call') {
+                acc.by_service[serviceKey].total_calls++;
+            }
+            
+            acc.by_service[serviceKey].total_seconds += seconds;
+            acc.by_service[serviceKey].total_minutes += minutes;
+            acc.by_service[serviceKey].total_charges_cents += costCents;
             
             return acc;
         }, {
-            total_calls: 0,
-            total_seconds: 0,
-            total_billed_minutes: 0,
             total_charges_cents: 0,
+            total_minutes: 0,
+            total_seconds: 0,
+            by_usage_type: {},
             by_service: {}
         });
+        
+        // Count unique calls from usage records
+        const uniqueCallIds = new Set(usageRecords.map(r => r.call_id).filter(Boolean));
+        const total_calls = uniqueCallIds.size;
 
-        // Calculate success rate
-        const totalAttempts = calls.length; // Only counting legitimate calls
-        const successRate = totalAttempts > 0 ? 100 : 0; // All legitimate calls are successful
+        // Calculate effective rate from actual charges
+        const effectiveRateCents = totals.total_minutes > 0 
+            ? Math.round(totals.total_charges_cents / totals.total_minutes)
+            : 0;
+
+        // Calculate success rate (assume 100% for paid usage records)
+        const successRate = 100;
 
         // Format service breakdown
         const formattedByService = {
@@ -245,7 +275,7 @@ async function getEnterpriseUsageOverview(req, res) {
             if (formattedByService.hasOwnProperty(serviceKey)) {
                 formattedByService[serviceKey] = {
                     total_calls: data.total_calls,
-                    total_minutes: data.total_billed_minutes,
+                    total_minutes: Math.round(data.total_minutes),
                     total_cost: data.total_charges_cents / 100,
                     success_rate: successRate,
                     average_call_duration_seconds: data.total_calls > 0 
@@ -255,31 +285,32 @@ async function getEnterpriseUsageOverview(req, res) {
             }
         });
 
-        // Recent activity (last 10 calls)
-        const recentActivity = calls.slice(0, 10).map(call => {
-            const seconds = call.duration || 0;
-            const billedMinutes = Math.ceil(seconds / 60);
-            const callCost = (billedMinutes * perMinuteRateCents) / 100;
-            
-            // Determine service type based on call properties
-            let serviceType;
-            if (call.campaign_id) {
-                serviceType = 'outbound_campaigns';
-            } else if (call.ultravox_call_id) {
-                serviceType = 'ai_receptionist';
-            } else {
-                serviceType = 'ai_receptionist';
+        // Recent activity (last 10 unique calls from usage records)
+        const uniqueCallRecords = [];
+        const seenCallIds = new Set();
+        
+        for (const record of usageRecords) {
+            if (record.call_id && !seenCallIds.has(record.call_id)) {
+                seenCallIds.add(record.call_id);
+                
+                // Find both usage records for this call
+                const callUsageRecords = usageRecords.filter(r => r.call_id === record.call_id);
+                const totalCallCost = callUsageRecords.reduce((sum, r) => sum + (r.total_cost_cents || 0), 0);
+                
+                const serviceType = record.campaign_id ? 'outbound_campaigns' : 'ai_receptionist';
+                
+                uniqueCallRecords.push({
+                    id: record.call_id,
+                    service: serviceType,
+                    timestamp: record.created_at,
+                    duration: record.duration_seconds || 0,
+                    status: 'completed',
+                    cost: totalCallCost / 100
+                });
+                
+                if (uniqueCallRecords.length >= 10) break;
             }
-            
-            return {
-                id: call.id,
-                service: serviceType,
-                timestamp: call.created_at,
-                duration: seconds,
-                status: call.status || 'completed',
-                cost: callCost
-            };
-        });
+        }
 
         const response = {
             organization_id: organizationId,
@@ -288,23 +319,33 @@ async function getEnterpriseUsageOverview(req, res) {
                 end_date: rangeEnd.toISOString()
             },
             summary: {
-                total_calls: totals.total_calls,
-                total_seconds: totals.total_seconds,
-                total_billed_minutes: totals.total_billed_minutes,
+                total_calls: total_calls,
+                total_seconds: Math.round(totals.total_seconds),
+                total_billed_minutes: Math.round(totals.total_minutes),
                 total_charges_dollars: totals.total_charges_cents / 100,
-                average_call_duration_seconds: totals.total_calls > 0 
-                    ? Math.round(totals.total_seconds / totals.total_calls)
+                average_call_duration_seconds: total_calls > 0 
+                    ? Math.round(totals.total_seconds / total_calls)
                     : 0,
                 success_rate: successRate,
-                per_minute_rate_cents: perMinuteRateCents
+                per_minute_rate_cents: effectiveRateCents
             },
             by_service: formattedByService,
-            recent_activity: recentActivity
+            recent_activity: uniqueCallRecords,
+            // New: breakdown by usage type (Ultravox vs Twilio)
+            by_usage_type: Object.entries(totals.by_usage_type).reduce((acc, [type, data]) => {
+                acc[type] = {
+                    count: data.count,
+                    total_minutes: Math.round(data.total_minutes * 100) / 100,
+                    total_cost: data.total_charges_cents / 100,
+                    rate_per_minute: `$${(data.unit_price_cents / 100).toFixed(2)}`
+                };
+                return acc;
+            }, {})
         };
 
         logInfo('EnterpriseBilling', 
-            `Usage overview fetched for org ${organizationId}: ${totals.total_calls} calls, ` +
-            `${totals.total_billed_minutes} billed minutes, $${(totals.total_charges_cents / 100).toFixed(2)}`
+            `Usage overview fetched for org ${organizationId}: ${total_calls} calls, ` +
+            `${Math.round(totals.total_minutes)} billed minutes, $${(totals.total_charges_cents / 100).toFixed(2)}`
         );
         
         res.json(response);
