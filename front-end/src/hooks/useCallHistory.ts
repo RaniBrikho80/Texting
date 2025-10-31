@@ -34,7 +34,6 @@ export function useCallHistory(): UseCallHistoryReturn {
   const [stats, setStats] = useState<CallStatsResponse['data'] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isInitialFetchDone, setIsInitialFetchDone] = useState(false);
   const [filters, setFilters] = useState<CallHistoryParams>({
     page: 1,
     pageSize: 50,
@@ -217,28 +216,18 @@ export function useCallHistory(): UseCallHistoryReturn {
     }
   }, []);
 
-  // Initial data fetch when organization changes
+  // Initial data fetch when user or organization changes
   useEffect(() => { 
-    if (user && organization?.id && !isInitialFetchDone) {
-      console.log('[useCallHistory] Initial fetch for organization:', organization.id);
-      setIsInitialFetchDone(true);
+    if (user && organization?.id) {
+      console.log('[useCallHistory] Fetching call history for organization:', organization.id);
       fetchCallHistory({});
     } else if (!user || !organization?.id) {
       console.log('[useCallHistory] No user or organization, clearing data');
       setCallHistory(null);
       setStats(null);
       setError(null);
-      setIsInitialFetchDone(false); // Reset for next time user/org is available
     }
-  }, [user, organization?.id, isInitialFetchDone, fetchCallHistory]);
-  
-  // Reset initialization when organization changes
-  useEffect(() => {
-    if (organization?.id) {
-      console.log('[useCallHistory] Organization changed, fetching call history for:', organization?.id);
-      setIsInitialFetchDone(false); // This will trigger the fetch in the previous useEffect
-    }
-  }, [organization?.id]);
+  }, [user, organization?.id, fetchCallHistory]);
 
   return {
     callHistory,
