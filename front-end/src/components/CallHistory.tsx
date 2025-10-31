@@ -58,6 +58,7 @@ export function CallHistory() {
   const [showFilters, setShowFilters] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchTimeoutId, setSearchTimeoutId] = useState<NodeJS.Timeout | null>(null);
+  const isInitialMount = React.useRef(true);
   
   // Audio playback state
   const [playingAudio, setPlayingAudio] = useState<number | null>(null);
@@ -75,6 +76,13 @@ export function CallHistory() {
 
   // Handle search with proper debouncing to prevent excessive API calls
   useEffect(() => {
+    // Skip refreshData on initial mount when searchQuery is empty
+    // This prevents double-fetching (initial fetch + unnecessary refresh)
+    if (isInitialMount.current && !searchQuery.trim()) {
+      isInitialMount.current = false;
+      return;
+    }
+    
     // Clear existing timeout
     if (searchTimeoutId) {
       clearTimeout(searchTimeoutId);
