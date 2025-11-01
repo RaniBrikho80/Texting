@@ -41,6 +41,7 @@ const OrganizationsList: React.FC<OrganizationsListProps> = ({ onNavigateToCreat
   const [formData, setFormData] = useState({
     name: '',
     industry: '',
+    organization_type: '',
     status: 'active' as 'active' | 'suspended' | 'inactive' | 'trial',
     bypass_payment: false
   });
@@ -52,6 +53,7 @@ const OrganizationsList: React.FC<OrganizationsListProps> = ({ onNavigateToCreat
       setFormData({
         name: selectedOrg.name || '',
         industry: selectedOrg.industry || '',
+        organization_type: (selectedOrg as any).organization_type || '',
         status: selectedOrg.status || 'active',
         bypass_payment: selectedOrg.bypass_payment || false
       });
@@ -622,6 +624,26 @@ const OrganizationsList: React.FC<OrganizationsListProps> = ({ onNavigateToCreat
                     placeholder="Enter industry (optional)"
                   />
                   {errors.industry && <p className="mt-1 text-sm text-red-400">{errors.industry}</p>}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Organization Type
+                  </label>
+                  <select
+                    value={formData.organization_type}
+                    onChange={(e) => handleFormChange('organization_type', e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  >
+                    <option value="">Select type...</option>
+                    <option value="marijuana_dispensary">Marijuana Dispensary</option>
+                    <option value="retail">Retail</option>
+                    <option value="mortgage_company">Mortgage Company</option>
+                    <option value="law_firm">Law Firm</option>
+                    <option value="enterprise">Enterprise</option>
+                    <option value="hiring">Hiring</option>
+                    <option value="standard">Standard</option>
+                  </select>
                 </div>
 
                 <div>
