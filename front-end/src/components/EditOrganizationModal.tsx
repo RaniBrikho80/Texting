@@ -12,9 +12,13 @@ interface EditOrganizationModalProps {
 }
 
 const organizationTypes = [
-  { value: 'mortgage', label: 'Mortgage' },
   { value: 'marijuana_dispensary', label: 'Marijuana Dispensary' },
-  { value: 'hiring', label: 'Hiring' }
+  { value: 'retail', label: 'Retail' },
+  { value: 'mortgage_company', label: 'Mortgage Company' },
+  { value: 'law_firm', label: 'Law Firm' },
+  { value: 'enterprise', label: 'Enterprise' },
+  { value: 'hiring', label: 'Hiring' },
+  { value: 'standard', label: 'Standard' }
 ];
 
 const organizationStatuses = [
