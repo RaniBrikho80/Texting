@@ -528,6 +528,9 @@ export function KPITiles({ dateRange, campaignId }: KPITilesProps) {
 
 
   const isMarijuanaDispensary = organization?.organization_type === 'marijuana_dispensary';
+  
+  // For campaigns, always show "Intent Identified". For org-wide view, show based on industry type
+  const showIntentIdentified = campaignId || isMarijuanaDispensary;
 
   const kpiTiles = data ? [
     {
@@ -554,8 +557,8 @@ export function KPITiles({ dateRange, campaignId }: KPITilesProps) {
     },
     {
       icon: TrendingUp,
-      title: isMarijuanaDispensary ? 'Intent Identified' : 'Transfers',
-      value: isMarijuanaDispensary ? (data.intentIdentified || 0) : (data.transfersCompleted || 0),
+      title: showIntentIdentified ? 'Intent Identified' : 'Transfers',
+      value: showIntentIdentified ? (data.intentIdentified || 0) : (data.transfersCompleted || 0),
       color: 'from-purple-500 to-purple-600',
       showInfo: false,
       infoTooltip: undefined,

@@ -245,19 +245,22 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
     // First verify the campaign belongs to this organization
     const { data: campaign, error: campaignError } = await supabase
       .from('campaigns')
-      .select('id, name, created_at, ended_at')
+      .select('id, name, created_at, status')
       .eq('id', campaign_id)
       .eq('organization_id', organization_id)
       .single();
     
     if (campaignError || !campaign) {
+      console.error('Campaign verification error:', campaignError);
       throw new Error('Campaign not found or does not belong to organization');
     }
+    
+    console.log(`[Reporting] Campaign verified: ${campaign.name}, status: ${campaign.status}`);
     
     // Get all calls for this campaign
     const { data: calls, error: callsError } = await supabase
       .from('calls')
-      .select('*')
+      .select('id, status, duration, transfer_status, summary, kpi_achieved')
       .eq('campaign_id', campaign_id)
       .eq('organization_id', organization_id);
     
@@ -266,6 +269,8 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
       throw callsError;
     }
     
+    console.log(`[Reporting] Found ${calls?.length || 0} calls for campaign ${campaign.name}`);
+    
     // Calculate metrics from calls data
     const totalCalls = calls?.length || 0;
     const completedCalls = calls?.filter(c => c.status === 'completed') || [];
@@ -273,23 +278,25 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
     const avgDurationSec = completedCalls.length > 0 ? Math.round(totalDurationSec / completedCalls.length) : 0;
     
     // Count transfers
-    const transferredCalls = calls?.filter(c => c.transfer_status === 'completed') || [];
+    const transferredCalls = calls?.filter(c => c.transfer_status === 'completed' || c.transfer_status === 'success') || [];
     const transfersCompleted = transferredCalls.length;
     
-    // Count intents identified
-    const intentsIdentified = calls?.filter(c => c.intent_identified === true) || [];
+    // Count intents identified (calls with AI-generated summaries)
+    const intentsIdentified = calls?.filter(c => c.summary && c.summary.trim().length > 0) || [];
     const totalIntents = intentsIdentified.length;
     
     // Count KPIs achieved (for campaign success metrics)
     const kpiAchieved = calls?.filter(c => c.kpi_achieved === true) || [];
     const totalKpiAchieved = kpiAchieved.length;
     
+    console.log(`[Reporting] Campaign metrics: ${totalCalls} calls, ${totalIntents} intents, ${transfersCompleted} transfers`);
+    
     return {
       campaign: {
         id: campaign.id,
         name: campaign.name,
         created_at: campaign.created_at,
-        ended_at: campaign.ended_at
+        status: campaign.status
       },
       metrics: {
         total_calls: totalCalls,
@@ -297,7 +304,7 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
         total_duration_sec: totalDurationSec,
         minutes_used: Math.round(totalDurationSec / 60),
         transfers_completed: transfersCompleted,
-        intents_identified: totalIntents,
+        intent_identified: totalIntents,
         kpi_achieved: totalKpiAchieved,
         success_rate: totalCalls > 0 ? Math.round((totalKpiAchieved / totalCalls) * 100) : 0
       }
@@ -498,7 +505,7 @@ router.get('/campaign/latest', requirePermission('reporting:read'), async (req, 
     // Fetch campaign metrics from calls table
     const { data: callsData, error: callsError } = await supabase
       .from('calls')
-      .select('duration, transfer_status, intent_analysis')
+      .select('duration, transfer_status, summary')
       .eq('campaign_id', latestCampaign.id)
       .eq('organization_id', organization_id);
 
@@ -517,9 +524,9 @@ router.get('/campaign/latest', requirePermission('reporting:read'), async (req, 
       call.transfer_status === 'completed' || call.transfer_status === 'success'
     ).length || 0;
     
-    // Count calls with intent analysis
+    // Count calls with intent identified (AI-generated summaries)
     const intentIdentified = callsData?.filter(call => 
-      call.intent_analysis && call.intent_analysis !== null
+      call.summary && call.summary.trim().length > 0
     ).length || 0;
 
     res.json({
