@@ -44,9 +44,10 @@ interface KPITileProps {
   infoTooltip?: string;
   isTime?: boolean;
   isText?: boolean;
+  isLoading?: boolean;
 }
 
-function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip, isTime, isText }: KPITileProps) {
+function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip, isTime, isText, isLoading }: KPITileProps) {
   const [showTooltip, setShowTooltip] = useState(false);
 
   return (
@@ -54,8 +55,8 @@ function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip
       initial={{ opacity: 0, y: 20, scale: 0.9 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ 
-        delay: index * 0.1, 
-        duration: 0.6, 
+        delay: index * 0.05, // Faster initial appearance 
+        duration: 0.4, 
         ease: [0.22, 1, 0.36, 1] 
       }}
       whileHover={{ 
@@ -141,17 +142,25 @@ function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip
           </div>
           
           <div className="flex items-baseline gap-1 sm:gap-2">
-            <motion.span 
-              className="text-xl sm:text-2xl font-bold text-white tabular-nums"
-              key={value} // Trigger animation on value change
-              initial={{ scale: 1.2, opacity: 0.7 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.3, ease: "easeOut" }}
-            >
-              {isTime && typeof value === 'number' ? formatTime(value) : 
-               isText ? value :
-               typeof value === 'number' ? value.toLocaleString() : value}
-            </motion.span>
+            {isLoading ? (
+              <motion.div
+                className="h-7 sm:h-8 w-16 sm:w-20 bg-slate-700/50 rounded"
+                animate={{ opacity: [0.3, 0.7, 0.3] }}
+                transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+              />
+            ) : (
+              <motion.span 
+                className="text-xl sm:text-2xl font-bold text-white tabular-nums"
+                key={value} // Trigger animation on value change
+                initial={{ scale: 1.1, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ duration: 0.15, ease: "easeOut" }} // 150ms fade-in
+              >
+                {isTime && typeof value === 'number' ? formatTime(value) : 
+                 isText ? value :
+                 typeof value === 'number' ? value.toLocaleString() : value}
+              </motion.span>
+            )}
           </div>
         </div>
       </div>
@@ -181,6 +190,14 @@ export function KPITiles({ dateRange }: KPITilesProps) {
   const [data, setData] = useState<DashboardMetrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  
+  // Individual tile loading states for progressive loading
+  const [tileLoadingStates, setTileLoadingStates] = useState({
+    todayCalls: true,
+    avgHandleTime: true,
+    transfers: true,
+    subscriptionPlan: true
+  });
 
   const getDateRangeStartDate = (range: DateRange): string => {
     const today = new Date();
@@ -219,8 +236,28 @@ export function KPITiles({ dateRange }: KPITilesProps) {
     }
 
     try {
-      setLoading(true);
+      // Show skeletons immediately
+      setLoading(false);
       setError(null);
+      
+      // Reset tile loading states
+      setTileLoadingStates({
+        todayCalls: true,
+        avgHandleTime: true,
+        transfers: true,
+        subscriptionPlan: true
+      });
+      
+      // Initialize with zeros so tiles appear
+      setData({
+        todayCalls: 0,
+        potentialDeals: 0,
+        avgHandleTime: 0,
+        transfersCompleted: 0,
+        subscriptionPlan: 'Standard',
+        intentIdentified: 0,
+        minutesUsed: 0
+      });
       
       const token = localStorage.getItem('jwt_token');
       if (!token) {
@@ -265,6 +302,7 @@ export function KPITiles({ dateRange }: KPITilesProps) {
         if (campaignData && campaignData.metrics) {
           const metrics = campaignData.metrics;
           
+          // Update data and mark tiles as loaded progressively
           setData({
             todayCalls: metrics.total_calls || 0,
             potentialDeals: 0,
@@ -273,6 +311,14 @@ export function KPITiles({ dateRange }: KPITilesProps) {
             subscriptionPlan: subscriptionPlan,
             intentIdentified: metrics.intent_identified || 0,
             minutesUsed: 0
+          });
+          
+          // Mark all tiles as loaded
+          setTileLoadingStates({
+            todayCalls: false,
+            avgHandleTime: false,
+            transfers: false,
+            subscriptionPlan: false
           });
           
           console.log('[KPITiles] Campaign metrics loaded:', metrics);
@@ -285,6 +331,13 @@ export function KPITiles({ dateRange }: KPITilesProps) {
             subscriptionPlan: subscriptionPlan,
             intentIdentified: 0,
             minutesUsed: 0
+          });
+          
+          setTileLoadingStates({
+            todayCalls: false,
+            avgHandleTime: false,
+            transfers: false,
+            subscriptionPlan: false
           });
         }
       } else {
@@ -377,13 +430,26 @@ export function KPITiles({ dateRange }: KPITilesProps) {
           intentIdentified,
           minutesUsed
         });
+        
+        // Mark all tiles as loaded
+        setTileLoadingStates({
+          todayCalls: false,
+          avgHandleTime: false,
+          transfers: false,
+          subscriptionPlan: false
+        });
       }
 
     } catch (err) {
       console.error('[KPITiles] Error fetching metrics:', err);
       setError('Failed to load dashboard metrics');
-    } finally {
-      setLoading(false);
+      // Even on error, mark tiles as loaded (will show zero values)
+      setTileLoadingStates({
+        todayCalls: false,
+        avgHandleTime: false,
+        transfers: false,
+        subscriptionPlan: false
+      });
     }
   };
 
@@ -403,7 +469,8 @@ export function KPITiles({ dateRange }: KPITilesProps) {
       showInfo: false,
       infoTooltip: undefined,
       isTime: false,
-      isText: false
+      isText: false,
+      isLoading: tileLoadingStates.todayCalls
     },
     {
       icon: Clock,
@@ -413,7 +480,8 @@ export function KPITiles({ dateRange }: KPITilesProps) {
       isTime: true,
       showInfo: false,
       infoTooltip: undefined,
-      isText: false
+      isText: false,
+      isLoading: tileLoadingStates.avgHandleTime
     },
     {
       icon: TrendingUp,
@@ -423,7 +491,8 @@ export function KPITiles({ dateRange }: KPITilesProps) {
       showInfo: false,
       infoTooltip: undefined,
       isTime: false,
-      isText: false
+      isText: false,
+      isLoading: tileLoadingStates.transfers
     },
     {
       icon: Target,
@@ -433,35 +502,10 @@ export function KPITiles({ dateRange }: KPITilesProps) {
       isText: true,
       showInfo: false,
       infoTooltip: undefined,
-      isTime: false
+      isTime: false,
+      isLoading: tileLoadingStates.subscriptionPlan
     }
   ] : [];
-
-  if (loading) {
-    return (
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <motion.div
-            key={i}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.1, duration: 0.5 }}
-            className="bg-slate-800/30 backdrop-blur-xl rounded-lg sm:rounded-xl border border-slate-700/50 
-                     p-3 sm:p-4 h-20 sm:h-24"
-          >
-            <motion.div
-              className="space-y-3"
-              animate={{ opacity: [0.3, 0.7, 0.3] }}
-              transition={{ duration: 1.2, repeat: Infinity }}
-            >
-              <div className="h-4 bg-slate-700/50 rounded w-20" />
-              <div className="h-6 bg-slate-700/50 rounded w-16" />
-            </motion.div>
-          </motion.div>
-        ))}
-      </div>
-    );
-  }
 
   if (error) {
     return (
@@ -496,6 +540,7 @@ export function KPITiles({ dateRange }: KPITilesProps) {
           infoTooltip={tile.infoTooltip}
           isTime={tile.isTime}
           isText={tile.isText}
+          isLoading={tile.isLoading}
         />
       ))}
     </div>
