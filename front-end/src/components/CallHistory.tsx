@@ -75,7 +75,7 @@ export function CallHistory() {
   // Handle search - debouncing is handled in the hook
   useEffect(() => {
     searchCalls(searchQuery);
-  }, [searchQuery, searchCalls]);
+  }, [searchQuery]); // Only depend on searchQuery to avoid infinite loops
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
