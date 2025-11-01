@@ -230,6 +230,84 @@ export async function getReportingSummary(organization_id, range = '30days') {
   };
 }
 
+// Function to aggregate metrics for a specific campaign
+export async function getCampaignReportingSummary(organization_id, campaign_id) {
+  if (!organization_id) {
+    throw new Error('organization_id is required for campaign reporting');
+  }
+  if (!campaign_id) {
+    throw new Error('campaign_id is required for campaign reporting');
+  }
+  
+  console.log(`[Reporting] Fetching campaign summary for org: ${organization_id}, campaign: ${campaign_id}`);
+  
+  try {
+    // First verify the campaign belongs to this organization
+    const { data: campaign, error: campaignError } = await supabase
+      .from('campaigns')
+      .select('id, name, created_at, ended_at')
+      .eq('id', campaign_id)
+      .eq('organization_id', organization_id)
+      .single();
+    
+    if (campaignError || !campaign) {
+      throw new Error('Campaign not found or does not belong to organization');
+    }
+    
+    // Get all calls for this campaign
+    const { data: calls, error: callsError } = await supabase
+      .from('calls')
+      .select('*')
+      .eq('campaign_id', campaign_id)
+      .eq('organization_id', organization_id);
+    
+    if (callsError) {
+      console.error('Error fetching campaign calls:', callsError);
+      throw callsError;
+    }
+    
+    // Calculate metrics from calls data
+    const totalCalls = calls?.length || 0;
+    const completedCalls = calls?.filter(c => c.status === 'completed') || [];
+    const totalDurationSec = completedCalls.reduce((sum, call) => sum + (call.duration || 0), 0);
+    const avgDurationSec = completedCalls.length > 0 ? Math.round(totalDurationSec / completedCalls.length) : 0;
+    
+    // Count transfers
+    const transferredCalls = calls?.filter(c => c.transfer_status === 'completed') || [];
+    const transfersCompleted = transferredCalls.length;
+    
+    // Count intents identified
+    const intentsIdentified = calls?.filter(c => c.intent_identified === true) || [];
+    const totalIntents = intentsIdentified.length;
+    
+    // Count KPIs achieved (for campaign success metrics)
+    const kpiAchieved = calls?.filter(c => c.kpi_achieved === true) || [];
+    const totalKpiAchieved = kpiAchieved.length;
+    
+    return {
+      campaign: {
+        id: campaign.id,
+        name: campaign.name,
+        created_at: campaign.created_at,
+        ended_at: campaign.ended_at
+      },
+      metrics: {
+        total_calls: totalCalls,
+        avg_duration_sec: avgDurationSec,
+        total_duration_sec: totalDurationSec,
+        minutes_used: Math.round(totalDurationSec / 60),
+        transfers_completed: transfersCompleted,
+        intents_identified: totalIntents,
+        kpi_achieved: totalKpiAchieved,
+        success_rate: totalCalls > 0 ? Math.round((totalKpiAchieved / totalCalls) * 100) : 0
+      }
+    };
+  } catch (error) {
+    console.error('Error fetching campaign reporting summary:', error);
+    throw error;
+  }
+}
+
 // New function to aggregate system-wide metrics for Master Admins
 export async function getSystemWideReportingSummary() {
   console.log('[Reporting] Fetching system-wide reporting summary.');
