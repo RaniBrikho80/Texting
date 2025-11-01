@@ -94,9 +94,6 @@ export function useCallHistory(): UseCallHistoryReturn {
         console.log('[useCallHistory] Stats loaded:', statsResponse.data);
       }
       
-      // Update filters state
-      setFilters(mergedFilters);
-      
       // Mark that initial fetch has completed successfully
       if (!hasInitiallyFetched.current) {
         hasInitiallyFetched.current = true;
