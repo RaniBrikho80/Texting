@@ -527,10 +527,9 @@ export function KPITiles({ dateRange, campaignId }: KPITilesProps) {
   }, [user, organization?.id, dateRange, campaignId]);
 
 
-  const isMarijuanaDispensary = organization?.organization_type === 'marijuana_dispensary';
-  
-  // For campaigns, always show "Intent Identified". For org-wide view, show based on industry type
-  const showIntentIdentified = campaignId || isMarijuanaDispensary;
+  // Industry types that show "Intent Identified" instead of "Transfers"
+  const intentIndustries = ['marijuana_dispensary', 'retail'];
+  const showIntentIdentified = intentIndustries.includes(organization?.organization_type || '');
 
   const kpiTiles = data ? [
     {

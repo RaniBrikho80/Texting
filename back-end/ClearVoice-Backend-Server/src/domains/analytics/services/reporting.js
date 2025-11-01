@@ -257,12 +257,13 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
     
     console.log(`[Reporting] Campaign verified: ${campaign.name}, status: ${campaign.status}`);
     
-    // Get all calls for this campaign
+    // Get all calls for this campaign (no limit for accurate counts with 30K+ calls)
     const { data: calls, error: callsError } = await supabase
       .from('calls')
       .select('id, status, duration, transfer_status, summary, kpi_achieved')
       .eq('campaign_id', campaign_id)
-      .eq('organization_id', organization_id);
+      .eq('organization_id', organization_id)
+      .limit(100000);
     
     if (callsError) {
       console.error('Error fetching campaign calls:', callsError);
@@ -502,12 +503,13 @@ router.get('/campaign/latest', requirePermission('reporting:read'), async (req, 
 
     const latestCampaign = campaigns[0];
 
-    // Fetch campaign metrics from calls table
+    // Fetch campaign metrics from calls table (no limit for accurate counts with 30K+ calls)
     const { data: callsData, error: callsError } = await supabase
       .from('calls')
       .select('duration, transfer_status, summary')
       .eq('campaign_id', latestCampaign.id)
-      .eq('organization_id', organization_id);
+      .eq('organization_id', organization_id)
+      .limit(100000);
 
     if (callsError) {
       console.error('[CampaignLatest] Error fetching campaign calls:', callsError);
