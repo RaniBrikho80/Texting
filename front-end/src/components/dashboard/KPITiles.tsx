@@ -241,23 +241,12 @@ export function KPITiles({ dateRange, campaignId }: KPITilesProps) {
       setLoading(false);
       setError(null);
       
-      // Reset tile loading states
+      // Reset tile loading states (but keep existing data visible)
       setTileLoadingStates({
         todayCalls: true,
         avgHandleTime: true,
         transfers: true,
         subscriptionPlan: true
-      });
-      
-      // Initialize with zeros so tiles appear
-      setData({
-        todayCalls: 0,
-        potentialDeals: 0,
-        avgHandleTime: 0,
-        transfersCompleted: 0,
-        subscriptionPlan: 'Standard',
-        intentIdentified: 0,
-        minutesUsed: 0
       });
       
       const token = localStorage.getItem('jwt_token');
@@ -324,16 +313,21 @@ export function KPITiles({ dateRange, campaignId }: KPITilesProps) {
           
           console.log('[KPITiles] Campaign-specific metrics loaded for campaign', campaignId, metrics);
         } else {
-          setData({
-            todayCalls: 0,
-            potentialDeals: 0,
-            avgHandleTime: 0,
-            transfersCompleted: 0,
-            subscriptionPlan: subscriptionPlan,
-            intentIdentified: 0,
-            minutesUsed: 0
-          });
+          // If campaign data failed but we have a subscription plan, preserve existing data
+          console.warn('[KPITiles] Campaign data not available, preserving existing values');
           
+          // Only update subscription plan if we got it from reporting
+          setData(prev => ({
+            todayCalls: prev?.todayCalls || 0,
+            potentialDeals: prev?.potentialDeals || 0,
+            avgHandleTime: prev?.avgHandleTime || 0,
+            transfersCompleted: prev?.transfersCompleted || 0,
+            intentIdentified: prev?.intentIdentified || 0,
+            minutesUsed: prev?.minutesUsed || 0,
+            subscriptionPlan: subscriptionPlan
+          }));
+          
+          // Mark tiles as loaded to stop skeleton
           setTileLoadingStates({
             todayCalls: false,
             avgHandleTime: false,
@@ -392,16 +386,21 @@ export function KPITiles({ dateRange, campaignId }: KPITilesProps) {
           
           console.log('[KPITiles] Latest campaign metrics loaded:', metrics);
         } else {
-          setData({
-            todayCalls: 0,
-            potentialDeals: 0,
-            avgHandleTime: 0,
-            transfersCompleted: 0,
-            subscriptionPlan: subscriptionPlan,
-            intentIdentified: 0,
-            minutesUsed: 0
-          });
+          // If campaign data failed but we have a subscription plan, preserve existing data
+          console.warn('[KPITiles] Latest campaign data not available, preserving existing values');
           
+          // Only update subscription plan if we got it from reporting
+          setData(prev => ({
+            todayCalls: prev?.todayCalls || 0,
+            potentialDeals: prev?.potentialDeals || 0,
+            avgHandleTime: prev?.avgHandleTime || 0,
+            transfersCompleted: prev?.transfersCompleted || 0,
+            intentIdentified: prev?.intentIdentified || 0,
+            minutesUsed: prev?.minutesUsed || 0,
+            subscriptionPlan: subscriptionPlan
+          }));
+          
+          // Mark tiles as loaded to stop skeleton
           setTileLoadingStates({
             todayCalls: false,
             avgHandleTime: false,
