@@ -94,6 +94,14 @@ export function useCallHistory(): UseCallHistoryReturn {
         console.log('[useCallHistory] Stats loaded:', statsResponse.data);
       }
       
+      // Update filters state only if they changed (prevents infinite loops)
+      const hasFilterChanges = Object.keys(mergedFilters).some(key => 
+        filters[key as keyof CallHistoryParams] !== mergedFilters[key as keyof CallHistoryParams]
+      );
+      if (hasFilterChanges) {
+        setFilters(mergedFilters);
+      }
+      
       // Mark that initial fetch has completed successfully
       if (!hasInitiallyFetched.current) {
         hasInitiallyFetched.current = true;
@@ -114,7 +122,7 @@ export function useCallHistory(): UseCallHistoryReturn {
     } finally {
       setLoading(false);
     }
-  }, [organization?.id]); // Only depend on organization ID
+  }, [filters, organization?.id]); // Depend on filters to avoid stale closures
 
   // Debounced search to avoid too many API calls
   const debouncedSearch = useDebouncedCallback(async (query: string, searchOptions: any = {}) => {
