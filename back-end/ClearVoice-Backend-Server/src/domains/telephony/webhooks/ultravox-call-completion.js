@@ -621,7 +621,7 @@ async function handleComprehensiveBilling(call, ultravoxDurationSeconds, organiz
         // Get current billing status
         const { data: currentCall, error: fetchError } = await supabase
             .from('calls')
-            .select('billing_status, billing_metadata, twilio_cost_cents, ultravox_sessions_billed, duration')
+            .select('billing_status, billing_metadata, twilio_cost_cents, ultravox_sessions_billed, duration, campaign_id, created_at, ended_at, call_sid')
             .eq('id', call.id)
             .single();
         
@@ -656,10 +656,10 @@ async function handleComprehensiveBilling(call, ultravoxDurationSeconds, organiz
                 twilioDurationSeconds,
                 {
                     call_id: call.id,
-                    call_sid: call.call_sid,
-                    campaign_id: call.campaign_id,
-                    started_at: call.created_at,
-                    ended_at: call.ended_at,
+                    call_sid: currentCall.call_sid,
+                    campaign_id: currentCall.campaign_id,
+                    started_at: currentCall.created_at,
+                    ended_at: currentCall.ended_at,
                     ultravox_call_id: ultravoxCallId,
                     scenario: 'ai_connected',
                     description: 'Twilio call with AI agent'
@@ -681,11 +681,11 @@ async function handleComprehensiveBilling(call, ultravoxDurationSeconds, organiz
             ultravoxDurationSeconds,
             {
                 call_id: call.id,
-                call_sid: call.call_sid,
+                call_sid: currentCall.call_sid,
                 ultravox_call_id: ultravoxCallId,
-                campaign_id: call.campaign_id,
-                started_at: call.created_at,
-                ended_at: call.ended_at,
+                campaign_id: currentCall.campaign_id,
+                started_at: currentCall.created_at,
+                ended_at: currentCall.ended_at,
                 session_number: ultravoxSessionsAlreadyBilled + 1,
                 scenario: 'ai_agent',
                 description: `Ultravox AI session ${ultravoxSessionsAlreadyBilled + 1}`
