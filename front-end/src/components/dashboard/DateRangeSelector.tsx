@@ -41,8 +41,15 @@ export function DateRangeSelector({ value, onChange, selectedCampaignId, onCampa
     try {
       setLoading(true);
       const apiBase = import.meta.env.VITE_API_BASE_URL || '';
+      const token = localStorage.getItem('jwt_token');
+      
+      if (!token) {
+        console.error('No authentication token found');
+        return;
+      }
+      
       const headers = {
-        'Authorization': `Bearer ${user.access_token}`,
+        'Authorization': `Bearer ${token}`,
         'X-Organization-ID': organization.id,
         'Accept': 'application/json'
       };
@@ -58,6 +65,18 @@ export function DateRangeSelector({ value, onChange, selectedCampaignId, onCampa
       setLoading(false);
     }
   };
+
+  // Auto-select the most recent campaign when page loads with 'last_campaign' view
+  useEffect(() => {
+    if (campaigns.length > 0 && value === 'last_campaign' && !selectedCampaignId && onCampaignSelect) {
+      // Get the most recent campaign (first in the list - could be active or paused)
+      const mostRecentCampaign = campaigns[0];
+      if (mostRecentCampaign) {
+        const isActive = mostRecentCampaign.status === 'active';
+        onCampaignSelect(mostRecentCampaign.id, mostRecentCampaign.name, isActive);
+      }
+    }
+  }, [campaigns, value, selectedCampaignId, onCampaignSelect]);
 
   const activeCampaign = campaigns.find(c => c.status === 'active');
   const pastCampaigns = campaigns.filter(c => c.status !== 'active').slice(0, 5);
