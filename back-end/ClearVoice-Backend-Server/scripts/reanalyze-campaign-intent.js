@@ -15,29 +15,53 @@ async function reanalyzeCampaignIntent() {
 
         // Get the organization ID from command line argument or use default
         const organizationId = process.argv[2] || 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b';
-        console.log(`📊 Organization ID: ${organizationId}\n`);
-
-        // Fetch all campaign calls with transcripts from the last 30 days
-        const thirtyDaysAgo = new Date();
-        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-
-        console.log('📥 Fetching campaign calls with transcripts...');
-        const { data: calls, error: fetchError } = await supabase
-            .from('calls')
-            .select('id, campaign_id, transcript, summary, intent_identified, duration')
-            .eq('organization_id', organizationId)
-            .not('campaign_id', 'is', null)
-            .gte('created_at', thirtyDaysAgo.toISOString())
-            .order('created_at', { ascending: false });
-
-        if (fetchError) {
-            throw new Error(`Failed to fetch calls: ${fetchError.message}`);
+        const campaignId = process.argv[3] || null;
+        
+        console.log(`📊 Organization ID: ${organizationId}`);
+        if (campaignId) {
+            console.log(`📊 Campaign ID: ${campaignId}\n`);
+        } else {
+            console.log(`📊 Processing ALL campaigns\n`);
         }
 
-        console.log(`✅ Found ${calls.length} campaign calls\n`);
+        // Fetch ALL campaign calls with transcripts (no time limit, paginated)
+        console.log('📥 Fetching campaign calls with transcripts...');
+        
+        let allCalls = [];
+        let pageSize = 1000;
+        let page = 0;
+        let hasMore = true;
+
+        while (hasMore) {
+            let query = supabase
+                .from('calls')
+                .select('id, campaign_id, transcript, summary, intent_identified, duration, created_at')
+                .eq('organization_id', organizationId)
+                .not('campaign_id', 'is', null)
+                .order('created_at', { ascending: false })
+                .range(page * pageSize, (page + 1) * pageSize - 1);
+
+            if (campaignId) {
+                query = query.eq('campaign_id', campaignId);
+            }
+
+            const { data: calls, error: fetchError } = await query;
+
+            if (fetchError) {
+                throw new Error(`Failed to fetch calls: ${fetchError.message}`);
+            }
+
+            allCalls = allCalls.concat(calls);
+            console.log(`   Fetched page ${page + 1}: ${calls.length} calls (total: ${allCalls.length})`);
+
+            hasMore = calls.length === pageSize;
+            page++;
+        }
+
+        console.log(`\n✅ Found ${allCalls.length} total campaign calls\n`);
 
         // Filter calls that have transcripts
-        const callsWithTranscripts = calls.filter(call => 
+        const callsWithTranscripts = allCalls.filter(call => 
             (call.transcript && call.transcript.trim().length > 50) || 
             (call.summary && call.summary.trim().length > 50)
         );
@@ -52,20 +76,26 @@ async function reanalyzeCampaignIntent() {
         // Re-analyze each transcript
         let updatedCount = 0;
         let intentDetectedCount = 0;
+        let errorCount = 0;
 
         for (let i = 0; i < callsWithTranscripts.length; i++) {
             const call = callsWithTranscripts[i];
             const textToAnalyze = call.transcript || call.summary;
 
-            console.log(`\n[${i + 1}/${callsWithTranscripts.length}] Analyzing call ID ${call.id} (duration: ${call.duration}s)...`);
-            console.log(`   Current intent_identified: ${call.intent_identified}`);
+            // Show progress every 100 calls
+            if (i % 100 === 0 || i < 10) {
+                console.log(`\n[${i + 1}/${callsWithTranscripts.length}] Analyzing call ID ${call.id} (duration: ${call.duration}s)...`);
+                console.log(`   Current intent_identified: ${call.intent_identified}`);
+            }
 
             try {
                 // Analyze with updated logic
                 const analysis = await TranscriptAnalysisService.analyzeIntent(textToAnalyze, 'campaign');
 
-                console.log(`   New analysis result: ${analysis.intent_identified} (confidence: ${analysis.intent_confidence}%)`);
-                console.log(`   Reasoning: ${analysis.reasoning}`);
+                if (i % 100 === 0 || i < 10) {
+                    console.log(`   New analysis result: ${analysis.intent_identified} (confidence: ${analysis.intent_confidence}%)`);
+                    console.log(`   Reasoning: ${analysis.reasoning}`);
+                }
 
                 // Update if different from current value
                 if (analysis.intent_identified !== call.intent_identified) {
@@ -78,22 +108,28 @@ async function reanalyzeCampaignIntent() {
 
                     if (updateError) {
                         console.error(`   ❌ Failed to update call ${call.id}: ${updateError.message}`);
+                        errorCount++;
                     } else {
                         updatedCount++;
                         if (analysis.intent_identified) {
                             intentDetectedCount++;
                         }
-                        console.log(`   ✅ Updated database`);
+                        if (i % 100 === 0 || i < 10) {
+                            console.log(`   ✅ Updated database`);
+                        }
                     }
                 } else {
-                    console.log(`   ℹ️  No change needed`);
+                    if (i % 100 === 0 || i < 10) {
+                        console.log(`   ℹ️  No change needed`);
+                    }
                 }
 
                 // Small delay to avoid rate limits
-                await new Promise(resolve => setTimeout(resolve, 200));
+                await new Promise(resolve => setTimeout(resolve, 100));
 
             } catch (error) {
-                console.error(`   ❌ Analysis failed: ${error.message}`);
+                console.error(`   ❌ Analysis failed for call ${call.id}: ${error.message}`);
+                errorCount++;
             }
         }
 
@@ -102,8 +138,9 @@ async function reanalyzeCampaignIntent() {
         console.log('='.repeat(60));
         console.log(`Total calls analyzed: ${callsWithTranscripts.length}`);
         console.log(`Calls updated: ${updatedCount}`);
-        console.log(`Intent detected: ${intentDetectedCount}`);
-        console.log(`Intent rate: ${((intentDetectedCount / callsWithTranscripts.length) * 100).toFixed(1)}%`);
+        console.log(`New intent detected: ${intentDetectedCount}`);
+        console.log(`Errors encountered: ${errorCount}`);
+        console.log(`Overall intent rate: ${((intentDetectedCount / callsWithTranscripts.length) * 100).toFixed(1)}%`);
         console.log('='.repeat(60));
 
     } catch (error) {
