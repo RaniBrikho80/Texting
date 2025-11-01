@@ -8,6 +8,7 @@ import axios from 'axios';
 
 interface KPITilesProps {
   dateRange: DateRange;
+  campaignId?: string | null;
 }
 
 // Updated interface to match new metrics
@@ -184,7 +185,7 @@ function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip
   );
 }
 
-export function KPITiles({ dateRange }: KPITilesProps) {
+export function KPITiles({ dateRange, campaignId }: KPITilesProps) {
   const { user } = useAuth();
   const { organization } = useOrganization();
   const [data, setData] = useState<DashboardMetrics | null>(null);
@@ -272,8 +273,76 @@ export function KPITiles({ dateRange }: KPITilesProps) {
 
       const apiBase = import.meta.env.VITE_API_BASE_URL || '';
       
-      // For 'last_campaign', fetch campaign-specific metrics AND subscription plan
-      if (dateRange === 'last_campaign') {
+      // If a specific campaignId is provided, fetch metrics for that campaign
+      if (campaignId) {
+        const campaignRequest = axios.get(
+          `${apiBase}/api/v1/reporting/campaign/${campaignId}`, 
+          { headers }
+        ).catch(err => {
+          console.warn('[KPITiles] Campaign specific failed:', err);
+          return { data: { success: false, data: null } };
+        });
+
+        const reportingRequest = axios.get(
+          `${apiBase}/api/v1/reporting/summary?range=ytd`, 
+          { headers }
+        ).catch(err => {
+          console.warn('[KPITiles] Reporting summary failed:', err);
+          return { data: null };
+        });
+
+        const [campaignResponse, reportingResponse] = await Promise.all([
+          campaignRequest,
+          reportingRequest
+        ]);
+
+        const campaignData = campaignResponse.data?.data;
+        const reportingData = reportingResponse.data?.summary || {};
+        const subscriptionPlan = reportingData.billing_metrics?.subscription_plan || 'Standard';
+        
+        if (campaignData && campaignData.metrics) {
+          const metrics = campaignData.metrics;
+          
+          // Update data and mark tiles as loaded progressively
+          setData({
+            todayCalls: metrics.total_calls || 0,
+            potentialDeals: 0,
+            avgHandleTime: metrics.avg_duration_sec || 0,
+            transfersCompleted: metrics.transfers_completed || 0,
+            subscriptionPlan: subscriptionPlan,
+            intentIdentified: metrics.intent_identified || 0,
+            minutesUsed: 0
+          });
+          
+          // Mark all tiles as loaded
+          setTileLoadingStates({
+            todayCalls: false,
+            avgHandleTime: false,
+            transfers: false,
+            subscriptionPlan: false
+          });
+          
+          console.log('[KPITiles] Campaign-specific metrics loaded for campaign', campaignId, metrics);
+        } else {
+          setData({
+            todayCalls: 0,
+            potentialDeals: 0,
+            avgHandleTime: 0,
+            transfersCompleted: 0,
+            subscriptionPlan: subscriptionPlan,
+            intentIdentified: 0,
+            minutesUsed: 0
+          });
+          
+          setTileLoadingStates({
+            todayCalls: false,
+            avgHandleTime: false,
+            transfers: false,
+            subscriptionPlan: false
+          });
+        }
+      } else if (dateRange === 'last_campaign') {
+        // For 'last_campaign' (no specific ID), fetch latest campaign metrics
         const campaignRequest = axios.get(
           `${apiBase}/api/v1/reporting/campaign/latest`, 
           { headers }
@@ -321,7 +390,7 @@ export function KPITiles({ dateRange }: KPITilesProps) {
             subscriptionPlan: false
           });
           
-          console.log('[KPITiles] Campaign metrics loaded:', metrics);
+          console.log('[KPITiles] Latest campaign metrics loaded:', metrics);
         } else {
           setData({
             todayCalls: 0,
@@ -455,7 +524,7 @@ export function KPITiles({ dateRange }: KPITilesProps) {
 
   useEffect(() => {
     fetchData();
-  }, [user, organization?.id, dateRange]);
+  }, [user, organization?.id, dateRange, campaignId]);
 
 
   const isMarijuanaDispensary = organization?.organization_type === 'marijuana_dispensary';

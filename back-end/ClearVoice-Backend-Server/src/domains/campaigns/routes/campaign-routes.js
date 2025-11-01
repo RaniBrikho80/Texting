@@ -257,6 +257,50 @@ router.get('/published', authenticateToken, async (req, res) => {
     }
 });
 
+// Get campaigns for dashboard selector (returns active campaign + 5 most recent)
+router.get('/dashboard-list', authenticateToken, async (req, res) => {
+    const organization_id = req.organization_id;
+    
+    if (!organization_id) {
+        return res.status(400).json({ success: false, message: 'X-Organization-ID header is required.' });
+    }
+
+    try {
+        // Get all campaigns ordered by status (active first) and creation date
+        const allCampaigns = await campaignService.listCampaigns(organization_id, {});
+        
+        // Separate active and non-active campaigns
+        const activeCampaigns = allCampaigns.filter(c => c.status === 'active');
+        const otherCampaigns = allCampaigns.filter(c => c.status !== 'active')
+            .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+            .slice(0, 5);
+        
+        // Combine: active campaign(s) first, then 5 most recent
+        const dashboardCampaigns = [
+            ...activeCampaigns,
+            ...otherCampaigns
+        ].slice(0, 6); // Maximum 6 campaigns total (1 active + 5 recent)
+        
+        res.json({
+            success: true,
+            campaigns: dashboardCampaigns.map(campaign => ({
+                id: campaign.id,
+                name: campaign.name,
+                status: campaign.status,
+                created_at: campaign.created_at
+            })),
+            hasActiveCampaign: activeCampaigns.length > 0
+        });
+    } catch (error) {
+        logError('CampaignRoutes', `Error fetching dashboard campaigns for organization ${organization_id}`, error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to fetch campaigns',
+            error: error.message
+        });
+    }
+});
+
 // Get draft campaigns for organization with lead counts (admin only)
 router.get('/draft/current', authenticateToken, requirePermission('campaigns:read'), async (req, res) => {
     const organization_id = req.organization_id;

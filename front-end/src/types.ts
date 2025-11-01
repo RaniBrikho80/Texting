@@ -304,6 +304,13 @@ type DialingRate = {
 
 export type DateRange = 'today' | '7days' | '30days' | 'ytd' | 'last_campaign';
 
+export interface Campaign {
+  id: string;
+  name: string;
+  status: 'active' | 'paused' | 'completed' | 'draft';
+  created_at: string;
+}
+
 // Add missing types used in AutodialerPanel
 interface AutodialerStatus {
   isActive: boolean;
