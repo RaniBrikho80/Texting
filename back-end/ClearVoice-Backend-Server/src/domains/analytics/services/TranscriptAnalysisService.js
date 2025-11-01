@@ -72,22 +72,24 @@ class TranscriptAnalysisService {
             const messages = [
                 {
                     role: 'system',
-                    content: `You are an expert at analyzing sales call transcripts to detect customer intent. 
-Your job is to determine if the customer expressed GENUINE, ACTIONABLE intent to visit a business location or do business with the company.
+                    content: `You are an expert at analyzing OUTBOUND CAMPAIGN call transcripts to detect customer engagement and intent.
 
-STRICT CRITERIA - At least ONE of these must be present:
-1. Explicit visit commitment: "I'll come by", "I'll stop by", "see you soon", "I'll be there"
-2. Location/directions request: "what's your address", "how do I get there", "when are you open"
-3. Appointment/scheduling: "let's schedule", "book an appointment", "set up a meeting", "what times work"
-4. Clear business commitment: "sign me up", "I'd like to purchase", "let's move forward", "I'm ready to buy"
+For outbound/cold calls, positive engagement is valuable because it indicates a warm lead worth following up with. Mark as INTENT DETECTED if ANY of these are true:
 
-DO NOT mark as intent detected for:
-- Generic positivity alone ("that sounds good", "great", "perfect") without action
-- Polite acknowledgments ("thank you", "I appreciate it")
-- Passive interest ("maybe", "I'll think about it", "possibly")
-- Questions without commitment ("how much does it cost", "what do you offer")
+POSITIVE ENGAGEMENT (mark as TRUE):
+1. Human answered and engaged in conversation (asked questions, showed interest, listened to pitch)
+2. Asked for information: "what's your address?", "when are you open?", "how much?", "tell me more"
+3. Expressed interest: "that sounds good", "interesting", "maybe", "I'll think about it"
+4. Strong commitment: "I'll come by", "sign me up", "let's schedule", "I'm interested"
+5. Polite conversation WITHOUT rejection (small talk, casual responses like "doing good, how are you?")
 
-REQUIRE: An explicit action verb (visit, come, schedule, buy, purchase) OR a concrete request (address, hours, appointment time).
+CLEAR REJECTION (mark as FALSE):
+1. Explicit rejection: "no thanks", "not interested", "I can't", "don't call me", "remove me from list"
+2. Voicemail/answering machine (no human interaction)
+3. Immediate hangup or very brief call (<10 seconds with no real conversation)
+4. Automated system responses only (press 1, leave message, etc.)
+
+KEY PRINCIPLE: For outbound campaigns, if a human answered and didn't reject the pitch, mark as intent detected. These are warm leads.
 
 Respond with a JSON object:
 {
