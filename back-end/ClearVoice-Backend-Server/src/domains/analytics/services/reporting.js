@@ -301,14 +301,13 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
       console.error('Error counting transfers:', transferError);
     }
     
-    // 4. Count intents identified (calls with AI summaries)
+    // 4. Count intents identified (using AI-detected intent_identified column)
     const { count: totalIntents, error: intentError } = await supabase
       .from('calls')
       .select('*', { count: 'exact', head: true })
       .eq('campaign_id', campaign_id)
       .eq('organization_id', organization_id)
-      .not('summary', 'is', null)
-      .neq('summary', '');
+      .eq('intent_identified', true);
     
     if (intentError) {
       console.error('Error counting intents:', intentError);
@@ -582,14 +581,13 @@ router.get('/campaign/latest', requirePermission('reporting:read'), async (req, 
       console.error('[CampaignLatest] Error counting transfers:', transferError);
     }
     
-    // 4. Count calls with intent identified (AI-generated summaries)
+    // 4. Count calls with intent identified (using AI-detected intent_identified column)
     const { count: intentIdentified, error: intentError } = await supabase
       .from('calls')
       .select('*', { count: 'exact', head: true })
       .eq('campaign_id', latestCampaign.id)
       .eq('organization_id', organization_id)
-      .not('summary', 'is', null)
-      .neq('summary', '');
+      .eq('intent_identified', true);
     
     if (intentError) {
       console.error('[CampaignLatest] Error counting intents:', intentError);
