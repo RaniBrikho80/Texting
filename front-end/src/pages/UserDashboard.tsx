@@ -55,6 +55,9 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
     error: null
   });
   const [dateRange, setDateRange] = useState<DateRange>('last_campaign');
+  const [selectedCampaignId, setSelectedCampaignId] = useState<string | null>(null);
+  const [selectedCampaignName, setSelectedCampaignName] = useState<string | null>(null);
+  const [selectedCampaignIsActive, setSelectedCampaignIsActive] = useState<boolean>(false);
 
   const { user, signOut } = useAuth();
   const { organization } = useOrganization();
@@ -85,6 +88,13 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
     setIsDeviceRegistered(true);
     onDeviceRegistrationChange?.(true);
   }, [extension, onDeviceRegistrationChange]);
+
+  // Handle campaign selection
+  const handleCampaignSelect = useCallback((campaignId: string | null, campaignName: string | null, isActive: boolean = false) => {
+    setSelectedCampaignId(campaignId);
+    setSelectedCampaignName(campaignName);
+    setSelectedCampaignIsActive(isActive);
+  }, []);
 
   return (
     <div
@@ -196,7 +206,11 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
               <div className="flex items-center gap-3 sm:gap-4">
                 <h2 className="text-base sm:text-lg font-medium text-slate-300">
-                  {dateRange === 'last_campaign' 
+                  {selectedCampaignId && selectedCampaignName
+                    ? (selectedCampaignIsActive 
+                        ? 'Results from your current campaign'
+                        : `Results from ${selectedCampaignName}`)
+                    : dateRange === 'last_campaign' 
                     ? 'Results from your most recent campaign' 
                     : dateRange === 'today'
                     ? "Today's Results"
@@ -213,6 +227,8 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
                   <DateRangeSelector 
                     value={dateRange} 
                     onChange={setDateRange}
+                    selectedCampaignId={selectedCampaignId}
+                    onCampaignSelect={handleCampaignSelect}
                   />
                 </div>
               </div>
@@ -222,6 +238,8 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
                 <DateRangeSelector 
                   value={dateRange} 
                   onChange={setDateRange}
+                  selectedCampaignId={selectedCampaignId}
+                  onCampaignSelect={handleCampaignSelect}
                 />
               </div>
             </div>
@@ -233,7 +251,7 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
             <div className="grid grid-cols-12 gap-3 sm:gap-4">
               {/* KPI Strip - 6 columns */}
               <div className="col-span-12">
-                <KPITiles dateRange={dateRange} />
+                <KPITiles dateRange={dateRange} campaignId={selectedCampaignId} />
               </div>
             </div>
 
