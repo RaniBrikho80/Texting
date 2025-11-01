@@ -450,7 +450,7 @@ router.get('/system-summary', requirePermission('reporting:read'), async (req, r
   }
 });
 
-// New endpoint to get metrics for the most recent campaign
+// New endpoint to get metrics for the most recent campaign (MUST come before /:campaignId)
 router.get('/campaign/latest', requirePermission('reporting:read'), async (req, res) => {
   try {
     const organization_id = req.headers['x-organization-id'] || req.query.organization_id;
@@ -540,6 +540,40 @@ router.get('/campaign/latest', requirePermission('reporting:read'), async (req, 
     res.status(500).json({
       success: false,
       error: 'Failed to retrieve latest campaign metrics.'
+    });
+  }
+});
+
+// Campaign-specific reporting endpoint (for dashboard campaign selector)
+router.get('/campaign/:campaignId', requirePermission('reporting:read'), async (req, res) => {
+  try {
+    const organization_id = req.headers['x-organization-id'] || req.query.organization_id;
+    const { campaignId } = req.params;
+    
+    if (!organization_id) {
+      return res.status(400).json({
+        error: 'organization_id is required'
+      });
+    }
+    
+    if (!campaignId) {
+      return res.status(400).json({
+        error: 'campaignId is required'
+      });
+    }
+
+    console.log(`[Reporting API] Fetching campaign summary for org: ${organization_id}, campaign: ${campaignId}`);
+    const campaignData = await getCampaignReportingSummary(organization_id, campaignId);
+    
+    res.json({
+      success: true,
+      data: campaignData
+    });
+  } catch (error) {
+    console.error('Error in /api/v1/reporting/campaign/:campaignId endpoint:', error);
+    res.status(500).json({ 
+      success: false,
+      error: 'Failed to retrieve campaign reporting summary.' 
     });
   }
 });

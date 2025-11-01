@@ -89,6 +89,40 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
     onDeviceRegistrationChange?.(true);
   }, [extension, onDeviceRegistrationChange]);
 
+  // Hydrate campaign selection from localStorage on mount
+  useEffect(() => {
+    const savedSelection = localStorage.getItem('dashboardCampaignSelection');
+    if (savedSelection) {
+      try {
+        const { campaignId, campaignName, isActive } = JSON.parse(savedSelection);
+        setSelectedCampaignId(campaignId);
+        setSelectedCampaignName(campaignName);
+        setSelectedCampaignIsActive(isActive);
+        console.log('[Dashboard] Hydrated campaign selection from localStorage:', campaignName);
+      } catch (error) {
+        console.error('[Dashboard] Failed to parse saved campaign selection:', error);
+        localStorage.removeItem('dashboardCampaignSelection');
+      }
+    }
+  }, []);
+
+  // Persist campaign selection to localStorage whenever it changes
+  useEffect(() => {
+    if (selectedCampaignId && selectedCampaignName) {
+      const selection = {
+        campaignId: selectedCampaignId,
+        campaignName: selectedCampaignName,
+        isActive: selectedCampaignIsActive
+      };
+      localStorage.setItem('dashboardCampaignSelection', JSON.stringify(selection));
+      console.log('[Dashboard] Saved campaign selection to localStorage:', selectedCampaignName);
+    } else if (selectedCampaignId === null) {
+      // Clear localStorage when campaign is deselected
+      localStorage.removeItem('dashboardCampaignSelection');
+      console.log('[Dashboard] Cleared campaign selection from localStorage');
+    }
+  }, [selectedCampaignId, selectedCampaignName, selectedCampaignIsActive]);
+
   // Handle campaign selection
   const handleCampaignSelect = useCallback((campaignId: string | null, campaignName: string | null, isActive: boolean = false) => {
     setSelectedCampaignId(campaignId);
