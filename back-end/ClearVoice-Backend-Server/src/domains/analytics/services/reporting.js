@@ -257,40 +257,76 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
     
     console.log(`[Reporting] Campaign verified: ${campaign.name}, status: ${campaign.status}`);
     
-    // Get all calls for this campaign (no limit for accurate counts with 30K+ calls)
-    const { data: calls, error: callsError } = await supabase
+    // Use efficient count queries instead of fetching all rows
+    // 1. Get total call count
+    const { count: totalCalls, error: countError } = await supabase
       .from('calls')
-      .select('id, status, duration, transfer_status, summary, kpi_achieved')
+      .select('*', { count: 'exact', head: true })
       .eq('campaign_id', campaign_id)
-      .eq('organization_id', organization_id)
-      .limit(100000);
+      .eq('organization_id', organization_id);
     
-    if (callsError) {
-      console.error('Error fetching campaign calls:', callsError);
-      throw callsError;
+    if (countError) {
+      console.error('Error counting campaign calls:', countError);
+      throw countError;
     }
     
-    console.log(`[Reporting] Found ${calls?.length || 0} calls for campaign ${campaign.name}`);
+    // 2. Get duration data for completed calls (need actual data for avg calculation)
+    const { data: completedCalls, error: durationError } = await supabase
+      .from('calls')
+      .select('duration')
+      .eq('campaign_id', campaign_id)
+      .eq('organization_id', organization_id)
+      .eq('status', 'completed')
+      .not('duration', 'is', null);
     
-    // Calculate metrics from calls data
-    const totalCalls = calls?.length || 0;
-    const completedCalls = calls?.filter(c => c.status === 'completed') || [];
-    const totalDurationSec = completedCalls.reduce((sum, call) => sum + (call.duration || 0), 0);
-    const avgDurationSec = completedCalls.length > 0 ? Math.round(totalDurationSec / completedCalls.length) : 0;
+    if (durationError) {
+      console.error('Error fetching call durations:', durationError);
+      throw durationError;
+    }
     
-    // Count transfers
-    const transferredCalls = calls?.filter(c => c.transfer_status === 'completed' || c.transfer_status === 'success') || [];
-    const transfersCompleted = transferredCalls.length;
+    const totalDurationSec = completedCalls?.reduce((sum, call) => sum + (call.duration || 0), 0) || 0;
+    const avgDurationSec = completedCalls && completedCalls.length > 0 
+      ? Math.round(totalDurationSec / completedCalls.length) 
+      : 0;
     
-    // Count intents identified (calls with AI-generated summaries)
-    const intentsIdentified = calls?.filter(c => c.summary && c.summary.trim().length > 0) || [];
-    const totalIntents = intentsIdentified.length;
+    // 3. Count transfers (completed or success)
+    const { count: transfersCompleted, error: transferError } = await supabase
+      .from('calls')
+      .select('*', { count: 'exact', head: true })
+      .eq('campaign_id', campaign_id)
+      .eq('organization_id', organization_id)
+      .in('transfer_status', ['completed', 'success']);
     
-    // Count KPIs achieved (for campaign success metrics)
-    const kpiAchieved = calls?.filter(c => c.kpi_achieved === true) || [];
-    const totalKpiAchieved = kpiAchieved.length;
+    if (transferError) {
+      console.error('Error counting transfers:', transferError);
+    }
     
-    console.log(`[Reporting] Campaign metrics: ${totalCalls} calls, ${totalIntents} intents, ${transfersCompleted} transfers`);
+    // 4. Count intents identified (calls with AI summaries)
+    const { count: totalIntents, error: intentError } = await supabase
+      .from('calls')
+      .select('*', { count: 'exact', head: true })
+      .eq('campaign_id', campaign_id)
+      .eq('organization_id', organization_id)
+      .not('summary', 'is', null)
+      .neq('summary', '');
+    
+    if (intentError) {
+      console.error('Error counting intents:', intentError);
+    }
+    
+    // 5. Count KPIs achieved
+    const { count: totalKpiAchieved, error: kpiError } = await supabase
+      .from('calls')
+      .select('*', { count: 'exact', head: true })
+      .eq('campaign_id', campaign_id)
+      .eq('organization_id', organization_id)
+      .eq('kpi_achieved', true);
+    
+    if (kpiError) {
+      console.error('Error counting KPIs:', kpiError);
+    }
+    
+    console.log(`[Reporting] Campaign metrics: ${totalCalls || 0} calls, ${totalIntents || 0} intents, ${transfersCompleted || 0} transfers`);
     
     return {
       campaign: {
@@ -300,14 +336,14 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
         status: campaign.status
       },
       metrics: {
-        total_calls: totalCalls,
+        total_calls: totalCalls || 0,
         avg_duration_sec: avgDurationSec,
         total_duration_sec: totalDurationSec,
         minutes_used: Math.round(totalDurationSec / 60),
-        transfers_completed: transfersCompleted,
-        intent_identified: totalIntents,
-        kpi_achieved: totalKpiAchieved,
-        success_rate: totalCalls > 0 ? Math.round((totalKpiAchieved / totalCalls) * 100) : 0
+        transfers_completed: transfersCompleted || 0,
+        intent_identified: totalIntents || 0,
+        kpi_achieved: totalKpiAchieved || 0,
+        success_rate: (totalCalls || 0) > 0 ? Math.round(((totalKpiAchieved || 0) / (totalCalls || 1)) * 100) : 0
       }
     };
   } catch (error) {
@@ -503,33 +539,61 @@ router.get('/campaign/latest', requirePermission('reporting:read'), async (req, 
 
     const latestCampaign = campaigns[0];
 
-    // Fetch campaign metrics from calls table (no limit for accurate counts with 30K+ calls)
-    const { data: callsData, error: callsError } = await supabase
+    // Use efficient count queries instead of fetching all rows
+    // 1. Get total call count
+    const { count: totalCalls, error: countError } = await supabase
       .from('calls')
-      .select('duration, transfer_status, summary')
+      .select('*', { count: 'exact', head: true })
       .eq('campaign_id', latestCampaign.id)
-      .eq('organization_id', organization_id)
-      .limit(100000);
+      .eq('organization_id', organization_id);
 
-    if (callsError) {
-      console.error('[CampaignLatest] Error fetching campaign calls:', callsError);
-      return res.status(500).json({ error: 'Failed to fetch campaign metrics' });
+    if (countError) {
+      console.error('[CampaignLatest] Error counting calls:', countError);
+      return res.status(500).json({ error: 'Failed to count campaign calls' });
     }
 
-    // Calculate metrics
-    const totalCalls = callsData ? callsData.length : 0;
-    const totalDuration = callsData?.reduce((sum, call) => sum + (call.duration || 0), 0) || 0;
-    const avgDurationSec = totalCalls > 0 ? Math.round(totalDuration / totalCalls) : 0;
+    // 2. Get duration data for completed calls (need actual data for avg)
+    const { data: completedCalls, error: durationError } = await supabase
+      .from('calls')
+      .select('duration')
+      .eq('campaign_id', latestCampaign.id)
+      .eq('organization_id', organization_id)
+      .eq('status', 'completed')
+      .not('duration', 'is', null);
     
-    // Count successful transfers
-    const transfersCompleted = callsData?.filter(call => 
-      call.transfer_status === 'completed' || call.transfer_status === 'success'
-    ).length || 0;
+    if (durationError) {
+      console.error('[CampaignLatest] Error fetching durations:', durationError);
+    }
     
-    // Count calls with intent identified (AI-generated summaries)
-    const intentIdentified = callsData?.filter(call => 
-      call.summary && call.summary.trim().length > 0
-    ).length || 0;
+    const totalDuration = completedCalls?.reduce((sum, call) => sum + (call.duration || 0), 0) || 0;
+    const avgDurationSec = completedCalls && completedCalls.length > 0
+      ? Math.round(totalDuration / completedCalls.length)
+      : 0;
+    
+    // 3. Count successful transfers
+    const { count: transfersCompleted, error: transferError } = await supabase
+      .from('calls')
+      .select('*', { count: 'exact', head: true })
+      .eq('campaign_id', latestCampaign.id)
+      .eq('organization_id', organization_id)
+      .in('transfer_status', ['completed', 'success']);
+    
+    if (transferError) {
+      console.error('[CampaignLatest] Error counting transfers:', transferError);
+    }
+    
+    // 4. Count calls with intent identified (AI-generated summaries)
+    const { count: intentIdentified, error: intentError } = await supabase
+      .from('calls')
+      .select('*', { count: 'exact', head: true })
+      .eq('campaign_id', latestCampaign.id)
+      .eq('organization_id', organization_id)
+      .not('summary', 'is', null)
+      .neq('summary', '');
+    
+    if (intentError) {
+      console.error('[CampaignLatest] Error counting intents:', intentError);
+    }
 
     res.json({
       success: true,
@@ -537,10 +601,10 @@ router.get('/campaign/latest', requirePermission('reporting:read'), async (req, 
         campaign_id: latestCampaign.id,
         campaign_name: latestCampaign.name,
         metrics: {
-          total_calls: totalCalls,
+          total_calls: totalCalls || 0,
           avg_duration_sec: avgDurationSec,
-          transfers_completed: transfersCompleted,
-          intent_identified: intentIdentified
+          transfers_completed: transfersCompleted || 0,
+          intent_identified: intentIdentified || 0
         }
       }
     });
