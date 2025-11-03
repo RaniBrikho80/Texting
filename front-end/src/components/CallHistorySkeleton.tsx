@@ -190,7 +190,7 @@ export default function CallHistorySkeleton({ className = "", rowCount = 8 }: Ca
           className="absolute inset-0 bg-gradient-to-r from-transparent via-white/8 to-transparent rounded-3xl"
         />
         
-        <div className="flex items-center justify-between mb-8 relative z-10">
+        <div className="flex items-center justify-between relative z-10">
           <div className="flex items-center gap-6">
             <motion.div 
               variants={pulseVariants}
@@ -205,11 +205,6 @@ export default function CallHistorySkeleton({ className = "", rowCount = 8 }: Ca
                 animate="animate"
                 className="h-8 w-48 bg-slate-600/50 rounded mb-2"
               />
-              <motion.div 
-                variants={pulseVariants}
-                animate="animate"
-                className="h-5 w-64 bg-slate-700/40 rounded"
-              />
             </div>
           </div>
           
@@ -218,42 +213,6 @@ export default function CallHistorySkeleton({ className = "", rowCount = 8 }: Ca
             animate="animate"
             className="h-11 w-32 bg-slate-700/50 rounded-xl border border-slate-600/50"
           />
-        </div>
-
-        {/* Stats Grid Skeleton */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <motion.div
-              key={i}
-              variants={itemVariants}
-              transition={{ delay: i * 0.1 }}
-              className="bg-slate-700/30 backdrop-blur-sm rounded-2xl p-6 border border-slate-600/50 relative overflow-hidden"
-            >
-              <motion.div
-                variants={shimmerVariants}
-                animate="animate"
-                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent rounded-2xl"
-              />
-              
-              <div className="relative z-10 flex items-center gap-4 mb-4">
-                <motion.div 
-                  variants={pulseVariants}
-                  animate="animate"
-                  className="w-12 h-12 bg-slate-600/50 rounded-xl"
-                />
-              </div>
-              <motion.div 
-                variants={pulseVariants}
-                animate="animate"
-                className="h-8 w-16 bg-slate-600/50 rounded mb-2"
-              />
-              <motion.div 
-                variants={pulseVariants}
-                animate="animate"
-                className="h-4 w-20 bg-slate-700/40 rounded"
-              />
-            </motion.div>
-          ))}
         </div>
       </motion.div>
 
