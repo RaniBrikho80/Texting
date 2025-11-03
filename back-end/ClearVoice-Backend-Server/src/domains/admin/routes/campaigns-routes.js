@@ -758,7 +758,7 @@ router.post('/:campaignId/test-call', authenticateToken, async (req, res) => {
       });
     }
 
-    // Get campaign and its organization including voice_config and agent_tested status
+    // Get campaign and its organization including voice_config, agent_tested status, and campaign_agent_id
     const { data: campaign, error: campaignError } = await supabase
       .from('campaigns')
       .select(`
@@ -768,6 +768,7 @@ router.post('/:campaignId/test-call', authenticateToken, async (req, res) => {
         organization_id,
         voice_config,
         agent_tested,
+        campaign_agent_id,
         organizations!inner(id, name, industry)
       `)
       .eq('id', campaignId)
@@ -780,7 +781,7 @@ router.post('/:campaignId/test-call', authenticateToken, async (req, res) => {
       });
     }
 
-    // Authorization: Allow admins, prompt engineers, or customers (if agent is published)
+    // Authorization: Allow admins, prompt engineers, or customers (if agent is published OR using saved agent)
     const isMasterAdmin = req.user.email === 'zoomvoice@clearvoice.ai';
     const isPromptEngineer = req.user.system_role === 'prompt_engineer' || isMasterAdmin;
     
@@ -793,6 +794,7 @@ router.post('/:campaignId/test-call', authenticateToken, async (req, res) => {
     
     const isCustomer = userRoles && userRoles.length > 0;
     const agentPublished = campaign.agent_tested === true;
+    const usingSavedAgent = !!campaign.campaign_agent_id; // Using saved agent from library
 
     console.log(`[TestCall] Authorization check:`, {
       user: {
@@ -803,21 +805,24 @@ router.post('/:campaignId/test-call', authenticateToken, async (req, res) => {
       campaign: {
         id: campaign.id,
         organization_id: campaign.organization_id,
-        agent_tested: campaign.agent_tested
+        agent_tested: campaign.agent_tested,
+        campaign_agent_id: campaign.campaign_agent_id
       },
       checks: {
         isMasterAdmin,
         isPromptEngineer,
         isCustomer,
         agentPublished,
+        usingSavedAgent,
         userRolesCount: userRoles?.length || 0
       }
     });
 
-    if (!isMasterAdmin && !isPromptEngineer && (!isCustomer || !agentPublished)) {
+    // Allow if: admin/PE OR (customer AND (agent published OR using saved agent from library))
+    if (!isMasterAdmin && !isPromptEngineer && (!isCustomer || (!agentPublished && !usingSavedAgent))) {
       return res.status(403).json({
         success: false,
-        error: 'Forbidden: Only admins, prompt engineers, or customers (after agent is published) can test campaigns'
+        error: 'Forbidden: Only admins, prompt engineers, or customers (using published or saved agents) can test campaigns'
       });
     }
 
