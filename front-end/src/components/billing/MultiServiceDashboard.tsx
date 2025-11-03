@@ -108,53 +108,7 @@ export function MultiServiceDashboard() {
     );
   }
 
-  if (loading || checkingEnterprise) {
-    return (
-      <motion.div
-        variants={pageVariants}
-        initial="initial"
-        animate="animate"
-        className="min-h-screen relative overflow-hidden p-3 sm:p-4 lg:p-6"
-        style={{
-          background: `
-            radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
-            linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
-            radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
-            radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
-          `
-        }}
-      >
-        <div className="flex items-center justify-center h-96">
-          <motion.div 
-            className="text-center"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-          >
-            <motion.div 
-              className="w-20 h-20 bg-gradient-to-br from-purple-500/20 to-indigo-500/20 
-                       rounded-3xl flex items-center justify-center mx-auto mb-6
-                       shadow-[0_12px_32px_rgba(79,70,229,0.25)] border border-purple-400/30"
-              animate={{
-                scale: [1, 1.05, 1],
-                rotate: [0, 5, 0, -5, 0]
-              }}
-              transition={{
-                duration: 2,
-                repeat: Infinity,
-                ease: "easeInOut"
-              }}
-            >
-              <Loader2 className="w-10 h-10 text-purple-400 animate-spin" />
-            </motion.div>
-            <h3 className="text-2xl font-bold text-white mb-2">Loading Multi-Service Dashboard</h3>
-            <p className="text-slate-300 font-medium">Preparing your billing overview...</p>
-          </motion.div>
-        </div>
-      </motion.div>
-    );
-  }
-
-  // Show enterprise dashboard for enterprise organizations
+  // Show enterprise dashboard for enterprise organizations (progressive loading handled internally)
   if (isEnterprise) {
     return (
       <motion.div
