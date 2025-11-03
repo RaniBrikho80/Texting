@@ -1,13 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Phone, Search, Plus, Trash2, DollarSign, TrendingUp, Loader2, RefreshCcw, MapPin, Filter } from 'lucide-react';
 import { useOrganization } from '../lib/context';
-import { DID, BillingBalance, BillingTransaction, CoverageAnalysis } from '../types';
+import { DID } from '../types';
 import { formatPhoneNumber } from '../utils/format';
 import { SearchNumbersModal } from './SearchNumbersModal';
-import AddFundsModal from './AddFundsModal';
-import { AutoRechargeModal } from './AutoRechargeModal';
 import { motion, AnimatePresence } from 'framer-motion';
-import PhoneNumbersSkeleton from './PhoneNumbersSkeleton';
 
 export function DIDManagement() {
   const { organization } = useOrganization();
@@ -80,19 +77,8 @@ export function DIDManagement() {
   };
 
 
-  const fetchData = async () => {
-    if (!organization?.id) return;
-    setLoading(true);
-    
-    if (activeTab === 'dids') {
-      await fetchDIDsData();
-    } else {
-      await fetchCoverageData();
-    }
-  };
-
   const handleReleaseDID = async (didId: string) => {
-    if (!confirm('Are you sure you want to release this phone number?')) return;
+    if (!organization?.id || !confirm('Are you sure you want to release this phone number?')) return;
 
     try {
       const token = localStorage.getItem('jwt_token');
@@ -109,10 +95,9 @@ export function DIDManagement() {
         throw new Error('Failed to release phone number');
       }
 
-      fetchData();
+      fetchDIDsData();
     } catch (error) {
       console.error('Error releasing DID:', error);
-      setError('Failed to release phone number');
     }
   };
 
@@ -152,7 +137,7 @@ export function DIDManagement() {
 
   const handlePurchaseComplete = () => {
     // Refresh data when purchase completes
-    fetchData();
+    fetchDIDsData();
   };
 
   const handleModalClose = () => {
@@ -183,12 +168,18 @@ export function DIDManagement() {
     return type === 'toll_free' ? Phone : MapPin;
   };
 
-  if (loading) {
-    return <PhoneNumbersSkeleton rowCount={5} />;
-  }
+  const showSkeletonRows = loading && dids.length === 0;
+  const showUpdatingIndicator = loading && dids.length > 0;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 relative">
+      {showUpdatingIndicator && (
+        <div className="fixed top-4 right-4 z-50 bg-slate-800/95 backdrop-blur-sm border border-slate-600/50 
+                      rounded-xl px-4 py-3 shadow-lg flex items-center gap-3">
+          <Loader2 className="w-5 h-5 text-indigo-400 animate-spin" />
+          <span className="text-sm font-medium text-white">Updating...</span>
+        </div>
+      )}
       {/* Header - Matching Call History Style */}
       <motion.div 
         initial={{ opacity: 0, y: -20 }}
@@ -394,60 +385,88 @@ export function DIDManagement() {
               </AnimatePresence>
 
               {/* Phone Numbers Table with Improved Styling */}
-              {filteredDids.length === 0 ? (
-                <div className="text-center py-16">
-                  <div className="w-20 h-20 bg-slate-700/50 rounded-3xl flex items-center justify-center mx-auto mb-6">
-                    <Phone className="w-10 h-10 text-slate-400" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-white mb-3">No phone numbers found</h3>
-                  <p className="text-slate-400 mb-6">Purchase your first phone number to get started</p>
-                  <motion.button
-                    onClick={() => setShowSearchModal(true)}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 
-                             text-white rounded-xl transition-all duration-200 font-semibold"
-                  >
-                    <Plus className="w-5 h-5" />
-                    Purchase Numbers
-                  </motion.button>
-                </div>
-              ) : (
-                <div className="overflow-x-auto rounded-xl border border-slate-600/50">
-                  <table className="w-full">
-                    <thead className="bg-gradient-to-r from-slate-700/50 to-slate-700/30 border-b border-slate-600/50">
+              <div className="overflow-x-auto rounded-xl border border-slate-600/50">
+                <table className="w-full">
+                  <thead className="bg-gradient-to-r from-slate-700/50 to-slate-700/30 border-b border-slate-600/50">
+                    <tr>
+                      <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-slate-400">
+                        <div className="flex items-center gap-2">
+                          <Phone className="w-4 h-4" />
+                          Phone Number
+                        </div>
+                      </th>
+                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
+                        <div className="flex items-center gap-2">
+                          <MapPin className="w-4 h-4" />
+                          Area Code
+                        </div>
+                      </th>
+                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
+                        Type
+                      </th>
+                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
+                        <div className="flex items-center gap-2">
+                          <DollarSign className="w-4 h-4" />
+                          Monthly Cost
+                        </div>
+                      </th>
+                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
+                        Status
+                      </th>
+                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-600/30">
+                    {showSkeletonRows ? (
+                      Array.from({ length: 5 }).map((_, index) => (
+                        <tr key={`skeleton-${index}`} className="animate-pulse">
+                          <td className="px-8 py-6">
+                            <div className="flex items-center gap-3">
+                              <div className="w-10 h-10 rounded-xl bg-slate-700/50" />
+                              <div className="h-4 w-32 bg-slate-700/50 rounded" />
+                            </div>
+                          </td>
+                          <td className="px-8 py-6">
+                            <div className="h-4 w-12 bg-slate-700/50 rounded" />
+                          </td>
+                          <td className="px-8 py-6">
+                            <div className="h-6 w-20 bg-slate-700/50 rounded-full" />
+                          </td>
+                          <td className="px-8 py-6">
+                            <div className="h-4 w-16 bg-slate-700/50 rounded" />
+                          </td>
+                          <td className="px-8 py-6">
+                            <div className="h-6 w-16 bg-slate-700/50 rounded-full" />
+                          </td>
+                          <td className="px-8 py-6">
+                            <div className="h-8 w-8 bg-slate-700/50 rounded" />
+                          </td>
+                        </tr>
+                      ))
+                    ) : filteredDids.length === 0 ? (
                       <tr>
-                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-slate-400">
-                          <div className="flex items-center gap-2">
-                            <Phone className="w-4 h-4" />
-                            Phone Number
+                        <td colSpan={6} className="text-center py-16">
+                          <div className="w-20 h-20 bg-slate-700/50 rounded-3xl flex items-center justify-center mx-auto mb-6">
+                            <Phone className="w-10 h-10 text-slate-400" />
                           </div>
-                        </th>
-                        <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
-                          <div className="flex items-center gap-2">
-                            <MapPin className="w-4 h-4" />
-                            Area Code
-                          </div>
-                        </th>
-                        <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
-                          Type
-                        </th>
-                        <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
-                          <div className="flex items-center gap-2">
-                            <DollarSign className="w-4 h-4" />
-                            Monthly Cost
-                          </div>
-                        </th>
-                        <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
-                          Status
-                        </th>
-                        <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
-                          Actions
-                        </th>
+                          <h3 className="text-2xl font-bold text-white mb-3">No phone numbers found</h3>
+                          <p className="text-slate-400 mb-6">Purchase your first phone number to get started</p>
+                          <motion.button
+                            onClick={() => setShowSearchModal(true)}
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
+                            className="inline-flex items-center gap-2 px-6 py-3 bg-indigo-600 hover:bg-indigo-700 
+                                     text-white rounded-xl transition-all duration-200 font-semibold"
+                          >
+                            <Plus className="w-5 h-5" />
+                            Purchase Numbers
+                          </motion.button>
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-600/30">
-                      {filteredDids.map((did, index) => {
+                    ) : (
+                      filteredDids.map((did, index) => {
                         const TypeIcon = getTypeIcon(did.type);
                         return (
                           <motion.tr
@@ -498,11 +517,11 @@ export function DIDManagement() {
                             </td>
                           </motion.tr>
                         );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
           </div>
         </div>
       </motion.div>
