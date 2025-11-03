@@ -403,25 +403,8 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
 
   const balanceStatus = getBalanceStatus();
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[600px]">
-        <motion.div 
-          className="text-center"
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-        >
-          <div className="w-20 h-20 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 
-                        rounded-3xl flex items-center justify-center mx-auto mb-4
-                        shadow-[0_12px_32px_rgba(79,70,229,0.25)] border border-indigo-400/30">
-            <Loader2 className="w-10 h-10 text-indigo-400 animate-spin" />
-          </div>
-          <h3 className="text-xl font-bold text-white mb-2">Loading Enterprise Billing</h3>
-          <p className="text-slate-300">Fetching your account details...</p>
-        </motion.div>
-      </div>
-    );
-  }
+  // Progressive loading: Show page structure immediately, skeleton states in data sections
+  const showSkeletonData = loading && !balance && !usage;
 
   return (
     <div className="space-y-6">
@@ -472,10 +455,19 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
                 {balanceStatus.message}
               </span>
             </div>
-            <p className={`text-3xl font-bold ${balanceStatus.color}`}>
-              {balance ? formatCurrency(balance.balance) : '$0.00'}
-            </p>
-            <p className="text-sm text-slate-400 mt-1">Funds</p>
+            {showSkeletonData ? (
+              <div className="animate-pulse">
+                <div className="h-9 bg-slate-700/50 rounded w-32 mb-2"></div>
+                <div className="h-4 bg-slate-700/50 rounded w-16"></div>
+              </div>
+            ) : (
+              <>
+                <p className={`text-3xl font-bold ${balanceStatus.color}`}>
+                  {balance ? formatCurrency(balance.balance) : '$0.00'}
+                </p>
+                <p className="text-sm text-slate-400 mt-1">Funds</p>
+              </>
+            )}
           </div>
 
           <div className="p-6 bg-slate-800/50 rounded-xl border border-slate-700/50">
@@ -483,10 +475,19 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
               <Activity className="w-6 h-6 text-blue-400" />
               <span className="text-xs text-blue-400">This Month</span>
             </div>
-            <p className="text-3xl font-bold text-white">
-              {usage ? formatCurrency(usage.summary.total_charges_dollars) : '$0.00'}
-            </p>
-            <p className="text-sm text-slate-400 mt-1">Total Charges</p>
+            {showSkeletonData ? (
+              <div className="animate-pulse">
+                <div className="h-9 bg-slate-700/50 rounded w-32 mb-2"></div>
+                <div className="h-4 bg-slate-700/50 rounded w-24"></div>
+              </div>
+            ) : (
+              <>
+                <p className="text-3xl font-bold text-white">
+                  {usage ? formatCurrency(usage.summary.total_charges_dollars) : '$0.00'}
+                </p>
+                <p className="text-sm text-slate-400 mt-1">Total Charges</p>
+              </>
+            )}
           </div>
 
           <div className="p-6 bg-slate-800/50 rounded-xl border border-slate-700/50">
@@ -494,10 +495,19 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
               <Clock className="w-6 h-6 text-purple-400" />
               <span className="text-xs text-purple-400">Usage</span>
             </div>
-            <p className="text-3xl font-bold text-white">
-              {usage ? usage.summary.total_billed_minutes.toLocaleString() : '0'}
-            </p>
-            <p className="text-sm text-slate-400 mt-1">Minutes Used</p>
+            {showSkeletonData ? (
+              <div className="animate-pulse">
+                <div className="h-9 bg-slate-700/50 rounded w-24 mb-2"></div>
+                <div className="h-4 bg-slate-700/50 rounded w-20"></div>
+              </div>
+            ) : (
+              <>
+                <p className="text-3xl font-bold text-white">
+                  {usage ? usage.summary.total_billed_minutes.toLocaleString() : '0'}
+                </p>
+                <p className="text-sm text-slate-400 mt-1">Minutes Used</p>
+              </>
+            )}
           </div>
         </div>
       </motion.div>
