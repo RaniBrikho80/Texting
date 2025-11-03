@@ -289,29 +289,29 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
               </div>
             </div>
 
-            {/* Row 2: Queue Status + Today Schedule + Recent Leads */}
+            {/* Row 2: Queue Status + Notifications */}
             <div className="grid grid-cols-12 gap-3 sm:gap-4">
               {/* Queue Status - 4 columns */}
               <div className="col-span-12 lg:col-span-4">
                 <QueueStatusCard />
               </div>
               
-              {/* Today's Schedule - 4 columns */}
-              <div className="col-span-12 lg:col-span-4">
-                <TodayScheduleCard />
-              </div>
-              
-              {/* Recent Leads - 4 columns */}
-              <div className="col-span-12 lg:col-span-4">
-                <RecentLeadsCard />
+              {/* Notifications - 8 columns */}
+              <div className="col-span-12 lg:col-span-8">
+                <NotificationsCard />
               </div>
             </div>
 
-            {/* Row 3: Notifications only (Quality Metrics removed) */}
-            <div className="grid grid-cols-12 gap-4">
-              {/* Notifications - Full width since Quality Metrics is removed */}
-              <div className="col-span-12">
-                <NotificationsCard />
+            {/* Row 3: Today's Schedule + Recent Leads */}
+            <div className="grid grid-cols-12 gap-3 sm:gap-4">
+              {/* Today's Schedule - 6 columns */}
+              <div className="col-span-12 lg:col-span-6">
+                <TodayScheduleCard />
+              </div>
+              
+              {/* Recent Leads - 6 columns */}
+              <div className="col-span-12 lg:col-span-6">
+                <RecentLeadsCard />
               </div>
             </div>
 
