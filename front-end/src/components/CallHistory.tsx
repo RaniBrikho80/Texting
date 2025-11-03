@@ -209,7 +209,7 @@ export function CallHistory() {
   };
 
   // Show initial skeleton only on very first load before any data exists
-  const showInitialSkeleton = loading && !callHistory && !stats;
+  const showInitialSkeleton = loading && !callHistory;
   
   if (showInitialSkeleton) {
     return <CallHistorySkeleton rowCount={8} />;
