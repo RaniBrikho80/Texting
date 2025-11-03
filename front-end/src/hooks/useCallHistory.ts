@@ -42,6 +42,12 @@ export function useCallHistory(): UseCallHistoryReturn {
   });
   const hasInitiallyFetched = React.useRef(false);
   const inFlightRequest = React.useRef<string | null>(null);
+  const filtersRef = React.useRef(filters);
+
+  // Keep filtersRef in sync with filters
+  React.useEffect(() => {
+    filtersRef.current = filters;
+  }, [filters]);
 
   // Memoized fetch function that doesn't change unless organization changes
   const fetchCallHistory = useCallback(async (newFilters: Partial<CallHistoryParams> = {}) => {
@@ -54,8 +60,6 @@ export function useCallHistory(): UseCallHistoryReturn {
       return;
     }
 
-    const filtersRef = React.useRef(filters);
-    filtersRef.current = filters;
     const mergedFilters = { ...filtersRef.current, ...newFilters };
     
     const requestKey = JSON.stringify({ organizationId, filters: mergedFilters });
