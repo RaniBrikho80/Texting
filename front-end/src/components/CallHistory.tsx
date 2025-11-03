@@ -208,12 +208,11 @@ export function CallHistory() {
     }
   };
 
-  // Show initial skeleton only on very first load before any data exists
-  const showInitialSkeleton = loading && !callHistory;
+  // Show updating indicator only during refresh (when data already exists)
+  const showUpdatingIndicator = loading && callHistory;
   
-  if (showInitialSkeleton) {
-    return <CallHistorySkeleton rowCount={8} />;
-  }
+  // Show skeleton rows during initial load (no data yet)
+  const showSkeletonRows = loading && !callHistory;
 
   if (error && !callHistory) {
     return (
@@ -658,18 +657,17 @@ export function CallHistory() {
         </div>
       )}
 
-      {/* Desktop Table View */}
-      {callHistory && callHistory.calls && callHistory.calls.length > 0 && (
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="hidden sm:block glass-card rounded-3xl overflow-hidden
-                   shadow-[0_8px_24px_rgba(0,0,0,0.3)]
-                   hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-all duration-300 relative"
-        >
-          {/* Subtle loading overlay when refreshing */}
-          {loading && (
+      {/* Desktop Table View - Always show table structure */}
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.4 }}
+        className="hidden sm:block glass-card rounded-3xl overflow-hidden
+                 shadow-[0_8px_24px_rgba(0,0,0,0.3)]
+                 hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-all duration-300 relative"
+      >
+        {/* Subtle loading overlay when refreshing (only when data exists) */}
+        {showUpdatingIndicator && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -731,8 +729,46 @@ export function CallHistory() {
               
               {/* Enhanced Table Body */}
               <tbody className="divide-y divide-slate-600/30">
-                <AnimatePresence>
-                  {callHistory?.calls?.map((call, index) => {
+                {showSkeletonRows ? (
+                  // Show skeleton rows during initial load
+                  Array.from({ length: 8 }).map((_, index) => (
+                    <tr key={`skeleton-${index}`} className="bg-slate-800/30">
+                      <td className="px-8 py-6">
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 rounded-xl bg-slate-600/50 animate-pulse" />
+                          <div className="space-y-2">
+                            <div className="h-4 w-32 bg-slate-600/50 rounded animate-pulse" />
+                            <div className="h-3 w-24 bg-slate-700/40 rounded animate-pulse" />
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-8 py-6">
+                        <div className="h-4 w-16 bg-slate-600/50 rounded animate-pulse" />
+                      </td>
+                      <td className="px-8 py-6">
+                        <div className="space-y-2">
+                          <div className="h-4 w-20 bg-slate-600/50 rounded animate-pulse" />
+                          <div className="h-3 w-16 bg-slate-700/40 rounded animate-pulse" />
+                        </div>
+                      </td>
+                      <td className="px-8 py-6">
+                        <div className="h-8 w-20 bg-slate-600/50 rounded-full animate-pulse" />
+                      </td>
+                      <td className="px-8 py-6">
+                        <div className="h-4 w-24 bg-slate-600/50 rounded animate-pulse" />
+                      </td>
+                      <td className="px-8 py-6">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 bg-slate-600/50 rounded-lg animate-pulse" />
+                          <div className="w-8 h-8 bg-slate-600/50 rounded-lg animate-pulse" />
+                          <div className="w-8 h-8 bg-slate-600/50 rounded-lg animate-pulse" />
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <AnimatePresence>
+                    {callHistory?.calls?.map((call, index) => {
                     const CallTypeIcon = getCallTypeIcon(call.call_type);
                     const StatusIcon = getStatusIcon(call.status);
                     const statusColor = statusColors[call.status as keyof typeof statusColors] || statusColors.default;
@@ -903,6 +939,7 @@ export function CallHistory() {
                     );
                   })}
                 </AnimatePresence>
+                )}
               </tbody>
             </table>
           </div>
@@ -922,7 +959,6 @@ export function CallHistory() {
             </div>
           )}
         </motion.div>
-      )}
 
       {/* Call Details Modal */}
       {expandedCall && (
