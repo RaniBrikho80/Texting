@@ -208,11 +208,14 @@ export function CallHistory() {
     }
   };
 
-  if (loading) {
+  // Show initial skeleton only on very first load before any data exists
+  const showInitialSkeleton = loading && !callHistory && !stats;
+  
+  if (showInitialSkeleton) {
     return <CallHistorySkeleton rowCount={8} />;
   }
 
-  if (error) {
+  if (error && !callHistory) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <motion.div 
@@ -529,7 +532,26 @@ export function CallHistory() {
 
       {/* Mobile Card View */}
       {callHistory && callHistory.calls && callHistory.calls.length > 0 && (
-        <div className="block sm:hidden space-y-3">
+        <div className="block sm:hidden space-y-3 relative">
+          {/* Subtle loading overlay when refreshing */}
+          {loading && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-slate-900/30 backdrop-blur-sm z-10 flex items-center justify-center rounded-3xl"
+            >
+              <div className="flex items-center gap-3 bg-slate-800/90 px-6 py-3 rounded-xl border border-slate-700 shadow-xl">
+                <motion.div
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                >
+                  <RefreshCcw className="w-5 h-5 text-blue-400" />
+                </motion.div>
+                <span className="text-white font-medium">Updating...</span>
+              </div>
+            </motion.div>
+          )}
           <AnimatePresence>
             {callHistory?.calls?.map((call, index) => {
               const CallTypeIcon = getCallTypeIcon(undefined);
@@ -644,8 +666,27 @@ export function CallHistory() {
           transition={{ delay: 0.4 }}
           className="hidden sm:block glass-card rounded-3xl overflow-hidden
                    shadow-[0_8px_24px_rgba(0,0,0,0.3)]
-                   hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-all duration-300"
+                   hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-all duration-300 relative"
         >
+          {/* Subtle loading overlay when refreshing */}
+          {loading && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-slate-900/30 backdrop-blur-sm z-10 flex items-center justify-center rounded-3xl"
+            >
+              <div className="flex items-center gap-3 bg-slate-800/90 px-6 py-3 rounded-xl border border-slate-700 shadow-xl">
+                <motion.div
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                >
+                  <RefreshCcw className="w-5 h-5 text-blue-400" />
+                </motion.div>
+                <span className="text-white font-medium">Updating...</span>
+              </div>
+            </motion.div>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full">
               {/* Enhanced Table Header */}
