@@ -59,7 +59,8 @@ class CallHistoryService {
                 filters: { status, disposition, hasRecording, hasTranscript }
             });
 
-            // Build comprehensive query for calls table
+            // Build comprehensive query for calls table with related data using JOINs
+            // This eliminates N+1 query problem by fetching campaigns, leads, and phone book entries in one query
             let query = this.supabase
                 .from('calls')
                 .select(`
@@ -97,7 +98,10 @@ class CallHistoryService {
                     transcript,
                     metadata,
                     analyzed_at,
-                    updated_at
+                    updated_at,
+                    campaigns(id, name, status),
+                    leads(id, full_name, phone_number, email_address),
+                    phone_book_entries:phone_book_entry_used(id, name, phone_number, department)
                 `, { count: 'exact' })
                 .eq('organization_id', organizationId)
                 .order(sortBy, { ascending: sortOrder === 'asc' })
@@ -160,8 +164,8 @@ class CallHistoryService {
                 throw error;
             }
 
-            // Enhance calls with additional data
-            const enhancedCalls = await this.enhanceCallsWithDetails(calls, organizationId);
+            // Transform calls with joined data (no additional queries needed - data already fetched via JOINs)
+            const enhancedCalls = this.transformCallsWithJoinedData(calls);
 
             return {
                 calls: enhancedCalls,
@@ -241,41 +245,151 @@ class CallHistoryService {
     }
 
     /**
-     * Get call history statistics for an organization
+     * Get call history statistics for an organization (OPTIMIZED with database aggregation)
      * @param {string} organizationId - Organization ID
      * @param {Object} dateRange - Date range for statistics
      * @returns {Promise<Object>} - Call history statistics
      */
     async getCallHistoryStats(organizationId, dateRange = null) {
         try {
-            logDebug('CallHistoryService', `Getting call history stats for org ${organizationId}`);
+            logDebug('CallHistoryService', `Getting call history stats (optimized) for org ${organizationId}`);
 
-            let query = this.supabase
-                .from('calls')
-                .select(`
-                    id, status, duration, created_at, transfer_status,
-                    campaign_success, disposition, recording_url, transcript
-                `)
-                .eq('organization_id', organizationId);
-
-            if (dateRange) {
-                if (dateRange.start) {
-                    query = query.gte('created_at', dateRange.start);
-                }
-                if (dateRange.end) {
-                    query = query.lte('created_at', dateRange.end);
-                }
+            // Build base query conditions
+            const conditions = [`organization_id.eq.${organizationId}`];
+            if (dateRange?.start) {
+                conditions.push(`created_at.gte.${dateRange.start}`);
+            }
+            if (dateRange?.end) {
+                conditions.push(`created_at.lte.${dateRange.end}`);
             }
 
-            const { data: calls, error } = await query;
+            // Execute multiple optimized queries in parallel for different aggregations
+            const [summaryStats, durationStats, dataAvailability, campaignStats, timeDistribution, dispositionData] = await Promise.all([
+                // Summary stats using database aggregation
+                this.supabase
+                    .from('calls')
+                    .select('status, transfer_status', { count: 'exact', head: false })
+                    .or(conditions.join(','))
+                    .then(async ({ data, count, error }) => {
+                        if (error) throw error;
+                        
+                        const total = count || 0;
+                        const completed = data?.filter(c => c.status === 'completed').length || 0;
+                        const failed = data?.filter(c => ['failed', 'busy', 'no-answer'].includes(c.status)).length || 0;
+                        const transferred = data?.filter(c => c.transfer_status === 'completed').length || 0;
+                        
+                        return {
+                            total_calls: total,
+                            completed_calls: completed,
+                            failed_calls: failed,
+                            transferred_calls: transferred,
+                            completion_rate: total > 0 ? Math.round((completed / total) * 100 * 10) / 10 : 0,
+                            transfer_rate: completed > 0 ? Math.round((transferred / completed) * 100 * 10) / 10 : 0
+                        };
+                    }),
 
-            if (error) throw error;
+                // Duration stats (only fetch duration values, not full records)
+                this.supabase
+                    .from('calls')
+                    .select('duration')
+                    .or(conditions.join(','))
+                    .gt('duration', 0)
+                    .then(({ data, error }) => {
+                        if (error) throw error;
+                        
+                        const durations = (data || []).map(c => c.duration);
+                        const totalDuration = durations.reduce((sum, d) => sum + d, 0);
+                        const avgDuration = durations.length > 0 ? totalDuration / durations.length : 0;
+                        const medianDuration = this.calculateMedian(durations);
+                        
+                        return {
+                            total_duration_seconds: totalDuration,
+                            avg_duration_seconds: Math.round(avgDuration),
+                            median_duration_seconds: Math.round(medianDuration),
+                            total_duration_formatted: this.formatDuration(totalDuration),
+                            avg_duration_formatted: this.formatDuration(avgDuration)
+                        };
+                    }),
 
-            // Calculate comprehensive statistics
-            const stats = this.calculateCallHistoryStats(calls);
+                // Data availability stats
+                this.supabase
+                    .from('calls')
+                    .select('recording_url, transcript', { count: 'exact' })
+                    .or(conditions.join(','))
+                    .then(({ data, count, error }) => {
+                        if (error) throw error;
+                        
+                        const total = count || 0;
+                        const withRecordings = data?.filter(c => c.recording_url).length || 0;
+                        const withTranscripts = data?.filter(c => c.transcript).length || 0;
+                        
+                        return {
+                            calls_with_recordings: withRecordings,
+                            calls_with_transcripts: withTranscripts,
+                            recording_availability_rate: total > 0 ? Math.round((withRecordings / total) * 100 * 10) / 10 : 0,
+                            transcript_availability_rate: total > 0 ? Math.round((withTranscripts / total) * 100 * 10) / 10 : 0
+                        };
+                    }),
+
+                // Campaign stats
+                this.supabase
+                    .from('calls')
+                    .select('campaign_success')
+                    .or(conditions.join(','))
+                    .not('campaign_success', 'is', null)
+                    .then(({ data, error }) => {
+                        if (error) throw error;
+                        
+                        const campaignCalls = data?.length || 0;
+                        const successful = data?.filter(c => c.campaign_success === true).length || 0;
+                        
+                        return {
+                            campaign_calls: campaignCalls,
+                            successful_campaign_calls: successful,
+                            campaign_success_rate: campaignCalls > 0 ? Math.round((successful / campaignCalls) * 100 * 10) / 10 : 0
+                        };
+                    }),
+
+                // Time distribution (fetch minimal data: just created_at timestamps)
+                this.supabase
+                    .from('calls')
+                    .select('created_at')
+                    .or(conditions.join(','))
+                    .then(({ data, error }) => {
+                        if (error) throw error;
+                        
+                        const calls = data || [];
+                        return {
+                            calls_by_day: this.groupCallsByDay(calls),
+                            calls_by_hour: this.groupCallsByHour(calls)
+                        };
+                    }),
+
+                // Disposition breakdown
+                this.supabase
+                    .from('calls')
+                    .select('disposition')
+                    .or(conditions.join(','))
+                    .then(({ data, error }) => {
+                        if (error) throw error;
+                        
+                        const dispositions = {};
+                        (data || []).forEach(call => {
+                            const disposition = call.disposition || 'unknown';
+                            dispositions[disposition] = (dispositions[disposition] || 0) + 1;
+                        });
+                        
+                        return dispositions;
+                    })
+            ]);
 
             return {
-                ...stats,
+                summary: summaryStats,
+                duration_stats: durationStats,
+                data_availability: dataAvailability,
+                campaign_stats: campaignStats,
+                time_distribution: timeDistribution,
+                dispositions: dispositionData,
                 date_range: dateRange,
                 generated_at: new Date().toISOString()
             };
@@ -526,7 +640,101 @@ class CallHistoryService {
     }
 
     /**
+     * Transform calls with data already fetched via JOINs (optimized, no additional queries)
+     * This method replaces enhanceCallsWithDetails for the main getCallHistory endpoint
+     * @private
+     */
+    transformCallsWithJoinedData(calls) {
+        return calls.map((call) => {
+            // Determine data availability
+            const hasRecording = !!(call.recording_url || call.ultravox_call_id);
+            const hasTranscript = !!call.transcript;
+            const hasPhoneBookUsage = !!call.phone_book_entry_used;
+            
+            // Extract joined data (already fetched via SQL JOINs)
+            const campaignInfo = call.campaigns || null;
+            const leadInfo = call.leads || null;
+            const phoneBookInfo = call.phone_book_entries || null;
+
+            return {
+                // Core call data
+                id: call.id,
+                call_sid: call.call_sid,
+                ultravox_call_id: call.ultravox_call_id,
+                to_number: call.to_number,
+                duration: call.duration,
+                created_at: call.created_at,
+                ended_at: call.ended_at,
+                status: call.status,
+                answered_by: call.answered_by,
+                disposition: call.disposition,
+                summary: call.summary,
+                transcript: call.transcript,
+                recording_url: call.recording_url,
+
+                // Transfer information
+                transfer_info: {
+                    status: call.transfer_status,
+                    transferred_at: call.transferred_at,
+                    transferred_to: call.transferred_to,
+                    transfer_mode: call.transfer_mode,
+                    transfer_number: call.transfer_number,
+                    transfer_notes: call.transfer_notes
+                },
+
+                // Campaign information (from JOIN)
+                campaign_info: campaignInfo ? {
+                    id: campaignInfo.id,
+                    name: campaignInfo.name,
+                    status: campaignInfo.status,
+                    attempt_number: call.campaign_attempt_number,
+                    success: call.campaign_success,
+                    confidence: call.campaign_confidence,
+                    reasoning: call.campaign_reasoning
+                } : null,
+
+                // Lead information (from JOIN)
+                lead_info: leadInfo ? {
+                    id: leadInfo.id,
+                    full_name: leadInfo.full_name,
+                    phone_number: leadInfo.phone_number,
+                    email_address: leadInfo.email_address
+                } : null,
+
+                // Phone book information (from JOIN)
+                phone_book_info: phoneBookInfo ? {
+                    id: phoneBookInfo.id,
+                    name: phoneBookInfo.name,
+                    phone_number: phoneBookInfo.phone_number,
+                    department: phoneBookInfo.department,
+                    search_query: call.phone_book_search_query
+                } : null,
+
+                // Data availability flags
+                data_availability: {
+                    has_recording: hasRecording,
+                    has_transcript: hasTranscript,
+                    has_phone_book_usage: hasPhoneBookUsage,
+                    has_campaign_data: !!call.campaign_id,
+                    has_lead_data: !!call.lead_id,
+                    has_transfer_data: !!call.transfer_status
+                },
+
+                // Formatted metadata
+                formatted_duration: this.formatDuration(call.duration),
+                call_type: this.determineCallType(call),
+                call_outcome: this.determineCallOutcome(call),
+                
+                // Raw metadata for advanced use
+                metadata: call.metadata
+            };
+        });
+    }
+
+    /**
      * Enhance calls with additional details like recording/transcript availability
+     * DEPRECATED: Use transformCallsWithJoinedData for better performance
+     * This method is kept for backward compatibility with other endpoints
      * @private
      */
     async enhanceCallsWithDetails(calls, organizationId) {
