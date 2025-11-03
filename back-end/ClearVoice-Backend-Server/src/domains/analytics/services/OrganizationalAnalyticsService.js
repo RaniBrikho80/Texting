@@ -22,6 +22,43 @@ class OrganizationalAnalyticsService {
     }
 
     /**
+     * Fetch all records from Supabase, bypassing the 1000 record limit
+     * Uses pagination with .range() to fetch records in batches
+     * @param {Object} query - Supabase query builder
+     * @param {number} batchSize - Number of records to fetch per batch (default: 1000)
+     * @returns {Array} All matching records
+     */
+    async fetchAllRecords(query, batchSize = 1000) {
+        const allRecords = [];
+        let rangeStart = 0;
+        let hasMore = true;
+
+        while (hasMore) {
+            const rangeEnd = rangeStart + batchSize - 1;
+            
+            const { data, error } = await query.range(rangeStart, rangeEnd);
+            
+            if (error) {
+                throw error;
+            }
+            
+            if (data && data.length > 0) {
+                allRecords.push(...data);
+                console.log(`[fetchAllRecords] Fetched ${data.length} records (${rangeStart}-${rangeEnd}), total so far: ${allRecords.length}`);
+            }
+            
+            if (!data || data.length < batchSize) {
+                hasMore = false;
+            } else {
+                rangeStart += batchSize;
+            }
+        }
+
+        console.log(`[fetchAllRecords] Completed. Total records fetched: ${allRecords.length}`);
+        return allRecords;
+    }
+
+    /**
      * Main dashboard data aggregation for organizational analytics
      * @param {string} organizationId - Organization UUID
      * @param {string} range - Time range (7days, 30days, 3months, 1year)
@@ -151,7 +188,7 @@ class OrganizationalAnalyticsService {
      * Comprehensive call analytics
      */
     async getCallAnalytics(organizationId, dateRange) {
-        const { data: calls, error } = await this.supabase
+        const query = this.supabase
             .from('calls')
             .select(`
                 id, call_sid, duration, status, created_at, ended_at,
@@ -164,7 +201,7 @@ class OrganizationalAnalyticsService {
             .lte('created_at', dateRange.end)
             .order('created_at', { ascending: false });
 
-        if (error) throw error;
+        const calls = await this.fetchAllRecords(query);
 
         return this.analyzeCallData(calls);
     }
@@ -242,7 +279,7 @@ class OrganizationalAnalyticsService {
 
         if (campaignError) throw campaignError;
 
-        const { data: campaignCalls, error: callError } = await this.supabase
+        const query = this.supabase
             .from('calls')
             .select(`
                 campaign_id, status, duration, created_at, 
@@ -254,7 +291,7 @@ class OrganizationalAnalyticsService {
             .gte('created_at', dateRange.start)
             .lte('created_at', dateRange.end);
 
-        if (callError) throw callError;
+        const campaignCalls = await this.fetchAllRecords(query);
 
         return this.analyzeCampaignData(campaigns, campaignCalls);
     }
@@ -314,7 +351,7 @@ class OrganizationalAnalyticsService {
 
         if (agentError) throw agentError;
 
-        const { data: agentCalls, error: callError } = await this.supabase
+        const query = this.supabase
             .from('calls')
             .select(`
                 answered_by, status, duration, created_at, transfer_status,
@@ -324,7 +361,7 @@ class OrganizationalAnalyticsService {
             .gte('created_at', dateRange.start)
             .lte('created_at', dateRange.end);
 
-        if (callError) throw callError;
+        const agentCalls = await this.fetchAllRecords(query);
 
         return this.analyzeAgentEfficiency(agents, agentCalls);
     }
