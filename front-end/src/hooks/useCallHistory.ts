@@ -41,6 +41,7 @@ export function useCallHistory(): UseCallHistoryReturn {
     sortOrder: 'desc'
   });
   const hasInitiallyFetched = React.useRef(false);
+  const inFlightRequest = React.useRef<string | null>(null);
 
   // Memoized fetch function that doesn't change unless organization changes
   const fetchCallHistory = useCallback(async (newFilters: Partial<CallHistoryParams> = {}) => {
@@ -48,20 +49,28 @@ export function useCallHistory(): UseCallHistoryReturn {
     if (!organizationId) {
       console.log('[useCallHistory] No organization ID, skipping fetch');
       setCallHistory(null);
-      setStats(null); // Clear stats when no organization
+      setStats(null);
       setLoading(false);
       return;
     }
 
+    const filtersRef = React.useRef(filters);
+    filtersRef.current = filters;
+    const mergedFilters = { ...filtersRef.current, ...newFilters };
+    
+    const requestKey = JSON.stringify({ organizationId, filters: mergedFilters });
+    if (inFlightRequest.current === requestKey) {
+      console.log('[useCallHistory] Duplicate request detected, skipping');
+      return;
+    }
+    
+    inFlightRequest.current = requestKey;
     setLoading(true);
     setError(null);
     
     try {
-      const mergedFilters = { ...filters, ...newFilters };
-
       console.log('[useCallHistory] Fetching with filters:', mergedFilters);
       
-      // Convert legacy date range format if needed
       let apiFilters = { ...mergedFilters };
       if (mergedFilters.dateRange) {
         const dateRangeFilters = convertDateRangeToApi(mergedFilters.dateRange);
@@ -69,13 +78,11 @@ export function useCallHistory(): UseCallHistoryReturn {
         delete apiFilters.dateRange;
       }
       
-      // Fetch both call history and stats in parallel for better performance
       const [historyResponse, statsResponse] = await Promise.all([
         callHistoryAPI.getCallHistory(apiFilters),
         callHistoryAPI.getCallStats(convertDateRangeToApi(mergedFilters.dateRange || '30d'))
       ]);
 
-      // Check if component is still mounted and organization hasn't changed
       const currentOrgId = localStorage.getItem('current_organization_id');
       if (currentOrgId !== organizationId) {
         console.log('[useCallHistory] Organization changed during fetch, ignoring results');
@@ -94,15 +101,13 @@ export function useCallHistory(): UseCallHistoryReturn {
         console.log('[useCallHistory] Stats loaded:', statsResponse.data);
       }
       
-      // Update filters state only if they changed (prevents infinite loops)
       const hasFilterChanges = Object.keys(mergedFilters).some(key => 
-        filters[key as keyof CallHistoryParams] !== mergedFilters[key as keyof CallHistoryParams]
+        filtersRef.current[key as keyof CallHistoryParams] !== mergedFilters[key as keyof CallHistoryParams]
       );
       if (hasFilterChanges) {
         setFilters(mergedFilters);
       }
       
-      // Mark that initial fetch has completed successfully
       if (!hasInitiallyFetched.current) {
         hasInitiallyFetched.current = true;
         console.log('[useCallHistory] Initial fetch completed, marking hasInitiallyFetched = true');
@@ -113,16 +118,16 @@ export function useCallHistory(): UseCallHistoryReturn {
       setError(errorMessage);
       console.error('[useCallHistory] Error:', err);
       
-      // Fallback to empty data instead of keeping old data
       setCallHistory({
         calls: [],
         pagination: { page: 1, pageSize: 50, total: 0, totalPages: 0 }
-      }); // Always set to empty data on error
+      });
       setStats(null);
     } finally {
       setLoading(false);
+      inFlightRequest.current = null;
     }
-  }, [filters, organization?.id]); // Depend on filters to avoid stale closures
+  }, [organization?.id]);
 
   // Debounced search to avoid too many API calls
   const debouncedSearch = useDebouncedCallback(async (query: string, searchOptions: any = {}) => {
@@ -173,19 +178,21 @@ export function useCallHistory(): UseCallHistoryReturn {
   const updateFilters = useCallback((newFilters: Partial<CallHistoryParams>, triggerFetch: boolean = true) => {
     console.log('[useCallHistory] Updating filters:', newFilters);
     
-    // Prevent infinite loops by checking if filters actually changed
-    const mergedFilters = { ...filters, ...newFilters };
-    const hasChanges = Object.keys(newFilters).some(key => 
-      filters[key as keyof CallHistoryParams] !== newFilters[key as keyof CallHistoryParams]
-    );
+    setFilters(prev => {
+      const mergedFilters = { ...prev, ...newFilters };
+      const hasChanges = Object.keys(newFilters).some(key => 
+        prev[key as keyof CallHistoryParams] !== newFilters[key as keyof CallHistoryParams]
+      );
 
-    if (hasChanges || !triggerFetch) { // Always update filters state if no fetch is triggered
-      setFilters(mergedFilters);
-      if (triggerFetch) {
-        fetchCallHistory(newFilters);
+      if (hasChanges || !triggerFetch) {
+        if (triggerFetch) {
+          fetchCallHistory(newFilters);
+        }
+        return mergedFilters;
       }
-    }
-  }, [filters, fetchCallHistory]);
+      return prev;
+    });
+  }, [fetchCallHistory]);
 
   const refreshData = useCallback(() => {
     console.log('[useCallHistory] Refreshing data');
