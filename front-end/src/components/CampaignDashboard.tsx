@@ -903,53 +903,106 @@ export function CampaignDashboard() {
             </div>
           </div>
 
-          {/* Enhanced Real-time Stats */}
-          {(campaignProgress || campaignStats) && (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 mb-8">
-              <KpiCard
-                label="Total Calls"
-                value={
-                  campaignProgress
-                    ? campaignProgress.totalCalls
-                    : campaignStats?.calls_today || 0
-                }
-                gradient="from-blue-400 to-indigo-400"
-                icon={Phone}
-              />
-              <KpiCard
-                label="Intent Identified"
-                value={
-                  campaignProgress
-                    ? campaignProgress.intentIdentified
-                    : 0
-                }
-                gradient="from-emerald-400 to-teal-400"
-                icon={TrendingUp}
-              />
-              <KpiCard
-                label="Transfers"
-                value={
-                  campaignProgress
-                    ? campaignProgress.transfersCompleted
-                    : 0
-                }
-                gradient="from-purple-400 to-indigo-400"
-                icon={Target}
-              />
-              <KpiCard
-                label="Avg Duration"
-                value={
-                  campaignProgress
-                    ? campaignProgress.averageCallDuration / 60
-                    : campaignStats?.active_calls || 0
-                }
-                suffix="s"
-                decimals={2}
-                gradient="from-orange-400 to-red-400"
-                icon={Clock}
-              />
-            </div>
-          )}
+          {/* Enhanced Real-time Stats - Always visible with skeleton loading */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6 mb-8">
+            {(campaignProgress || campaignStats) ? (
+              <>
+                <KpiCard
+                  label="Total Calls"
+                  value={
+                    campaignProgress
+                      ? campaignProgress.totalCalls
+                      : campaignStats?.calls_today || 0
+                  }
+                  gradient="from-blue-400 to-indigo-400"
+                  icon={Phone}
+                />
+                <KpiCard
+                  label="Intent Identified"
+                  value={
+                    campaignProgress
+                      ? campaignProgress.intentIdentified
+                      : 0
+                  }
+                  gradient="from-emerald-400 to-teal-400"
+                  icon={TrendingUp}
+                />
+                <KpiCard
+                  label="Transfers"
+                  value={
+                    campaignProgress
+                      ? campaignProgress.transfersCompleted
+                      : 0
+                  }
+                  gradient="from-purple-400 to-indigo-400"
+                  icon={Target}
+                />
+                <KpiCard
+                  label="Avg Duration"
+                  value={
+                    campaignProgress
+                      ? campaignProgress.averageCallDuration / 60
+                      : campaignStats?.active_calls || 0
+                  }
+                  suffix="s"
+                  decimals={2}
+                  gradient="from-orange-400 to-red-400"
+                  icon={Clock}
+                />
+              </>
+            ) : (
+              <>
+                {/* Skeleton loading states */}
+                {[
+                  { label: "Total Calls", gradient: "from-blue-400 to-indigo-400", icon: Phone },
+                  { label: "Intent Identified", gradient: "from-emerald-400 to-teal-400", icon: TrendingUp },
+                  { label: "Transfers", gradient: "from-purple-400 to-indigo-400", icon: Target },
+                  { label: "Avg Duration", gradient: "from-orange-400 to-red-400", icon: Clock }
+                ].map((card, index) => (
+                  <motion.div
+                    key={card.label}
+                    initial={{ opacity: 0, y: 20, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ 
+                      duration: 0.5,
+                      delay: index * 0.1,
+                      ease: [0.22, 1, 0.36, 1]
+                    }}
+                    className="p-6 bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 
+                              shadow-sm relative overflow-hidden"
+                  >
+                    <div className="relative z-10">
+                      <motion.div 
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        transition={{ delay: 0.2 + index * 0.1, type: "spring" }}
+                        className="mb-4"
+                      >
+                        <div className={`w-12 h-12 rounded-xl bg-gradient-to-r ${card.gradient} 
+                                      flex items-center justify-center shadow-lg`}>
+                          <card.icon className="w-6 h-6 text-white" />
+                        </div>
+                      </motion.div>
+                      
+                      <div className="text-center">
+                        {/* Skeleton for value */}
+                        <div className="h-9 w-20 mx-auto bg-slate-700/50 rounded-lg animate-pulse mb-2" />
+                        
+                        {/* Label */}
+                        <div className="text-slate-200 font-medium text-sm mt-1">
+                          {card.label}
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {/* Shimmer effect */}
+                    <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] 
+                                  bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+                  </motion.div>
+                ))}
+              </>
+            )}
+          </div>
 
           {/* Enhanced Progress Bar */}
           {(campaignProgress || campaignStats) && (
