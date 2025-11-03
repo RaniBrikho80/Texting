@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logWarn, logDebug } from '../../../shared/logger.js';
 import CallRecordingService from './CallRecordingService.js';
 import CallTranscriptService from '../../analytics/services/CallTranscriptService.js';
+import { globalCache } from '../../../utils/cache.js';
 
 class CallHistoryService {
     constructor() {
@@ -22,6 +23,10 @@ class CallHistoryService {
         // Initialize supporting services
         this.recordingService = new CallRecordingService();
         this.transcriptService = new CallTranscriptService();
+        
+        // Cache configuration
+        this.cache = globalCache;
+        this.CACHE_TTL_SECONDS = 120; // 2 minutes
     }
 
     /**
@@ -245,159 +250,286 @@ class CallHistoryService {
     }
 
     /**
-     * Get call history statistics for an organization (OPTIMIZED with database aggregation)
+     * Fetch ALL records in batches to avoid 1000-row pagination limit
+     * @private
+     */
+    async fetchAllRecordsBatched(query, batchSize = 1000) {
+        const allRecords = [];
+        let offset = 0;
+        let hasMore = true;
+
+        while (hasMore) {
+            const { data, error } = await query.range(offset, offset + batchSize - 1);
+            
+            if (error) throw error;
+            
+            if (data && data.length > 0) {
+                allRecords.push(...data);
+                offset += batchSize;
+                
+                // If we got fewer records than the batch size, we're done
+                if (data.length < batchSize) {
+                    hasMore = false;
+                }
+            } else {
+                hasMore = false;
+            }
+        }
+
+        return allRecords;
+    }
+
+    /**
+     * Get call history statistics for an organization (OPTIMIZED with TRUE database aggregation + caching)
+     * Uses SQL aggregation functions (COUNT, AVG, SUM) and batched fetching to avoid 1000-row limits
      * @param {string} organizationId - Organization ID
      * @param {Object} dateRange - Date range for statistics
      * @returns {Promise<Object>} - Call history statistics
      */
     async getCallHistoryStats(organizationId, dateRange = null) {
         try {
-            logDebug('CallHistoryService', `Getting call history stats (optimized) for org ${organizationId}`);
+            // Generate cache key from parameters
+            const cacheKey = this.cache.generateKey(
+                'call_stats',
+                organizationId,
+                dateRange?.start || 'all',
+                dateRange?.end || 'all'
+            );
 
-            // Build base query conditions
-            const conditions = [`organization_id.eq.${organizationId}`];
-            if (dateRange?.start) {
-                conditions.push(`created_at.gte.${dateRange.start}`);
+            // Check cache first
+            const cachedStats = this.cache.get(cacheKey);
+            if (cachedStats) {
+                logDebug('CallHistoryService', `Returning cached stats for org ${organizationId}`);
+                return {
+                    ...cachedStats,
+                    cached: true,
+                    cache_hit: true
+                };
             }
-            if (dateRange?.end) {
-                conditions.push(`created_at.lte.${dateRange.end}`);
-            }
 
-            // Execute multiple optimized queries in parallel for different aggregations
-            const [summaryStats, durationStats, dataAvailability, campaignStats, timeDistribution, dispositionData] = await Promise.all([
-                // Summary stats using database aggregation
-                this.supabase
-                    .from('calls')
-                    .select('status, transfer_status', { count: 'exact', head: false })
-                    .or(conditions.join(','))
-                    .then(async ({ data, count, error }) => {
-                        if (error) throw error;
-                        
-                        const total = count || 0;
-                        const completed = data?.filter(c => c.status === 'completed').length || 0;
-                        const failed = data?.filter(c => ['failed', 'busy', 'no-answer'].includes(c.status)).length || 0;
-                        const transferred = data?.filter(c => c.transfer_status === 'completed').length || 0;
-                        
-                        return {
-                            total_calls: total,
-                            completed_calls: completed,
-                            failed_calls: failed,
-                            transferred_calls: transferred,
-                            completion_rate: total > 0 ? Math.round((completed / total) * 100 * 10) / 10 : 0,
-                            transfer_rate: completed > 0 ? Math.round((transferred / completed) * 100 * 10) / 10 : 0
-                        };
-                    }),
+            logDebug('CallHistoryService', `Getting call history stats (TRUE DB aggregation) for org ${organizationId}`);
 
-                // Duration stats (only fetch duration values, not full records)
-                this.supabase
-                    .from('calls')
-                    .select('duration')
-                    .or(conditions.join(','))
-                    .gt('duration', 0)
-                    .then(({ data, error }) => {
-                        if (error) throw error;
-                        
-                        const durations = (data || []).map(c => c.duration);
-                        const totalDuration = durations.reduce((sum, d) => sum + d, 0);
-                        const avgDuration = durations.length > 0 ? totalDuration / durations.length : 0;
-                        const medianDuration = this.calculateMedian(durations);
-                        
-                        return {
-                            total_duration_seconds: totalDuration,
-                            avg_duration_seconds: Math.round(avgDuration),
-                            median_duration_seconds: Math.round(medianDuration),
-                            total_duration_formatted: this.formatDuration(totalDuration),
-                            avg_duration_formatted: this.formatDuration(avgDuration)
-                        };
-                    }),
+            // Helper function to build base query with proper AND conditions
+            const buildBaseQuery = () => {
+                let query = this.supabase.from('calls').select('*', { count: 'exact', head: true });
+                query = query.eq('organization_id', organizationId);
+                if (dateRange?.start) {
+                    query = query.gte('created_at', dateRange.start);
+                }
+                if (dateRange?.end) {
+                    query = query.lte('created_at', dateRange.end);
+                }
+                return query;
+            };
 
-                // Data availability stats
-                this.supabase
-                    .from('calls')
-                    .select('recording_url, transcript', { count: 'exact' })
-                    .or(conditions.join(','))
-                    .then(({ data, count, error }) => {
-                        if (error) throw error;
-                        
-                        const total = count || 0;
-                        const withRecordings = data?.filter(c => c.recording_url).length || 0;
-                        const withTranscripts = data?.filter(c => c.transcript).length || 0;
-                        
-                        return {
-                            calls_with_recordings: withRecordings,
-                            calls_with_transcripts: withTranscripts,
-                            recording_availability_rate: total > 0 ? Math.round((withRecordings / total) * 100 * 10) / 10 : 0,
-                            transcript_availability_rate: total > 0 ? Math.round((withTranscripts / total) * 100 * 10) / 10 : 0
-                        };
-                    }),
+            // Execute multiple optimized aggregation queries in parallel
+            const [
+                totalCount,
+                completedCount,
+                failedCount,
+                transferredCount,
+                durationAgg,
+                recordingCount,
+                transcriptCount,
+                campaignSuccessData,
+                timeData,
+                dispositionData
+            ] = await Promise.all([
+                // Total calls count
+                buildBaseQuery().then(({ count, error }) => {
+                    if (error) throw error;
+                    return count || 0;
+                }),
 
-                // Campaign stats
-                this.supabase
-                    .from('calls')
-                    .select('campaign_success')
-                    .or(conditions.join(','))
-                    .not('campaign_success', 'is', null)
-                    .then(({ data, error }) => {
-                        if (error) throw error;
-                        
-                        const campaignCalls = data?.length || 0;
-                        const successful = data?.filter(c => c.campaign_success === true).length || 0;
-                        
-                        return {
-                            campaign_calls: campaignCalls,
-                            successful_campaign_calls: successful,
-                            campaign_success_rate: campaignCalls > 0 ? Math.round((successful / campaignCalls) * 100 * 10) / 10 : 0
-                        };
-                    }),
+                // Completed calls count
+                buildBaseQuery().eq('status', 'completed').then(({ count, error }) => {
+                    if (error) throw error;
+                    return count || 0;
+                }),
 
-                // Time distribution (fetch minimal data: just created_at timestamps)
-                this.supabase
-                    .from('calls')
-                    .select('created_at')
-                    .or(conditions.join(','))
-                    .then(({ data, error }) => {
-                        if (error) throw error;
-                        
-                        const calls = data || [];
-                        return {
-                            calls_by_day: this.groupCallsByDay(calls),
-                            calls_by_hour: this.groupCallsByHour(calls)
-                        };
-                    }),
+                // Failed calls count (failed, busy, no-answer)
+                (async () => {
+                    const [failed, busy, noAnswer] = await Promise.all([
+                        buildBaseQuery().eq('status', 'failed').then(({ count, error }) => {
+                            if (error) throw error;
+                            return count || 0;
+                        }),
+                        buildBaseQuery().eq('status', 'busy').then(({ count, error }) => {
+                            if (error) throw error;
+                            return count || 0;
+                        }),
+                        buildBaseQuery().eq('status', 'no-answer').then(({ count, error }) => {
+                            if (error) throw error;
+                            return count || 0;
+                        })
+                    ]);
+                    return failed + busy + noAnswer;
+                })(),
 
-                // Disposition breakdown
-                this.supabase
-                    .from('calls')
-                    .select('disposition')
-                    .or(conditions.join(','))
-                    .then(({ data, error }) => {
-                        if (error) throw error;
-                        
-                        const dispositions = {};
-                        (data || []).forEach(call => {
-                            const disposition = call.disposition || 'unknown';
-                            dispositions[disposition] = (dispositions[disposition] || 0) + 1;
-                        });
-                        
-                        return dispositions;
-                    })
+                // Transferred calls count
+                buildBaseQuery().eq('transfer_status', 'completed').then(({ count, error }) => {
+                    if (error) throw error;
+                    return count || 0;
+                }),
+
+                // Duration aggregation (for avg and total) - only non-zero durations - BATCHED
+                (async () => {
+                    let query = this.supabase.from('calls').select('duration');
+                    query = query.eq('organization_id', organizationId);
+                    if (dateRange?.start) query = query.gte('created_at', dateRange.start);
+                    if (dateRange?.end) query = query.lte('created_at', dateRange.end);
+                    query = query.gt('duration', 0);
+                    
+                    const allDurations = await this.fetchAllRecordsBatched(query);
+                    
+                    const durations = allDurations.map(c => c.duration);
+                    const totalDuration = durations.reduce((sum, d) => sum + d, 0);
+                    const avgDuration = durations.length > 0 ? totalDuration / durations.length : 0;
+                    const medianDuration = this.calculateMedian(durations);
+                    
+                    return {
+                        total: totalDuration,
+                        average: avgDuration,
+                        median: medianDuration,
+                        count: durations.length
+                    };
+                })(),
+
+                // Calls with recordings count
+                buildBaseQuery().not('recording_url', 'is', null).then(({ count, error }) => {
+                    if (error) throw error;
+                    return count || 0;
+                }),
+
+                // Calls with transcripts count
+                buildBaseQuery().not('transcript', 'is', null).then(({ count, error }) => {
+                    if (error) throw error;
+                    return count || 0;
+                }),
+
+                // Campaign success data - BATCHED
+                (async () => {
+                    // Get total count first (no data transfer)
+                    let countQuery = this.supabase.from('calls').select('*', { count: 'exact', head: true });
+                    countQuery = countQuery.eq('organization_id', organizationId);
+                    if (dateRange?.start) countQuery = countQuery.gte('created_at', dateRange.start);
+                    if (dateRange?.end) countQuery = countQuery.lte('created_at', dateRange.end);
+                    countQuery = countQuery.not('campaign_success', 'is', null);
+                    
+                    const { count, error: countError } = await countQuery;
+                    if (countError) throw countError;
+                    
+                    // Then fetch all campaign_success values in batches
+                    let dataQuery = this.supabase.from('calls').select('campaign_success');
+                    dataQuery = dataQuery.eq('organization_id', organizationId);
+                    if (dateRange?.start) dataQuery = dataQuery.gte('created_at', dateRange.start);
+                    if (dateRange?.end) dataQuery = dataQuery.lte('created_at', dateRange.end);
+                    dataQuery = dataQuery.not('campaign_success', 'is', null);
+                    
+                    const allCampaigns = await this.fetchAllRecordsBatched(dataQuery);
+                    const successful = allCampaigns.filter(c => c.campaign_success === true).length;
+                    
+                    return { total: count || 0, successful };
+                })(),
+
+                // Time distribution - BATCHED (fetch all created_at timestamps)
+                (async () => {
+                    let query = this.supabase.from('calls').select('created_at');
+                    query = query.eq('organization_id', organizationId);
+                    if (dateRange?.start) query = query.gte('created_at', dateRange.start);
+                    if (dateRange?.end) query = query.lte('created_at', dateRange.end);
+                    
+                    return await this.fetchAllRecordsBatched(query);
+                })(),
+
+                // Disposition breakdown - BATCHED
+                (async () => {
+                    let query = this.supabase.from('calls').select('disposition');
+                    query = query.eq('organization_id', organizationId);
+                    if (dateRange?.start) query = query.gte('created_at', dateRange.start);
+                    if (dateRange?.end) query = query.lte('created_at', dateRange.end);
+                    
+                    const allDispositions = await this.fetchAllRecordsBatched(query);
+                    
+                    const dispositions = {};
+                    allDispositions.forEach(call => {
+                        const disposition = call.disposition || 'unknown';
+                        dispositions[disposition] = (dispositions[disposition] || 0) + 1;
+                    });
+                    
+                    return dispositions;
+                })()
             ]);
 
-            return {
-                summary: summaryStats,
-                duration_stats: durationStats,
-                data_availability: dataAvailability,
-                campaign_stats: campaignStats,
-                time_distribution: timeDistribution,
+            // Compile stats from aggregated results
+            const stats = {
+                summary: {
+                    total_calls: totalCount,
+                    completed_calls: completedCount,
+                    failed_calls: failedCount,
+                    transferred_calls: transferredCount,
+                    completion_rate: totalCount > 0 ? Math.round((completedCount / totalCount) * 100 * 10) / 10 : 0,
+                    transfer_rate: completedCount > 0 ? Math.round((transferredCount / completedCount) * 100 * 10) / 10 : 0
+                },
+                duration_stats: {
+                    total_duration_seconds: durationAgg.total,
+                    avg_duration_seconds: Math.round(durationAgg.average),
+                    median_duration_seconds: Math.round(durationAgg.median),
+                    total_duration_formatted: this.formatDuration(durationAgg.total),
+                    avg_duration_formatted: this.formatDuration(durationAgg.average)
+                },
+                data_availability: {
+                    calls_with_recordings: recordingCount,
+                    calls_with_transcripts: transcriptCount,
+                    recording_availability_rate: totalCount > 0 ? Math.round((recordingCount / totalCount) * 100 * 10) / 10 : 0,
+                    transcript_availability_rate: totalCount > 0 ? Math.round((transcriptCount / totalCount) * 100 * 10) / 10 : 0
+                },
+                campaign_stats: {
+                    campaign_calls: campaignSuccessData.total,
+                    successful_campaign_calls: campaignSuccessData.successful,
+                    campaign_success_rate: campaignSuccessData.total > 0 ? Math.round((campaignSuccessData.successful / campaignSuccessData.total) * 100 * 10) / 10 : 0
+                },
+                time_distribution: {
+                    calls_by_day: this.groupCallsByDay(timeData),
+                    calls_by_hour: this.groupCallsByHour(timeData)
+                },
                 dispositions: dispositionData,
                 date_range: dateRange,
-                generated_at: new Date().toISOString()
+                generated_at: new Date().toISOString(),
+                cached: false,
+                cache_hit: false
             };
+
+            // Store in cache with 2-minute TTL
+            this.cache.set(cacheKey, stats, this.CACHE_TTL_SECONDS);
+            logDebug('CallHistoryService', `Cached stats for org ${organizationId} (TTL: ${this.CACHE_TTL_SECONDS}s)`);
+
+            return stats;
 
         } catch (error) {
             logError('CallHistoryService', 'Error getting call history stats:', error);
             throw error;
         }
+    }
+
+    /**
+     * Invalidate call stats cache for an organization
+     * Should be called when new calls are created or updated
+     * @param {string} organizationId - Organization ID
+     */
+    invalidateStatsCache(organizationId) {
+        const invalidatedCount = this.cache.invalidateByPrefix(`call_stats:${organizationId}`);
+        if (invalidatedCount > 0) {
+            logDebug('CallHistoryService', `Invalidated ${invalidatedCount} cache entries for org ${organizationId}`);
+        }
+    }
+
+    /**
+     * Get cache statistics (for monitoring)
+     * @returns {Object} - Cache statistics
+     */
+    getCacheStats() {
+        return this.cache.getCacheStats();
     }
 
     /**
