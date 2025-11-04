@@ -67,13 +67,30 @@ export function DateRangeSelector({ value, onChange, selectedCampaignId, onCampa
   };
 
   // Auto-select the most recent campaign when page loads with 'last_campaign' view
+  // Also validate that selected campaign still exists in the campaign list
   useEffect(() => {
-    if (campaigns.length > 0 && value === 'last_campaign' && !selectedCampaignId && onCampaignSelect) {
-      // Get the most recent campaign (first in the list - could be active or paused)
-      const mostRecentCampaign = campaigns[0];
-      if (mostRecentCampaign) {
-        const isActive = mostRecentCampaign.status === 'active';
-        onCampaignSelect(mostRecentCampaign.id, mostRecentCampaign.name, isActive);
+    if (campaigns.length > 0 && value === 'last_campaign' && onCampaignSelect) {
+      // If a campaign is selected, verify it still exists in the list
+      if (selectedCampaignId) {
+        const selectedCampaignStillExists = campaigns.find(c => c.id === selectedCampaignId);
+        if (!selectedCampaignStillExists) {
+          // Selected campaign no longer exists (cross-org leak or deleted campaign)
+          console.warn('[DateRangeSelector] Selected campaign', selectedCampaignId, 'not found in org campaigns - clearing selection');
+          onCampaignSelect(null, null);
+          // Auto-select most recent campaign
+          const mostRecentCampaign = campaigns[0];
+          if (mostRecentCampaign) {
+            const isActive = mostRecentCampaign.status === 'active';
+            onCampaignSelect(mostRecentCampaign.id, mostRecentCampaign.name, isActive);
+          }
+        }
+      } else {
+        // No campaign selected, auto-select the most recent one
+        const mostRecentCampaign = campaigns[0];
+        if (mostRecentCampaign) {
+          const isActive = mostRecentCampaign.status === 'active';
+          onCampaignSelect(mostRecentCampaign.id, mostRecentCampaign.name, isActive);
+        }
       }
     }
   }, [campaigns, value, selectedCampaignId, onCampaignSelect]);
@@ -83,6 +100,10 @@ export function DateRangeSelector({ value, onChange, selectedCampaignId, onCampa
   const selectedCampaign = campaigns.find(c => c.id === selectedCampaignId);
 
   const getSelectedLabel = () => {
+    // Show loading state while campaigns are being fetched
+    if (loading && value === 'last_campaign') {
+      return 'Loading...';
+    }
     if (selectedCampaignId && selectedCampaign) {
       return selectedCampaign.name;
     }
