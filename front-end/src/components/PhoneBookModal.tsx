@@ -13,6 +13,10 @@ interface PhoneBookEntry {
   notes?: string;
   is_active: boolean;
   created_at: string;
+  entry_type?: 'employee' | 'ai_agent' | 'human_escalation';
+  transfer_circumstances?: string;
+  ai_agent_id?: string;
+  is_human_escalation_contact?: boolean;
 }
 
 interface PhoneBookCategory {
@@ -141,7 +145,8 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
           name: entryData.name || '',
           phone_number: entryData.phone_number || '',
           category: categoryName,
-          category_id: entryData.category_id
+          category_id: entryData.category_id,
+          entry_type: entryData.entry_type || 'employee'
         };
 
         // Only include optional fields if they have non-empty values
@@ -156,6 +161,12 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
         }
         if (entryData.notes && entryData.notes.trim()) {
           payload.notes = entryData.notes.trim();
+        }
+        if (entryData.transfer_circumstances && entryData.transfer_circumstances.trim()) {
+          payload.transfer_circumstances = entryData.transfer_circumstances.trim();
+        }
+        if (entryData.ai_agent_id && entryData.ai_agent_id.trim()) {
+          payload.ai_agent_id = entryData.ai_agent_id.trim();
         }
 
         const url = editingEntry
@@ -713,11 +724,55 @@ function PhoneBookEntryForm({
     department: entry?.department || '',
     extension: entry?.extension || '',
     category_id: entry?.category_id || categories[0]?.id || '',
-    notes: entry?.notes || ''
+    notes: entry?.notes || '',
+    entry_type: entry?.entry_type || 'employee' as 'employee' | 'ai_agent' | 'human_escalation',
+    transfer_circumstances: entry?.transfer_circumstances || '',
+    ai_agent_id: entry?.ai_agent_id || ''
   });
   
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [aiAgents, setAiAgents] = useState<Array<{ agent_id: string; agent_name: string }>>([]);
+  const [loadingAgents, setLoadingAgents] = useState(false);
+
+  // Fetch AI agents when entry_type is 'ai_agent'
+  useEffect(() => {
+    const fetchAiAgents = async () => {
+      if (formData.entry_type === 'ai_agent') {
+        setLoadingAgents(true);
+        try {
+          const token = localStorage.getItem('jwt_token');
+          const orgId = localStorage.getItem('selectedOrganizationId');
+          
+          const response = await fetch(
+            `${import.meta.env.VITE_API_BASE_URL}/api/v1/agents?organization_id=${orgId}`,
+            {
+              headers: {
+                'Authorization': `Bearer ${token}`,
+                'X-Organization-ID': orgId || ''
+              }
+            }
+          );
+          
+          if (response.ok) {
+            const result = await response.json();
+            if (result.success && Array.isArray(result.agents)) {
+              setAiAgents(result.agents.map((agent: any) => ({
+                agent_id: agent.agent_id,
+                agent_name: agent.agent_name || agent.name || `Agent ${agent.agent_id.slice(0, 8)}`
+              })));
+            }
+          }
+        } catch (error) {
+          console.error('[PhoneBook] Error fetching AI agents:', error);
+        } finally {
+          setLoadingAgents(false);
+        }
+      }
+    };
+
+    fetchAiAgents();
+  }, [formData.entry_type]);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -741,6 +796,11 @@ function PhoneBookEntryForm({
     
     if (formData.email && !/\S+@\S+\.\S+/.test(formData.email)) {
       newErrors.email = 'Invalid email format';
+    }
+    
+    // NEW: Validate AI agent when entry_type is 'ai_agent'
+    if (formData.entry_type === 'ai_agent' && !formData.ai_agent_id) {
+      newErrors.ai_agent_id = 'AI agent selection is required for AI agent transfers';
     }
     
     setErrors(newErrors);
@@ -853,6 +913,33 @@ function PhoneBookEntryForm({
 
             <div>
               <label className="block text-xs sm:text-sm font-semibold text-slate-300 mb-1.5 sm:mb-3">
+                Entry Type <span className="text-red-400">*</span>
+              </label>
+              <select
+                value={formData.entry_type}
+                onChange={(e) => setFormData({ 
+                  ...formData, 
+                  entry_type: e.target.value as 'employee' | 'ai_agent' | 'human_escalation',
+                  // Clear ai_agent_id when switching away from ai_agent type
+                  ai_agent_id: e.target.value === 'ai_agent' ? formData.ai_agent_id : ''
+                })}
+                className="w-full px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base rounded-lg sm:rounded-xl border border-slate-600/50
+                         bg-slate-700/50 text-white
+                         focus:border-purple-400 focus:ring-purple-400/20 transition-all duration-200"
+              >
+                <option value="employee">👤 Company Employee</option>
+                <option value="ai_agent">🤖 AI Agent Transfer</option>
+                <option value="human_escalation">🆘 Human Escalation</option>
+              </select>
+              <p className="mt-1 text-xs text-slate-400">
+                {formData.entry_type === 'employee' && 'Standard directory listing for employees'}
+                {formData.entry_type === 'ai_agent' && 'Transfer calls to another AI agent'}
+                {formData.entry_type === 'human_escalation' && 'Required fallback for human assistance'}
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs sm:text-sm font-semibold text-slate-300 mb-1.5 sm:mb-3">
                 Category <span className="text-red-400">*</span>
               </label>
               <select
@@ -873,6 +960,67 @@ function PhoneBookEntryForm({
                 ))}
               </select>
               {errors.category_id && <p className="mt-1 text-xs sm:text-sm text-red-300">{errors.category_id}</p>}
+            </div>
+
+            {formData.entry_type === 'ai_agent' && (
+              <div className="col-span-full">
+                <label className="block text-xs sm:text-sm font-semibold text-slate-300 mb-1.5 sm:mb-3">
+                  AI Agent <span className="text-red-400">*</span>
+                </label>
+                <select
+                  value={formData.ai_agent_id}
+                  onChange={(e) => setFormData({ ...formData, ai_agent_id: e.target.value })}
+                  className={`w-full px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base rounded-lg sm:rounded-xl border transition-all duration-200
+                           bg-slate-700/50 text-white ${
+                    errors.ai_agent_id 
+                      ? 'border-red-400/50 focus:border-red-400 focus:ring-red-400/20' 
+                      : 'border-slate-600/50 focus:border-purple-400 focus:ring-purple-400/20'
+                  }`}
+                  disabled={loadingAgents}
+                >
+                  <option value="">Select AI agent to transfer to...</option>
+                  {aiAgents.map(agent => (
+                    <option key={agent.agent_id} value={agent.agent_id}>
+                      {agent.agent_name}
+                    </option>
+                  ))}
+                </select>
+                {loadingAgents && <p className="mt-1 text-xs text-slate-400">Loading AI agents...</p>}
+                {errors.ai_agent_id && <p className="mt-1 text-xs sm:text-sm text-red-300">{errors.ai_agent_id}</p>}
+              </div>
+            )}
+
+            <div className="col-span-full">
+              <label className="block text-xs sm:text-sm font-semibold text-slate-300 mb-1.5 sm:mb-3">
+                Transfer Circumstances
+                {formData.entry_type === 'human_escalation' && <span className="text-amber-400 ml-1">(Recommended)</span>}
+              </label>
+              <textarea
+                value={formData.transfer_circumstances}
+                onChange={(e) => setFormData({ ...formData, transfer_circumstances: e.target.value })}
+                rows={2}
+                maxLength={500}
+                className="w-full px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base rounded-lg sm:rounded-xl border border-slate-600/50
+                         bg-slate-700/50 text-white placeholder-slate-400 resize-none
+                         focus:border-purple-400 focus:ring-purple-400/20 transition-all duration-200"
+                placeholder={
+                  formData.entry_type === 'employee' 
+                    ? 'e.g., for billing questions, new auto accident cases, mortgage inquiries' 
+                    : formData.entry_type === 'ai_agent'
+                    ? 'e.g., Spanish-speaking callers, technical support requests'
+                    : 'e.g., complex issues requiring human judgment, escalated complaints'
+                }
+              />
+              <div className="flex items-center justify-between mt-1">
+                <p className="text-xs text-slate-400">
+                  {formData.entry_type === 'employee' && 'When should Kyle transfer to this employee?'}
+                  {formData.entry_type === 'ai_agent' && 'When should calls be transferred to this AI agent?'}
+                  {formData.entry_type === 'human_escalation' && 'When should callers be escalated to a human?'}
+                </p>
+                <div className="text-xs text-slate-500">
+                  {formData.transfer_circumstances.length}/500
+                </div>
+              </div>
             </div>
 
             <div>
