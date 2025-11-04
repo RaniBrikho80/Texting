@@ -73,6 +73,11 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
     }
   }, []);
 
+  // Scroll to top whenever user switches tabs/sections
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+  }, [activeSection]);
+
   // Handle extension initialization
   const handleExtensionInitialized = useCallback((newExtension: string) => {
     console.log('[Extension] Initialized:', newExtension);
