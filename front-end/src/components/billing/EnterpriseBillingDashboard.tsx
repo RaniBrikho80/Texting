@@ -519,20 +519,21 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
         className="bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-xl 
                    border border-slate-700/50 rounded-2xl p-8 shadow-2xl"
       >
-        <div className="flex items-start justify-between mb-6">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-indigo-600 
-                          rounded-xl flex items-center justify-center shadow-lg">
-              <CreditCard className="w-7 h-7 text-white" />
-            </div>
-            <div>
-              <h2 className="text-3xl font-bold text-white">Payment Method</h2>
-              <p className="text-sm text-slate-400 mt-1">
-                {paymentMethod ? 'Your default payment method' : 'Required for campaigns and receptionists'}
-              </p>
+        {/* Only show header when not loading and payment method exists */}
+        {!loadingPaymentMethod && paymentMethod && (
+          <div className="flex items-start justify-between mb-6">
+            <div className="flex items-center gap-4">
+              <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-indigo-600 
+                            rounded-xl flex items-center justify-center shadow-lg">
+                <CreditCard className="w-7 h-7 text-white" />
+              </div>
+              <div>
+                <h2 className="text-3xl font-bold text-white">Payment Method</h2>
+                <p className="text-sm text-slate-400 mt-1">Your default payment method</p>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {loadingPaymentMethod ? (
           // Premium skeleton state - no flicker, instant structure
