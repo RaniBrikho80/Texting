@@ -563,7 +563,7 @@ export function ReceptionistConfigurationModal({
                     {receptionist.voice ? (
                       <div className="flex items-center gap-4 p-6 bg-slate-700/30 rounded-xl border border-slate-600/50">
                         {(() => {
-                          const voiceAsset = getVoiceAsset(receptionist.voice.voice_id);
+                          const voiceAsset = getVoiceAsset(receptionist.voice.name || '');
                           return voiceAsset?.videoUrl ? (
                             <div className="w-16 h-16 rounded-xl overflow-hidden border border-slate-600/50 bg-slate-800/50 flex-shrink-0">
                               <video
