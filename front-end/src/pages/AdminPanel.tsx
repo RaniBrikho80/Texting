@@ -124,6 +124,11 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
     };
   }, [navigate]);
 
+  // Scroll to top whenever user switches tabs
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+  }, [activeSection]);
+
   const handleReturn = () => {
     setIsExiting(true);
     setTimeout(() => navigate('/'), 250);
