@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Phone, Search, Plus, Edit2, Trash2, User, Mail, Building2, FileText, Users, AlertCircle, Loader2, CheckCircle2 } from 'lucide-react';
+import { X, Phone, Search, Plus, Edit2, Trash2, User, Mail, Building2, FileText, Users, AlertCircle, Loader2, CheckCircle2, Check } from 'lucide-react';
 
 interface PhoneBookEntry {
   id: string;
@@ -13,7 +13,7 @@ interface PhoneBookEntry {
   notes?: string;
   is_active: boolean;
   created_at: string;
-  entry_type?: 'employee' | 'ai_agent' | 'human_escalation';
+  entry_type?: 'employee' | 'ai_agent';
   transfer_circumstances?: string;
   ai_agent_id?: string;
   is_human_escalation_contact?: boolean;
@@ -146,7 +146,8 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
           phone_number: entryData.phone_number || '',
           category: categoryName,
           category_id: entryData.category_id,
-          entry_type: entryData.entry_type || 'employee'
+          entry_type: entryData.entry_type || 'employee',
+          is_human_escalation_contact: entryData.is_human_escalation_contact || false
         };
 
         // Only include optional fields if they have non-empty values
@@ -519,12 +520,22 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
                 }}
               />
             ) : (
-              <PhoneBookEntryList
-                entries={filteredEntries}
-                categories={categories.length > 0 ? categories : localCategories}
-                onEdit={setEditingEntry}
-                onDelete={handleDeleteEntry}
-              />
+              <>
+                <PhoneBookEntryList
+                  entries={filteredEntries.filter(e => !e.is_human_escalation_contact)}
+                  categories={categories.length > 0 ? categories : localCategories}
+                  onEdit={setEditingEntry}
+                  onDelete={handleDeleteEntry}
+                />
+                
+                <HumanFallbackSection
+                  humanFallbackEntry={filteredEntries.find(e => e.is_human_escalation_contact)}
+                  categories={categories.length > 0 ? categories : localCategories}
+                  onEdit={setEditingEntry}
+                  onDelete={handleDeleteEntry}
+                  onSetup={() => setShowAddForm(true)}
+                />
+              </>
             )}
           </div>
 
@@ -705,6 +716,197 @@ function PhoneBookEntryList({
   );
 }
 
+// Human Fallback Section Component (Premium Feature)
+function HumanFallbackSection({
+  humanFallbackEntry,
+  categories,
+  onEdit,
+  onDelete,
+  onSetup
+}: {
+  humanFallbackEntry?: PhoneBookEntry;
+  categories: PhoneBookCategory[];
+  onEdit: (entry: PhoneBookEntry) => void;
+  onDelete: (entryId: string) => void;
+  onSetup: () => void;
+}) {
+  const formatPhoneNumber = (phone: string) => {
+    const cleaned = phone.replace(/\D/g, '');
+    if (cleaned.length === 11 && cleaned.startsWith('1')) {
+      const number = cleaned.substring(1);
+      return `(${number.slice(0, 3)}) ${number.slice(3, 6)}-${number.slice(6)}`;
+    }
+    return phone;
+  };
+
+  return (
+    <div className="mt-8 border-t border-slate-700/50 pt-8">
+      {/* Section Header */}
+      <div className="flex items-center gap-3 mb-6">
+        <div className="flex items-center gap-2">
+          <div className="w-10 h-10 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl flex items-center justify-center shadow-lg">
+            <Users className="w-5 h-5 text-white" />
+          </div>
+          <div>
+            <h3 className="text-lg font-bold text-white">Human Fallback Contact</h3>
+            <p className="text-xs text-slate-400">Premium safety feature</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Empty State - Premium Warning */}
+      {!humanFallbackEntry ? (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="bg-gradient-to-br from-amber-500/10 via-orange-500/10 to-red-500/10 
+                   border-2 border-amber-500/30 rounded-2xl p-8 backdrop-blur-sm"
+        >
+          <div className="text-center max-w-2xl mx-auto">
+            {/* Warning Icon */}
+            <motion.div
+              animate={{
+                scale: [1, 1.1, 1],
+                rotate: [0, 5, -5, 0]
+              }}
+              transition={{
+                duration: 2,
+                repeat: Infinity,
+                repeatDelay: 3
+              }}
+              className="w-16 h-16 bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl 
+                       flex items-center justify-center mx-auto mb-6 shadow-lg"
+            >
+              <AlertCircle className="w-8 h-8 text-white" />
+            </motion.div>
+
+            <h4 className="text-xl font-bold text-white mb-3">No Human Fallback Configured</h4>
+            <p className="text-slate-300 mb-6 leading-relaxed">
+              When callers request to speak with a real person, your AI receptionist needs someone to transfer them to. 
+              Set up a human fallback contact to ensure professional service.
+            </p>
+
+            {/* Benefits List */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+              <div className="flex items-start gap-3 text-left bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
+                <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <Check className="w-4 h-4 text-green-400" />
+                </div>
+                <div>
+                  <div className="text-sm font-semibold text-white mb-1">Complex Requests</div>
+                  <div className="text-xs text-slate-400">Handle issues requiring human judgment</div>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 text-left bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
+                <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <Check className="w-4 h-4 text-green-400" />
+                </div>
+                <div>
+                  <div className="text-sm font-semibold text-white mb-1">Escalation Path</div>
+                  <div className="text-xs text-slate-400">Provide outlet for frustrated callers</div>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 text-left bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
+                <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <Check className="w-4 h-4 text-green-400" />
+                </div>
+                <div>
+                  <div className="text-sm font-semibold text-white mb-1">Build Trust</div>
+                  <div className="text-xs text-slate-400">Seamless human handoff when needed</div>
+                </div>
+              </div>
+            </div>
+
+            {/* CTA Button */}
+            <motion.button
+              onClick={onSetup}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              className="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-amber-600 to-orange-600 
+                       text-white rounded-xl hover:from-amber-700 hover:to-orange-700 
+                       transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-lg"
+            >
+              <Plus className="w-5 h-5" />
+              Set Up Human Fallback
+            </motion.button>
+          </div>
+        </motion.div>
+      ) : (
+        /* Configured State - Show Human Fallback Card */
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-gradient-to-br from-amber-500/10 via-orange-500/10 to-red-500/10 
+                   border-2 border-amber-500/30 rounded-2xl p-6 backdrop-blur-sm"
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-start gap-4 flex-1">
+              <div className="w-12 h-12 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl 
+                           flex items-center justify-center shadow-lg flex-shrink-0">
+                <User className="w-6 h-6 text-white" />
+              </div>
+              
+              <div className="flex-1 space-y-3">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <h3 className="text-lg font-bold text-white">{humanFallbackEntry.name}</h3>
+                    <span className="px-2 py-0.5 bg-amber-500/20 text-amber-300 text-xs font-semibold rounded-md">
+                      HUMAN FALLBACK
+                    </span>
+                  </div>
+                  {humanFallbackEntry.transfer_circumstances && (
+                    <p className="text-sm text-slate-300 leading-relaxed">
+                      {humanFallbackEntry.transfer_circumstances}
+                    </p>
+                  )}
+                </div>
+                
+                <div className="grid grid-cols-1 gap-2">
+                  <div className="flex items-center gap-2">
+                    <Phone className="w-4 h-4 text-amber-400 flex-shrink-0" />
+                    <span className="font-mono text-sm text-white">{formatPhoneNumber(humanFallbackEntry.phone_number)}</span>
+                    {humanFallbackEntry.extension && (
+                      <span className="text-slate-400 text-xs">ext. {humanFallbackEntry.extension}</span>
+                    )}
+                  </div>
+                  
+                  {humanFallbackEntry.email && (
+                    <div className="flex items-center gap-2">
+                      <Mail className="w-4 h-4 text-amber-400 flex-shrink-0" />
+                      <span className="text-slate-300 text-sm">{humanFallbackEntry.email}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <motion.button
+                onClick={() => onEdit(humanFallbackEntry)}
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+                className="p-2 text-amber-400 hover:text-amber-300 rounded-lg hover:bg-amber-500/20"
+              >
+                <Edit2 className="w-4 h-4" />
+              </motion.button>
+              <motion.button
+                onClick={() => onDelete(humanFallbackEntry.id)}
+                whileHover={{ scale: 1.1 }}
+                whileTap={{ scale: 0.9 }}
+                className="p-2 text-red-400 hover:text-red-300 rounded-lg hover:bg-red-500/20"
+              >
+                <Trash2 className="w-4 h-4" />
+              </motion.button>
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </div>
+  );
+}
+
 // Phone Book Entry Form Component
 function PhoneBookEntryForm({
   entry,
@@ -725,9 +927,10 @@ function PhoneBookEntryForm({
     extension: entry?.extension || '',
     category_id: entry?.category_id || categories[0]?.id || '',
     notes: entry?.notes || '',
-    entry_type: entry?.entry_type || 'employee' as 'employee' | 'ai_agent' | 'human_escalation',
+    entry_type: entry?.entry_type || 'employee' as 'employee' | 'ai_agent',
     transfer_circumstances: entry?.transfer_circumstances || '',
-    ai_agent_id: entry?.ai_agent_id || ''
+    ai_agent_id: entry?.ai_agent_id || '',
+    is_human_escalation_contact: entry?.is_human_escalation_contact || false
   });
   
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -919,7 +1122,7 @@ function PhoneBookEntryForm({
                 value={formData.entry_type}
                 onChange={(e) => setFormData({ 
                   ...formData, 
-                  entry_type: e.target.value as 'employee' | 'ai_agent' | 'human_escalation',
+                  entry_type: e.target.value as 'employee' | 'ai_agent',
                   // Clear ai_agent_id when switching away from ai_agent type
                   ai_agent_id: e.target.value === 'ai_agent' ? formData.ai_agent_id : ''
                 })}
@@ -929,12 +1132,10 @@ function PhoneBookEntryForm({
               >
                 <option value="employee">👤 Company Employee</option>
                 <option value="ai_agent">🤖 AI Agent Transfer</option>
-                <option value="human_escalation">🆘 Human Escalation</option>
               </select>
               <p className="mt-1 text-xs text-slate-400">
                 {formData.entry_type === 'employee' && 'Standard directory listing for employees'}
                 {formData.entry_type === 'ai_agent' && 'Transfer calls to another AI agent'}
-                {formData.entry_type === 'human_escalation' && 'Required fallback for human assistance'}
               </p>
             </div>
 
@@ -993,7 +1194,6 @@ function PhoneBookEntryForm({
             <div className="col-span-full">
               <label className="block text-xs sm:text-sm font-semibold text-slate-300 mb-1.5 sm:mb-3">
                 Transfer Circumstances
-                {formData.entry_type === 'human_escalation' && <span className="text-amber-400 ml-1">(Recommended)</span>}
               </label>
               <textarea
                 value={formData.transfer_circumstances}
@@ -1006,16 +1206,13 @@ function PhoneBookEntryForm({
                 placeholder={
                   formData.entry_type === 'employee' 
                     ? 'e.g., for billing questions, new auto accident cases, mortgage inquiries' 
-                    : formData.entry_type === 'ai_agent'
-                    ? 'e.g., Spanish-speaking callers, technical support requests'
-                    : 'e.g., complex issues requiring human judgment, escalated complaints'
+                    : 'e.g., Spanish-speaking callers, technical support requests'
                 }
               />
               <div className="flex items-center justify-between mt-1">
                 <p className="text-xs text-slate-400">
                   {formData.entry_type === 'employee' && 'When should Kyle transfer to this employee?'}
                   {formData.entry_type === 'ai_agent' && 'When should calls be transferred to this AI agent?'}
-                  {formData.entry_type === 'human_escalation' && 'When should callers be escalated to a human?'}
                 </p>
                 <div className="text-xs text-slate-500">
                   {formData.transfer_circumstances.length}/500
@@ -1088,6 +1285,36 @@ function PhoneBookEntryForm({
               />
               <div className="text-xs text-slate-500 mt-1">
                 {formData.notes.length}/500 characters
+              </div>
+            </div>
+
+            {/* Human Fallback Checkbox - Premium Feature */}
+            <div className="col-span-full">
+              <div className="bg-gradient-to-br from-amber-500/10 via-orange-500/10 to-red-500/10 
+                           border-2 border-amber-500/30 rounded-xl p-4 backdrop-blur-sm">
+                <label className="flex items-start gap-3 cursor-pointer group">
+                  <div className="flex items-center h-5 mt-0.5">
+                    <input
+                      type="checkbox"
+                      checked={formData.is_human_escalation_contact}
+                      onChange={(e) => setFormData({ ...formData, is_human_escalation_contact: e.target.checked })}
+                      className="w-5 h-5 text-amber-600 bg-slate-700 border-amber-500/50 rounded 
+                               focus:ring-amber-500 focus:ring-offset-0 focus:ring-2 cursor-pointer"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-sm font-semibold text-white">Mark as Human Fallback Contact</span>
+                      <span className="px-2 py-0.5 bg-amber-500/20 text-amber-300 text-xs font-semibold rounded-md">
+                        PREMIUM
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      This contact will be used when callers request to speak with a real person. 
+                      Only one human fallback contact is allowed per receptionist.
+                    </p>
+                  </div>
+                </label>
               </div>
             </div>
           </div>

@@ -62,10 +62,10 @@ class PhoneBookPromptFormatter {
                 return this.getEmptyPromptSections();
             }
 
-            // Group entries by type
-            const employeeEntries = entries.filter(e => e.entry_type === 'employee');
-            const aiAgentEntries = entries.filter(e => e.entry_type === 'ai_agent');
-            const humanEscalationEntry = entries.find(e => e.entry_type === 'human_escalation');
+            // Group entries by type and features
+            const employeeEntries = entries.filter(e => e.entry_type === 'employee' && !e.is_human_escalation_contact);
+            const aiAgentEntries = entries.filter(e => e.entry_type === 'ai_agent' && !e.is_human_escalation_contact);
+            const humanFallbackEntry = entries.find(e => e.is_human_escalation_contact === true); // Premium feature
             
             // Department entries are employees with transfer_circumstances
             const departmentEntries = employeeEntries.filter(e => e.transfer_circumstances);
@@ -75,8 +75,8 @@ class PhoneBookPromptFormatter {
                 employeeDirectory: this.formatEmployeeDirectory(employeeEntries),
                 departmentTeams: this.formatDepartmentTeams(departmentEntries),
                 aiAgentTransfers: this.formatAIAgentTransfers(aiAgentEntries),
-                humanHandoff: this.formatHumanHandoff(humanEscalationEntry),
-                hasHumanEscalation: !!humanEscalationEntry,
+                humanHandoff: this.formatHumanHandoff(humanFallbackEntry),
+                hasHumanEscalation: !!humanFallbackEntry,
                 totalEntries: entries.length
             };
 
