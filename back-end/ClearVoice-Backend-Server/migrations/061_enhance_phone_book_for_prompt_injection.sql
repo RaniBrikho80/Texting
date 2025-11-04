@@ -10,9 +10,10 @@ BEGIN;
 -- PHONE BOOK PROMPT INJECTION ENHANCEMENTS
 -- =====================================================
 
--- Add entry type enum to classify phone book entries
+-- Add entry type enum to classify phone book entries (simplified: employee and ai_agent only)
+-- Human fallback is handled separately via is_human_escalation_contact flag for premium UX
 DO $$ BEGIN
-    CREATE TYPE phone_book_entry_type AS ENUM ('employee', 'ai_agent', 'human_escalation');
+    CREATE TYPE phone_book_entry_type AS ENUM ('employee', 'ai_agent');
 EXCEPTION
     WHEN duplicate_object THEN null;
 END $$;
@@ -53,14 +54,8 @@ EXCEPTION
     WHEN duplicate_object THEN null;
 END $$;
 
--- Add constraint: Human escalation entries must be marked
-DO $$ BEGIN
-    ALTER TABLE phone_book_entries
-    ADD CONSTRAINT check_human_escalation_consistency
-        CHECK ((entry_type = 'human_escalation') = is_human_escalation_contact);
-EXCEPTION
-    WHEN duplicate_object THEN null;
-END $$;
+-- Note: Human fallback is handled separately via is_human_escalation_contact flag
+-- No entry_type constraint needed since human fallback can be employee or ai_agent type
 
 -- Add constraint: AI agent must belong to same organization
 CREATE OR REPLACE FUNCTION validate_phone_book_ai_agent_org()
@@ -113,10 +108,10 @@ CREATE TRIGGER phone_book_entry_change_triggers_regeneration
     EXECUTE FUNCTION mark_prompt_for_regeneration();
 
 -- Add helpful comments
-COMMENT ON COLUMN phone_book_entries.entry_type IS 'Type of phone book entry: employee (company staff), ai_agent (another AI receptionist), or human_escalation (required fallback for human requests)';
-COMMENT ON COLUMN phone_book_entries.transfer_circumstances IS 'Natural language description of WHEN to transfer to this entry (e.g., "Transfer to John when caller asks about billing or payment issues")';
+COMMENT ON COLUMN phone_book_entries.entry_type IS 'Type of phone book entry: employee (company staff) or ai_agent (another AI receptionist for AI-to-AI transfers)';
+COMMENT ON COLUMN phone_book_entries.transfer_circumstances IS 'Natural language description of WHEN to transfer to this entry (e.g., "for billing questions, new auto accident cases, mortgage inquiries")';
 COMMENT ON COLUMN phone_book_entries.ai_agent_id IS 'Reference to AI agent for ai_agent entry types (enables AI-to-AI transfers)';
-COMMENT ON COLUMN phone_book_entries.is_human_escalation_contact IS 'True if this is the designated human escalation contact (required, only one per receptionist)';
+COMMENT ON COLUMN phone_book_entries.is_human_escalation_contact IS 'Premium feature flag: True if this entry is the designated human fallback contact (shown separately in UI, only one per receptionist)';
 COMMENT ON COLUMN phone_book_entries.transfer_instructions IS 'Detailed prompt instructions for how/when to transfer to this contact';
 
 -- Log the migration
@@ -131,9 +126,9 @@ INSERT INTO migration_audit_log (
     'ALTER',
     'phone_book_entries',
     jsonb_build_object(
-        'description', 'Enhanced phone book system with entry types, transfer circumstances, AI agent linking, and human escalation support for universal prompt injection',
+        'description', 'Enhanced phone book system with entry types (employee/ai_agent), transfer circumstances, AI agent linking, and premium human fallback feature for universal prompt injection',
         'new_columns', ARRAY['entry_type', 'transfer_circumstances', 'ai_agent_id', 'is_human_escalation_contact', 'transfer_instructions'],
-        'new_constraints', ARRAY['unique_human_escalation_per_receptionist', 'check_ai_agent_entry_has_agent_id', 'check_human_escalation_consistency'],
+        'new_constraints', ARRAY['unique_human_escalation_per_receptionist', 'check_ai_agent_entry_has_agent_id'],
         'triggers', ARRAY['ensure_phone_book_ai_agent_same_org', 'phone_book_entry_change_triggers_regeneration'],
         'migration_number', 61,
         'status', 'completed'
