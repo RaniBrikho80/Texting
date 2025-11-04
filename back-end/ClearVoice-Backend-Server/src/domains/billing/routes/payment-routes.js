@@ -39,8 +39,8 @@ router.post('/create-payment-intent', authenticateToken, async (req, res) => {
             return res.status(400).json({ error: 'Organization ID header required' });
         }
 
-        // BULLETPROOF AMOUNT VALIDATION - Handles any frontend input safely
-        let normalizedAmount;
+        // AMOUNT VALIDATION - Frontend always sends amounts in USD dollars
+        let validatedAmount;
         
         try {
             // Handle various input types from frontend
@@ -49,48 +49,38 @@ router.post('/create-payment-intent', authenticateToken, async (req, res) => {
                 rawAmount = amount.replace(/[,$\s]/g, ''); // Remove currency symbols, commas, spaces
             }
             
-            const numericAmount = parseFloat(rawAmount);
-            console.log(`🔍 PAYMENT DEBUG: Raw: "${amount}", Cleaned: "${rawAmount}", Parsed: ${numericAmount}`);
+            const amountInDollars = parseFloat(rawAmount);
+            console.log(`💰 PAYMENT REQUEST: Input="${amount}", Parsed=$${amountInDollars}`);
             
-            if (!numericAmount || isNaN(numericAmount) || numericAmount <= 0) {
+            if (!amountInDollars || isNaN(amountInDollars) || amountInDollars <= 0) {
                 return res.status(400).json({
                     error: 'Invalid amount provided. Must be a positive number.'
                 });
             }
             
-            // SMART DETECTION: Determine if input is in dollars or cents
-            if (numericAmount >= 1000) {
-                // Likely in cents (e.g., 2500 = $25.00)
-                normalizedAmount = numericAmount / 100;
-                console.log(`💡 DETECTED CENTS: ${numericAmount} cents = $${normalizedAmount}`);
-            } else {
-                // Likely in dollars (e.g., 25.00 = $25.00)
-                normalizedAmount = numericAmount;
-                console.log(`💡 DETECTED DOLLARS: $${normalizedAmount}`);
-            }
-            
             // Safety limits for top-up payments
             const MAX_AMOUNT = 10000;   // $10,000 maximum per transaction
-            const MIN_AMOUNT = 1;     // $1 minimum
+            const MIN_AMOUNT = 1;       // $1 minimum
             
-            if (normalizedAmount > MAX_AMOUNT) {
+            if (amountInDollars > MAX_AMOUNT) {
                 return res.status(400).json({
                     error: `Maximum payment amount is $${MAX_AMOUNT.toLocaleString()} per transaction`
                 });
             }
             
-            if (normalizedAmount < MIN_AMOUNT) {
+            if (amountInDollars < MIN_AMOUNT) {
                 return res.status(400).json({
                     error: `Minimum payment amount is $${MIN_AMOUNT}`
                 });
             }
             
-            // FINAL VALIDATION: Log large payments for monitoring
-            if (normalizedAmount > 5000) {
-                console.warn(`⚠️  LARGE PAYMENT: $${normalizedAmount} - monitoring for security`);
+            // Log large payments for monitoring
+            if (amountInDollars >= 1000) {
+                console.warn(`⚠️  LARGE PAYMENT: $${amountInDollars.toLocaleString()} - monitoring for security`);
             }
             
-            console.log(`✅ VALIDATED AMOUNT: $${normalizedAmount} (from input: ${amount})`);
+            validatedAmount = amountInDollars;
+            console.log(`✅ VALIDATED PAYMENT AMOUNT: $${validatedAmount.toLocaleString()} USD`);
             
         } catch (error) {
             console.error('Amount validation error:', error);
@@ -98,9 +88,6 @@ router.post('/create-payment-intent', authenticateToken, async (req, res) => {
                 error: 'Invalid amount format'
             });
         }
-        
-        // Use the normalized amount for the rest of the function
-        const validatedAmount = normalizedAmount;
 
         // Create payment intent - service will handle customer ID based on environment
         const paymentIntent = await stripeService.createPaymentIntent(
