@@ -565,7 +565,7 @@ export function ReceptionistConfigurationModal({
                         {(() => {
                           const voiceAsset = getVoiceAsset(receptionist.voice.name || '');
                           return voiceAsset?.videoUrl ? (
-                            <div className="w-16 h-16 rounded-xl overflow-hidden border border-slate-600/50 bg-slate-800/50 flex-shrink-0">
+                            <div className="w-32 h-32 rounded-xl overflow-hidden border border-slate-600/50 bg-slate-800/50 flex-shrink-0 shadow-lg">
                               <video
                                 src={voiceAsset.videoUrl}
                                 autoPlay
@@ -576,12 +576,12 @@ export function ReceptionistConfigurationModal({
                               />
                             </div>
                           ) : (
-                            <div className={`w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                            <div className={`w-32 h-32 rounded-xl flex items-center justify-center flex-shrink-0 ${
                               receptionist.voice.gender === 'male' 
                                 ? 'bg-gradient-to-br from-blue-500/20 to-blue-600/20 border border-blue-400/30' 
                                 : 'bg-gradient-to-br from-pink-500/20 to-pink-600/20 border border-pink-400/30'
                             }`}>
-                              <User className={`w-8 h-8 ${
+                              <User className={`w-12 h-12 ${
                                 receptionist.voice.gender === 'male' ? 'text-blue-400' : 'text-pink-400'
                               }`} />
                             </div>
