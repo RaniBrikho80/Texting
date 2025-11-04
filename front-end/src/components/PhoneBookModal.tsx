@@ -379,26 +379,26 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
           animate={{ scale: 1, opacity: 1, y: 0 }}
           exit={{ scale: 0.95, opacity: 0, y: 100 }}
           className="bg-slate-900/95 backdrop-blur-xl rounded-t-3xl sm:rounded-3xl border-0 sm:border border-slate-700/50
-                   w-full h-[85vh] sm:h-auto max-w-6xl sm:max-h-[90vh] overflow-hidden z-[130] flex flex-col
+                   w-full h-[90vh] sm:h-[90vh] max-w-7xl overflow-hidden z-[130] flex flex-col
                    shadow-[0_32px_80px_rgba(0,0,0,0.4)]"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex-shrink-0 p-3 sm:p-6 lg:p-8 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
+          <div className="flex-shrink-0 p-3 sm:p-4 lg:p-5 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
             <div className="flex items-center justify-between gap-2 sm:gap-3">
-              <div className="flex items-center gap-2 sm:gap-4 lg:gap-6 flex-1 min-w-0">
+              <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 flex-1 min-w-0">
                 <motion.div 
                   initial={{ scale: 0, rotate: -180 }}
                   animate={{ scale: 1, rotate: 0 }}
                   transition={{ delay: 0.2, duration: 0.5, type: "spring", stiffness: 200, damping: 15 }}
                   className="relative flex-shrink-0"
                 >
-                  <div className="w-10 h-10 sm:w-16 sm:h-16 lg:w-20 lg:h-20 bg-gradient-to-br from-purple-500 via-indigo-600 to-blue-600 
-                               rounded-xl sm:rounded-3xl flex items-center justify-center
-                               shadow-[0_16px_40px_rgba(79,70,229,0.3)]
-                               hover:shadow-[0_20px_48px_rgba(79,70,229,0.4)]
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 lg:w-14 lg:h-14 bg-gradient-to-br from-purple-500 via-indigo-600 to-blue-600 
+                               rounded-xl sm:rounded-2xl flex items-center justify-center
+                               shadow-[0_12px_32px_rgba(79,70,229,0.3)]
+                               hover:shadow-[0_16px_40px_rgba(79,70,229,0.4)]
                                transition-all duration-300 border-2 border-white/20">
-                    <Phone className="w-5 h-5 sm:w-8 sm:h-8 lg:w-10 lg:h-10 text-white" />
+                    <Phone className="w-5 h-5 sm:w-6 sm:h-6 lg:w-7 lg:h-7 text-white" />
                   </div>
                   <motion.div
                     animate={{
@@ -421,7 +421,7 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.2, duration: 0.4 }}
-                    className="text-lg sm:text-2xl lg:text-4xl font-bold leading-tight truncate"
+                    className="text-lg sm:text-xl lg:text-2xl font-bold leading-tight truncate"
                     style={{
                       background: `linear-gradient(135deg, 
                         #ffffff 0%, 
@@ -441,7 +441,7 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.3, duration: 0.4 }}
-                    className="hidden sm:block text-sm sm:text-base lg:text-lg text-blue-100/80 font-light leading-relaxed"
+                    className="hidden sm:block text-xs sm:text-sm text-blue-100/80 font-light leading-tight"
                   >
                     Manage contacts for intelligent call routing and transfers
                   </motion.p>
@@ -476,7 +476,7 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
           </div>
 
           {/* Search and Filter Bar */}
-          <div className="flex-shrink-0 p-3 sm:p-6 lg:p-8 border-b border-slate-700/50 bg-slate-800/20">
+          <div className="flex-shrink-0 p-3 sm:p-4 border-b border-slate-700/50 bg-slate-800/20">
             <div className="flex flex-col gap-2 sm:gap-4">
               <div className="flex-1 relative">
                 <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
@@ -515,7 +515,7 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
           </div>
 
           {/* Content */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          <div className="flex-1 overflow-y-auto p-3 sm:p-4">
             {loading ? (
               <div className="flex items-center justify-center h-64">
                 <div className="text-center">
@@ -561,7 +561,7 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
           </div>
 
           {/* Footer */}
-          <div className="flex-shrink-0 p-3 sm:p-6 lg:p-8 border-t border-slate-700/50 bg-slate-800/30">
+          <div className="flex-shrink-0 p-3 sm:p-4 border-t border-slate-700/50 bg-slate-800/30">
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
               <div className="flex flex-row items-center gap-4 sm:gap-6 text-slate-400">
                 <div className="flex items-center gap-1.5 sm:gap-2">
@@ -647,7 +647,7 @@ function PhoneBookEntryList({
   }
 
   return (
-    <div className="space-y-3 sm:space-y-4">
+    <div className="space-y-2 sm:space-y-3">
       {entries.map((entry, index) => {
         const category = getCategoryById(entry.category_id);
         
@@ -657,54 +657,54 @@ function PhoneBookEntryList({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.05, duration: 0.3 }}
-            className="bg-slate-800/50 backdrop-blur-xl rounded-xl sm:rounded-2xl p-4 sm:p-5 lg:p-6 border border-slate-700/50
+            className="bg-slate-800/50 backdrop-blur-xl rounded-xl p-3 sm:p-4 border border-slate-700/50
                      hover:border-slate-600/50 transition-all duration-300 group"
           >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3 sm:gap-4 flex-1 min-w-0">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2 sm:gap-3 flex-1 min-w-0">
                 <div 
-                  className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl flex items-center justify-center shadow-lg flex-shrink-0"
+                  className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center shadow-md flex-shrink-0"
                   style={{ backgroundColor: `${category?.color}30`, border: `2px solid ${category?.color}40` }}
                 >
-                  <User className="w-5 h-5 sm:w-6 sm:h-6" style={{ color: category?.color }} />
+                  <User className="w-4 h-4 sm:w-5 sm:h-5" style={{ color: category?.color }} />
                 </div>
                 
-                <div className="flex-1 space-y-2 sm:space-y-3 min-w-0">
+                <div className="flex-1 space-y-1.5 sm:space-y-2 min-w-0">
                   <div>
-                    <h3 className="text-base sm:text-lg font-bold text-white truncate">{entry.name}</h3>
-                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-1">
+                    <h3 className="text-sm sm:text-base font-bold text-white truncate">{entry.name}</h3>
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mt-0.5">
                       <span 
-                        className="inline-flex items-center px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-xs font-medium text-white"
+                        className="inline-flex items-center px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-medium text-white"
                         style={{ backgroundColor: category?.color }}
                       >
                         {category?.name}
                       </span>
                       {entry.department && (
-                        <span className="text-slate-400 text-xs sm:text-sm truncate">{entry.department}</span>
+                        <span className="text-slate-400 text-xs truncate">{entry.department}</span>
                       )}
                     </div>
                   </div>
                   
-                  <div className="grid grid-cols-1 gap-2 sm:gap-3">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Phone className="w-4 h-4 text-slate-400 flex-shrink-0" />
-                      <span className="font-mono text-sm sm:text-base text-white truncate">{formatPhoneNumber(entry.phone_number)}</span>
+                  <div className="grid grid-cols-1 gap-1 sm:gap-1.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Phone className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                      <span className="font-mono text-xs sm:text-sm text-white truncate">{formatPhoneNumber(entry.phone_number)}</span>
                       {entry.extension && (
-                        <span className="text-slate-400 text-xs sm:text-sm flex-shrink-0">ext. {entry.extension}</span>
+                        <span className="text-slate-400 text-xs flex-shrink-0">ext. {entry.extension}</span>
                       )}
                     </div>
                     
                     {entry.email && (
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Mail className="w-4 h-4 text-slate-400 flex-shrink-0" />
-                        <span className="text-slate-300 text-xs sm:text-sm truncate">{entry.email}</span>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <Mail className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                        <span className="text-slate-300 text-xs truncate">{entry.email}</span>
                       </div>
                     )}
                     
                     {entry.notes && (
-                      <div className="flex items-center gap-2 min-w-0">
-                        <FileText className="w-4 h-4 text-slate-400 flex-shrink-0" />
-                        <span className="text-slate-300 text-xs sm:text-sm truncate">{entry.notes}</span>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <FileText className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                        <span className="text-slate-300 text-xs truncate">{entry.notes}</span>
                       </div>
                     )}
                   </div>
@@ -792,15 +792,15 @@ function HumanFallbackSection({
   };
 
   return (
-    <div className="mt-8 border-t border-slate-700/50 pt-8">
+    <div className="mt-6 border-t border-slate-700/50 pt-6">
       {/* Section Header */}
-      <div className="flex items-center gap-3 mb-6">
+      <div className="flex items-center gap-2 mb-4">
         <div className="flex items-center gap-2">
-          <div className="w-10 h-10 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl flex items-center justify-center shadow-lg">
-            <Users className="w-5 h-5 text-white" />
+          <div className="w-8 h-8 bg-gradient-to-br from-amber-500 to-orange-600 rounded-lg flex items-center justify-center shadow-md">
+            <Users className="w-4 h-4 text-white" />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-white">Human Fallback Contact</h3>
+            <h3 className="text-base font-bold text-white">Human Fallback Contact</h3>
             <p className="text-xs text-slate-400">Premium safety feature</p>
           </div>
         </div>
@@ -812,7 +812,7 @@ function HumanFallbackSection({
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           className="bg-gradient-to-br from-amber-500/10 via-orange-500/10 to-red-500/10 
-                   border-2 border-amber-500/30 rounded-2xl p-8 backdrop-blur-sm"
+                   border-2 border-amber-500/30 rounded-xl p-6 backdrop-blur-sm"
         >
           {!showInlineForm ? (
             /* Premium Warning Empty State */
@@ -828,47 +828,47 @@ function HumanFallbackSection({
                   repeat: Infinity,
                   repeatDelay: 3
                 }}
-                className="w-16 h-16 bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl 
-                         flex items-center justify-center mx-auto mb-6 shadow-lg"
+                className="w-12 h-12 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl 
+                         flex items-center justify-center mx-auto mb-4 shadow-lg"
               >
-                <AlertCircle className="w-8 h-8 text-white" />
+                <AlertCircle className="w-6 h-6 text-white" />
               </motion.div>
 
-              <h4 className="text-xl font-bold text-white mb-3">No Human Fallback Configured</h4>
-              <p className="text-slate-300 mb-6 leading-relaxed">
+              <h4 className="text-lg font-bold text-white mb-2">No Human Fallback Configured</h4>
+              <p className="text-sm text-slate-300 mb-4 leading-relaxed">
                 When callers request to speak with a real person, your AI receptionist needs someone to transfer them to. 
                 Set up a human fallback contact to ensure professional service.
               </p>
 
               {/* Benefits List */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-                <div className="flex items-start gap-3 text-left bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
-                  <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Check className="w-4 h-4 text-green-400" />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+                <div className="flex items-start gap-2 text-left bg-slate-800/50 p-3 rounded-lg border border-slate-700/50">
+                  <div className="w-6 h-6 bg-green-500/20 rounded-md flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Check className="w-3.5 h-3.5 text-green-400" />
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-white mb-1">Complex Requests</div>
-                    <div className="text-xs text-slate-400">Handle issues requiring human judgment</div>
+                    <div className="text-xs font-semibold text-white mb-0.5">Complex Requests</div>
+                    <div className="text-xs text-slate-400 leading-tight">Handle issues requiring human judgment</div>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3 text-left bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
-                  <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Check className="w-4 h-4 text-green-400" />
+                <div className="flex items-start gap-2 text-left bg-slate-800/50 p-3 rounded-lg border border-slate-700/50">
+                  <div className="w-6 h-6 bg-green-500/20 rounded-md flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Check className="w-3.5 h-3.5 text-green-400" />
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-white mb-1">Escalation Path</div>
-                    <div className="text-xs text-slate-400">Provide outlet for frustrated callers</div>
+                    <div className="text-xs font-semibold text-white mb-0.5">Escalation Path</div>
+                    <div className="text-xs text-slate-400 leading-tight">Provide outlet for frustrated callers</div>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3 text-left bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
-                  <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Check className="w-4 h-4 text-green-400" />
+                <div className="flex items-start gap-2 text-left bg-slate-800/50 p-3 rounded-lg border border-slate-700/50">
+                  <div className="w-6 h-6 bg-green-500/20 rounded-md flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Check className="w-3.5 h-3.5 text-green-400" />
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-white mb-1">Build Trust</div>
-                    <div className="text-xs text-slate-400">Seamless human handoff when needed</div>
+                    <div className="text-xs font-semibold text-white mb-0.5">Build Trust</div>
+                    <div className="text-xs text-slate-400 leading-tight">Seamless human handoff when needed</div>
                   </div>
                 </div>
               </div>
@@ -878,11 +878,11 @@ function HumanFallbackSection({
                 onClick={() => setShowInlineForm(true)}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-amber-600 to-orange-600 
-                         text-white rounded-xl hover:from-amber-700 hover:to-orange-700 
-                         transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-lg"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-amber-600 to-orange-600 
+                         text-white rounded-lg hover:from-amber-700 hover:to-orange-700 
+                         transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-base"
               >
-                <Plus className="w-5 h-5" />
+                <Plus className="w-4 h-4" />
                 Set Up Human Fallback
               </motion.button>
             </div>
