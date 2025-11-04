@@ -341,6 +341,7 @@ const organizationIdMiddleware = async (req, res, next) => {
         // Example: '/public-stats',
         '/api/v1/users',            // User management routes (e.g., for Master Admins)
         '/api/v1/initiate-transfer', // Transfer endpoint - gets org ID from request body/call record
+        '/api/v1/do-not-call',       // Do Not Call List tool - gets org ID from request body/call record
         '/api/v1/subscriptions/status', // Subscription status check - determines user's organization state
         '/api/v1/subscriptions',     // New subscription creation - creates organization as part of process
         '/api/v1/onboarding',        // Onboarding routes - organization setup after subscription
