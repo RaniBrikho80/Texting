@@ -428,11 +428,11 @@ class PhoneBookService {
                 throw new Error('Receptionist configuration not found or does not belong to the specified organization');
             }
 
-            // NEW: Validate entry_type
-            const validEntryTypes = ['employee', 'ai_agent', 'human_escalation'];
+            // NEW: Validate entry_type (simplified: only employee and ai_agent)
+            const validEntryTypes = ['employee', 'ai_agent'];
             const entryType = entryData.entry_type || entryData.entryType || 'employee';
             if (!validEntryTypes.includes(entryType)) {
-                throw new Error('Invalid entry type. Must be one of: employee, ai_agent, human_escalation');
+                throw new Error('Invalid entry type. Must be one of: employee, ai_agent');
             }
 
             // NEW: Validate AI agent reference for ai_agent entry type
@@ -459,24 +459,25 @@ class PhoneBookService {
                 }
             }
 
-            // NEW: Validate human escalation uniqueness
-            if (entryType === 'human_escalation') {
-                // Check if human escalation entry already exists for this receptionist
-                const { data: existingEscalation, error: escalationCheckError } = await this.supabase
+            // NEW: Validate human fallback uniqueness (premium feature)
+            const isHumanFallback = entryData.is_human_escalation_contact || entryData.isHumanEscalationContact || false;
+            if (isHumanFallback) {
+                // Check if human fallback entry already exists for this receptionist
+                const { data: existingFallback, error: fallbackCheckError } = await this.supabase
                     .from('phone_book_entries')
                     .select('id')
                     .eq('receptionist_config_id', entryData.receptionistConfigId)
-                    .eq('entry_type', 'human_escalation')
+                    .eq('is_human_escalation_contact', true)
                     .eq('is_active', true)
                     .single();
 
-                if (existingEscalation) {
-                    throw new Error('Human escalation contact already exists for this receptionist. Only one human escalation entry is allowed per receptionist.');
+                if (existingFallback) {
+                    throw new Error('Human fallback contact already exists for this receptionist. Only one human fallback entry is allowed per receptionist.');
                 }
 
-                // Human escalation must have phone number
+                // Human fallback must have phone number
                 if (!entryData.phoneNumber) {
-                    throw new Error('Phone number is required for human escalation entries');
+                    throw new Error('Phone number is required for human fallback entries');
                 }
             }
 
@@ -534,7 +535,7 @@ class PhoneBookService {
                 // NEW FIELDS for universal phone book system
                 entry_type: entryType,
                 transfer_circumstances: entryData.transferCircumstances || entryData.transfer_circumstances || null,
-                is_human_escalation_contact: entryType === 'human_escalation',
+                is_human_escalation_contact: isHumanFallback, // Premium feature flag from user input
                 transfer_instructions: entryData.transferInstructions || entryData.transfer_instructions || null
             };
 
@@ -755,6 +756,28 @@ class PhoneBookService {
             if (updateData.searchKeywords !== undefined) updateFields.search_keywords = updateData.searchKeywords;
             if (updateData.metadata !== undefined) updateFields.metadata = updateData.metadata;
             if (updateData.isActive !== undefined) updateFields.is_active = updateData.isActive;
+            
+            // NEW FIELDS for universal phone book system
+            if (updateData.entry_type !== undefined || updateData.entryType !== undefined) {
+                const entryType = updateData.entry_type || updateData.entryType;
+                const validEntryTypes = ['employee', 'ai_agent'];
+                if (!validEntryTypes.includes(entryType)) {
+                    throw new Error('Invalid entry type. Must be one of: employee, ai_agent');
+                }
+                updateFields.entry_type = entryType;
+            }
+            if (updateData.transfer_circumstances !== undefined || updateData.transferCircumstances !== undefined) {
+                updateFields.transfer_circumstances = updateData.transfer_circumstances || updateData.transferCircumstances;
+            }
+            if (updateData.is_human_escalation_contact !== undefined || updateData.isHumanEscalationContact !== undefined) {
+                updateFields.is_human_escalation_contact = updateData.is_human_escalation_contact || updateData.isHumanEscalationContact;
+            }
+            if (updateData.transfer_instructions !== undefined || updateData.transferInstructions !== undefined) {
+                updateFields.transfer_instructions = updateData.transfer_instructions || updateData.transferInstructions;
+            }
+            if (updateData.ai_agent_id !== undefined || updateData.aiAgentId !== undefined) {
+                updateFields.ai_agent_id = updateData.ai_agent_id || updateData.aiAgentId;
+            }
 
             const { data, error } = await this.supabase
                 .from('phone_book_entries')
