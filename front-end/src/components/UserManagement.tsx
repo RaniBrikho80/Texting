@@ -9,6 +9,31 @@ import { RoleModal } from './RoleModal';
 import { motion } from 'framer-motion';
 import { UsersSkeleton } from './UsersSkeleton';
 
+// Animation variants for progressive loading
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      duration: 0.4,
+      ease: [0.22, 1, 0.36, 1],
+      staggerChildren: 0.1
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 12 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.4,
+      ease: [0.22, 1, 0.36, 1]
+    }
+  }
+};
+
 export function UserManagement() {
   const { organization } = useOrganization();
   const { isAdmin, isOrganizationAdmin, isMasterAdmin } = useAuth();
@@ -638,12 +663,9 @@ export function UserManagement() {
         <UsersSkeleton />
       ) : (
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: showContent ? 1 : 0 }}
-          transition={{
-            duration: 0.5,
-            ease: [0.22, 1, 0.36, 1]
-          }}
+          variants={containerVariants}
+          initial="hidden"
+          animate={showContent ? "visible" : "hidden"}
         >
           {/* Users Management View */}
           {activeTab === 'users' && (

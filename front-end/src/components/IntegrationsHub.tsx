@@ -5,6 +5,30 @@ import { SalesforceIntegration } from './integrations/SalesforceIntegration';
 import { VicidialIntegration } from './integrations/VicidialIntegration';
 import IntegrationsSkeleton from './IntegrationsSkeleton';
 
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      duration: 0.4,
+      ease: [0.22, 1, 0.36, 1],
+      staggerChildren: 0.1
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 12 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.4,
+      ease: [0.22, 1, 0.36, 1]
+    }
+  }
+};
+
 export function IntegrationsHub() {
   const [activeTab, setActiveTab] = useState<'available' | 'settings'>('available');
   const [loading, setLoading] = useState(true);
@@ -38,12 +62,9 @@ export function IntegrationsHub() {
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: showContent ? 1 : 0 }}
-      transition={{
-        duration: 0.5,
-        ease: [0.22, 1, 0.36, 1]
-      }}
+      variants={containerVariants}
+      initial="hidden"
+      animate={showContent ? "visible" : "hidden"}
       className="space-y-6"
       style={{ pointerEvents: 'auto', position: 'relative', zIndex: 1 }}
     >
@@ -100,9 +121,7 @@ export function IntegrationsHub() {
       <div className="space-y-4">
         {activeTab === 'available' && (
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
+            variants={itemVariants}
             className="grid gap-4 md:grid-cols-2 lg:grid-cols-3"
           >
             <SalesforceIntegration />
@@ -125,9 +144,7 @@ export function IntegrationsHub() {
 
         {activeTab === 'settings' && (
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
+            variants={itemVariants}
           >
             <div className="bg-slate-800/50 rounded-xl p-6 border border-slate-700/50">
               <p className="text-slate-400 text-sm">
