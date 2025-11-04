@@ -24,8 +24,9 @@ export function MultiServiceDashboard() {
   } = usePlanDetection(organization?.id || '');
 
   // Extract enterprise status from planOverview
-  const isEnterprise = planOverview?.is_enterprise || false;
-  const checkingEnterprise = loading;
+  // Only set isEnterprise if we actually have plan data to avoid flash of wrong dashboard
+  const isEnterprise = planOverview?.organization?.organization_type === 'enterprise';
+  const hasLoadedPlan = !!planOverview;
 
   // Mouse tracking for parallax effects
   useEffect(() => {
@@ -105,6 +106,44 @@ export function MultiServiceDashboard() {
           <p className="text-slate-400">Please select an organization to view billing information</p>
         </div>
       </div>
+    );
+  }
+
+  // While loading plan data, show minimal skeleton to prevent flash between dashboards
+  if (loading && !hasLoadedPlan) {
+    return (
+      <motion.div
+        variants={pageVariants}
+        initial="initial"
+        animate="animate"
+        className="min-h-screen relative overflow-hidden p-6"
+        style={{
+          background: `
+            radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+            linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
+            radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+            radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
+          `
+        }}
+      >
+        <div className="relative z-10 max-w-7xl mx-auto">
+          {/* Minimal skeleton - just page structure */}
+          <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-8 mb-8">
+            <div className="flex items-center gap-6">
+              <div className="w-20 h-20 bg-slate-700/30 rounded-3xl animate-pulse"></div>
+              <div className="flex-1">
+                <div className="h-8 bg-slate-700/30 rounded w-64 mb-2 animate-pulse"></div>
+                <div className="h-4 bg-slate-700/30 rounded w-96 animate-pulse"></div>
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-6">
+            <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-6 h-32 animate-pulse"></div>
+            <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-6 h-32 animate-pulse"></div>
+            <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-6 h-32 animate-pulse"></div>
+          </div>
+        </div>
+      </motion.div>
     );
   }
 
