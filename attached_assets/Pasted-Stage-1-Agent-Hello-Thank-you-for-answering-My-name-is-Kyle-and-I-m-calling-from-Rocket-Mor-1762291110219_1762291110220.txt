@@ -1,0 +1,87 @@
+Stage 1
+
+Agent
+
+Hello! Thank you for answering. My name is Kyle, and I'm calling from Rocket Mortgage. How's your day going so far?
+
+00:00:00 - 00:00:07
+
+User
+
+Good. This is regarding our financing. We're we're all set.
+
+00:00:07 - 00:00:12
+
+
+Agent
+
+That's great to hear that your finances are all set. I'm actually calling because we noticed some recent credit activity that suggests you might be able to benefit from exploring some new mortgage options. Are you looking to buy a new home or refinance your current
+
+00:00:12 - 00:00:29
+
+interruption
+
+00:00:29
+
+User interrupted
+
+interruption
+
+00:00:34
+
+User interrupted
+
+User
+
+We're buying we're we're buying a lake property, and we're set with Community First. And to be honest, I'm getting frustrated with all my calls again today. I really don't wanna receive them anymore. So if I'm short with you, I apologize because I had about 30 calls a day, and I'm good to go.
+
+00:00:27 - 00:00:44
+
+
+Agent
+
+I completely understand where you're coming from. It can be overwhelming to receive so many calls, especially when you're in the middle of a big purchase like a lake property. I apologize if my call is adding to that frustration. I'll try to be brief and respectful of your time. If you don't mind me asking, how's the process going with Community First? Are you finding that they're meeting your needs and providing the best options for your situation?
+
+00:00:44 - 00:01:11
+
+User
+
+Yeah. We've we've dealt with them for many years, and, Glenn's been good to us. So we're gonna stick with him.
+
+00:01:11 - 00:01:18
+
+
+Agent
+
+It sounds like you have a established a good relationship with Glenn and Community First, and that's great. Loyalty and trust are important, especially when it comes to something as significant as financing a property. I'm not here to try to poach you away from Community First or Glenn, but I did want to let you know that Rocket Mortgage might be able to offer some competitive options that could potentially save you some money or provide more flexibility. Would you be open to just hearing a brief overview of what we could offer, or are you pretty set on sticking with your current plan?
+
+00:01:19 - 00:01:51
+
+User
+
+I'm I'm pretty set. I kinda know where the rates should be at. And, like I said, we had we had restarted the process already.
+
+00:01:51 - 00:02:01
+
+
+Agent
+
+It sounds like you've done your research and have a good understanding of the current rates, and you're already underway with the process with Community First. I completely respect that. In that case, I won't take up any more of your time. I just wanted to touch base and see if there was anything we could do to help. It was nice speaking with you, and I wish you all the best with your lake property purchase. If you ever need anything in the future or have any questions, don't hesitate to reach out. Have a great day, and congratulations on your new property!
+
+00:02:01 - 00:02:33
+
+Tool Call
+
+hangUp
+
+{
+  "reason": "Caller is already underway with another lender and not interested in Rocket Mortgage"
+}
+
+00:02:33 - 00:02:33
+
+Tool Result
+
+hangUp
+
+OK
