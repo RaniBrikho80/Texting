@@ -11,47 +11,59 @@ BEGIN;
 -- =====================================================
 
 -- Add entry type enum to classify phone book entries
-CREATE TYPE phone_book_entry_type AS ENUM ('employee', 'ai_agent', 'human_escalation');
+DO $$ BEGIN
+    CREATE TYPE phone_book_entry_type AS ENUM ('employee', 'ai_agent', 'human_escalation');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
 
--- Add new columns to phone_book_entries table
+-- Add new columns to phone_book_entries table (with IF NOT EXISTS checks)
 ALTER TABLE phone_book_entries
-ADD COLUMN entry_type phone_book_entry_type DEFAULT 'employee',
-ADD COLUMN transfer_circumstances TEXT,
-ADD COLUMN ai_agent_id UUID REFERENCES ai_agents(agent_id) ON DELETE SET NULL,
-ADD COLUMN is_human_escalation_contact BOOLEAN DEFAULT false,
-ADD COLUMN transfer_instructions TEXT;
+ADD COLUMN IF NOT EXISTS entry_type phone_book_entry_type DEFAULT 'employee',
+ADD COLUMN IF NOT EXISTS transfer_circumstances TEXT,
+ADD COLUMN IF NOT EXISTS ai_agent_id UUID REFERENCES ai_agents(agent_id) ON DELETE SET NULL,
+ADD COLUMN IF NOT EXISTS is_human_escalation_contact BOOLEAN DEFAULT false,
+ADD COLUMN IF NOT EXISTS transfer_instructions TEXT;
 
 -- Create index for human escalation lookups
-CREATE INDEX idx_phone_book_entries_human_escalation 
+CREATE INDEX IF NOT EXISTS idx_phone_book_entries_human_escalation 
     ON phone_book_entries(receptionist_config_id, is_human_escalation_contact) 
     WHERE is_human_escalation_contact = true;
 
 -- Create index for AI agent references
-CREATE INDEX idx_phone_book_entries_ai_agent 
+CREATE INDEX IF NOT EXISTS idx_phone_book_entries_ai_agent 
     ON phone_book_entries(ai_agent_id) 
     WHERE ai_agent_id IS NOT NULL;
 
 -- Create index for entry type filtering
-CREATE INDEX idx_phone_book_entries_type 
+CREATE INDEX IF NOT EXISTS idx_phone_book_entries_type 
     ON phone_book_entries(receptionist_config_id, entry_type);
 
 -- Add constraint: Only one human escalation contact per receptionist
-CREATE UNIQUE INDEX unique_human_escalation_per_receptionist 
+CREATE UNIQUE INDEX IF NOT EXISTS unique_human_escalation_per_receptionist 
     ON phone_book_entries(receptionist_config_id) 
     WHERE is_human_escalation_contact = true;
 
 -- Add constraint: AI agent entries must have ai_agent_id
-ALTER TABLE phone_book_entries
-ADD CONSTRAINT check_ai_agent_entry_has_agent_id
-    CHECK (entry_type != 'ai_agent' OR ai_agent_id IS NOT NULL);
+DO $$ BEGIN
+    ALTER TABLE phone_book_entries
+    ADD CONSTRAINT check_ai_agent_entry_has_agent_id
+        CHECK (entry_type != 'ai_agent' OR ai_agent_id IS NOT NULL);
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
 
 -- Add constraint: Human escalation entries must be marked
-ALTER TABLE phone_book_entries
-ADD CONSTRAINT check_human_escalation_consistency
-    CHECK ((entry_type = 'human_escalation') = is_human_escalation_contact);
+DO $$ BEGIN
+    ALTER TABLE phone_book_entries
+    ADD CONSTRAINT check_human_escalation_consistency
+        CHECK ((entry_type = 'human_escalation') = is_human_escalation_contact);
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
 
 -- Add constraint: AI agent must belong to same organization
-CREATE FUNCTION validate_phone_book_ai_agent_org()
+CREATE OR REPLACE FUNCTION validate_phone_book_ai_agent_org()
 RETURNS TRIGGER AS $$
 BEGIN
     IF NEW.ai_agent_id IS NOT NULL THEN
@@ -67,6 +79,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS ensure_phone_book_ai_agent_same_org ON phone_book_entries;
 CREATE TRIGGER ensure_phone_book_ai_agent_same_org
     BEFORE INSERT OR UPDATE ON phone_book_entries
     FOR EACH ROW
@@ -74,8 +87,8 @@ CREATE TRIGGER ensure_phone_book_ai_agent_same_org
 
 -- Add prompt regeneration tracking to receptionist_configs
 ALTER TABLE receptionist_configs
-ADD COLUMN phone_book_last_modified TIMESTAMP WITH TIME ZONE,
-ADD COLUMN prompt_needs_regeneration BOOLEAN DEFAULT false;
+ADD COLUMN IF NOT EXISTS phone_book_last_modified TIMESTAMP WITH TIME ZONE,
+ADD COLUMN IF NOT EXISTS prompt_needs_regeneration BOOLEAN DEFAULT false;
 
 -- Create function to trigger prompt regeneration when phone book changes
 CREATE OR REPLACE FUNCTION mark_prompt_for_regeneration()
@@ -93,6 +106,7 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- Create trigger to auto-mark prompts for regeneration on phone book changes
+DROP TRIGGER IF EXISTS phone_book_entry_change_triggers_regeneration ON phone_book_entries;
 CREATE TRIGGER phone_book_entry_change_triggers_regeneration
     AFTER INSERT OR UPDATE OR DELETE ON phone_book_entries
     FOR EACH ROW
