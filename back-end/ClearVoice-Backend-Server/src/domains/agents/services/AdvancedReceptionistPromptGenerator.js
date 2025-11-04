@@ -17,6 +17,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { getPrompt } from '../../organizations/services/prompts.js';
 import { logInfo, logError, logWarn } from '../../../shared/logger.js';
+import PhoneBookPromptFormatter from '../../telephony/services/PhoneBookPromptFormatter.js';
 
 // Initialize Supabase client
 const supabase = createClient(
@@ -232,6 +233,10 @@ class AdvancedReceptionistPromptGenerator {
             // Get organization context
             const orgContext = await this.getOrganizationContext(organization_id);
             
+            // Get receptionist config for phone book lookup
+            const receptionistConfig = orgContext.receptionist_configs?.[0];
+            const receptionistConfigId = receptionistConfig?.id;
+            
             // Parse template variables
             const variables = JSON.parse(promptTemplate.template_variables || '{}');
 
@@ -245,11 +250,89 @@ class AdvancedReceptionistPromptGenerator {
                 finalPrompt = finalPrompt.replace(new RegExp(placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), actualValue);
             }
 
+            // Inject phone book sections if receptionist config exists
+            if (receptionistConfigId) {
+                finalPrompt = await this.injectPhoneBookSections(
+                    finalPrompt, 
+                    receptionistConfigId, 
+                    organization_id
+                );
+            } else {
+                logWarn('ReceptionistPromptGenerator', `No receptionist config found for org ${organization_id}, skipping phone book injection`);
+            }
+
             return finalPrompt;
 
         } catch (error) {
             logError('ReceptionistPromptGenerator', `Failed to generate final prompt for org ${organization_id}`, error);
             throw error;
+        }
+    }
+
+    /**
+     * Inject phone book sections into prompt at the optimal location
+     * Injects after FLOW MILESTONES but before VOICEMAIL/TOOLS sections
+     */
+    async injectPhoneBookSections(basePrompt, receptionistConfigId, organizationId) {
+        try {
+            // Get formatted phone book sections
+            const phoneBookData = await PhoneBookPromptFormatter.getFormattedPromptForInjection(
+                receptionistConfigId,
+                organizationId
+            );
+
+            if (!phoneBookData.hasEntries && !phoneBookData.warningNoHumanEscalation) {
+                // No phone book entries at all, skip injection
+                logInfo('ReceptionistPromptGenerator', `No phone book entries for receptionist ${receptionistConfigId}, skipping injection`);
+                return basePrompt;
+            }
+
+            const phoneBookSection = phoneBookData.formattedPrompt;
+
+            // Find optimal injection point - right after FLOW MILESTONES or PERSUASIVE TECHNIQUES
+            // and before VOICEMAIL/HONESTY/COMPLIANCE sections
+            const voicemailIndex = basePrompt.indexOf('VOICEMAIL');
+            const honestyIndex = basePrompt.indexOf('HONESTY CLAUSE');
+            const complianceIndex = basePrompt.indexOf('COMPLIANCE REMINDERS');
+            const toolsIndex = basePrompt.indexOf('TOOLS AVAILABLE');
+
+            // Find the earliest section to inject before
+            const injectionPoints = [voicemailIndex, honestyIndex, complianceIndex, toolsIndex]
+                .filter(idx => idx !== -1);
+
+            if (injectionPoints.length === 0) {
+                // No good injection point found, append before the closing hashtags
+                const closingIndex = basePrompt.lastIndexOf('##########');
+                if (closingIndex !== -1) {
+                    const injectionPoint = closingIndex;
+                    const modifiedPrompt = 
+                        basePrompt.slice(0, injectionPoint) +
+                        '\n\n---\n\n' + phoneBookSection + '\n\n---\n\n' +
+                        basePrompt.slice(injectionPoint);
+                    
+                    logInfo('ReceptionistPromptGenerator', `Injected phone book sections before closing (${phoneBookData.sections.totalEntries} entries, human escalation: ${phoneBookData.sections.hasHumanEscalation})`);
+                    return modifiedPrompt;
+                }
+            } else {
+                // Inject before the earliest found section
+                const injectionPoint = Math.min(...injectionPoints);
+                const modifiedPrompt = 
+                    basePrompt.slice(0, injectionPoint) +
+                    '\n' + phoneBookSection + '\n\n---\n\n' +
+                    basePrompt.slice(injectionPoint);
+                
+                logInfo('ReceptionistPromptGenerator', `Injected phone book sections (${phoneBookData.sections.totalEntries} entries, human escalation: ${phoneBookData.sections.hasHumanEscalation})`);
+                return modifiedPrompt;
+            }
+
+            // Fallback: append at end
+            logWarn('ReceptionistPromptGenerator', 'No suitable injection point found, appending phone book sections at end');
+            return basePrompt + '\n\n---\n\n' + phoneBookSection;
+
+        } catch (error) {
+            logError('ReceptionistPromptGenerator', 'Error injecting phone book sections', error);
+            // Return original prompt if injection fails
+            return basePrompt;
         }
     }
 
