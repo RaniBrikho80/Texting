@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { Phone, PhoneIncoming, PhoneCall, Building2, Settings, LogOut, PhoneOff, Rocket, Bot } from 'lucide-react';
 import { Device } from '@twilio/voice-sdk';
 import { useNavigate } from 'react-router-dom';
@@ -63,6 +63,8 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
   const { organization } = useOrganization();
   const navigate = useNavigate();
   const isAdmin = user?.email === 'zoomvoice@clearvoice.ai';
+  const previousOrgId = useRef<string | null>(null);
+  const isOrgChanging = useRef<boolean>(false);
 
   // Reset scroll position when component mounts after org selection
   useEffect(() => {
@@ -94,39 +96,74 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
     onDeviceRegistrationChange?.(true);
   }, [extension, onDeviceRegistrationChange]);
 
-  // Hydrate campaign selection from localStorage on mount
+  // Hydrate campaign selection from localStorage on mount (organization-scoped)
   useEffect(() => {
-    const savedSelection = localStorage.getItem('dashboardCampaignSelection');
+    if (!organization?.id) return;
+    
+    const storageKey = `dashboardCampaignSelection_${organization.id}`;
+    const savedSelection = localStorage.getItem(storageKey);
+    
     if (savedSelection) {
       try {
         const { campaignId, campaignName, isActive } = JSON.parse(savedSelection);
         setSelectedCampaignId(campaignId);
         setSelectedCampaignName(campaignName);
         setSelectedCampaignIsActive(isActive);
-        console.log('[Dashboard] Hydrated campaign selection from localStorage:', campaignName);
+        console.log('[Dashboard] Hydrated campaign selection from localStorage:', campaignName, 'for org:', organization.id);
       } catch (error) {
         console.error('[Dashboard] Failed to parse saved campaign selection:', error);
-        localStorage.removeItem('dashboardCampaignSelection');
+        localStorage.removeItem(storageKey);
       }
     }
-  }, []);
+  }, [organization?.id]);
 
-  // Persist campaign selection to localStorage whenever it changes
+  // Clear selection when organization changes FIRST (synchronous, before paint)
+  useLayoutEffect(() => {
+    if (organization?.id && previousOrgId.current && previousOrgId.current !== organization.id) {
+      // Mark that org is changing to prevent persistence effect from running
+      isOrgChanging.current = true;
+      
+      // Reset selection state synchronously when switching orgs
+      setSelectedCampaignId(null);
+      setSelectedCampaignName(null);
+      setSelectedCampaignIsActive(false);
+      console.log('[Dashboard] Organization changed from', previousOrgId.current, 'to', organization.id, '- cleared campaign selection');
+      
+      // Reset the flag after state updates complete
+      setTimeout(() => {
+        isOrgChanging.current = false;
+      }, 0);
+    }
+    previousOrgId.current = organization?.id || null;
+  }, [organization?.id]);
+
+  // Persist campaign selection to localStorage whenever it changes (organization-scoped)
+  // GATE: Don't save if we just switched organizations (prevents leaking old org's data to new org's key)
   useEffect(() => {
+    if (!organization?.id) return;
+    
+    // Skip saving if organization is currently changing
+    if (isOrgChanging.current) {
+      console.log('[Dashboard] Skipping localStorage save - organization is changing');
+      return;
+    }
+    
+    const storageKey = `dashboardCampaignSelection_${organization.id}`;
+    
     if (selectedCampaignId && selectedCampaignName) {
       const selection = {
         campaignId: selectedCampaignId,
         campaignName: selectedCampaignName,
         isActive: selectedCampaignIsActive
       };
-      localStorage.setItem('dashboardCampaignSelection', JSON.stringify(selection));
-      console.log('[Dashboard] Saved campaign selection to localStorage:', selectedCampaignName);
+      localStorage.setItem(storageKey, JSON.stringify(selection));
+      console.log('[Dashboard] Saved campaign selection to localStorage:', selectedCampaignName, 'for org:', organization.id);
     } else if (selectedCampaignId === null) {
       // Clear localStorage when campaign is deselected
-      localStorage.removeItem('dashboardCampaignSelection');
-      console.log('[Dashboard] Cleared campaign selection from localStorage');
+      localStorage.removeItem(storageKey);
+      console.log('[Dashboard] Cleared campaign selection from localStorage for org:', organization.id);
     }
-  }, [selectedCampaignId, selectedCampaignName, selectedCampaignIsActive]);
+  }, [selectedCampaignId, selectedCampaignName, selectedCampaignIsActive, organization?.id]);
 
   // Handle campaign selection
   const handleCampaignSelect = useCallback((campaignId: string | null, campaignName: string | null, isActive: boolean = false) => {
