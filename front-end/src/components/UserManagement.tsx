@@ -27,6 +27,7 @@ export function UserManagement() {
   const [pageSize] = useState(10);
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [roleFilter, setRoleFilter] = useState<string>('all');
+  const [showContent, setShowContent] = useState(false);
   
   // Role management state
   const [showRoleModal, setShowRoleModal] = useState(false);
@@ -57,6 +58,7 @@ export function UserManagement() {
     if (!organization?.id) return;
 
     try {
+      setShowContent(false); // Reset for fresh animation on every load
       setLoading(true);
       setError(null);
       const token = localStorage.getItem('jwt_token');
@@ -152,9 +154,14 @@ export function UserManagement() {
         usersCount: transformedUsers.length,
         totalUsers: data.total || transformedUsers.length
       });
+      
+      // Trigger content fade-in after data is set
+      setTimeout(() => setShowContent(true), 50);
     } catch (error) {
       console.error('[UserManagement] Error fetching users:', error);
       setError(error instanceof Error ? error.message : 'Failed to load users');
+      // Trigger content fade-in even on error
+      setTimeout(() => setShowContent(true), 50);
     } finally {
       setLoading(false);
     }
@@ -165,6 +172,7 @@ export function UserManagement() {
     if (!organization?.id) return;
 
     try {
+      setShowContent(false); // Reset for fresh animation on every load
       setLoading(true);
       setError(null);
       const token = localStorage.getItem('jwt_token');
@@ -187,9 +195,14 @@ export function UserManagement() {
 
       const data = await response.json();
       setRoles(data.roles || []);
+      
+      // Trigger content fade-in after data is set
+      setTimeout(() => setShowContent(true), 50);
     } catch (error) {
       console.error('Error fetching roles:', error);
       setError(error instanceof Error ? error.message : 'Failed to load roles');
+      // Trigger content fade-in even on error
+      setTimeout(() => setShowContent(true), 50);
     } finally {
       setLoading(false);
     }
@@ -620,11 +633,18 @@ export function UserManagement() {
         </div>
       )}
 
-      {/* Loading State */}
-      {loading ? (
+      {/* Loading State - Show skeleton only on initial load */}
+      {loading && users.length === 0 && roles.length === 0 ? (
         <UsersSkeleton />
       ) : (
-        <>
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: showContent ? 1 : 0 }}
+          transition={{
+            duration: 0.5,
+            ease: [0.22, 1, 0.36, 1]
+          }}
+        >
           {/* Users Management View */}
           {activeTab === 'users' && (
         <>
@@ -1000,6 +1020,8 @@ export function UserManagement() {
             </>
           )}
         </>
+      )}
+        </motion.div>
       )}
 
       {/* User Management Modal */}
