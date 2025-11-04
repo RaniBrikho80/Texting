@@ -428,6 +428,58 @@ class PhoneBookService {
                 throw new Error('Receptionist configuration not found or does not belong to the specified organization');
             }
 
+            // NEW: Validate entry_type
+            const validEntryTypes = ['employee', 'ai_agent', 'human_escalation'];
+            const entryType = entryData.entry_type || entryData.entryType || 'employee';
+            if (!validEntryTypes.includes(entryType)) {
+                throw new Error('Invalid entry type. Must be one of: employee, ai_agent, human_escalation');
+            }
+
+            // NEW: Validate AI agent reference for ai_agent entry type
+            if (entryType === 'ai_agent') {
+                if (!entryData.aiAgentId && !entryData.ai_agent_id) {
+                    throw new Error('AI agent ID is required for ai_agent entry type');
+                }
+                
+                const aiAgentId = entryData.aiAgentId || entryData.ai_agent_id;
+                
+                // Verify AI agent exists and belongs to same organization
+                const { data: aiAgentCheck, error: aiAgentError } = await this.supabase
+                    .from('ai_agents')
+                    .select('agent_id, organization_id')
+                    .eq('agent_id', aiAgentId)
+                    .single();
+
+                if (aiAgentError || !aiAgentCheck) {
+                    throw new Error('AI agent not found');
+                }
+
+                if (aiAgentCheck.organization_id !== organizationId) {
+                    throw new Error('AI agent must belong to the same organization');
+                }
+            }
+
+            // NEW: Validate human escalation uniqueness
+            if (entryType === 'human_escalation') {
+                // Check if human escalation entry already exists for this receptionist
+                const { data: existingEscalation, error: escalationCheckError } = await this.supabase
+                    .from('phone_book_entries')
+                    .select('id')
+                    .eq('receptionist_config_id', entryData.receptionistConfigId)
+                    .eq('entry_type', 'human_escalation')
+                    .eq('is_active', true)
+                    .single();
+
+                if (existingEscalation) {
+                    throw new Error('Human escalation contact already exists for this receptionist. Only one human escalation entry is allowed per receptionist.');
+                }
+
+                // Human escalation must have phone number
+                if (!entryData.phoneNumber) {
+                    throw new Error('Phone number is required for human escalation entries');
+                }
+            }
+
             // Validate associated actions size and structure
             if (entryData.associatedActions) {
                 const actionsJson = JSON.stringify(entryData.associatedActions);
@@ -452,7 +504,7 @@ class PhoneBookService {
             const insertData = {
                 organization_id: organizationId,
                 receptionist_config_id: entryData.receptionistConfigId || null,
-                ai_agent_id: entryData.ai_agent_id || null,
+                ai_agent_id: entryType === 'ai_agent' ? (entryData.aiAgentId || entryData.ai_agent_id) : null,
                 category_id: entryData.categoryId || null,
                 name: entryData.name.trim(),
                 title: entryData.title?.trim() || null,
@@ -478,7 +530,12 @@ class PhoneBookService {
                 metadata: entryData.metadata || {},
                 is_active: true,
                 contact_count: 0,
-                created_by: entryData.createdBy || null
+                created_by: entryData.createdBy || null,
+                // NEW FIELDS for universal phone book system
+                entry_type: entryType,
+                transfer_circumstances: entryData.transferCircumstances || entryData.transfer_circumstances || null,
+                is_human_escalation_contact: entryType === 'human_escalation',
+                transfer_instructions: entryData.transferInstructions || entryData.transfer_instructions || null
             };
 
             const { data, error } = await this.supabase
