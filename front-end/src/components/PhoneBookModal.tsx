@@ -894,17 +894,17 @@ function HumanFallbackSection({
               onSubmit={handleSubmit}
               className="max-w-2xl mx-auto"
             >
-              <div className="space-y-6">
-                <div className="text-center mb-6">
-                  <h4 className="text-xl font-bold text-white mb-2">Set Up Human Fallback</h4>
-                  <p className="text-sm text-slate-400">
+              <div className="space-y-3">
+                <div className="text-center mb-3">
+                  <h4 className="text-base font-bold text-white mb-1">Set Up Human Fallback</h4>
+                  <p className="text-xs text-slate-400">
                     Enter the contact who will receive calls when someone requests to speak with a real person
                   </p>
                 </div>
 
                 {/* Contact Name */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                  <label className="block text-xs font-medium text-slate-300 mb-1">
                     Contact Name <span className="text-red-400">*</span>
                   </label>
                   <input
@@ -913,7 +913,7 @@ function HumanFallbackSection({
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder="e.g., John Smith, Support Team"
-                    className="w-full px-4 py-3 bg-slate-800/50 border border-slate-700 rounded-xl 
+                    className="w-full px-3 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-sm
                              text-white placeholder-slate-500 focus:outline-none focus:ring-2 
                              focus:ring-amber-500 focus:border-transparent transition-all"
                   />
@@ -921,7 +921,7 @@ function HumanFallbackSection({
 
                 {/* Phone Number */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                  <label className="block text-xs font-medium text-slate-300 mb-1">
                     Phone Number <span className="text-red-400">*</span>
                   </label>
                   <input
@@ -930,7 +930,7 @@ function HumanFallbackSection({
                     value={formData.phone_number}
                     onChange={(e) => setFormData({ ...formData, phone_number: e.target.value })}
                     placeholder="(555) 123-4567"
-                    className="w-full px-4 py-3 bg-slate-800/50 border border-slate-700 rounded-xl 
+                    className="w-full px-3 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-sm
                              text-white placeholder-slate-500 focus:outline-none focus:ring-2 
                              focus:ring-amber-500 focus:border-transparent transition-all"
                   />
@@ -938,22 +938,22 @@ function HumanFallbackSection({
 
                 {/* Optional Notes */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                  <label className="block text-xs font-medium text-slate-300 mb-1">
                     Notes / Instructions <span className="text-slate-500">(Optional)</span>
                   </label>
                   <textarea
                     value={formData.notes}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                     placeholder="Any special instructions or notes..."
-                    rows={3}
-                    className="w-full px-4 py-3 bg-slate-800/50 border border-slate-700 rounded-xl 
+                    rows={2}
+                    className="w-full px-3 py-2 bg-slate-800/50 border border-slate-700 rounded-lg text-sm
                              text-white placeholder-slate-500 focus:outline-none focus:ring-2 
                              focus:ring-amber-500 focus:border-transparent transition-all resize-none"
                   />
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex items-center justify-end gap-3 pt-4">
+                <div className="flex items-center justify-end gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -961,7 +961,7 @@ function HumanFallbackSection({
                       setFormData({ name: '', phone_number: '', notes: '' });
                     }}
                     disabled={saving}
-                    className="px-6 py-3 bg-slate-700/50 text-slate-300 rounded-xl 
+                    className="px-4 py-2 bg-slate-700/50 text-slate-300 rounded-lg text-sm
                              hover:bg-slate-700 transition-all font-medium disabled:opacity-50"
                   >
                     Cancel
@@ -969,19 +969,19 @@ function HumanFallbackSection({
                   <button
                     type="submit"
                     disabled={saving || !formData.name || !formData.phone_number}
-                    className="px-6 py-3 bg-gradient-to-r from-amber-600 to-orange-600 text-white 
-                             rounded-xl hover:from-amber-700 hover:to-orange-700 transition-all 
+                    className="px-4 py-2 bg-gradient-to-r from-amber-600 to-orange-600 text-white text-sm
+                             rounded-lg hover:from-amber-700 hover:to-orange-700 transition-all 
                              font-semibold disabled:opacity-50 disabled:cursor-not-allowed
-                             flex items-center gap-2"
+                             flex items-center gap-1.5"
                   >
                     {saving ? (
                       <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         Saving...
                       </>
                     ) : (
                       <>
-                        <CheckCircle2 className="w-4 h-4" />
+                        <CheckCircle2 className="w-3.5 h-3.5" />
                         Save Human Fallback
                       </>
                     )}
