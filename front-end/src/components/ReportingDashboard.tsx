@@ -45,6 +45,7 @@ export function ReportingDashboard() {
   const [dateRange, setDateRange] = useState('30days');
   const [refreshing, setRefreshing] = useState(false);
   const [lastFetchTime, setLastFetchTime] = useState<Date | null>(null);
+  const [showContent, setShowContent] = useState(false);
 
   const fetchAnalyticsData = useCallback(async (showLoader = true) => {
     if (!organization?.id) {
@@ -53,6 +54,7 @@ export function ReportingDashboard() {
     }
 
     try {
+      setShowContent(false); // Reset for fresh animation on every load
       if (showLoader) {
         setLoading(true);
       }
@@ -79,6 +81,9 @@ export function ReportingDashboard() {
       }
 
       setLastFetchTime(new Date());
+      
+      // Trigger content fade-in after data is set
+      setTimeout(() => setShowContent(true), 50);
     } catch (error) {
       console.error('[ReportingDashboard] Error fetching analytics data:', error);
       
@@ -110,6 +115,9 @@ export function ReportingDashboard() {
       };
       setAnalyticsData(fallbackData);
       setError('Failed to load live data. Using demo data. Please check your connection and refresh.');
+      
+      // Trigger content fade-in even for fallback data
+      setTimeout(() => setShowContent(true), 50);
     } finally {
       setLoading(false);
     }
@@ -186,10 +194,39 @@ export function ReportingDashboard() {
     return <ReportsSkeleton />;
   }
 
+  // Animation variants for progressive loading
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 12 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: {
+        duration: 0.4,
+        ease: [0.22, 1, 0.36, 1]
+      }
+    }
+  };
+
   return (
-    <div className="space-y-4 sm:space-y-6 lg:space-y-8">
+    <motion.div 
+      variants={containerVariants}
+      initial="hidden"
+      animate={showContent ? "visible" : "hidden"}
+      className="space-y-4 sm:space-y-6 lg:space-y-8">
       {/* Header */}
-      <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
+      <motion.div 
+        variants={itemVariants}
+        className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 lg:mb-8 gap-3 sm:gap-4">
           <div className="flex items-center gap-3 sm:gap-4 lg:gap-6">
             <div className="flex-shrink-0">
@@ -243,11 +280,15 @@ export function ReportingDashboard() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
           {analyticsData && Object.entries(analyticsData.metricCards)
             .filter(([key]) => key !== 'aiAgents') // Exclude AI Agents card
-            .map(([key, metric]) => {
+            .map(([key, metric], index) => {
             const IconComponent = getIconComponent(metric.icon);
             
             return (
-              <div key={key} className="p-4 bg-slate-800/50 rounded-xl border border-slate-700/50">
+              <motion.div 
+                key={key}
+                variants={itemVariants}
+                transition={{ delay: index * 0.05 }}
+                className="p-4 bg-slate-800/50 rounded-xl border border-slate-700/50">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-slate-700 rounded-lg flex items-center justify-center flex-shrink-0">
                     <IconComponent className="w-5 h-5 text-slate-300" />
@@ -259,16 +300,18 @@ export function ReportingDashboard() {
                     </p>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>
-      </div>
+      </motion.div>
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 lg:gap-6">
         {/* Call Completion Rate Donut Chart */}
-        <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
+        <motion.div 
+          variants={itemVariants}
+          className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 bg-slate-700 rounded-lg flex items-center justify-center">
               <TrendingUp className="w-5 h-5 text-slate-300" />
@@ -310,10 +353,12 @@ export function ReportingDashboard() {
               </div>
             )}
           </div>
-        </div>
+        </motion.div>
 
         {/* Daily Activity Line Chart */}
-        <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
+        <motion.div 
+          variants={itemVariants}
+          className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 bg-slate-700 rounded-lg flex items-center justify-center">
               <Activity className="w-5 h-5 text-slate-300" />
@@ -361,12 +406,14 @@ export function ReportingDashboard() {
               </div>
             )}
           </div>
-        </div>
+        </motion.div>
       </div>
 
       {/* System Health Status Card - Centered */}
       <div className="flex justify-center">
-        <div className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6 w-full max-w-md">
+        <motion.div 
+          variants={itemVariants}
+          className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6 w-full max-w-md">
           <div className="flex items-center gap-4 mb-4">
             <div className="w-12 h-12 bg-slate-700 rounded-lg flex items-center justify-center">
               <Building2 className="w-6 h-6 text-slate-300" />
@@ -385,7 +432,7 @@ export function ReportingDashboard() {
               <span>All systems operational</span>
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
 
       {/* Error Display */}
@@ -412,6 +459,6 @@ export function ReportingDashboard() {
           </span>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }

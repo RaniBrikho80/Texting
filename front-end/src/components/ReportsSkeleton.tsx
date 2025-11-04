@@ -1,5 +1,5 @@
-import { motion } from 'framer-motion';
-import { PieChart, BarChart3, TrendingUp, Activity, Download, Loader2 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { BarChart3, Phone, Activity, Clock, TrendingUp, Zap, Building2 } from 'lucide-react';
 
 interface ReportsSkeletonProps {
   className?: string;
@@ -7,10 +7,9 @@ interface ReportsSkeletonProps {
 
 const pulseVariants = {
   animate: {
-    opacity: [0.4, 0.8, 0.4],
-    scale: [1, 1.02, 1],
+    opacity: [0.4, 0.7, 0.4],
     transition: {
-      duration: 1.8,
+      duration: 1.5,
       repeat: Infinity,
       ease: "easeInOut"
     }
@@ -33,20 +32,20 @@ const containerVariants = {
   visible: {
     opacity: 1,
     transition: {
-      duration: 0.6,
-      staggerChildren: 0.1
+      duration: 0.4,
+      staggerChildren: 0.08
     }
   }
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 20, scale: 0.95 },
+  hidden: { opacity: 0, y: 12, scale: 0.98 },
   visible: {
     opacity: 1,
     y: 0,
     scale: 1,
     transition: {
-      duration: 0.5,
+      duration: 0.4,
       ease: [0.22, 1, 0.36, 1]
     }
   }
@@ -58,223 +57,215 @@ export function ReportsSkeleton({ className = '' }: ReportsSkeletonProps) {
       variants={containerVariants}
       initial="hidden"
       animate="visible"
-      className={`space-y-6 ${className}`}
+      className={`space-y-4 sm:space-y-6 lg:space-y-8 ${className}`}
     >
-      {/* Header */}
+      {/* Header Section - Matches System Analytics */}
       <motion.div
         variants={itemVariants}
-        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-6 sm:p-8
-                   shadow-[0_12px_40px_rgba(0,0,0,0.4)] relative overflow-hidden"
+        className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6 relative overflow-hidden"
       >
         <motion.div
           variants={shimmerVariants}
           animate="animate"
-          className="absolute inset-0 bg-gradient-to-r from-transparent via-white/8 to-transparent"
-          style={{ transform: 'translateX(-100%) skewX(-45deg)' }}
+          className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent pointer-events-none"
+          style={{ transform: 'translateX(-100%) skewX(-15deg)' }}
         />
         
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 lg:mb-8 gap-3 sm:gap-4">
+          {/* Left side - Icon + Title */}
+          <div className="flex items-center gap-3 sm:gap-4 lg:gap-6">
             <motion.div
               variants={pulseVariants}
               animate="animate"
-              className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-purple-500/50 to-indigo-600/50 
-                       rounded-3xl flex items-center justify-center shadow-lg"
+              className="w-12 h-12 bg-slate-700 rounded-lg flex items-center justify-center flex-shrink-0"
             >
-              <PieChart className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
+              <BarChart3 className="w-6 h-6 text-white/40" />
             </motion.div>
-            <div className="space-y-3">
+            <div className="min-w-0">
               <motion.div 
                 variants={pulseVariants}
                 animate="animate"
-                className="h-8 w-48 bg-slate-600/50 rounded"
-              />
-              <motion.div 
-                variants={pulseVariants}
-                animate="animate"
-                className="h-4 w-64 bg-slate-700/40 rounded"
+                className="h-9 w-56 bg-slate-600/40 rounded"
               />
             </div>
           </div>
-          <motion.div 
-            variants={pulseVariants}
-            animate="animate"
-            className="w-32 h-10 bg-slate-600/50 rounded-lg"
-          />
-        </div>
-      </motion.div>
-
-      {/* Key Metrics Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {[
-          { icon: Activity, gradient: 'from-blue-500 to-cyan-600' },
-          { icon: TrendingUp, gradient: 'from-emerald-500 to-green-600' },
-          { icon: BarChart3, gradient: 'from-purple-500 to-pink-600' },
-          { icon: PieChart, gradient: 'from-orange-500 to-red-600' }
-        ].map((metric, index) => (
-          <motion.div
-            key={index}
-            variants={itemVariants}
-            transition={{ delay: index * 0.1 }}
-            className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6
-                     shadow-lg relative overflow-hidden"
-          >
-            <motion.div
-              variants={shimmerVariants}
-              animate="animate"
-              className="absolute inset-0 bg-gradient-to-r from-transparent via-white/8 to-transparent"
-              style={{ transform: 'translateX(-100%) skewX(-45deg)' }}
-            />
-            
-            <div className="flex items-center justify-between mb-4">
-              <motion.div
-                variants={pulseVariants}
-                animate="animate"
-                className={`w-12 h-12 bg-gradient-to-br ${metric.gradient} rounded-xl flex items-center justify-center`}
-              >
-                <metric.icon className="w-6 h-6 text-white" />
-              </motion.div>
-            </div>
+          
+          {/* Right side - Live Data + Dropdown + Refresh */}
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 lg:gap-4 w-full sm:w-auto">
             <motion.div 
               variants={pulseVariants}
               animate="animate"
-              className="h-8 w-20 bg-slate-600/50 rounded mb-2"
+              className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-slate-700 border border-slate-600 rounded-lg h-9 w-24"
             />
             <motion.div 
               variants={pulseVariants}
               animate="animate"
-              className="h-4 w-28 bg-slate-700/40 rounded"
+              className="flex-1 sm:flex-initial h-10 w-full sm:w-32 bg-slate-700 border border-slate-600 rounded-lg"
             />
-          </motion.div>
-        ))}
-      </div>
-
-      {/* Charts Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {[1, 2].map((index) => (
-          <motion.div
-            key={index}
-            variants={itemVariants}
-            transition={{ delay: index * 0.15 }}
-            className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-6
-                     shadow-lg relative overflow-hidden"
-          >
-            <motion.div
-              variants={shimmerVariants}
+            <motion.div 
+              variants={pulseVariants}
               animate="animate"
-              className="absolute inset-0 bg-gradient-to-r from-transparent via-white/8 to-transparent"
-              style={{ transform: 'translateX(-100%) skewX(-45deg)' }}
+              className="h-10 w-28 bg-slate-700 border border-slate-600 rounded-lg"
             />
-            
-            {/* Chart Header */}
-            <div className="flex items-center justify-between mb-6">
-              <motion.div 
-                variants={pulseVariants}
-                animate="animate"
-                className="h-6 w-40 bg-slate-600/50 rounded"
-              />
-              <motion.div 
-                variants={pulseVariants}
-                animate="animate"
-                className="w-8 h-8 rounded-lg bg-slate-600/50"
-              />
-            </div>
-
-            {/* Chart Placeholder */}
-            <div className="h-64 relative">
-              <motion.div
-                variants={pulseVariants}
-                animate="animate"
-                className="absolute inset-0 bg-slate-700/30 rounded-xl flex items-center justify-center"
-              >
-                <BarChart3 className="w-16 h-16 text-slate-400" />
-              </motion.div>
-            </div>
-
-            {/* Chart Legend */}
-            <div className="flex items-center justify-center gap-6 mt-6">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <motion.div 
-                    variants={pulseVariants}
-                    animate="animate"
-                    className="w-3 h-3 rounded-full bg-slate-600/50"
-                  />
-                  <motion.div 
-                    variants={pulseVariants}
-                    animate="animate"
-                    className="h-3 w-16 bg-slate-600/50 rounded"
-                  />
-                </div>
-              ))}
-            </div>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* Data Table */}
-      <motion.div
-        variants={itemVariants}
-        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-6
-                   shadow-lg relative overflow-hidden"
-      >
-        <motion.div
-          variants={shimmerVariants}
-          animate="animate"
-          className="absolute inset-0 bg-gradient-to-r from-transparent via-white/8 to-transparent"
-          style={{ transform: 'translateX(-100%) skewX(-45deg)' }}
-        />
-        
-        <div className="flex items-center justify-between mb-6">
-          <motion.div 
-            variants={pulseVariants}
-            animate="animate"
-            className="h-6 w-48 bg-slate-600/50 rounded"
-          />
-          <motion.div 
-            variants={pulseVariants}
-            animate="animate"
-            className="w-32 h-10 bg-slate-600/50 rounded-lg"
-          />
+          </div>
         </div>
 
-        <div className="space-y-3">
-          {[1, 2, 3, 4, 5].map((index) => (
-            <div key={index} className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl">
-              <div className="flex items-center gap-4 flex-1">
+        {/* KPI Stats Cards - 3 Cards (matching System Analytics) */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
+          {[Phone, Activity, Clock].map((Icon, index) => (
+            <motion.div
+              key={index}
+              variants={itemVariants}
+              transition={{ delay: index * 0.05 }}
+              className="p-4 bg-slate-800/50 rounded-xl border border-slate-700/50 relative overflow-hidden"
+            >
+              <motion.div
+                variants={shimmerVariants}
+                animate="animate"
+                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent pointer-events-none"
+                style={{ transform: 'translateX(-100%) skewX(-15deg)' }}
+              />
+              
+              <div className="flex items-center gap-3">
                 <motion.div 
                   variants={pulseVariants}
                   animate="animate"
-                  className="h-5 w-32 bg-slate-600/50 rounded"
-                />
+                  className="w-10 h-10 bg-slate-700 rounded-lg flex items-center justify-center flex-shrink-0"
+                >
+                  <Icon className="w-5 h-5 text-slate-400/40" />
+                </motion.div>
+                <div className="min-w-0 space-y-2 flex-1">
+                  <motion.div 
+                    variants={pulseVariants}
+                    animate="animate"
+                    className="h-4 w-24 bg-slate-600/40 rounded"
+                  />
+                  <motion.div 
+                    variants={pulseVariants}
+                    animate="animate"
+                    className="h-6 w-16 bg-slate-600/50 rounded"
+                  />
+                </div>
               </div>
-              <motion.div 
-                variants={pulseVariants}
-                animate="animate"
-                className="h-5 w-20 bg-slate-600/50 rounded"
-              />
-              <motion.div 
-                variants={pulseVariants}
-                animate="animate"
-                className="h-5 w-24 bg-slate-600/50 rounded"
-              />
-            </div>
+            </motion.div>
           ))}
         </div>
       </motion.div>
 
-      {/* Loading Indicator */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay: 0.5 }}
-        className="fixed bottom-6 right-6 bg-gradient-to-r from-purple-500 to-indigo-600 
-                   text-white px-6 py-3 rounded-full shadow-2xl backdrop-blur-sm 
-                   flex items-center gap-3 z-50 border border-purple-400/30"
-      >
-        <Loader2 className="w-5 h-5 animate-spin" />
-        <span className="font-medium">Loading reports...</span>
-      </motion.div>
+      {/* Charts Row - 2 Charts Side by Side */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 lg:gap-6">
+        {[
+          { icon: TrendingUp, title: 'Call Completion Rate' },
+          { icon: Zap, title: 'Daily Activity' }
+        ].map((chart, index) => (
+          <motion.div
+            key={index}
+            variants={itemVariants}
+            transition={{ delay: index * 0.1 }}
+            className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6 relative overflow-hidden"
+          >
+            <motion.div
+              variants={shimmerVariants}
+              animate="animate"
+              className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent pointer-events-none"
+              style={{ transform: 'translateX(-100%) skewX(-15deg)' }}
+            />
+            
+            {/* Chart Header */}
+            <div className="flex items-center gap-3 mb-4">
+              <motion.div 
+                variants={pulseVariants}
+                animate="animate"
+                className="w-10 h-10 bg-slate-700 rounded-lg flex items-center justify-center"
+              >
+                <chart.icon className="w-5 h-5 text-slate-400/40" />
+              </motion.div>
+              <motion.div 
+                variants={pulseVariants}
+                animate="animate"
+                className="h-6 w-48 bg-slate-600/40 rounded"
+              />
+            </div>
+
+            {/* Chart Placeholder */}
+            <div className="h-48 sm:h-64 lg:h-80 relative">
+              <motion.div
+                variants={pulseVariants}
+                animate="animate"
+                className="absolute inset-0 bg-slate-700/20 rounded-xl flex items-center justify-center"
+              >
+                <BarChart3 className="w-16 h-16 text-slate-500/30" />
+              </motion.div>
+            </div>
+
+            {/* Empty State Message (matches actual component) */}
+            <motion.div 
+              variants={pulseVariants}
+              animate="animate"
+              className="mt-4 text-center"
+            >
+              <div className="h-4 w-48 bg-slate-600/30 rounded mx-auto" />
+            </motion.div>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* System Health Status Card - Centered */}
+      <div className="flex justify-center">
+        <motion.div
+          variants={itemVariants}
+          className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6 w-full max-w-md relative overflow-hidden"
+        >
+          <motion.div
+            variants={shimmerVariants}
+            animate="animate"
+            className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent pointer-events-none"
+            style={{ transform: 'translateX(-100%) skewX(-15deg)' }}
+          />
+          
+          <div className="flex items-center gap-4 mb-4">
+            <motion.div 
+              variants={pulseVariants}
+              animate="animate"
+              className="w-12 h-12 bg-slate-700 rounded-lg flex items-center justify-center"
+            >
+              <Building2 className="w-6 h-6 text-slate-400/40" />
+            </motion.div>
+            <div>
+              <motion.div 
+                variants={pulseVariants}
+                animate="animate"
+                className="h-5 w-32 bg-slate-600/40 rounded mb-2"
+              />
+              <motion.div 
+                variants={pulseVariants}
+                animate="animate"
+                className="h-4 w-24 bg-slate-600/30 rounded"
+              />
+            </div>
+          </div>
+          
+          <div className="mt-4">
+            <motion.div 
+              variants={pulseVariants}
+              animate="animate"
+              className="h-8 w-40 bg-slate-600/50 rounded mb-2"
+            />
+            <div className="flex items-center gap-2">
+              <motion.div 
+                variants={pulseVariants}
+                animate="animate"
+                className="w-3 h-3 rounded-full bg-slate-500/40"
+              />
+              <motion.div 
+                variants={pulseVariants}
+                animate="animate"
+                className="h-4 w-48 bg-slate-600/30 rounded"
+              />
+            </div>
+          </div>
+        </motion.div>
+      </div>
     </motion.div>
   );
 }
