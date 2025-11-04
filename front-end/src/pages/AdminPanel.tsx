@@ -156,7 +156,7 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
   }
 
   return (
-    <div className={`min-h-screen relative overflow-hidden transition-all duration-300 ease-out
+    <div className={`min-h-screen relative transition-all duration-300 ease-out
                     ${isLoaded ? 'opacity-100 translate-x-0 scale-100' : 'opacity-0 translate-x-8 scale-98'}
                     ${isExiting ? 'opacity-0 -translate-x-8 scale-98' : ''}
                     pb-[env(safe-area-inset-bottom)]`}
@@ -170,7 +170,7 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
          }}
     >
       {/* Floating particles background */}
-      <div className="absolute inset-0 overflow-hidden">
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {Array.from({ length: 30 }).map((_, i) => (
           <motion.div
             key={i}
