@@ -7,6 +7,7 @@ import VIPNumbersManager from './VIPNumbersManager';
 import { PhoneBookModal } from './PhoneBookModal';
 import { VoiceSelectionModal } from './voice/VoiceSelectionModal';
 import type { Voice as VoiceSelectionVoice } from './voice/VoiceCard';
+import { getVoiceAsset } from '../config/voiceAssets';
 
 interface Voice {
   id: string;
@@ -561,15 +562,31 @@ export function ReceptionistConfigurationModal({
                     
                     {receptionist.voice ? (
                       <div className="flex items-center gap-4 p-6 bg-slate-700/30 rounded-xl border border-slate-600/50">
-                        <div className={`w-16 h-16 rounded-xl flex items-center justify-center ${
-                          receptionist.voice.gender === 'male' 
-                            ? 'bg-gradient-to-br from-blue-500/20 to-blue-600/20 border border-blue-400/30' 
-                            : 'bg-gradient-to-br from-pink-500/20 to-pink-600/20 border border-pink-400/30'
-                        }`}>
-                          <User className={`w-8 h-8 ${
-                            receptionist.voice.gender === 'male' ? 'text-blue-400' : 'text-pink-400'
-                          }`} />
-                        </div>
+                        {(() => {
+                          const voiceAsset = getVoiceAsset(receptionist.voice.voice_id);
+                          return voiceAsset?.videoUrl ? (
+                            <div className="w-16 h-16 rounded-xl overflow-hidden border border-slate-600/50 bg-slate-800/50 flex-shrink-0">
+                              <video
+                                src={voiceAsset.videoUrl}
+                                autoPlay
+                                loop
+                                muted
+                                playsInline
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          ) : (
+                            <div className={`w-16 h-16 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                              receptionist.voice.gender === 'male' 
+                                ? 'bg-gradient-to-br from-blue-500/20 to-blue-600/20 border border-blue-400/30' 
+                                : 'bg-gradient-to-br from-pink-500/20 to-pink-600/20 border border-pink-400/30'
+                            }`}>
+                              <User className={`w-8 h-8 ${
+                                receptionist.voice.gender === 'male' ? 'text-blue-400' : 'text-pink-400'
+                              }`} />
+                            </div>
+                          );
+                        })()}
                         <div className="flex-1">
                           <div className="font-bold text-white text-lg">{receptionist.voice.name || 'Unknown Voice'}</div>
                           <div className="text-sm text-slate-400 mb-2">{receptionist.voice.description || 'No description available'}</div>
@@ -633,34 +650,24 @@ export function ReceptionistConfigurationModal({
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div className="space-y-4">
-                        <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
-                          <div>
-                            <label className="text-sm font-medium text-slate-300">Context Memory</label>
+                        <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50 opacity-60">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              <label className="text-sm font-medium text-slate-300">Context Memory</label>
+                              <span className="px-2 py-0.5 text-xs font-semibold text-amber-400 bg-amber-500/20 border border-amber-400/30 rounded-full">
+                                Coming Soon
+                              </span>
+                            </div>
                             <p className="text-xs text-slate-400 mt-1">Remember conversation context throughout calls</p>
                           </div>
                           <input
                             type="checkbox"
-                            checked={contextMemoryEnabled}
-                            onChange={(e) => setContextMemoryEnabled(e.target.checked)}
-                            className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
+                            checked={false}
+                            disabled={true}
+                            className="w-4 h-4 text-slate-600 bg-slate-700 border-slate-600 rounded cursor-not-allowed"
                           />
                         </div>
 
-                        <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
-                          <div>
-                            <label className="text-sm font-medium text-slate-300">Smart Routing</label>
-                            <p className="text-xs text-slate-400 mt-1">AI-powered call routing based on intent</p>
-                          </div>
-                          <input
-                            type="checkbox"
-                            checked={smartRoutingEnabled}
-                            onChange={(e) => setSmartRoutingEnabled(e.target.checked)}
-                            className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="space-y-4">
                         <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
                           <div>
                             <label className="text-sm font-medium text-slate-300">Call Recording</label>
@@ -673,7 +680,9 @@ export function ReceptionistConfigurationModal({
                             className="w-4 h-4 text-cyan-600 bg-slate-600 border-slate-500 rounded focus:ring-cyan-500"
                           />
                         </div>
+                      </div>
 
+                      <div className="space-y-4">
                         <div className="flex items-center justify-between p-4 bg-slate-700/30 rounded-xl border border-slate-600/50">
                           <div>
                             <label className="text-sm font-medium text-slate-300">Voicemail</label>
@@ -724,64 +733,6 @@ export function ReceptionistConfigurationModal({
 
               {activeTab === 'routing' && (
                 <div className="space-y-8">
-                  {/* Transfer Settings */}
-                  <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50">
-                    <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
-                      <div className="w-8 h-8 bg-gradient-to-r from-orange-400 to-red-500 rounded-lg 
-                                   flex items-center justify-center shadow-lg">
-                        <Route className="w-5 h-5 text-white" />
-                      </div>
-                      Call Transfer Settings
-                    </h3>
-                    
-                    <div className="space-y-6">
-                      <div>
-                        <label className="block text-sm font-semibold text-slate-300 mb-3">
-                          Transfer Timeout (seconds)
-                        </label>
-                        <input
-                          type="number"
-                          value={transferTimeout}
-                          onChange={(e) => setTransferTimeout(parseInt(e.target.value))}
-                          min="10"
-                          max="300"
-                          className="w-full px-6 py-4 rounded-xl border border-slate-600/50 
-                                   focus:ring-2 focus:ring-cyan-400/20 focus:border-cyan-400
-                                   bg-slate-700/50 backdrop-blur-sm text-white text-base font-medium
-                                   shadow-sm hover:border-slate-500/60 transition-all duration-200"
-                        />
-                        <p className="text-sm text-slate-400 mt-2">
-                          How long to wait before considering a transfer failed
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Escalation Rules */}
-                  <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50">
-                    <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
-                      <div className="w-8 h-8 bg-gradient-to-r from-red-400 to-pink-500 rounded-lg 
-                                   flex items-center justify-center shadow-lg">
-                        <Zap className="w-5 h-5 text-white" />
-                      </div>
-                      Escalation Rules
-                    </h3>
-                    
-                    <div className="bg-slate-700/30 rounded-xl p-6 border border-slate-600/50">
-                      <div className="flex items-center gap-3 mb-4">
-                        <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                        <span className="text-white font-medium">AI-Generated Rules Active</span>
-                      </div>
-                      <p className="text-slate-400 text-sm mb-4">
-                        Smart escalation rules are currently active and monitoring for trigger phrases
-                      </p>
-                      <button className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg 
-                                       transition-colors text-sm font-medium">
-                        View Escalation Rules
-                      </button>
-                    </div>
-                  </div>
-
                   {/* Phone Book */}
                   <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50">
                     <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-3">
