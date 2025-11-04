@@ -4,6 +4,7 @@ import { getUltravoxCallTranscript } from '../services/ultravox.js';
 import CallRecordingService from '../services/CallRecordingService.js';
 import billingService from '../../billing/services/BillingService.js';
 import crypto from 'crypto';
+import { analyzeTranscriptWithAI } from '../../analytics/services/ai-transcript-analyzer.js';
 
 const supabase = createClient(
     process.env.SUPABASE_URL,
