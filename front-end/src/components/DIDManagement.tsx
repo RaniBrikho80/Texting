@@ -5,6 +5,7 @@ import { DID } from '../types';
 import { formatPhoneNumber } from '../utils/format';
 import { SearchNumbersModal } from './SearchNumbersModal';
 import { motion, AnimatePresence } from 'framer-motion';
+import PhoneNumbersSkeleton from './PhoneNumbersSkeleton';
 
 export function DIDManagement() {
   const { organization } = useOrganization();
@@ -16,6 +17,7 @@ export function DIDManagement() {
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [showContent, setShowContent] = useState(false);
 
   const refreshDIDComponentData = async () => {
     setIsRefreshing(true);
@@ -47,6 +49,7 @@ export function DIDManagement() {
     if (!organization?.id) return;
 
     try {
+      setShowContent(false); // Reset for fresh animation on every load
       if (showLoadingState) {
         setLoading(true);
       }
@@ -67,8 +70,13 @@ export function DIDManagement() {
         const didsData = await didsResponse.json();
         setDids(didsData.dids || []);
       }
+      
+      // Trigger content fade-in after data is set
+      setTimeout(() => setShowContent(true), 50);
     } catch (error) {
       console.error('Error fetching DID data:', error);
+      // Trigger content fade-in even on error
+      setTimeout(() => setShowContent(true), 50);
     } finally {
       if (showLoadingState) {
         setLoading(false);
@@ -171,8 +179,41 @@ export function DIDManagement() {
   const showSkeletonRows = loading && dids.length === 0;
   const showUpdatingIndicator = loading && dids.length > 0;
 
+  // Show skeleton on initial load
+  if (loading && dids.length === 0) {
+    return <PhoneNumbersSkeleton />;
+  }
+
+  // Animation variants for progressive loading
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1
+      }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 12 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: {
+        duration: 0.4,
+        ease: [0.22, 1, 0.36, 1]
+      }
+    }
+  };
+
   return (
-    <div className="space-y-8 relative">
+    <motion.div
+      variants={containerVariants}
+      initial="hidden"
+      animate={showContent ? "visible" : "hidden"}
+      className="space-y-8 relative"
+    >
       {showUpdatingIndicator && (
         <div className="fixed top-4 right-4 z-50 bg-slate-800/95 backdrop-blur-sm border border-slate-600/50 
                       rounded-xl px-4 py-3 shadow-lg flex items-center gap-3">
@@ -181,9 +222,8 @@ export function DIDManagement() {
         </div>
       )}
       {/* Header - Matching Call History Style */}
-      <motion.div 
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
+      <motion.div
+        variants={itemVariants}
         className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-6 sm:p-8
                  shadow-[0_12px_40px_rgba(0,0,0,0.4)] transition-all duration-300"
       >
@@ -237,9 +277,7 @@ export function DIDManagement() {
         {/* Stats Grid - Clean Premium Style */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
           <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
+            variants={itemVariants}
             className="bg-gradient-to-br from-slate-700/40 to-slate-800/40 border border-slate-600/50 
                      rounded-2xl p-8 hover:shadow-[0_8px_24px_rgba(0,0,0,0.3)] transition-all duration-300">
             <div className="flex items-center justify-between mb-4">
@@ -261,9 +299,7 @@ export function DIDManagement() {
           </motion.div>
 
           <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
+            variants={itemVariants}
             className="bg-gradient-to-br from-slate-700/40 to-slate-800/40 border border-slate-600/50 
                      rounded-2xl p-8 hover:shadow-[0_8px_24px_rgba(0,0,0,0.3)] transition-all duration-300">
             <div className="flex items-center justify-between mb-4">
@@ -288,9 +324,7 @@ export function DIDManagement() {
 
       {/* Phone Numbers Content */}
       <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
+        variants={itemVariants}
         className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl
                  shadow-[0_8px_24px_rgba(0,0,0,0.3)] transition-all duration-300"
       >
@@ -534,6 +568,6 @@ export function DIDManagement() {
         onPurchase={handlePurchaseNumber}
         onPurchaseComplete={handlePurchaseComplete}
       />
-    </div>
+    </motion.div>
   );
 }
