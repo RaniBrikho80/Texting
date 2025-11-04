@@ -357,6 +357,96 @@ export async function handleUltravoxCallCompletion(req, res) {
             }
         }
         
+        // === POTENTIAL DEAL DETECTION FOR CAMPAIGN CALLS ===
+        // Automatically analyze campaign calls to detect sales opportunities
+        if (metadata?.campaign_id && durationSeconds >= 30) {
+            try {
+                // Prefer full transcript over summary for better analysis quality
+                let textToAnalyze = '';
+                if (fullTranscript && fullTranscript.trim().length >= 20) {
+                    textToAnalyze = fullTranscript;
+                } else if (shortSummary && shortSummary.trim().length >= 20) {
+                    textToAnalyze = shortSummary;
+                }
+                
+                if (textToAnalyze) {
+                    logInfo('UltravoxWebhook', `Analyzing potential deal for campaign call ${ultravoxCallId}`);
+                    
+                    // Get campaign details for Meta-AI prompt generation
+                    const { data: campaign } = await supabase
+                        .from('campaigns')
+                        .select('id, name, prompt_id')
+                        .eq('id', metadata.campaign_id)
+                        .single();
+                    
+                    // Run AI analysis with campaign-specific Meta-AI prompt
+                    const dealAnalysis = await analyzeTranscriptWithAI(
+                        organizationId,
+                        textToAnalyze,
+                        campaign?.prompt_id || metadata.campaign_id,
+                        campaign?.prompt_id,
+                        ultravoxCallId
+                    );
+                    
+                    // If AI detected a potential deal, create record in database
+                    if (dealAnalysis.potentialDeal) {
+                        const dealRecord = {
+                            organization_id: organizationId,
+                            campaign_id: metadata.campaign_id,
+                            campaign_name: campaign?.name || metadata.campaign_name || 'Unknown Campaign',
+                            ultravox_call_id: ultravoxCallId,
+                            call_datetime: callStartTime || new Date().toISOString(),
+                            phone_number: phone_number || metadata.phone_number,
+                            lead_name: metadata.lead_name || metadata.contact_name || 'Valued Customer',
+                            call_length_seconds: durationSeconds,
+                            transcript: textToAnalyze,
+                            ai_confidence: dealAnalysis.confidence || 50,
+                            deal_value: dealAnalysis.dealValue || 'medium',
+                            urgency: dealAnalysis.urgency || 'none',
+                            pain_points: dealAnalysis.painPoints || [],
+                            next_steps: dealAnalysis.nextSteps || [],
+                            custom_fields: dealAnalysis.customFields || {},
+                            meta_ai_used: true,
+                            deal_stage: 'new',
+                            contacted: false,
+                            discarded: false
+                        };
+                        
+                        const { data: insertedDeal, error: dealInsertError } = await supabase
+                            .from('potential_deals')
+                            .insert(dealRecord)
+                            .select()
+                            .single();
+                        
+                        if (dealInsertError) {
+                            logError('UltravoxWebhook', `Failed to create potential deal record: ${dealInsertError.message}`);
+                        } else {
+                            logInfo('UltravoxWebhook', 
+                                `✅ POTENTIAL DEAL DETECTED for call ${ultravoxCallId}:\n` +
+                                `   Campaign: ${campaign?.name || 'Unknown'}\n` +
+                                `   Phone: ${phone_number}\n` +
+                                `   Confidence: ${dealAnalysis.confidence}%\n` +
+                                `   Deal Value: ${dealAnalysis.dealValue}\n` +
+                                `   Urgency: ${dealAnalysis.urgency}\n` +
+                                `   Reasoning: ${dealAnalysis.reasoning}\n` +
+                                `   Deal ID: ${insertedDeal.id}`
+                            );
+                        }
+                    } else {
+                        logDebug('UltravoxWebhook', 
+                            `No potential deal detected for call ${ultravoxCallId} ` +
+                            `(confidence: ${dealAnalysis.confidence}%, reasoning: ${dealAnalysis.reasoning})`
+                        );
+                    }
+                } else {
+                    logDebug('UltravoxWebhook', `No transcript/summary available for potential deal analysis on call ${ultravoxCallId}`);
+                }
+            } catch (dealDetectionError) {
+                logError('UltravoxWebhook', `Failed to analyze potential deal for call ${ultravoxCallId}: ${dealDetectionError.message}`);
+                // Don't fail the entire webhook if deal detection fails
+            }
+        }
+        
         // === UNIVERSAL CONVERSATION MEMORY EXTRACTION ===
         // Extract conversation insights for all agent types
         if (fullTranscript && fullTranscript.length > 0) {
