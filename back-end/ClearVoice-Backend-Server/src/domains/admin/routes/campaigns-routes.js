@@ -1461,7 +1461,7 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
     // Get campaign and verify access
     const { data: campaign, error: campaignError } = await supabase
       .from('campaigns')
-      .select('organization_id, name, assigned_prompt_engineer_id, agent_tested')
+      .select('organization_id, name, assigned_prompt_engineer_id, agent_tested, agent_configured')
       .eq('id', campaignId)
       .single();
 
@@ -1472,7 +1472,7 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
       });
     }
 
-    // Verify user has access: assigned prompt engineer, master admin, OR customer (if agent tested)
+    // Verify user has access: assigned prompt engineer, master admin, OR customer (if agent configured/published by PE)
     const isAssignedEngineer = campaign.assigned_prompt_engineer_id === req.user.id;
     const isMasterAdmin = req.user.system_role === 'master_admin' || req.user.system_role === 'prompt_engineer';
     
@@ -1484,13 +1484,15 @@ router.post('/:campaignId/approve', authenticateToken, async (req, res) => {
       .eq('organization_id', campaign.organization_id);
     
     const isCustomer = userRoles && userRoles.length > 0;
+    const agentPublished = campaign.agent_configured === true; // PE has published for customer testing
     const agentTested = campaign.agent_tested === true;
 
-    // Allow: PE, Admin, OR Customer (only if agent is tested/published)
-    if (!isAssignedEngineer && !isMasterAdmin && (!isCustomer || !agentTested)) {
+    // Allow: PE, Admin, OR Customer (only if agent is configured/published)
+    // Customers can approve once PE publishes (agent_configured=true), they don't need to wait for agent_tested
+    if (!isAssignedEngineer && !isMasterAdmin && (!isCustomer || !agentPublished)) {
       return res.status(403).json({
         success: false,
-        error: 'Access denied: Only assigned prompt engineers, admins, or customers (after agent is tested) can approve campaigns'
+        error: 'Access denied: Only assigned prompt engineers, admins, or customers (after agent is published) can approve campaigns'
       });
     }
 
