@@ -190,6 +190,8 @@ export function DIDManagement() {
     visible: {
       opacity: 1,
       transition: {
+        duration: 0.4,
+        ease: [0.22, 1, 0.36, 1],
         staggerChildren: 0.1
       }
     }
