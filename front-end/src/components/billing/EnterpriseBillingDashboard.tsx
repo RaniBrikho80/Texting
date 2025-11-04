@@ -535,36 +535,89 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
         </div>
 
         {loadingPaymentMethod ? (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="w-6 h-6 text-indigo-400 animate-spin" />
-          </div>
-        ) : paymentMethod ? (
-          // Has Payment Method - Show Card Details
+          // Premium skeleton state - no flicker, instant structure
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="p-6 bg-slate-800/50 rounded-xl border border-slate-700/50">
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-emerald-500/20 to-teal-500/20 
-                              rounded-lg flex items-center justify-center border border-emerald-400/30">
-                  <CreditCard className="w-6 h-6 text-emerald-400" />
-                </div>
-                <div>
-                  <p className="text-white font-medium capitalize">{paymentMethod.brand}</p>
-                  <p className="text-sm text-slate-400">•••• {paymentMethod.last4}</p>
+                <div className="w-12 h-12 bg-slate-700/30 rounded-lg animate-pulse"></div>
+                <div className="flex-1 space-y-2">
+                  <div className="h-5 bg-slate-700/30 rounded w-24 animate-pulse"></div>
+                  <div className="h-4 bg-slate-700/30 rounded w-32 animate-pulse"></div>
                 </div>
               </div>
               <div className="flex items-center justify-between pt-4 border-t border-slate-700/50">
-                <div>
-                  <p className="text-xs text-slate-400">Expires</p>
-                  <p className="text-sm font-medium text-white">
-                    {String(paymentMethod.expMonth).padStart(2, '0')}/{paymentMethod.expYear}
-                  </p>
+                <div className="space-y-2">
+                  <div className="h-3 bg-slate-700/30 rounded w-16 animate-pulse"></div>
+                  <div className="h-4 bg-slate-700/30 rounded w-20 animate-pulse"></div>
                 </div>
-                <div className="flex items-center gap-2 text-green-400">
-                  <Shield className="w-4 h-4" />
-                  <span className="text-xs font-medium">Active</span>
-                </div>
+                <div className="h-6 bg-slate-700/30 rounded w-16 animate-pulse"></div>
               </div>
             </div>
+            <div className="p-6 bg-slate-800/50 rounded-xl border border-slate-700/50">
+              <div className="space-y-3">
+                <div className="h-5 bg-slate-700/30 rounded w-40 animate-pulse"></div>
+                <div className="h-4 bg-slate-700/30 rounded w-full animate-pulse"></div>
+                <div className="h-4 bg-slate-700/30 rounded w-3/4 animate-pulse"></div>
+              </div>
+            </div>
+          </div>
+        ) : paymentMethod ? (
+          // Premium Payment Method Card
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <motion.div 
+              whileHover={{ scale: 1.01, y: -2 }}
+              transition={{ duration: 0.2 }}
+              className="relative p-6 bg-gradient-to-br from-slate-800/90 to-slate-900/90 rounded-xl 
+                       border border-slate-700/50 shadow-lg hover:shadow-xl 
+                       hover:border-emerald-400/30 transition-all duration-300 overflow-hidden"
+            >
+              {/* Glow effect on hover */}
+              <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-teal-500/5 opacity-0 
+                            hover:opacity-100 transition-opacity duration-300"></div>
+              
+              <div className="relative z-10">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="relative">
+                    <div className="w-12 h-12 bg-gradient-to-br from-emerald-500/20 to-teal-500/20 
+                                  rounded-lg flex items-center justify-center border border-emerald-400/40 
+                                  shadow-[0_0_20px_rgba(16,185,129,0.15)]">
+                      <CreditCard className="w-6 h-6 text-emerald-400" />
+                    </div>
+                    {/* Pulse ring */}
+                    <div className="absolute inset-0 rounded-lg bg-emerald-400/20 animate-ping 
+                                  opacity-20"></div>
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="text-white font-semibold capitalize tracking-wide">
+                        {paymentMethod.brand}
+                      </p>
+                      <div className="px-2 py-0.5 bg-emerald-500/20 border border-emerald-400/30 
+                                    rounded-full">
+                        <span className="text-[10px] font-bold text-emerald-300 uppercase tracking-wider">
+                          Primary
+                        </span>
+                      </div>
+                    </div>
+                    <p className="text-sm text-slate-400 font-mono mt-1">•••• •••• •••• {paymentMethod.last4}</p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between pt-4 mt-4 border-t border-slate-700/50">
+                  <div>
+                    <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Expires</p>
+                    <p className="text-sm font-semibold text-white font-mono">
+                      {String(paymentMethod.expMonth).padStart(2, '0')}/{paymentMethod.expYear}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 
+                                rounded-lg border border-emerald-400/20">
+                    <div className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.6)] 
+                                  animate-pulse"></div>
+                    <span className="text-xs font-semibold text-emerald-300">Active</span>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
 
             <div className="p-6 bg-gradient-to-br from-blue-500/10 to-indigo-500/10 
                           rounded-xl border border-blue-400/30">
@@ -622,51 +675,140 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
             </div>
           </div>
         ) : (
-          // No Payment Method - Show CTA
-          <div className="p-8 bg-gradient-to-br from-red-500/10 to-rose-500/10 
-                        border-2 border-red-400/30 rounded-xl">
-            <div className="flex items-start gap-4 mb-6">
-              <div className="w-12 h-12 bg-red-500/20 rounded-lg flex items-center justify-center">
-                <AlertCircle className="w-6 h-6 text-red-400" />
+          // Premium "Complete Setup" Experience - No harsh warnings
+          <div className="relative overflow-hidden">
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4 }}
+              className="relative p-8 bg-gradient-to-br from-amber-500/10 via-orange-500/10 to-amber-600/10 
+                       rounded-xl border-2 border-amber-400/30 shadow-2xl backdrop-blur-sm
+                       hover:shadow-amber-500/20 transition-all duration-300"
+            >
+              {/* Ambient glow effect */}
+              <div className="absolute inset-0 bg-gradient-to-br from-amber-400/5 to-orange-500/5 
+                            opacity-50 blur-xl"></div>
+              
+              {/* Animated gradient border shimmer */}
+              <div className="absolute inset-0 rounded-xl opacity-30">
+                <div className="absolute inset-[-2px] bg-gradient-to-r from-amber-400 via-orange-400 
+                              to-amber-500 rounded-xl blur-sm animate-pulse"></div>
               </div>
-              <div className="flex-1">
-                <h3 className="text-xl font-bold text-white mb-2">No Payment Method on File</h3>
-                <p className="text-slate-300 mb-4">
-                  A valid payment method is required to create AI receptionists and outbound campaigns. 
-                  Add a card to unlock all features and ensure uninterrupted service.
-                </p>
-                <div className="mb-6 space-y-3">
-                  <div className="flex items-start gap-3">
-                    <div className="w-1.5 h-1.5 rounded-full bg-slate-400 mt-2"></div>
-                    <div>
-                      <p className="text-sm font-medium text-white">$20 minimum balance required</p>
-                      <p className="text-xs text-slate-400 mt-1">
-                        Current Balance: {balance ? formatCurrency(balance.balance) : '$0.00'}
-                      </p>
-                    </div>
+              
+              <div className="relative z-10">
+                <div className="flex items-start gap-5 mb-6">
+                  {/* Premium icon with animation */}
+                  <div className="relative">
+                    <motion.div 
+                      animate={{ 
+                        rotate: [0, -5, 5, -5, 0],
+                        scale: [1, 1.05, 1]
+                      }}
+                      transition={{ 
+                        duration: 2, 
+                        repeat: Infinity, 
+                        repeatDelay: 3 
+                      }}
+                      className="w-14 h-14 bg-gradient-to-br from-amber-400/20 to-orange-500/20 
+                               rounded-xl flex items-center justify-center border-2 border-amber-400/40
+                               shadow-[0_0_30px_rgba(251,191,36,0.3)]"
+                    >
+                      <CreditCard className="w-7 h-7 text-amber-300" />
+                    </motion.div>
+                    {/* Orbital ring */}
+                    <div className="absolute inset-[-3px] border-2 border-amber-400/20 rounded-xl 
+                                  animate-spin" style={{ animationDuration: '8s' }}></div>
                   </div>
-                  <div className="flex items-start gap-3">
-                    <div className="w-1.5 h-1.5 rounded-full bg-red-400 mt-2"></div>
-                    <div>
-                      <p className="text-sm font-medium text-red-300">Payment method required to be on file</p>
-                      <p className="text-xs text-slate-400 mt-1">
-                        Add a card below to continue
-                      </p>
+                  
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-3">
+                      <h3 className="text-2xl font-bold text-white">Complete Your Setup</h3>
+                      <span className="px-2.5 py-1 bg-amber-500/20 border border-amber-400/40 
+                                     rounded-full text-xs font-bold text-amber-300 uppercase tracking-wider
+                                     shadow-[0_0_10px_rgba(251,191,36,0.2)]">
+                        Required
+                      </span>
                     </div>
+                    
+                    <p className="text-slate-200 mb-6 text-base leading-relaxed">
+                      Add a payment method to unlock AI Receptionists and Outbound Campaigns. 
+                      Your card won't be charged until you use the services.
+                    </p>
+                    
+                    {/* Requirements checklist with better design */}
+                    <div className="mb-7 space-y-3.5">
+                      <div className="flex items-start gap-3 group">
+                        <div className="relative mt-1">
+                          <div className={`w-5 h-5 rounded-full flex items-center justify-center
+                                        ${(balance?.balance || 0) >= 20 
+                                          ? 'bg-emerald-400/20 border-2 border-emerald-400/60' 
+                                          : 'bg-amber-400/10 border-2 border-amber-400/40'}`}>
+                            {(balance?.balance || 0) >= 20 ? (
+                              <div className="w-2 h-2 rounded-full bg-emerald-400 
+                                            shadow-[0_0_6px_rgba(16,185,129,0.8)]"></div>
+                            ) : (
+                              <div className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></div>
+                            )}
+                          </div>
+                        </div>
+                        <div>
+                          <p className={`text-sm font-semibold ${
+                            (balance?.balance || 0) >= 20 ? 'text-emerald-300' : 'text-amber-200'
+                          }`}>
+                            {(balance?.balance || 0) >= 20 ? '✓ ' : ''}$20 minimum balance
+                          </p>
+                          <p className="text-xs text-slate-400 mt-0.5">
+                            Current: {balance ? formatCurrency(balance.balance) : '$0.00'}
+                            {(balance?.balance || 0) < 20 && ' • Top up after adding payment method'}
+                          </p>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-start gap-3 group">
+                        <div className="relative mt-1">
+                          <div className="w-5 h-5 rounded-full flex items-center justify-center
+                                       bg-amber-400/10 border-2 border-amber-400/40">
+                            <div className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></div>
+                          </div>
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-amber-200">
+                            Payment method on file
+                          </p>
+                          <p className="text-xs text-slate-400 mt-0.5">
+                            Securely stored with Stripe • Cancel anytime
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {/* Premium CTA button */}
+                    <motion.button
+                      whileHover={{ scale: 1.02, y: -2 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => setShowAddPaymentMethodModal(true)}
+                      className="group relative w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r 
+                               from-amber-500 via-orange-500 to-amber-600 
+                               hover:from-amber-400 hover:via-orange-400 hover:to-amber-500
+                               text-white rounded-xl font-semibold text-base
+                               shadow-[0_8px_30px_rgba(251,191,36,0.35)] 
+                               hover:shadow-[0_12px_40px_rgba(251,191,36,0.45)]
+                               transition-all duration-300
+                               flex items-center justify-center gap-3 overflow-hidden"
+                    >
+                      {/* Button shimmer effect */}
+                      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent 
+                                    translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000"></div>
+                      
+                      <CreditCard className="w-5 h-5 relative z-10" />
+                      <span className="relative z-10">Add Payment Method</span>
+                      <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform 
+                                             duration-200 relative z-10" />
+                    </motion.button>
                   </div>
                 </div>
-                <button
-                  onClick={() => setShowAddPaymentMethodModal(true)}
-                  className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 
-                           hover:from-emerald-600 hover:to-teal-700 text-white rounded-lg font-medium 
-                           transition-all shadow-lg hover:shadow-xl transform hover:scale-105
-                           flex items-center justify-center gap-2"
-                >
-                  <CreditCard className="w-5 h-5" />
-                  Add Payment Method
-                </button>
               </div>
-            </div>
+            </motion.div>
           </div>
         )}
       </motion.div>
