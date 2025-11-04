@@ -6877,11 +6877,38 @@ app.get('/api/v1/do-not-call', async (req, res) => {
 app.post('/api/v1/do-not-call', async (req, res) => {
   try {
     let { phone_number, reason, added_by, callId, confirmed, organization_id } = req.body;
+    
+    const isUltravoxRequest = !!callId;
+    let foundCall = null; // Define foundCall at the top level of the function
+    
+    // If organization_id is not provided and this is an Ultravox call, extract it from call metadata
+    if (!organization_id && isUltravoxRequest) {
+        console.log('Organization ID not provided, attempting to extract from Ultravox call metadata...');
+        try {
+            const ultravoxCallDetails = await getUltravoxCallDetails(callId);
+            if (ultravoxCallDetails?.metadata?.db_organization_id) {
+                organization_id = ultravoxCallDetails.metadata.db_organization_id;
+                console.log(`✅ Extracted organization_id ${organization_id} from Ultravox call metadata for do-not-call request`);
+            } else {
+                console.error('❌ Could not extract organization_id from Ultravox call metadata');
+                return res.status(400).json({ 
+                    error: 'organization_id is required',
+                    details: 'Could not extract organization context from call metadata'
+                });
+            }
+        } catch (error) {
+            console.error('❌ Error fetching Ultravox call details:', error);
+            return res.status(500).json({ 
+                error: 'Failed to extract organization context',
+                details: error.message
+            });
+        }
+    }
+    
+    // After attempting to extract organization_id, verify we have it
     if (!organization_id) {
         return res.status(400).json({ error: 'organization_id is required' });
     }
-    const isUltravoxRequest = !!callId;
-    let foundCall = null; // Define foundCall at the top level of the function
     
     console.log(`Do Not Call request received. Phone: ${phone_number || 'Not provided'}, Reason: ${reason}, Added by: ${added_by}, CallId: ${callId || 'Not provided'}, Confirmed: ${confirmed}`);
     
