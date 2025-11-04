@@ -296,6 +296,26 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
     }
   };
 
+  const handleSaveHumanFallback = async (data: { name: string; phone_number: string; notes?: string }) => {
+    try {
+      // Auto-populate required backend fields for human fallback
+      const entryData: Partial<PhoneBookEntry> = {
+        name: data.name,
+        phone_number: data.phone_number,
+        notes: data.notes,
+        entry_type: 'employee', // Auto-set to employee
+        is_human_escalation_contact: true, // This is the key flag
+        category_id: 'support' // Default category
+      };
+
+      // Use the existing handleSaveEntry logic
+      await handleSaveEntry(entryData);
+    } catch (error) {
+      console.error('[HumanFallback] Error saving:', error);
+      throw error; // Re-throw so the inline form can handle it
+    }
+  };
+
   const handleSave = () => {
     // Format data for receptionist creation
     const phoneBookData = {
@@ -534,6 +554,7 @@ export function PhoneBookModal({ isOpen, onClose, organizationId, receptionistAg
                   onEdit={setEditingEntry}
                   onDelete={handleDeleteEntry}
                   onSetup={() => setShowAddForm(true)}
+                  onSave={handleSaveHumanFallback}
                 />
               </>
             )}
@@ -722,14 +743,24 @@ function HumanFallbackSection({
   categories,
   onEdit,
   onDelete,
-  onSetup
+  onSetup,
+  onSave
 }: {
   humanFallbackEntry?: PhoneBookEntry;
   categories: PhoneBookCategory[];
   onEdit: (entry: PhoneBookEntry) => void;
   onDelete: (entryId: string) => void;
   onSetup: () => void;
+  onSave: (data: { name: string; phone_number: string; notes?: string }) => void;
 }) {
+  const [showInlineForm, setShowInlineForm] = useState(false);
+  const [formData, setFormData] = useState({
+    name: '',
+    phone_number: '',
+    notes: ''
+  });
+  const [saving, setSaving] = useState(false);
+  
   const formatPhoneNumber = (phone: string) => {
     const cleaned = phone.replace(/\D/g, '');
     if (cleaned.length === 11 && cleaned.startsWith('1')) {
@@ -737,6 +768,27 @@ function HumanFallbackSection({
       return `(${number.slice(0, 3)}) ${number.slice(3, 6)}-${number.slice(6)}`;
     }
     return phone;
+  };
+  
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    
+    try {
+      await onSave({
+        name: formData.name,
+        phone_number: formData.phone_number,
+        notes: formData.notes || undefined
+      });
+      
+      // Reset form
+      setFormData({ name: '', phone_number: '', notes: '' });
+      setShowInlineForm(false);
+    } catch (error) {
+      console.error('[HumanFallback] Error saving:', error);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -754,7 +806,7 @@ function HumanFallbackSection({
         </div>
       </div>
 
-      {/* Empty State - Premium Warning */}
+      {/* Empty State or Inline Form */}
       {!humanFallbackEntry ? (
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
@@ -762,76 +814,182 @@ function HumanFallbackSection({
           className="bg-gradient-to-br from-amber-500/10 via-orange-500/10 to-red-500/10 
                    border-2 border-amber-500/30 rounded-2xl p-8 backdrop-blur-sm"
         >
-          <div className="text-center max-w-2xl mx-auto">
-            {/* Warning Icon */}
-            <motion.div
-              animate={{
-                scale: [1, 1.1, 1],
-                rotate: [0, 5, -5, 0]
-              }}
-              transition={{
-                duration: 2,
-                repeat: Infinity,
-                repeatDelay: 3
-              }}
-              className="w-16 h-16 bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl 
-                       flex items-center justify-center mx-auto mb-6 shadow-lg"
-            >
-              <AlertCircle className="w-8 h-8 text-white" />
-            </motion.div>
+          {!showInlineForm ? (
+            /* Premium Warning Empty State */
+            <div className="text-center max-w-2xl mx-auto">
+              {/* Warning Icon */}
+              <motion.div
+                animate={{
+                  scale: [1, 1.1, 1],
+                  rotate: [0, 5, -5, 0]
+                }}
+                transition={{
+                  duration: 2,
+                  repeat: Infinity,
+                  repeatDelay: 3
+                }}
+                className="w-16 h-16 bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl 
+                         flex items-center justify-center mx-auto mb-6 shadow-lg"
+              >
+                <AlertCircle className="w-8 h-8 text-white" />
+              </motion.div>
 
-            <h4 className="text-xl font-bold text-white mb-3">No Human Fallback Configured</h4>
-            <p className="text-slate-300 mb-6 leading-relaxed">
-              When callers request to speak with a real person, your AI receptionist needs someone to transfer them to. 
-              Set up a human fallback contact to ensure professional service.
-            </p>
+              <h4 className="text-xl font-bold text-white mb-3">No Human Fallback Configured</h4>
+              <p className="text-slate-300 mb-6 leading-relaxed">
+                When callers request to speak with a real person, your AI receptionist needs someone to transfer them to. 
+                Set up a human fallback contact to ensure professional service.
+              </p>
 
-            {/* Benefits List */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-              <div className="flex items-start gap-3 text-left bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
-                <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <Check className="w-4 h-4 text-green-400" />
+              {/* Benefits List */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+                <div className="flex items-start gap-3 text-left bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
+                  <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Check className="w-4 h-4 text-green-400" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold text-white mb-1">Complex Requests</div>
+                    <div className="text-xs text-slate-400">Handle issues requiring human judgment</div>
+                  </div>
                 </div>
-                <div>
-                  <div className="text-sm font-semibold text-white mb-1">Complex Requests</div>
-                  <div className="text-xs text-slate-400">Handle issues requiring human judgment</div>
+
+                <div className="flex items-start gap-3 text-left bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
+                  <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Check className="w-4 h-4 text-green-400" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold text-white mb-1">Escalation Path</div>
+                    <div className="text-xs text-slate-400">Provide outlet for frustrated callers</div>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 text-left bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
+                  <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Check className="w-4 h-4 text-green-400" />
+                  </div>
+                  <div>
+                    <div className="text-sm font-semibold text-white mb-1">Build Trust</div>
+                    <div className="text-xs text-slate-400">Seamless human handoff when needed</div>
+                  </div>
                 </div>
               </div>
 
-              <div className="flex items-start gap-3 text-left bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
-                <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <Check className="w-4 h-4 text-green-400" />
-                </div>
-                <div>
-                  <div className="text-sm font-semibold text-white mb-1">Escalation Path</div>
-                  <div className="text-xs text-slate-400">Provide outlet for frustrated callers</div>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 text-left bg-slate-800/50 p-4 rounded-xl border border-slate-700/50">
-                <div className="w-8 h-8 bg-green-500/20 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <Check className="w-4 h-4 text-green-400" />
-                </div>
-                <div>
-                  <div className="text-sm font-semibold text-white mb-1">Build Trust</div>
-                  <div className="text-xs text-slate-400">Seamless human handoff when needed</div>
-                </div>
-              </div>
+              {/* CTA Button */}
+              <motion.button
+                onClick={() => setShowInlineForm(true)}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-amber-600 to-orange-600 
+                         text-white rounded-xl hover:from-amber-700 hover:to-orange-700 
+                         transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-lg"
+              >
+                <Plus className="w-5 h-5" />
+                Set Up Human Fallback
+              </motion.button>
             </div>
-
-            {/* CTA Button */}
-            <motion.button
-              onClick={onSetup}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-amber-600 to-orange-600 
-                       text-white rounded-xl hover:from-amber-700 hover:to-orange-700 
-                       transition-all duration-200 shadow-lg hover:shadow-xl font-semibold text-lg"
+          ) : (
+            /* Inline Form */
+            <motion.form
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              onSubmit={handleSubmit}
+              className="max-w-2xl mx-auto"
             >
-              <Plus className="w-5 h-5" />
-              Set Up Human Fallback
-            </motion.button>
-          </div>
+              <div className="space-y-6">
+                <div className="text-center mb-6">
+                  <h4 className="text-xl font-bold text-white mb-2">Set Up Human Fallback</h4>
+                  <p className="text-sm text-slate-400">
+                    Enter the contact who will receive calls when someone requests to speak with a real person
+                  </p>
+                </div>
+
+                {/* Contact Name */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Contact Name <span className="text-red-400">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    placeholder="e.g., John Smith, Support Team"
+                    className="w-full px-4 py-3 bg-slate-800/50 border border-slate-700 rounded-xl 
+                             text-white placeholder-slate-500 focus:outline-none focus:ring-2 
+                             focus:ring-amber-500 focus:border-transparent transition-all"
+                  />
+                </div>
+
+                {/* Phone Number */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Phone Number <span className="text-red-400">*</span>
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={formData.phone_number}
+                    onChange={(e) => setFormData({ ...formData, phone_number: e.target.value })}
+                    placeholder="(555) 123-4567"
+                    className="w-full px-4 py-3 bg-slate-800/50 border border-slate-700 rounded-xl 
+                             text-white placeholder-slate-500 focus:outline-none focus:ring-2 
+                             focus:ring-amber-500 focus:border-transparent transition-all"
+                  />
+                </div>
+
+                {/* Optional Notes */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-2">
+                    Notes / Instructions <span className="text-slate-500">(Optional)</span>
+                  </label>
+                  <textarea
+                    value={formData.notes}
+                    onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                    placeholder="Any special instructions or notes..."
+                    rows={3}
+                    className="w-full px-4 py-3 bg-slate-800/50 border border-slate-700 rounded-xl 
+                             text-white placeholder-slate-500 focus:outline-none focus:ring-2 
+                             focus:ring-amber-500 focus:border-transparent transition-all resize-none"
+                  />
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex items-center justify-end gap-3 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowInlineForm(false);
+                      setFormData({ name: '', phone_number: '', notes: '' });
+                    }}
+                    disabled={saving}
+                    className="px-6 py-3 bg-slate-700/50 text-slate-300 rounded-xl 
+                             hover:bg-slate-700 transition-all font-medium disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving || !formData.name || !formData.phone_number}
+                    className="px-6 py-3 bg-gradient-to-r from-amber-600 to-orange-600 text-white 
+                             rounded-xl hover:from-amber-700 hover:to-orange-700 transition-all 
+                             font-semibold disabled:opacity-50 disabled:cursor-not-allowed
+                             flex items-center gap-2"
+                  >
+                    {saving ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="w-4 h-4" />
+                        Save Human Fallback
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </motion.form>
+          )}
         </motion.div>
       ) : (
         /* Configured State - Show Human Fallback Card */
