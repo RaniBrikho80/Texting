@@ -156,10 +156,8 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
   }
 
   return (
-    <div className={`min-h-screen relative transition-all duration-300 ease-out
-                    ${isLoaded ? 'opacity-100 translate-x-0 scale-100' : 'opacity-0 translate-x-8 scale-98'}
-                    ${isExiting ? 'opacity-0 -translate-x-8 scale-98' : ''}
-                    pb-[env(safe-area-inset-bottom)]`}
+    <>
+    <div className="min-h-screen relative pb-[env(safe-area-inset-bottom)]"
          style={{
            background: `
              radial-gradient(ellipse at 30% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
@@ -371,8 +369,11 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
         </>
       )}
 
-      {/* Main Content Area */}
-      <div className="pt-16 sm:pt-20 px-3 sm:px-4 md:px-0 md:pt-16 md:ml-72 pb-[calc(3rem+env(safe-area-inset-bottom))] sm:pb-[calc(4rem+env(safe-area-inset-bottom))]">
+      {/* Main Content Area - Apply animations here instead of root */}
+      <div className={`pt-16 sm:pt-20 px-3 sm:px-4 md:px-0 md:pt-16 md:ml-72 pb-[calc(3rem+env(safe-area-inset-bottom))] sm:pb-[calc(4rem+env(safe-area-inset-bottom))]
+                      transition-all duration-300 ease-out
+                      ${isLoaded ? 'opacity-100 translate-x-0 scale-100' : 'opacity-0 translate-x-8 scale-98'}
+                      ${isExiting ? 'opacity-0 -translate-x-8 scale-98' : ''}`}>
         <main className="flex-1 w-full">
           <AnimatePresence mode="wait">
             {/* Call History Section */}
@@ -466,5 +467,6 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
       </div>
       
     </div>
+    </>
   );
 }
