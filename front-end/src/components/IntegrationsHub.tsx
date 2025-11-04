@@ -1,21 +1,52 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Plug, Settings, Activity } from 'lucide-react';
 import { SalesforceIntegration } from './integrations/SalesforceIntegration';
 import { VicidialIntegration } from './integrations/VicidialIntegration';
+import IntegrationsSkeleton from './IntegrationsSkeleton';
 
 export function IntegrationsHub() {
   const [activeTab, setActiveTab] = useState<'available' | 'settings'>('available');
+  const [loading, setLoading] = useState(true);
+  const [showContent, setShowContent] = useState(false);
 
   console.log('[IntegrationsHub] Component rendered, activeTab:', activeTab);
+  
+  // Simulate initial load with skeleton
+  useEffect(() => {
+    setShowContent(false);
+    setLoading(true);
+    
+    // Simulate brief loading period for consistent UX
+    const timer = setTimeout(() => {
+      setLoading(false);
+      setTimeout(() => setShowContent(true), 50);
+    }, 800);
+    
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleTabClick = (tab: 'available' | 'settings') => {
     console.log('[IntegrationsHub] Tab clicked:', tab);
     setActiveTab(tab);
   };
 
+  // Show skeleton on initial load
+  if (loading) {
+    return <IntegrationsSkeleton />;
+  }
+
   return (
-    <div className="space-y-6" style={{ pointerEvents: 'auto', position: 'relative', zIndex: 1 }}>
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: showContent ? 1 : 0 }}
+      transition={{
+        duration: 0.5,
+        ease: [0.22, 1, 0.36, 1]
+      }}
+      className="space-y-6"
+      style={{ pointerEvents: 'auto', position: 'relative', zIndex: 1 }}
+    >
       {/* Header */}
       <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-xl p-6 border border-slate-700/50 shadow-xl">
         <div className="flex items-center gap-3 mb-2">
@@ -106,6 +137,6 @@ export function IntegrationsHub() {
           </motion.div>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 }

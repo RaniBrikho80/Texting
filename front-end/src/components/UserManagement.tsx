@@ -1019,8 +1019,6 @@ export function UserManagement() {
               </div>
             </>
           )}
-        </>
-      )}
         </motion.div>
       )}
 
