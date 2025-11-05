@@ -19,6 +19,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { organization, features } = useOrganization();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  const [organizationsCount, setOrganizationsCount] = useState<number>(1);
 
   // Mouse tracking for parallax effects
   useEffect(() => {
@@ -71,6 +72,43 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       navigate('/overview-dashboard', { replace: true });
     }
   }, [user, organization, navigate]);
+
+  // Fetch organizations count to determine if we should show the Organizations button
+  useEffect(() => {
+    const fetchOrganizationsCount = async () => {
+      if (!user) return;
+
+      try {
+        const token = localStorage.getItem('jwt_token');
+        if (!token) {
+          setOrganizationsCount(1);
+          return;
+        }
+
+        const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/organizations/me`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (response.ok) {
+          const organizations = await response.json();
+          setOrganizationsCount(Array.isArray(organizations) ? organizations.length : 1);
+        } else {
+          console.warn('[DashboardLayout] Non-OK response when fetching organizations:', response.status);
+          setOrganizationsCount(1); // Default to 1 on non-OK responses
+        }
+      } catch (error) {
+        console.error('[DashboardLayout] Error fetching organizations count:', error);
+        // Default to 1 if fetch fails
+        setOrganizationsCount(1);
+      }
+    };
+
+    fetchOrganizationsCount();
+  }, [user]);
 
   const sidebarVariants = {
     open: {
@@ -245,22 +283,24 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         {/* Navigation Items */}
         <div className="flex-1 min-h-0 overflow-y-auto overflow-x-visible scrollbar-none p-2" key={organization?.id}>
           <DashboardNav 
-            additionalItemsCount={isAdmin ? 2 : 1} // Organizations + Admin Panel (if admin)
+            additionalItemsCount={(organizationsCount > 1 ? 1 : 0) + (isAdmin ? 1 : 0)}
           />
         </div>
 
         {/* Sidebar Footer - Action Buttons */}
         <div className="flex-none p-3 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm space-y-2">
-          <button
-            onClick={() => navigate('/select-org')}
-            className="w-full flex items-center gap-3 px-4 py-2.5 text-slate-300 bg-slate-700/50 
-                     hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
-                     rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
-                     backdrop-blur-sm font-medium"
-          >
-            <Building2 className="w-5 h-5" />
-            <span>Organizations</span>
-          </button>
+          {organizationsCount > 1 && (
+            <button
+              onClick={() => navigate('/select-org')}
+              className="w-full flex items-center gap-3 px-4 py-2.5 text-slate-300 bg-slate-700/50 
+                       hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
+                       rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
+                       backdrop-blur-sm font-medium"
+            >
+              <Building2 className="w-5 h-5" />
+              <span>Organizations</span>
+            </button>
+          )}
           
           {isAdmin && (
             <button
@@ -418,24 +458,26 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               <div className="flex-1 min-h-0 overflow-y-auto overflow-x-visible scrollbar-none p-3">
                 <DashboardNav 
                   onItemClick={() => setIsSidebarOpen(false)} 
-                  additionalItemsCount={isAdmin ? 2 : 1} // Organizations + Admin Panel (if admin)
+                  additionalItemsCount={(organizationsCount > 1 ? 1 : 0) + (isAdmin ? 1 : 0)}
                 />
               </div>
 
               {/* Mobile Sidebar Footer */}
               <div className="flex-none p-4 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm space-y-2">
-                <button
-                  onClick={() => {
-                    navigate('/select-org');
-                    setIsSidebarOpen(false);
-                  }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-slate-300 bg-slate-700/50 
-                           hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
-                           rounded-xl transition-all duration-200 font-medium"
-                >
-                  <Building2 className="w-5 h-5" />
-                  <span>Organizations</span>
-                </button>
+                {organizationsCount > 1 && (
+                  <button
+                    onClick={() => {
+                      navigate('/select-org');
+                      setIsSidebarOpen(false);
+                    }}
+                    className="w-full flex items-center gap-3 px-4 py-2.5 text-slate-300 bg-slate-700/50 
+                             hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
+                             rounded-xl transition-all duration-200 font-medium"
+                  >
+                    <Building2 className="w-5 h-5" />
+                    <span>Organizations</span>
+                  </button>
+                )}
                 
                 {isAdmin && (
                   <button
