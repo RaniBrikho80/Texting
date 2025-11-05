@@ -924,8 +924,7 @@ class CampaignService {
                             .from('call_transfers')
                             .select('id', { count: 'exact' })
                             .eq('organization_id', organizationId)
-                            .in('call_sid', chunk)
-                            .in('transfer_status', ['completed', 'connected']); // Consider both successful statuses
+                            .in('call_sid', chunk); // Count all transfer attempts regardless of status
 
                         if (transfersError) {
                             throw transfersError;
