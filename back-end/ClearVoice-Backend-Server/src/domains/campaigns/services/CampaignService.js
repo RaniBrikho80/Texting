@@ -913,7 +913,8 @@ class CampaignService {
 
                 if (allCallSids.length > 0) {
                     // Query call_transfers in chunks to avoid hitting query size limits
-                    const CHUNK_SIZE = 1000;
+                    // Note: Supabase .in() filter has a limit of ~400-500 items
+                    const CHUNK_SIZE = 300;
                     let totalTransfers = 0;
 
                     for (let i = 0; i < allCallSids.length; i += CHUNK_SIZE) {
