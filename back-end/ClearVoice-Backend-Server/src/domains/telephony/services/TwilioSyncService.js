@@ -30,10 +30,13 @@ export default class TwilioSyncService {
         );
         this.syncInterval = null;
         this.isRunning = false;
+        this.isSyncing = false; // JOB LOCK: Prevent overlapping syncs
         this.syncIntervalMs = 10000; // 10 seconds
         this.lastSyncTime = null;
         this.syncCount = 0;
         this.errorCount = 0;
+        this.skippedSyncCount = 0; // Track how many syncs were skipped due to lock
+        this.batchSize = 10; // Process organizations in batches to reduce memory usage
         
         // Track organizations with authentication failures to prevent log spam
         this.failedOrganizations = new Map(); // orgId -> { count, lastFailure, blacklisted }
@@ -99,6 +102,17 @@ export default class TwilioSyncService {
      * Perform a single sync operation
      */
     async performSync() {
+        // JOB LOCK: Skip if already syncing to prevent overlapping syncs
+        if (this.isSyncing) {
+            this.skippedSyncCount++;
+            if (!DISABLE_TWILIO_SYNC_LOGS) {
+                console.log(`⏭️  Skipping sync #${this.syncCount + 1} - previous sync still running (skipped ${this.skippedSyncCount} times)`);
+            }
+            return;
+        }
+
+        // Acquire lock
+        this.isSyncing = true;
         const startTime = new Date();
         
         try {
@@ -119,20 +133,37 @@ export default class TwilioSyncService {
                 return;
             }
 
-            console.log(`📋 Found ${organizations.length} organizations with Twilio credentials`);
-
-            // Process each organization
-            for (const org of organizations) {
-                try {
-                    await this.syncOrganizationNumbers(org);
-                } catch (syncError) {
-                    console.error(`❌ Error syncing ${org.name}:`, syncError.message);
-                    this.errorCount++;
+            // Filter out blacklisted organizations
+            const activeOrganizations = organizations.filter(org => {
+                const failureInfo = this.failedOrganizations.get(org.id);
+                if (!failureInfo || !failureInfo.blacklisted) return true;
+                
+                // Check if blacklist has expired
+                const now = Date.now();
+                if (now - failureInfo.lastFailure > this.blacklistDuration) {
+                    // Reset blacklist
+                    this.failedOrganizations.delete(org.id);
+                    return true;
                 }
+                
+                return false;
+            });
+
+            console.log(`📋 Found ${organizations.length} organizations with Twilio credentials (${organizations.length - activeOrganizations.length} blacklisted)`);
+
+            // Process organizations in batches to reduce memory usage
+            for (let i = 0; i < activeOrganizations.length; i += this.batchSize) {
+                const batch = activeOrganizations.slice(i, i + this.batchSize);
+                
+                // Process batch concurrently
+                await Promise.allSettled(
+                    batch.map(org => this.syncOrganizationNumbers(org))
+                );
             }
 
             this.lastSyncTime = new Date();
             this.syncCount++;
+            this.skippedSyncCount = 0; // Reset skip counter on successful sync
             
             const duration = Date.now() - startTime.getTime();
             console.log(`✅ Sync #${this.syncCount} completed in ${duration}ms`);
@@ -140,6 +171,9 @@ export default class TwilioSyncService {
         } catch (error) {
             console.error('❌ Error during sync:', error.message);
             this.errorCount++;
+        } finally {
+            // Always release lock
+            this.isSyncing = false;
         }
     }
 
@@ -164,6 +198,12 @@ export default class TwilioSyncService {
         try {
             // Fetch all phone numbers from Twilio
             const twilioNumbers = await twilioClient.incomingPhoneNumbers.list();
+            
+            // Success - reset failure counter for this organization
+            if (this.failedOrganizations.has(org.id)) {
+                this.failedOrganizations.delete(org.id);
+                console.log(`✅ Cleared failure record for ${org.name}`);
+            }
             
             if (!DISABLE_TWILIO_SYNC_LOGS) {
                 console.log(`📞 Found ${twilioNumbers.length} numbers in Twilio for ${org.name}`);
@@ -262,6 +302,28 @@ export default class TwilioSyncService {
             }
             
         } catch (error) {
+            // Track authentication failures to prevent log spam
+            const isAuthError = error.message && error.message.toLowerCase().includes('authenticate');
+            
+            if (isAuthError) {
+                const failureInfo = this.failedOrganizations.get(org.id) || { count: 0, lastFailure: 0, blacklisted: false };
+                failureInfo.count++;
+                failureInfo.lastFailure = Date.now();
+                
+                // Blacklist after max failures
+                if (failureInfo.count >= this.maxAuthFailures) {
+                    failureInfo.blacklisted = true;
+                    console.error(`🚫 Blacklisting ${org.name} after ${failureInfo.count} authentication failures (will retry in ${this.blacklistDuration / 1000 / 60} minutes)`);
+                } else {
+                    console.error(`❌ Error syncing ${org.name}: ${error.message} (${failureInfo.count}/${this.maxAuthFailures} failures)`);
+                }
+                
+                this.failedOrganizations.set(org.id, failureInfo);
+            } else {
+                // Non-authentication error - log normally
+                console.error(`❌ Error syncing ${org.name}: ${error.message}`);
+            }
+            
             throw new Error(`Twilio API error: ${error.message}`);
         }
     }

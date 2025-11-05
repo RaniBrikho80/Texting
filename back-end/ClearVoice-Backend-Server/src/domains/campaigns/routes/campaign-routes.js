@@ -11,6 +11,7 @@ import autodialer, { clearQueueForOrganization } from '../services/autodialer.js
 import AILeadParsingService from '../../../shared/services/AILeadParsingService.js';
 import notificationService from '../../organizations/services/NotificationService.js';
 import checkCampaignRequirements from '../middleware/checkCampaignRequirements.js';
+import campaignSocketEmitter from '../services/CampaignSocketEmitter.js';
 
 const router = express.Router();
 
@@ -860,6 +861,10 @@ router.get('/:campaignId/stats', authenticateToken, requirePermission('campaigns
 
     try {
         const stats = await campaignEngine.getCampaignStats(organization_id, campaignId);
+        
+        // Emit real-time update to all clients listening to this campaign
+        campaignSocketEmitter.emitCampaignStats(campaignId, organization_id, stats);
+        
         res.json({
             success: true,
             stats: stats
@@ -970,6 +975,9 @@ router.get('/:campaignId/progress', authenticateToken, requirePermission('campai
 
     try {
         const progress = await campaignService.getCampaignProgress(organization_id, campaignId);
+        
+        // Emit real-time update to all clients listening to this campaign
+        campaignSocketEmitter.emitCampaignProgress(campaignId, organization_id, progress);
         
         res.json({
             success: true,
