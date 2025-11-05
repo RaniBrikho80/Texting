@@ -96,6 +96,7 @@ import callHistoryRoutes from './src/domains/telephony/routes/call-history-route
 import phoneBookRoutes from './src/domains/telephony/routes/phone-book-routes.js';
 import vipNumbersRoutes from './src/domains/telephony/routes/vip-numbers.js';
 import zoomRoutes from './src/domains/telephony/routes/zoom-routes.js';
+import promptPreviewRoutes from './src/domains/prompts/routes/prompt-preview-routes.js';
 import PhoneBookService from './src/domains/telephony/services/PhoneBookService.js';
 import CallRecordingService from './src/domains/telephony/services/CallRecordingService.js';
 import TransferEventLogsService from './src/domains/telephony/services/TransferEventLogsService.js';
@@ -1297,6 +1298,9 @@ app.use('/api/v1/telephony/call-history', callHistoryRoutes);
 
 // Add phone book management routes (requires authentication)
 app.use('/api/v1/telephony', authenticateToken, phoneBookRoutes);
+
+// Add prompt preview routes (requires authentication)
+app.use('/api/v1/prompts', authenticateToken, promptPreviewRoutes);
 
 // Add VIP numbers management routes (requires authentication)
 app.use('/api/v1/telephony/vip-numbers', authenticateToken, vipNumbersRoutes);

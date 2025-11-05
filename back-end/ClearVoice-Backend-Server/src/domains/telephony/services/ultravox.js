@@ -9,6 +9,7 @@ import { debugLog, webhookLog, campaignLog, logCampaignDebug, logWebhookDebug, l
 import ContextAwarenessEngine from '../../campaigns/services/ContextAwarenessEngine.js';
 import PromptBuilder from '../../campaigns/services/PromptBuilder.js';
 import { buildSelectedTools } from './ToolRegistry.js';
+import PromptInjectionService from '../../../shared/services/PromptInjectionService.js';
 
 dotenv.config();
 
@@ -760,13 +761,36 @@ export async function createUltravoxCall(callDetails) {
                 try {
                     const { data: receptionistConfig, error: configError } = await supabase
                         .from('receptionist_configs')
-                        .select('custom_prompt')
+                        .select('custom_prompt, id')
                         .eq('agent_id', effectiveAgent.agent_id)
                         .single();
                     
                     if (!configError && receptionistConfig?.custom_prompt) {
                         systemPromptTemplate = receptionistConfig.custom_prompt;
                         campaignLog('✅ FORCED: Using custom_prompt from receptionist_configs');
+                        
+                        // INJECT PHONE BOOK DIRECTORY INTO CUSTOM PROMPT
+                        try {
+                            const injectionResult = await PromptInjectionService.injectPrompt(
+                                systemPromptTemplate,
+                                'receptionist',
+                                {
+                                    receptionistConfigId: receptionistConfig.id,
+                                    organizationId: organization_id_for_prompt
+                                }
+                            );
+                            
+                            systemPromptTemplate = injectionResult.injectedPrompt;
+                            campaignLog(`📋 Phone book injection complete: ${injectionResult.metadata.totalEntriesInjected} entries injected`);
+                            
+                            if (injectionResult.injections.length > 0) {
+                                injectionResult.injections.forEach(inj => {
+                                    campaignLog(`  - ${inj.name}: ${inj.entriesCount} entries`);
+                                });
+                            }
+                        } catch (injectionError) {
+                            logWarn('Phone book injection failed, using prompt without injection:', injectionError);
+                        }
                     } else {
                         campaignLog('⚠️ No custom_prompt found in receptionist_configs, falling back to PromptBuilder');
                         // Fall back to PromptBuilder if no custom prompt
