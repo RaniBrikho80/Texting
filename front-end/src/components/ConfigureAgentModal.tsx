@@ -18,6 +18,7 @@ import {
 import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { useNotifications } from './NotificationSystem';
 import { VoiceSelect } from './VoiceSelect';
+import { PromptPreviewPanel } from './PromptPreviewPanel';
 
 interface Campaign {
   id: string;
@@ -741,28 +742,38 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                         </p>
                       </div>
 
-                      {/* Main Editor */}
+                      {/* Main Editor with Prompt Preview Panel */}
                       <div>
-                        <div className="flex items-center justify-between mb-2">
-                          <label className="block text-sm font-medium text-slate-300">
-                            Prompt Content
-                          </label>
-                          <button
-                            onClick={() => copyToClipboard(promptContent)}
-                            className="text-xs text-slate-400 hover:text-white flex items-center gap-1"
-                          >
-                            <Copy className="w-3 h-3" />
-                            Copy
-                          </button>
-                        </div>
-                        <textarea
-                          value={promptContent}
-                          onChange={(e) => setPromptContent(e.target.value)}
-                          placeholder="Enter your AI agent prompt here. Use {{variable_name}} for template variables..."
-                          rows={16}
-                          className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white placeholder-slate-500 
-                                   focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none font-mono text-sm"
+                        <PromptPreviewPanel
+                          agentId={campaign?.id || ''}
+                          agentType={isReceptionist ? 'receptionist' : 'campaign'}
+                          rawPrompt={promptContent}
+                          className="mb-4"
                         />
+                        
+                        {/* Editable Textarea (always visible for editing) */}
+                        <div className="mt-4">
+                          <div className="flex items-center justify-between mb-2">
+                            <label className="block text-sm font-medium text-slate-300">
+                              Edit Prompt
+                            </label>
+                            <button
+                              onClick={() => copyToClipboard(promptContent)}
+                              className="text-xs text-slate-400 hover:text-white flex items-center gap-1"
+                            >
+                              <Copy className="w-3 h-3" />
+                              Copy
+                            </button>
+                          </div>
+                          <textarea
+                            value={promptContent}
+                            onChange={(e) => setPromptContent(e.target.value)}
+                            placeholder="Enter your AI agent prompt here. Use {{variable_name}} for template variables..."
+                            rows={16}
+                            className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white placeholder-slate-500 
+                                     focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none font-mono text-sm"
+                          />
+                        </div>
                       </div>
                     </motion.div>
                   )}
