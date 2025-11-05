@@ -55,8 +55,14 @@ export function PromptPreviewPanel({ agentId, agentType, rawPrompt, className = 
       setError(null);
       
       const token = localStorage.getItem('jwt_token');
+      const organizationId = localStorage.getItem('current_organization_id');
+      
       if (!token) {
         throw new Error('No authentication token found');
+      }
+
+      if (!organizationId) {
+        throw new Error('No organization ID found');
       }
 
       // POST the current editor content to get real-time preview
@@ -67,7 +73,8 @@ export function PromptPreviewPanel({ agentId, agentType, rawPrompt, className = 
           headers: {
             'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json',
-            'Accept': 'application/json'
+            'Accept': 'application/json',
+            'X-Organization-ID': organizationId
           },
           body: JSON.stringify({
             prompt_content: rawPrompt,
