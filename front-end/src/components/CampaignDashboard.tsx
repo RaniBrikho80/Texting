@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import {
   Play,
   Pause,
@@ -39,6 +39,7 @@ import { DraftCampaignManager } from "./DraftCampaignManager";
 import { normalizeAnalytics, DEFAULT_ANALYTICS } from "../models/analytics";
 import { CampaignSkeleton } from "./CampaignSkeleton";
 import { ConfigureAgentModal } from "./ConfigureAgentModal";
+import { io, Socket } from 'socket.io-client';
 
 interface Campaign {
   id: string;
@@ -125,6 +126,10 @@ export function CampaignDashboard() {
   // Check if user can configure agents (master_admin or prompt_engineer)
   const canConfigureAgent = systemRole === 'master_admin' || systemRole === 'prompt_engineer';
   
+  // Socket.IO for real-time campaign updates
+  const socketRef = useRef<Socket | null>(null);
+  const [socketConnected, setSocketConnected] = useState(false);
+  
   // Pagination, Search, and Filtering State
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
@@ -193,6 +198,102 @@ export function CampaignDashboard() {
     checkRequirements();
   }, [organization?.id]);
 
+  // Socket.IO connection setup for real-time campaign updates
+  useEffect(() => {
+    const token = localStorage.getItem('jwt_token');
+    if (!token) return;
+
+    // Connect to Socket.IO
+    const socketUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
+    const socket = io(socketUrl, {
+      auth: {
+        token: token ? `Bearer ${token}` : ''
+      },
+      transports: ['websocket', 'polling']
+    });
+
+    socketRef.current = socket;
+
+    socket.on('connect', () => {
+      console.log('[CampaignDashboard] Socket.IO connected');
+      setSocketConnected(true);
+    });
+
+    socket.on('disconnect', (reason) => {
+      console.log('[CampaignDashboard] Socket.IO disconnected:', reason);
+      setSocketConnected(false);
+    });
+
+    socket.on('connect_error', (error) => {
+      console.error('[CampaignDashboard] Socket.IO connection error:', error);
+      setSocketConnected(false);
+    });
+
+    // Listen for campaign progress updates
+    socket.on('campaign:progress', (data) => {
+      console.log('[CampaignDashboard] Received campaign progress update:', data);
+      if (activeCampaign?.id === data.campaignId) {
+        setCampaignProgress(data.progress);
+      }
+    });
+
+    // Listen for campaign stats updates
+    socket.on('campaign:stats', (data) => {
+      console.log('[CampaignDashboard] Received campaign stats update:', data);
+      if (activeCampaign?.id === data.campaignId) {
+        setCampaignStats(data.stats);
+      }
+    });
+
+    // Listen for combined campaign updates
+    socket.on('campaign:update', (data) => {
+      console.log('[CampaignDashboard] Received campaign update:', data);
+      if (activeCampaign?.id === data.campaignId) {
+        if (data.progress) setCampaignProgress(data.progress);
+        if (data.stats) setCampaignStats(data.stats);
+      }
+    });
+
+    // Listen for campaign status changes
+    socket.on('campaign:status-change', (data) => {
+      console.log('[CampaignDashboard] Campaign status changed:', data);
+      if (activeCampaign?.id === data.campaignId) {
+        // Refresh campaigns to get latest status
+        fetchCampaigns(false);
+      }
+    });
+
+    // Cleanup on unmount
+    return () => {
+      console.log('[CampaignDashboard] Disconnecting Socket.IO');
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, []); // Only run once on mount
+
+  // Join/leave campaign rooms when active campaign changes
+  useEffect(() => {
+    const socket = socketRef.current;
+    if (!socket || !socket.connected) return;
+
+    if (activeCampaign?.id) {
+      console.log('[CampaignDashboard] Joining campaign room:', activeCampaign.id);
+      socket.emit('join-campaign', activeCampaign.id);
+      
+      // Initial fetch when joining a campaign
+      fetchCampaignProgress(activeCampaign.id);
+      fetchCampaignStats(activeCampaign.id);
+    }
+
+    // Cleanup: leave room when campaign changes or unmounts
+    return () => {
+      if (activeCampaign?.id) {
+        console.log('[CampaignDashboard] Leaving campaign room:', activeCampaign.id);
+        socket.emit('leave-campaign', activeCampaign.id);
+      }
+    };
+  }, [activeCampaign?.id]);
+
   // Use custom interval hook for more reliable polling
   useEffect(() => {
     if (organization?.id) {
@@ -209,32 +310,18 @@ export function CampaignDashboard() {
     }
   }, [organization?.id]);
 
-  // Use custom interval hook for progress polling
+  // Fallback polling ONLY if Socket.IO is disconnected (30-second interval instead of 300ms)
+  // This provides data continuity if WebSocket connection fails
   useInterval(
     () => {
-      if (activeCampaign?.id) {
+      if (activeCampaign?.id && !socketConnected) {
+        console.log('[CampaignDashboard] Socket.IO disconnected, using fallback polling');
         fetchCampaignProgress(activeCampaign.id);
-      }
-    },
-    activeCampaign ? 300 : null,
-  ); // Poll every 300ms only when there's an active campaign
-
-  // Use custom interval hook for stats polling
-  useInterval(
-    () => {
-      if (activeCampaign?.id) {
         fetchCampaignStats(activeCampaign.id);
       }
     },
-    activeCampaign ? 300 : null,
-  ); // Poll stats every 300ms for real-time updates
-
-  useEffect(() => {
-    if (activeCampaign) {
-      fetchCampaignProgress(activeCampaign.id);
-      fetchCampaignStats(activeCampaign.id);
-    }
-  }, [activeCampaign]);
+    activeCampaign && !socketConnected ? 30000 : null,
+  ); // Poll every 30 seconds ONLY when Socket.IO is disconnected
 
   // Clear pendingResumeId when database confirms campaign is active
   useEffect(() => {

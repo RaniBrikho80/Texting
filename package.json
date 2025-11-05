@@ -15,6 +15,7 @@
     "@heroicons/react": "^2.2.0",
     "@stripe/react-stripe-js": "^5.2.0",
     "@stripe/stripe-js": "^8.0.0",
+    "bufferutil": "^4.0.9",
     "clsx": "^2.1.1",
     "date-fns": "^2.30.0",
     "multer": "^2.0.2",
@@ -22,6 +23,7 @@
     "papaparse": "^5.5.3",
     "react-big-calendar": "^1.19.4",
     "tailwind-merge": "^3.3.1",
+    "utf-8-validate": "^6.0.5",
     "xlsx": "^0.18.5"
   }
 }
