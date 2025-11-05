@@ -576,7 +576,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[100] flex items-center justify-center p-4"
             onClick={onClose}
           >
         <motion.div
@@ -584,7 +584,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.95, opacity: 0 }}
           className="bg-slate-900/95 backdrop-blur-xl rounded-2xl border border-slate-700/50
-                     w-full max-w-6xl max-h-[90vh] overflow-hidden ml-20
+                     w-full max-w-7xl h-[95vh] overflow-hidden
                      shadow-[0_32px_80px_rgba(0,0,0,0.4)] flex flex-col"
           onClick={(e) => e.stopPropagation()}
         >
@@ -611,50 +611,8 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
             </motion.button>
           </div>
 
-          {/* Entity Context */}
-          <div className="p-6 bg-slate-800/30 border-b border-slate-700/30 flex-shrink-0">
-            <div className="flex items-center gap-4">
-              <Building2 className="w-5 h-5 text-slate-400" />
-              <div>
-                <h3 className="font-medium text-white">{campaign.name}</h3>
-                <p className="text-sm text-slate-400">
-                  {campaign.organization?.name || 'Organization'} • {campaign.organization?.industry || 'General'}
-                </p>
-              </div>
-            </div>
-            {campaign.description && (
-              <p className="text-sm text-slate-300 mt-2">{campaign.description}</p>
-            )}
-          </div>
-
-          {/* Tab Navigation */}
-          <div className="flex border-b border-slate-700/30 bg-slate-800/20 flex-shrink-0">
-            {[
-              { id: 'editor', label: 'Editor', icon: FileText },
-              { id: 'templates', label: 'Templates', icon: Sparkles },
-              { id: 'variables', label: 'Variables', icon: Code },
-              { id: 'tools', label: 'Tools', icon: Wrench },
-              { id: 'preview', label: 'Preview', icon: Eye }
-            ].map(({ id, label, icon: Icon }) => (
-              <motion.button
-                key={id}
-                onClick={() => setActiveTab(id as any)}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className={`flex items-center gap-2 px-4 py-3 font-medium transition-all duration-200 ${
-                  activeTab === id
-                    ? 'text-white border-b-2 border-purple-500 bg-slate-700/30'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-700/20'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                {label}
-              </motion.button>
-            ))}
-          </div>
-
-          {/* Content Area */}
-          <div className="flex-1 overflow-hidden flex flex-col">
+          {/* Main Layout: Sidebar + Content */}
+          <div className="flex-1 overflow-hidden flex">
             {loading ? (
               <div className="flex-1 flex items-center justify-center">
                 <motion.div
@@ -668,6 +626,64 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
               </div>
             ) : (
               <>
+              {/* Vertical Sidebar */}
+              <div className="w-64 border-r border-slate-700/50 bg-slate-800/30 flex flex-col flex-shrink-0">
+                {/* Entity Context */}
+                <div className="p-4 border-b border-slate-700/30">
+                  <div className="flex items-center gap-3 mb-2">
+                    <Building2 className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-medium text-white text-sm truncate">{campaign.name}</h3>
+                      <p className="text-xs text-slate-400 truncate">
+                        {campaign.organization?.name || 'Organization'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Tab Navigation */}
+                <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+                  {[
+                    { id: 'editor', label: 'Editor', icon: FileText },
+                    { id: 'templates', label: 'Templates', icon: Sparkles },
+                    { id: 'variables', label: 'Variables', icon: Code },
+                    { id: 'tools', label: 'Tools', icon: Wrench },
+                    { id: 'preview', label: 'Preview', icon: Eye }
+                  ].map(({ id, label, icon: Icon }) => (
+                    <motion.button
+                      key={id}
+                      onClick={() => setActiveTab(id as any)}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-all duration-200 ${
+                        activeTab === id
+                          ? 'text-white bg-purple-500/20 border border-purple-400/30'
+                          : 'text-slate-400 hover:text-white hover:bg-slate-700/30'
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" />
+                      <span>{label}</span>
+                    </motion.button>
+                  ))}
+                </nav>
+
+                {/* Voice Selection (Collapsible) */}
+                <div className="p-4 border-t border-slate-700/30">
+                  <div className="space-y-2">
+                    <label className="block text-xs font-medium text-slate-400 uppercase tracking-wide">
+                      AI Voice
+                    </label>
+                    <VoiceSelect
+                      value={voiceConfig}
+                      onChange={setVoiceConfig}
+                      className="w-full"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Main Content Area */}
+              <div className="flex-1 overflow-hidden flex flex-col">
                 {/* Error Display */}
                 {error && (
                   <motion.div
@@ -692,88 +708,37 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                     <motion.div
                       initial={{ opacity: 0, x: -20 }}
                       animate={{ opacity: 1, x: 0 }}
-                      className="space-y-4"
+                      className="h-full flex flex-col"
                     >
-                      {/* Prompt Type and Agent Type */}
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium text-slate-300 mb-2">
-                            Prompt Type
+                      {/* Prompt Preview Toggle */}
+                      <PromptPreviewPanel
+                        agentId={campaign?.id || ''}
+                        agentType={isReceptionist ? 'receptionist' : 'campaign'}
+                        rawPrompt={promptContent}
+                        className="mb-4"
+                      />
+                      
+                      {/* Main Prompt Editor - Takes Most Space */}
+                      <div className="flex-1 flex flex-col min-h-0">
+                        <div className="flex items-center justify-between mb-3">
+                          <label className="block text-sm font-medium text-slate-300">
+                            Prompt Content
                           </label>
-                          <select
-                            value={promptType}
-                            onChange={(e) => setPromptType(e.target.value)}
-                            className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                          <button
+                            onClick={() => copyToClipboard(promptContent)}
+                            className="text-xs text-slate-400 hover:text-white flex items-center gap-1 px-2 py-1 rounded hover:bg-slate-700/30"
                           >
-                            <option value="outbound">Outbound</option>
-                            <option value="inbound">Inbound</option>
-                          </select>
+                            <Copy className="w-3 h-3" />
+                            Copy
+                          </button>
                         </div>
-                        
-                        <div>
-                          <label className="block text-sm font-medium text-slate-300 mb-2">
-                            Agent Type
-                          </label>
-                          <select
-                            value={agentType}
-                            onChange={(e) => setAgentType(e.target.value)}
-                            className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                          >
-                            <option value="sales">Sales</option>
-                            <option value="support">Support</option>
-                            <option value="receptionist">Receptionist</option>
-                            <option value="follow_up">Follow Up</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      {/* Voice Selection */}
-                      <div>
-                        <label className="block text-sm font-medium text-slate-300 mb-2">
-                          AI Voice (Optional)
-                        </label>
-                        <VoiceSelect
-                          value={voiceConfig}
-                          onChange={setVoiceConfig}
-                          className="w-full"
+                        <textarea
+                          value={promptContent}
+                          onChange={(e) => setPromptContent(e.target.value)}
+                          placeholder="Enter your AI agent prompt here. Use {{variable_name}} for template variables..."
+                          className="flex-1 w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white placeholder-slate-500 
+                                   focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none font-mono text-sm"
                         />
-                        <p className="text-xs text-slate-400 mt-2">
-                          Choose the voice for your AI agent. If not selected, the default voice will be used.
-                        </p>
-                      </div>
-
-                      {/* Main Editor with Prompt Preview Panel */}
-                      <div>
-                        <PromptPreviewPanel
-                          agentId={campaign?.id || ''}
-                          agentType={isReceptionist ? 'receptionist' : 'campaign'}
-                          rawPrompt={promptContent}
-                          className="mb-4"
-                        />
-                        
-                        {/* Editable Textarea (always visible for editing) */}
-                        <div className="mt-4">
-                          <div className="flex items-center justify-between mb-2">
-                            <label className="block text-sm font-medium text-slate-300">
-                              Edit Prompt
-                            </label>
-                            <button
-                              onClick={() => copyToClipboard(promptContent)}
-                              className="text-xs text-slate-400 hover:text-white flex items-center gap-1"
-                            >
-                              <Copy className="w-3 h-3" />
-                              Copy
-                            </button>
-                          </div>
-                          <textarea
-                            value={promptContent}
-                            onChange={(e) => setPromptContent(e.target.value)}
-                            placeholder="Enter your AI agent prompt here. Use {{variable_name}} for template variables..."
-                            rows={16}
-                            className="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white placeholder-slate-500 
-                                     focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none font-mono text-sm"
-                          />
-                        </div>
                       </div>
                     </motion.div>
                   )}
@@ -1069,6 +1034,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                     </motion.div>
                   )}
                 </div>
+              </div>
               </>
             )}
           </div>
