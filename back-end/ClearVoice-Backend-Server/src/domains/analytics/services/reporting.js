@@ -289,13 +289,13 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
       ? Math.round(totalDurationSec / completedCalls.length) 
       : 0;
     
-    // 3. Count transfers (completed or success)
+    // 3. Count ALL transfer attempts (regardless of status)
     const { count: transfersCompleted, error: transferError } = await supabase
       .from('calls')
       .select('*', { count: 'exact', head: true })
       .eq('campaign_id', campaign_id)
       .eq('organization_id', organization_id)
-      .in('transfer_status', ['completed', 'success']);
+      .not('transfer_status', 'is', null); // Count all transfers where status is not null
     
     if (transferError) {
       console.error('Error counting transfers:', transferError);
@@ -569,13 +569,13 @@ router.get('/campaign/latest', requirePermission('reporting:read'), async (req, 
       ? Math.round(totalDuration / completedCalls.length)
       : 0;
     
-    // 3. Count successful transfers
+    // 3. Count ALL transfer attempts (regardless of status)
     const { count: transfersCompleted, error: transferError } = await supabase
       .from('calls')
       .select('*', { count: 'exact', head: true })
       .eq('campaign_id', latestCampaign.id)
       .eq('organization_id', organization_id)
-      .in('transfer_status', ['completed', 'success']);
+      .not('transfer_status', 'is', null); // Count all transfers where status is not null
     
     if (transferError) {
       console.error('[CampaignLatest] Error counting transfers:', transferError);
