@@ -291,6 +291,82 @@ This ensures injections appear where AI can most effectively use them.
 - No stale data causing routing errors
 - Clear instructions from multiple sources
 
+## Preview API Endpoint
+
+### Real-Time Preview with Current Editor Content
+
+**Endpoint:** `POST /api/v1/prompts/:agentId/preview`
+
+**Critical Feature:** Accepts current editor content in request body for real-time preview.
+
+**Request:**
+```javascript
+POST /api/v1/prompts/:agentId/preview
+Content-Type: application/json
+
+{
+  "prompt_content": "Current editor content...",  // Live state from editor
+  "agent_type": "receptionist"  // Agent type for injection context
+}
+```
+
+**Response:**
+```javascript
+{
+  "rawPrompt": "Current editor content...",
+  "injectedPrompt": "Current content with all injections...",
+  "metadata": {
+    "agentType": "receptionist",
+    "totalInjections": 1,
+    "totalEntriesInjected": 25,
+    "generatedAt": "2025-11-05T10:00:00.000Z"
+  },
+  "injections": [
+    {
+      "name": "Phone Book Directory",
+      "description": "Organization contact directory",
+      "entriesCount": 25,
+      "source": "phone_book_entries table",
+      "lastUpdated": "2025-11-05T09:00:00.000Z"
+    }
+  ],
+  "agent": {
+    "agent_id": "uuid",
+    "agent_name": "Main Receptionist",
+    "agent_type": "receptionist",
+    "organization_id": "uuid"
+  },
+  "config": {
+    "receptionist_config_id": 123
+  }
+}
+```
+
+**Design Decision:** 
+The endpoint accepts `prompt_content` in the request body instead of fetching from the database. This enables:
+- **Real-time preview** as prompt engineers type/edit
+- **No stale data** - preview always reflects current editor state
+- **Pre-save validation** - see injections before committing changes
+- **Interactive editing** - immediate feedback on how injections will appear
+
+**Frontend Integration:**
+```typescript
+// PromptPreviewPanel POSTs current editor content
+const response = await fetch(`/api/v1/prompts/${agentId}/preview`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    prompt_content: rawPrompt,  // Current textarea value
+    agent_type: agentType
+  })
+});
+```
+
+**Auto-refresh Triggers:**
+- Toggle switched to "Final Prompt" view
+- `rawPrompt` value changes (editor content updated)
+- Agent ID or type changes
+
 ## Best Practices
 
 1. **Handler Design**:
