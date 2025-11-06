@@ -1,0 +1,83 @@
+}
+[2025-11-06T21:39:54.745Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call 7c926f05-e3f8-4eb8-b15e-48b49ec2224f
+[2025-11-06T21:39:54.786Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  endpoint: '/api/v1/webhooks/ultravox/call-ended'
+}
+[2025-11-06T21:39:54.787Z] 🔵 INFO [UltravoxWebhook] Using Ultravox billedDuration: 42s (42s) for call 7c926f05-e3f8-4eb8-b15e-48b49ec2224f
+[2025-11-06T21:39:54.787Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call 7c926f05-e3f8-4eb8-b15e-48b49ec2224f
+[2025-11-06T21:39:54.867Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to log call event: null value in column "called_phone_number" of relation "receptionist_call_events" violates not-null constraint
+[2025-11-06T21:39:54.868Z] 🔵 INFO [UltravoxWebhook] Processing enterprise billing for organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-11-06T21:39:54.900Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to track enterprise usage: Could not choose the best candidate function between: public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => character varying, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb), public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => uuid, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb)
+[2025-11-06T21:39:54.900Z] 🔵 INFO [ComprehensiveBilling] Processing billing for call CA897ad094e399e451abf7d5dd25aa7c9c, Ultravox 7c926f05-e3f8-4eb8-b15e-48b49ec2224f
+[2025-11-06T21:39:54.937Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 40s
+[2025-11-06T21:39:54.970Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 920ce354-6b1f-46a7-b1d4-e955b3d6a396 ===
+[2025-11-06T21:39:54.971Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 920ce354-6b1f-46a7-b1d4-e955b3d6a396...
+[2025-11-06T21:39:55.027Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-11-06T21:39:55.028Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'c9446452-2397-456e-a354-dae84a17dc6d',
+    name: 'Royal Oak Cos ',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+12489653352'
+  }
+]
+[2025-11-06T21:39:55.028Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-11-06T21:39:55.028Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Royal Oak Cos  (c9446452-2397-456e-a354-dae84a17dc6d)
+[2025-11-06T21:39:55.028Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign c9446452-2397-456e-a354-dae84a17dc6d...
+Debited $0.03 from organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ✅ Auto-deducted $0.0300 from org 39f2c6df-be0a-4bd3-af25-0ea3683bafde balance for twilio_call
+[2025-11-06T21:39:55.228Z] 🔵 INFO [ComprehensiveBilling] Twilio charge: $0.0300
+[2025-11-06T21:39:55.228Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 42s (session 1)
+[2025-11-06T21:39:55.242Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: {
+  canMakeCall: false,
+  reason: 'Outside dialing window',
+  limits: undefined
+}
+[2025-11-06T21:39:55.242Z] 🔵 INFO [Campaign] No leads available from any active campaigns for org 920ce354-6b1f-46a7-b1d4-e955b3d6a396
+[2025-11-06T21:39:55.242Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: 920ce354-6b1f-46a7-b1d4-e955b3d6a396 ===
+Debited $0.18 from organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ✅ Auto-deducted $0.1800 from org 39f2c6df-be0a-4bd3-af25-0ea3683bafde balance for ultravox_call
+[2025-11-06T21:39:55.535Z] 🔵 INFO [ComprehensiveBilling] Ultravox charge: $0.1800
+[2025-11-06T21:39:55.575Z] 🔵 INFO [ComprehensiveBilling] ✅ Billing complete: Twilio $0.0300 + Ultravox $0.1800 = Total $0.2100 (1 Ultravox sessions)
+[2025-11-06T21:39:55.693Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call 7c926f05-e3f8-4eb8-b15e-48b49ec2224f: 4 messages across 1 pages, 461 characters
+[2025-11-06T21:39:55.693Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call 7c926f05-e3f8-4eb8-b15e-48b49ec2224f: 4 messages across 1 pages, 461 characters
+[2025-11-06T21:39:55.740Z] 🔵 INFO [UltravoxWebhook] Updated call 7c926f05-e3f8-4eb8-b15e-48b49ec2224f with summary (135 chars) and transcript (461 chars from 1 pages)
+[2025-11-06T21:39:55.740Z] 🟠 IMPORTANT [UltravoxWebhook] Skipping memory extraction - missing required metadata: callType=unknown, agentId=undefined, phoneNumber=null
+[2025-11-06T21:39:55.742Z] 🔵 INFO [CallRecordingService] Processing recording for call 7c926f05-e3f8-4eb8-b15e-48b49ec2224f, org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-11-06T21:39:56.273Z] 🔵 INFO [CallRecordingService] Stored recording reference for call 7c926f05-e3f8-4eb8-b15e-48b49ec2224f
+[2025-11-06T21:39:56.273Z] 🔵 INFO [CallRecordingService] Successfully processed recording for call 7c926f05-e3f8-4eb8-b15e-48b49ec2224f
+[2025-11-06T21:39:56.273Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call 7c926f05-e3f8-4eb8-b15e-48b49ec2224f
+[2025-11-06T21:39:56.273Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for 7c926f05-e3f8-4eb8-b15e-48b49ec2224f in 1528ms
+[2025-11-06T21:39:57.103Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call 7c926f05-e3f8-4eb8-b15e-48b49ec2224f: 4 messages across 1 pages, 461 characters
+[Campaign Analysis] Transcript fetched for call CA897ad094e399e451abf7d5dd25aa7c9c: 4 messages, 461 characters
+[Campaign Analysis] Analysis complete for call CA897ad094e399e451abf7d5dd25aa7c9c: FAILURE (80%)
+[Campaign Analysis] Stored results for call CA897ad094e399e451abf7d5dd25aa7c9c: FAILURE (80%)
+[2025-11-06T21:39:58.998Z] 🔵 INFO [CampaignService] Updating campaign analytics with success rate for 87b07a95-f4e2-40d8-a005-8dec73374cb1 on 2025-11-06
+[2025-11-06T21:39:59.387Z] 🟠 IMPORTANT [CampaignService] Failed to update campaign analytics with success rate for 87b07a95-f4e2-40d8-a005-8dec73374cb1 Error: Failed to update campaign analytics: there is no unique or exclusion constraint matching the ON CONFLICT specification
+    at CampaignService.updateCampaignAnalyticsWithSuccessRate (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:1009:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async analyzeCampaignCallTranscript (file:///root/ClearVoice-Backend-Server/index.js:3044:5)
+    at async Immediate.<anonymous> (file:///root/ClearVoice-Backend-Server/index.js:2321:25)
+[Campaign Analysis] Error analyzing call CA897ad094e399e451abf7d5dd25aa7c9c: Error: Failed to update campaign analytics: there is no unique or exclusion constraint matching the ON CONFLICT specification
+    at CampaignService.updateCampaignAnalyticsWithSuccessRate (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:1009:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async analyzeCampaignCallTranscript (file:///root/ClearVoice-Backend-Server/index.js:3044:5)
+    at async Immediate.<anonymous> (file:///root/ClearVoice-Backend-Server/index.js:2321:25)
+[Campaign Analysis] Failed to analyze call CA897ad094e399e451abf7d5dd25aa7c9c: Error: Failed to update campaign analytics: there is no unique or exclusion constraint matching the ON CONFLICT specification
+    at CampaignService.updateCampaignAnalyticsWithSuccessRate (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:1009:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async analyzeCampaignCallTranscript (file:///root/ClearVoice-Backend-Server/index.js:3044:5)
+    at async Immediate.<anonymous> (file:///root/ClearVoice-Backend-Server/index.js:2321:25)
+[2025-11-06T21:40:02.975Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 39f2c6df-be0a-4bd3-af25-0ea3683bafde ===
+[2025-11-06T21:40:02.975Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde...
+[2025-11-06T21:40:03.018Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-11-06T21:40:03.018Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '87b07a95-f4e2-40d8-a005-8dec73374cb1',
+    name: 'tEST6',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+12482304292'
+  }
+]
+[2025-11-06T21:40:03.018Z] 🔵
