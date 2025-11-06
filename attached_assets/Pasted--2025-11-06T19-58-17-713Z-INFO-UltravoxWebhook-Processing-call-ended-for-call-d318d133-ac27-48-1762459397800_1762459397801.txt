@@ -1,0 +1,50 @@
+[2025-11-06T19:58:17.713Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call d318d133-ac27-48a1-9d7b-cc6eb4f22289
+[2025-11-06T19:58:17.745Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  endpoint: '/api/v1/webhooks/ultravox/call-ended'
+}
+[2025-11-06T19:58:17.745Z] 🔵 INFO [UltravoxWebhook] Using Ultravox billedDuration: 42s (42s) for call d318d133-ac27-48a1-9d7b-cc6eb4f22289
+[2025-11-06T19:58:17.745Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call d318d133-ac27-48a1-9d7b-cc6eb4f22289
+[2025-11-06T19:58:17.815Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to log call event: Could not find the 'webhook_data' column of 'receptionist_call_events' in the schema cache
+[2025-11-06T19:58:17.815Z] 🔵 INFO [UltravoxWebhook] Processing enterprise billing for organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-11-06T19:58:17.843Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to track enterprise usage: Could not choose the best candidate function between: public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => character varying, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb), public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => uuid, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb)
+[2025-11-06T19:58:17.843Z] 🔵 INFO [ComprehensiveBilling] Processing billing for call CA341ccf553b3f3e801bd0d9f59a6fd728, Ultravox d318d133-ac27-48a1-9d7b-cc6eb4f22289
+[2025-11-06T19:58:17.881Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 43s
+Debited $0.03 from organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ✅ Auto-deducted $0.0300 from org 39f2c6df-be0a-4bd3-af25-0ea3683bafde balance for twilio_call
+[2025-11-06T19:58:18.133Z] 🔵 INFO [ComprehensiveBilling] Twilio charge: $0.0300
+[2025-11-06T19:58:18.133Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 42s (session 1)
+Debited $0.18 from organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ✅ Auto-deducted $0.1800 from org 39f2c6df-be0a-4bd3-af25-0ea3683bafde balance for ultravox_call
+[2025-11-06T19:58:18.370Z] 🔵 INFO [ComprehensiveBilling] Ultravox charge: $0.1800
+[2025-11-06T19:58:18.400Z] 🔵 INFO [ComprehensiveBilling] ✅ Billing complete: Twilio $0.0300 + Ultravox $0.1800 = Total $0.2100 (1 Ultravox sessions)
+[2025-11-06T19:58:18.507Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call d318d133-ac27-48a1-9d7b-cc6eb4f22289: 6 messages across 1 pages, 731 characters
+[2025-11-06T19:58:18.508Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call d318d133-ac27-48a1-9d7b-cc6eb4f22289: 6 messages across 1 pages, 731 characters
+[2025-11-06T19:58:18.546Z] 🔵 INFO [UltravoxWebhook] Updated call d318d133-ac27-48a1-9d7b-cc6eb4f22289 with summary (142 chars) and transcript (731 chars from 1 pages)
+[2025-11-06T19:58:18.547Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to extract conversation memory: The OPENAI_API_KEY environment variable is missing or empty; either provide it, or instantiate the OpenAI client with an apiKey option, like new OpenAI({ apiKey: 'My API Key' }).
+[2025-11-06T19:58:18.548Z] 🔵 INFO [CallRecordingService] Processing recording for call d318d133-ac27-48a1-9d7b-cc6eb4f22289, org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+✅ Sync #18 completed in 22099ms
+[2025-11-06T19:58:19.480Z] 🔵 INFO [CallRecordingService] Stored recording reference for call d318d133-ac27-48a1-9d7b-cc6eb4f22289
+[2025-11-06T19:58:19.480Z] 🔵 INFO [CallRecordingService] Successfully processed recording for call d318d133-ac27-48a1-9d7b-cc6eb4f22289
+[2025-11-06T19:58:19.480Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call d318d133-ac27-48a1-9d7b-cc6eb4f22289
+[2025-11-06T19:58:19.515Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to store transcript in call_transcripts: undefined
+[2025-11-06T19:58:19.515Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for d318d133-ac27-48a1-9d7b-cc6eb4f22289 in 1802ms
+[2025-11-06T19:58:20.086Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call d318d133-ac27-48a1-9d7b-cc6eb4f22289: 6 messages across 1 pages, 731 characters
+[Campaign Analysis] Transcript fetched for call CA341ccf553b3f3e801bd0d9f59a6fd728: 6 messages, 731 characters
+[2025-11-06T19:58:20.122Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign 5dd54831-b6bf-4ef8-a7f0-5e2d19456df4 for organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde Error: Failed to get campaign: JSON object requested, multiple (or no) rows returned
+    at CampaignService.getCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:264:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async analyzeCampaignCallTranscript (file:///root/ClearVoice-Backend-Server/index.js:3009:22)
+    at async Immediate.<anonymous> (file:///root/ClearVoice-Backend-Server/index.js:2321:25)
+[Campaign Analysis] Error analyzing call CA341ccf553b3f3e801bd0d9f59a6fd728: Error: Failed to get campaign: JSON object requested, multiple (or no) rows returned
+    at CampaignService.getCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:264:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async analyzeCampaignCallTranscript (file:///root/ClearVoice-Backend-Server/index.js:3009:22)
+    at async Immediate.<anonymous> (file:///root/ClearVoice-Backend-Server/index.js:2321:25)
+[Campaign Analysis] Failed to analyze call CA341ccf553b3f3e801bd0d9f59a6fd728: Error: Failed to get campaign: JSON object requested, multiple (or no) rows returned
+    at CampaignService.getCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:264:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async analyzeCampaignCallTranscript (file:///root/ClearVoice-Backend-Server/index.js:3009:22)
+    at async Immediate.<anonymous> (file:///root/ClearVoice-Backend-Server/index.js:2321:25)
+
+🔄 [2025-11-06T19:58:26.936Z] Starting 
