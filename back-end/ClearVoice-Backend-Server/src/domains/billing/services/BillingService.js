@@ -1292,32 +1292,59 @@ class BillingService {
      */
     async createUsageRecord(organizationId, phoneNumberId, usageType, quantity = 1, unitCost, currency = 'USD', metadata = {}, autoBill = true) {
         try {
-            // Use the database function to create the usage record
-            const { data, error } = await this.supabase.rpc('create_did_usage_record', {
-                p_organization_id: organizationId,
-                p_phone_number_id: phoneNumberId,
-                p_usage_type: usageType,
-                p_usage_period_start: metadata.periodStart || null,
-                p_usage_period_end: metadata.periodEnd || null,
-                p_quantity: quantity,
-                p_unit_cost: unitCost,
-                p_currency: currency,
-                p_carrier_invoice_id: metadata.carrierInvoiceId || null,
-                p_metadata: metadata,
-                p_auto_bill: autoBill
-            });
+            const totalCost = quantity * unitCost;
+            let balanceTransactionId = null;
+
+            // If autoBill is true, deduct from balance first
+            if (autoBill) {
+                const balanceResult = await this.deductBalance(
+                    organizationId,
+                    totalCost,
+                    `DID ${usageType.replace(/_/g, ' ')}`,
+                    'did_charge',
+                    phoneNumberId
+                );
+
+                if (!balanceResult.success) {
+                    throw new Error('Failed to deduct balance for DID usage');
+                }
+
+                balanceTransactionId = balanceResult.transactionId;
+            }
+
+            // Insert directly into did_usage_records table
+            const { data, error } = await this.supabase
+                .from('did_usage_records')
+                .insert({
+                    organization_id: organizationId,
+                    phone_number_id: phoneNumberId,
+                    usage_type: usageType,
+                    usage_period_start: metadata.periodStart || null,
+                    usage_period_end: metadata.periodEnd || null,
+                    quantity: quantity,
+                    unit_cost: unitCost,
+                    total_cost: totalCost,
+                    currency: currency,
+                    billed_at: autoBill ? new Date().toISOString() : null,
+                    balance_transaction_id: balanceTransactionId,
+                    carrier_invoice_id: metadata.carrierInvoiceId || null,
+                    metadata: metadata || {}
+                })
+                .select('id')
+                .single();
 
             if (error) {
                 throw new Error(`Failed to create usage record: ${error.message}`);
             }
 
-            console.log(`Created usage record for ${usageType}: $${quantity * unitCost} for organization ${organizationId}`);
+            console.log(`✅ Created DID usage record for ${usageType}: $${totalCost.toFixed(2)} for organization ${organizationId}`);
             return {
                 success: true,
-                usageRecordId: data,
-                totalCost: quantity * unitCost,
+                usageRecordId: data.id,
+                totalCost: totalCost,
                 organizationId,
-                phoneNumberId
+                phoneNumberId,
+                balanceTransactionId
             };
         } catch (error) {
             console.error(`Failed to create usage record for organization ${organizationId}:`, error);
