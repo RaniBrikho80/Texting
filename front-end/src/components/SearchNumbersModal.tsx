@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Search, Phone, Loader2, MapPin, ShoppingCart, Check, AlertCircle, Sparkles, ArrowRight, ArrowLeft, Trash2, CheckCircle2, ChevronRight, Info } from 'lucide-react';
+import { X, Search, Phone, Loader2, MapPin, ShoppingCart, Check, AlertCircle, Sparkles, ArrowRight, ArrowLeft, Trash2, CheckCircle2, ChevronRight, Info, Zap } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AvailableNumber } from '../types';
 import { formatPhoneNumber } from '../utils/format';
@@ -27,6 +27,7 @@ interface SearchNumbersModalProps {
 }
 
 type Step = 'search' | 'review' | 'processing' | 'success';
+type Mode = 'search' | 'bulk';
 
 interface SelectedNumber extends AvailableNumber {
   selected: boolean;
@@ -39,6 +40,9 @@ interface PurchaseResult {
 }
 
 export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComplete, organizationId }: SearchNumbersModalProps) {
+  // Mode state
+  const [mode, setMode] = useState<Mode>('search');
+  
   // Multi-step state
   const [currentStep, setCurrentStep] = useState<Step>('search');
   
@@ -56,19 +60,99 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
   // Processing state
   const [purchaseResults, setPurchaseResults] = useState<PurchaseResult[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  
+  // Bulk provision state
+  const [areaCodesInput, setAreaCodesInput] = useState('');
+  const [bulkResults, setBulkResults] = useState<{successful: any[]; failed: any[]}>({successful: [], failed: []});
 
   // Reset on modal open/close
   useEffect(() => {
     if (isOpen) {
+      setMode('search');
       setCurrentStep('search');
       setSelectedNumbers([]);
       setSearchPerformed(false);
       setAvailableNumbers([]);
       setPurchaseResults([]);
+      setAreaCodesInput('');
+      setBulkResults({successful: [], failed: []});
     }
   }, [isOpen]);
 
   if (!isOpen) return null;
+  
+  const parseAreaCodes = (input: string): string[] => {
+    const cleaned = input
+      .split(/[\s,\n]+/)
+      .map(code => code.trim())
+      .filter(code => code.length > 0);
+    
+    return [...new Set(cleaned)];
+  };
+  
+  const handleBulkProvision = async () => {
+    const areaCodes = parseAreaCodes(areaCodesInput);
+    
+    if (areaCodes.length === 0) {
+      setError('Please enter at least one area code');
+      return;
+    }
+
+    const invalidCodes = areaCodes.filter(code => !/^\d{3}$/.test(code));
+    if (invalidCodes.length > 0) {
+      setError(`Invalid area codes detected: ${invalidCodes.join(', ')}. Area codes must be 3 digits.`);
+      return;
+    }
+
+    setError(null);
+    setCurrentStep('processing');
+    setIsProcessing(true);
+
+    try {
+      const token = localStorage.getItem('jwt_token');
+
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/dids/bulk-provision-by-area-code`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-Organization-ID': organizationId
+        },
+        body: JSON.stringify({
+          organization_id: organizationId,
+          area_codes: areaCodes
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to provision numbers');
+      }
+
+      const data = await response.json();
+      
+      if (data.success && data.results) {
+        setBulkResults({
+          successful: data.results.successful || [],
+          failed: data.results.failed || []
+        });
+        setCurrentStep('success');
+        
+        if (onPurchaseComplete) {
+          onPurchaseComplete();
+        }
+      } else {
+        throw new Error('Unexpected response format');
+      }
+    } catch (error: any) {
+      console.error('Error bulk provisioning:', error);
+      setError(error.message || 'Failed to provision numbers');
+      setCurrentStep('search');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
 
   const searchNumbers = async () => {
     if (!areaCode && numberType === 'local') {
@@ -244,23 +328,26 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
       >
         {/* Header */}
         <div className="flex-shrink-0 p-6 border-b border-slate-700/50 bg-gradient-to-r from-indigo-500/10 to-purple-500/10">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/25">
                 <Phone className="w-6 h-6 text-white" />
               </div>
               <div>
                 <h2 className="text-2xl font-bold text-white">
-                  {currentStep === 'search' && 'Search & Purchase Numbers'}
+                  {mode === 'search' && currentStep === 'search' && 'Search & Purchase Numbers'}
+                  {mode === 'bulk' && currentStep === 'search' && 'Bulk Provision by Area Code'}
                   {currentStep === 'review' && 'Review Your Selection'}
-                  {currentStep === 'processing' && 'Processing Purchase'}
-                  {currentStep === 'success' && 'Purchase Complete!'}
+                  {currentStep === 'processing' && (mode === 'bulk' ? 'Provisioning Numbers...' : 'Processing Purchase')}
+                  {currentStep === 'success' && (mode === 'bulk' ? 'Provisioning Complete!' : 'Purchase Complete!')}
                 </h2>
                 <p className="text-sm text-slate-400">
-                  {currentStep === 'search' && 'Find and select multiple phone numbers'}
+                  {mode === 'search' && currentStep === 'search' && 'Find and select multiple phone numbers'}
+                  {mode === 'bulk' && currentStep === 'search' && 'Provision one number per area code automatically'}
                   {currentStep === 'review' && `${selectedNumbers.length} number${selectedNumbers.length !== 1 ? 's' : ''} selected`}
                   {currentStep === 'processing' && 'Please wait while we provision your numbers...'}
-                  {currentStep === 'success' && `${successCount} of ${purchaseResults.length} numbers purchased`}
+                  {currentStep === 'success' && mode === 'search' && `${successCount} of ${purchaseResults.length} numbers purchased`}
+                  {currentStep === 'success' && mode === 'bulk' && `${bulkResults.successful.length} successful, ${bulkResults.failed.length} failed`}
                 </p>
               </div>
             </div>
@@ -271,6 +358,34 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
               <X className="w-5 h-5" />
             </button>
           </div>
+          
+          {/* Mode Tabs */}
+          {currentStep === 'search' && (
+            <div className="flex items-center gap-2 mb-6">
+              <button
+                onClick={() => setMode('search')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${
+                  mode === 'search'
+                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/25'
+                    : 'bg-slate-700/50 text-slate-300 hover:bg-slate-600/50'
+                }`}
+              >
+                <Search className="w-4 h-4" />
+                <span className="text-sm font-medium">Search Numbers</span>
+              </button>
+              <button
+                onClick={() => setMode('bulk')}
+                className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${
+                  mode === 'bulk'
+                    ? 'bg-purple-600 text-white shadow-lg shadow-purple-500/25'
+                    : 'bg-slate-700/50 text-slate-300 hover:bg-slate-600/50'
+                }`}
+              >
+                <Zap className="w-4 h-4" />
+                <span className="text-sm font-medium">Bulk Provision</span>
+              </button>
+            </div>
+          )}
 
           {/* Progress Steps */}
           <div className="flex items-center gap-2 mt-6">
@@ -307,7 +422,7 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
         <div className="flex-1 overflow-y-auto min-h-0">
           <AnimatePresence mode="wait">
             {/* STEP 1: SEARCH */}
-            {currentStep === 'search' && (
+            {currentStep === 'search' && mode === 'search' && (
               <motion.div
                 key="search"
                 initial={{ opacity: 0, x: -20 }}
@@ -475,6 +590,65 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
                 )}
               </motion.div>
             )}
+            
+            {/* STEP 1: BULK PROVISION */}
+            {currentStep === 'search' && mode === 'bulk' && (
+              <motion.div
+                key="bulk"
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20 }}
+                transition={{ duration: 0.3 }}
+                className="p-6 space-y-6"
+              >
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-300 mb-3">
+                      Area Codes (comma, space, or newline separated)
+                    </label>
+                    <textarea
+                      value={areaCodesInput}
+                      onChange={(e) => setAreaCodesInput(e.target.value)}
+                      placeholder="212, 310, 415&#10;646&#10;213 818 323"
+                      className="w-full h-64 px-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl 
+                               focus:ring-2 focus:ring-purple-500/30 focus:border-purple-500/50 
+                               text-white placeholder-slate-400 transition-all duration-200 resize-none font-mono"
+                    />
+                    <p className="text-sm text-slate-400 mt-2">
+                      {parseAreaCodes(areaCodesInput).length > 0 ? (
+                        <span className="text-purple-400 font-semibold">
+                          {parseAreaCodes(areaCodesInput).length} area code{parseAreaCodes(areaCodesInput).length !== 1 ? 's' : ''} detected
+                        </span>
+                      ) : (
+                        'Enter area codes to provision phone numbers automatically'
+                      )}
+                    </p>
+                  </div>
+
+                  {error && (
+                    <div className="bg-red-500/10 border border-red-500/50 rounded-xl p-4 flex items-start gap-3">
+                      <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-red-400">{error}</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex justify-end pt-4 border-t border-slate-700/50">
+                  <button
+                    onClick={handleBulkProvision}
+                    disabled={parseAreaCodes(areaCodesInput).length === 0}
+                    className="flex items-center gap-2 px-8 py-3 bg-purple-600 hover:bg-purple-700 
+                             disabled:bg-slate-600 disabled:cursor-not-allowed text-white rounded-xl 
+                             transition-all duration-200 font-semibold shadow-lg shadow-purple-500/25"
+                  >
+                    <Zap className="w-5 h-5" />
+                    Provision {parseAreaCodes(areaCodesInput).length} Number{parseAreaCodes(areaCodesInput).length !== 1 ? 's' : ''}
+                  </button>
+                </div>
+              </motion.div>
+            )}
 
             {/* STEP 2: REVIEW */}
             {currentStep === 'review' && (
@@ -590,49 +764,51 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
                 animate={{ opacity: 1, scale: 1 }}
                 className="p-6 space-y-6"
               >
-                <div className="text-center py-8">
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ type: "spring", duration: 0.6, delay: 0.2 }}
-                    className={`w-20 h-20 mx-auto mb-6 rounded-full flex items-center justify-center shadow-2xl ${
-                      failureCount === 0 
-                        ? 'bg-gradient-to-br from-emerald-500 to-green-600 shadow-emerald-500/50'
-                        : successCount === 0
-                        ? 'bg-gradient-to-br from-red-500 to-red-600 shadow-red-500/50'
-                        : 'bg-gradient-to-br from-amber-500 to-orange-600 shadow-amber-500/50'
-                    }`}
-                  >
-                    {failureCount === 0 ? (
-                      <CheckCircle2 className="w-12 h-12 text-white" />
-                    ) : successCount === 0 ? (
-                      <AlertCircle className="w-12 h-12 text-white" />
-                    ) : (
-                      <AlertCircle className="w-12 h-12 text-white" />
-                    )}
-                  </motion.div>
-                  
-                  <motion.h3
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.3 }}
-                    className="text-3xl font-bold text-white mb-2"
-                  >
-                    {failureCount === 0 ? 'Purchase Complete!' : successCount === 0 ? 'Purchase Failed' : 'Partial Success'}
-                  </motion.h3>
-                  
-                  <motion.p
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.4 }}
-                    className="text-slate-400"
-                  >
-                    {successCount} of {purchaseResults.length} numbers successfully provisioned
-                  </motion.p>
-                </div>
+                {mode === 'search' ? (
+                  <>
+                    <div className="text-center py-8">
+                      <motion.div
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        transition={{ type: "spring", duration: 0.6, delay: 0.2 }}
+                        className={`w-20 h-20 mx-auto mb-6 rounded-full flex items-center justify-center shadow-2xl ${
+                          failureCount === 0 
+                            ? 'bg-gradient-to-br from-emerald-500 to-green-600 shadow-emerald-500/50'
+                            : successCount === 0
+                            ? 'bg-gradient-to-br from-red-500 to-red-600 shadow-red-500/50'
+                            : 'bg-gradient-to-br from-amber-500 to-orange-600 shadow-amber-500/50'
+                        }`}
+                      >
+                        {failureCount === 0 ? (
+                          <CheckCircle2 className="w-12 h-12 text-white" />
+                        ) : successCount === 0 ? (
+                          <AlertCircle className="w-12 h-12 text-white" />
+                        ) : (
+                          <AlertCircle className="w-12 h-12 text-white" />
+                        )}
+                      </motion.div>
+                      
+                      <motion.h3
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.3 }}
+                        className="text-3xl font-bold text-white mb-2"
+                      >
+                        {failureCount === 0 ? 'Purchase Complete!' : successCount === 0 ? 'Purchase Failed' : 'Partial Success'}
+                      </motion.h3>
+                      
+                      <motion.p
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.4 }}
+                        className="text-slate-400"
+                      >
+                        {successCount} of {purchaseResults.length} numbers successfully provisioned
+                      </motion.p>
+                    </div>
 
-                {/* Detailed Results */}
-                {purchaseResults.length > 0 && (
+                    {/* Detailed Results */}
+                    {purchaseResults.length > 0 && (
                   <div className="space-y-3 max-h-64 overflow-y-auto">
                     {purchaseResults.map((result, index) => (
                       <motion.div
@@ -701,26 +877,107 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
                   </div>
                 </div>
 
-                <div className="flex gap-3">
-                  <button
-                    onClick={onClose}
-                    className="flex-1 px-6 py-3 bg-slate-700 text-white rounded-xl hover:bg-slate-600 transition-colors font-semibold"
-                  >
-                    Close
-                  </button>
-                  <button
-                    onClick={() => {
-                      setCurrentStep('search');
-                      setSelectedNumbers([]);
-                      setSearchPerformed(false);
-                      setAvailableNumbers([]);
-                      setPurchaseResults([]);
-                    }}
-                    className="flex-1 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 transition-colors font-semibold"
-                  >
-                    Purchase More
-                  </button>
-                </div>
+                    <div className="flex gap-3">
+                      <button
+                        onClick={onClose}
+                        className="flex-1 px-6 py-3 bg-slate-700 text-white rounded-xl hover:bg-slate-600 transition-colors font-semibold"
+                      >
+                        Close
+                      </button>
+                      <button
+                        onClick={() => {
+                          setCurrentStep('search');
+                          setSelectedNumbers([]);
+                          setSearchPerformed(false);
+                          setAvailableNumbers([]);
+                          setPurchaseResults([]);
+                        }}
+                        className="flex-1 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl hover:from-indigo-700 hover:to-purple-700 transition-colors font-semibold"
+                      >
+                        Purchase More
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    {/* Bulk Provision Results */}
+                    <div className="text-center pb-6 border-b border-slate-700/50">
+                      <div className="w-16 h-16 bg-purple-600/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <CheckCircle2 className="w-8 h-8 text-purple-400" />
+                      </div>
+                      <h3 className="text-2xl font-bold text-white mb-2">Provisioning Complete</h3>
+                      <p className="text-slate-400">
+                        {bulkResults.successful.length} successful, {bulkResults.failed.length} failed
+                      </p>
+                    </div>
+
+                    {/* Results */}
+                    <div className="space-y-4 max-h-96 overflow-y-auto">
+                      {/* Successful */}
+                      {bulkResults.successful.length > 0 && (
+                        <div>
+                          <h4 className="text-sm font-semibold text-green-400 mb-3 flex items-center gap-2">
+                            <CheckCircle2 className="w-4 h-4" />
+                            Successfully Provisioned ({bulkResults.successful.length})
+                          </h4>
+                          <div className="space-y-2">
+                            {bulkResults.successful.map((result, index) => (
+                              <div
+                                key={index}
+                                className="bg-green-500/10 border border-green-500/30 rounded-xl p-4 flex items-center justify-between"
+                              >
+                                <div className="flex items-center gap-3">
+                                  <Phone className="w-4 h-4 text-green-400" />
+                                  <span className="text-sm font-medium text-green-300">
+                                    Area Code {result.area_code}
+                                  </span>
+                                </div>
+                                <span className="text-sm font-mono text-white">
+                                  {formatPhoneNumber(result.phone_number || '')}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Failed */}
+                      {bulkResults.failed.length > 0 && (
+                        <div>
+                          <h4 className="text-sm font-semibold text-red-400 mb-3 flex items-center gap-2">
+                            <AlertCircle className="w-4 h-4" />
+                            Failed ({bulkResults.failed.length})
+                          </h4>
+                          <div className="space-y-2">
+                            {bulkResults.failed.map((result, index) => (
+                              <div
+                                key={index}
+                                className="bg-red-500/10 border border-red-500/30 rounded-xl p-4"
+                              >
+                                <div className="flex items-center justify-between mb-1">
+                                  <span className="text-sm font-medium text-red-300">
+                                    Area Code {result.area_code}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-red-400/80">{result.error}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex justify-end pt-4 border-t border-slate-700/50">
+                      <button
+                        onClick={onClose}
+                        className="px-8 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl 
+                                 transition-all duration-200 font-semibold"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  </>
+                )}
               </motion.div>
             )}
           </AnimatePresence>

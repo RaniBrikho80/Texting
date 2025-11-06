@@ -151,6 +151,94 @@ router.post('/auto-provision', authenticateToken, requirePermission('dids:manage
     }
 });
 
+/**
+ * @route POST /api/v1/dids/bulk-provision-by-area-code
+ * @desc Bulk provision one DID per area code from a list of area codes
+ * @access Private (Organization members with dids:manage permission)
+ */
+router.post('/bulk-provision-by-area-code', authenticateToken, requireAnyPermission(['dids:manage', 'dids:manage_own']), async (req, res) => {
+    try {
+        const { organization_id, area_codes } = req.body;
+        
+        if (!organization_id) {
+            return res.status(400).json({ error: 'organization_id is required' });
+        }
+        
+        if (!area_codes || !Array.isArray(area_codes) || area_codes.length === 0) {
+            return res.status(400).json({ error: 'area_codes array is required and must not be empty' });
+        }
+        
+        console.log(`\n📞 Bulk provisioning DIDs for ${area_codes.length} area codes for org ${organization_id}`);
+        
+        const results = {
+            total: area_codes.length,
+            successful: [],
+            failed: []
+        };
+        
+        for (const areaCode of area_codes) {
+            try {
+                const trimmedAreaCode = String(areaCode).trim();
+                
+                if (!/^\d{3}$/.test(trimmedAreaCode)) {
+                    results.failed.push({
+                        area_code: trimmedAreaCode,
+                        error: 'Invalid area code format (must be 3 digits)'
+                    });
+                    continue;
+                }
+                
+                console.log(`   Attempting to purchase DID for area code ${trimmedAreaCode}...`);
+                const phoneNumber = await purchaseNewDID(trimmedAreaCode, organization_id);
+                
+                if (phoneNumber) {
+                    results.successful.push({
+                        area_code: trimmedAreaCode,
+                        phone_number: phoneNumber
+                    });
+                    console.log(`   ✅ Success: ${phoneNumber}`);
+                } else {
+                    results.failed.push({
+                        area_code: trimmedAreaCode,
+                        error: 'No available numbers found for this area code'
+                    });
+                    console.log(`   ❌ Failed: No numbers available`);
+                }
+                
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
+            } catch (error) {
+                results.failed.push({
+                    area_code: areaCode,
+                    error: error.message || 'Unknown error'
+                });
+                console.log(`   ❌ Failed: ${error.message}`);
+            }
+        }
+        
+        if (results.successful.length > 0) {
+            console.log(`🔄 Clearing DID caches for org ${organization_id} after bulk provision`);
+            clearAllDIDCaches(organization_id);
+            
+            console.log(`🔄 Refreshing autodialer DID cache for org ${organization_id} after bulk provision`);
+            await autodialer.loadOrganizationConfig(organization_id);
+        }
+        
+        console.log(`\n📊 Bulk Provision Results:`);
+        console.log(`   Total: ${results.total}`);
+        console.log(`   Successful: ${results.successful.length}`);
+        console.log(`   Failed: ${results.failed.length}\n`);
+        
+        res.json({ 
+            success: true, 
+            results 
+        });
+    } catch (error) {
+        console.error('Error in bulk DID provisioning:', error);
+        res.status(500).json({ error: 'Failed to bulk provision DIDs', details: error.message });
+    }
+});
+
 // Enhanced DID Management Routes (New Architecture)
 
 /**
