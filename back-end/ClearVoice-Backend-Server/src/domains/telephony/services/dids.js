@@ -1827,7 +1827,77 @@ if (!DISABLE_DID_LOOKUP_LOGS) {
 }
 
 
-        // Add to our database
+        // BILLING: Charge $1.50 initial setup fee before adding to database
+        const SETUP_FEE_CENTS = 150; // $1.50
+        const MONTHLY_COST_CENTS = 150; // $1.50
+        
+        try {
+            // Check organization balance
+            const balanceResult = await billingService.getOrganizationBalance(organization_id);
+            const currentBalance = balanceResult?.balance || 0;
+            const balanceInCents = Math.round(currentBalance * 100);
+            
+            if (!DISABLE_DID_LOOKUP_LOGS) {
+                console.log(`💰 Organization balance: $${currentBalance.toFixed(2)} (${balanceInCents} cents)`);
+            }
+            
+            // If insufficient balance, attempt auto-refill via Stripe
+            if (balanceInCents < SETUP_FEE_CENTS) {
+                console.log(`⚠️ Insufficient balance for DID purchase. Attempting auto-refill...`);
+                
+                // Trigger auto-refill (this will use Stripe to add funds if auto_recharge is enabled)
+                const refillResult = await billingService.attemptAutoRefill(organization_id, SETUP_FEE_CENTS / 100);
+                
+                if (!refillResult.success) {
+                    console.error(`❌ Auto-refill failed: ${refillResult.error}`);
+                    
+                    // Release the Twilio number we just purchased since we can't charge for it
+                    try {
+                        await orgTwilioClient.incomingPhoneNumbers(purchasedNumber.sid).remove();
+                        console.log(`🔄 Released Twilio number ${purchasedNumber.phoneNumber} due to billing failure`);
+                    } catch (releaseError) {
+                        console.error(`Failed to release Twilio number:`, releaseError);
+                    }
+                    
+                    throw new Error(`Insufficient balance and auto-refill failed. Please add funds to your account.`);
+                }
+                
+                console.log(`✅ Auto-refill successful. New balance: $${refillResult.newBalance}`);
+            }
+            
+            // Deduct the setup fee from organization balance
+            const deductResult = await billingService.debitBalance(
+                organization_id,
+                SETUP_FEE_CENTS / 100,
+                `DID setup fee for ${purchasedNumber.phoneNumber}`
+            );
+            
+            if (!deductResult.success) {
+                console.error(`❌ Failed to deduct balance: ${deductResult.error}`);
+                
+                // Release the Twilio number
+                try {
+                    await orgTwilioClient.incomingPhoneNumbers(purchasedNumber.sid).remove();
+                    console.log(`🔄 Released Twilio number ${purchasedNumber.phoneNumber} due to billing failure`);
+                } catch (releaseError) {
+                    console.error(`Failed to release Twilio number:`, releaseError);
+                }
+                
+                throw new Error(`Failed to charge setup fee: ${deductResult.error}`);
+            }
+            
+            if (!DISABLE_DID_LOOKUP_LOGS) {
+                console.log(`✅ Charged $1.50 setup fee. New balance: $${deductResult.newBalance?.toFixed(2)}`);
+            }
+        } catch (billingError) {
+            console.error(`Billing error during DID purchase:`, billingError);
+            throw billingError;
+        }
+
+        // Add to our database with billing fields
+        const nextBillingDate = new Date();
+        nextBillingDate.setDate(nextBillingDate.getDate() + 30); // Bill in 30 days
+        
         const { data, error } = await supabase
             .from('phone_numbers')
             .insert({
@@ -1835,12 +1905,41 @@ if (!DISABLE_DID_LOOKUP_LOGS) {
                 area_code: areaCode,
                 is_active: true,
                 created_at: new Date().toISOString(),
-                organization_id
-            });
+                organization_id,
+                setup_cost: 1.50,
+                monthly_cost: 1.50,
+                billing_status: 'active',
+                next_billing_date: nextBillingDate.toISOString(),
+                last_billing_date: new Date().toISOString(),
+                billing_failure_count: 0
+            })
+            .select()
+            .single();
 
         if (error) {
             console.error('Error adding number to database:', error);
             return null;
+        }
+        
+        // Log billing event
+        try {
+            await supabase
+                .from('phone_number_billing_events')
+                .insert({
+                    phone_number_id: data.id,
+                    organization_id: organization_id,
+                    event_type: 'initial_charge',
+                    amount_cents: SETUP_FEE_CENTS,
+                    status: 'success',
+                    metadata: {
+                        phone_number: purchasedNumber.phoneNumber,
+                        area_code: areaCode,
+                        next_billing_date: nextBillingDate.toISOString()
+                    }
+                });
+        } catch (logError) {
+            console.error('Failed to log billing event:', logError);
+            // Don't fail the purchase if logging fails
         }
 
         return purchasedNumber.phoneNumber;

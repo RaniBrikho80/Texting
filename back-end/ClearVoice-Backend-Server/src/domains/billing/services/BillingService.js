@@ -2303,6 +2303,42 @@ class BillingService {
     }
 
     /**
+     * Attempt auto-refill for immediate purchases (DIDs, etc)
+     * Simpler wrapper around chargeThresholdAmount for use in purchase flows
+     * @param {string} organizationId - Organization ID
+     * @param {number} minimumRequired - Minimum amount needed in dollars
+     * @returns {Promise<Object>} Refill result
+     */
+    async attemptAutoRefill(organizationId, minimumRequired = 0) {
+        try {
+            billingLog('💳 Attempting auto-refill for purchase', { organizationId, minimumRequired });
+            
+            // Use existing threshold charging logic
+            const result = await this.chargeThresholdAmount(organizationId);
+            
+            if (result.success) {
+                return {
+                    success: true,
+                    newBalance: result.newBalance,
+                    chargedAmount: result.chargeAmount
+                };
+            } else {
+                return {
+                    success: false,
+                    error: result.message || result.reason || 'Auto-refill failed',
+                    reason: result.reason
+                };
+            }
+        } catch (error) {
+            console.error('[BillingService] Auto-refill failed:', error);
+            return {
+                success: false,
+                error: error.message || 'Auto-refill failed'
+            };
+        }
+    }
+
+    /**
      * Charge organization when balance hits threshold
      * Charges for abs(current_balance) + $100 buffer to restore positive balance
      * @param {string} organizationId - Organization ID
