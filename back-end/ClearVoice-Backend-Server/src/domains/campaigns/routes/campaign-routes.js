@@ -791,6 +791,12 @@ router.post('/:campaignId/resume', authenticateToken, requirePermission('campaig
                 success: false,
                 message: 'Campaign not found'
             });
+        } else if (error.message.includes('Insufficient balance')) {
+            // Return 400 for balance errors so frontend can display the message
+            res.status(400).json({
+                success: false,
+                message: error.message
+            });
         } else {
             res.status(500).json({
                 success: false,
