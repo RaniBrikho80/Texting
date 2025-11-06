@@ -611,6 +611,7 @@ export function CampaignDashboard() {
             "X-Organization-ID": organization?.id || "",
             "Content-Type": "application/json",
           },
+          timeout: 60000, // 60 seconds for campaign actions (resume starts autodialer)
         },
       );
 
