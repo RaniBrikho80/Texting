@@ -206,9 +206,8 @@ async function getEnterpriseUsageOverview(req, res) {
                     organization_id,
                     phone_number_id,
                     usage_type,
-                    description,
                     created_at,
-                    amount_cents,
+                    total_cost,
                     billed_at
                 `)
                 .eq('organization_id', organizationId)
@@ -236,9 +235,9 @@ async function getEnterpriseUsageOverview(req, res) {
 
         const didUsageRecords = allDIDUsageRecords;
 
-        // Calculate DID charges total
+        // Calculate DID charges total (total_cost is stored in dollars, convert to cents)
         const didTotalChargesCents = didUsageRecords.reduce((sum, record) => {
-            return sum + (parseInt(record.amount_cents) || 0);
+            return sum + (parseFloat(record.total_cost) * 100 || 0);
         }, 0);
 
         logInfo('EnterpriseBilling', 
