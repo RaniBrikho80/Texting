@@ -3005,7 +3005,8 @@ async function analyzeCampaignCallTranscript(callSid, ultravoxCallId, campaignId
     }
     
     // Get campaign details to determine campaign type
-    const campaignService = new CampaignService(supabase);
+    // Use service role to bypass RLS (backend operation, not user-facing)
+    const campaignService = new CampaignService();
     let campaign;
     try {
       campaign = await campaignService.getCampaign(organizationId, campaignId);
