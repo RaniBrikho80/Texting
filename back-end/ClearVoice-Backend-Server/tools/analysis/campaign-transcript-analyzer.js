@@ -101,8 +101,15 @@ export async function analyzeCampaignTranscript(transcript, campaignType = 'mort
             return;
           }
 
+          // Strip markdown code blocks if present (some models wrap JSON in ```json ... ```)
+          let jsonContent = content.trim();
+          if (jsonContent.startsWith('```')) {
+            // Remove opening ```json and closing ```
+            jsonContent = jsonContent.replace(/^```json?\s*\n?/i, '').replace(/\n?```\s*$/i, '');
+          }
+
           // Parse the JSON response from the AI
-          const analysis = JSON.parse(content);
+          const analysis = JSON.parse(jsonContent);
           
           // Validate the response structure
           if (typeof analysis.isSuccess !== 'boolean' || 
