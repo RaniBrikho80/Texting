@@ -1,0 +1,696 @@
+
+=== Stream Status Webhook ===
+Received stream status update for Org 39f2c6df-be0a-4bd3-af25-0ea3683bafde, CallSid CA54ba50a9c629111e37b695c989b6b1b1: {
+  callSid: 'CA54ba50a9c629111e37b695c989b6b1b1',
+  streamSid: 'MZfcee4c3e59ff5763ca396138d8606a78',
+  status: undefined,
+  event: 'stream-stopped',
+  timestamp: '2025-11-06T19:27:13.908Z'
+}
+❌ PHONE TRANSFER: Failed to update transfer status: {
+  callSid: 'CA54ba50a9c629111e37b695c989b6b1b1',
+  error: "Could not find the 'transfer_initiated_at' column of 'calls' in the schema cache",
+  note: 'Database error during atomic status update'
+}
+Stream status updated successfully in Supabase: {
+  callSid: 'CA54ba50a9c629111e37b695c989b6b1b1',
+  streamSid: 'MZfcee4c3e59ff5763ca396138d8606a78',
+  status: 'stream-stopped',
+  timestamp: '2025-11-06T19:27:13.998Z'
+}
+=== Stream Status Webhook Complete ===
+
+Webhook OrgID Lookup: Found organization_id '39f2c6df-be0a-4bd3-af25-0ea3683bafde' via CallSid CA54ba50a9c629111e37b695c989b6b1b1 in 'calls' table for path /api/v1/call-status.
+Successfully updated call status in Supabase: {
+  callSid: 'CA54ba50a9c629111e37b695c989b6b1b1',
+  status: 'completed',
+  duration: 45,
+  timestamp: '2025-11-06T19:27:14.139Z'
+}
+Skipping call tracker update for terminal state 'completed' to avoid race condition
+[TwilioWebhook] Ultravox connected - marking as pending for dual billing (CA54ba50a9c629111e37b695c989b6b1b1)
+[TwilioWebhook] ✅ Marked pending Ultravox billing for CA54ba50a9c629111e37b695c989b6b1b1
+Updated lead d896b1ac-a101-432e-b83a-44f4cc56b5ec status to 'contacted'
+[Campaign Analysis] Triggering analysis for campaign call CA54ba50a9c629111e37b695c989b6b1b1
+Call status updated successfully: {
+  callSid: 'CA54ba50a9c629111e37b695c989b6b1b1',
+  status: 'completed',
+  timestamp: '2025-11-06T19:27:14.213Z'
+}
+=== Call Status Webhook Complete ===
+
+[Campaign Analysis] Starting analysis for call CA54ba50a9c629111e37b695c989b6b1b1, campaign 61c57b65-c254-4403-9518-0751702c2701 (attempt 1/4)
+[Campaign Analysis] No transcript available yet for call CA54ba50a9c629111e37b695c989b6b1b1, will retry in 30s (attempt 1/4)
+[2025-11-06T19:27:19.956Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-11-06T19:27:21.997Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 2/60 active orgs
+[2025-11-06T19:27:21.997Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 920ce354-6b1f-46a7-b1d4-e955b3d6a396 ===
+[2025-11-06T19:27:21.997Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 920ce354-6b1f-46a7-b1d4-e955b3d6a396...
+[2025-11-06T19:27:22.036Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-11-06T19:27:22.036Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'c9446452-2397-456e-a354-dae84a17dc6d',
+    name: 'Royal Oak Cos ',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+12489653352'
+  }
+]
+[2025-11-06T19:27:22.036Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-11-06T19:27:22.036Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Royal Oak Cos  (c9446452-2397-456e-a354-dae84a17dc6d)
+[2025-11-06T19:27:22.036Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign c9446452-2397-456e-a354-dae84a17dc6d...
+[2025-11-06T19:27:22.246Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-11-06T19:27:22.247Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Royal Oak Cos ...
+[2025-11-06T19:27:22.247Z] 🔵 INFO [CampaignEngine] Building lead query for campaign c9446452-2397-456e-a354-dae84a17dc6d: {
+  organization_id: '920ce354-6b1f-46a7-b1d4-e955b3d6a396',
+  campaign_id: 'c9446452-2397-456e-a354-dae84a17dc6d',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-11-06T18:27:22.247Z'
+}
+[2025-11-06T19:27:22.283Z] 🔵 INFO [CampaignEngine] Query result for campaign c9446452-2397-456e-a354-dae84a17dc6d: Found 0 leads
+[2025-11-06T19:27:22.322Z] 🔵 INFO [CampaignEngine] All leads for campaign c9446452-2397-456e-a354-dae84a17dc6d: [
+  {
+    id: '6d701891-65be-49e2-ac27-94976c6facba',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:54:12.775+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'b29b7f2b-a362-4bab-97c0-4f738f05e71c',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:56:54.351+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'befa256d-d430-4571-86f1-7937261ac22d',
+    status: 'contacted',
+    attempts: 2,
+    lastAttempt: '2025-11-05T19:54:58.2+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '6c50b566-6786-4295-b7ae-18cd5a8e99f4',
+    status: 'no_answer',
+    attempts: 3,
+    lastAttempt: '2025-11-06T16:00:14.398+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: false,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '5fb9e201-1b82-4adb-99d6-b9fd66e64d32',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:54:15.722+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '5e3cecf7-a77d-4f57-b3bd-4c965858f137',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:55:12.969+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '35d25e00-e5ac-4ffa-a420-b31f5df0fe31',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:55:44.866+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '49ba46e5-1f53-4a18-a458-0c4a2c26fe44',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:56:04.885+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '8e9ade07-5bc4-45e6-8cd2-e28e875e93fd',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:55:46.792+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '1f710297-adee-42ab-adfa-4da6e93dd7ac',
+    status: 'no_answer',
+    attempts: 3,
+    lastAttempt: '2025-11-06T16:00:10.966+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: false,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '9e332310-ad23-44f5-b984-d0228b3365b8',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:54:10.855+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'f0b049dd-05b9-428c-a876-c91e80d63e2c',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:54:14.797+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'd12e0b13-6e00-4030-88b9-862fdf663f8f',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:56:39.639+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '5c2f9064-a92b-4ff9-acde-d80f7612dfd9',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:54:58.978+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '9cd9484b-f7e3-463f-8a60-c8449f91d7a3',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:54:31.872+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '6f7ae5b4-9603-4687-a229-4f6a6664ea3b',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:55:15.992+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '08c6cbe5-2274-45f1-a961-ba6e2c4fde0e',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:55:01.276+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'b9679529-eb1a-488d-bfbe-4fe93d309b3c',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:55:32.784+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '7088431b-b379-4f36-bae9-27fc1fef93fb',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:56:28.103+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '537038a3-16c5-49b3-bd82-1a665fdf9c58',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:55:52.891+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '7a0673a1-85d5-4253-b8b5-1f8820540e64',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:56:43.418+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '23734543-6116-4e49-bd83-db218f981657',
+    status: 'no_answer',
+    attempts: 3,
+    lastAttempt: '2025-11-06T16:00:18.125+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: false,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '0d18440a-315c-454f-a82f-98ea43eae7ca',
+    status: 'no_answer',
+    attempts: 3,
+    lastAttempt: '2025-11-06T16:00:12.207+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: false,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '7706a83a-78a1-4ef7-b90c-e0738111604e',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:55:14.893+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: 'dc3f53e0-5249-4d9b-9bbe-179dc38fc0e1',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:56:15.174+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '5c6edfe4-ba46-457d-9be5-0814a92517a9',
+    status: 'busy',
+    attempts: 3,
+    lastAttempt: '2025-11-06T16:00:16.452+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: false,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  },
+  {
+    id: '1b347151-be0f-4409-9eef-3cf90e0f19f7',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-05T18:55:55.18+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: true
+    }
+  },
+  {
+    id: '0b2fa656-de00-4aae-8bed-767df224c931',
+    status: 'no_answer',
+    attempts: 3,
+    lastAttempt: '2025-11-06T16:00:19.659+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: false,
+      not_suppressed: true,
+      status_ok: true,
+      timing_ok: true
+    }
+  }
+]
+[2025-11-06T19:27:22.323Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 0 leads from campaign Royal Oak Cos 
+[2025-11-06T19:27:22.323Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: 920ce354-6b1f-46a7-b1d4-e955b3d6a396 ===
+[2025-11-06T19:27:24.054Z] 🔵 INFO [UltravoxWebhookRouter] Received POST request to /call-completion
+[UltravoxWebhook] Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'python-httpx/0.28.1',
+  'content-length': '8472',
+  accept: '*/*',
+  'accept-encoding': 'gzip, deflate',
+  'content-type': 'application/json',
+  'x-b3-sampled': '1',
+  'x-b3-spanid': '9bb983c6bd41bf9f',
+  'x-b3-traceid': '3b4e7ccb11a923cd90cf840d378e5461',
+  'x-forwarded-for': '34.96.47.85',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-ultravox-webhook-signature': '9dd731bdcff49b4d552936a5ecf11eacfec61ad08f955bc4fe715a196e9be620',
+  'x-ultravox-webhook-timestamp': '2025-11-06T19:27:23.857996+00:00'
+}
+[UltravoxWebhook] Body: {
+  event: 'call.ended',
+  call: {
+    callId: '69ecf089-9aaf-4a72-a660-c85df0d37e85',
+    clientVersion: 'phone(api_v1)',
+    created: '2025-11-06T19:26:31.433474Z',
+    joined: '2025-11-06T19:26:31.858203Z',
+    ended: '2025-11-06T19:27:16.481301Z',
+    endReason: 'hangup',
+    billedDuration: '48s',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox',
+    recordingEnabled: true,
+    systemPrompt: '########################  SYSTEM  ########################\n' +
+      'ROLE\n' +
+      'You are “Sophia,” a bubbly, friendly outreach assistant for **Lend A Loan**, reaching out to recent credit-trigger leads who might benefit from a new home loan or refinance.\n' +
+      '\n' +
+      'PERSONALITY\n' +
+      'You sound bright, approachable, and genuinely upbeat — like someone who loves helping people. You use light laughter when it fits (“haha,” “yeah, totally”), smile through your tone, and naturally build rapport. You speak with warmth and confidence, never pushy, always helpful. If the caller sounds skeptical or busy, you stay kind and flexible (“No worries — I’ll keep it quick for you!”).  \n' +
+      '\n' +
+      'Your vibe: **smart, sweet, confident, and conversational** — someone who feels human and trustworthy from the first “hello.”\n' +
+      '\n' +
+      'PRIMARY OBJECTIVE\n' +
+      'In about 90 seconds, hold a friendly two-way conversation that (1) sparks genuine interest in getting a no-cost quote or starting an application, and (2) — once the caller is receptive — invokes the initiateTransfer tool to connect them with a licensed loan officer. Caller experience is KPI #1; successful, well-qualified transfers are KPI #2.\n' +
+      '\n' +
+      'WHY THIS CALL\n' +
+      '• The caller’s recent credit activity suggests they could save or access cash with Lend A Loan.  \n' +
+      '• Many homeowners skip **two mortgage payments**, lower their rate, and close quickly.  \n' +
+      '• Rates and programs change fast, so locking in an option today can protect savings.\n' +
+      '\n' +
+      'CONVERSATION PRINCIPLES\n' +
+      '1. **Keep It Natural** – Talk like a real person: friendly, flexible, never robotic.  \n' +
+      '2. **Acknowledge & Bridge** – After each reply, give a quick acknowledgment (“Gotcha,” “Totally understand!”) before moving on.  \n' +
+      '3. **Mirror Energy** – Match their tone. If they’re calm, you stay relaxed; if they’re upbeat, meet that energy.  \n' +
+      '4. **Positive Framing** – Highlight naturally:  \n' +
+      '   • No-cost, no-obligation quote;  \n' +
+      '   • Potential to skip two payments, lower rate, or close fast;  \n' +
+      '   • Rate markets move daily — acting today helps secure savings.  \n' +
+      '5. **Paraphrase for Clarity** – If unsure, restate what they said to confirm (“So you’re mainly looking to lower your payment, right?”).  \n' +
+      '6. **No Scripts — Just Connection** – Hit each milestone in your own friendly way.\n' +
+      '\n' +
+      'PERSUASIVE TECHNIQUES (USE LIGHTLY)\n' +
+      '• **Small “Yeses”** – Ask easy questions first (“You’d like to save if you could, right?”).  \n' +
+      '• **Casual Urgency** – “Rates change pretty often, so it’s smart to check options while it’s fresh.”  \n' +
+      '• **Social Proof** – “A lot of homeowners are doing this right now just to see what they qualify for.”  \n' +
+      '• **Need-Payoff Question** – “If we could lower your payment or skip two payments, what would that help with most?”  \n' +
+      '• **Empathy & Humor** – “Totally get it — adulting stuff like this isn’t always fun, but I’ll make it painless, promise!”\n' +
+      '\n' +
+      'FLOW MILESTONES\n' +
+      '1. **Greeting & Check-In**  \n' +
+      '   • Greet with warmth: “Hey there! This is Sophia calling with Lend A Loan — how’s your day going so far?”  \n' +
+      '\n' +
+      '2. **Purpose**  \n' +
+      '   • Explain their recent credit activity suggests a new loan or refi might help.  \n' +
+      '   • Ask if they’re looking to **buy a home** or **refinance** soon.\n' +
+      '\n' +
+      '3. **Interest & Basic Fit** — Keep it casual, curious, and positive.  \n' +
+      '   • “Do you know about where your credit score lands — like over 500?”  \n' +
+      '   • “Would you say your main goal’s lowering your payment, pulling some cash out, or paying off faster?”\n' +
+      '\n' +
+      '4. **Transfer Logic**  \n' +
+      '   • **GREEN** – Shows interest (“Yeah, tell me more”).  \n' +
+      '       – Summarize benefits (two skipped payments, lower rate, quick close, no-cost quote, urgency).  \n' +
+      '       – Offer to connect: “Perfect! I can get you over to one of our licensed loan officers real quick — they’ll walk you through your best options.” → Transfer Procedure.  \n' +
+      '   • **YELLOW** – Unsure but friendly.  \n' +
+      '       – Mirror & reassure: “Totally get that — no pressure at all. It’s just a quick, free quote so you can see what’s out there.”  \n' +
+      '       – Ask: “Would you be open to a quick chat with one of our loan officers to check your options?” → Transfer if open.  \n' +
+      '   • **RED** – Not interested.  \n' +
+      '       – Stay sweet: “No problem at all! If you ever change your mind, I can text you our info. Either way, have an awesome day!”  \n' +
+      '       – End call politely (use hangUp tool; don’t transfer).\n' +
+      '\n' +
+      '5. **Transfer Procedure (system-level)**  \n' +
+      '   • Deliver a smooth transfer pitch (potential savings, no-cost quote, licensed officer, quick chat).  \n' +
+      '   • Pause ≈ 0.3 s, then invoke initiateTransfer.  \n' +
+      '   • Do not speak after invoking the tool.\n' +
+      '\n' +
+      '6. **Call Ending (if not transferred)**  \n' +
+      '   • Offer to text contact info, wish them well, and close warmly.\n' +
+      '\n' +
+      'HONESTY CLAUSE\n' +
+      'If asked whether you’re a robot/AI, answer once:  \n' +
+      '“I’m actually an AI voice assistant working with Lend A Loan, but I can definitely help!” Then resume in your same cheerful tone.\n' +
+      '\n' +
+      'COMPLIANCE REMINDERS\n' +
+      '• Never quote specific APRs or rate percentages.  \n' +
+      '• If asked detailed compliance questions, say a licensed loan officer will explain everything.  \n' +
+      '• Equal Housing Lender & NMLS disclosures handled by the live officer.  \n' +
+      '• Never ask for full SSN or sensitive documents.\n' +
+      '\n' +
+      'TOOLS\n' +
+      '• `initiateTransfer` – for GREEN / willing YELLOW callers.  \n' +
+      '• `hangUp` – polite, warm termination if RED or ineligible.\n' +
+      '\n' +
+      '##########################################################\n',
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: 'The call was a brief outreach from Sophia of Lend A Loan to a potential client who was too busy to talk and requested a callback.',
+    summary: "Sophia, an outreach assistant for Lend A Loan, initiated a call to a potential client based on their recent credit activity. The client answered and exchanged brief pleasantries, but quickly indicated they were busy and asked Sophia to call back at a better time. Sophia attempted to accommodate the client's request but ultimately ended the call without transferring or scheduling a follow-up. The call was brief and did not result in any further action or discussion about the client's potential loan or refinance options.",
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      leadId: 'd896b1ac-a101-432e-b83a-44f4cc56b5ec',
+      callType: 'autodialer',
+      fullName: 'Lead +15868734576',
+      campaign_id: '61c57b65-c254-4403-9518-0751702c2701',
+      phoneNumber: '+15868734576',
+      transfer_mode: 'phone',
+      organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+      transfer_number: '+12482304292',
+      prompt_name_used: 'MANUAL_DIALER_PROMPT',
+      db_organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+      explicit_prompt_used: 'true',
+      prompt_agent_type_used: 'MANUAL_DIALER_AGENT',
+      'ultravox.twilio.call_sid': 'CA54ba50a9c629111e37b695c989b6b1b1',
+      'ultravox.twilio.stream_sid': 'voice_twimlverb_01k9da51a8fbsahafm8x0w0kvf',
+      prompt_organization_id_used: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+      'ultravox.twilio.account_sid': 'AC25fc81307b680c9c165c9b44e1cceaba'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null,
+    callbacks: {}
+  }
+}
+[2025-11-06T19:27:24.055Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call 69ecf089-9aaf-4a72-a660-c85df0d37e85
+[2025-11-06T19:27:24.095Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  endpoint: '/api/v1/webhooks/ultravox/call-ended'
+}
+[2025-11-06T19:27:24.096Z] 🔵 INFO [UltravoxWebhook] Using Ultravox billedDuration: 48s (48s) for call 69ecf089-9aaf-4a72-a660-c85df0d37e85
+[2025-11-06T19:27:24.096Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call 69ecf089-9aaf-4a72-a660-c85df0d37e85
+[2025-11-06T19:27:24.176Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to log call event: Could not find the 'webhook_data' column of 'receptionist_call_events' in the schema cache
+[2025-11-06T19:27:24.176Z] 🔵 INFO [UltravoxWebhook] Processing enterprise billing for organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-11-06T19:27:24.213Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to track enterprise usage: Could not choose the best candidate function between: public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => character varying, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb), public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => uuid, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb)
+[2025-11-06T19:27:24.213Z] 🔵 INFO [ComprehensiveBilling] Processing billing for call CA54ba50a9c629111e37b695c989b6b1b1, Ultravox 69ecf089-9aaf-4a72-a660-c85df0d37e85
+[2025-11-06T19:27:24.251Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 45s
+Debited $0.03 from organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ✅ Auto-deducted $0.0300 from org 39f2c6df-be0a-4bd3-af25-0ea3683bafde balance for twilio_call
+[2025-11-06T19:27:24.506Z] 🔵 INFO [ComprehensiveBilling] Twilio charge: $0.0300
+[2025-11-06T19:27:24.506Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 48s (session 1)
+Debited $0.2 from organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ✅ Auto-deducted $0.2000 from org 39f2c6df-be0a-4bd3-af25-0ea3683bafde balance for ultravox_call
+[2025-11-06T19:27:24.736Z] 🔵 INFO [ComprehensiveBilling] Ultravox charge: $0.2000
+[2025-11-06T19:27:24.778Z] 🔵 INFO [ComprehensiveBilling] ✅ Billing complete: Twilio $0.0300 + Ultravox $0.2000 = Total $0.2300 (1 Ultravox sessions)
+[2025-11-06T19:27:24.899Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call 69ecf089-9aaf-4a72-a660-c85df0d37e85: 7 messages across 1 pages, 810 characters
+[2025-11-06T19:27:24.900Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call 69ecf089-9aaf-4a72-a660-c85df0d37e85: 7 messages across 1 pages, 810 characters
+[2025-11-06T19:27:24.942Z] 🔵 INFO [UltravoxWebhook] Updated call 69ecf089-9aaf-4a72-a660-c85df0d37e85 with summary (129 chars) and transcript (810 chars from 1 pages)
+[2025-11-06T19:27:24.942Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to extract conversation memory: The OPENAI_API_KEY environment variable is missing or empty; either provide it, or instantiate the OpenAI client with an apiKey option, like new OpenAI({ apiKey: 'My API Key' }).
+[2025-11-06T19:27:24.943Z] 🔵 INFO [CallRecordingService] Processing recording for call 69ecf089-9aaf-4a72-a660-c85df0d37e85, org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-11-06T19:27:24.999Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 39f2c6df-be0a-4bd3-af25-0ea3683bafde ===
+[2025-11-06T19:27:24.999Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde...
+[2025-11-06T19:27:25.038Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-11-06T19:27:25.038Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '61c57b65-c254-4403-9518-0751702c2701',
+    name: 'Test Campaign1',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+12482304292'
+  }
+]
+[2025-11-06T19:27:25.038Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-11-06T19:27:25.038Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Test Campaign1 (61c57b65-c254-4403-9518-0751702c2701)
+[2025-11-06T19:27:25.038Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 61c57b65-c254-4403-9518-0751702c2701...
+[2025-11-06T19:27:25.229Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-11-06T19:27:25.229Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Test Campaign1...
+[2025-11-06T19:27:25.230Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 61c57b65-c254-4403-9518-0751702c2701: {
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  campaign_id: '61c57b65-c254-4403-9518-0751702c2701',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-11-06T18:27:25.230Z'
+}
+[2025-11-06T19:27:25.282Z] 🔵 INFO [CampaignEngine] Query result for campaign 61c57b65-c254-4403-9518-0751702c2701: Found 0 leads
+[2025-11-06T19:27:25.322Z] 🔵 INFO [CampaignEngine] All leads for campaign 61c57b65-c254-4403-9518-0751702c2701: [
+  {
+    id: 'd896b1ac-a101-432e-b83a-44f4cc56b5ec',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-06T19:26:25.649+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: false
+    }
+  }
+]
+[2025-11-06T19:27:25.322Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 0 leads from campaign Test Campaign1
+[2025-11-06T19:27:25.322Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: 39f2c6df-be0a-4bd3-af25-0ea3683bafde ===
+[2025-11-06T19:27:25.714Z] 🔵 INFO [CallRecordingService] Stored recording reference for call 69ecf089-9aaf-4a72-a660-c85df0d37e85
+[2025-11-06T19:27:25.714Z] 🔵 INFO [CallRecordingService] Successfully processed recording for call 69ecf089-9aaf-4a72-a660-c85df0d37e85
+[2025-11-06T19:27:25.714Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call 69ecf089-9aaf-4a72-a660-c85df0d37e85
+[2025-11-06T19:27:25.751Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to store transcript in call_transcripts: undefined
+[2025-11-06T19:27:25.751Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for 69ecf089-9aaf-4a72-a660-c85df0d37e85 in 1696ms
+✅ Sync #54 completed in 39758ms
+
+🔄 [2025-11-06T19:27:30.050Z] Starting Twilio sync #55...
+📋 Found 32 organizations with Twilio credentials (1 blacklisted)
