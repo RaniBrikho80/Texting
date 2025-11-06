@@ -8,7 +8,7 @@ import { getTwilioClientForOrganization } from './dids.js';
 /**
  * PhoneNumberBillingService - Handles monthly DID billing, renewals, and grace periods
  */
-export class PhoneNumberBillingService {
+class PhoneNumberBillingService {
     constructor() {
         const supabaseUrl = process.env.SUPABASE_URL;
         const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -55,19 +55,34 @@ export class PhoneNumberBillingService {
                 .eq('is_active', true);
             
             if (error) {
-                console.error('[PhoneNumberBilling] Error fetching phone numbers:', error);
+                console.error('[PhoneNumberBilling] Error fetching active phone numbers:', error);
                 return;
             }
             
-            if (!phoneNumbers || phoneNumbers.length === 0) {
-                console.log('[PhoneNumberBilling] No phone numbers due for billing');
+            // Also find phone numbers in grace period that need retry attempts
+            const { data: gracePeriodNumbers, error: graceError } = await this.supabase
+                .from('phone_numbers')
+                .select('*, organizations!inner(id, name)')
+                .eq('billing_status', 'grace_period')
+                .lt('billing_failure_count', this.MAX_RETRY_ATTEMPTS)
+                .eq('is_active', true);
+            
+            if (graceError) {
+                console.error('[PhoneNumberBilling] Error fetching grace period phone numbers:', graceError);
+            }
+            
+            // Combine both active renewals and grace period retries
+            const allNumbers = [...(phoneNumbers || []), ...(gracePeriodNumbers || [])];
+            
+            if (allNumbers.length === 0) {
+                console.log('[PhoneNumberBilling] No phone numbers due for billing or retries');
                 return;
             }
             
-            console.log(`[PhoneNumberBilling] Found ${phoneNumbers.length} phone numbers due for billing`);
+            console.log(`[PhoneNumberBilling] Found ${phoneNumbers?.length || 0} active renewals and ${gracePeriodNumbers?.length || 0} grace period retries`);
             
             // Group by organization for batch processing
-            const byOrganization = phoneNumbers.reduce((acc, pn) => {
+            const byOrganization = allNumbers.reduce((acc, pn) => {
                 const orgId = pn.organization_id;
                 if (!acc[orgId]) {
                     acc[orgId] = [];
@@ -81,7 +96,7 @@ export class PhoneNumberBillingService {
                 await this.processOrganizationBilling(orgId, numbers);
             }
             
-            // Also process grace period expirations
+            // Also process grace period expirations (max retries reached)
             await this.processGracePeriodExpirations();
             
             console.log('[PhoneNumberBilling] ✅ Daily billing check complete');
@@ -111,10 +126,18 @@ export class PhoneNumberBillingService {
                 const refillResult = await this.billingService.attemptAutoRefill(organizationId, totalCost);
                 
                 if (!refillResult.success) {
-                    console.log(`[PhoneNumberBilling] ❌ Auto-refill failed, starting grace period for ${phoneNumbers.length} numbers`);
+                    console.log(`[PhoneNumberBilling] ❌ Auto-refill failed, processing grace period logic for ${phoneNumbers.length} numbers`);
                     
-                    // Start grace period for all numbers
-                    await this.startGracePeriod(organizationId, phoneNumbers, refillResult.error);
+                    // Handle grace period - either start or increment retry count
+                    for (const phoneNumber of phoneNumbers) {
+                        if (phoneNumber.billing_status === 'grace_period') {
+                            // Already in grace period, increment retry count
+                            await this.incrementGracePeriodRetry(phoneNumber, refillResult.error);
+                        } else {
+                            // First failure, start grace period
+                            await this.startGracePeriod(organizationId, [phoneNumber], refillResult.error);
+                        }
+                    }
                     return;
                 }
                 
@@ -139,6 +162,7 @@ export class PhoneNumberBillingService {
     async chargePhoneNumber(phoneNumber) {
         try {
             const costDollars = this.MONTHLY_COST_CENTS / 100;
+            const wasInGracePeriod = phoneNumber.billing_status === 'grace_period';
             
             // Deduct from organization balance
             const deductResult = await this.billingService.debitBalance(
@@ -158,9 +182,11 @@ export class PhoneNumberBillingService {
             await this.supabase
                 .from('phone_numbers')
                 .update({
+                    billing_status: 'active', // Restore to active status
                     last_billing_date: new Date().toISOString(),
                     next_billing_date: nextBillingDate.toISOString(),
-                    billing_failure_count: 0
+                    billing_failure_count: 0,
+                    grace_period_ends_at: null // Clear grace period
                 })
                 .eq('id', phoneNumber.id);
             
@@ -168,22 +194,83 @@ export class PhoneNumberBillingService {
             await this.logBillingEvent({
                 phone_number_id: phoneNumber.id,
                 organization_id: phoneNumber.organization_id,
-                event_type: 'renewal',
+                event_type: wasInGracePeriod ? 'grace_recovered' : 'renewal',
                 amount_cents: this.MONTHLY_COST_CENTS,
                 status: 'success',
                 balance_before: deductResult.previousBalance,
                 balance_after: deductResult.newBalance,
                 metadata: {
                     phone_number: phoneNumber.phone_number,
-                    next_billing_date: nextBillingDate.toISOString()
+                    next_billing_date: nextBillingDate.toISOString(),
+                    was_in_grace_period: wasInGracePeriod
                 }
             });
             
-            console.log(`[PhoneNumberBilling] ✅ Charged $${costDollars} for ${phoneNumber.phone_number}`);
+            if (wasInGracePeriod) {
+                console.log(`[PhoneNumberBilling] ✅ Recovered from grace period and charged $${costDollars} for ${phoneNumber.phone_number}`);
+                
+                // Send recovery notification
+                await this.notificationService.sendNotification(phoneNumber.organization_id, {
+                    type: 'payment_recovered',
+                    title: 'Phone Number Billing Recovered',
+                    message: `Payment successful for ${phoneNumber.phone_number}. Service fully restored.`,
+                    priority: 'medium'
+                });
+            } else {
+                console.log(`[PhoneNumberBilling] ✅ Charged $${costDollars} for ${phoneNumber.phone_number}`);
+            }
             
         } catch (error) {
             console.error(`[PhoneNumberBilling] Error charging ${phoneNumber.phone_number}:`, error);
             throw error;
+        }
+    }
+
+    /**
+     * Increment grace period retry count for a phone number
+     */
+    async incrementGracePeriodRetry(phoneNumber, errorMessage) {
+        try {
+            const newRetryCount = (phoneNumber.billing_failure_count || 0) + 1;
+            
+            console.log(`[PhoneNumberBilling] Grace period retry ${newRetryCount}/${this.MAX_RETRY_ATTEMPTS} for ${phoneNumber.phone_number}`);
+            
+            await this.supabase
+                .from('phone_numbers')
+                .update({
+                    billing_failure_count: newRetryCount
+                })
+                .eq('id', phoneNumber.id);
+            
+            // Log billing event
+            await this.logBillingEvent({
+                phone_number_id: phoneNumber.id,
+                organization_id: phoneNumber.organization_id,
+                event_type: 'payment_failed',
+                amount_cents: this.MONTHLY_COST_CENTS,
+                status: 'failed',
+                error_message: errorMessage,
+                metadata: {
+                    phone_number: phoneNumber.phone_number,
+                    retry_attempt: newRetryCount,
+                    max_retries: this.MAX_RETRY_ATTEMPTS,
+                    days_remaining: this.MAX_RETRY_ATTEMPTS - newRetryCount
+                }
+            });
+            
+            // Send notification on specific retry milestones
+            if (newRetryCount === 3 || newRetryCount === 6) {
+                const daysRemaining = this.MAX_RETRY_ATTEMPTS - newRetryCount;
+                await this.notificationService.sendNotification(phoneNumber.organization_id, {
+                    type: 'payment_retry_warning',
+                    title: 'Phone Number Payment Retry',
+                    message: `Payment retry ${newRetryCount}/${this.MAX_RETRY_ATTEMPTS} failed for ${phoneNumber.phone_number}. ${daysRemaining} day${daysRemaining !== 1 ? 's' : ''} remaining before service interruption.`,
+                    priority: newRetryCount >= 6 ? 'high' : 'medium'
+                });
+            }
+            
+        } catch (error) {
+            console.error(`[PhoneNumberBilling] Error incrementing retry for ${phoneNumber.phone_number}:`, error);
         }
     }
 
@@ -406,4 +493,6 @@ export class PhoneNumberBillingService {
     }
 }
 
+// Export as default for BillingMonitor
 export default PhoneNumberBillingService;
+export { PhoneNumberBillingService };

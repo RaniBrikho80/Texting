@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { BillingService } from './BillingService.js';
+import PhoneNumberBillingService from '../../telephony/services/PhoneNumberBillingService.js';
 import { billingLog } from '../../../shared/logging-config.js';
 
 /**
@@ -24,9 +25,13 @@ class BillingMonitor {
         });
         
         this.billingService = new BillingService();
+        this.phoneNumberBillingService = new PhoneNumberBillingService();
         this.isRunning = false;
         this.monitorInterval = null;
+        this.phoneNumberBillingInterval = null;
         this.CHECK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+        this.PHONE_BILLING_CHECK_MS = 24 * 60 * 60 * 1000; // 24 hours
+        this.lastPhoneBillingCheck = null;
     }
 
     /**
@@ -39,17 +44,67 @@ class BillingMonitor {
         }
 
         this.isRunning = true;
-        console.log('[BillingMonitor] 🚀 Starting billing monitor (checks every 5 minutes)');
+        console.log('[BillingMonitor] 🚀 Starting billing monitor (balance checks every 5 minutes, DID billing daily)');
 
-        // Run initial check immediately
+        // Run initial checks immediately
         await this.checkAllOrganizations();
+        await this.checkPhoneNumberBilling();
 
-        // Schedule recurring checks
+        // Schedule recurring balance checks (every 5 minutes)
         this.monitorInterval = setInterval(async () => {
             await this.checkAllOrganizations();
         }, this.CHECK_INTERVAL_MS);
 
+        // Schedule phone number billing checks (daily at 2 AM)
+        this.schedulePhoneNumberBilling();
+
         console.log('[BillingMonitor] ✅ Billing monitor started successfully');
+    }
+
+    /**
+     * Schedule daily phone number billing checks
+     * Runs at 2 AM server time every day
+     */
+    schedulePhoneNumberBilling() {
+        const scheduleNextCheck = () => {
+            const now = new Date();
+            const next2AM = new Date(now);
+            
+            // Set to 2 AM
+            next2AM.setHours(2, 0, 0, 0);
+            
+            // If 2 AM has passed today, schedule for tomorrow
+            if (next2AM <= now) {
+                next2AM.setDate(next2AM.getDate() + 1);
+            }
+            
+            const msUntilNext = next2AM.getTime() - now.getTime();
+            
+            console.log(`[BillingMonitor] 📅 Next phone number billing check scheduled for ${next2AM.toISOString()}`);
+            
+            this.phoneNumberBillingInterval = setTimeout(async () => {
+                await this.checkPhoneNumberBilling();
+                scheduleNextCheck(); // Schedule the next check after this one completes
+            }, msUntilNext);
+        };
+        
+        scheduleNextCheck();
+    }
+
+    /**
+     * Check and process phone number billing
+     */
+    async checkPhoneNumberBilling() {
+        try {
+            console.log('[BillingMonitor] 📞 Starting phone number billing check');
+            this.lastPhoneBillingCheck = new Date();
+            
+            await this.phoneNumberBillingService.processDailyBilling();
+            
+            console.log('[BillingMonitor] ✅ Phone number billing check complete');
+        } catch (error) {
+            console.error('[BillingMonitor] ❌ Error in phone number billing check:', error);
+        }
     }
 
     /**
@@ -66,6 +121,11 @@ class BillingMonitor {
         if (this.monitorInterval) {
             clearInterval(this.monitorInterval);
             this.monitorInterval = null;
+        }
+
+        if (this.phoneNumberBillingInterval) {
+            clearTimeout(this.phoneNumberBillingInterval);
+            this.phoneNumberBillingInterval = null;
         }
 
         this.isRunning = false;
