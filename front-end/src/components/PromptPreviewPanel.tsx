@@ -33,11 +33,11 @@ interface PromptPreviewPanelProps {
   agentId: string;
   agentType: 'receptionist' | 'campaign' | 'document_collection';
   rawPrompt: string;
+  showInjected: boolean;
   className?: string;
 }
 
-export function PromptPreviewPanel({ agentId, agentType, rawPrompt, className = '' }: PromptPreviewPanelProps) {
-  const [showInjected, setShowInjected] = useState(false);
+export function PromptPreviewPanel({ agentId, agentType, rawPrompt, showInjected, className = '' }: PromptPreviewPanelProps) {
   const [previewData, setPreviewData] = useState<PromptPreviewData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -285,31 +285,7 @@ export function PromptPreviewPanel({ agentId, agentType, rawPrompt, className = 
   };
 
   return (
-    <div className={className}>
-      {/* Toggle Button */}
-      <div className="flex items-center justify-end mb-3">
-        <button
-          onClick={() => setShowInjected(!showInjected)}
-          className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
-            showInjected
-              ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
-              : 'bg-slate-700/50 text-slate-400 border border-slate-600/50 hover:bg-slate-700'
-          }`}
-        >
-          {showInjected ? (
-            <>
-              <Eye className="w-4 h-4" />
-              With Injections
-            </>
-          ) : (
-            <>
-              <EyeOff className="w-4 h-4" />
-              Raw Prompt
-            </>
-          )}
-        </button>
-      </div>
-
+    <div className={`${className} flex flex-col h-full overflow-auto`}>
       {/* Injection Summary */}
       {showInjected && previewData && previewData.metadata.totalInjections > 0 && (
         <motion.div
