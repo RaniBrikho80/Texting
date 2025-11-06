@@ -254,7 +254,7 @@ class CampaignService {
                 .from('campaigns')
                 .select(`
                     *,
-                    created_by_user:users!campaigns_created_by_fkey(id, email, full_name)
+                    created_by_user:users(id, email, full_name)
                 `)
                 .eq('id', campaignId)
                 .eq('organization_id', organizationId)
