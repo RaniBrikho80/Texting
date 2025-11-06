@@ -12,6 +12,7 @@ import { authenticateToken, requirePermission, requireAnyPermission } from '../.
 import DIDCallLimitService from '../services/DIDCallLimitService.js';
 import DIDDailyResetService from '../services/DIDDailyResetService.js';
 import autodialer from '../../campaigns/services/autodialer.js';
+import provisioningJobManager from '../services/ProvisioningJobManager.js';
 
 const router = express.Router();
 
@@ -153,7 +154,7 @@ router.post('/auto-provision', authenticateToken, requirePermission('dids:manage
 
 /**
  * @route POST /api/v1/dids/bulk-provision-by-area-code
- * @desc Bulk provision one DID per area code from a list of area codes
+ * @desc Bulk provision one DID per area code from a list of area codes (as background job)
  * @access Private (Organization members with dids:manage permission)
  */
 router.post('/bulk-provision-by-area-code', authenticateToken, requireAnyPermission(['dids:manage', 'dids:manage_own']), async (req, res) => {
@@ -168,76 +169,135 @@ router.post('/bulk-provision-by-area-code', authenticateToken, requireAnyPermiss
             return res.status(400).json({ error: 'area_codes array is required and must not be empty' });
         }
         
-        console.log(`\n📞 Bulk provisioning DIDs for ${area_codes.length} area codes for org ${organization_id}`);
-        
-        const results = {
-            total: area_codes.length,
-            successful: [],
-            failed: []
-        };
-        
-        for (const areaCode of area_codes) {
-            try {
-                const trimmedAreaCode = String(areaCode).trim();
-                
-                if (!/^\d{3}$/.test(trimmedAreaCode)) {
-                    results.failed.push({
-                        area_code: trimmedAreaCode,
-                        error: 'Invalid area code format (must be 3 digits)'
-                    });
-                    continue;
+        // Check if there's already an active job for this organization
+        const existingJob = provisioningJobManager.getActiveJobForOrganization(organization_id);
+        if (existingJob) {
+            return res.status(409).json({ 
+                error: 'A provisioning job is already running for this organization',
+                jobId: existingJob.jobId,
+                progress: {
+                    current: existingJob.processedCount,
+                    total: existingJob.totalCount
                 }
-                
-                console.log(`   Attempting to purchase DID for area code ${trimmedAreaCode}...`);
-                const phoneNumber = await purchaseNewDID(trimmedAreaCode, organization_id);
-                
-                if (phoneNumber) {
-                    results.successful.push({
-                        area_code: trimmedAreaCode,
-                        phone_number: phoneNumber
-                    });
-                    console.log(`   ✅ Success: ${phoneNumber}`);
-                } else {
-                    results.failed.push({
-                        area_code: trimmedAreaCode,
-                        error: 'No available numbers found for this area code'
-                    });
-                    console.log(`   ❌ Failed: No numbers available`);
+            });
+        }
+        
+        // Create job and return immediately
+        const job = provisioningJobManager.createJob(organization_id, area_codes);
+        
+        console.log(`\n📞 Starting background bulk provisioning job ${job.jobId} for ${area_codes.length} area codes for org ${organization_id}`);
+        
+        // Return job ID immediately (don't await the background process)
+        res.json({ 
+            success: true, 
+            jobId: job.jobId,
+            totalCount: job.totalCount,
+            message: 'Provisioning job started successfully' 
+        });
+        
+        // Run provisioning in background (fire and forget)
+        processBulkProvisioningJob(job.jobId, organization_id, area_codes).catch(error => {
+            console.error(`[BulkProvision] Fatal error in job ${job.jobId}:`, error);
+            provisioningJobManager.completeJob(job.jobId, 'failed');
+        });
+        
+    } catch (error) {
+        console.error('Error starting bulk DID provisioning:', error);
+        res.status(500).json({ error: 'Failed to start provisioning job', details: error.message });
+    }
+});
+
+/**
+ * Background worker for processing bulk provisioning jobs
+ * Processes 5 area codes in parallel for maximum speed
+ */
+async function processBulkProvisioningJob(jobId, organizationId, areaCodes) {
+    const PARALLEL_BATCH_SIZE = 5; // Process 5 area codes simultaneously
+    const DELAY_BETWEEN_BATCHES = 500; // 500ms delay between batches
+    
+    console.log(`[BulkProvision] Job ${jobId} started - processing ${areaCodes.length} area codes with parallelism of ${PARALLEL_BATCH_SIZE}`);
+    
+    try {
+        // Process area codes in batches
+        for (let i = 0; i < areaCodes.length; i += PARALLEL_BATCH_SIZE) {
+            const batch = areaCodes.slice(i, i + PARALLEL_BATCH_SIZE);
+            
+            // Process batch in parallel
+            await Promise.all(batch.map(async (areaCode) => {
+                try {
+                    const trimmedAreaCode = String(areaCode).trim();
+                    
+                    // Validate area code format
+                    if (!/^\d{3}$/.test(trimmedAreaCode)) {
+                        provisioningJobManager.updateProgress(
+                            jobId,
+                            trimmedAreaCode,
+                            false,
+                            null,
+                            'Invalid area code format (must be 3 digits)'
+                        );
+                        return;
+                    }
+                    
+                    console.log(`[BulkProvision] Job ${jobId} - Attempting area code ${trimmedAreaCode}...`);
+                    const phoneNumber = await purchaseNewDID(trimmedAreaCode, organizationId);
+                    
+                    if (phoneNumber) {
+                        provisioningJobManager.updateProgress(jobId, trimmedAreaCode, true, phoneNumber);
+                        console.log(`[BulkProvision] Job ${jobId} - ✅ ${trimmedAreaCode}: ${phoneNumber}`);
+                    } else {
+                        provisioningJobManager.updateProgress(
+                            jobId,
+                            trimmedAreaCode,
+                            false,
+                            null,
+                            'No available numbers found for this area code'
+                        );
+                        console.log(`[BulkProvision] Job ${jobId} - ❌ ${trimmedAreaCode}: No numbers available`);
+                    }
+                    
+                } catch (error) {
+                    provisioningJobManager.updateProgress(
+                        jobId,
+                        areaCode,
+                        false,
+                        null,
+                        error.message || 'Unknown error'
+                    );
+                    console.log(`[BulkProvision] Job ${jobId} - ❌ ${areaCode}: ${error.message}`);
                 }
-                
-                await new Promise(resolve => setTimeout(resolve, 500));
-                
-            } catch (error) {
-                results.failed.push({
-                    area_code: areaCode,
-                    error: error.message || 'Unknown error'
-                });
-                console.log(`   ❌ Failed: ${error.message}`);
+            }));
+            
+            // Small delay between batches to avoid overwhelming Twilio API
+            if (i + PARALLEL_BATCH_SIZE < areaCodes.length) {
+                await new Promise(resolve => setTimeout(resolve, DELAY_BETWEEN_BATCHES));
             }
         }
         
-        if (results.successful.length > 0) {
-            console.log(`🔄 Clearing DID caches for org ${organization_id} after bulk provision`);
-            clearAllDIDCaches(organization_id);
+        // Job complete - get final stats
+        const job = provisioningJobManager.getJob(jobId);
+        if (job) {
+            // Clear caches if any numbers were provisioned
+            if (job.successfulNumbers.length > 0) {
+                console.log(`[BulkProvision] Job ${jobId} - Clearing DID caches for org ${organizationId}`);
+                clearAllDIDCaches(organizationId);
+                
+                console.log(`[BulkProvision] Job ${jobId} - Refreshing autodialer DID cache`);
+                await autodialer.loadOrganizationConfig(organizationId);
+            }
             
-            console.log(`🔄 Refreshing autodialer DID cache for org ${organization_id} after bulk provision`);
-            await autodialer.loadOrganizationConfig(organization_id);
+            // Mark job as completed
+            provisioningJobManager.completeJob(jobId, 'completed');
+            
+            console.log(`[BulkProvision] Job ${jobId} COMPLETED - ${job.successfulNumbers.length} successful, ${job.failedAreaCodes.length} failed`);
         }
         
-        console.log(`\n📊 Bulk Provision Results:`);
-        console.log(`   Total: ${results.total}`);
-        console.log(`   Successful: ${results.successful.length}`);
-        console.log(`   Failed: ${results.failed.length}\n`);
-        
-        res.json({ 
-            success: true, 
-            results 
-        });
     } catch (error) {
-        console.error('Error in bulk DID provisioning:', error);
-        res.status(500).json({ error: 'Failed to bulk provision DIDs', details: error.message });
+        console.error(`[BulkProvision] Job ${jobId} - Fatal error:`, error);
+        provisioningJobManager.completeJob(jobId, 'failed');
+        throw error;
     }
-});
+}
 
 // Enhanced DID Management Routes (New Architecture)
 
@@ -1190,6 +1250,50 @@ router.get('/rotation/state/:organization_id/:area_code', requireAnyPermission([
         console.error('Error getting rotation state:', error);
         res.status(500).json({
             error: 'Failed to get rotation state',
+            details: error.message
+        });
+    }
+});
+
+/**
+ * @route GET /api/v1/dids/provisioning-status/:organization_id
+ * @desc Get active provisioning job status for an organization
+ * @access Private (Organization members)
+ */
+router.get('/provisioning-status/:organization_id', requireAnyPermission(['dids:read', 'dids:read_own']), async (req, res) => {
+    try {
+        const { organization_id } = req.params;
+        const activeJob = provisioningJobManager.getActiveJobForOrganization(organization_id);
+        
+        if (!activeJob) {
+            return res.json({
+                success: true,
+                hasActiveJob: false,
+                job: null
+            });
+        }
+        
+        res.json({
+            success: true,
+            hasActiveJob: true,
+            job: {
+                jobId: activeJob.jobId,
+                status: activeJob.status,
+                progress: {
+                    current: activeJob.processedCount,
+                    total: activeJob.totalCount,
+                    percentage: Math.round((activeJob.processedCount / activeJob.totalCount) * 100),
+                    successCount: activeJob.successfulNumbers.length,
+                    failureCount: activeJob.failedAreaCodes.length
+                },
+                startTime: activeJob.startTime,
+                estimatedCompletionTime: activeJob.estimatedCompletionTime
+            }
+        });
+    } catch (error) {
+        console.error('Error getting provisioning status:', error);
+        res.status(500).json({
+            error: 'Failed to get provisioning status',
             details: error.message
         });
     }

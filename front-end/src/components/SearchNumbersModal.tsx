@@ -3,6 +3,7 @@ import { X, Search, Phone, Loader2, MapPin, ShoppingCart, Check, AlertCircle, Sp
 import { motion, AnimatePresence } from 'framer-motion';
 import { AvailableNumber } from '../types';
 import { formatPhoneNumber } from '../utils/format';
+import { io, Socket } from 'socket.io-client';
 
 interface BulkPurchaseResponse {
   success: boolean;
@@ -64,20 +65,147 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
   // Bulk provision state
   const [areaCodesInput, setAreaCodesInput] = useState('');
   const [bulkResults, setBulkResults] = useState<{successful: any[]; failed: any[]}>({successful: [], failed: []});
+  
+  // Background job state
+  const [provisioningJobId, setProvisioningJobId] = useState<string | null>(null);
+  const [provisioningProgress, setProvisioningProgress] = useState<{
+    current: number;
+    total: number;
+    percentage: number;
+    currentAreaCode: string | null;
+    successCount: number;
+    failureCount: number;
+    estimatedSecondsRemaining: number;
+  } | null>(null);
+  
+  // Socket.IO state
+  const [socket, setSocket] = useState<Socket | null>(null);
 
-  // Reset on modal open/close
+  // Check for active provisioning job on modal open
   useEffect(() => {
-    if (isOpen) {
-      setMode('search');
-      setCurrentStep('search');
-      setSelectedNumbers([]);
-      setSearchPerformed(false);
-      setAvailableNumbers([]);
-      setPurchaseResults([]);
-      setAreaCodesInput('');
-      setBulkResults({successful: [], failed: []});
-    }
-  }, [isOpen]);
+    if (!isOpen || !organizationId) return;
+    
+    const checkActiveJob = async () => {
+      try {
+        const token = localStorage.getItem('jwt_token');
+        const response = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/dids/provisioning-status/${organizationId}`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'X-Organization-ID': organizationId
+            }
+          }
+        );
+        
+        if (response.ok) {
+          const data = await response.json();
+          if (data.hasActiveJob && data.job) {
+            console.log('[Provisioning] Found active job on modal open:', data.job);
+            setProvisioningJobId(data.job.jobId);
+            setProvisioningProgress(data.job.progress);
+            setMode('bulk');
+            setCurrentStep('processing');
+            setIsProcessing(true);
+          } else {
+            // No active job - reset to default state
+            setMode('search');
+            setCurrentStep('search');
+            setSelectedNumbers([]);
+            setSearchPerformed(false);
+            setAvailableNumbers([]);
+            setPurchaseResults([]);
+            setAreaCodesInput('');
+            setBulkResults({successful: [], failed: []});
+            setProvisioningJobId(null);
+            setProvisioningProgress(null);
+          }
+        }
+      } catch (error) {
+        console.error('[Provisioning] Error checking active job:', error);
+        // Reset to default state on error
+        setMode('search');
+        setCurrentStep('search');
+        setProvisioningJobId(null);
+        setProvisioningProgress(null);
+      }
+    };
+    
+    checkActiveJob();
+  }, [isOpen, organizationId]);
+  
+  // Socket.IO connection
+  useEffect(() => {
+    if (!isOpen) return;
+    
+    const token = localStorage.getItem('jwt_token');
+    if (!token) return;
+    
+    const socketUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
+    const newSocket = io(socketUrl, {
+      path: '/api/v1/socket.io/',
+      auth: {
+        token: `Bearer ${token}`
+      },
+      transports: ['websocket', 'polling']
+    });
+    
+    newSocket.on('connect', () => {
+      console.log('[SearchNumbersModal] Socket.IO connected');
+      // Join organization room
+      if (organizationId) {
+        newSocket.emit('join', `org:${organizationId}`);
+      }
+    });
+    
+    newSocket.on('disconnect', (reason) => {
+      console.log('[SearchNumbersModal] Socket.IO disconnected:', reason);
+    });
+    
+    setSocket(newSocket);
+    
+    return () => {
+      newSocket.close();
+    };
+  }, [isOpen, organizationId]);
+  
+  // Socket.IO provisioning progress listener
+  useEffect(() => {
+    if (!socket || !organizationId || !provisioningJobId) return;
+    
+    const handleProgress = (data: any) => {
+      if (data.organizationId === organizationId && data.jobId === provisioningJobId) {
+        console.log('[Provisioning] Progress update:', data);
+        setProvisioningProgress(data.progress);
+      }
+    };
+    
+    const handleComplete = (data: any) => {
+      if (data.organizationId === organizationId && data.jobId === provisioningJobId) {
+        console.log('[Provisioning] Job complete:', data);
+        setBulkResults({
+          successful: data.successfulNumbers || [],
+          failed: data.failedAreaCodes || []
+        });
+        setCurrentStep('success');
+        setIsProcessing(false);
+        setProvisioningJobId(null);
+        setProvisioningProgress(null);
+        
+        if (onPurchaseComplete) {
+          onPurchaseComplete();
+        }
+      }
+    };
+    
+    socket.on('provisioning:progress', handleProgress);
+    socket.on('provisioning:complete', handleComplete);
+    
+    return () => {
+      socket.off('provisioning:progress', handleProgress);
+      socket.off('provisioning:complete', handleComplete);
+    };
+  }, [organizationId, provisioningJobId, onPurchaseComplete]);
 
   if (!isOpen) return null;
   
@@ -127,29 +255,49 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to provision numbers');
+        
+        // Handle 409 - job already running (reattach to existing job)
+        if (response.status === 409 && errorData.jobId) {
+          console.log(`[Provisioning] Job already running, reattaching to job ${errorData.jobId}`);
+          setProvisioningJobId(errorData.jobId);
+          setProvisioningProgress({
+            current: errorData.progress?.current || 0,
+            total: errorData.progress?.total || areaCodes.length,
+            percentage: Math.round(((errorData.progress?.current || 0) / (errorData.progress?.total || areaCodes.length)) * 100),
+            currentAreaCode: null,
+            successCount: 0,
+            failureCount: 0,
+            estimatedSecondsRemaining: 0
+          });
+          // Stay in processing state - Socket.IO will provide updates
+          return;
+        }
+        
+        throw new Error(errorData.error || 'Failed to start provisioning job');
       }
 
       const data = await response.json();
       
-      if (data.success && data.results) {
-        setBulkResults({
-          successful: data.results.successful || [],
-          failed: data.results.failed || []
+      if (data.success && data.jobId) {
+        // Job started - set job ID to listen for Socket.IO updates
+        setProvisioningJobId(data.jobId);
+        setProvisioningProgress({
+          current: 0,
+          total: data.totalCount || areaCodes.length,
+          percentage: 0,
+          currentAreaCode: null,
+          successCount: 0,
+          failureCount: 0,
+          estimatedSecondsRemaining: 0
         });
-        setCurrentStep('success');
-        
-        if (onPurchaseComplete) {
-          onPurchaseComplete();
-        }
+        console.log(`[Provisioning] Job started: ${data.jobId} for ${data.totalCount} area codes`);
       } else {
         throw new Error('Unexpected response format');
       }
     } catch (error: any) {
-      console.error('Error bulk provisioning:', error);
-      setError(error.message || 'Failed to provision numbers');
+      console.error('Error starting bulk provisioning:', error);
+      setError(error.message || 'Failed to start provisioning');
       setCurrentStep('search');
-    } finally {
       setIsProcessing(false);
     }
   };
@@ -738,21 +886,118 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
                 key="processing"
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="p-12 flex flex-col items-center justify-center space-y-6"
+                className="p-8 flex flex-col items-center justify-center space-y-8"
               >
+                {/* Warning Banner */}
                 <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-                  className="w-20 h-20 border-4 border-indigo-500 border-t-transparent rounded-full"
-                />
-                <div className="text-center">
-                  <h3 className="text-2xl font-bold text-white mb-2">
-                    {isProcessing ? 'Processing Your Purchase...' : 'Provisioning Numbers...'}
-                  </h3>
-                  <p className="text-slate-400">
-                    Please wait while we set up your phone numbers
-                  </p>
-                </div>
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="w-full bg-amber-500/10 border border-amber-500/30 rounded-xl p-4"
+                >
+                  <div className="flex items-start gap-3">
+                    <AlertCircle className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="text-amber-200 font-semibold mb-1">⚠️ Do Not Refresh This Page</p>
+                      <p className="text-amber-300/80 text-sm">
+                        Provisioning is happening in the background. This process may take several minutes depending on the number of area codes.
+                        You can safely close this modal and reopen it - your provisioning will continue.
+                      </p>
+                    </div>
+                  </div>
+                </motion.div>
+
+                {provisioningProgress && mode === 'bulk' ? (
+                  <>
+                    {/* Progress Bar */}
+                    <div className="w-full space-y-4">
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-slate-300 font-medium">
+                          Processing Area Codes...
+                        </span>
+                        <span className="text-indigo-400 font-bold">
+                          {provisioningProgress.percentage}%
+                        </span>
+                      </div>
+                      
+                      <div className="relative w-full h-3 bg-slate-700/50 rounded-full overflow-hidden">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${provisioningProgress.percentage}%` }}
+                          transition={{ duration: 0.5, ease: "easeOut" }}
+                          className="absolute inset-y-0 left-0 bg-gradient-to-r from-indigo-500 to-purple-600 rounded-full"
+                        >
+                          <motion.div
+                            animate={{ x: [0, 100] }}
+                            transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                            className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+                          />
+                        </motion.div>
+                      </div>
+                      
+                      <div className="flex items-center justify-between text-xs text-slate-400">
+                        <span>{provisioningProgress.current} / {provisioningProgress.total} area codes</span>
+                        <span>
+                          {provisioningProgress.estimatedSecondsRemaining > 0
+                            ? `~${Math.ceil(provisioningProgress.estimatedSecondsRemaining / 60)} min remaining`
+                            : 'Calculating...'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Live Status */}
+                    <div className="w-full bg-slate-700/30 border border-slate-600/50 rounded-xl p-6 space-y-4">
+                      {provisioningProgress.currentAreaCode && (
+                        <motion.div
+                          key={provisioningProgress.currentAreaCode}
+                          initial={{ opacity: 0, x: -10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          className="flex items-center gap-3"
+                        >
+                          <motion.div
+                            animate={{ rotate: 360 }}
+                            transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                            className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full flex-shrink-0"
+                          />
+                          <div>
+                            <p className="text-sm text-slate-400">Currently provisioning</p>
+                            <p className="text-white font-semibold">Area Code {provisioningProgress.currentAreaCode}</p>
+                          </div>
+                        </motion.div>
+                      )}
+                      
+                      <div className="grid grid-cols-2 gap-4 pt-4 border-t border-slate-600/50">
+                        <div className="text-center">
+                          <div className="text-2xl font-bold text-emerald-400">
+                            {provisioningProgress.successCount}
+                          </div>
+                          <div className="text-xs text-slate-400 mt-1">Successful</div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-2xl font-bold text-red-400">
+                            {provisioningProgress.failureCount}
+                          </div>
+                          <div className="text-xs text-slate-400 mt-1">Failed</div>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <motion.div
+                      animate={{ rotate: 360 }}
+                      transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                      className="w-20 h-20 border-4 border-indigo-500 border-t-transparent rounded-full"
+                    />
+                    <div className="text-center">
+                      <h3 className="text-2xl font-bold text-white mb-2">
+                        {mode === 'bulk' ? 'Starting Provisioning...' : 'Processing Your Purchase...'}
+                      </h3>
+                      <p className="text-slate-400">
+                        Please wait while we set up your phone numbers
+                      </p>
+                    </div>
+                  </>
+                )}
               </motion.div>
             )}
 

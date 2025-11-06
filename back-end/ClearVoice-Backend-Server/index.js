@@ -8912,6 +8912,11 @@ import { initializeCampaignMonitorSocket } from './src/domains/telephony/service
 initializeCampaignMonitorSocket(io);
 console.log('[Server] Campaign Monitor Socket.io initialized');
 
+// Initialize Provisioning Job Manager with Socket.IO
+import provisioningJobManager from './src/domains/telephony/services/ProvisioningJobManager.js';
+provisioningJobManager.setSocketIO(io);
+console.log('[Server] Provisioning Job Manager Socket.io initialized');
+
 // Socket.IO authentication middleware
 io.use(async (socket, next) => {
     try {
