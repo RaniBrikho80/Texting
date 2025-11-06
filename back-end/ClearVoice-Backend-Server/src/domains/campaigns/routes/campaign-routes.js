@@ -666,20 +666,20 @@ router.post('/:campaignId/launch', authenticateToken, requirePermission('campaig
     try {
         const campaign = await campaignService.launchCampaign(organization_id, campaignId);
         
-        // Automatically start the autodialer when campaign is launched
+        // Start the autodialer asynchronously (don't wait for it to complete)
         logInfo('CampaignRoutes', `Starting autodialer for organization ${organization_id} due to campaign launch`);
-        try {
-            const autodialerStarted = await autodialer.start(organization_id);
+        autodialer.start(organization_id).then(autodialerStarted => {
             if (autodialerStarted) {
                 logInfo('CampaignRoutes', `Autodialer started successfully for organization ${organization_id}`);
             } else {
                 logInfo('CampaignRoutes', `Autodialer was already running for organization ${organization_id}`);
             }
-        } catch (autodialerError) {
+        }).catch(autodialerError => {
             logError('CampaignRoutes', `Failed to start autodialer for organization ${organization_id}`, autodialerError);
             // Don't fail the campaign launch if autodialer fails to start
-        }
+        });
         
+        // Respond immediately without waiting for autodialer
         res.json({
             success: true,
             message: 'Campaign launched successfully',
@@ -764,20 +764,20 @@ router.post('/:campaignId/resume', authenticateToken, requirePermission('campaig
     try {
         const campaign = await campaignService.resumeCampaign(organization_id, campaignId);
         
-        // Automatically start the autodialer when campaign is resumed
+        // Start the autodialer asynchronously (don't wait for it to complete)
         logInfo('CampaignRoutes', `Starting autodialer for organization ${organization_id} due to campaign resume`);
-        try {
-            const autodialerStarted = await autodialer.start(organization_id);
+        autodialer.start(organization_id).then(autodialerStarted => {
             if (autodialerStarted) {
                 logInfo('CampaignRoutes', `Autodialer started successfully for organization ${organization_id}`);
             } else {
                 logInfo('CampaignRoutes', `Autodialer was already running for organization ${organization_id}`);
             }
-        } catch (autodialerError) {
+        }).catch(autodialerError => {
             logError('CampaignRoutes', `Failed to start autodialer for organization ${organization_id}`, autodialerError);
             // Don't fail the campaign resume if autodialer fails to start
-        }
+        });
         
+        // Respond immediately without waiting for autodialer
         res.json({
             success: true,
             message: 'Campaign resumed successfully',
