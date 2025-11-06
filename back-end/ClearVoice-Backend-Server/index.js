@@ -3006,7 +3006,29 @@ async function analyzeCampaignCallTranscript(callSid, ultravoxCallId, campaignId
     
     // Get campaign details to determine campaign type
     const campaignService = new CampaignService(supabase);
-    const campaign = await campaignService.getCampaign(organizationId, campaignId);
+    let campaign;
+    try {
+      campaign = await campaignService.getCampaign(organizationId, campaignId);
+    } catch (campaignError) {
+      // Only skip if campaign genuinely doesn't exist (PGRST116 = no rows found or "Campaign not found")
+      // Rethrow any other errors (Supabase outages, permission errors, etc.) to surface production issues
+      const isCampaignNotFound = 
+        campaignError.code === 'PGRST116' || 
+        campaignError.message?.includes('Campaign not found') ||
+        campaignError.message?.includes('JSON object requested, multiple (or no) rows returned');
+      
+      if (isCampaignNotFound) {
+        console.log(`[Campaign Analysis] Campaign ${campaignId} not found (likely deleted test campaign), skipping analysis for call ${callSid}`);
+        callsBeingAnalyzed.delete(callSid);
+        return;
+      }
+      
+      // Real error - rethrow to surface production issues
+      console.error(`[Campaign Analysis] Failed to fetch campaign ${campaignId} for call ${callSid}:`, campaignError);
+      callsBeingAnalyzed.delete(callSid);
+      throw campaignError;
+    }
+    
     const campaignType = campaign.description || 'general'; // Use description as campaign type hint
     
     // Analyze the transcript
