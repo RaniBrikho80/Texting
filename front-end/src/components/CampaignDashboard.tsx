@@ -129,6 +129,7 @@ export function CampaignDashboard() {
   // Socket.IO for real-time campaign updates
   const socketRef = useRef<Socket | null>(null);
   const [socketConnected, setSocketConnected] = useState(false);
+  const activeCampaignIdRef = useRef<string | null>(null);
   
   // Pagination, Search, and Filtering State
   const [currentPage, setCurrentPage] = useState(1);
@@ -232,7 +233,7 @@ export function CampaignDashboard() {
     // Listen for campaign progress updates
     socket.on('campaign:progress', (data) => {
       console.log('[CampaignDashboard] Received campaign progress update:', data);
-      if (activeCampaign?.id === data.campaignId) {
+      if (activeCampaignIdRef.current === data.campaignId) {
         setCampaignProgress(data.progress);
       }
     });
@@ -240,7 +241,7 @@ export function CampaignDashboard() {
     // Listen for campaign stats updates
     socket.on('campaign:stats', (data) => {
       console.log('[CampaignDashboard] Received campaign stats update:', data);
-      if (activeCampaign?.id === data.campaignId) {
+      if (activeCampaignIdRef.current === data.campaignId) {
         setCampaignStats(data.stats);
       }
     });
@@ -248,7 +249,7 @@ export function CampaignDashboard() {
     // Listen for combined campaign updates
     socket.on('campaign:update', (data) => {
       console.log('[CampaignDashboard] Received campaign update:', data);
-      if (activeCampaign?.id === data.campaignId) {
+      if (activeCampaignIdRef.current === data.campaignId) {
         if (data.progress) setCampaignProgress(data.progress);
         if (data.stats) setCampaignStats(data.stats);
       }
@@ -257,7 +258,7 @@ export function CampaignDashboard() {
     // Listen for campaign status changes
     socket.on('campaign:status-change', (data) => {
       console.log('[CampaignDashboard] Campaign status changed:', data);
-      if (activeCampaign?.id === data.campaignId) {
+      if (activeCampaignIdRef.current === data.campaignId) {
         // Refresh campaigns to get latest status
         fetchCampaigns(false);
       }
@@ -273,6 +274,9 @@ export function CampaignDashboard() {
 
   // Join/leave campaign rooms when active campaign changes
   useEffect(() => {
+    // Update ref to track current active campaign ID for Socket.IO listeners
+    activeCampaignIdRef.current = activeCampaign?.id || null;
+
     const socket = socketRef.current;
     if (!socket || !socket.connected) return;
 
