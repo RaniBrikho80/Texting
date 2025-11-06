@@ -42,7 +42,7 @@ import { createServer } from 'http'; // Keeping
 import { Server as SocketIOServer } from 'socket.io';
 import { getMatchingDID, checkDIDCoverage, autoProvisionDIDs, getTwilioClientForOrganization } from './src/domains/telephony/services/dids.js';
 import autodialer from './src/domains/campaigns/services/autodialer.js';
-import { selectedTools, createUltravoxCall, getUltravoxCallDetails, getUltravoxRecordingUrl } from './src/domains/telephony/services/ultravox.js';
+import { selectedTools, createUltravoxCall, getUltravoxCallDetails, getUltravoxCallTranscript, getUltravoxRecordingUrl } from './src/domains/telephony/services/ultravox.js';
 import xmlbuilder from 'xmlbuilder';
 import { v4 as uuidv4 } from 'uuid';
 import { readFileSync } from 'fs';
@@ -2968,10 +2968,10 @@ async function analyzeCampaignCallTranscript(callSid, ultravoxCallId, campaignId
     // Wait a bit for the call to fully complete and transcript to be available
     await new Promise(resolve => setTimeout(resolve, 5000));
     
-    // Get the Ultravox call details to retrieve the transcript
-    const callDetails = await getUltravoxCallDetails(ultravoxCallId);
+    // Get the Ultravox call transcript using the proper transcript fetching function
+    const transcriptResult = await getUltravoxCallTranscript(ultravoxCallId);
     
-    if (!callDetails || !callDetails.transcript) {
+    if (!transcriptResult || !transcriptResult.transcript) {
       if (retryCount < MAX_RETRIES) {
         console.log(`[Campaign Analysis] No transcript available yet for call ${callSid}, will retry in ${RETRY_DELAY/1000}s (attempt ${retryCount + 1}/${MAX_RETRIES + 1})`);
         
@@ -2995,8 +2995,10 @@ async function analyzeCampaignCallTranscript(callSid, ultravoxCallId, campaignId
       }
     }
     
+    console.log(`[Campaign Analysis] Transcript fetched for call ${callSid}: ${transcriptResult.messageCount} messages, ${transcriptResult.transcript.length} characters`);
+    
     // Check if transcript is substantial enough to analyze (avoid analyzing very short calls)
-    if (callDetails.transcript.length < 100) {
+    if (transcriptResult.transcript.length < 100) {
       console.log(`[Campaign Analysis] Transcript too short for call ${callSid}, skipping analysis`);
       callsBeingAnalyzed.delete(callSid);
       return;
@@ -3008,7 +3010,7 @@ async function analyzeCampaignCallTranscript(callSid, ultravoxCallId, campaignId
     const campaignType = campaign.description || 'general'; // Use description as campaign type hint
     
     // Analyze the transcript
-    const analysis = await analyzeCampaignTranscript(callDetails.transcript, campaignType);
+    const analysis = await analyzeCampaignTranscript(transcriptResult.transcript, campaignType);
     
     console.log(`[Campaign Analysis] Analysis complete for call ${callSid}: ${analysis.isSuccess ? 'SUCCESS' : 'FAILURE'} (${analysis.confidence}%)`);
     
