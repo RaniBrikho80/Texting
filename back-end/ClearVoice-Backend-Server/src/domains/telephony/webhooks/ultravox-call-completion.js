@@ -134,7 +134,8 @@ export async function handleUltravoxCallCompletion(req, res) {
         const callStartTime = callData.created;
         const callEndTime = callData.ended;
         const status = 'completed';
-        const phone_number = metadata.phone_number || null;
+        // Support both snake_case and camelCase from metadata
+        const phone_number = metadata.phoneNumber || metadata.phone_number || null;
 
         logInfo('UltravoxWebhook', `Processing call completion for call ${ultravoxCallId}`);
         
@@ -170,6 +171,7 @@ export async function handleUltravoxCallCompletion(req, res) {
             organization_id: organizationId,
             ultravox_call_id: ultravoxCallId,
             twilio_call_sid: twilioCallSid,
+            caller_phone_number: phone_number || 'unknown', // Required field, use 'unknown' if null
             phone_number: phone_number,
             call_start_time: callStartTime || new Date().toISOString(),
             call_end_time: callEndTime || new Date().toISOString(),
