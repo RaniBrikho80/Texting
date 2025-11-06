@@ -190,6 +190,61 @@ async function getEnterpriseUsageOverview(req, res) {
 
         const usageRecords = allUsageRecords;
 
+        // ALSO fetch DID usage records (phone number provisioning and monthly fees)
+        let allDIDUsageRecords = [];
+        let didPage = 0;
+        let hasMoreDIDData = true;
+
+        while (hasMoreDIDData) {
+            const from = didPage * PAGE_SIZE;
+            const to = from + PAGE_SIZE - 1;
+
+            const { data: didPageData, error: didPageError } = await supabase
+                .from('did_usage_records')
+                .select(`
+                    id,
+                    organization_id,
+                    phone_number_id,
+                    usage_type,
+                    description,
+                    created_at,
+                    amount_cents,
+                    billed_at
+                `)
+                .eq('organization_id', organizationId)
+                .gte('created_at', rangeStart.toISOString())
+                .lte('created_at', rangeEnd.toISOString())
+                .not('billed_at', 'is', null) // Only include billed charges
+                .order('created_at', { ascending: false })
+                .range(from, to);
+
+            if (didPageError) {
+                logError('EnterpriseBilling', `Failed to get DID usage records (page ${didPage}): ${didPageError.message}`);
+                // Don't fail the entire request, just skip DID charges
+                hasMoreDIDData = false;
+            } else if (didPageData && didPageData.length > 0) {
+                allDIDUsageRecords = allDIDUsageRecords.concat(didPageData);
+                didPage++;
+                
+                if (didPageData.length < PAGE_SIZE) {
+                    hasMoreDIDData = false;
+                }
+            } else {
+                hasMoreDIDData = false;
+            }
+        }
+
+        const didUsageRecords = allDIDUsageRecords;
+
+        // Calculate DID charges total
+        const didTotalChargesCents = didUsageRecords.reduce((sum, record) => {
+            return sum + (parseInt(record.amount_cents) || 0);
+        }, 0);
+
+        logInfo('EnterpriseBilling', 
+            `Found ${didUsageRecords.length} DID usage records totaling $${(didTotalChargesCents / 100).toFixed(2)}`
+        );
+
         // Calculate totals from ACTUAL usage records (source of truth)
         // This includes both Ultravox ($0.25/min) and Twilio ($0.02/min) charges
         const totals = usageRecords.reduce((acc, record) => {
@@ -322,7 +377,9 @@ async function getEnterpriseUsageOverview(req, res) {
                 total_calls: total_calls,
                 total_seconds: Math.round(totals.total_seconds),
                 total_billed_minutes: Math.round(totals.total_minutes),
-                total_charges_dollars: totals.total_charges_cents / 100,
+                total_charges_dollars: (totals.total_charges_cents + didTotalChargesCents) / 100, // Include DID charges
+                call_charges_dollars: totals.total_charges_cents / 100,
+                did_charges_dollars: didTotalChargesCents / 100,
                 average_call_duration_seconds: total_calls > 0 
                     ? Math.round(totals.total_seconds / total_calls)
                     : 0,
@@ -345,7 +402,9 @@ async function getEnterpriseUsageOverview(req, res) {
 
         logInfo('EnterpriseBilling', 
             `Usage overview fetched for org ${organizationId}: ${total_calls} calls, ` +
-            `${Math.round(totals.total_minutes)} billed minutes, $${(totals.total_charges_cents / 100).toFixed(2)}`
+            `${Math.round(totals.total_minutes)} billed minutes, ` +
+            `$${(totals.total_charges_cents / 100).toFixed(2)} calls + $${(didTotalChargesCents / 100).toFixed(2)} DIDs = ` +
+            `$${((totals.total_charges_cents + didTotalChargesCents) / 100).toFixed(2)} total`
         );
         
         res.json(response);
