@@ -76,7 +76,7 @@ export async function handleUltravoxCallCompletion(req, res) {
         // Look up the call in our database to get organization_id and other metadata
         const { data: existingCall, error: callLookupError } = await supabase
             .from('calls')
-            .select('id, metadata, organization_id, call_sid, campaign_id')
+            .select('id, metadata, organization_id, call_sid, campaign_id, from_number, to_number')
             .eq('ultravox_call_id', ultravoxCallId)
             .single();
         
@@ -134,8 +134,9 @@ export async function handleUltravoxCallCompletion(req, res) {
         const callStartTime = callData.created;
         const callEndTime = callData.ended;
         const status = 'completed';
-        // Support both snake_case and camelCase from metadata
-        const phone_number = metadata.phoneNumber || metadata.phone_number || null;
+        // Support both snake_case and camelCase from metadata, with fallback to calls table
+        const phone_number = metadata.phoneNumber || metadata.phone_number || existingCall.from_number || null;
+        const called_number = existingCall.to_number || null;
 
         logInfo('UltravoxWebhook', `Processing call completion for call ${ultravoxCallId}`);
         
@@ -172,6 +173,7 @@ export async function handleUltravoxCallCompletion(req, res) {
             ultravox_call_id: ultravoxCallId,
             twilio_call_sid: twilioCallSid,
             caller_phone_number: phone_number || 'unknown', // Required field, use 'unknown' if null
+            called_phone_number: called_number || 'unknown', // Required field, use 'unknown' if null
             phone_number: phone_number,
             call_start_time: callStartTime || new Date().toISOString(),
             call_end_time: callEndTime || new Date().toISOString(),
