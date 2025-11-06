@@ -7,7 +7,8 @@
 import OpenAI from 'openai';
 
 const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY
+  apiKey: process.env.OPENROUTER_API_KEY,
+  baseURL: 'https://openrouter.ai/api/v1'
 });
 
 export class ConversationMemoryExtractor {
@@ -34,7 +35,7 @@ export class ConversationMemoryExtractor {
       const systemPrompt = this.buildExtractionPrompt(agentType, previousMemory);
       
       const response = await openai.chat.completions.create({
-        model: 'gpt-4o',
+        model: 'google/gemini-2.0-flash-exp:free',
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: `Analyze this conversation transcript:\n\n${transcript}` }
@@ -271,7 +272,7 @@ Pay attention to:
   static async quickSentimentAnalysis(transcript) {
     try {
       const response = await openai.chat.completions.create({
-        model: 'gpt-4o-mini',
+        model: 'google/gemini-2.0-flash-exp:free',
         messages: [
           { 
             role: 'system', 
