@@ -4,7 +4,8 @@ import {
   X, 
   Settings, 
   Save, 
-  Eye, 
+  Eye,
+  EyeOff, 
   Copy, 
   RefreshCw, 
   AlertCircle,
@@ -77,6 +78,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
   const [activeTab, setActiveTab] = useState<'editor' | 'templates' | 'variables' | 'preview' | 'tools'>('editor');
   const [configurationStatus, setConfigurationStatus] = useState<'draft' | 'published' | null>(null);
   const [showPublishConfirm, setShowPublishConfirm] = useState(false);
+  const [showInjectedPrompt, setShowInjectedPrompt] = useState(false);
   
   // Prompt data
   const [promptContent, setPromptContent] = useState('');
@@ -719,35 +721,66 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                     >
                       {/* Unified Prompt Content Section */}
                       <div className="flex-1 flex flex-col min-h-0">
+                        {/* Header with Label, Toggle, and Copy */}
                         <div className="flex items-center justify-between mb-3">
                           <label className="block text-sm font-medium text-slate-300">
                             Prompt Content
                           </label>
-                          <button
-                            onClick={() => copyToClipboard(promptContent)}
-                            className="text-xs text-slate-400 hover:text-white flex items-center gap-1 px-2 py-1 rounded hover:bg-slate-700/30"
-                          >
-                            <Copy className="w-3 h-3" />
-                            Copy
-                          </button>
+                          
+                          <div className="flex items-center gap-2">
+                            {/* Toggle Button */}
+                            <button
+                              onClick={() => setShowInjectedPrompt(!showInjectedPrompt)}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 flex items-center gap-2 ${
+                                showInjectedPrompt
+                                  ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                                  : 'bg-slate-700/50 text-slate-400 border border-slate-600/50 hover:bg-slate-700'
+                              }`}
+                            >
+                              {showInjectedPrompt ? (
+                                <>
+                                  <Eye className="w-4 h-4" />
+                                  With Injections
+                                </>
+                              ) : (
+                                <>
+                                  <EyeOff className="w-4 h-4" />
+                                  Raw Prompt
+                                </>
+                              )}
+                            </button>
+                            
+                            {/* Copy Button */}
+                            <button
+                              onClick={() => copyToClipboard(promptContent)}
+                              className="text-xs text-slate-400 hover:text-white flex items-center gap-1 px-2 py-1 rounded hover:bg-slate-700/30"
+                            >
+                              <Copy className="w-3 h-3" />
+                              Copy
+                            </button>
+                          </div>
                         </div>
                         
-                        {/* Prompt Preview Panel (Shows Injections) */}
-                        <PromptPreviewPanel
-                          agentId={campaign?.id || ''}
-                          agentType={isReceptionist ? 'receptionist' : 'campaign'}
-                          rawPrompt={promptContent}
-                          className="mb-3"
-                        />
-                        
-                        {/* Editable Textarea */}
-                        <textarea
-                          value={promptContent}
-                          onChange={(e) => setPromptContent(e.target.value)}
-                          placeholder="Enter your AI agent prompt here. Use {{variable_name}} for template variables..."
-                          className="flex-1 w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white placeholder-slate-500 
-                                   focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none font-mono text-sm"
-                        />
+                        {/* Switchable Content Area */}
+                        {showInjectedPrompt ? (
+                          /* Preview Mode - Read-only with Injections */
+                          <PromptPreviewPanel
+                            agentId={campaign?.id || ''}
+                            agentType={isReceptionist ? 'receptionist' : 'campaign'}
+                            rawPrompt={promptContent}
+                            showInjected={true}
+                            className="flex-1"
+                          />
+                        ) : (
+                          /* Edit Mode - Editable Textarea */
+                          <textarea
+                            value={promptContent}
+                            onChange={(e) => setPromptContent(e.target.value)}
+                            placeholder="Enter your AI agent prompt here. Use {{variable_name}} for template variables..."
+                            className="flex-1 w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white placeholder-slate-500 
+                                     focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none font-mono text-sm"
+                          />
+                        )}
                       </div>
                     </motion.div>
                   )}
