@@ -163,37 +163,43 @@ export async function handleUltravoxCallCompletion(req, res) {
 
         const isEnterprise = organization.billing_model === 'enterprise';
         const serviceType = metadata.service_type || 'receptionist';
+        const isCampaignCall = !!metadata.campaign_id;
         
         // Determine if call is legitimate (minimum 6 seconds for billing)
         const isLegitimate = durationSeconds >= 6;
         
-        // Log the call event to receptionist_call_events
-        const callEventData = {
-            organization_id: organizationId,
-            ultravox_call_id: ultravoxCallId,
-            twilio_call_sid: twilioCallSid,
-            caller_phone_number: phone_number || 'unknown', // Required field, use 'unknown' if null
-            called_phone_number: called_number || 'unknown', // Required field, use 'unknown' if null
-            phone_number: phone_number,
-            call_start_time: callStartTime || new Date().toISOString(),
-            call_end_time: callEndTime || new Date().toISOString(),
-            call_duration_seconds: durationSeconds,
-            is_legitimate_call: isLegitimate,
-            validation_status: isLegitimate ? 'validated' : 'spam',
-            call_category: isLegitimate ? 'business' : 'spam',
-            legitimacy_confidence: isLegitimate ? 0.95 : 0.10,
-            billing_notes: isEnterprise ? 'enterprise_per_minute_billing' : 'subscription_billing'
-        };
+        // Log the call event to receptionist_call_events ONLY for receptionist calls
+        // Campaign calls should not be logged in receptionist_call_events
+        if (!isCampaignCall) {
+            const callEventData = {
+                organization_id: organizationId,
+                ultravox_call_id: ultravoxCallId,
+                twilio_call_sid: twilioCallSid,
+                caller_phone_number: phone_number || 'unknown', // Required field, use 'unknown' if null
+                called_phone_number: called_number || 'unknown', // Required field, use 'unknown' if null
+                phone_number: phone_number,
+                call_start_time: callStartTime || new Date().toISOString(),
+                call_end_time: callEndTime || new Date().toISOString(),
+                call_duration_seconds: durationSeconds,
+                is_legitimate_call: isLegitimate,
+                validation_status: isLegitimate ? 'validated' : 'spam',
+                call_category: isLegitimate ? 'business' : 'spam',
+                legitimacy_confidence: isLegitimate ? 0.95 : 0.10,
+                billing_notes: isEnterprise ? 'enterprise_per_minute_billing' : 'subscription_billing'
+            };
 
-        const { data: callEvent, error: eventError } = await supabase
-            .from('receptionist_call_events')
-            .insert(callEventData)
-            .select()
-            .single();
+            const { data: callEvent, error: eventError } = await supabase
+                .from('receptionist_call_events')
+                .insert(callEventData)
+                .select()
+                .single();
 
-        if (eventError) {
-            logError('UltravoxWebhook', `Failed to log call event: ${eventError.message}`);
-            // Continue processing even if logging fails
+            if (eventError) {
+                logError('UltravoxWebhook', `Failed to log call event: ${eventError.message}`);
+                // Continue processing even if logging fails
+            }
+        } else {
+            logDebug('UltravoxWebhook', `Skipping receptionist_call_events insert for campaign call ${ultravoxCallId}`);
         }
 
         // Handle enterprise billing
