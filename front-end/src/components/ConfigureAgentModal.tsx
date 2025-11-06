@@ -169,13 +169,20 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
         ? `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/receptionists/${campaign.id}/voice-config`
         : `${import.meta.env.VITE_API_BASE_URL}/api/v1/admin/campaigns/${campaign.id}/voice-config`;
       
+      console.log(`[ConfigureAgent] Loading voice config from: ${endpoint}`);
       const response = await fetchWithAuth(endpoint);
       
       if (response.ok) {
         const data = await response.json();
+        console.log(`[ConfigureAgent] Voice config response:`, data);
         if (data.success && data.voice_config) {
           setVoiceConfig(data.voice_config);
+          console.log(`[ConfigureAgent] Voice config loaded:`, data.voice_config);
+        } else {
+          console.log(`[ConfigureAgent] No voice config found in response`);
         }
+      } else {
+        console.log(`[ConfigureAgent] Voice config request failed:`, response.status);
       }
     } catch (error) {
       console.error(`Error loading ${entityLabel} voice config:`, error);
@@ -710,15 +717,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                       animate={{ opacity: 1, x: 0 }}
                       className="h-full flex flex-col"
                     >
-                      {/* Prompt Preview Toggle */}
-                      <PromptPreviewPanel
-                        agentId={campaign?.id || ''}
-                        agentType={isReceptionist ? 'receptionist' : 'campaign'}
-                        rawPrompt={promptContent}
-                        className="mb-4"
-                      />
-                      
-                      {/* Main Prompt Editor - Takes Most Space */}
+                      {/* Unified Prompt Content Section */}
                       <div className="flex-1 flex flex-col min-h-0">
                         <div className="flex items-center justify-between mb-3">
                           <label className="block text-sm font-medium text-slate-300">
@@ -732,6 +731,16 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                             Copy
                           </button>
                         </div>
+                        
+                        {/* Prompt Preview Panel (Shows Injections) */}
+                        <PromptPreviewPanel
+                          agentId={campaign?.id || ''}
+                          agentType={isReceptionist ? 'receptionist' : 'campaign'}
+                          rawPrompt={promptContent}
+                          className="mb-3"
+                        />
+                        
+                        {/* Editable Textarea */}
                         <textarea
                           value={promptContent}
                           onChange={(e) => setPromptContent(e.target.value)}
@@ -1099,15 +1108,41 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
               
               {/* Publish Button */}
               <motion.button
-                onClick={() => setShowPublishConfirm(true)}
-                disabled={saving || publishing || !promptContent.trim() || !voiceConfig}
+                onClick={() => {
+                  console.log('[ConfigureAgent] Publish button clicked', {
+                    saving,
+                    publishing,
+                    hasPrompt: !!promptContent.trim(),
+                    voiceConfig,
+                    canPublish: !saving && !publishing && promptContent.trim() && voiceConfig
+                  });
+                  
+                  // Validation checks with clear error messages
+                  if (!promptContent.trim()) {
+                    setError('Prompt content is required before publishing');
+                    return;
+                  }
+                  
+                  if (!voiceConfig) {
+                    setError('Please select a voice before publishing');
+                    return;
+                  }
+                  
+                  if (saving || publishing) {
+                    return; // Already in progress
+                  }
+                  
+                  setShowPublishConfirm(true);
+                }}
+                disabled={saving || publishing}
                 whileHover={{ scale: (saving || publishing) ? 1 : 1.02 }}
                 whileTap={{ scale: (saving || publishing) ? 1 : 0.98 }}
                 title={!voiceConfig ? 'Please select a voice before publishing' : ''}
-                className="px-6 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg 
+                className={`px-6 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg 
                          font-medium shadow-lg hover:from-green-600 hover:to-emerald-700 
-                         disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200
-                         flex items-center gap-2"
+                         transition-all duration-200 flex items-center gap-2
+                         ${(saving || publishing) ? 'opacity-50 cursor-not-allowed' : ''}
+                         ${!voiceConfig || !promptContent.trim() ? 'opacity-70' : ''}`}
               >
                 {publishing ? (
                   <>
@@ -1121,6 +1156,14 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                   </>
                 )}
               </motion.button>
+              
+              {/* Voice Selection Warning */}
+              {!voiceConfig && (
+                <p className="text-xs text-orange-400 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  Select a voice to enable publishing
+                </p>
+              )}
             </div>
           </div>
         </motion.div>

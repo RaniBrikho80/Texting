@@ -286,17 +286,8 @@ export function PromptPreviewPanel({ agentId, agentType, rawPrompt, className = 
 
   return (
     <div className={className}>
-      {/* Toggle Header */}
-      <div className="flex items-center justify-between mb-3">
-        <label className="block text-sm font-medium text-slate-300">
-          Prompt Content
-          {showInjected && previewData && (
-            <span className="ml-2 text-xs text-purple-400">
-              ({previewData.metadata.totalEntriesInjected} items injected)
-            </span>
-          )}
-        </label>
-        
+      {/* Toggle Button */}
+      <div className="flex items-center justify-end mb-3">
         <button
           onClick={() => setShowInjected(!showInjected)}
           className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
@@ -308,7 +299,7 @@ export function PromptPreviewPanel({ agentId, agentType, rawPrompt, className = 
           {showInjected ? (
             <>
               <Eye className="w-4 h-4" />
-              Final Prompt (with injections)
+              With Injections
             </>
           ) : (
             <>
