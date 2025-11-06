@@ -1,0 +1,26 @@
+2025-11-06T20:45:25.233Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign c9446452-2397-456e-a354-dae84a17dc6d...
+[2025-11-06T20:45:25.389Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: {
+  canMakeCall: false,
+  reason: 'Outside dialing window',
+  limits: undefined
+}
+[2025-11-06T20:45:25.389Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: 920ce354-6b1f-46a7-b1d4-e955b3d6a396 ===
+[2025-11-06T20:45:30.135Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call a7628844-efa2-4345-a856-5737c2c52922: 11 messages across 1 pages, 728 characters
+[Campaign Analysis] Transcript fetched for call CA14be38a410ef688462bd7d293b4b04ff: 11 messages, 728 characters
+[2025-11-06T20:45:30.179Z] 🟠 IMPORTANT [CampaignService] Failed to get campaign 222207e8-e700-451e-8e26-1ebfed731181 for organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde Error: Failed to get campaign: JSON object requested, multiple (or no) rows returned
+    at CampaignService.getCampaign (file:///root/ClearVoice-Backend-Server/src/domains/campaigns/services/CampaignService.js:264:23)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async analyzeCampaignCallTranscript (file:///root/ClearVoice-Backend-Server/index.js:3011:18)
+    at async Immediate.<anonymous> (file:///root/ClearVoice-Backend-Server/index.js:2321:25)
+[Campaign Analysis] Campaign 222207e8-e700-451e-8e26-1ebfed731181 not found (likely deleted test campaign), skipping analysis for call CA14be38a410ef688462bd7d293b4b04ff
+✅ Sync #9 completed in 24922ms
+
+🔄 [2025-11-06T20:45:52.911Z] Starting Twilio sync #10...
+📋 Found 32 organizations with Twilio credentials (1 blacklisted)
+[2025-11-06T20:45:53.855Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 2/60 active orgs
+[2025-11-06T20:45:54.855Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 39f2c6df-be0a-4bd3-af25-0ea3683bafde ===
+[2025-11-06T20:45:54.856Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde...
+[2025-11-06T20:45:54.892Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-11-06T20:45:54.893Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '222207e8-e700-45
