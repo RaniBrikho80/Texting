@@ -615,9 +615,11 @@ export function CampaignDashboard() {
       );
 
       await fetchCampaigns(false);
-    } catch (error) {
+    } catch (error: any) {
       console.error(`Error ${action}ing campaign:`, error);
-      setError(`Failed to ${action} campaign`);
+      // Extract the actual error message from the API response
+      const errorMessage = error?.response?.data?.message || `Failed to ${action} campaign`;
+      setError(errorMessage);
     } finally {
       setActionLoading(null);
     }
