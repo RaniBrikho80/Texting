@@ -1,0 +1,47 @@
+
+[2025-11-06T21:18:15.723Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call fc6add15-6439-4102-8aa1-60271b145d3b
+[2025-11-06T21:18:15.763Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  endpoint: '/api/v1/webhooks/ultravox/call-ended'
+}
+[2025-11-06T21:18:15.764Z] 🔵 INFO [UltravoxWebhook] Using Ultravox billedDuration: 60s (60s) for call fc6add15-6439-4102-8aa1-60271b145d3b
+[2025-11-06T21:18:15.764Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call fc6add15-6439-4102-8aa1-60271b145d3b
+[2025-11-06T21:18:15.851Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to log call event: numeric field overflow
+[2025-11-06T21:18:15.851Z] 🔵 INFO [UltravoxWebhook] Processing enterprise billing for organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-11-06T21:18:15.887Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to track enterprise usage: Could not choose the best candidate function between: public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => character varying, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb), public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => uuid, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb)
+[2025-11-06T21:18:15.887Z] 🔵 INFO [ComprehensiveBilling] Processing billing for call CA0cfeaf57877f6b27a9d9a47ba89cd748, Ultravox fc6add15-6439-4102-8aa1-60271b145d3b
+[2025-11-06T21:18:15.933Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 61s
+Debited $0.03 from organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ✅ Auto-deducted $0.0300 from org 39f2c6df-be0a-4bd3-af25-0ea3683bafde balance for twilio_call
+[2025-11-06T21:18:16.219Z] 🔵 INFO [ComprehensiveBilling] Twilio charge: $0.0300
+[2025-11-06T21:18:16.219Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 60s (session 1)
+Debited $0.25 from organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ✅ Auto-deducted $0.2500 from org 39f2c6df-be0a-4bd3-af25-0ea3683bafde balance for ultravox_call
+[2025-11-06T21:18:16.472Z] 🔵 INFO [ComprehensiveBilling] Ultravox charge: $0.2500
+[2025-11-06T21:18:16.520Z] 🔵 INFO [ComprehensiveBilling] ✅ Billing complete: Twilio $0.0300 + Ultravox $0.2500 = Total $0.2800 (1 Ultravox sessions)
+[2025-11-06T21:18:16.648Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call fc6add15-6439-4102-8aa1-60271b145d3b: 6 messages across 1 pages, 1051 characters
+[2025-11-06T21:18:16.648Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call fc6add15-6439-4102-8aa1-60271b145d3b: 6 messages across 1 pages, 1051 characters
+[2025-11-06T21:18:16.695Z] 🔵 INFO [UltravoxWebhook] Updated call fc6add15-6439-4102-8aa1-60271b145d3b with summary (160 chars) and transcript (1051 chars from 1 pages)
+[2025-11-06T21:18:16.695Z] 🟠 IMPORTANT [UltravoxWebhook] Skipping memory extraction - missing required metadata: callType=unknown, agentId=undefined, phoneNumber=null
+[2025-11-06T21:18:16.696Z] 🔵 INFO [CallRecordingService] Processing recording for call fc6add15-6439-4102-8aa1-60271b145d3b, org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-11-06T21:18:17.223Z] 🔵 INFO [CallRecordingService] Stored recording reference for call fc6add15-6439-4102-8aa1-60271b145d3b
+[2025-11-06T21:18:17.223Z] 🔵 INFO [CallRecordingService] Successfully processed recording for call fc6add15-6439-4102-8aa1-60271b145d3b
+[2025-11-06T21:18:17.224Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call fc6add15-6439-4102-8aa1-60271b145d3b
+[2025-11-06T21:18:17.224Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for fc6add15-6439-4102-8aa1-60271b145d3b in 1501ms
+[2025-11-06T21:18:18.282Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call fc6add15-6439-4102-8aa1-60271b145d3b: 6 messages across 1 pages, 1051 characters
+[Campaign Analysis] Transcript fetched for call CA0cfeaf57877f6b27a9d9a47ba89cd748: 6 messages, 1051 characters
+[Campaign Analysis] Error analyzing call CA0cfeaf57877f6b27a9d9a47ba89cd748: Error: Failed to parse OpenRouter response: Unexpected token '`', "```json
+{
+"... is not valid JSON
+    at IncomingMessage.<anonymous> (file:///root/ClearVoice-Backend-Server/tools/analysis/campaign-transcript-analyzer.js:120:18)
+    at IncomingMessage.emit (node:events:530:35)
+    at endReadableNT (node:internal/streams/readable:1698:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:82:21)
+[Campaign Analysis] Failed to analyze call CA0cfeaf57877f6b27a9d9a47ba89cd748: Error: Failed to parse OpenRouter response: Unexpected token '`', "```json
+{
+"... is not valid JSON
+    at IncomingMessage.<anonymous> (file:///root/ClearVoice-Backend-Server/tools/analysis/campaign-transcript-analyzer.js:120:18)
+    at IncomingMessage.emit (node:events:530:35)
+    at endReadableNT (node:internal/streams/readable:1698:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:82:21)
+✅ Sync #10 completed in 23949ms

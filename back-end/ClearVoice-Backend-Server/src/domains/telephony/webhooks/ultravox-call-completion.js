@@ -177,7 +177,7 @@ export async function handleUltravoxCallCompletion(req, res) {
             is_legitimate_call: isLegitimate,
             validation_status: isLegitimate ? 'validated' : 'spam',
             call_category: isLegitimate ? 'business' : 'spam',
-            legitimacy_confidence: isLegitimate ? 95 : 10,
+            legitimacy_confidence: isLegitimate ? 0.95 : 0.10,
             billing_notes: isEnterprise ? 'enterprise_per_minute_billing' : 'subscription_billing'
         };
 
