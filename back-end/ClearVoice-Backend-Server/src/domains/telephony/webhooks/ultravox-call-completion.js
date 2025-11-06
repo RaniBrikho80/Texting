@@ -178,8 +178,7 @@ export async function handleUltravoxCallCompletion(req, res) {
             validation_status: isLegitimate ? 'validated' : 'spam',
             call_category: isLegitimate ? 'business' : 'spam',
             legitimacy_confidence: isLegitimate ? 95 : 10,
-            billing_notes: isEnterprise ? 'enterprise_per_minute_billing' : 'subscription_billing',
-            webhook_data: req.body
+            billing_notes: isEnterprise ? 'enterprise_per_minute_billing' : 'subscription_billing'
         };
 
         const { data: callEvent, error: eventError } = await supabase
@@ -538,30 +537,6 @@ export async function handleUltravoxCallCompletion(req, res) {
         } catch (recordingError) {
             logWarn('UltravoxWebhook', `Failed to process recording for call ${ultravoxCallId}: ${recordingError.message}`);
             // Don't fail the entire webhook if recording processing fails
-        }
-        
-        // Store transcript in call_transcripts table for backup/archival if we got one
-        if (fullTranscript && fullTranscript.length > 0) {
-            const { error: transcriptError } = await supabase
-                .from('call_transcripts')
-                .insert({
-                    organization_id: organizationId,
-                    call_id: ultravoxCallId,
-                    transcript_text: fullTranscript,
-                    call_duration_seconds: durationSeconds,
-                    metadata: {
-                        ultravox_call_id: ultravoxCallId,
-                        twilio_call_sid: twilioCallSid,
-                        phone_number,
-                        status,
-                        message_count: transcriptMessageCount
-                    }
-                });
-
-            if (transcriptError) {
-                logWarn('UltravoxWebhook', `Failed to store transcript in call_transcripts: ${transcriptError.message}`);
-                // This is non-critical since we already stored it in calls table
-            }
         }
 
         // === VICIDIAL INTEGRATION: Send transfer data to configured endpoint ===
