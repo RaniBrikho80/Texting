@@ -1,0 +1,38 @@
+
+[2025-11-07T15:21:03.475Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call d1e35c86-405d-4863-829d-de6eae1039f6
+[2025-11-07T15:21:03.513Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  endpoint: '/api/v1/webhooks/ultravox/call-ended'
+}
+[2025-11-07T15:21:03.514Z] 🔵 INFO [UltravoxWebhook] Using Ultravox billedDuration: 48s (48s) for call d1e35c86-405d-4863-829d-de6eae1039f6
+[2025-11-07T15:21:03.514Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call d1e35c86-405d-4863-829d-de6eae1039f6
+[2025-11-07T15:21:03.586Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to log call event: new row for relation "receptionist_call_events" violates check constraint "receptionist_call_events_validation_status_check"
+[2025-11-07T15:21:03.586Z] 🔵 INFO [UltravoxWebhook] Processing enterprise billing for organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-11-07T15:21:03.632Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to track enterprise usage: Could not choose the best candidate function between: public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => character varying, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb), public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => uuid, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb)
+[2025-11-07T15:21:03.632Z] 🔵 INFO [ComprehensiveBilling] Processing billing for call CAdb1b0e62cc0a0a9e755fa2458c04cf28, Ultravox d1e35c86-405d-4863-829d-de6eae1039f6
+[2025-11-07T15:21:03.672Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 47s
+Debited $0.03 from organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ✅ Auto-deducted $0.0300 from org 39f2c6df-be0a-4bd3-af25-0ea3683bafde balance for twilio_call
+[2025-11-07T15:21:03.933Z] 🔵 INFO [ComprehensiveBilling] Twilio charge: $0.0300
+[2025-11-07T15:21:03.933Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 48s (session 1)
+Debited $0.2 from organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ✅ Auto-deducted $0.2000 from org 39f2c6df-be0a-4bd3-af25-0ea3683bafde balance for ultravox_call
+[2025-11-07T15:21:04.229Z] 🔵 INFO [ComprehensiveBilling] Ultravox charge: $0.2000
+[2025-11-07T15:21:04.265Z] 🔵 INFO [ComprehensiveBilling] ✅ Billing complete: Twilio $0.0300 + Ultravox $0.2000 = Total $0.2300 (1 Ultravox sessions)
+[2025-11-07T15:21:04.362Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call d1e35c86-405d-4863-829d-de6eae1039f6: 6 messages across 1 pages, 746 characters
+[2025-11-07T15:21:04.362Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call d1e35c86-405d-4863-829d-de6eae1039f6: 6 messages across 1 pages, 746 characters
+[2025-11-07T15:21:04.406Z] 🔵 INFO [UltravoxWebhook] Updated call d1e35c86-405d-4863-829d-de6eae1039f6 with summary (102 chars) and transcript (746 chars from 1 pages)
+[2025-11-07T15:21:04.406Z] 🟠 IMPORTANT [UltravoxWebhook] Skipping memory extraction - missing required metadata: callType=unknown, agentId=undefined, phoneNumber=+15863023255
+[2025-11-07T15:21:04.407Z] 🔵 INFO [CallRecordingService] Processing recording for call d1e35c86-405d-4863-829d-de6eae1039f6, org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-11-07T15:21:05.106Z] 🔵 INFO [CallRecordingService] Stored recording reference for call d1e35c86-405d-4863-829d-de6eae1039f6
+[2025-11-07T15:21:05.106Z] 🔵 INFO [CallRecordingService] Successfully processed recording for call d1e35c86-405d-4863-829d-de6eae1039f6
+[2025-11-07T15:21:05.106Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call d1e35c86-405d-4863-829d-de6eae1039f6
+[2025-11-07T15:21:05.107Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for d1e35c86-405d-4863-829d-de6eae1039f6 in 1631ms
+[2025-11-07T15:21:06.163Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call d1e35c86-405d-4863-829d-de6eae1039f6: 6 messages across 1 pages, 746 characters
+[Campaign Analysis] Transcript fetched for call CAdb1b0e62cc0a0a9e755fa2458c04cf28: 6 messages, 746 characters
+✅ Sync #10 completed in 23689ms
+[Campaign Analysis] Analysis complete for call CAdb1b0e62cc0a0a9e755fa2458c04cf28: SUCCESS (85%)
+[Campaign Analysis] Stored results for call CAdb1b0e62cc0a0a9e755fa2458c04cf28: SUCCESS (85%)
+[2025-11-07T15:21:07.788Z] 🔵 INFO [CampaignService] Updating campaign analytics with success rate for 9824f2d8-5d29-4c41-9ba5-c13e32df3c3e on 2025-11-07
+[2025-11-07T15:21:08.167Z] 🔵 INFO [CampaignService] Campaign analytics updated successfully for 9824f2d8-5d29-4c41-9ba5-c13e32df3c3e on 2025-11-07
+[Campaign Analysis] Successfully completed analysis and updated analytics for call CAdb1b0e62cc0a0a9e755fa2458c04cf28
