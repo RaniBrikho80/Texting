@@ -4348,6 +4348,29 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
             timestamp: new Date().toISOString()
         });
 
+        // 🚨 CRITICAL FIX: Mark that AI agent has explicitly requested transfer
+        // This flag distinguishes between "campaign configured to transfer" vs "AI approved transfer"
+        // Without this flag, campaign calls transfer immediately without AI conversation
+        try {
+            const { error: flagError } = await supabaseServiceRole
+                .from('calls')
+                .update({ ai_transfer_requested: true })
+                .or(`call_sid.eq.${callId},ultravox_call_id.eq.${callId}`)
+                .eq('organization_id', organization_id);
+            
+            if (flagError) {
+                console.error('⚠️ Failed to set ai_transfer_requested flag:', {
+                    callId,
+                    error: flagError.message,
+                    note: 'Column may not exist yet - transfer will continue but may not work correctly for campaigns'
+                });
+            } else {
+                console.log('✅ Set ai_transfer_requested=true for call:', callId);
+            }
+        } catch (flagErr) {
+            console.error('⚠️ Exception setting ai_transfer_requested flag:', flagErr.message);
+        }
+
         // Use transfer_notes if provided, otherwise fall back to notes or reason
         const transferNotes = transfer_notes || notes || reason;
         
