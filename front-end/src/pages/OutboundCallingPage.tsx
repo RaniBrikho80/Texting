@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { Plus, AlertCircle } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -163,7 +163,7 @@ export function OutboundCallingPage() {
   };
 
   // Handle manual dial
-  const handleManualDial = async (data: any) => {
+  const handleManualDial = useCallback(async (data: any) => {
     const token = localStorage.getItem("jwt_token");
 
     if (!token) {
@@ -227,22 +227,33 @@ export function OutboundCallingPage() {
       );
       throw error; // Re-throw the error so the modal can catch it
     }
-  };
+  }, [organization?.id]);
 
   // Handle view all active calls
-  const handleViewAllActiveCalls = (activeCalls: any[]) => {
+  const handleViewAllActiveCalls = useCallback((activeCalls: any[]) => {
     setFullActiveCallsList(activeCalls);
     setShowDetailedActiveCalls(true);
-  };
+  }, []);
 
   // Handle create campaign button click
-  const handleCreateCampaignClick = () => {
+  const handleCreateCampaignClick = useCallback(() => {
     if (!requirementsCheck.loading && !requirementsCheck.meetsAllRequirements) {
       setShowRequirementsModal(true);
     } else {
       setShowCreateCampaignModal(true);
     }
-  };
+  }, [requirementsCheck.loading, requirementsCheck.meetsAllRequirements]);
+
+  // Memoize particles to prevent re-randomization on every render
+  const particles = useMemo(() => 
+    Array.from({ length: 30 }).map((_, i) => ({
+      id: i,
+      left: Math.random() * 100,
+      top: Math.random() * 100,
+      duration: 6 + Math.random() * 4,
+      delay: Math.random() * 8,
+    }))
+  , []);
 
   return (
     <motion.div
@@ -262,13 +273,13 @@ export function OutboundCallingPage() {
     >
       {/* Floating particles background */}
       <div className="absolute inset-0 overflow-hidden">
-        {Array.from({ length: 30 }).map((_, i) => (
+        {particles.map((particle) => (
           <motion.div
-            key={i}
+            key={particle.id}
             className="absolute w-1 h-1 bg-white/10 rounded-full"
             style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
+              left: `${particle.left}%`,
+              top: `${particle.top}%`,
             }}
             animate={{
               y: [0, -30, 0],
@@ -276,9 +287,9 @@ export function OutboundCallingPage() {
               scale: [1, 2, 1],
             }}
             transition={{
-              duration: 6 + Math.random() * 4,
+              duration: particle.duration,
               repeat: Infinity,
-              delay: Math.random() * 8,
+              delay: particle.delay,
               ease: "easeInOut",
             }}
           />

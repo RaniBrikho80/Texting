@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import {
   Play,
   Pause,
@@ -270,7 +270,7 @@ export function CampaignDashboard() {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, []); // Only run once on mount
+  }, [fetchCampaigns]); // Depend on memoized fetchCampaigns to update listeners with latest function
 
   // Join/leave campaign rooms when active campaign changes
   useEffect(() => {
@@ -296,7 +296,7 @@ export function CampaignDashboard() {
         socket.emit('leave-campaign', activeCampaign.id);
       }
     };
-  }, [activeCampaign?.id]);
+  }, [activeCampaign?.id, fetchCampaignProgress, fetchCampaignStats]);
 
   // Use custom interval hook for more reliable polling
   useEffect(() => {
@@ -345,7 +345,7 @@ export function CampaignDashboard() {
     }
   }, [activeCampaign?.status, pendingPauseId]);
 
-  const fetchCampaigns = async (showLoadingState = true) => {
+  const fetchCampaigns = useCallback(async (showLoadingState = true) => {
     if (!organization?.id) return;
 
     try {
@@ -503,11 +503,7 @@ export function CampaignDashboard() {
 
       if (active) {
         fetchCampaignStats(active.id);
-
-        // Only fetch progress if we don't already have it
-        if (!campaignProgress) {
-          fetchCampaignProgress(active.id);
-        }
+        fetchCampaignProgress(active.id);
       }
     } catch (error) {
       console.error("Error fetching campaigns:", error);
@@ -517,9 +513,9 @@ export function CampaignDashboard() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [organization?.id, fetchCampaignStats, fetchCampaignProgress]);
 
-  const fetchCampaignProgress = async (
+  const fetchCampaignProgress = useCallback(async (
     campaignId: string,
     showLoadingState = false,
   ) => {
@@ -558,9 +554,9 @@ export function CampaignDashboard() {
     } finally {
       setProgressLoading(false);
     }
-  };
+  }, [organization?.id]);
 
-  const fetchCampaignStats = async (
+  const fetchCampaignStats = useCallback(async (
     campaignId?: string,
     showLoadingState = false,
   ) => {
@@ -592,9 +588,9 @@ export function CampaignDashboard() {
         setLoading(false);
       }
     }
-  };
+  }, [activeCampaign, organization?.id]);
 
-  const handleCampaignAction = async (
+  const handleCampaignAction = useCallback(async (
     action: "launch" | "pause" | "resume" | "complete",
     campaignId: string,
   ) => {
@@ -624,9 +620,9 @@ export function CampaignDashboard() {
     } finally {
       setActionLoading(null);
     }
-  };
+  }, [organization?.id, fetchCampaigns]);
 
-  const handleResumeClick = (campaignId: string) => {
+  const handleResumeClick = useCallback((campaignId: string) => {
     // Don't allow resume if pause is in progress (animation not complete)
     if (pendingPauseId) {
       console.log('[CampaignDashboard] Ignoring resume - pause animation in progress');
@@ -636,17 +632,17 @@ export function CampaignDashboard() {
     // Set pending resume to trigger animation
     setPendingResumeId(campaignId);
     setActionLoading("resume");
-  };
+  }, [pendingPauseId]);
 
-  const handlePowerUpComplete = () => {
+  const handlePowerUpComplete = useCallback(() => {
     // Animation complete, now actually resume the campaign
     // DON'T clear pendingResumeId here - wait for database to confirm
     if (pendingResumeId) {
       handleCampaignAction("resume", pendingResumeId);
     }
-  };
+  }, [pendingResumeId, handleCampaignAction]);
 
-  const handlePauseClick = (campaignId: string) => {
+  const handlePauseClick = useCallback((campaignId: string) => {
     // Don't allow pause if resume is in progress (animation not complete)
     if (pendingResumeId) {
       console.log('[CampaignDashboard] Ignoring pause - resume animation in progress');
@@ -656,30 +652,30 @@ export function CampaignDashboard() {
     // Set pending pause to trigger power-down animation
     setPendingPauseId(campaignId);
     setActionLoading("pause");
-  };
+  }, [pendingResumeId]);
 
-  const handlePowerDownComplete = () => {
+  const handlePowerDownComplete = useCallback(() => {
     // Animation complete, now actually pause the campaign
     // DON'T clear pendingPauseId here - wait for database to confirm
     if (pendingPauseId) {
       handleCampaignAction("pause", pendingPauseId);
     }
-  };
+  }, [pendingPauseId, handleCampaignAction]);
 
-  const handleStopCampaign = (campaignId: string) => {
+  const handleStopCampaign = useCallback((campaignId: string) => {
     setCampaignToStop(campaignId);
     setShowStopConfirmation(true);
-  };
+  }, []);
 
-  const confirmStopCampaign = async () => {
+  const confirmStopCampaign = useCallback(async () => {
     if (campaignToStop) {
       await handleCampaignAction("complete", campaignToStop);
       setShowStopConfirmation(false);
       setCampaignToStop(null);
     }
-  };
+  }, [campaignToStop, handleCampaignAction]);
 
-  const handleDeleteCampaign = async (campaignId: string) => {
+  const handleDeleteCampaign = useCallback(async (campaignId: string) => {
     if (
       !confirm(
         "Are you sure you want to delete this campaign? This action cannot be undone.",
@@ -707,7 +703,7 @@ export function CampaignDashboard() {
     } finally {
       setActionLoading(null);
     }
-  };
+  }, [organization?.id, fetchCampaigns]);
 
   // Handle create campaign button click - check requirements first
   const handleCreateCampaignClick = () => {
