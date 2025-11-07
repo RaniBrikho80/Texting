@@ -5780,18 +5780,35 @@ app.post('/api/v1/amd-result', async (req, res) => {
                 console.error(`❌ AMD: Error looking up call record, using temp_call_details (fallback):`, transferLookupError);
             }
             
-            // 🚨 CRITICAL VALIDATION: Ensure transfer_number is not null for phone transfers
+            // BUG FIX #6: CRITICAL VALIDATION - Hang up immediately if phone transfer has missing number
+            // This prevents the call from reaching connect-action where it would fail anyway
             if (transferMode === 'phone' && !transferNumber) {
-                console.error(`🛑 AMD VALIDATION FAILED: transfer_mode is 'phone' but transfer_number is NULL`, {
+                console.error(`🛑 AMD VALIDATION FAILED: transfer_mode is 'phone' but transfer_number is NULL - HANGING UP`, {
                     callSid,
                     transfer_mode: transferMode,
                     transfer_number: transferNumber,
                     temp_id: tempId,
                     organization_id: organizationId,
-                    note: 'This will cause transfer failure - campaign configuration error'
+                    note: 'Campaign configuration error - phone transfer requires valid transfer_number'
                 });
-                // Don't fail the call - let connect-action webhook handle the validation
-                // Just log the error for debugging
+                
+                // Update call record to mark as failed with clear error message
+                await supabaseServiceRole
+                    .from('calls')
+                    .update({
+                        status: 'failed',
+                        transfer_status: 'failed',
+                        transfer_error: 'Phone transfer mode configured but missing transfer_number - campaign setup error',
+                        ended_at: new Date().toISOString()
+                    })
+                    .eq('call_sid', callSid)
+                    .eq('organization_id', organizationId);
+                
+                // Return TwiML with error message and hangup
+                const errorTwiml = new twilio.twiml.VoiceResponse();
+                errorTwiml.say({ voice: 'alice' }, 'We encountered a configuration issue. Please contact support.');
+                errorTwiml.hangup();
+                return res.type('text/xml').send(errorTwiml.toString());
             }
             
             // 🚨 STALE CALL PROTECTION: Check if temp_call_details is older than 2 minutes
