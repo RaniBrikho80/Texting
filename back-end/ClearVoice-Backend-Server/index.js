@@ -2465,7 +2465,8 @@ app.post('/api/v1/connect-action', async (req, res) => {
             }
             
             // 🚨 STALE CALL PROTECTION: Verify call is still in active state before attempting phone transfer
-            const terminalStatuses = ['completed', 'failed', 'no-answer', 'busy', 'canceled'];
+            // BUG FIX #3: Added 'voicemail' to prevent phone transfers on voicemail calls
+            const terminalStatuses = ['completed', 'failed', 'no-answer', 'busy', 'canceled', 'voicemail'];
             if (terminalStatuses.includes(call.status)) {
                 console.error('🛑 PHONE TRANSFER REJECTED: Call already in terminal status', {
                     callSid: CallSid,
