@@ -88,6 +88,15 @@ export async function handleUltravoxCallCompletion(req, res) {
         const organizationId = existingCall.organization_id;
         const twilioCallSid = existingCall.call_sid;
         const metadata = existingCall.metadata || {};
+        
+        // 🔍 DEBUG: Log full metadata for troubleshooting
+        logInfo('UltravoxWebhook', `[DEBUG] Full metadata for call ${ultravoxCallId}:`, {
+            metadata_campaign_id: metadata.campaign_id,
+            call_table_campaign_id: existingCall.campaign_id,
+            service_type: metadata.service_type,
+            call_type: metadata.call_type,
+            metadata_keys: Object.keys(metadata)
+        });
 
         // === DEVELOPMENT ROUTING CHECK ===
         // Import the dev webhook router
@@ -165,12 +174,22 @@ export async function handleUltravoxCallCompletion(req, res) {
         const serviceType = metadata.service_type || 'receptionist';
         const isCampaignCall = !!metadata.campaign_id;
         
+        // 🔍 DEBUG: Log campaign call detection
+        logInfo('UltravoxWebhook', `[DEBUG] Campaign call check for ${ultravoxCallId}:`, {
+            isCampaignCall,
+            campaign_id_value: metadata.campaign_id,
+            campaign_id_type: typeof metadata.campaign_id,
+            metadata_has_campaign_id: 'campaign_id' in metadata,
+            will_skip_receptionist_insert: isCampaignCall
+        });
+        
         // Determine if call is legitimate (minimum 6 seconds for billing)
         const isLegitimate = durationSeconds >= 6;
         
         // Log the call event to receptionist_call_events ONLY for receptionist calls
         // Campaign calls should not be logged in receptionist_call_events
         if (!isCampaignCall) {
+            logInfo('UltravoxWebhook', `[DEBUG] ✅ INSERTING into receptionist_call_events for call ${ultravoxCallId} (NOT a campaign call)`);
             const callEventData = {
                 organization_id: organizationId,
                 ultravox_call_id: ultravoxCallId,
@@ -195,11 +214,18 @@ export async function handleUltravoxCallCompletion(req, res) {
                 .single();
 
             if (eventError) {
-                logError('UltravoxWebhook', `Failed to log call event: ${eventError.message}`);
+                logError('UltravoxWebhook', `Failed to log call event: ${eventError.message}`, {
+                    error_code: eventError.code,
+                    error_details: eventError.details,
+                    constraint: eventError.constraint,
+                    hint: eventError.hint
+                });
                 // Continue processing even if logging fails
+            } else {
+                logInfo('UltravoxWebhook', `[DEBUG] ✅ Successfully inserted into receptionist_call_events`);
             }
         } else {
-            logDebug('UltravoxWebhook', `Skipping receptionist_call_events insert for campaign call ${ultravoxCallId}`);
+            logInfo('UltravoxWebhook', `[DEBUG] ⏭️ SKIPPING receptionist_call_events insert for campaign call ${ultravoxCallId} (campaign_id: ${metadata.campaign_id})`);
         }
 
         // Handle enterprise billing
@@ -368,7 +394,19 @@ export async function handleUltravoxCallCompletion(req, res) {
         
         // === POTENTIAL DEAL DETECTION FOR CAMPAIGN CALLS ===
         // Automatically analyze campaign calls to detect sales opportunities
+        
+        // 🔍 DEBUG: Log potential deal detection entry conditions
+        logInfo('UltravoxWebhook', `[DEBUG] Potential deal detection check for ${ultravoxCallId}:`, {
+            has_campaign_id: !!metadata?.campaign_id,
+            campaign_id_value: metadata?.campaign_id,
+            duration_seconds: durationSeconds,
+            meets_duration_threshold: durationSeconds >= 30,
+            will_enter_detection_block: !!(metadata?.campaign_id && durationSeconds >= 30)
+        });
+        
         if (metadata?.campaign_id && durationSeconds >= 30) {
+            logInfo('UltravoxWebhook', `[DEBUG] 🚀 ENTERING potential deal detection block for campaign call ${ultravoxCallId}`);
+            
             try {
                 // Prefer full transcript over summary for better analysis quality
                 let textToAnalyze = '';
@@ -378,8 +416,15 @@ export async function handleUltravoxCallCompletion(req, res) {
                     textToAnalyze = shortSummary;
                 }
                 
+                logInfo('UltravoxWebhook', `[DEBUG] Text analysis check:`, {
+                    fullTranscript_length: fullTranscript?.length || 0,
+                    shortSummary_length: shortSummary?.length || 0,
+                    textToAnalyze_length: textToAnalyze.length,
+                    will_analyze: textToAnalyze.length > 0
+                });
+                
                 if (textToAnalyze) {
-                    logInfo('UltravoxWebhook', `Analyzing potential deal for campaign call ${ultravoxCallId}`);
+                    logInfo('UltravoxWebhook', `[DEBUG] 🎯 ANALYZING potential deal for campaign call ${ultravoxCallId}`);
                     
                     // Get campaign details for Meta-AI prompt generation
                     const { data: campaign } = await supabase
@@ -387,6 +432,12 @@ export async function handleUltravoxCallCompletion(req, res) {
                         .select('id, name, prompt_id')
                         .eq('id', metadata.campaign_id)
                         .single();
+                    
+                    logInfo('UltravoxWebhook', `[DEBUG] Fetched campaign data:`, {
+                        campaign_id: campaign?.id,
+                        campaign_name: campaign?.name,
+                        prompt_id: campaign?.prompt_id
+                    });
                     
                     // Run AI analysis with campaign-specific Meta-AI prompt
                     const dealAnalysis = await analyzeTranscriptWithAI(
@@ -454,6 +505,12 @@ export async function handleUltravoxCallCompletion(req, res) {
                 logError('UltravoxWebhook', `Failed to analyze potential deal for call ${ultravoxCallId}: ${dealDetectionError.message}`);
                 // Don't fail the entire webhook if deal detection fails
             }
+        } else {
+            logInfo('UltravoxWebhook', `[DEBUG] ⏭️ SKIPPING potential deal detection for call ${ultravoxCallId}:`, {
+                reason: !metadata?.campaign_id ? 'Not a campaign call' : 'Duration < 30 seconds',
+                campaign_id: metadata?.campaign_id,
+                duration: durationSeconds
+            });
         }
         
         // === UNIVERSAL CONVERSATION MEMORY EXTRACTION ===
