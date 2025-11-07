@@ -929,32 +929,78 @@ export function PotentialDeals() {
                           )}
 
                           {/* Transcript */}
-                          <div className="p-6 space-y-4">
+                          <div className="p-6 space-y-3">
                             <div className="flex items-center gap-2 mb-4">
                               <MessageSquare className="w-5 h-5 text-slate-400" />
                               <h4 className="font-medium text-white">Conversation Transcript</h4>
                             </div>
                             
-                            <div className="space-y-4">
-                              {deal.transcript.map((message, index) => (
-                                <motion.div
-                                  key={index}
-                                  initial={{ opacity: 0, x: index % 2 === 0 ? -20 : 20 }}
-                                  animate={{ opacity: 1, x: 0 }}
-                                  transition={{ delay: index * 0.1 }}
-                                  className={`flex ${index % 2 === 0 ? 'justify-start' : 'justify-end'}`}
-                                >
-                                  <div
-                                    className={`rounded-lg px-4 py-2 max-w-[80%] ${
-                                      index % 2 === 0
-                                        ? 'bg-slate-700/50 text-white shadow-sm'
-                                        : 'bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-md'
-                                    }`}
-                                  >
-                                    <p className="text-sm">{message}</p>
-                                  </div>
-                                </motion.div>
-                              ))}
+                            <div className="space-y-3">
+                              {(() => {
+                                // Parse and validate transcript
+                                const transcriptText = deal.transcript[0]?.trim();
+                                if (!transcriptText) {
+                                  return (
+                                    <div className="bg-slate-800/50 rounded-xl p-6 border border-slate-700">
+                                      <div className="text-center py-8">
+                                        <MessageSquare className="w-12 h-12 text-slate-600 mx-auto mb-3" />
+                                        <h3 className="text-lg font-semibold text-white mb-2">
+                                          No Transcript Available
+                                        </h3>
+                                        <p className="text-slate-400 text-sm">
+                                          The conversation transcript for this call is not available.
+                                        </p>
+                                      </div>
+                                    </div>
+                                  );
+                                }
+
+                                // Split transcript into messages, handling various line break formats
+                                const messages = transcriptText
+                                  .split(/\r?\n\s*\n/)
+                                  .map(msg => msg.trim())
+                                  .filter(Boolean);
+
+                                if (messages.length === 0) {
+                                  return (
+                                    <div className="bg-slate-800/50 rounded-xl p-6 border border-slate-700">
+                                      <div className="text-center py-8">
+                                        <MessageSquare className="w-12 h-12 text-slate-600 mx-auto mb-3" />
+                                        <h3 className="text-lg font-semibold text-white mb-2">
+                                          No Transcript Available
+                                        </h3>
+                                        <p className="text-slate-400 text-sm">
+                                          The conversation transcript for this call is not available.
+                                        </p>
+                                      </div>
+                                    </div>
+                                  );
+                                }
+
+                                return messages.map((message, index) => {
+                                  const isUser = /^User:/i.test(message);
+                                  const isAgent = /^Agent:/i.test(message);
+                                  
+                                  // Skip messages without proper prefix
+                                  if (!isUser && !isAgent) return null;
+                                  
+                                  const text = message.replace(/^(User|Agent):\s*/i, '');
+                                  
+                                  return (
+                                    <div key={index} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+                                      <div className={`max-w-[70%] rounded-2xl px-4 py-2.5 shadow-sm ${
+                                        isUser 
+                                          ? 'bg-blue-600 text-white rounded-br-sm' 
+                                          : 'bg-slate-700 text-slate-100 rounded-bl-sm'
+                                      }`}>
+                                        <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">
+                                          {text}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  );
+                                });
+                              })()}
                             </div>
                           </div>
 
