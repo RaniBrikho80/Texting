@@ -597,9 +597,9 @@ export function PotentialDeals() {
   const filteredDeals = deals;
 
   const getConfidenceColor = (confidence: number) => {
-    if (confidence >= 80) return 'text-emerald-600 bg-emerald-50';
-    if (confidence >= 60) return 'text-amber-600 bg-amber-50';
-    return 'text-red-600 bg-red-50';
+    if (confidence >= 80) return 'text-emerald-200 bg-emerald-500/20 border border-emerald-500/30';
+    if (confidence >= 60) return 'text-amber-200 bg-amber-500/20 border border-amber-500/30';
+    return 'text-red-200 bg-red-500/20 border border-red-500/30';
   };
 
   // Calculate remaining claim time
@@ -736,14 +736,16 @@ export function PotentialDeals() {
                     onClick={() => setActiveTab('available')}
                     className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
                       activeTab === 'available'
-                        ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                        ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/30'
+                        : 'text-blue-300 hover:text-white hover:bg-slate-700/50'
                     }`}
                   >
                     <div className="flex items-center justify-center gap-2">
-                      <Bot className="w-4 h-4" />
+                      <Bot className={`w-4 h-4 ${activeTab === 'available' ? '' : 'opacity-80'}`} />
                       <span>Available</span>
-                      <div className="w-5 h-5 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center">
+                      <div className={`w-5 h-5 backdrop-blur-sm rounded-full flex items-center justify-center ${
+                        activeTab === 'available' ? 'bg-white/20' : 'bg-blue-500/20 text-blue-300'
+                      }`}>
                         <span className="text-xs font-bold">
                           {deals.filter(d => !d.claimed_by).length}
                         </span>
@@ -756,14 +758,16 @@ export function PotentialDeals() {
                     onClick={() => setActiveTab('myDeals')}
                     className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
                       activeTab === 'myDeals'
-                        ? 'bg-gradient-to-r from-purple-600 to-violet-600 text-white shadow-lg'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                        ? 'bg-gradient-to-r from-purple-600 to-violet-600 text-white shadow-lg shadow-purple-500/30'
+                        : 'text-purple-300 hover:text-white hover:bg-slate-700/50'
                     }`}
                   >
                     <div className="flex items-center justify-center gap-2">
-                      <User className="w-4 h-4" />
+                      <User className={`w-4 h-4 ${activeTab === 'myDeals' ? '' : 'opacity-80'}`} />
                       <span>My Deals</span>
-                      <div className="w-5 h-5 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center">
+                      <div className={`w-5 h-5 backdrop-blur-sm rounded-full flex items-center justify-center ${
+                        activeTab === 'myDeals' ? 'bg-white/20' : 'bg-purple-500/20 text-purple-300'
+                      }`}>
                         <span className="text-xs font-bold">
                           {deals.filter(d => d.claimed_by === user?.id).length}
                         </span>
@@ -777,14 +781,16 @@ export function PotentialDeals() {
                       onClick={() => setActiveTab('allDeals')}
                       className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
                         activeTab === 'allDeals'
-                          ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg'
-                          : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                          ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-500/30'
+                          : 'text-emerald-300 hover:text-white hover:bg-slate-700/50'
                       }`}
                     >
                       <div className="flex items-center justify-center gap-2">
-                        <AlertCircle className="w-4 h-4" />
+                        <AlertCircle className={`w-4 h-4 ${activeTab === 'allDeals' ? '' : 'opacity-80'}`} />
                         <span>Admin</span>
-                        <div className="w-5 h-5 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center">
+                        <div className={`w-5 h-5 backdrop-blur-sm rounded-full flex items-center justify-center ${
+                          activeTab === 'allDeals' ? 'bg-white/20' : 'bg-emerald-500/20 text-emerald-300'
+                        }`}>
                           <span className="text-xs font-bold">
                             {deals.length}
                           </span>
