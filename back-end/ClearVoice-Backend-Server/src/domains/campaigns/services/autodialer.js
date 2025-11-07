@@ -1146,12 +1146,59 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
     async _initiateCallForCampaign(lead, organization_id, orgConfig) {
         orgConfig.metrics.callsMade++;
         
-        // Define campaign settings at function scope to use throughout
-        const campaignSettings = {
+        // BUG FIX #9: Re-fetch campaign settings to avoid stale data from queue
+        // Leads can sit in queue for minutes - campaign transfer settings may have changed
+        let campaignSettings = {
             transfer_mode: lead._campaign_transfer_mode || 'softphone',
             transfer_number: lead._campaign_transfer_number || null,
             caller_id_mode: lead._campaign_caller_id_mode || 'lojiq_number'
         };
+        
+        try {
+            // Fetch fresh campaign settings from database
+            const { data: freshCampaignData, error: campaignFetchError } = await supabase
+                .from('campaigns')
+                .select('transfer_mode, transfer_phone_number, caller_id_mode')
+                .eq('id', lead._campaign_id)
+                .eq('organization_id', organization_id)
+                .single();
+            
+            if (!campaignFetchError && freshCampaignData) {
+                campaignSettings = {
+                    transfer_mode: freshCampaignData.transfer_mode || 'softphone',
+                    transfer_number: freshCampaignData.transfer_phone_number || null,
+                    caller_id_mode: freshCampaignData.caller_id_mode || 'lojiq_number'
+                };
+                logInfo('Campaign', `✅ [BUG FIX #9] Refreshed campaign settings for ${lead._campaign_id}:`, campaignSettings);
+            } else {
+                logWarn('Campaign', `⚠️ Could not refresh campaign settings, using queued values:`, { error: campaignFetchError?.message });
+            }
+            
+            // BUG FIX #8: Validate transfer settings BEFORE creating Twilio call
+            // This prevents AMD webhook from discovering missing transfer_number after call is already initiated
+            if (campaignSettings.transfer_mode === 'phone' && !campaignSettings.transfer_number) {
+                const errorMessage = `Campaign ${lead._campaign_id} configured with phone transfer but missing transfer_number`;
+                logError('Campaign', `🛑 [BUG FIX #8] Pre-call validation failed: ${errorMessage}`);
+                orgConfig.metrics.errors++;
+                
+                // Update lead status to reflect configuration error
+                try {
+                    await supabase.from('leads').update({
+                        status: 'error_invalid_transfer_config',
+                        last_call_attempt: new Date().toISOString(),
+                        notes: (lead.notes ? lead.notes + '\n' : '') + errorMessage
+                    }).eq('id', lead.id);
+                } catch (updateError) {
+                    logError('Campaign', `Error updating lead status for invalid transfer config:`, updateError);
+                }
+                
+                return { success: false, reason: errorMessage };
+            }
+        } catch (validationError) {
+            logError('Campaign', `Error during pre-call validation for lead ${lead.id}:`, validationError);
+            orgConfig.metrics.errors++;
+            return { success: false, reason: `Validation error: ${validationError.message}` };
+        }
         
         try {
             const phoneNumber = lead?.phone_number;
