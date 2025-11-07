@@ -64,12 +64,64 @@ export function PotentialDeals() {
   // Socket.io for real-time updates
   const socketRef = useRef<Socket | null>(null);
   
+  // Track current active tab to avoid closure issues in socket/timer handlers
+  const activeTabRef = useRef<'available' | 'myDeals' | 'allDeals'>(activeTab);
+  
+  // Data caching for seamless tab transitions
+  const dealsCache = useRef<{
+    available: PotentialDeal[] | null;
+    myDeals: PotentialDeal[] | null;
+    allDeals: PotentialDeal[] | null;
+  }>({
+    available: null,
+    myDeals: null,
+    allDeals: null
+  });
+  
+  // Helper to update both state and cache together (uses ref to avoid closure issues)
+  const updateDeals = (updater: (prevDeals: PotentialDeal[]) => PotentialDeal[]) => {
+    setDeals(prevDeals => {
+      const newDeals = updater(prevDeals);
+      dealsCache.current[activeTabRef.current] = newDeals;
+      return newDeals;
+    });
+  };
+  
+  // Helper to invalidate non-active tab caches (uses ref to avoid closure issues)
+  const invalidateCaches = (except: Array<'available' | 'myDeals' | 'allDeals'> = []) => {
+    const tabs: Array<'available' | 'myDeals' | 'allDeals'> = ['available', 'myDeals', 'allDeals'];
+    tabs.forEach(tab => {
+      if (!except.includes(tab)) {
+        dealsCache.current[tab] = null;
+      }
+    });
+  };
+  
   // Check if user is admin (master_admin, organization_admin, or manager)
   const isAdmin = userIsAdmin || systemRole === 'master_admin' || systemRole === 'organization_admin' || systemRole === 'manager';
 
+  // Sync activeTabRef with activeTab state to avoid closure issues
   useEffect(() => {
+    activeTabRef.current = activeTab;
+  }, [activeTab]);
+
+  useEffect(() => {
+    const cachedDeals = dealsCache.current[activeTab];
+    if (cachedDeals) {
+      setDeals(cachedDeals);
+      setLoading(false);
+    }
     fetchDeals();
   }, [activeTab]);
+  
+  // Reset cache when organization changes
+  useEffect(() => {
+    dealsCache.current = {
+      available: null,
+      myDeals: null,
+      allDeals: null
+    };
+  }, [organization?.id]);
 
   // Socket.io real-time updates
   useEffect(() => {
@@ -90,7 +142,7 @@ export function PotentialDeals() {
     // Listen for deal events
     socket.on('deal:claimed', (data) => {
       console.log('[Socket] Deal claimed:', data);
-      setDeals(prevDeals =>
+      updateDeals(prevDeals =>
         prevDeals.map(deal =>
           deal.id === data.deal.id
             ? {
@@ -104,11 +156,12 @@ export function PotentialDeals() {
             : deal
         )
       );
+      invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
     });
 
     socket.on('deal:released', (data) => {
       console.log('[Socket] Deal released:', data);
-      setDeals(prevDeals =>
+      updateDeals(prevDeals =>
         prevDeals.map(deal =>
           deal.id === data.deal.id
             ? {
@@ -121,18 +174,21 @@ export function PotentialDeals() {
             : deal
         )
       );
+      invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
     });
 
     socket.on('deal:saved', (data) => {
       console.log('[Socket] Deal saved:', data);
       // Remove deal from list (it's been saved to CRM)
-      setDeals(prevDeals => prevDeals.filter(deal => deal.id !== data.deal.id));
+      updateDeals(prevDeals => prevDeals.filter(deal => deal.id !== data.deal.id));
+      invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
     });
 
     socket.on('deal:discarded', (data) => {
       console.log('[Socket] Deal discarded:', data);
       // Remove deal from list
-      setDeals(prevDeals => prevDeals.filter(deal => deal.id !== data.deal.id));
+      updateDeals(prevDeals => prevDeals.filter(deal => deal.id !== data.deal.id));
+      invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
     });
 
     // Cleanup on unmount
@@ -144,7 +200,10 @@ export function PotentialDeals() {
   }, [organization?.id]);
 
   const fetchDeals = async () => {
-    setLoading(true);
+    const cachedDeals = dealsCache.current[activeTab];
+    if (!cachedDeals) {
+      setLoading(true);
+    }
     try {
       console.log('[Deals] Fetching potential deals...');
       
@@ -231,6 +290,7 @@ export function PotentialDeals() {
           meta_ai_used: deal.meta_ai_used
         }));
         
+        dealsCache.current[activeTab] = transformedDeals;
         setDeals(transformedDeals);
       } catch (e) {
         console.error('[Deals] Failed to parse response:', e);
@@ -268,6 +328,7 @@ export function PotentialDeals() {
           snaggedBy: user?.id || 'mock-user-id'
         }
       ];
+      dealsCache.current[activeTab] = mockDeals;
       setDeals(mockDeals);
     } finally {
       console.log('[Deals] Fetch complete');
@@ -324,7 +385,7 @@ export function PotentialDeals() {
       console.log('[Claim] Successfully claimed deal:', claimedDeal);
 
       // Update local state with claimed deal
-      setDeals(prevDeals =>
+      updateDeals(prevDeals =>
         prevDeals.map(deal =>
           deal.id === dealId
             ? {
@@ -338,6 +399,7 @@ export function PotentialDeals() {
             : deal
         )
       );
+      invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
 
       // Show success message
       setSuccessMessage(`Deal claimed! You have ${claimedDeal.claim_timeout_minutes || 15} minutes to save or discard it.`);
@@ -434,9 +496,10 @@ export function PotentialDeals() {
 
       if (!response.ok) throw new Error('Failed to update status');
       
-      setDeals(prev => prev.map(deal => 
+      updateDeals(prev => prev.map(deal => 
         deal.id === dealId ? { ...deal, status } : deal
       ));
+      invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
     } catch (error) {
       console.error('Error updating deal status:', error);
       // Revert optimistic update on error
@@ -472,7 +535,8 @@ export function PotentialDeals() {
       console.log('[Save] Deal saved:', result);
 
       // Remove from deals list (it's now saved as a lead/opportunity)
-      setDeals(prev => prev.filter(deal => deal.id !== saveDealModal.deal?.id));
+      updateDeals(prev => prev.filter(deal => deal.id !== saveDealModal.deal?.id));
+      invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
 
       setSaveDealModal({ isOpen: false, deal: null });
       setSuccessMessage('Deal successfully saved! It has been added to your CRM.');
@@ -514,7 +578,8 @@ export function PotentialDeals() {
       console.log('[Discard] Deal discarded:', result);
 
       // Remove from deals list
-      setDeals(prev => prev.filter(deal => deal.id !== discardDealModal.deal?.id));
+      updateDeals(prev => prev.filter(deal => deal.id !== discardDealModal.deal?.id));
+      invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
 
       setDiscardDealModal({ isOpen: false, deal: null });
       setSuccessMessage('Deal discarded successfully.');
@@ -556,9 +621,11 @@ export function PotentialDeals() {
   // Auto-refresh expired claims
   useEffect(() => {
     const interval = setInterval(() => {
-      setDeals(prevDeals =>
+      let hasExpired = false;
+      updateDeals(prevDeals =>
         prevDeals.map(deal => {
           if (deal.claim_expires_at && new Date(deal.claim_expires_at).getTime() <= Date.now()) {
+            hasExpired = true;
             return {
               ...deal,
               claimed_by: null,
@@ -570,6 +637,10 @@ export function PotentialDeals() {
           return deal;
         })
       );
+      // Only invalidate caches if we actually cleared an expired claim
+      if (hasExpired) {
+        invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
+      }
     }, 1000); // Check every second
     
     return () => clearInterval(interval);
@@ -1008,7 +1079,7 @@ export function PotentialDeals() {
                           {/* Actions */}
                           <div className="p-6 bg-slate-700/30 border-t border-slate-600/50">
                             <div className="flex items-center justify-end gap-3">
-                              {activeTab === 'allDeals' && deal.status === 'pending' && !deal.snaggedBy ? (
+                              {(activeTab === 'allDeals' || activeTab === 'available') && deal.status === 'pending' && !deal.snaggedBy ? (
                                 <>
                                   <motion.button
                                     onClick={() => handleStatusUpdate(deal.id, 'not_interested')}
