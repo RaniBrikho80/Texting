@@ -2434,12 +2434,17 @@ app.post('/api/v1/connect-action', async (req, res) => {
         const transferMode = call.transfer_mode;
         const transferNumber = call.transfer_number;
         
+        // BUG FIX #12: Enhanced logging for transfer flow debugging
         console.log('🔍 CONNECT-ACTION: Transfer mode check:', {
             callSid: CallSid,
             transfer_mode: transferMode || 'NOT SET',
             transfer_number: transferNumber || 'NOT SET',
+            transfer_status: call.transfer_status || 'NOT SET',
+            call_status: call.status || 'NOT SET',
+            answered_by: call.answered_by || 'NOT SET',
             has_ultravox_call_id: !!call.ultravox_call_id,
-            transfer_status: call.transfer_status || 'NOT SET'
+            organization_id: call.organization_id,
+            timestamp: new Date().toISOString()
         });
         
         // 🚨 CRITICAL SAFEGUARD: Check if this is a PHONE TRANSFER (regardless of number validity)
