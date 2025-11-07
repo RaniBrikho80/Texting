@@ -894,12 +894,7 @@ export function requireAnyPermission(permissions, options = {}) {
           .eq('user_id', userId)
           .eq('organization_id', organizationId);
 
-        console.log(`requireAnyPermission: Checking user role for ${userId} in org ${organizationId}:`, { 
-          userRolesCount: userRoles?.length || 0,
-          roleError,
-          permissions,
-          userEmail: req.user?.email 
-        });
+        // Don't log successful permission checks to reduce spam (only log denials for security monitoring)
 
         // Grant access if ANY of the role records grant admin privileges
         if (!roleError && userRoles && userRoles.length > 0) {
@@ -908,7 +903,7 @@ export function requireAnyPermission(permissions, options = {}) {
           );
           
           if (adminRole) {
-            console.log(`requireAnyPermission: User ${userId} has role ${adminRole.roles.slug} for org ${organizationId} (found in ${userRoles.length} membership record(s)), bypassing permission checks`);
+            // Don't log successful admin role checks to reduce spam
             return next();
           }
         }
@@ -997,7 +992,7 @@ export function requireAllPermissions(permissions, options = {}) {
           );
           
           if (adminRole) {
-            console.log(`requireAllPermissions: User ${userId} has role ${adminRole.roles.slug} for org ${organizationId} (found in ${userRoles.length} membership record(s)), bypassing permission checks`);
+            // Don't log successful admin role checks to reduce spam
             return next();
           }
         }

@@ -79,7 +79,7 @@ class PermissionService {
 
             if (!rolesError && userRoles && userRoles.length > 0) {
                 // User has law_firm_admin, organization_admin, or org_admin role - grant all permissions
-                console.log(`[PermissionService] User ${userId} has admin role (${userRoles[0].roles.slug}) in organization ${organizationId} - granting permission "${permissionName}"`);
+                // Don't log successful permission grants to reduce spam (only log denials for security monitoring)
                 
                 // Cache the result
                 this.permissionCache.set(cacheKey, {

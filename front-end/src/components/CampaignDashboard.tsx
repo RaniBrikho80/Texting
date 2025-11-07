@@ -204,9 +204,10 @@ export function CampaignDashboard() {
     const token = localStorage.getItem('jwt_token');
     if (!token) return;
 
-    // Connect to Socket.IO
+    // Connect to Socket.IO with correct path
     const socketUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
     const socket = io(socketUrl, {
+      path: '/api/v1/socket.io/',
       auth: {
         token: token ? `Bearer ${token}` : ''
       },
@@ -629,18 +630,17 @@ export function CampaignDashboard() {
       return;
     }
     
-    // Set pending resume to trigger animation
+    // Set pending resume to trigger animation AND immediately resume the campaign
+    // Animation plays in parallel while campaign starts - no more waiting!
     setPendingResumeId(campaignId);
     setActionLoading("resume");
-  }, [pendingPauseId]);
+    handleCampaignAction("resume", campaignId);
+  }, [pendingPauseId, handleCampaignAction]);
 
   const handlePowerUpComplete = useCallback(() => {
-    // Animation complete, now actually resume the campaign
-    // DON'T clear pendingResumeId here - wait for database to confirm
-    if (pendingResumeId) {
-      handleCampaignAction("resume", pendingResumeId);
-    }
-  }, [pendingResumeId, handleCampaignAction]);
+    // Animation complete - campaign is already resuming, nothing to do
+    // pendingResumeId will be cleared when database confirms active status
+  }, []);
 
   const handlePauseClick = useCallback((campaignId: string) => {
     // Don't allow pause if resume is in progress (animation not complete)
@@ -649,18 +649,17 @@ export function CampaignDashboard() {
       return;
     }
     
-    // Set pending pause to trigger power-down animation
+    // Set pending pause to trigger power-down animation AND immediately pause the campaign
+    // Animation plays in parallel while campaign pauses - no more waiting!
     setPendingPauseId(campaignId);
     setActionLoading("pause");
-  }, [pendingResumeId]);
+    handleCampaignAction("pause", campaignId);
+  }, [pendingResumeId, handleCampaignAction]);
 
   const handlePowerDownComplete = useCallback(() => {
-    // Animation complete, now actually pause the campaign
-    // DON'T clear pendingPauseId here - wait for database to confirm
-    if (pendingPauseId) {
-      handleCampaignAction("pause", pendingPauseId);
-    }
-  }, [pendingPauseId, handleCampaignAction]);
+    // Animation complete - campaign is already pausing, nothing to do
+    // pendingPauseId will be cleared when database confirms paused status
+  }, []);
 
   const handleStopCampaign = useCallback((campaignId: string) => {
     setCampaignToStop(campaignId);
