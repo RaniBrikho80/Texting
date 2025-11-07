@@ -781,9 +781,10 @@ router.post('/:campaignId/test-call', authenticateToken, async (req, res) => {
       });
     }
 
-    // Authorization: Allow admins, prompt engineers, or customers (if agent is published OR using saved agent)
+    // Authorization: Allow admins, prompt engineers, org admins, or customers (if agent is published OR using saved agent)
     const isMasterAdmin = req.user.email === 'zoomvoice@clearvoice.ai';
     const isPromptEngineer = req.user.system_role === 'prompt_engineer' || isMasterAdmin;
+    const isOrgAdmin = req.user.system_role === 'organization_admin';
     
     // Check if user belongs to the campaign's organization (may have multiple roles)
     const { data: userRoles } = await supabase
@@ -811,6 +812,7 @@ router.post('/:campaignId/test-call', authenticateToken, async (req, res) => {
       checks: {
         isMasterAdmin,
         isPromptEngineer,
+        isOrgAdmin,
         isCustomer,
         agentPublished,
         usingSavedAgent,
@@ -818,8 +820,8 @@ router.post('/:campaignId/test-call', authenticateToken, async (req, res) => {
       }
     });
 
-    // Allow if: admin/PE OR (customer AND (agent published OR using saved agent from library))
-    if (!isMasterAdmin && !isPromptEngineer && (!isCustomer || (!agentPublished && !usingSavedAgent))) {
+    // Allow if: admin/PE/org admin OR (customer AND (agent published OR using saved agent from library))
+    if (!isMasterAdmin && !isPromptEngineer && !isOrgAdmin && (!isCustomer || (!agentPublished && !usingSavedAgent))) {
       return res.status(403).json({
         success: false,
         error: 'Forbidden: Only admins, prompt engineers, or customers (using published or saved agents) can test campaigns'
