@@ -959,7 +959,8 @@ export function PotentialDeals() {
                                 const messages = transcriptText
                                   .split(/\r?\n\s*\n/)
                                   .map(msg => msg.trim())
-                                  .filter(Boolean);
+                                  .filter(Boolean)
+                                  .filter(msg => !msg.includes('(New Call) Respond as if you are answering the phone'));
 
                                 if (messages.length === 0) {
                                   return (
