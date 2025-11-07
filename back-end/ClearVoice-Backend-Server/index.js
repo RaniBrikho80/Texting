@@ -2633,15 +2633,26 @@ app.post('/api/v1/connect-action', async (req, res) => {
         }
         
         // Check if call is already in a terminal state - if so, hang up
-        if (['completed', 'failed', 'busy', 'no-answer', 'canceled'].includes(call.status)) {
+        // BUG FIX #2: Added 'voicemail' to terminal statuses to prevent reconnection on voicemail calls
+        if (['completed', 'failed', 'busy', 'no-answer', 'canceled', 'voicemail'].includes(call.status)) {
             logInfo('connect-action', `Call ${CallSid} is already in terminal state '${call.status}'. Hanging up.`);
             return res.type('text/xml').send('<Response><Hangup/></Response>');
         }
         
         // 🚨 CRITICAL FIX: Prevent voicemail infinite reconnection loop
-        // If this call went to voicemail/answering machine, DO NOT try to reconnect - just hang up
-        if (call.answered_by === 'machine' || call.answered_by === 'machine_start') {
-            logInfo('connect-action', `Call ${CallSid} went to voicemail (answered_by: ${call.answered_by}). Hanging up to prevent infinite reconnection loop.`);
+        // BUG FIX #1: Check ALL 5 AMD result types (not just 2) to prevent voicemail transfers
+        // AMD can return: 'machine', 'machine_start', 'machine_end_beep', 'machine_end_silence', 'fax'
+        // If this call went to voicemail/answering machine/fax, DO NOT try to reconnect - just hang up
+        const voicemailDetected = call.answered_by && [
+            'machine', 
+            'machine_start', 
+            'machine_end_beep', 
+            'machine_end_silence', 
+            'fax'
+        ].includes(call.answered_by);
+        
+        if (voicemailDetected) {
+            logInfo('connect-action', `Call ${CallSid} went to voicemail/fax (answered_by: ${call.answered_by}). Hanging up to prevent infinite reconnection loop and unwanted transfers.`);
             
             // Update call status to completed (voicemail left)
             await supabaseServiceRole
