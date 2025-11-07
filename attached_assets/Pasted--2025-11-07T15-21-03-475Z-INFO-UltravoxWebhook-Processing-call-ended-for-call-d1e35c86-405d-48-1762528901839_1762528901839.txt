@@ -1,0 +1,109 @@
+[2025-11-07T15:21:03.475Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call d1e35c86-405d-4863-829d-de6eae1039f6
+[2025-11-07T15:21:03.513Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  endpoint: '/api/v1/webhooks/ultravox/call-ended'
+}
+[2025-11-07T15:21:03.514Z] 🔵 INFO [UltravoxWebhook] Using Ultravox billedDuration: 48s (48s) for call d1e35c86-405d-4863-829d-de6eae1039f6
+[2025-11-07T15:21:03.514Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call d1e35c86-405d-4863-829d-de6eae1039f6
+[2025-11-07T15:21:03.586Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to log call event: new row for relation "receptionist_call_events" violates check constraint "receptionist_call_events_validation_status_check"
+[2025-11-07T15:21:03.586Z] 🔵 INFO [UltravoxWebhook] Processing enterprise billing for organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-11-07T15:21:03.632Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to track enterprise usage: Could not choose the best candidate function between: public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => character varying, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb), public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => uuid, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb)
+[2025-11-07T15:21:03.632Z] 🔵 INFO [ComprehensiveBilling] Processing billing for call CAdb1b0e62cc0a0a9e755fa2458c04cf28, Ultravox d1e35c86-405d-4863-829d-de6eae1039f6
+[2025-11-07T15:21:03.672Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 47s
+Debited $0.03 from organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ✅ Auto-deducted $0.0300 from org 39f2c6df-be0a-4bd3-af25-0ea3683bafde balance for twilio_call
+[2025-11-07T15:21:03.933Z] 🔵 INFO [ComprehensiveBilling] Twilio charge: $0.0300
+[2025-11-07T15:21:03.933Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 48s (session 1)
+Debited $0.2 from organization 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[BillingService] ✅ Auto-deducted $0.2000 from org 39f2c6df-be0a-4bd3-af25-0ea3683bafde balance for ultravox_call
+[2025-11-07T15:21:04.229Z] 🔵 INFO [ComprehensiveBilling] Ultravox charge: $0.2000
+[2025-11-07T15:21:04.265Z] 🔵 INFO [ComprehensiveBilling] ✅ Billing complete: Twilio $0.0300 + Ultravox $0.2000 = Total $0.2300 (1 Ultravox sessions)
+[2025-11-07T15:21:04.362Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call d1e35c86-405d-4863-829d-de6eae1039f6: 6 messages across 1 pages, 746 characters
+[2025-11-07T15:21:04.362Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call d1e35c86-405d-4863-829d-de6eae1039f6: 6 messages across 1 pages, 746 characters
+[2025-11-07T15:21:04.406Z] 🔵 INFO [UltravoxWebhook] Updated call d1e35c86-405d-4863-829d-de6eae1039f6 with summary (102 chars) and transcript (746 chars from 1 pages)
+[2025-11-07T15:21:04.406Z] 🟠 IMPORTANT [UltravoxWebhook] Skipping memory extraction - missing required metadata: callType=unknown, agentId=undefined, phoneNumber=+15863023255
+[2025-11-07T15:21:04.407Z] 🔵 INFO [CallRecordingService] Processing recording for call d1e35c86-405d-4863-829d-de6eae1039f6, org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-11-07T15:21:05.106Z] 🔵 INFO [CallRecordingService] Stored recording reference for call d1e35c86-405d-4863-829d-de6eae1039f6
+[2025-11-07T15:21:05.106Z] 🔵 INFO [CallRecordingService] Successfully processed recording for call d1e35c86-405d-4863-829d-de6eae1039f6
+[2025-11-07T15:21:05.106Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call d1e35c86-405d-4863-829d-de6eae1039f6
+[2025-11-07T15:21:05.107Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for d1e35c86-405d-4863-829d-de6eae1039f6 in 1631ms
+[2025-11-07T15:21:06.163Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call d1e35c86-405d-4863-829d-de6eae1039f6: 6 messages across 1 pages, 746 characters
+[Campaign Analysis] Transcript fetched for call CAdb1b0e62cc0a0a9e755fa2458c04cf28: 6 messages, 746 characters
+✅ Sync #10 completed in 23689ms
+[Campaign Analysis] Analysis complete for call CAdb1b0e62cc0a0a9e755fa2458c04cf28: SUCCESS (85%)
+[Campaign Analysis] Stored results for call CAdb1b0e62cc0a0a9e755fa2458c04cf28: SUCCESS (85%)
+[2025-11-07T15:21:07.788Z] 🔵 INFO [CampaignService] Updating campaign analytics with success rate for 9824f2d8-5d29-4c41-9ba5-c13e32df3c3e on 2025-11-07
+[2025-11-07T15:21:08.167Z] 🔵 INFO [CampaignService] Campaign analytics updated successfully for 9824f2d8-5d29-4c41-9ba5-c13e32df3c3e on 2025-11-07
+[Campaign Analysis] Successfully completed analysis and updated analytics for call CAdb1b0e62cc0a0a9e755fa2458c04cf28
+[2025-11-07T15:21:13.298Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-11-07T15:21:13.310Z] Starting Twilio sync #11...
+📋 Found 33 organizations with Twilio credentials (1 blacklisted)
+[2025-11-07T15:21:13.572Z] 🔵 INFO [[SalesforceRetryProcessor] Processing retry queue] undefined
+[2025-11-07T15:21:13.606Z] 🟠 IMPORTANT [[SalesforceRetryProcessor] Error fetching retry queue:] [object Object]
+[2025-11-07T15:21:14.323Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 2/61 active orgs
+[2025-11-07T15:21:14.323Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 39f2c6df-be0a-4bd3-af25-0ea3683bafde ===
+[2025-11-07T15:21:14.323Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde...
+[2025-11-07T15:21:14.359Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-11-07T15:21:14.359Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '9824f2d8-5d29-4c41-9ba5-c13e32df3c3e',
+    name: 'Test41',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+12482304292'
+  }
+]
+[2025-11-07T15:21:14.359Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-11-07T15:21:14.359Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Test41 (9824f2d8-5d29-4c41-9ba5-c13e32df3c3e)
+[2025-11-07T15:21:14.359Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 9824f2d8-5d29-4c41-9ba5-c13e32df3c3e...
+[2025-11-07T15:21:14.577Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-11-07T15:21:14.577Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign Test41...
+[2025-11-07T15:21:14.578Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 9824f2d8-5d29-4c41-9ba5-c13e32df3c3e: {
+  organization_id: '39f2c6df-be0a-4bd3-af25-0ea3683bafde',
+  campaign_id: '9824f2d8-5d29-4c41-9ba5-c13e32df3c3e',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-11-07T14:21:14.578Z'
+}
+[2025-11-07T15:21:14.614Z] 🔵 INFO [CampaignEngine] Query result for campaign 9824f2d8-5d29-4c41-9ba5-c13e32df3c3e: Found 0 leads
+[2025-11-07T15:21:14.650Z] 🔵 INFO [CampaignEngine] All leads for campaign 9824f2d8-5d29-4c41-9ba5-c13e32df3c3e: [
+  {
+    id: 'cc98fa85-ffda-44e6-a023-781c8676b3c9',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-07T15:20:08.962+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: false
+    }
+  }
+]
+[2025-11-07T15:21:14.650Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 0 leads from campaign Test41
+[2025-11-07T15:21:14.651Z] 🔵 INFO [Campaign] No leads available from any active campaigns for org 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+[2025-11-07T15:21:14.651Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: 39f2c6df-be0a-4bd3-af25-0ea3683bafde ===
+[2025-11-07T15:21:15.324Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 920ce354-6b1f-46a7-b1d4-e955b3d6a396 ===
+[2025-11-07T15:21:15.324Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 920ce354-6b1f-46a7-b1d4-e955b3d6a396...
+[2025-11-07T15:21:15.370Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-11-07T15:21:15.370Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: 'c9446452-2397-456e-a354-dae84a17dc6d',
+    name: 'Royal Oak Cos ',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+12489653352'
+  }
+]
+[2025-11-07T15:21:15.370Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-11-07T15:21:15.370Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: Royal Oak Cos  (c9446452-2397-456e-a354-dae84a17dc6d)
+[2025-11-07T15:21:15.370Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign c9446452-2397-456e-a354-dae84a17dc6d...
+[2025-11-07T15:21:15.519Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: {
+  canMakeCall: false,
+  reason: 'Outside dialing window',
+  limits: undefined
+}
+[2025-11-07T15:21:15.519Z] 🔵 INFO [Campaign] No leads available from any active campaigns for org 920ce354-6b1f-46a7-b1d4-e955b3d6a396
+[2025-11-07T15:21:15.519Z] 🔵 
