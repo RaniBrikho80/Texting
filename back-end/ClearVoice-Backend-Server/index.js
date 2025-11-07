@@ -2443,13 +2443,16 @@ app.post('/api/v1/connect-action', async (req, res) => {
             call_status: call.status || 'NOT SET',
             answered_by: call.answered_by || 'NOT SET',
             has_ultravox_call_id: !!call.ultravox_call_id,
+            ai_transfer_requested: call.ai_transfer_requested || false,
             organization_id: call.organization_id,
             timestamp: new Date().toISOString()
         });
         
-        // 🚨 CRITICAL SAFEGUARD: Check if this is a PHONE TRANSFER (regardless of number validity)
-        // This MUST happen BEFORE AI reconnection logic to prevent phone transfers from falling through
-        if (transferMode === 'phone') {
+        // 🚨 CRITICAL SAFEGUARD: Check if AI has explicitly approved phone transfer
+        // IMPORTANT: transfer_mode='phone' alone is NOT enough - campaign config sets this on all calls
+        // We MUST also check ai_transfer_requested=true to ensure AI agent called initiateTransfer tool
+        // Without this check, campaign calls transfer immediately without AI conversation
+        if (transferMode === 'phone' && call.ai_transfer_requested === true) {
             // 🛑 INFINITE LOOP PROTECTION: Check if transfer has already been attempted
             // This prevents multiple connect-action calls from re-dialing the same number repeatedly
             const transferAlreadyAttempted = ['in-progress', 'completed', 'failed'].includes(call.transfer_status);
