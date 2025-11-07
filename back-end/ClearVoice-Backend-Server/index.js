@@ -5952,6 +5952,45 @@ app.post('/api/v1/amd-result', async (req, res) => {
                 return res.type('text/xml').send(createEmergencyHangupTwiML('Missing call details'));
             }
             
+            // BUG FIX #5: IDEMPOTENCY CHECK - Prevent duplicate Ultravox calls on webhook retries
+            // Check if Ultravox call was already created for this CallSid
+            const { data: existingCallWithUltravox, error: idempotencyCheckError } = await supabaseServiceRole
+                .from('calls')
+                .select('ultravox_call_id, id, metadata')
+                .eq('call_sid', callSid)
+                .eq('organization_id', organizationId)
+                .maybeSingle();
+            
+            if (!idempotencyCheckError && existingCallWithUltravox?.ultravox_call_id) {
+                console.warn(`⚠️ IDEMPOTENCY: Ultravox call already exists for ${callSid} (ultravox_call_id: ${existingCallWithUltravox.ultravox_call_id}). This is likely a Twilio webhook retry. Reusing existing call.`);
+                ultravoxCallId = existingCallWithUltravox.ultravox_call_id;
+                
+                // Try to get joinUrl from stored metadata
+                const storedJoinUrl = existingCallWithUltravox.metadata?.joinUrl;
+                
+                if (storedJoinUrl) {
+                    console.log(`✅ IDEMPOTENCY: Found stored joinUrl in metadata, reusing for ${callSid}`);
+                    
+                    // Build TwiML with stored joinUrl and return immediately
+                    const connect = twiml.connect({
+                        action: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/connect-action`
+                    });
+                    connect.stream({
+                        url: storedJoinUrl,
+                        track: 'inbound_track',
+                        statusCallback: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/stream-status`,
+                        statusCallbackMethod: 'POST'
+                    });
+                    
+                    console.log(`✅ IDEMPOTENCY: Returning TwiML with existing Ultravox call for ${callSid}`);
+                    return res.type('text/xml').send(twiml.toString());
+                } else {
+                    console.error(`⚠️ IDEMPOTENCY: Ultravox call exists but joinUrl not found in metadata for ${callSid}. Hanging up to prevent duplicate calls.`);
+                    // Most conservative approach - hang up rather than create duplicate
+                    return res.type('text/xml').send(createEmergencyHangupTwiML('Webhook retry detected but joinUrl unavailable'));
+                }
+            }
+            
             console.log('\n=== Creating Ultravox Call (Human Detected) ===');
             
             // 🛡️ SAFETY NET: Wrap Ultravox call creation with timeout protection
@@ -6061,7 +6100,12 @@ app.post('/api/v1/amd-result', async (req, res) => {
                                 machine_detection_duration: MachineDetectionDuration,
                                 call_connected: true,
                                 call_outcome: 'human_answered',
-                                human_answer_timestamp: new Date().toISOString()
+                                human_answer_timestamp: new Date().toISOString(),
+                                // BUG FIX #5: Store joinUrl in metadata for idempotency on retries
+                                metadata: {
+                                    joinUrl: ultravoxJoinUrl,
+                                    ai_agent_id: callDetails?.ai_agent_id || null
+                                }
                             };
                             
                             // Copy transfer settings from temp_call_details if available
@@ -6466,7 +6510,12 @@ app.post('/api/v1/amd-result', async (req, res) => {
                                 machine_detection_duration: MachineDetectionDuration,
                                 call_connected: true,
                                 call_outcome: 'human_answered',
-                                human_answer_timestamp: new Date().toISOString()
+                                human_answer_timestamp: new Date().toISOString(),
+                                // BUG FIX #5: Store joinUrl in metadata for idempotency on retries
+                                metadata: {
+                                    joinUrl: ultravoxJoinUrl,
+                                    ai_agent_id: callDetails?.ai_agent_id || null
+                                }
                             };
                             
                             // Copy transfer settings from temp_call_details if available
