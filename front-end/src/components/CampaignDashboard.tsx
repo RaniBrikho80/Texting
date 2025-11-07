@@ -588,7 +588,7 @@ export function CampaignDashboard() {
         setLoading(false);
       }
     }
-  }, [activeCampaign, organization?.id]);
+  }, [activeCampaign?.id, organization?.id]);
 
   const handleCampaignAction = useCallback(async (
     action: "launch" | "pause" | "resume" | "complete",
