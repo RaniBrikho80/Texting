@@ -1,7 +1,7 @@
 # lojiq AI Backend System
 
 ## Overview
-lojiq is an AI-powered voice communication platform for businesses, offering automated receptionist services, outbound campaigns, and intelligent call management. It supports multi-tenant operations, AI voice agents, subscription billing, and comprehensive analytics. The platform aims to deliver a scalable and intelligent communication solution, enabling AI receptionists to handle inbound calls, manage routing, process leads, and provide performance analytics across various industries.
+lojiq is an AI-powered voice communication platform designed for businesses, offering automated receptionist services, outbound campaigns, and intelligent call management. The platform supports multi-tenant operations, AI voice agents, subscription billing, and comprehensive analytics. Its primary purpose is to provide a scalable and intelligent communication solution, enabling AI receptionists to handle inbound calls, manage routing, process leads, and deliver performance analytics across various industries.
 
 ## User Preferences
 ### Database Update Policy
@@ -45,53 +45,44 @@ node back-end/ClearVoice-Backend-Server/scripts/query-supabase.js "SELECT COUNT(
 The backend employs a domain-driven monolithic architecture structured around six primary business domains: Organizations, Telephony, AI Agents, Billing, Analytics, and Campaigns. It leverages shared infrastructure for authentication, database access, and external integrations.
 
 ### Authentication & Authorization
-Supabase Auth with JWT tokens provides multi-layered authentication and Role-Based Access Control (RBAC) to ensure tenant isolation and server-side security.
+Supabase Auth with JWT tokens provides multi-layered authentication and Role-Based Access Control (RBAC). The system uses two distinct role types:
+- **System Roles**: Platform-wide permissions (`master_admin`, `prompt_engineer`).
+- **Organization-Scoped Roles**: Permissions specific to an organization (e.g., `organization_admin`). Authorization checks within organizations should primarily use the `PermissionService`.
 
 ### Frontend Architecture
-The frontend is a React-based application utilizing TypeScript and Vite, styled with Tailwind CSS, animated with Framer Motion, and managed with Zustand for state.
+The frontend is a React-based application using TypeScript, Vite, Tailwind CSS, Framer Motion, and Zustand for state management.
 
 ### AI Integration Architecture
-AI voice agents integrate Ultravox for voice processing, Twilio for telephony, and OpenRouter (Gemini 2.0 Flash) for natural language understanding, intent analysis, and chatbot conversations. It supports voice selection, industry-specific prompt generation, real-time conversation handling, and AI-powered scheduling with Google Calendar and Microsoft Outlook.
+AI voice agents integrate Ultravox for voice processing, Twilio for telephony, and OpenRouter (Gemini 2.0 Flash) for natural language understanding and intent analysis. It supports voice selection, industry-specific prompt generation, real-time conversation handling, and AI-powered scheduling with Google Calendar and Microsoft Outlook.
 
 ### Data Management Strategy
-Supabase (PostgreSQL) serves as the primary database, implementing comprehensive row-level security and managing complex relationships across various entities.
+Supabase (PostgreSQL) is the primary database, utilizing Row-Level Security (RLS) and managing complex relationships. Webhook database operations bypass RLS using `supabaseServiceRole`.
 
 ### System Design Choices
-- **UI/UX Patterns**: Uses full viewport modals and user-friendly empty states for analytics.
-- **Calendar Integration**: Enterprise-grade Google Calendar and Microsoft Outlook integrations with a Universal Calendar Manager.
-- **Universal Phone Book System**: Supports all AI agent types with validation.
-- **AI Receptionist Call History**: Detailed per-receptionist call history with filtering, sorting, pagination, recording playback, summaries, and transcripts.
+- **UI/UX**: Features full viewport modals and user-friendly empty states for analytics.
+- **Calendar Integration**: Universal Calendar Manager for Google Calendar and Microsoft Outlook.
+- **Universal Phone Book System**: Supports all AI agent types.
+- **AI Receptionist Call History**: Detailed history with filtering, sorting, pagination, recording playback, summaries, and transcripts.
 - **Deployment**: Backend deployed as a Reserved VM for continuous background jobs.
-- **RLS Bypass**: Webhook database operations use `supabaseServiceRole` to bypass Row Level Security.
-- **Dual Billing System**: Comprehensive billing for all call types, integrating Twilio and Ultravox charges.
-- **Campaign Draft Progressive Workflow**: A 3-step workflow for campaign setup (Prompt Engineer Approval, Agent Configuration, Test Calls).
-- **Campaign Agent Library System**: Organization-scoped reusable campaign agents, supporting instant campaign launches with agent-level success metrics.
-- **Agent-Level KPI Tracking**: Each agent has a single success metric defined by prompt engineers.
-- **Prompt Engineering Messaging System**: `prompt_engineering_messages` table handles messaging for prompt engineering workflows.
-- **Voice Configuration System**: Comprehensive AI voice selection with database persistence.
-- **Unified Prompt Engineer Interface**: Integrates receptionist and campaign prompt engineering into a single tab-based workspace.
-- **Receptionist Workflow Status System**: Four-stage workflow for receptionist lifecycle management: 'draft', 'pending_review', 'published', 'approved'.
-- **Isolated Development Environment**: Organization-aware webhook routing system forwards development traffic to a Replit dev backend for isolated testing.
-- **Potential Deals Meta-AI System**: Campaign-specific deal detection using Meta-AI prompt generation, with a claimable deals system.
-- **Automatic Potential Deal Detection**: Campaign calls with 30+ seconds duration are automatically analyzed by AI using campaign-specific Meta-AI prompts to detect sales opportunities. When the AI identifies a potential deal (engaged conversations, callback requests, competitive intel, or expressed interest), the system creates a `potential_deals` record with confidence score, deal value (high/medium/low), urgency level, pain points, and recommended next steps. Detection runs in the Ultravox call completion webhook (after transcript fetch) with comprehensive error handling to prevent webhook failures. All detections are logged with detailed reasoning for sales team follow-up.
-- **Campaign Creation UX Enhancements**: Includes mandatory voice selection, direct cell transfer caller ID control, scheduling field tooltips, automatic timezone detection, and a flicker-free campaign animation system.
-- **Campaign Transfer Settings Fallback System**: Ensures campaign calls properly use phone transfer mode and prevents calls from getting stuck on hold.
-- **AMD Transfer Settings Propagation**: AMD webhook automatically copies transfer settings from `temp_call_details` to the `calls` table when a human answers.
-- **Phone Transfer Error Handling**: Phone transfers fail explicitly with clear error messages instead of silently falling back to softphone.
-- **AI Receptionist Payment Requirements Validation**: Enforces payment method and minimum balance requirements for AI Receptionist creation, similar to Outbound Campaigns.
-- **Payment Method Bypass for Enterprise Trials**: Master admins can enable `bypass_payment` flag for organizations for enterprise trials.
-- **Intent Tracking System**: Campaign dashboard displays "Intent Identified" and "Transfers" KPIs using AI analysis of transcripts.
-- **Enhanced Lead Collection Chatbot**: Uses Gemini 2.0 Flash for consultative conversations, objection handling, and lead collection with a built-in knowledge base.
-- **Premium Phone Number Provisioning System**: Fortune 500-quality bulk phone number purchasing with a multi-step modal flow and backend support.
-- **Stale Call Protection System**: Four-layer safeguard system preventing transfers on dead/orphaned calls.
-- **Paused Campaign Protection**: Multi-layer safeguard system prevents unwanted calls for paused campaigns. The master dial loop verifies campaign status is 'active' before initiating calls, and the AMD webhook intelligently rejects machine/voicemail AMD results for paused campaigns while allowing human conversations to continue (to avoid hanging up on real people).
-- **Campaign Transfer Loop Protection**: Atomic state transition using optimistic locking prevents infinite reconnection loops when recipients hang up on campaign direct transfers. The connect-action webhook uses a conditional database update (`.is('transfer_status', null)`) to ensure only one request can initiate a phone transfer, preventing race conditions where multiple webhook invocations could re-dial the same number repeatedly.
-- **Master Admin DID Management System**: Comprehensive phone number (DID) management system for master admins to view, move, and release phone numbers across all Twilio accounts (master + all sub-accounts). Features atomic Twilio account transfers using parent account API, server-side ownership verification, searchable/filterable interface, bulk operations (move/release multiple DIDs simultaneously), multi-select with checkboxes, and complete audit logging for all DID operations.
-- **Partner Integration System (Salesforce & Vicidial)**: Organization-scoped integrations for sending AI call summaries to partner systems. Salesforce integration supports real-time intake data submission with field mapping, OAuth authentication, and retry queue. Vicidial integration automatically sends phone_number and ai_summary to configured webhook endpoints when calls are transferred, with complete delivery tracking and audit logging.
-- **Real-Time Campaign Dashboard with Socket.IO**: Replaced aggressive 300ms HTTP polling (6.6 req/sec) with Socket.IO WebSocket real-time updates + 30-second fallback polling (~200x reduction in HTTP requests). Campaign progress and stats updates are pushed to connected clients in real-time through campaign-specific rooms. Frontend automatically joins campaign rooms when viewing active campaigns and receives instant updates for progress, stats, and status changes.
-- **Twilio Sync Job Locking & Batch Processing**: Prevents concurrent sync job overlap with `isSyncing` flag. The 95-115 second sync was starting every 10 seconds, causing up to 11 concurrent executions. Job locking ensures only one sync runs at a time. Organizations are processed in batches of 10 with 2-second delays to prevent overwhelming the Twilio API and backend.
-- **Organization Failure Tracking & Blacklisting**: Automatic blacklisting after 3 consecutive Twilio authentication failures prevents infinite retry spam. Blacklisted organizations are excluded from sync for 5 minutes, reducing unnecessary API calls and backend load for organizations with invalid credentials.
-- **WebSocket Performance Optimization**: Native binary packages (`bufferutil` and `utf-8-validate`) installed for 2-3x WebSocket compression and validation performance improvement.
+- **Dual Billing System**: Comprehensive billing integrating Twilio and Ultravox charges.
+- **Campaign Management**: Includes a 3-step draft workflow, organization-scoped reusable agent library, and agent-level KPI tracking.
+- **Prompt Engineering**: Messaging system via `prompt_engineering_messages` table and a unified tab-based interface.
+- **Receptionist Workflow**: Four-stage lifecycle management: 'draft', 'pending_review', 'published', 'approved'.
+- **Isolated Development Environment**: Organization-aware webhook routing to Replit dev backends for testing.
+- **Potential Deals Meta-AI System**: Campaign-specific deal detection using Meta-AI prompt generation, creating `potential_deals` records with confidence scores and recommended next steps for sales team follow-up.
+- **Campaign UX Enhancements**: Mandatory voice selection, caller ID control, scheduling tooltips, automatic timezone detection, and flicker-free animations.
+- **Call Transfer Reliability**: Fallback system for campaign transfer settings, AMD webhook for transfer propagation, and explicit error handling for failed phone transfers.
+- **AI Receptionist Payment Validation**: Enforces payment method and minimum balance, with a `bypass_payment` flag for enterprise trials.
+- **Intent Tracking**: Campaign dashboard displays "Intent Identified" and "Transfers" KPIs.
+- **Enhanced Lead Collection Chatbot**: Uses Gemini 2.0 Flash for consultative conversations and objection handling.
+- **Premium Phone Number Provisioning System**: Multi-step modal flow for bulk phone number purchasing.
+- **Call Protection Systems**: Safeguards against stale calls, unwanted calls for paused campaigns, and infinite transfer reconnection loops.
+- **Master Admin DID Management**: Comprehensive phone number management (DID) system for master admins, including viewing, moving, releasing DIDs across Twilio accounts, bulk operations, and audit logging.
+- **Partner Integration System**: Organization-scoped integrations for Salesforce (real-time intake, OAuth, retry queue) and Vicidial (automatic summary sending to webhooks).
+- **Real-Time Campaign Dashboard**: Utilizes Socket.IO for real-time updates, significantly reducing HTTP polling.
+- **Twilio Sync Job Optimization**: Implements job locking with `isSyncing` flag and batch processing to prevent concurrent syncs and manage API load.
+- **Organization Failure Tracking**: Automatic blacklisting of organizations after consecutive Twilio authentication failures to reduce unnecessary API calls.
+- **WebSocket Performance**: Native binary packages (`bufferutil`, `utf-8-validate`) for improved WebSocket compression and validation performance.
 
 ## External Dependencies
 
@@ -105,9 +96,9 @@ Supabase (PostgreSQL) serves as the primary database, implementing comprehensive
 - **Stripe Elements**: Frontend payment component integration.
 
 ### AI & Language Processing
-- **OpenRouter API**: Natural language processing, transcript analysis, intent detection, and chatbot conversations (using Gemini 2.0 Flash model).
+- **OpenRouter API**: Natural language processing, transcript analysis, intent detection, chatbot conversations (Gemini 2.0 Flash).
 - **Perplexity Sonar**: Business intelligence, information extraction.
 
 ### Communication Services
-- **Socket.io**: Real-time communication for chat, notifications, dashboard updates.
-- **Twilio Voice SDK**: Client-side voice capabilities for softphone integration.
+- **Socket.io**: Real-time communication for dashboard updates.
+- **Twilio Voice SDK**: Client-side voice capabilities.

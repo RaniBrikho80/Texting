@@ -784,7 +784,22 @@ router.post('/:campaignId/test-call', authenticateToken, async (req, res) => {
     // Authorization: Allow admins, prompt engineers, org admins, or customers (if agent is published OR using saved agent)
     const isMasterAdmin = req.user.email === 'zoomvoice@clearvoice.ai';
     const isPromptEngineer = req.user.system_role === 'prompt_engineer' || isMasterAdmin;
-    const isOrgAdmin = req.user.system_role === 'organization_admin';
+    
+    // Check if user has organization_admin role in this organization
+    // NOTE: organization_admin is an ORG-SCOPED role stored in user_roles table, NOT a system_role
+    const { data: orgAdminRoles } = await supabase
+      .from('user_roles')
+      .select(`
+        roles!inner(
+          slug
+        )
+      `)
+      .eq('user_id', req.user.id)
+      .eq('organization_id', campaign.organization_id)
+      .eq('is_active', true)
+      .in('roles.slug', ['organization_admin', 'org_admin']);
+    
+    const isOrgAdmin = orgAdminRoles && orgAdminRoles.length > 0;
     
     // Check if user belongs to the campaign's organization (may have multiple roles)
     const { data: userRoles } = await supabase
