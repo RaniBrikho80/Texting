@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useOrganization } from '../lib/context';
-import { Clock, CheckCircle2, XCircle, Play, Pause, Volume2, MessageSquare, ChevronDown, ChevronUp, Loader2, Bot, Sparkles, Zap, User, Star, AlertCircle } from 'lucide-react';
+import { Clock, Timer, CheckCircle2, XCircle, Play, Pause, Volume2, MessageSquare, ChevronDown, ChevronUp, Loader2, Bot, Sparkles, Zap, User, Star, AlertCircle } from 'lucide-react';
 import { io, Socket } from 'socket.io-client';
 import { formatPhoneNumber, formatDuration } from '../utils/format';
 import { DashboardLayout } from '../components/DashboardLayout';
@@ -861,11 +861,13 @@ export function PotentialDeals() {
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center">
+                          <div className="w-12 h-12 bg-gradient-to-br from-blue-500/30 via-purple-500/30 to-emerald-400/30 
+                                        backdrop-blur-md rounded-2xl flex items-center justify-center
+                                        shadow-[0_4px_16px_rgba(59,130,246,0.3)] border border-white/10">
                             {activeTab === 'myDeals' ? (
-                              <Star className="w-6 h-6 text-purple-500" />
+                              <Star className="w-6 h-6 text-purple-300" />
                             ) : (
-                              <Clock className="w-6 h-6 text-blue-500" />
+                              <Timer className="w-6 h-6 text-blue-300" />
                             )}
                           </div>
                           <div className="flex flex-col">
