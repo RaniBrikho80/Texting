@@ -270,7 +270,7 @@ export function CampaignDashboard() {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [fetchCampaigns]); // Depend on memoized fetchCampaigns to update listeners with latest function
+  }, []); // Only run once on mount
 
   // Join/leave campaign rooms when active campaign changes
   useEffect(() => {
@@ -296,7 +296,7 @@ export function CampaignDashboard() {
         socket.emit('leave-campaign', activeCampaign.id);
       }
     };
-  }, [activeCampaign?.id, fetchCampaignProgress, fetchCampaignStats]);
+  }, [activeCampaign?.id]);
 
   // Use custom interval hook for more reliable polling
   useEffect(() => {
@@ -513,7 +513,7 @@ export function CampaignDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [organization?.id, fetchCampaignStats, fetchCampaignProgress]);
+  }, [organization?.id]);
 
   const fetchCampaignProgress = useCallback(async (
     campaignId: string,
