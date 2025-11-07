@@ -7421,20 +7421,10 @@ app.get('/api/v1/transfer-queue', (req, res) => {
 
 // Potential Deals API Endpoints
 // GET /api/v1/potential_deals - Returns recently identified potential deals
-app.get('/api/v1/potential_deals', async (req, res) => {
+app.get('/api/v1/potential_deals', authenticateToken, async (req, res) => {
     console.log('\n=== Potential Deals Request ===');
     console.log('Request headers:', req.headers);
     console.log('Request query:', req.query);
-    
-    // Set CORS headers explicitly for this endpoint
-    res.header('Access-Control-Allow-Origin', '*');
-    res.header('Access-Control-Allow-Methods', 'GET, OPTIONS');
-    res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-    
-    // Handle preflight requests
-    if (req.method === 'OPTIONS') {
-        return res.status(200).end();
-    }
     
     try {
         // Extract query parameters
@@ -7524,8 +7514,8 @@ app.get('/api/v1/potential_deals', async (req, res) => {
             }
         }
 
-        // Build the query
-        let query = supabase
+        // Build the query (use service role to bypass RLS)
+        let query = supabaseServiceRole
             .from('potential_deals')
             .select('*', { count: 'exact' })
             .eq('organization_id', organization_id);
@@ -7615,7 +7605,7 @@ app.get('/api/v1/potential_deals', async (req, res) => {
 });
 
 // GET /api/v1/potential_deals/{deal_id} - Returns a specific potential deal
-app.get('/api/v1/potential_deals/:deal_id', async (req, res) => {
+app.get('/api/v1/potential_deals/:deal_id', authenticateToken, async (req, res) => {
     try {
         const { deal_id } = req.params;
         const organization_id = req.organization_id;
@@ -7629,7 +7619,7 @@ app.get('/api/v1/potential_deals/:deal_id', async (req, res) => {
         
         console.log(`Fetching potential deal ${deal_id} for org ${organization_id}`);
         
-        const { data, error } = await supabase
+        const { data, error } = await supabaseServiceRole
             .from('potential_deals')
             .select('*')
             .eq('id', deal_id)
@@ -7664,7 +7654,7 @@ app.get('/api/v1/potential_deals/:deal_id', async (req, res) => {
 });
 
 // PUT /api/v1/potential_deals/{deal_id} - Updates a potential deal (mark as contacted, update interest)
-app.put('/api/v1/potential_deals/:deal_id', async (req, res) => {
+app.put('/api/v1/potential_deals/:deal_id', authenticateToken, async (req, res) => {
     try {
         const { deal_id } = req.params;
         const { contacted, interested, notes } = req.body;
@@ -7702,7 +7692,7 @@ app.put('/api/v1/potential_deals/:deal_id', async (req, res) => {
         console.log(`Updating potential deal ${deal_id} for org ${organization_id}:`, updateData);
 
         // Check if the deal exists
-        const { data: existingDeal, error: checkError } = await supabase
+        const { data: existingDeal, error: checkError} = await supabaseServiceRole
             .from('potential_deals')
             .select('id')
             .eq('id', deal_id)
@@ -7720,7 +7710,7 @@ app.put('/api/v1/potential_deals/:deal_id', async (req, res) => {
         }
 
         // Update the deal
-        const { data, error } = await supabase
+        const { data, error } = await supabaseServiceRole
             .from('potential_deals')
             .update(updateData)
             .eq('id', deal_id)
@@ -7751,7 +7741,7 @@ app.put('/api/v1/potential_deals/:deal_id', async (req, res) => {
 });
 
 // POST /api/v1/potential_deals/:deal_id/claim - Claim a deal (lock it for current user)
-app.post('/api/v1/potential_deals/:deal_id/claim', async (req, res) => {
+app.post('/api/v1/potential_deals/:deal_id/claim', authenticateToken, async (req, res) => {
     try {
         const { deal_id } = req.params;
         const organization_id = req.organization_id;
@@ -7776,7 +7766,7 @@ app.post('/api/v1/potential_deals/:deal_id/claim', async (req, res) => {
         // ATOMIC CLAIM: Update only if still unclaimed (prevents race conditions)
         const claim_expires_at = new Date(Date.now() + timeout_minutes * 60 * 1000).toISOString();
         
-        const { data: claimedDeal, error: claimError, count } = await supabase
+        const { data: claimedDeal, error: claimError, count } = await supabaseServiceRole
             .from('potential_deals')
             .update({
                 claimed_by: user_id,
@@ -7796,7 +7786,7 @@ app.post('/api/v1/potential_deals/:deal_id/claim', async (req, res) => {
             if (claimError.code === 'PGRST116') {
                 // No rows updated - deal was already claimed or doesn't exist
                 // Check why it failed
-                const { data: existingDeal } = await supabase
+                const { data: existingDeal } = await supabaseServiceRole
                     .from('potential_deals')
                     .select('id, claimed_by, discarded')
                     .eq('id', deal_id)
@@ -7852,7 +7842,7 @@ app.post('/api/v1/potential_deals/:deal_id/claim', async (req, res) => {
 });
 
 // POST /api/v1/potential_deals/:deal_id/release - Release a claimed deal back to the pool
-app.post('/api/v1/potential_deals/:deal_id/release', async (req, res) => {
+app.post('/api/v1/potential_deals/:deal_id/release', authenticateToken, async (req, res) => {
     try {
         const { deal_id } = req.params;
         const organization_id = req.organization_id;
@@ -7866,7 +7856,7 @@ app.post('/api/v1/potential_deals/:deal_id/release', async (req, res) => {
         }
 
         // Verify user owns the claim
-        const { data: deal, error: fetchError } = await supabase
+        const { data: deal, error: fetchError } = await supabaseServiceRole
             .from('potential_deals')
             .select('id, claimed_by')
             .eq('id', deal_id)
@@ -7888,7 +7878,7 @@ app.post('/api/v1/potential_deals/:deal_id/release', async (req, res) => {
         }
 
         // Release the claim
-        const { data: releasedDeal, error: releaseError } = await supabase
+        const { data: releasedDeal, error: releaseError } = await supabaseServiceRole
             .from('potential_deals')
             .update({
                 claimed_by: null,
@@ -7926,7 +7916,7 @@ app.post('/api/v1/potential_deals/:deal_id/release', async (req, res) => {
 });
 
 // POST /api/v1/potential_deals/:deal_id/save - Save deal (convert to permanent lead/opportunity)
-app.post('/api/v1/potential_deals/:deal_id/save', async (req, res) => {
+app.post('/api/v1/potential_deals/:deal_id/save', authenticateToken, async (req, res) => {
     try {
         const { deal_id } = req.params;
         const organization_id = req.organization_id;
@@ -7948,7 +7938,7 @@ app.post('/api/v1/potential_deals/:deal_id/save', async (req, res) => {
         } = req.body;
 
         // Verify user has claimed this deal
-        const { data: deal, error: fetchError } = await supabase
+        const { data: deal, error: fetchError } = await supabaseServiceRole
             .from('potential_deals')
             .select('*')
             .eq('id', deal_id)
@@ -7982,7 +7972,7 @@ app.post('/api/v1/potential_deals/:deal_id/save', async (req, res) => {
             custom_fields: { ...deal.custom_fields, ...custom_fields }
         };
 
-        const { data: savedDeal, error: saveError } = await supabase
+        const { data: savedDeal, error: saveError } = await supabaseServiceRole
             .from('potential_deals')
             .update(updateData)
             .eq('id', deal_id)
@@ -8017,7 +8007,7 @@ app.post('/api/v1/potential_deals/:deal_id/save', async (req, res) => {
 });
 
 // POST /api/v1/potential_deals/:deal_id/discard - Discard a deal permanently
-app.post('/api/v1/potential_deals/:deal_id/discard', async (req, res) => {
+app.post('/api/v1/potential_deals/:deal_id/discard', authenticateToken, async (req, res) => {
     try {
         const { deal_id } = req.params;
         const organization_id = req.organization_id;
@@ -8033,7 +8023,7 @@ app.post('/api/v1/potential_deals/:deal_id/discard', async (req, res) => {
         const { reason } = req.body;
 
         // Verify user has claimed this deal
-        const { data: deal, error: fetchError } = await supabase
+        const { data: deal, error: fetchError } = await supabaseServiceRole
             .from('potential_deals')
             .select('id, claimed_by')
             .eq('id', deal_id)
@@ -8055,7 +8045,7 @@ app.post('/api/v1/potential_deals/:deal_id/discard', async (req, res) => {
         }
 
         // Discard the deal
-        const { data: discardedDeal, error: discardError } = await supabase
+        const { data: discardedDeal, error: discardError } = await supabaseServiceRole
             .from('potential_deals')
             .update({
                 discarded: true,
@@ -8099,7 +8089,7 @@ app.post('/api/v1/potential_deals/:deal_id/discard', async (req, res) => {
 });
 
 // Endpoint to fetch a fresh recording URL for a potential deal by deal_id (Ultravox callId)
-app.get('/api/v1/potential_deals/:deal_id/recording', async (req, res) => {
+app.get('/api/v1/potential_deals/:deal_id/recording', authenticateToken, async (req, res) => {
     try {
         const { deal_id } = req.params;
         const organization_id = req.organization_id;
@@ -8108,7 +8098,7 @@ app.get('/api/v1/potential_deals/:deal_id/recording', async (req, res) => {
         }
 
         // Debug: list all ultravox_call_id values in the table
-        const { data: allDeals, error: allError } = await supabase
+        const { data: allDeals, error: allError } = await supabaseServiceRole
             .from('potential_deals')
             .select('ultravox_call_id');
         if (allError) {
@@ -8124,7 +8114,7 @@ app.get('/api/v1/potential_deals/:deal_id/recording', async (req, res) => {
         }
 
         // Look up the potential deal in Supabase using deal_id as the Ultravox call ID
-        const { data: deals, error } = await supabase
+        const { data: deals, error } = await supabaseServiceRole
             .from('potential_deals')
             .select('ultravox_call_id')
             .eq('ultravox_call_id', deal_id)
