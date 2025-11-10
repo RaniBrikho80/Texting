@@ -87,16 +87,28 @@ router.post('/:agentId/preview', async (req, res) => {
                 });
             }
 
+            // Fetch organization data for industry-specific conditional injections
+            const { data: organization, error: orgError } = await supabase
+                .from('organizations')
+                .select('id, name, industry')
+                .eq('id', receptionistConfig.organization_id)
+                .single();
+
+            if (orgError) {
+                logError('PromptPreviewRoutes', 'Organization not found:', orgError);
+            }
+
             // Use the prompt_content from request body (current editor state)
             const rawPrompt = prompt_content;
 
-            // Inject phone book and other data into the CURRENT prompt content
+            // Inject conditional sections, phone book and other data into the CURRENT prompt content
             const injectionResult = await PromptInjectionService.injectPrompt(
                 rawPrompt,
                 'receptionist',
                 {
                     receptionistConfigId: receptionistConfig.id,
-                    organizationId: receptionistConfig.organization_id
+                    organizationId: receptionistConfig.organization_id,
+                    organization: organization || { industry: 'general' }
                 }
             );
 

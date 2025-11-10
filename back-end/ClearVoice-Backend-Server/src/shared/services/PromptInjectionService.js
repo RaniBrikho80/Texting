@@ -182,13 +182,7 @@ class PromptInjectionService {
 
             const { data: receptionistConfig, error } = await supabase
                 .from('receptionist_configs')
-                .select(`
-                    *,
-                    phone_book_entries!inner (
-                        id,
-                        is_human_escalation_contact
-                    )
-                `)
+                .select('*')
                 .eq('id', receptionistConfigId)
                 .single();
 
@@ -197,11 +191,18 @@ class PromptInjectionService {
                 return null;
             }
 
+            // Check for human escalation entries separately (left join pattern)
+            const { data: phoneBookEntries } = await supabase
+                .from('phone_book_entries')
+                .select('id, is_human_escalation_contact')
+                .eq('receptionist_config_id', receptionistConfigId)
+                .eq('is_active', true);
+
             // Determine feature flags
             const config = {
                 transfers_enabled: receptionistConfig.transfers_enabled !== false, // Default true
                 calendar_enabled: receptionistConfig.calendar_enabled === true,
-                has_human_escalation: receptionistConfig.phone_book_entries?.some(e => e.is_human_escalation_contact) || false,
+                has_human_escalation: phoneBookEntries?.some(e => e.is_human_escalation_contact) || false,
                 industry: organization?.industry || 'general'
             };
 
