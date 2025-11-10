@@ -6,6 +6,7 @@ import TextingBrainService from '../services/TextingBrainService.js';
 import DNCService from '../services/DNCService.js';
 import MessageQueueService from '../services/MessageQueueService.js';
 import TwilioMessagingService from '../services/TwilioMessagingService.js';
+import InterestedReplyScheduler from '../services/InterestedReplyScheduler.js';
 
 const router = express.Router();
 const MessagingResponse = twilio.twiml.MessagingResponse;
@@ -142,51 +143,27 @@ async function handleInterestedReply(conversation) {
 
         await ConversationService.markAsInterested(conversation.id);
 
-        if (!conversation.campaign_id) {
-            logWarn('TwilioWebhook', 'No campaign linked to conversation, cannot schedule call', {
-                conversationId: conversation.id
+        const result = await InterestedReplyScheduler.scheduleCall(conversation);
+
+        if (result.success) {
+            logInfo('TwilioWebhook', '✅ Call successfully scheduled for interested reply', {
+                conversationId: conversation.id,
+                callRequestId: result.callRequestId,
+                scheduledFor: result.scheduledFor,
+                campaignId: result.campaignId
             });
-            return;
+        } else {
+            logWarn('TwilioWebhook', `⚠️ Call not scheduled: ${result.reason}`, {
+                conversationId: conversation.id,
+                reason: result.reason,
+                error: result.error
+            });
         }
-
-        const { data: campaign } = await ConversationService.supabase
-            .from('campaigns')
-            .select('organization_id, transfer_phone_number, name')
-            .eq('id', conversation.campaign_id)
-            .single();
-
-        if (!campaign || !campaign.transfer_phone_number) {
-            logWarn('TwilioWebhook', 'Campaign missing transfer number', {
-                campaignId: conversation.campaign_id
-            });
-            return;
-        }
-
-        const callTime = new Date(Date.now() + 3 * 60 * 1000);
-
-        await ConversationService.supabase
-            .from('texting_events')
-            .insert({
-                organization_id: campaign.organization_id,
-                conversation_id: conversation.id,
-                event_type: 'CALL_TRIGGERED',
-                metadata: {
-                    scheduledAt: callTime.toISOString(),
-                    transferDestination: campaign.transfer_phone_number,
-                    campaignName: campaign.name,
-                    reason: 'interested_reply'
-                }
-            });
-
-        logInfo('TwilioWebhook', 'Call trigger event logged (integration with voice system needed)', {
-            conversationId: conversation.id,
-            scheduledAt: callTime,
-            transferDestination: campaign.transfer_phone_number
-        });
 
     } catch (error) {
         logError('TwilioWebhook', 'Failed to handle interested reply', {
             error: error.message,
+            stack: error.stack,
             conversationId: conversation.id
         });
     }

@@ -662,6 +662,35 @@ export async function handleUltravoxCallCompletion(req, res) {
             );
             // Don't fail the entire webhook if voice-text integration fails
         }
+
+        // === CALL REQUEST COMPLETION: Mark interested-reply call requests as completed ===
+        // If this call was triggered by an interested text reply, mark the request as completed
+        try {
+            const { data: callRequest } = await supabase
+                .from('autodialer_call_requests')
+                .select('id, status')
+                .eq('call_id', existingCall.id)
+                .maybeSingle();
+
+            if (callRequest && callRequest.status === 'processing') {
+                await supabase
+                    .from('autodialer_call_requests')
+                    .update({ 
+                        status: 'completed',
+                        processed_at: new Date().toISOString()
+                    })
+                    .eq('id', callRequest.id);
+
+                logInfo('UltravoxWebhook', 
+                    `✅ Marked call request ${callRequest.id} as completed for call ${ultravoxCallId}`
+                );
+            }
+        } catch (callRequestError) {
+            logWarn('UltravoxWebhook', 
+                `Failed to update call request completion status for call ${ultravoxCallId}: ${callRequestError.message}`
+            );
+            // Don't fail the entire webhook if call request update fails
+        }
         
         const processingTime = Date.now() - startTime;
         
