@@ -22,16 +22,26 @@
 
 import { logInfo, logError, logWarn } from '../logger.js';
 import PhoneBookPromptFormatter from '../../domains/telephony/services/PhoneBookPromptFormatter.js';
+import ConditionalPromptInjections from '../../domains/agents/services/ConditionalPromptInjections.js';
 
 class PromptInjectionService {
     constructor() {
+        // Initialize conditional injections service
+        this.conditionalInjections = new ConditionalPromptInjections();
+        
         // Registry of injection handlers by agent type
         this.injectionRegistry = {
             'receptionist': [
                 {
+                    name: 'conditional_sections',
+                    handler: this.injectConditionalSections.bind(this),
+                    priority: 10, // Highest priority - inject first
+                    description: 'Injects universal and feature-conditional sections (conversation principles, identity checks, tools, language rules, transfer protocols)'
+                },
+                {
                     name: 'phone_book_directory',
                     handler: this.injectPhoneBookDirectory.bind(this),
-                    priority: 1, // Higher priority = injected earlier
+                    priority: 1, // Lower priority = injected after conditional sections
                     description: 'Injects company directory, department teams, AI agent transfers, and human escalation paths'
                 }
             ],
@@ -142,6 +152,136 @@ class PromptInjectionService {
                 injections: []
             };
         }
+    }
+
+    /**
+     * Conditional Sections Injection Handler (for receptionist agents)
+     * Injects universal and feature-conditional sections
+     */
+    async injectConditionalSections(basePrompt, context) {
+        const { receptionistConfigId, organizationId, organization } = context;
+
+        if (!receptionistConfigId || !organizationId) {
+            logWarn('PromptInjectionService', 'Missing receptionistConfigId or organizationId for conditional injections');
+            return null;
+        }
+
+        try {
+            // Fetch receptionist config to determine enabled features
+            const { createClient } = await import('@supabase/supabase-js');
+            const supabase = createClient(
+                process.env.SUPABASE_URL,
+                process.env.SUPABASE_SERVICE_ROLE_KEY,
+                {
+                    auth: {
+                        autoRefreshToken: false,
+                        persistSession: false
+                    }
+                }
+            );
+
+            const { data: receptionistConfig, error } = await supabase
+                .from('receptionist_configs')
+                .select(`
+                    *,
+                    phone_book_entries!inner (
+                        id,
+                        is_human_escalation_contact
+                    )
+                `)
+                .eq('id', receptionistConfigId)
+                .single();
+
+            if (error || !receptionistConfig) {
+                logWarn('PromptInjectionService', 'Failed to fetch receptionist config:', error);
+                return null;
+            }
+
+            // Determine feature flags
+            const config = {
+                transfers_enabled: receptionistConfig.transfers_enabled !== false, // Default true
+                calendar_enabled: receptionistConfig.calendar_enabled === true,
+                has_human_escalation: receptionistConfig.phone_book_entries?.some(e => e.is_human_escalation_contact) || false,
+                industry: organization?.industry || 'general'
+            };
+
+            // Generate all conditional injections
+            const injections = this.conditionalInjections.generateAllInjections(config);
+
+            // Wrap each injection and concatenate
+            let allInjectionsContent = '';
+            let totalEntries = 0;
+
+            for (const injection of injections) {
+                if (injection.hasContent && injection.content) {
+                    const wrapped = this.wrapInjection(
+                        injection.name,
+                        injection.content,
+                        {
+                            entriesCount: injection.entriesCount,
+                            description: injection.description,
+                            source: 'ConditionalPromptInjections'
+                        }
+                    );
+                    allInjectionsContent += wrapped + '\n\n';
+                    totalEntries += injection.entriesCount || 0;
+                }
+            }
+
+            if (!allInjectionsContent.trim()) {
+                logWarn('PromptInjectionService', 'No conditional injections generated');
+                return null;
+            }
+
+            // Insert at beginning of prompt (after SYSTEM ROLE section)
+            const modifiedPrompt = this.insertConditionalSections(basePrompt, allInjectionsContent);
+
+            logInfo('PromptInjectionService', `Injected ${injections.length} conditional sections`);
+
+            return {
+                injectedContent: allInjectionsContent,
+                modifiedPrompt,
+                entriesCount: injections.length,
+                hasContent: true,
+                injectedAt: 'after_role_definition',
+                metadata: {
+                    transfers_enabled: config.transfers_enabled,
+                    calendar_enabled: config.calendar_enabled,
+                    has_human_escalation: config.has_human_escalation,
+                    industry: config.industry
+                }
+            };
+
+        } catch (error) {
+            logError('PromptInjectionService', 'Error injecting conditional sections:', error);
+            return null;
+        }
+    }
+
+    /**
+     * Insert conditional sections right after SYSTEM ROLE definition
+     */
+    insertConditionalSections(basePrompt, injectionsContent) {
+        // Find end of ROLE or PRIMARY OBJECTIVE section
+        const roleEndPatterns = [
+            'PRIMARY OBJECTIVE',
+            'FIRST TURN',
+            '---',
+            'CONVERSATION PRINCIPLES'
+        ];
+
+        for (const pattern of roleEndPatterns) {
+            const index = basePrompt.indexOf(pattern);
+            if (index !== -1) {
+                // Insert before this section
+                return basePrompt.slice(0, index) + 
+                       injectionsContent + '\n' +
+                       basePrompt.slice(index);
+            }
+        }
+
+        // Fallback: Insert at beginning
+        return injectionsContent + '\n\n' + basePrompt;
     }
 
     /**
