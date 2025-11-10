@@ -718,10 +718,10 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                     <motion.div
                       initial={{ opacity: 0, x: -20 }}
                       animate={{ opacity: 1, x: 0 }}
-                      className="h-full flex flex-col min-h-0"
+                      className="flex flex-col"
                     >
                       {/* Unified Prompt Content Section */}
-                      <div className="flex-1 flex flex-col min-h-0">
+                      <div className="flex flex-col">
                         {/* Header with Label, Toggle, and Copy */}
                         <div className="flex items-center justify-between mb-3 flex-shrink-0">
                           <label className="block text-sm font-medium text-slate-300">
@@ -763,7 +763,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                         </div>
                         
                         {/* Switchable Content Area */}
-                        <div className="flex-1 min-h-0">
+                        <div className="min-h-[500px]">
                           {showInjectedPrompt ? (
                             /* Preview Mode - Read-only with Injections */
                             <PromptPreviewPanel
@@ -771,7 +771,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                               agentType={isReceptionist ? 'receptionist' : 'campaign'}
                               rawPrompt={promptContent}
                               showInjected={true}
-                              className="h-full"
+                              className=""
                             />
                           ) : (
                             /* Edit Mode - Editable Textarea */
@@ -779,8 +779,8 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                               value={promptContent}
                               onChange={(e) => setPromptContent(e.target.value)}
                               placeholder="Enter your AI agent prompt here. Use {{variable_name}} for template variables..."
-                              className="h-full w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white placeholder-slate-500 
-                                       focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none font-mono text-sm"
+                              className="min-h-[500px] w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white placeholder-slate-500 
+                                       focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-y font-mono text-sm"
                             />
                           )}
                         </div>

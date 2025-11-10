@@ -285,7 +285,7 @@ export function PromptPreviewPanel({ agentId, agentType, rawPrompt, showInjected
   };
 
   return (
-    <div className={`${className} flex flex-col h-full overflow-auto`}>
+    <div className={`${className} flex flex-col`}>
       {/* Injection Summary */}
       {showInjected && previewData && previewData.metadata.totalInjections > 0 && (
         <motion.div
