@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Eye, EyeOff, ChevronDown, ChevronRight, Info, Loader2, AlertCircle } from 'lucide-react';
+import { ChevronDown, ChevronRight, Info, Loader2, AlertCircle } from 'lucide-react';
 
 interface InjectionMetadata {
   name: string;
