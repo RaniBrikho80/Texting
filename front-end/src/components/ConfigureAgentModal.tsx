@@ -1206,78 +1206,85 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
       </motion.div>
         )}
       </AnimatePresence>
-
-      {/* Publish Confirmation Dialog */}
-      <AnimatePresence mode="wait">
-        {showPublishConfirm && (
-          <motion.div
-            key="publish-confirmation-dialog"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[150] flex items-center justify-center p-4"
-            style={{ backgroundColor: 'rgba(0, 0, 0, 0.7)' }}
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-slate-800 rounded-xl shadow-2xl max-w-md w-full border border-slate-700/50 p-6"
-            >
-              <div className="flex items-start gap-4">
-                <div className="flex-shrink-0">
-                  <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center">
-                    <Sparkles className="w-6 h-6 text-green-400" />
-                  </div>
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-lg font-semibold text-white mb-2">
-                    Publish Agent to Customer?
-                  </h3>
-                  <p className="text-sm text-slate-300 mb-4">
-                    This will:
-                  </p>
-                  <ul className="text-sm text-slate-300 space-y-2 mb-6 list-disc list-inside">
-                    <li>Mark the agent as published and ready for use</li>
-                    <li>Send an email notification to the customer</li>
-                    <li>Grant customer access to configure and use the agent</li>
-                  </ul>
-                  <div className="flex gap-3 justify-end">
-                    <button
-                      onClick={() => setShowPublishConfirm(false)}
-                      className="px-4 py-2 text-slate-300 hover:text-white hover:bg-slate-700/50 rounded-lg transition-all duration-200"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      onClick={handlePublish}
-                      disabled={publishing}
-                      className="px-6 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg 
-                               font-medium shadow-lg hover:from-green-600 hover:to-emerald-700 
-                               disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200
-                               flex items-center gap-2"
-                    >
-                      {publishing ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          Publishing...
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles className="w-4 h-4" />
-                          Confirm & Publish
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </>
   );
 
-  return createPortal(modalContent, document.body);
+  // Render confirmation dialog as a separate portal with higher z-index
+  const confirmationDialog = (
+    <AnimatePresence mode="wait">
+      {showPublishConfirm && (
+        <motion.div
+          key="publish-confirmation-dialog"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="fixed inset-0 z-[10000] flex items-center justify-center p-4"
+          style={{ backgroundColor: 'rgba(0, 0, 0, 0.7)' }}
+        >
+          <motion.div
+            initial={{ scale: 0.95, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0.95, opacity: 0 }}
+            className="bg-slate-800 rounded-xl shadow-2xl max-w-md w-full border border-slate-700/50 p-6"
+          >
+            <div className="flex items-start gap-4">
+              <div className="flex-shrink-0">
+                <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center">
+                  <Sparkles className="w-6 h-6 text-green-400" />
+                </div>
+              </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-semibold text-white mb-2">
+                  Publish Agent to Customer?
+                </h3>
+                <p className="text-sm text-slate-300 mb-4">
+                  This will:
+                </p>
+                <ul className="text-sm text-slate-300 space-y-2 mb-6 list-disc list-inside">
+                  <li>Mark the agent as published and ready for use</li>
+                  <li>Send an email notification to the customer</li>
+                  <li>Grant customer access to configure and use the agent</li>
+                </ul>
+                <div className="flex gap-3 justify-end">
+                  <button
+                    onClick={() => setShowPublishConfirm(false)}
+                    className="px-4 py-2 text-slate-300 hover:text-white hover:bg-slate-700/50 rounded-lg transition-all duration-200"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handlePublish}
+                    disabled={publishing}
+                    className="px-6 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg 
+                             font-medium shadow-lg hover:from-green-600 hover:to-emerald-700 
+                             disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200
+                             flex items-center gap-2"
+                  >
+                    {publishing ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Publishing...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-4 h-4" />
+                        Confirm & Publish
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+
+  return (
+    <>
+      {createPortal(modalContent, document.body)}
+      {createPortal(confirmationDialog, document.body)}
+    </>
+  );
 }
