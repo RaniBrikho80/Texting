@@ -634,6 +634,35 @@ export async function handleUltravoxCallCompletion(req, res) {
             }
         }
         
+        // === VOICE-TO-TEXT INTEGRATION: Trigger SMS follow-up for voicemail/no-answer ===
+        // Automatically send text message follow-up for campaign calls that went to voicemail or no-answer
+        try {
+            const { VoiceTextIntegrationService } = await import('../../texting/index.js');
+            
+            const voiceTextResult = await VoiceTextIntegrationService.processCallOutcome(
+                existingCall,
+                fullTranscript,
+                shortSummary,
+                durationSeconds
+            );
+            
+            if (voiceTextResult.success) {
+                logInfo('UltravoxWebhook', 
+                    `✅ Voice-to-text follow-up triggered for call ${ultravoxCallId} ` +
+                    `(conversation: ${voiceTextResult.conversationId}, scheduled: ${voiceTextResult.scheduledAt})`
+                );
+            } else {
+                logDebug('UltravoxWebhook', 
+                    `Voice-to-text follow-up skipped for call ${ultravoxCallId}: ${voiceTextResult.reason}`
+                );
+            }
+        } catch (voiceTextError) {
+            logWarn('UltravoxWebhook', 
+                `Failed to process voice-to-text integration for call ${ultravoxCallId}: ${voiceTextError.message}`
+            );
+            // Don't fail the entire webhook if voice-text integration fails
+        }
+        
         const processingTime = Date.now() - startTime;
         
         // Send success response

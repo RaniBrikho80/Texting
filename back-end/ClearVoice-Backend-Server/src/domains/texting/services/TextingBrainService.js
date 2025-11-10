@@ -287,6 +287,90 @@ Example output:
     "suggestedFollowup": null
 }`;
     }
+
+    async generateVoicemailFollowup({
+        campaignName,
+        leadName = 'there',
+        callOutcome = 'voicemail',
+        callSummary = '',
+        organizationId,
+        campaignId
+    }) {
+        try {
+            logDebug('TextingBrain', 'Generating voicemail follow-up message', {
+                campaignName,
+                callOutcome,
+                hasSummary: !!callSummary
+            });
+
+            const systemPrompt = `You are an AI assistant helping with SMS follow-ups for sales calls.
+
+TASK: Generate a natural, conversational text message to follow up after a ${callOutcome === 'voicemail' ? 'voicemail' : 'missed call'}.
+
+CONTEXT:
+- Campaign: ${campaignName}
+- Lead name: ${leadName}
+- Call outcome: ${callOutcome}
+${callSummary ? `- Call summary: ${callSummary}` : ''}
+
+REQUIREMENTS:
+- Keep it under 160 characters (SMS length)
+- Be friendly and conversational, not corporate
+- Reference the missed call naturally
+- Include a clear call-to-action (reply or callback)
+- Use proper capitalization and punctuation
+- Do NOT include emojis or special characters
+- Do NOT sound like marketing spam
+- Sound like a real person following up
+
+GOOD EXAMPLES:
+"Hey ${leadName}, I just tried calling about ${campaignName} but missed you. Quick question - do you have 2 mins tomorrow to chat?"
+"${leadName} - called earlier about ${campaignName}. Left a voicemail but figured I'd text too. Got 5 mins this week?"
+
+GENERATE: Write ONLY the SMS text, nothing else.`;
+
+            const messages = [
+                {
+                    role: 'system',
+                    content: systemPrompt
+                },
+                {
+                    role: 'user',
+                    content: 'Generate the voicemail follow-up SMS now.'
+                }
+            ];
+
+            const response = await this.openRouter.createChatCompletion(messages, {
+                model: this.model,
+                temperature: 0.8,
+                maxTokens: 150
+            });
+
+            let messageText = response.choices[0].message.content.trim();
+
+            messageText = messageText.replace(/^["']|["']$/g, '');
+
+            if (messageText.length > 320) {
+                messageText = messageText.substring(0, 317) + '...';
+            }
+
+            logInfo('TextingBrain', 'Voicemail follow-up generated', {
+                messageLength: messageText.length,
+                preview: messageText.substring(0, 50)
+            });
+
+            return messageText;
+
+        } catch (error) {
+            logError('TextingBrain', 'Failed to generate voicemail follow-up', {
+                error: error.message
+            });
+
+            const fallbackMessage = `Hi ${leadName}, I tried calling about ${campaignName} but missed you. Can you reply with a good time to connect?`;
+            logWarn('TextingBrain', 'Using fallback message due to generation error');
+            return fallbackMessage;
+        }
+    }
 }
 
 export default new TextingBrainService();

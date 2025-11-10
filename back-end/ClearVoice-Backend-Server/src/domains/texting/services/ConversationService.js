@@ -516,6 +516,33 @@ class ConversationService {
         }
     }
 
+    async findByPhoneAndCampaign(phoneNumber, campaignId) {
+        try {
+            const { data, error } = await this.supabase
+                .from('texting_conversations')
+                .select('*')
+                .eq('external_phone', phoneNumber)
+                .eq('campaign_id', campaignId)
+                .order('last_message_at', { ascending: false })
+                .limit(1)
+                .maybeSingle();
+
+            if (error) {
+                throw error;
+            }
+
+            return data;
+
+        } catch (error) {
+            logError('ConversationService', 'Failed to find conversation by phone and campaign', {
+                error: error.message,
+                phone: phoneNumber,
+                campaignId
+            });
+            throw error;
+        }
+    }
+
     async hasInboundMessages(conversationId) {
         try {
             const { data, error } = await this.supabase
