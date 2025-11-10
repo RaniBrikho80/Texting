@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   X, 
@@ -576,7 +577,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
 
   if (!isOpen || !campaign) return null;
 
-  return (
+  const modalContent = (
     <>
       <AnimatePresence mode="wait">
         {isOpen && (
@@ -585,7 +586,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[200] flex items-center justify-center"
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[9999] flex items-center justify-center"
             onClick={onClose}
           >
         <motion.div
@@ -1277,4 +1278,6 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
       </AnimatePresence>
     </>
   );
+
+  return createPortal(modalContent, document.body);
 }
