@@ -224,7 +224,7 @@ class PromptInjectionService {
                             source: 'ConditionalPromptInjections'
                         }
                     );
-                    allInjectionsContent += wrapped + '\n\n';
+                    allInjectionsContent += wrapped;
                     totalEntries += injection.entriesCount || 0;
                 }
             }
