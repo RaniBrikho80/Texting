@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logWarn } from '../../../shared/logger.js';
 import ConversationService from './ConversationService.js';
+import DNCService from './DNCService.js';
 
 const supabase = createClient(
     process.env.SUPABASE_URL,
@@ -68,6 +69,19 @@ class InterestedReplyScheduler {
                 return {
                     success: false,
                     reason: 'no_transfer_number'
+                };
+            }
+
+            const isDNC = await DNCService.checkDNC(campaign.organization_id, conversation.phone_number);
+            if (isDNC) {
+                logWarn('InterestedReplyScheduler', 'Cannot schedule call - phone number is on DNC list', {
+                    conversationId: conversation.id,
+                    phoneNumber: conversation.phone_number,
+                    organizationId: campaign.organization_id
+                });
+                return {
+                    success: false,
+                    reason: 'dnc_blocked'
                 };
             }
 

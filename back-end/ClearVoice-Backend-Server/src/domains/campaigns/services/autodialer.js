@@ -12,6 +12,7 @@ import DIDCallLimitService from '../../telephony/services/DIDCallLimitService.js
 import CampaignLogger from '../../../../utils/CampaignLogger.js';
 import { logInfo, logError, logWarn, logDebug } from '../../../shared/logger.js';
 import billingService from '../../billing/services/BillingService.js';
+import DNCService from '../../texting/services/DNCService.js';
 
 // Load environment variables
 dotenv.config();
@@ -1301,13 +1302,13 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
 
             const dnc = await isInDoNotCallList(phoneNumber, organization_id);
             if (dnc) {
-                logInfo('Campaign', `Skipping call to ${phoneNumber} for org ${organization_id} - number is in do not call list.`);
+                logInfo('Campaign', `Skipping call to ${phoneNumber} for org ${organization_id} - number is in voice DNC list.`);
                 orgConfig.metrics.errors++; // Or a specific DNC metric
                 try {
                     await supabase.from('leads').update({
                         status: 'do_not_call',
                         last_call_attempt: new Date().toISOString(),
-                        notes: (lead.notes ? lead.notes + '\n' : '') + 'Number is on do not call list - call skipped'
+                        notes: (lead.notes ? lead.notes + '\n' : '') + 'Number is on voice DNC list - call skipped'
                     }).eq('id', lead.id);
                 } catch (updateError) {
                     logError('Campaign', `Error updating lead status to DNC for org ${organization_id}:`, { error: updateError.message, leadId: lead?.id });
@@ -1318,13 +1319,41 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                         .from('autodialer_call_requests')
                         .update({
                             status: 'failed',
-                            error_message: 'Number is on do not call list',
+                            error_message: 'Number is on voice DNC list',
                             processed_at: new Date().toISOString()
                         })
                         .eq('id', lead._call_request_id);
                 }
                 
-                return { success: false, reason: 'Number is on do not call list' };
+                return { success: false, reason: 'Number is on voice DNC list' };
+            }
+
+            const textingDNC = await DNCService.checkDNC(organization_id, phoneNumber);
+            if (textingDNC) {
+                logInfo('Campaign', `Skipping call to ${phoneNumber} for org ${organization_id} - number is in texting DNC list.`);
+                orgConfig.metrics.errors++;
+                try {
+                    await supabase.from('leads').update({
+                        status: 'do_not_call',
+                        last_call_attempt: new Date().toISOString(),
+                        notes: (lead.notes ? lead.notes + '\n' : '') + 'Number is on texting DNC list (STOP request) - call skipped'
+                    }).eq('id', lead.id);
+                } catch (updateError) {
+                    logError('Campaign', `Error updating lead status to texting DNC for org ${organization_id}:`, { error: updateError.message, leadId: lead?.id });
+                }
+                
+                if (lead._is_call_request && lead._call_request_id) {
+                    await supabase
+                        .from('autodialer_call_requests')
+                        .update({
+                            status: 'failed',
+                            error_message: 'Number is on texting DNC list (STOP request)',
+                            processed_at: new Date().toISOString()
+                        })
+                        .eq('id', lead._call_request_id);
+                }
+                
+                return { success: false, reason: 'Number is on texting DNC list (STOP request)' };
             }
 
             // Call getMatchingDID to get an organization-scoped DID
