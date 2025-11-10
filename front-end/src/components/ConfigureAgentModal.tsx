@@ -763,7 +763,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                         </div>
                         
                         {/* Switchable Content Area */}
-                        <div className="flex-1 min-h-0 overflow-hidden">
+                        <div className="flex-1 min-h-0">
                           {showInjectedPrompt ? (
                             /* Preview Mode - Read-only with Injections */
                             <PromptPreviewPanel
