@@ -3,9 +3,11 @@ import { authenticateToken } from '../../../shared/middleware/auth.js';
 import ConversationService from '../services/ConversationService.js';
 import DNCService from '../services/DNCService.js';
 import MessageQueueService from '../services/MessageQueueService.js';
+import TwilioMessagingService from '../services/TwilioMessagingService.js';
 import { logInfo, logError, logWarn } from '../../../shared/logger.js';
 
 const router = express.Router();
+const twilioMessaging = new TwilioMessagingService();
 
 router.get('/conversations', authenticateToken, async (req, res) => {
     try {
@@ -121,6 +123,105 @@ router.get('/conversations/:id/messages', authenticateToken, async (req, res) =>
 
     } catch (error) {
         logError('ConversationRoutes', 'Failed to get messages', {
+            error: error.message
+        });
+
+        res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
+router.post('/conversations/:id/reply', authenticateToken, async (req, res) => {
+    try {
+        const conversationId = req.params.id;
+        const organizationId = req.user?.organization_id;
+        const { message } = req.body;
+
+        if (!message || message.trim().length === 0) {
+            return res.status(400).json({
+                success: false,
+                error: 'Message text is required'
+            });
+        }
+
+        if (message.length > 1600) {
+            return res.status(400).json({
+                success: false,
+                error: 'Message exceeds maximum length of 1600 characters'
+            });
+        }
+
+        const { data: conversation } = await ConversationService.supabase
+            .from('texting_conversations')
+            .select('organization_id, external_phone, campaign_id, status, campaigns(messaging_service_sid, organization_phone)')
+            .eq('id', conversationId)
+            .single();
+
+        if (!conversation || conversation.organization_id !== organizationId) {
+            return res.status(404).json({
+                success: false,
+                error: 'Conversation not found'
+            });
+        }
+
+        const isDNC = await DNCService.checkDNC(organizationId, conversation.external_phone);
+        if (isDNC) {
+            return res.status(403).json({
+                success: false,
+                error: 'Cannot send message - phone number is on do-not-contact list'
+            });
+        }
+
+        const messagingServiceSid = conversation.campaigns?.messaging_service_sid || null;
+        const fromPhone = conversation.campaigns?.organization_phone || null;
+
+        if (!messagingServiceSid && !fromPhone) {
+            return res.status(400).json({
+                success: false,
+                error: 'Campaign has no messaging service or phone number configured'
+            });
+        }
+
+        const result = await twilioMessaging.sendSMS({
+            organizationId,
+            messagingServiceSid,
+            toPhone: conversation.external_phone,
+            body: message.trim(),
+            fromPhone
+        });
+
+        if (!result.success) {
+            return res.status(500).json({
+                success: false,
+                error: 'Failed to send message: ' + result.error
+            });
+        }
+
+        const conversationService = new ConversationService();
+        await conversationService.addMessage(conversationId, 'outbound', message.trim(), {
+            fromPhone: fromPhone || undefined,
+            toPhone: conversation.external_phone,
+            twilioSid: result.messageSid,
+            deliveryStatus: result.status
+        });
+
+        logInfo('ConversationRoutes', 'Manual reply sent', {
+            conversationId,
+            messageSid: result.messageSid,
+            userId: req.user?.id
+        });
+
+        res.json({
+            success: true,
+            message: 'Reply sent successfully',
+            messageSid: result.messageSid,
+            status: result.status
+        });
+
+    } catch (error) {
+        logError('ConversationRoutes', 'Failed to send reply', {
             error: error.message
         });
 
