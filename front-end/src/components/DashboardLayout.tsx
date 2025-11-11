@@ -8,6 +8,7 @@ import { DashboardNav } from './DashboardNav';
 import { motion, AnimatePresence } from 'framer-motion';
 import SupportChatWidget from './SupportChatWidget';
 import { ThemeToggle } from './ThemeToggle';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -18,9 +19,15 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { organization, features } = useOrganization();
+  const { theme } = useTheme();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [organizationsCount, setOrganizationsCount] = useState<number>(1);
+  
+  // Logo URLs - switch based on theme
+  const logoUrl = theme === 'light'
+    ? 'https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/lojiq_logo_black.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbG9qaXFfbG9nb19ibGFjay5wbmciLCJpYXQiOjE3NjI4ODUxMjksImV4cCI6MzM3MTIyMTEyOX0.yTJ1Z3ar16uEaLqJS3zkJiCJvwoOJI1NqOCc5RFbGDs'
+    : 'https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/lojiq_logo_web.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbG9qaXFfbG9nb193ZWIucG5nIiwiaWF0IjoxNzU1MDM1OTU0LCJleHAiOjMzNjMzNzE5NTR9.tLTNIrZByeIaT5co2gBc47TLOIPxb5LUAr1wjo_B41o';
 
   // Mouse tracking for parallax effects
   useEffect(() => {
@@ -227,7 +234,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             className="flex items-center justify-between gap-4 mb-2"
           >
             <img 
-              src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/lojiq_logo_web.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbG9qaXFfbG9nb193ZWIucG5nIiwiaWF0IjoxNzU1MDM1OTU0LCJleHAiOjMzNjMzNzE5NTR9.tLTNIrZByeIaT5co2gBc47TLOIPxb5LUAr1wjo_B41o"
+              src={logoUrl}
               alt="Lojiq AI" 
               className="h-16 w-auto object-contain hover:scale-105 transition-transform duration-300"
             />
@@ -402,7 +409,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 <div className="flex items-center justify-between mb-6">
                   <div className="flex items-center gap-3">
                     <motion.img 
-                      src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/lojiq_logo_web.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbG9qaXFfbG9nb193ZWIucG5nIiwiaWF0IjoxNzU1MDM1OTU0LCJleHAiOjMzNjMzNzE5NTR9.tLTNIrZByeIaT5co2gBc47TLOIPxb5LUAr1wjo_B41o"
+                      src={logoUrl}
                       alt="Lojiq AI" 
                       className="h-12 w-auto object-contain"
                       whileHover={{ scale: 1.05 }}
