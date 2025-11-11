@@ -150,6 +150,19 @@
     --text-nav: rgb(203, 213, 225);
     --text-nav-muted: rgb(148, 163, 184);
     
+    /* Table Colors - Dark (Original) */
+    --table-header-bg: rgba(51, 65, 85, 0.3);
+    --table-row-even: transparent;
+    --table-row-odd: transparent;
+    --table-row-hover: rgba(51, 65, 85, 0.3);
+    --table-border: rgba(71, 85, 105, 0.5);
+    
+    /* Card & Elevation - Dark (Original) */
+    --card-bg: rgba(30, 41, 59, 0.5);
+    --card-border: rgba(71, 85, 105, 0.5);
+    --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    --card-shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.4);
+    
     /* Ambient Gradient Colors - Dark */
     --ambient-gradient-1: radial-gradient(ellipse, rgba(99, 102, 241, 0.15) 0%, transparent 50%);
     --ambient-gradient-2: linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%);
@@ -162,38 +175,66 @@
   [data-theme="light"] {
     /* Premium Color System - Light */
     --bg-dark: #ffffff;
-    --bg-card: rgba(248, 249, 252, 0.9);
-    --bg-card-solid: rgb(248, 249, 252);
+    --bg-card: rgba(241, 245, 249, 0.95);
+    --bg-card-solid: rgb(241, 245, 249);
     --primary-gradient: linear-gradient(135deg, #ffffff 0%, #6C4FFB 50%, #FF7A45 100%);
     --text-gradient-safe: linear-gradient(135deg, #6C4FFB 0%, #8B5CF6 50%, #FF7A45 100%);
     --success-gradient: linear-gradient(135deg, #00F5A0, #00D9A0);
     --text-primary: #0f172a;
-    --text-secondary: rgba(15, 23, 42, 0.7);
-    --text-tertiary: rgba(15, 23, 42, 0.5);
+    --text-secondary: #334155;
+    --text-tertiary: #64748b;
     
     /* Glassmorphism Variables - Light */
-    --glass-bg: rgba(255, 255, 255, 0.7);
-    --glass-bg-hover: rgba(248, 249, 252, 0.9);
-    --glass-border: rgba(100, 116, 139, 0.2);
+    --glass-bg: rgba(255, 255, 255, 0.95);
+    --glass-bg-hover: rgba(248, 250, 252, 0.98);
+    --glass-border: rgba(208, 215, 229, 0.6);
     
-    /* Layout/Sidebar Colors - Light */
-    --sidebar-bg: rgba(255, 255, 255, 0.95);
-    --sidebar-border: rgba(226, 232, 240, 0.8);
-    --sidebar-header-bg: rgba(248, 250, 252, 0.8);
-    --org-card-bg: rgba(241, 245, 249, 0.6);
-    --org-card-border: rgba(203, 213, 225, 0.6);
-    --nav-item-bg: rgba(241, 245, 249, 0.5);
-    --nav-item-border: rgba(226, 232, 240, 0.5);
-    --nav-item-hover: rgba(226, 232, 240, 0.7);
-    --text-nav: rgb(51, 65, 85);
-    --text-nav-muted: rgb(100, 116, 139);
+    /* Layout/Sidebar Colors - Light (Higher Contrast) */
+    --sidebar-bg: #f8fafc;
+    --sidebar-border: #e2e8f0;
+    --sidebar-header-bg: #f1f5f9;
+    --org-card-bg: #ffffff;
+    --org-card-border: #e2e8f0;
+    --nav-item-bg: transparent;
+    --nav-item-border: #e2e8f0;
+    --nav-item-hover: #e2e8f0;
+    --nav-item-active: #e2e8f0;
+    --text-nav: #0f172a;
+    --text-nav-muted: #64748b;
+    
+    /* Table Colors - Light (High Contrast) */
+    --table-header-bg: #e2e8f0;
+    --table-row-even: #ffffff;
+    --table-row-odd: #f5f7fb;
+    --table-row-hover: #e8ecf5;
+    --table-border: #d0d7e5;
+    
+    /* Card & Elevation - Light */
+    --card-bg: #ffffff;
+    --card-border: #e2e8f0;
+    --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
+    --card-shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.06);
+    
+    /* Status Badge Colors - Light (WCAG AA Compliant) */
+    --badge-success-bg: #d5f5e7;
+    --badge-success-text: #0f9154;
+    --badge-success-border: #9ee5c8;
+    --badge-warning-bg: #fde7c2;
+    --badge-warning-text: #b56a00;
+    --badge-warning-border: #f7d399;
+    --badge-info-bg: #dbeafe;
+    --badge-info-text: #1e40af;
+    --badge-info-border: #93c5fd;
+    --badge-neutral-bg: #f1f5f9;
+    --badge-neutral-text: #475569;
+    --badge-neutral-border: #cbd5e1;
     
     /* Ambient Gradient Colors - Light */
-    --ambient-gradient-1: radial-gradient(ellipse, rgba(139, 92, 246, 0.08) 0%, transparent 50%);
-    --ambient-gradient-2: linear-gradient(135deg, #ffffff 0%, #f8fafc 25%, #f1f5f9 50%, #f8fafc 75%, #ffffff 100%);
-    --particle-color: rgba(139, 92, 246, 0.15);
-    --glow-1-color: rgba(139, 92, 246, 0.2);
-    --glow-2-color: rgba(59, 130, 246, 0.2);
+    --ambient-gradient-1: radial-gradient(ellipse, rgba(139, 92, 246, 0.04) 0%, transparent 50%);
+    --ambient-gradient-2: linear-gradient(135deg, #ffffff 0%, #fefeff 25%, #fafbfc 50%, #fefeff 75%, #ffffff 100%);
+    --particle-color: rgba(139, 92, 246, 0.08);
+    --glow-1-color: rgba(139, 92, 246, 0.1);
+    --glow-2-color: rgba(59, 130, 246, 0.1);
   }
 
   /* Force scrollbar to always be visible to prevent layout shifts */

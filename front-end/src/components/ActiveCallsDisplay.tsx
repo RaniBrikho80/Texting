@@ -120,11 +120,11 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
   const displayedCalls = isPreviewMode ? activeCalls.slice(0, 5) : activeCalls;
 
   return (
-    <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl overflow-hidden
-                  shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+    <div className="bg-[var(--card-bg)] backdrop-blur-xl border border-[var(--card-border)] rounded-3xl overflow-hidden"
+         style={{ boxShadow: 'var(--card-shadow)' }}>
       {/* Header */}
-      <div className="px-6 py-4 border-b border-slate-600/50">
-        <h2 className="text-lg font-semibold text-white">
+      <div className="px-6 py-4 border-b border-[var(--table-border)]">
+        <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
           Active Calls
         </h2>
       </div>
@@ -142,23 +142,27 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
       {/* Table */}
       <div className="overflow-x-auto">
         <table className="w-full">
-          <thead className="bg-slate-700/30 border-b border-slate-600/50">
+          <thead className="bg-[var(--table-header-bg)] border-b border-[var(--table-border)]">
             <tr>
-              <th className="px-6 py-4 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
+              <th className="px-6 py-4 text-left text-sm font-bold uppercase tracking-wider"
+                  style={{ color: 'var(--text-secondary)' }}>
                 Lead Name
               </th>
-              <th className="px-6 py-4 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
+              <th className="px-6 py-4 text-left text-sm font-bold uppercase tracking-wider"
+                  style={{ color: 'var(--text-secondary)' }}>
                 Phone Number
               </th>
-              <th className="px-6 py-4 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
+              <th className="px-6 py-4 text-left text-sm font-bold uppercase tracking-wider"
+                  style={{ color: 'var(--text-secondary)' }}>
                 Status
               </th>
-              <th className="px-6 py-4 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
+              <th className="px-6 py-4 text-left text-sm font-bold uppercase tracking-wider"
+                  style={{ color: 'var(--text-secondary)' }}>
                 Duration
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-600/30">
+          <tbody className="divide-y divide-[var(--table-border)]">
             {isLoadingCalls ? (
               <>
                 {[1, 2, 3].map((i) => (
