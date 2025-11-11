@@ -1,17 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Phone, User, Eye } from 'lucide-react';
-import { useOrganization } from '../lib/context';
 import { useInterval } from '../hooks/useInterval';
-
-interface ActiveCall {
-  id: string;
-  leadName?: string;
-  phoneNumber: string;
-  status: 'ringing' | 'in-progress' | 'queued';
-  duration: string;
-  callSid?: string;
-  startTime?: string;
-}
+import { ActiveCall, CallStatus } from '../types';
 
 interface ActiveCallsDisplayProps {
   onViewAllActiveCalls?: (calls: ActiveCall[]) => void;
@@ -52,14 +42,14 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
       const data = await response.json();
       
       // Transform API data to match our interface
-      const transformedCalls = (Array.isArray(data) ? data : data.calls || []).map((call: any) => ({
-        id: call.call_sid || call.callSid || call.id || Math.random().toString(),
+      const transformedCalls = (Array.isArray(data) ? data : data.calls || []).map((call: any): ActiveCall => ({
+        callSid: call.call_sid || call.callSid || call.id || Math.random().toString(),
         leadName: call.leadName || (call.leadData && call.leadData.full_name) || 'Unknown',
         phoneNumber: call.phoneNumber || call.to_number || (call.leadData && call.leadData.phone_number) || 'Unknown',
-        status: (call.status || call.callStatus || 'unknown').toLowerCase(),
-        duration: call.duration ? formatDuration(call.duration) : '0:00',
-        callSid: call.call_sid || call.callSid || call.id,
-        startTime: call.startTime ? new Date(call.startTime).toLocaleTimeString() : new Date().toLocaleTimeString()
+        status: (call.status || call.callStatus || 'unknown').toLowerCase() as CallStatus,
+        duration: call.duration || 0,
+        durationSeconds: call.duration || 0, // Store for efficient sorting
+        startTime: call.startTime || new Date().toISOString()
       }));
 
       setActiveCalls(transformedCalls);
@@ -116,8 +106,38 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
     }
   };
 
-  const isPreviewMode = activeCalls.length >= 5;
-  const displayedCalls = isPreviewMode ? activeCalls.slice(0, 5) : activeCalls;
+  // Status priority for sorting (lower number = higher priority)
+  const getStatusPriority = (status: string): number => {
+    switch (status) {
+      case 'in-progress':
+        return 1;
+      case 'ringing':
+        return 2;
+      case 'queued':
+        return 3;
+      default:
+        return 4;
+    }
+  };
+
+  // Memoized sorted calls: In Progress first (shortest duration first), then Ringing, then others
+  const sortedCalls = useMemo(() => {
+    return [...activeCalls].sort((a, b) => {
+      const statusPriorityA = getStatusPriority(a.status);
+      const statusPriorityB = getStatusPriority(b.status);
+
+      // First, sort by status priority
+      if (statusPriorityA !== statusPriorityB) {
+        return statusPriorityA - statusPriorityB;
+      }
+
+      // Within the same status, sort by duration (shortest first)
+      return (a.durationSeconds || a.duration) - (b.durationSeconds || b.duration);
+    });
+  }, [activeCalls]);
+
+  const isPreviewMode = sortedCalls.length >= 5;
+  const displayedCalls = isPreviewMode ? sortedCalls.slice(0, 5) : sortedCalls;
 
   return (
     <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl overflow-hidden
@@ -193,7 +213,7 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
               </tr>
             ) : (
               displayedCalls.map((call) => (
-                <tr key={call.id} className="hover:bg-slate-700/30 transition-all duration-200">
+                <tr key={call.callSid} className="hover:bg-slate-700/30 transition-all duration-200">
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-2">
                       <div className="w-8 h-8 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 
@@ -220,7 +240,7 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="font-mono font-semibold text-slate-300 text-lg bg-slate-700/30 
                                  px-3 py-2 rounded-lg border border-slate-600/30 text-center min-w-[80px]">
-                      {call.duration}
+                      {formatDuration(call.duration)}
                     </div>
                   </td>
                 </tr>
@@ -242,7 +262,7 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
         {/* View All Calls Button */}
         {isPreviewMode && onViewAllActiveCalls && (
           <button
-            onClick={() => onViewAllActiveCalls(activeCalls)}
+            onClick={() => onViewAllActiveCalls(sortedCalls)}
             className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 
                      text-white text-sm font-semibold rounded-lg hover:from-blue-700 hover:to-indigo-700 
                      transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
