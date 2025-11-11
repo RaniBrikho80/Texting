@@ -68,7 +68,7 @@ ALTER TABLE autodialer_call_requests ENABLE ROW LEVEL SECURITY;
 CREATE POLICY autodialer_call_requests_org_isolation 
     ON autodialer_call_requests 
     FOR ALL 
-    USING (organization_id = auth.jwt() ->> 'organization_id'::text);
+    USING (organization_id = (auth.jwt() ->> 'organization_id')::uuid);
 
 -- RLS Policy: Service role bypass (for backend operations)
 CREATE POLICY autodialer_call_requests_service_role 
