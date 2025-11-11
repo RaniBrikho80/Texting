@@ -60,6 +60,7 @@ Supabase (PostgreSQL) is the primary database, utilizing Row-Level Security (RLS
 
 ### System Design Choices
 - **UI/UX**: Features full viewport modals and user-friendly empty states for analytics.
+- **Theme Toggle System**: Toggleable light/dark theme with animated sun/moon icon positioned next to Lojiq logo in sidebar. Uses CSS variables for theme-aware styling, preserves the exact original dark theme (#0f172a), and offers a beautiful light theme with proper contrast. Theme preference persists via localStorage.
 - **Calendar Integration**: Universal Calendar Manager for Google Calendar and Microsoft Outlook.
 - **Universal Phone Book System**: Supports all AI agent types.
 - **AI Receptionist Call History**: Detailed history with filtering, sorting, pagination, recording playback, summaries, and transcripts.
