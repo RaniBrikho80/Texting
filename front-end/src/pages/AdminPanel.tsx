@@ -158,18 +158,9 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
 
   return (
     <>
-    <div className="min-h-screen relative pb-[env(safe-area-inset-bottom)]"
-         style={{
-           background: `
-             radial-gradient(ellipse at 30% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
-             linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
-             radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
-             radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
-           `
-         }}
-    >
-      {/* Floating particles background */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+    <div className="min-h-screen relative pb-[env(safe-area-inset-bottom)] admin-surface">
+      {/* Floating particles background - Dark theme only */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none dark:block hidden">
         {Array.from({ length: 30 }).map((_, i) => (
           <motion.div
             key={i}
@@ -193,15 +184,15 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
         ))}
       </div>
 
-      {/* Ambient lighting effects */}
+      {/* Ambient lighting effects - Dark theme only */}
       <motion.div
-        className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl"
+        className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl dark:block hidden"
         style={{ background: `radial-gradient(circle, #3b82f6 0%, transparent 70%)` }}
         animate={{ scale: [1, 1.2, 1], opacity: [0.1, 0.3, 0.1] }}
         transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
       />
       <motion.div
-        className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full opacity-15 blur-3xl"
+        className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full opacity-15 blur-3xl dark:block hidden"
         style={{ background: `radial-gradient(circle, #8b5cf6 0%, transparent 70%)` }}
         animate={{ scale: [1.2, 1, 1.2], opacity: [0.15, 0.25, 0.15] }}
         transition={{ duration: 10, repeat: Infinity, ease: "easeInOut" }}
