@@ -58,13 +58,13 @@ export function DripCampaignsManager() {
 
   const getStatusBadge = (status: string) => {
     const badges = {
-      draft: { color: 'bg-gray-100 text-gray-700', icon: Edit },
-      pending_approval: { color: 'bg-yellow-100 text-yellow-700', icon: Clock },
-      approved: { color: 'bg-green-100 text-green-700', icon: CheckCircle },
-      active: { color: 'bg-blue-100 text-blue-700', icon: Play },
-      paused: { color: 'bg-orange-100 text-orange-700', icon: Pause },
-      completed: { color: 'bg-gray-100 text-gray-700', icon: CheckCircle },
-      rejected: { color: 'bg-red-100 text-red-700', icon: XCircle },
+      draft: { color: 'bg-slate-700/40 text-slate-300', icon: Edit },
+      pending_approval: { color: 'bg-yellow-500/20 text-yellow-300', icon: Clock },
+      approved: { color: 'bg-green-500/20 text-green-300', icon: CheckCircle },
+      active: { color: 'bg-blue-500/20 text-blue-300', icon: Play },
+      paused: { color: 'bg-orange-500/20 text-orange-300', icon: Pause },
+      completed: { color: 'bg-slate-700/40 text-slate-300', icon: CheckCircle },
+      rejected: { color: 'bg-red-500/20 text-red-300', icon: XCircle },
     };
 
     const badge = badges[status as keyof typeof badges] || badges.draft;
@@ -90,8 +90,8 @@ export function DripCampaignsManager() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Drip Campaigns</h1>
-          <p className="text-gray-600 mt-1">Create and manage automated text message sequences</p>
+          <h2 className="text-2xl font-bold text-white">Drip Campaigns</h2>
+          <p className="text-slate-400 mt-1">Create and manage automated text message sequences</p>
         </div>
         <button
           onClick={() => setShowCreationWizard(true)}
@@ -103,17 +103,17 @@ export function DripCampaignsManager() {
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 flex items-center gap-2">
+        <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-lg text-red-300 flex items-center gap-2 backdrop-blur-sm">
           <AlertCircle className="w-5 h-5" />
           {error}
         </div>
       )}
 
       {campaigns.length === 0 ? (
-        <div className="text-center py-16 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
-          <MessageSquare className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-          <h3 className="text-xl font-semibold text-gray-700 mb-2">No drip campaigns yet</h3>
-          <p className="text-gray-500 mb-6">Create your first automated text campaign to engage leads</p>
+        <div className="text-center py-16 bg-slate-900/40 backdrop-blur-xl rounded-lg border-2 border-dashed border-slate-700/40">
+          <MessageSquare className="w-16 h-16 text-slate-400 mx-auto mb-4" />
+          <h3 className="text-xl font-semibold text-white mb-2">No drip campaigns yet</h3>
+          <p className="text-slate-400 mb-6">Create your first automated text campaign to engage leads</p>
           <button
             onClick={() => setShowCreationWizard(true)}
             className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors inline-flex items-center gap-2"
@@ -125,13 +125,13 @@ export function DripCampaignsManager() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
           {campaigns.map((campaign) => (
-            <div key={campaign.id} className="bg-white rounded-lg border border-gray-200 shadow-sm hover:shadow-md transition-shadow">
+            <div key={campaign.id} className="bg-slate-900/60 backdrop-blur-xl rounded-lg border border-slate-700/40 hover:border-slate-600/60 transition-all">
               <div className="p-6">
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex-1">
-                    <h3 className="text-lg font-semibold text-gray-900 mb-1">{campaign.name}</h3>
+                    <h3 className="text-lg font-semibold text-white mb-1">{campaign.name}</h3>
                     {campaign.description && (
-                      <p className="text-sm text-gray-600 line-clamp-2">{campaign.description}</p>
+                      <p className="text-sm text-slate-400 line-clamp-2">{campaign.description}</p>
                     )}
                   </div>
                   {getStatusBadge(campaign.status)}
@@ -139,39 +139,39 @@ export function DripCampaignsManager() {
 
                 <div className="space-y-3 mb-4">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600 flex items-center gap-1">
+                    <span className="text-slate-400 flex items-center gap-1">
                       <MessageSquare className="w-4 h-4" />
                       Steps
                     </span>
-                    <span className="font-medium text-gray-900">{campaign.steps?.length || 0}</span>
+                    <span className="font-medium text-white">{campaign.steps?.length || 0}</span>
                   </div>
                   
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600 flex items-center gap-1">
+                    <span className="text-slate-400 flex items-center gap-1">
                       <Users className="w-4 h-4" />
                       Active Enrollments
                     </span>
-                    <span className="font-medium text-gray-900">{campaign.active_enrollment_count || 0}</span>
+                    <span className="font-medium text-white">{campaign.active_enrollment_count || 0}</span>
                   </div>
 
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600">Entry Point</span>
-                    <span className="font-medium text-gray-900">
+                    <span className="text-slate-400">Entry Point</span>
+                    <span className="font-medium text-white">
                       {campaign.entry_point === 'voice_followup' ? 'Voice Follow-up' : 'Standalone'}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600">Persona</span>
-                    <span className="font-medium text-gray-900 capitalize">{campaign.industry_persona}</span>
+                    <span className="text-slate-400">Persona</span>
+                    <span className="font-medium text-white capitalize">{campaign.industry_persona}</span>
                   </div>
                 </div>
 
-                <div className="flex gap-2 pt-4 border-t border-gray-100">
+                <div className="flex gap-2 pt-4 border-t border-slate-700/40">
                   {campaign.status === 'active' ? (
                     <button
                       onClick={() => handlePause(campaign.id)}
-                      className="flex-1 px-4 py-2 bg-orange-100 text-orange-700 rounded-lg hover:bg-orange-200 transition-colors flex items-center justify-center gap-2 text-sm font-medium"
+                      className="flex-1 px-4 py-2 bg-orange-500/20 text-orange-300 rounded-lg hover:bg-orange-500/30 transition-colors flex items-center justify-center gap-2 text-sm font-medium"
                     >
                       <Pause className="w-4 h-4" />
                       Pause
@@ -179,7 +179,7 @@ export function DripCampaignsManager() {
                   ) : campaign.status === 'approved' || campaign.status === 'paused' ? (
                     <button
                       onClick={() => handleActivate(campaign.id)}
-                      className="flex-1 px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors flex items-center justify-center gap-2 text-sm font-medium"
+                      className="flex-1 px-4 py-2 bg-blue-500/20 text-blue-300 rounded-lg hover:bg-blue-500/30 transition-colors flex items-center justify-center gap-2 text-sm font-medium"
                     >
                       <Play className="w-4 h-4" />
                       Activate
@@ -188,7 +188,7 @@ export function DripCampaignsManager() {
 
                   <button
                     onClick={() => handleDelete(campaign.id, campaign.name)}
-                    className="px-4 py-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
+                    className="px-4 py-2 text-red-300 hover:bg-red-500/20 rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -196,18 +196,18 @@ export function DripCampaignsManager() {
               </div>
 
               {campaign.steps && campaign.steps.length > 0 && (
-                <div className="border-t border-gray-100 p-4 bg-gray-50">
-                  <h4 className="text-xs font-semibold text-gray-700 mb-2">Message Sequence</h4>
+                <div className="border-t border-slate-700/40 p-4 bg-slate-800/40">
+                  <h4 className="text-xs font-semibold text-slate-300 mb-2">Message Sequence</h4>
                   <div className="space-y-2">
                     {campaign.steps.slice(0, 3).map((step, index) => (
-                      <div key={step.id} className="text-xs text-gray-600 flex items-start gap-2">
-                        <span className="flex-shrink-0 w-5 h-5 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center font-medium">
+                      <div key={step.id} className="text-xs text-slate-400 flex items-start gap-2">
+                        <span className="flex-shrink-0 w-5 h-5 bg-blue-500/20 text-blue-300 rounded-full flex items-center justify-center font-medium">
                           {index + 1}
                         </span>
                         <div className="flex-1">
-                          <p className="line-clamp-1">{step.message_template}</p>
+                          <p className="line-clamp-1 text-slate-300">{step.message_template}</p>
                           {step.delay_minutes > 0 && (
-                            <p className="text-gray-400 mt-1">
+                            <p className="text-slate-500 mt-1">
                               Delay: {step.delay_minutes < 60 ? `${step.delay_minutes}m` : 
                                      step.delay_minutes < 1440 ? `${Math.floor(step.delay_minutes / 60)}h` :
                                      `${Math.floor(step.delay_minutes / 1440)}d`}
@@ -217,7 +217,7 @@ export function DripCampaignsManager() {
                       </div>
                     ))}
                     {campaign.steps.length > 3 && (
-                      <p className="text-xs text-gray-400 pl-7">+ {campaign.steps.length - 3} more steps</p>
+                      <p className="text-xs text-slate-500 pl-7">+ {campaign.steps.length - 3} more steps</p>
                     )}
                   </div>
                 </div>
