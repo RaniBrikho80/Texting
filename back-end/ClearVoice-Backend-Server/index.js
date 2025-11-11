@@ -106,6 +106,7 @@ import portalSmsRoutes from './src/domains/portal/routes/portal-sms-routes.js';
 import portalTaskRoutes from './src/domains/portal/routes/portal-task-routes.js';
 import portalTemplateRoutes from './src/domains/portal/routes/portal-template-routes.js';
 import { default as authModule } from './src/domains/auth/index.js';
+import { conversationRoutes, a2pRoutes, inboundSmsWebhook, smsStatusWebhook } from './src/domains/texting/index.js';
 import onboardingRoutes from './src/domains/onboarding/routes/onboarding-routes.js';
 import portalAnalyticsRoutes from './src/domains/portal/routes/portal-analytics-routes.js';
 import { BillingService } from './src/domains/billing/services/BillingService.js';
@@ -1252,6 +1253,12 @@ app.use('/api/v1/metering', meteringRoutes);
 // Add notification management routes
 app.use('/api/v1/notifications', authenticateToken, notificationRoutes);
 
+// Add texting conversation management routes
+app.use('/api/texting/conversations', authenticateToken, conversationRoutes);
+
+// Add A2P registration wizard routes
+app.use('/api/texting/a2p', authenticateToken, a2pRoutes);
+
 // Remove duplicate payment route (keeping the one above)
 
 
@@ -1277,6 +1284,10 @@ app.use('/api/v1/receptionist/webhooks', receptionistWebhookRoutes);
 
 // Add Ultravox webhook routes for call completion tracking (no auth - uses signature verification)
 app.use('/api/v1/ultravox/webhooks', ultravoxWebhookRoutes);
+
+// Add Twilio SMS webhook routes (no auth - uses signature verification)
+app.use('/webhooks/twilio/sms', inboundSmsWebhook);
+app.use('/webhooks/twilio/sms/status', smsStatusWebhook);
 
 // Add receptionist management routes (requires authentication)
 app.use('/api/v1/telephony/receptionists', authenticateToken, receptionistRoutes);

@@ -1,0 +1,267 @@
+import express from 'express';
+import { createClient } from '@supabase/supabase-js';
+import A2PRegistrationService from '../services/A2PRegistrationService.js';
+import { logInfo, logError, logWarn } from '../../../shared/logger.js';
+
+const router = express.Router();
+
+const supabase = createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    {
+        auth: {
+            autoRefreshToken: false,
+            persistSession: false
+        }
+    }
+);
+
+router.post('/register', async (req, res) => {
+    try {
+        const organizationId = req.user?.organizationId;
+        
+        if (!organizationId) {
+            return res.status(401).json({
+                success: false,
+                error: 'Unauthorized - organization ID required'
+            });
+        }
+
+        const {
+            businessName,
+            ein,
+            address,
+            city,
+            state,
+            postalCode,
+            country,
+            website,
+            vertical,
+            brandType,
+            email,
+            phoneNumber
+        } = req.body;
+
+        if (!businessName || !ein || !address || !city || !state || !postalCode || !website || !vertical) {
+            return res.status(400).json({
+                success: false,
+                error: 'Missing required fields',
+                required: ['businessName', 'ein', 'address', 'city', 'state', 'postalCode', 'website', 'vertical']
+            });
+        }
+
+        logInfo('A2PRoutes', 'Business registration request', {
+            organizationId,
+            businessName
+        });
+
+        const result = await A2PRegistrationService.registerBusiness(organizationId, {
+            businessName,
+            ein,
+            address,
+            city,
+            state,
+            postalCode,
+            country: country || 'US',
+            website,
+            vertical,
+            brandType: brandType || 'standard',
+            email,
+            phoneNumber
+        });
+
+        return res.status(200).json(result);
+
+    } catch (error) {
+        logError('A2PRoutes', 'Business registration failed', {
+            error: error.message,
+            stack: error.stack
+        });
+
+        return res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
+router.post('/campaign', async (req, res) => {
+    try {
+        const organizationId = req.user?.organizationId;
+        
+        if (!organizationId) {
+            return res.status(401).json({
+                success: false,
+                error: 'Unauthorized - organization ID required'
+            });
+        }
+
+        const {
+            useCase,
+            description,
+            sampleMessages,
+            optInMethod,
+            optInKeywords,
+            optOutKeywords,
+            helpKeywords,
+            helpMessage,
+            stopMessage
+        } = req.body;
+
+        if (!useCase || !description || !sampleMessages || !Array.isArray(sampleMessages) || sampleMessages.length < 1) {
+            return res.status(400).json({
+                success: false,
+                error: 'Missing required fields',
+                required: ['useCase', 'description', 'sampleMessages (array, min 1)']
+            });
+        }
+
+        if (sampleMessages.length < 3) {
+            logWarn('A2PRoutes', 'Less than 3 sample messages provided', {
+                organizationId,
+                count: sampleMessages.length
+            });
+        }
+
+        logInfo('A2PRoutes', 'Campaign submission request', {
+            organizationId,
+            useCase
+        });
+
+        const result = await A2PRegistrationService.submitCampaign(organizationId, {
+            useCase,
+            description,
+            sampleMessages,
+            optInMethod: optInMethod || 'Double opt-in via web form',
+            optInKeywords,
+            optOutKeywords,
+            helpKeywords,
+            helpMessage,
+            stopMessage
+        });
+
+        return res.status(200).json(result);
+
+    } catch (error) {
+        logError('A2PRoutes', 'Campaign submission failed', {
+            error: error.message,
+            stack: error.stack
+        });
+
+        return res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
+router.get('/status', async (req, res) => {
+    try {
+        const organizationId = req.user?.organizationId;
+        
+        if (!organizationId) {
+            return res.status(401).json({
+                success: false,
+                error: 'Unauthorized - organization ID required'
+            });
+        }
+
+        logInfo('A2PRoutes', 'Status request', { organizationId });
+
+        const result = await A2PRegistrationService.getRegistrationStatus(organizationId);
+
+        return res.status(200).json({
+            success: true,
+            ...result
+        });
+
+    } catch (error) {
+        logError('A2PRoutes', 'Status fetch failed', {
+            error: error.message,
+            stack: error.stack
+        });
+
+        return res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
+router.post('/poll', async (req, res) => {
+    try {
+        const organizationId = req.user?.organizationId;
+        
+        if (!organizationId) {
+            return res.status(401).json({
+                success: false,
+                error: 'Unauthorized - organization ID required'
+            });
+        }
+
+        logInfo('A2PRoutes', 'Manual poll request', { organizationId });
+
+        const updated = await A2PRegistrationService.pollTwilioStatus(organizationId);
+
+        return res.status(200).json({
+            success: true,
+            registration: updated,
+            message: 'Status updated from Twilio'
+        });
+
+    } catch (error) {
+        logError('A2PRoutes', 'Poll failed', {
+            error: error.message,
+            stack: error.stack
+        });
+
+        return res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
+router.get('/timeline', async (req, res) => {
+    try {
+        const organizationId = req.user?.organizationId;
+        
+        if (!organizationId) {
+            return res.status(401).json({
+                success: false,
+                error: 'Unauthorized - organization ID required'
+            });
+        }
+
+        const statusResult = await A2PRegistrationService.getRegistrationStatus(organizationId);
+
+        if (!statusResult.exists) {
+            return res.status(404).json({
+                success: false,
+                error: 'No A2P registration found',
+                message: 'Start by registering your business'
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            timeline: statusResult.timeline,
+            next_steps: statusResult.next_steps,
+            overall_status: statusResult.registration.overall_status,
+            texting_enabled: statusResult.registration.texting_enabled
+        });
+
+    } catch (error) {
+        logError('A2PRoutes', 'Timeline fetch failed', {
+            error: error.message,
+            stack: error.stack
+        });
+
+        return res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
+export default router;

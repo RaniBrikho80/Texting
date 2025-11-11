@@ -12,11 +12,15 @@
 ALTER TABLE campaigns 
 ADD COLUMN IF NOT EXISTS supercharge_with_texting BOOLEAN DEFAULT FALSE,
 ADD COLUMN IF NOT EXISTS voicemail_followup_enabled BOOLEAN DEFAULT FALSE,
-ADD COLUMN IF NOT EXISTS voicemail_followup_delay_minutes INTEGER DEFAULT 5;
+ADD COLUMN IF NOT EXISTS voicemail_followup_delay_minutes INTEGER DEFAULT 5,
+ADD COLUMN IF NOT EXISTS messaging_service_sid TEXT,
+ADD COLUMN IF NOT EXISTS organization_phone TEXT;
 
 COMMENT ON COLUMN campaigns.supercharge_with_texting IS 'Enable SMS texting integration for this campaign';
 COMMENT ON COLUMN campaigns.voicemail_followup_enabled IS 'Auto-send text follow-up when call goes to voicemail or no-answer';
 COMMENT ON COLUMN campaigns.voicemail_followup_delay_minutes IS 'Minutes to wait before sending voicemail follow-up text (default: 5)';
+COMMENT ON COLUMN campaigns.messaging_service_sid IS 'Twilio Messaging Service SID for this campaign (references organization A2P registration)';
+COMMENT ON COLUMN campaigns.organization_phone IS 'Fallback phone number if messaging service not available';
 
 -- Add call outcome tracking to calls table
 ALTER TABLE calls

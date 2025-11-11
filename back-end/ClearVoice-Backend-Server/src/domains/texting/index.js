@@ -4,8 +4,10 @@ import TwilioMessagingService from './services/TwilioMessagingService.js';
 import DNCService from './services/DNCService.js';
 import MessageQueueService from './services/MessageQueueService.js';
 import VoiceTextIntegrationService from './services/VoiceTextIntegrationService.js';
+import A2PRegistrationService from './services/A2PRegistrationService.js';
 
 import conversationRoutes from './routes/conversation-routes.js';
+import a2pRoutes from './routes/a2p-routes.js';
 import inboundSmsWebhook from './webhooks/twilio-inbound-sms.js';
 import smsStatusWebhook from './webhooks/twilio-sms-status.js';
 
@@ -16,7 +18,9 @@ export {
     DNCService,
     MessageQueueService,
     VoiceTextIntegrationService,
+    A2PRegistrationService,
     conversationRoutes,
+    a2pRoutes,
     inboundSmsWebhook,
     smsStatusWebhook
 };
@@ -28,7 +32,9 @@ export default {
     DNCService,
     MessageQueueService,
     VoiceTextIntegrationService,
+    A2PRegistrationService,
     conversationRoutes,
+    a2pRoutes,
     inboundSmsWebhook,
     smsStatusWebhook
 };
