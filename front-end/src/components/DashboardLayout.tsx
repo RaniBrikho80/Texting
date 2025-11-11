@@ -7,6 +7,7 @@ import { useOrganization } from '../lib/context';
 import { DashboardNav } from './DashboardNav';
 import { motion, AnimatePresence } from 'framer-motion';
 import SupportChatWidget from './SupportChatWidget';
+import { ThemeToggle } from './ThemeToggle';
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -145,14 +146,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen bg-transparent overflow-x-visible overflow-y-hidden flex relative"
+    <div className="min-h-screen overflow-x-visible overflow-y-hidden flex relative dashboard-layout-bg"
          style={{
-           background: `
-             radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
-             linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
-             radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
-             radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
-           `
+           backgroundBlendMode: 'normal',
+           transition: 'background-color 250ms ease-out'
          }}>
       
       {/* Floating particles background */}
@@ -160,7 +157,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         {Array.from({ length: 30 }).map((_, i) => (
           <motion.div
             key={i}
-            className="absolute w-1 h-1 bg-white/10 rounded-full"
+            className="absolute w-1 h-1 dashboard-particle rounded-full"
             style={{
               left: `${Math.random() * 100}%`,
               top: `${Math.random() * 100}%`
@@ -219,26 +216,27 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       {/* Desktop Sidebar */}
       <motion.nav 
         className="hidden lg:flex fixed top-0 left-0 bottom-0 w-80 z-50 flex-col overflow-x-visible overflow-y-hidden min-h-0
-                 bg-slate-800/50 backdrop-blur-xl border-r border-slate-700/50
+                 dashboard-sidebar backdrop-blur-xl border-r
                  shadow-[0_8px_32px_rgba(0,0,0,0.3)]"
         initial={{ x: 0 }}
         animate={{ x: 0 }}
       >
         {/* Sidebar Header */}
-        <div className="flex-none pt-4 px-6 pb-4 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
+        <div className="flex-none pt-4 px-6 pb-4 border-b dashboard-sidebar-header backdrop-blur-sm">
           <motion.div 
-            className="flex items-center gap-4 mb-2"
+            className="flex items-center justify-between gap-4 mb-2"
           >
             <img 
               src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/lojiq_logo_web.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbG9qaXFfbG9nb193ZWIucG5nIiwiaWF0IjoxNzU1MDM1OTU0LCJleHAiOjMzNjMzNzE5NTR9.tLTNIrZByeIaT5co2gBc47TLOIPxb5LUAr1wjo_B41o"
               alt="Lojiq AI" 
               className="h-16 w-auto object-contain hover:scale-105 transition-transform duration-300"
             />
+            <ThemeToggle />
           </motion.div>
           
           {/* Organization Info */}
           <div className="relative">
-            <div className="bg-slate-700/30 backdrop-blur-sm rounded-xl p-3 border border-slate-600/50
+            <div className="dashboard-org-card backdrop-blur-sm rounded-xl p-3 border
                           shadow-[0_8px_24px_rgba(0,0,0,0.3)] hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)]
                           transition-all duration-300">
               <div className="text-center">
@@ -288,7 +286,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Sidebar Footer - Action Buttons */}
-        <div className="flex-none p-3 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm space-y-2">
+        <div className="flex-none p-3 border-t dashboard-sidebar-header backdrop-blur-sm space-y-2">
           {organizationsCount > 1 && (
             <button
               onClick={() => navigate('/select-org')}
@@ -333,7 +331,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Header */}
       <div className="lg:hidden fixed top-0 left-0 right-0 z-40 
-                    bg-slate-800/50 backdrop-blur-xl border-b border-slate-700/50
+                    dashboard-sidebar backdrop-blur-xl border-b
                     shadow-[0_8px_32px_rgba(0,0,0,0.3)]">
         <div className="px-4 py-3 sm:px-6 sm:py-4">
           <div className="flex items-center justify-between">
@@ -396,18 +394,21 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               animate="open"
               exit="closed"
               className="lg:hidden fixed top-0 left-0 bottom-0 w-80 z-50 flex flex-col overflow-x-visible overflow-y-hidden min-h-0
-                       bg-slate-800/95 backdrop-blur-xl border-r border-slate-700/50
+                       dashboard-sidebar backdrop-blur-xl border-r
                        shadow-[0_8px_32px_rgba(0,0,0,0.5)]"
             >
               {/* Mobile Sidebar Header */}
-              <div className="flex-none pt-4 px-6 pb-4 border-b border-slate-600/50 bg-slate-800/30 backdrop-blur-sm">
+              <div className="flex-none pt-4 px-6 pb-4 border-b dashboard-sidebar-header backdrop-blur-sm">
                 <div className="flex items-center justify-between mb-6">
-                  <motion.img 
-                    src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/lojiq_logo_web.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbG9qaXFfbG9nb193ZWIucG5nIiwiaWF0IjoxNzU1MDM1OTU0LCJleHAiOjMzNjMzNzE5NTR9.tLTNIrZByeIaT5co2gBc47TLOIPxb5LUAr1wjo_B41o"
-                    alt="Lojiq AI" 
-                    className="h-12 w-auto object-contain"
-                    whileHover={{ scale: 1.05 }}
-                  />
+                  <div className="flex items-center gap-3">
+                    <motion.img 
+                      src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/lojiq_logo_web.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbG9qaXFfbG9nb193ZWIucG5nIiwiaWF0IjoxNzU1MDM1OTU0LCJleHAiOjMzNjMzNzE5NTR9.tLTNIrZByeIaT5co2gBc47TLOIPxb5LUAr1wjo_B41o"
+                      alt="Lojiq AI" 
+                      className="h-12 w-auto object-contain"
+                      whileHover={{ scale: 1.05 }}
+                    />
+                    <ThemeToggle />
+                  </div>
                   <motion.button
                     onClick={() => setIsSidebarOpen(false)}
                     whileHover={{ scale: 1.05, rotate: 90 }}
@@ -420,7 +421,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                 </div>
                 
                 {/* Mobile Organization Info */}
-                <div className="bg-slate-700/30 backdrop-blur-sm rounded-xl p-3 border border-slate-600/50">
+                <div className="dashboard-org-card backdrop-blur-sm rounded-xl p-3 border">
                   <div className="text-center">
                     {organization?.video_logo_url ? (
                       <video 
@@ -463,7 +464,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               </div>
 
               {/* Mobile Sidebar Footer */}
-              <div className="flex-none p-4 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm space-y-2">
+              <div className="flex-none p-4 border-t dashboard-sidebar-header backdrop-blur-sm space-y-2">
                 {organizationsCount > 1 && (
                   <button
                     onClick={() => {

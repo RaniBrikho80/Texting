@@ -36,15 +36,17 @@ import { PromptEngineerWorkspace } from './pages/PromptEngineerWorkspace.tsx';
 import { AgentLibrary } from './pages/AgentLibrary.tsx';
 import { NotificationProvider } from './components/NotificationSystem.tsx';
 import StaffSupportPortal from './pages/StaffSupportPortal.tsx';
+import { ThemeProvider } from './contexts/ThemeContext.tsx';
 import './index.css';
 import './styles/design-system.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Router>
-      <AuthProvider>
-        <OrganizationProvider>
-          <NotificationProvider>
+    <ThemeProvider>
+      <Router>
+        <AuthProvider>
+          <OrganizationProvider>
+            <NotificationProvider>
             <AnimatePresence mode="wait" initial={false}>
             <Routes>
               <Route path="/login" element={<Login />} />
@@ -95,5 +97,6 @@ createRoot(document.getElementById('root')!).render(
         </OrganizationProvider>
       </AuthProvider>
     </Router>
+    </ThemeProvider>
   </StrictMode>
 );

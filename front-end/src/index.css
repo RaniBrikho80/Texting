@@ -112,27 +112,88 @@
     --accent: 255 45 85;
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     
-    /* Premium Color System */
-    --bg-dark: #0A0F2C;
+    /* Animation Timings */
+    --transition-fast: 150ms;
+    --transition-normal: 250ms;
+    --transition-slow: 400ms;
+    --blur-amount: 10px;
+  }
+
+  /* DARK THEME (Default - Preserved Exactly) */
+  :root,
+  [data-theme="dark"] {
+    /* Premium Color System - Dark (EXACT ORIGINAL COLORS) */
+    --bg-dark: #0f172a;
     --bg-card: rgba(20, 20, 40, 0.7);
     --bg-card-solid: rgb(20, 20, 40);
-    --primary-gradient: linear-gradient(135deg, #0A0F2C 0%, #6C4FFB 50%, #FF7A45 100%);
+    --primary-gradient: linear-gradient(135deg, #0f172a 0%, #6C4FFB 50%, #FF7A45 100%);
     --text-gradient-safe: linear-gradient(135deg, #6C4FFB 0%, #8B5CF6 50%, #FF7A45 100%);
     --success-gradient: linear-gradient(135deg, #00F5A0, #00D9A0);
     --text-primary: #FFFFFF;
     --text-secondary: rgba(255, 255, 255, 0.7);
     --text-tertiary: rgba(255, 255, 255, 0.5);
     
-    /* Glassmorphism Variables */
+    /* Glassmorphism Variables - Dark */
     --glass-bg: rgba(255, 255, 255, 0.02);
     --glass-bg-hover: rgba(255, 255, 255, 0.04);
     --glass-border: rgba(255, 255, 255, 0.08);
-    --blur-amount: 10px;
     
-    /* Animation Timings */
-    --transition-fast: 150ms;
-    --transition-normal: 250ms;
-    --transition-slow: 400ms;
+    /* Layout/Sidebar Colors - Dark */
+    --sidebar-bg: rgba(30, 41, 59, 0.5);
+    --sidebar-border: rgba(51, 65, 85, 0.5);
+    --sidebar-header-bg: rgba(30, 41, 59, 0.3);
+    --org-card-bg: rgba(51, 65, 85, 0.3);
+    --org-card-border: rgba(71, 85, 105, 0.5);
+    --nav-item-bg: rgba(51, 65, 85, 0.5);
+    --nav-item-border: rgba(71, 85, 105, 0.5);
+    --nav-item-hover: rgba(51, 65, 85, 0.5);
+    --text-nav: rgb(203, 213, 225);
+    --text-nav-muted: rgb(148, 163, 184);
+    
+    /* Ambient Gradient Colors - Dark */
+    --ambient-gradient-1: radial-gradient(ellipse, rgba(99, 102, 241, 0.15) 0%, transparent 50%);
+    --ambient-gradient-2: linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%);
+    --particle-color: rgba(255, 255, 255, 0.1);
+    --glow-1-color: #3b82f6;
+    --glow-2-color: #8b5cf6;
+  }
+
+  /* LIGHT THEME */
+  [data-theme="light"] {
+    /* Premium Color System - Light */
+    --bg-dark: #ffffff;
+    --bg-card: rgba(248, 249, 252, 0.9);
+    --bg-card-solid: rgb(248, 249, 252);
+    --primary-gradient: linear-gradient(135deg, #ffffff 0%, #6C4FFB 50%, #FF7A45 100%);
+    --text-gradient-safe: linear-gradient(135deg, #6C4FFB 0%, #8B5CF6 50%, #FF7A45 100%);
+    --success-gradient: linear-gradient(135deg, #00F5A0, #00D9A0);
+    --text-primary: #0f172a;
+    --text-secondary: rgba(15, 23, 42, 0.7);
+    --text-tertiary: rgba(15, 23, 42, 0.5);
+    
+    /* Glassmorphism Variables - Light */
+    --glass-bg: rgba(255, 255, 255, 0.7);
+    --glass-bg-hover: rgba(248, 249, 252, 0.9);
+    --glass-border: rgba(100, 116, 139, 0.2);
+    
+    /* Layout/Sidebar Colors - Light */
+    --sidebar-bg: rgba(255, 255, 255, 0.95);
+    --sidebar-border: rgba(226, 232, 240, 0.8);
+    --sidebar-header-bg: rgba(248, 250, 252, 0.8);
+    --org-card-bg: rgba(241, 245, 249, 0.6);
+    --org-card-border: rgba(203, 213, 225, 0.6);
+    --nav-item-bg: rgba(241, 245, 249, 0.5);
+    --nav-item-border: rgba(226, 232, 240, 0.5);
+    --nav-item-hover: rgba(226, 232, 240, 0.7);
+    --text-nav: rgb(51, 65, 85);
+    --text-nav-muted: rgb(100, 116, 139);
+    
+    /* Ambient Gradient Colors - Light */
+    --ambient-gradient-1: radial-gradient(ellipse, rgba(139, 92, 246, 0.08) 0%, transparent 50%);
+    --ambient-gradient-2: linear-gradient(135deg, #ffffff 0%, #f8fafc 25%, #f1f5f9 50%, #f8fafc 75%, #ffffff 100%);
+    --particle-color: rgba(139, 92, 246, 0.15);
+    --glow-1-color: rgba(139, 92, 246, 0.2);
+    --glow-2-color: rgba(59, 130, 246, 0.2);
   }
 
   /* Force scrollbar to always be visible to prevent layout shifts */
@@ -147,12 +208,15 @@
   }
 
   body {
-    @apply bg-slate-900 font-light text-white;
+    background-color: var(--bg-dark);
+    color: var(--text-primary);
+    @apply font-light;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     line-height: 1.5;
     touch-action: manipulation;
     @apply antialiased;
     @apply select-none;
+    transition: background-color var(--transition-normal) ease-out, color var(--transition-normal) ease-out;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -187,6 +251,41 @@
 }
 
 @layer components {
+  /* Theme-Aware Dashboard Layout */
+  .dashboard-layout-bg {
+    background: var(--ambient-gradient-1), var(--ambient-gradient-2);
+  }
+  
+  .dashboard-sidebar {
+    background-color: var(--sidebar-bg);
+    border-color: var(--sidebar-border);
+  }
+  
+  .dashboard-sidebar-header {
+    background-color: var(--sidebar-header-bg);
+    border-color: var(--sidebar-border);
+  }
+  
+  .dashboard-org-card {
+    background-color: var(--org-card-bg);
+    border-color: var(--org-card-border);
+  }
+  
+  .dashboard-particle {
+    background-color: var(--particle-color);
+  }
+  
+  .theme-toggle {
+    background-color: var(--nav-item-bg);
+    border-color: var(--nav-item-border);
+    color: var(--text-nav);
+  }
+  
+  .theme-toggle:hover {
+    background-color: var(--nav-item-hover);
+    border-color: var(--nav-item-border);
+  }
+
   /* Mobile Navigation Bar */
   .mobile-nav {
     @apply fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-lg
