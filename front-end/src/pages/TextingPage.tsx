@@ -1,14 +1,15 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageSquare, Zap, Settings, Shield } from 'lucide-react';
+import { MessageSquare, Zap, Settings, Shield, CheckCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { DripCampaignsManager } from '../components/texting/DripCampaignsManager';
 import { TextingConversationsPanel } from '../components/texting/TextingConversationsPanel';
 import { A2PComplianceWizard } from '../components/texting/A2PComplianceWizard';
 import { DNCManagementPanel } from '../components/texting/DNCManagementPanel';
+import { DripApprovalQueue } from '../components/texting/DripApprovalQueue';
 
-type Tab = 'campaigns' | 'conversations' | 'dnc' | 'settings';
+type Tab = 'campaigns' | 'conversations' | 'approvals' | 'dnc' | 'settings';
 
 export function TextingPage() {
   const location = useLocation();
@@ -21,6 +22,8 @@ export function TextingPage() {
       setActiveTab('campaigns');
     } else if (path.includes('/texting/conversations')) {
       setActiveTab('conversations');
+    } else if (path.includes('/texting/approvals')) {
+      setActiveTab('approvals');
     } else if (path.includes('/texting/dnc')) {
       setActiveTab('dnc');
     } else if (path.includes('/texting/settings')) {
@@ -118,6 +121,17 @@ export function TextingPage() {
                   Conversations
                 </button>
                 <button
+                  onClick={() => navigate('/texting/approvals')}
+                  className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                    activeTab === 'approvals'
+                      ? 'border-blue-400 text-blue-400'
+                      : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600'
+                  }`}
+                >
+                  <CheckCircle className="w-4 h-4 inline mr-2" />
+                  Drip Approvals
+                </button>
+                <button
                   onClick={() => navigate('/texting/dnc')}
                   className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                     activeTab === 'dnc'
@@ -146,6 +160,7 @@ export function TextingPage() {
             <div>
               {activeTab === 'campaigns' && <DripCampaignsManager />}
               {activeTab === 'conversations' && <TextingConversationsPanel />}
+              {activeTab === 'approvals' && <DripApprovalQueue />}
               {activeTab === 'dnc' && <DNCManagementPanel />}
               {activeTab === 'settings' && <A2PComplianceWizard />}
             </div>
