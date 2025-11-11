@@ -1328,7 +1328,7 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                 return { success: false, reason: 'Number is on voice DNC list' };
             }
 
-            const textingDNC = await DNCService.checkDNC(organization_id, phoneNumber);
+            const textingDNC = await DNCService.isOnDNC(organization_id, phoneNumber);
             if (textingDNC) {
                 logInfo('Campaign', `Skipping call to ${phoneNumber} for org ${organization_id} - number is in texting DNC list.`);
                 orgConfig.metrics.errors++;
