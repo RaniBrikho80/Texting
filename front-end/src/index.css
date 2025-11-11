@@ -163,6 +163,34 @@
     --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
     --card-shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.4);
     
+    /* Status Badge Colors - Dark (Original Tailwind Colors) */
+    --badge-success-bg: rgba(16, 185, 129, 0.2);
+    --badge-success-text: rgb(52, 211, 153);
+    --badge-success-border: rgba(16, 185, 129, 0.3);
+    --badge-warning-bg: rgba(251, 191, 36, 0.2);
+    --badge-warning-text: rgb(252, 211, 77);
+    --badge-warning-border: rgba(251, 191, 36, 0.3);
+    --badge-info-bg: rgba(59, 130, 246, 0.2);
+    --badge-info-text: rgb(96, 165, 250);
+    --badge-info-border: rgba(59, 130, 246, 0.3);
+    --badge-neutral-bg: rgba(148, 163, 184, 0.2);
+    --badge-neutral-text: rgb(203, 213, 225);
+    --badge-neutral-border: rgba(148, 163, 184, 0.3);
+    
+    /* Button/CTA Colors - Dark (Original) */
+    --btn-primary-bg: rgb(59, 130, 246);
+    --btn-primary-hover: rgb(37, 99, 235);
+    --btn-primary-text: #ffffff;
+    --btn-success-bg: rgb(16, 185, 129);
+    --btn-success-hover: rgb(5, 150, 105);
+    --btn-success-text: #ffffff;
+    --btn-danger-bg: rgb(239, 68, 68);
+    --btn-danger-hover: rgb(220, 38, 38);
+    --btn-danger-text: #ffffff;
+    --btn-warning-bg: rgb(245, 158, 11);
+    --btn-warning-hover: rgb(217, 119, 6);
+    --btn-warning-text: #ffffff;
+    
     /* Ambient Gradient Colors - Dark */
     --ambient-gradient-1: radial-gradient(ellipse, rgba(99, 102, 241, 0.15) 0%, transparent 50%);
     --ambient-gradient-2: linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%);
@@ -228,6 +256,20 @@
     --badge-neutral-bg: #f1f5f9;
     --badge-neutral-text: #475569;
     --badge-neutral-border: #cbd5e1;
+    
+    /* Button/CTA Colors - Light */
+    --btn-primary-bg: rgb(37, 99, 235);
+    --btn-primary-hover: rgb(29, 78, 216);
+    --btn-primary-text: #ffffff;
+    --btn-success-bg: rgb(5, 150, 105);
+    --btn-success-hover: rgb(4, 120, 87);
+    --btn-success-text: #ffffff;
+    --btn-danger-bg: rgb(220, 38, 38);
+    --btn-danger-hover: rgb(185, 28, 28);
+    --btn-danger-text: #ffffff;
+    --btn-warning-bg: rgb(217, 119, 6);
+    --btn-warning-hover: rgb(180, 83, 9);
+    --btn-warning-text: #ffffff;
     
     /* Ambient Gradient Colors - Light */
     --ambient-gradient-1: radial-gradient(ellipse, rgba(139, 92, 246, 0.04) 0%, transparent 50%);
@@ -325,6 +367,89 @@
   .theme-toggle:hover {
     background-color: var(--nav-item-hover);
     border-color: var(--nav-item-border);
+  }
+
+  /* Theme-Aware Table Components */
+  .theme-table-card {
+    background-color: var(--card-bg);
+    border-color: var(--card-border);
+    box-shadow: var(--card-shadow);
+  }
+  
+  .theme-table-header {
+    background-color: var(--table-header-bg);
+    border-color: var(--table-border);
+    color: var(--text-secondary);
+  }
+  
+  .theme-table-row {
+    border-color: var(--table-border);
+  }
+  
+  .theme-table-row:hover {
+    background-color: var(--table-row-hover);
+  }
+
+  /* Theme-Aware Status Badges */
+  .theme-badge-success {
+    background-color: var(--badge-success-bg);
+    color: var(--badge-success-text);
+    border-color: var(--badge-success-border);
+  }
+  
+  .theme-badge-warning {
+    background-color: var(--badge-warning-bg);
+    color: var(--badge-warning-text);
+    border-color: var(--badge-warning-border);
+  }
+  
+  .theme-badge-info {
+    background-color: var(--badge-info-bg);
+    color: var(--badge-info-text);
+    border-color: var(--badge-info-border);
+  }
+  
+  .theme-badge-neutral {
+    background-color: var(--badge-neutral-bg);
+    color: var(--badge-neutral-text);
+    border-color: var(--badge-neutral-border);
+  }
+
+  /* Theme-Aware Buttons */
+  .theme-btn-primary {
+    background-color: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
+  }
+  
+  .theme-btn-primary:hover {
+    background-color: var(--btn-primary-hover);
+  }
+  
+  .theme-btn-success {
+    background-color: var(--btn-success-bg);
+    color: var(--btn-success-text);
+  }
+  
+  .theme-btn-success:hover {
+    background-color: var(--btn-success-hover);
+  }
+  
+  .theme-btn-danger {
+    background-color: var(--btn-danger-bg);
+    color: var(--btn-danger-text);
+  }
+  
+  .theme-btn-danger:hover {
+    background-color: var(--btn-danger-hover);
+  }
+  
+  .theme-btn-warning {
+    background-color: var(--btn-warning-bg);
+    color: var(--btn-warning-text);
+  }
+  
+  .theme-btn-warning:hover {
+    background-color: var(--btn-warning-hover);
   }
 
   /* Mobile Navigation Bar */
