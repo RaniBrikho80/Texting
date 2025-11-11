@@ -620,6 +620,168 @@
     border-color: var(--card-border);
   }
 
+  /* === Theme-Aware Admin Panel Utilities === */
+  
+  /* Admin Page Background - Main container background */
+  .admin-surface {
+    background-color: rgb(15, 23, 42);
+  }
+  
+  [data-theme="light"] .admin-surface {
+    background-color: #F5F0EA;
+  }
+  
+  /* Admin Modal Background */
+  .admin-modal {
+    background-color: rgb(51, 65, 85);
+    border-color: rgb(71, 85, 105);
+  }
+  
+  [data-theme="light"] .admin-modal {
+    background-color: white;
+    border-color: #D6CAC0;
+  }
+  
+  /* Admin Tab Navigation */
+  .admin-tab {
+    background-color: rgba(100, 116, 139, 0.3);
+    color: rgb(148, 163, 184);
+    border-color: rgba(100, 116, 139, 0.3);
+  }
+  
+  .admin-tab--active {
+    background-color: rgba(59, 130, 246, 0.2);
+    color: rgb(147, 197, 253);
+    border-color: rgba(59, 130, 246, 0.5);
+  }
+  
+  [data-theme="light"] .admin-tab {
+    background-color: rgb(222, 214, 206);
+    color: rgb(81, 71, 63);
+    border-color: rgb(203, 190, 179);
+  }
+  
+  [data-theme="light"] .admin-tab--active {
+    background-color: rgb(59, 130, 246);
+    color: white;
+    border-color: rgb(37, 99, 235);
+  }
+  
+  /* Admin Chip/Badge Variants (for status indicators) */
+  .admin-chip {
+    background-color: rgba(100, 116, 139, 0.2);
+    color: rgb(203, 213, 225);
+    border-color: rgba(100, 116, 139, 0.4);
+  }
+  
+  [data-theme="light"] .admin-chip {
+    background-color: rgb(226, 218, 210);
+    color: rgb(51, 47, 63);
+    border-color: rgb(214, 203, 192);
+  }
+  
+  /* Admin Icon Colors */
+  .admin-icon {
+    color: rgb(148, 163, 184);
+  }
+  
+  .admin-icon--primary {
+    color: rgb(147, 197, 253);
+  }
+  
+  .admin-icon--danger {
+    color: rgb(252, 165, 165);
+  }
+  
+  [data-theme="light"] .admin-icon {
+    color: rgb(109, 96, 86);
+  }
+  
+  [data-theme="light"] .admin-icon--primary {
+    color: rgb(37, 99, 235);
+  }
+  
+  [data-theme="light"] .admin-icon--danger {
+    color: rgb(185, 28, 28);
+  }
+
+  /* === Theme-Aware Sidebar Action Buttons === */
+  
+  /* Neutral/Secondary Button (Organizations) */
+  .sidebar-action {
+    background-color: rgba(100, 116, 139, 0.5);
+    color: rgb(203, 213, 225);
+    border-color: rgba(100, 116, 139, 0.5);
+  }
+  
+  .sidebar-action:hover {
+    background-color: rgba(71, 85, 105, 0.5);
+    color: white;
+    border-color: rgba(100, 116, 139, 0.5);
+  }
+  
+  [data-theme="light"] .sidebar-action {
+    background-color: rgb(197, 184, 172);
+    color: rgb(48, 41, 34);
+    border-color: rgb(182, 168, 155);
+  }
+  
+  [data-theme="light"] .sidebar-action:hover {
+    background-color: rgb(182, 168, 155);
+    color: rgb(48, 41, 34);
+    border-color: rgb(167, 152, 138);
+  }
+  
+  /* Admin Button (Master Admin) */
+  .sidebar-action--admin {
+    background-color: rgba(168, 85, 247, 0.2);
+    color: rgb(216, 180, 254);
+    border-color: rgba(192, 132, 252, 0.3);
+  }
+  
+  .sidebar-action--admin:hover {
+    background-color: rgba(168, 85, 247, 0.3);
+    color: white;
+    border-color: rgba(192, 132, 252, 0.5);
+  }
+  
+  [data-theme="light"] .sidebar-action--admin {
+    background-color: rgb(221, 199, 239);
+    color: rgb(88, 28, 135);
+    border-color: rgb(196, 167, 220);
+  }
+  
+  [data-theme="light"] .sidebar-action--admin:hover {
+    background-color: rgb(196, 167, 220);
+    color: rgb(88, 28, 135);
+    border-color: rgb(167, 139, 250);
+  }
+  
+  /* Danger Button (Sign Out) */
+  .sidebar-action--danger {
+    background-color: rgba(239, 68, 68, 0.2);
+    color: rgb(252, 165, 165);
+    border-color: rgba(248, 113, 113, 0.3);
+  }
+  
+  .sidebar-action--danger:hover {
+    background-color: rgba(239, 68, 68, 0.3);
+    color: white;
+    border-color: rgba(248, 113, 113, 0.5);
+  }
+  
+  [data-theme="light"] .sidebar-action--danger {
+    background-color: rgb(254, 215, 215);
+    color: rgb(153, 27, 27);
+    border-color: rgb(252, 165, 165);
+  }
+  
+  [data-theme="light"] .sidebar-action--danger:hover {
+    background-color: rgb(252, 165, 165);
+    color: rgb(127, 29, 29);
+    border-color: rgb(248, 113, 113);
+  }
+
   /* Mobile Navigation Bar */
   .mobile-nav {
     @apply fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-lg

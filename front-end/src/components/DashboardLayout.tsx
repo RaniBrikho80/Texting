@@ -297,10 +297,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           {organizationsCount > 1 && (
             <button
               onClick={() => navigate('/select-org')}
-              className="w-full flex items-center gap-3 px-4 py-2.5 text-slate-300 bg-slate-700/50 
-                       hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
+              className="w-full flex items-center gap-3 px-4 py-2.5 sidebar-action
                        rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
-                       backdrop-blur-sm font-medium"
+                       backdrop-blur-sm font-medium border"
             >
               <Building2 className="w-5 h-5" />
               <span>Organizations</span>
@@ -310,10 +309,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           {isAdmin && (
             <button
               onClick={() => navigate('/admin')}
-              className="w-full flex items-center gap-3 px-4 py-2.5 text-purple-300 bg-purple-500/20 
-                       hover:bg-purple-500/30 hover:text-white border border-purple-400/30 hover:border-purple-400/50 
+              className="w-full flex items-center gap-3 px-4 py-2.5 sidebar-action--admin
                        rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
-                       backdrop-blur-sm font-medium"
+                       backdrop-blur-sm font-medium border"
             >
               <Shield className="w-5 h-5" />
               <span>Admin Panel</span>
@@ -325,10 +323,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               await signOut();
               navigate('/login');
             }}
-            className="w-full flex items-center gap-3 px-4 py-2.5 text-red-300 bg-red-500/20 
-                     hover:bg-red-500/30 hover:text-white border border-red-400/30 hover:border-red-400/50 
+            className="w-full flex items-center gap-3 px-4 py-2.5 sidebar-action--danger
                      rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
-                     backdrop-blur-sm font-medium"
+                     backdrop-blur-sm font-medium border"
           >
             <LogOut className="w-5 h-5" />
             <span>Sign Out</span>
@@ -478,9 +475,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       navigate('/select-org');
                       setIsSidebarOpen(false);
                     }}
-                    className="w-full flex items-center gap-3 px-4 py-2.5 text-slate-300 bg-slate-700/50 
-                             hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
-                             rounded-xl transition-all duration-200 font-medium"
+                    className="w-full flex items-center gap-3 px-4 py-2.5 sidebar-action
+                             rounded-xl transition-all duration-200 font-medium border"
                   >
                     <Building2 className="w-5 h-5" />
                     <span>Organizations</span>
@@ -493,9 +489,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                       navigate('/admin');
                       setIsSidebarOpen(false);
                     }}
-                    className="w-full flex items-center gap-3 px-4 py-3 text-purple-300 bg-purple-500/20 
-                             hover:bg-purple-500/30 hover:text-white border border-purple-400/30 hover:border-purple-400/50 
-                             rounded-xl transition-all duration-200 font-medium"
+                    className="w-full flex items-center gap-3 px-4 py-3 sidebar-action--admin
+                             rounded-xl transition-all duration-200 font-medium border"
                   >
                     <Shield className="w-5 h-5" />
                     <span>Admin Panel</span>
@@ -508,9 +503,8 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                     navigate('/login');
                     setIsSidebarOpen(false);
                   }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-red-300 bg-red-500/20 
-                           hover:bg-red-500/30 hover:text-white border border-red-400/30 hover:border-red-400/50 
-                           rounded-xl transition-all duration-200 font-medium"
+                  className="w-full flex items-center gap-3 px-4 py-2.5 sidebar-action--danger
+                           rounded-xl transition-all duration-200 font-medium border"
                 >
                   <LogOut className="w-5 h-5" />
                   <span>Sign Out</span>
