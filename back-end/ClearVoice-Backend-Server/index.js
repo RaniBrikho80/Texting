@@ -7686,10 +7686,66 @@ app.get('/api/v1/potential_deals', authenticateToken, async (req, res) => {
             dataPreview: data?.slice(0, 2) || []
         });
         
+        // Enrich deals with transfer status by checking call_transfers table
+        let enrichedDeals = data || [];
+        if (enrichedDeals.length > 0) {
+            // Get all ultravox_call_ids from the deals
+            const ultravoxCallIds = enrichedDeals
+                .map(deal => deal.ultravox_call_id)
+                .filter(Boolean);
+            
+            if (ultravoxCallIds.length > 0) {
+                // Find calls matching these ultravox_call_ids
+                const { data: callsData } = await supabaseServiceRole
+                    .from('calls')
+                    .select('id, ultravox_call_id')
+                    .in('ultravox_call_id', ultravoxCallIds);
+                
+                if (callsData && callsData.length > 0) {
+                    const callIds = callsData.map(c => c.id);
+                    
+                    // Check for transfers associated with these calls
+                    const { data: transfersData } = await supabaseServiceRole
+                        .from('call_transfers')
+                        .select('call_id, transfer_status, transfer_timestamp')
+                        .in('call_id', callIds);
+                    
+                    // Create a map of ultravox_call_id -> has_transfer
+                    const transferMap = new Map();
+                    if (transfersData && transfersData.length > 0) {
+                        // Map call_id to ultravox_call_id
+                        const callIdToUltravoxId = new Map(
+                            callsData.map(c => [c.id, c.ultravox_call_id])
+                        );
+                        
+                        transfersData.forEach(transfer => {
+                            const ultravoxId = callIdToUltravoxId.get(transfer.call_id);
+                            if (ultravoxId) {
+                                transferMap.set(ultravoxId, {
+                                    has_transfer: true,
+                                    transfer_status: transfer.transfer_status,
+                                    transfer_timestamp: transfer.transfer_timestamp
+                                });
+                            }
+                        });
+                    }
+                    
+                    // Add transfer info to each deal
+                    enrichedDeals = enrichedDeals.map(deal => ({
+                        ...deal,
+                        has_transfer: transferMap.has(deal.ultravox_call_id),
+                        transfer_info: transferMap.get(deal.ultravox_call_id) || null
+                    }));
+                    
+                    console.log(`Enriched ${enrichedDeals.filter(d => d.has_transfer).length} deals with transfer status`);
+                }
+            }
+        }
+        
         // Return a simplified response format that's easier to consume
         res.json({
             status: "success",
-            data: data || [],
+            data: enrichedDeals,
             pagination: {
                 total: count || 0,
                 limit: parseInt(limit),
