@@ -1135,7 +1135,16 @@
   color: var(--text-primary) !important;
 }
 
-/* Note: .text-white intentionally NOT overridden to preserve white text on gradients/badges */
+/* Override .text-white in light mode for better contrast on cream background */
+:where([data-theme="light"]) .text-white {
+  color: var(--text-primary) !important;
+}
+
+/* Explicit opt-in utilities for white text on gradients/high-contrast backgrounds */
+.text-on-gradient,
+.icon-on-gradient {
+  color: white !important;
+}
 
 /* Override dark borders in light mode */
 :where([data-theme="light"]) .border-slate-700,

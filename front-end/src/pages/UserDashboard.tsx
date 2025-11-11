@@ -219,17 +219,17 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
                   <div className="w-14 h-14 rounded-xl bg-white/10 backdrop-blur-sm 
                                 flex items-center justify-center
                                 group-hover:bg-white/20 transition-colors duration-300">
-                    <Rocket className="w-7 h-7 text-white" />
+                    <Rocket className="w-7 h-7 icon-on-gradient" />
                   </div>
                   <div className="flex-1 text-left">
-                    <h3 className="text-xl font-bold text-white mb-1">
+                    <h3 className="text-xl font-bold text-on-gradient mb-1">
                       Create a Campaign
                     </h3>
                     <p className="text-sm text-purple-100/80">
                       Launch your outbound calling strategy
                     </p>
                   </div>
-                  <div className="text-white/50 group-hover:text-white/80 transition-colors duration-300">
+                  <div className="text-on-gradient opacity-50 group-hover:opacity-80 transition-opacity duration-300">
                     →
                   </div>
                 </div>
@@ -255,17 +255,17 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
                   <div className="w-14 h-14 rounded-xl bg-white/10 backdrop-blur-sm 
                                 flex items-center justify-center
                                 group-hover:bg-white/20 transition-colors duration-300">
-                    <Bot className="w-7 h-7 text-white" />
+                    <Bot className="w-7 h-7 icon-on-gradient" />
                   </div>
                   <div className="flex-1 text-left">
-                    <h3 className="text-xl font-bold text-white mb-1">
+                    <h3 className="text-xl font-bold text-on-gradient mb-1">
                       Create a Receptionist
                     </h3>
                     <p className="text-sm text-blue-100/80">
                       Set up your AI-powered assistant
                     </p>
                   </div>
-                  <div className="text-white/50 group-hover:text-white/80 transition-colors duration-300">
+                  <div className="text-on-gradient opacity-50 group-hover:opacity-80 transition-opacity duration-300">
                     →
                   </div>
                 </div>
