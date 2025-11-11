@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { useLocation, Link, useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
-import { Home, Briefcase, Calendar, FileText, Menu, X, Cable as Cannabis, LayoutDashboard, Users, Star, Bot, Car, Phone, PhoneCall, PhoneIncoming, ChevronDown, ChevronRight, Wrench } from 'lucide-react';
+import { Home, Briefcase, Calendar, FileText, Menu, X, Cable as Cannabis, LayoutDashboard, Users, Star, Bot, Car, Phone, PhoneCall, PhoneIncoming, ChevronDown, ChevronRight, Wrench, MessageSquare, Zap, Settings } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -81,6 +81,37 @@ const allNavItems = [
         label: 'Inbound',
         icon: PhoneIncoming,
         description: 'AI receptionist management',
+        featureKey: null
+      }
+    ]
+  },
+  {
+    path: null,
+    label: 'AI Texting',
+    icon: MessageSquare,
+    description: 'AI-powered SMS campaigns',
+    featureKey: null,
+    isParent: true,
+    children: [
+      {
+        path: '/texting/campaigns',
+        label: 'Drip Campaigns',
+        icon: Zap,
+        description: 'Automated text sequences',
+        featureKey: null
+      },
+      {
+        path: '/texting/conversations',
+        label: 'Conversations',
+        icon: MessageSquare,
+        description: 'View and reply to texts',
+        featureKey: null
+      },
+      {
+        path: '/texting/settings',
+        label: 'Settings',
+        icon: Settings,
+        description: 'A2P compliance & config',
         featureKey: null
       }
     ]
