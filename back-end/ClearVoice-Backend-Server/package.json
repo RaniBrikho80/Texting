@@ -8,6 +8,7 @@
         "start:production": "NODE_ENV=production node index.js",
         "test:transfers": "node test-transfer-queue.js",
         "get-transfer-numbers": "node scripts/get-transfer-phone-numbers.js",
+        "seed:lend-a-loan": "node --env-file=.env scripts/seed-lend-a-loan-data.js",
         "db:push": "drizzle-kit push",
         "db:generate": "drizzle-kit generate",
         "db:studio": "drizzle-kit studio"
