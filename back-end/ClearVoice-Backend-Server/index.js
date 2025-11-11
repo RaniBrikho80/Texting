@@ -1254,7 +1254,7 @@ app.use('/api/v1/metering', meteringRoutes);
 app.use('/api/v1/notifications', authenticateToken, notificationRoutes);
 
 // Add texting conversation management routes
-app.use('/api/v1/texting/conversations', authenticateToken, conversationRoutes);
+app.use('/api/v1/texting', authenticateToken, conversationRoutes);
 
 // Add A2P registration wizard routes
 app.use('/api/v1/texting/a2p', authenticateToken, a2pRoutes);
