@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { MessageSquare, Zap, Settings } from 'lucide-react';
 import { DripCampaignsManager } from '../components/texting/DripCampaignsManager';
 import { TextingConversationsPanel } from '../components/texting/TextingConversationsPanel';
@@ -6,7 +7,20 @@ import { TextingConversationsPanel } from '../components/texting/TextingConversa
 type Tab = 'campaigns' | 'conversations' | 'settings';
 
 export function TextingPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<Tab>('campaigns');
+
+  useEffect(() => {
+    const path = location.pathname;
+    if (path.includes('/texting/campaigns')) {
+      setActiveTab('campaigns');
+    } else if (path.includes('/texting/conversations')) {
+      setActiveTab('conversations');
+    } else if (path.includes('/texting/settings')) {
+      setActiveTab('settings');
+    }
+  }, [location.pathname]);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -19,7 +33,7 @@ export function TextingPage() {
         <div className="mb-6 border-b border-gray-200">
           <nav className="flex space-x-8">
             <button
-              onClick={() => setActiveTab('campaigns')}
+              onClick={() => navigate('/texting/campaigns')}
               className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                 activeTab === 'campaigns'
                   ? 'border-blue-500 text-blue-600'
@@ -30,7 +44,7 @@ export function TextingPage() {
               Drip Campaigns
             </button>
             <button
-              onClick={() => setActiveTab('conversations')}
+              onClick={() => navigate('/texting/conversations')}
               className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                 activeTab === 'conversations'
                   ? 'border-blue-500 text-blue-600'
@@ -41,7 +55,7 @@ export function TextingPage() {
               Conversations
             </button>
             <button
-              onClick={() => setActiveTab('settings')}
+              onClick={() => navigate('/texting/settings')}
               className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                 activeTab === 'settings'
                   ? 'border-blue-500 text-blue-600'

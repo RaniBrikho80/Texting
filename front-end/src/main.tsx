@@ -73,6 +73,7 @@ createRoot(document.getElementById('root')!).render(
                         <Route path="/ai-receptionists" element={<InboundCallingPage />} />
                         <Route path="/agentic-calling/outbound" element={<OutboundCallingPage />} />
                         <Route path="/agentic-calling/inbound" element={<InboundCallingPage />} />
+                        <Route path="/texting" element={<Navigate to="/texting/campaigns" replace />} />
                         <Route path="/texting/campaigns" element={<TextingPage />} />
                         <Route path="/texting/conversations" element={<TextingPage />} />
                         <Route path="/texting/settings" element={<TextingPage />} />
