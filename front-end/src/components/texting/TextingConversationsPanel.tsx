@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { MessageSquare, Send, Phone, User, AlertCircle, Filter, Search, ChevronDown } from 'lucide-react';
 import { textingApi } from '../../services/texting/textingApi';
 import type { TextingConversation, TextingMessage } from '../../types/texting/conversations';
-import type { DripCampaign } from '../../types/texting/drip-campaigns';
 import { format } from 'date-fns';
 
 export function TextingConversationsPanel() {
