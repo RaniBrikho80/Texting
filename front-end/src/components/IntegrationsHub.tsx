@@ -69,20 +69,20 @@ export function IntegrationsHub() {
       style={{ pointerEvents: 'auto', position: 'relative', zIndex: 1 }}
     >
       {/* Header */}
-      <div className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-xl p-6 border border-slate-700/50 shadow-xl">
+      <div className="admin-card rounded-xl p-6 border admin-border shadow-xl">
         <div className="flex items-center gap-3 mb-2">
           <div className="p-2 bg-purple-500/20 rounded-lg">
             <Plug className="w-6 h-6 text-purple-400" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white">Integrations</h1>
-            <p className="text-slate-400 text-sm">Connect external services to enhance your AI agents</p>
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Integrations</h1>
+            <p className="text-slate-600 dark:text-slate-400 text-sm">Connect external services to enhance your AI agents</p>
           </div>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 border-b border-slate-700/50">
+      <div className="flex gap-2 border-b admin-border">
         <button
           onClick={() => handleTabClick('available')}
           onMouseDown={(e) => console.log('[IntegrationsHub] Available tab mousedown', e)}
@@ -90,7 +90,7 @@ export function IntegrationsHub() {
           className={`px-4 py-2 font-medium transition-all cursor-pointer ${
             activeTab === 'available'
               ? 'text-purple-400 border-b-2 border-purple-400'
-              : 'text-slate-400 hover:text-slate-300'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300'
           }`}
           style={{ pointerEvents: 'auto', zIndex: 10 }}
         >
@@ -106,7 +106,7 @@ export function IntegrationsHub() {
           className={`px-4 py-2 font-medium transition-all cursor-pointer ${
             activeTab === 'settings'
               ? 'text-purple-400 border-b-2 border-purple-400'
-              : 'text-slate-400 hover:text-slate-300'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-300'
           }`}
           style={{ pointerEvents: 'auto', zIndex: 10 }}
         >
@@ -128,14 +128,14 @@ export function IntegrationsHub() {
             <VicidialIntegration />
             
             {/* Placeholder for future integrations */}
-            <div className="bg-slate-800/50 rounded-xl p-6 border border-slate-700/50 opacity-50">
+            <div className="admin-card rounded-xl p-6 border admin-border opacity-50">
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 bg-slate-700/50 rounded-lg">
+                <div className="p-2 admin-muted rounded-lg">
                   <Activity className="w-5 h-5 text-slate-500" />
                 </div>
-                <h3 className="text-lg font-semibold text-slate-400">More Coming Soon</h3>
+                <h3 className="text-lg font-semibold text-slate-600 dark:text-slate-400">More Coming Soon</h3>
               </div>
-              <p className="text-slate-500 text-sm">
+              <p className="text-slate-600 dark:text-slate-500 text-sm">
                 Additional integrations will be available here
               </p>
             </div>
@@ -146,8 +146,8 @@ export function IntegrationsHub() {
           <motion.div
             variants={itemVariants}
           >
-            <div className="bg-slate-800/50 rounded-xl p-6 border border-slate-700/50">
-              <p className="text-slate-400 text-sm">
+            <div className="admin-card rounded-xl p-6 border admin-border">
+              <p className="text-slate-600 dark:text-slate-400 text-sm">
                 Select an integration from the Available Integrations tab to configure it
               </p>
             </div>
