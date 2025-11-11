@@ -36,6 +36,7 @@ import { PromptEngineerWorkspace } from './pages/PromptEngineerWorkspace.tsx';
 import { AgentLibrary } from './pages/AgentLibrary.tsx';
 import { NotificationProvider } from './components/NotificationSystem.tsx';
 import StaffSupportPortal from './pages/StaffSupportPortal.tsx';
+import { TextingPage } from './pages/TextingPage.tsx';
 import './index.css';
 import './styles/design-system.css';
 
@@ -72,6 +73,7 @@ createRoot(document.getElementById('root')!).render(
                         <Route path="/ai-receptionists" element={<InboundCallingPage />} />
                         <Route path="/agentic-calling/outbound" element={<OutboundCallingPage />} />
                         <Route path="/agentic-calling/inbound" element={<InboundCallingPage />} />
+                        <Route path="/texting" element={<TextingPage />} />
                         <Route path="/order-ready-curbside" element={<OrderReadyCurbsidePage />} />
                         <Route path="/users" element={<UserManagementPage />} />
                         <Route path="/developer" element={<DeveloperPage />} />
