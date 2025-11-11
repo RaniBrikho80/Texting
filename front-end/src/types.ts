@@ -328,6 +328,7 @@ export interface ActiveCall {
   status: CallStatus;
   startTime: string;
   duration: number;
+  durationSeconds?: number; // Optional: for backward compatibility, same as duration
   animationClass?: string;
 }
 
