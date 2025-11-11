@@ -1140,197 +1140,91 @@ export function CallHistory() {
       {/* Professional Call Details Modal - Now using Portal */}
       {expandedCall && (
         <Portal>
-          <div style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            width: '100vw',
-            height: '100vh',
-            backgroundColor: 'rgba(0, 0, 0, 0.92)',
-            zIndex: 9999999,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '20px'
-          }}>
-            <div style={{
-              backgroundColor: '#1e293b',
-              borderRadius: '16px',
-              padding: '32px',
-              minWidth: '500px',
-              maxWidth: '700px',
-              border: '1px solid #374151',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
-            }}>
+          <div className="fixed inset-0 bg-black/90 flex items-center justify-center p-5 z-[9999999]">
+            <div className="admin-modal rounded-2xl p-8 min-w-[500px] max-w-[700px] border shadow-2xl">
               {/* Header */}
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '32px',
-                borderBottom: '1px solid #374151',
-                paddingBottom: '20px'
-              }}>
-                <h2 style={{ 
-                  color: 'white', 
-                  fontSize: '24px', 
-                  fontWeight: 'bold',
-                  margin: 0,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px'
-                }}>
-                  <span style={{ 
-                    backgroundColor: '#3b82f6',
-                    borderRadius: '50%',
-                    width: '32px',
-                    height: '32px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '16px'
-                  }}>📞</span>
+              <div className="flex justify-between items-center mb-8 border-b border-inherit pb-5">
+                <h2 className="text-white text-2xl font-bold flex items-center gap-3 m-0">
+                  <span className="bg-blue-500 rounded-full w-8 h-8 flex items-center justify-center text-base">
+                    📞
+                  </span>
                   Call Details
                 </h2>
                 <button
                   onClick={() => setExpandedCall(null)}
-                  style={{
-                    backgroundColor: 'transparent',
-                    border: 'none',
-                    color: '#9ca3af',
-                    fontSize: '24px',
-                    cursor: 'pointer',
-                    padding: '8px',
-                    borderRadius: '6px',
-                    transition: 'all 0.2s'
-                  }}
-                  onMouseOver={(e) => {
-                    const target = e.target as HTMLElement;
-                    target.style.backgroundColor = '#374151';
-                    target.style.color = 'white';
-                  }}
-                  onMouseOut={(e) => {
-                    const target = e.target as HTMLElement;
-                    target.style.backgroundColor = 'transparent';
-                    target.style.color = '#9ca3af';
-                  }}
+                  className="bg-transparent border-none text-slate-400 hover:text-white text-2xl cursor-pointer p-2 rounded-md 
+                           hover:bg-slate-700/50 dark:hover:bg-slate-600/50 transition-all duration-200
+                           focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   ✕
                 </button>
               </div>
               
               {/* Call Information Grid */}
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: '24px',
-                marginBottom: '32px'
-              }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div className="grid grid-cols-2 gap-6 mb-8">
+                <div className="flex flex-col gap-4">
                   <div>
-                    <label style={{ 
-                      color: '#9ca3af', 
-                      fontSize: '14px',
-                      display: 'block',
-                      marginBottom: '4px'
-                    }}>Phone Number</label>
-                    <p style={{ 
-                      color: 'white', 
-                      fontSize: '16px',
-                      fontFamily: 'monospace',
-                      margin: 0,
-                      fontWeight: '500'
-                    }}>{expandedCall.to_number}</p>
+                    <label className="text-slate-400 dark:text-slate-400 light:text-slate-600 text-sm block mb-1">
+                      Phone Number
+                    </label>
+                    <p className="text-white text-base font-mono m-0 font-medium">
+                      {expandedCall.to_number}
+                    </p>
                   </div>
                   
                   <div>
-                    <label style={{ 
-                      color: '#9ca3af', 
-                      fontSize: '14px',
-                      display: 'block',
-                      marginBottom: '4px'
-                    }}>Duration</label>
-                    <p style={{ 
-                      color: 'white', 
-                      fontSize: '16px',
-                      margin: 0,
-                      fontWeight: '500'
-                    }}>{expandedCall.formatted_duration}</p>
+                    <label className="text-slate-400 dark:text-slate-400 light:text-slate-600 text-sm block mb-1">
+                      Duration
+                    </label>
+                    <p className="text-white text-base m-0 font-medium">
+                      {expandedCall.formatted_duration}
+                    </p>
                   </div>
 
                   <div>
-                    <label style={{ 
-                      color: '#9ca3af', 
-                      fontSize: '14px',
-                      display: 'block',
-                      marginBottom: '4px'
-                    }}>Call Type</label>
-                    <p style={{ 
-                      color: 'white', 
-                      fontSize: '16px',
-                      margin: 0,
-                      fontWeight: '500',
-                      textTransform: 'capitalize'
-                    }}>{expandedCall.call_type.replace('_', ' ')}</p>
+                    <label className="text-slate-400 dark:text-slate-400 light:text-slate-600 text-sm block mb-1">
+                      Call Type
+                    </label>
+                    <p className="text-white text-base m-0 font-medium capitalize">
+                      {expandedCall.call_type.replace('_', ' ')}
+                    </p>
                   </div>
                 </div>
                 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="flex flex-col gap-4">
                   <div>
-                    <label style={{ 
-                      color: '#9ca3af', 
-                      fontSize: '14px',
-                      display: 'block',
-                      marginBottom: '4px'
-                    }}>Status</label>
-                    <span style={{
-                      backgroundColor: expandedCall.status === 'completed' ? '#10b981' : '#ef4444',
-                      color: 'white',
-                      padding: '4px 12px',
-                      borderRadius: '20px',
-                      fontSize: '14px',
-                      textTransform: 'capitalize',
-                      fontWeight: '500'
-                    }}>{expandedCall.status}</span>
+                    <label className="text-slate-400 dark:text-slate-400 light:text-slate-600 text-sm block mb-1">
+                      Status
+                    </label>
+                    <span className={`inline-block px-3 py-1 rounded-full text-sm capitalize font-medium text-white
+                      ${expandedCall.status === 'completed' ? 'bg-emerald-500' : 'bg-red-500'}`}>
+                      {expandedCall.status}
+                    </span>
                   </div>
 
                   <div>
-                    <label style={{ 
-                      color: '#9ca3af', 
-                      fontSize: '14px',
-                      display: 'block',
-                      marginBottom: '4px'
-                    }}>Call ID</label>
-                    <p style={{ 
-                      color: 'white', 
-                      fontSize: '16px',
-                      fontFamily: 'monospace',
-                      margin: 0,
-                      fontWeight: '500'
-                    }}>{expandedCall.id}</p>
+                    <label className="text-slate-400 dark:text-slate-400 light:text-slate-600 text-sm block mb-1">
+                      Call ID
+                    </label>
+                    <p className="text-white text-base font-mono m-0 font-medium">
+                      {expandedCall.id}
+                    </p>
                   </div>
 
                   <div>
-                    <label style={{ 
-                      color: '#9ca3af', 
-                      fontSize: '14px',
-                      display: 'block',
-                      marginBottom: '4px'
-                    }}>Started At</label>
-                    <p style={{ 
-                      color: 'white', 
-                      fontSize: '16px',
-                      margin: 0,
-                      fontWeight: '500'
-                    }}>{new Date(expandedCall.created_at).toLocaleString()}</p>
+                    <label className="text-slate-400 dark:text-slate-400 light:text-slate-600 text-sm block mb-1">
+                      Started At
+                    </label>
+                    <p className="text-white text-base m-0 font-medium">
+                      {new Date(expandedCall.created_at).toLocaleString()}
+                    </p>
                   </div>
                 </div>
               </div>
 
-
               {/* Audio Player */}
               {expandedCall.data_availability?.has_recording && (
-                <div style={{ width: '100%', marginBottom: '24px' }}>
+                <div className="w-full mb-6">
                   <AudioPlayer 
                     callId={Number(expandedCall.id)}
                     ultravoxCallId={expandedCall.ultravox_call_id}
@@ -1343,21 +1237,9 @@ export function CallHistory() {
               {/* Close Button */}
               <button
                 onClick={() => setExpandedCall(null)}
-                style={{
-                  backgroundColor: '#6b7280',
-                  border: 'none',
-                  borderRadius: '8px',
-                  padding: '12px 24px',
-                  color: 'white',
-                  cursor: 'pointer',
-                  fontSize: '14px',
-                  fontWeight: '500',
-                  transition: 'all 0.2s',
-                  width: '100%',
-                  marginTop: '16px'
-                }}
-                onMouseOver={(e) => (e.target as HTMLElement).style.backgroundColor = '#4b5563'}
-                onMouseOut={(e) => (e.target as HTMLElement).style.backgroundColor = '#6b7280'}
+                className="w-full bg-slate-500 hover:bg-slate-600 dark:bg-slate-500 dark:hover:bg-slate-600
+                         border-none rounded-lg px-6 py-3 text-white cursor-pointer text-sm font-medium 
+                         transition-all duration-200 mt-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 Close
               </button>

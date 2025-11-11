@@ -13,6 +13,7 @@ import { IntegrationsHub } from '../components/IntegrationsHub';
 import { AccessDenied } from '../components/AccessDenied';
 import { useAuth } from '../lib/auth';
 import { useOrganization } from '../lib/context';
+import { AdminSurface } from '../components/AdminSurface';
 
 // Define sidebar items for the admin panel
 const sidebarItems = [
@@ -384,9 +385,10 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
-                className="max-w-[1400px] mx-auto md:px-6"
               >
-                <CallHistory />
+                <AdminSurface className="max-w-[1400px] mx-auto">
+                  <CallHistory />
+                </AdminSurface>
               </motion.div>
             )}
 
@@ -398,11 +400,12 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
-                className="space-y-4 sm:space-y-6"
               >
-                <BillingManagement 
-                  organization={organization} 
-                />
+                <AdminSurface>
+                  <BillingManagement 
+                    organization={organization} 
+                  />
+                </AdminSurface>
               </motion.div>
             )}
 
@@ -414,9 +417,10 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
-                className="max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6"
               >
-                <UserManagement />
+                <AdminSurface className="max-w-[1400px] mx-auto">
+                  <UserManagement />
+                </AdminSurface>
               </motion.div>
             )}
 
@@ -428,9 +432,10 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
-                className="max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6"
               >
-                <DIDManagement />
+                <AdminSurface className="max-w-[1400px] mx-auto">
+                  <DIDManagement />
+                </AdminSurface>
               </motion.div>
             )}
 
@@ -442,9 +447,10 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
-                className="max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6"
               >
-                <ReportingDashboard />
+                <AdminSurface className="max-w-[1400px] mx-auto">
+                  <ReportingDashboard />
+                </AdminSurface>
               </motion.div>
             )}
 
@@ -456,9 +462,10 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
-                className="max-w-[1400px] mx-auto md:px-6 space-y-4 sm:space-y-6"
               >
-                <IntegrationsHub />
+                <AdminSurface className="max-w-[1400px] mx-auto">
+                  <IntegrationsHub />
+                </AdminSurface>
               </motion.div>
             )}
           </AnimatePresence>
