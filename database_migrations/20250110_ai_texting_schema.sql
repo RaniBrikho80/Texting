@@ -180,8 +180,13 @@ CREATE TABLE IF NOT EXISTS texting_message_queue (
 );
 
 -- Indexes for queue processing
+-- Note: Index only covers unlocked pending messages; expired lock filtering happens at query time
 CREATE INDEX idx_texting_queue_pending ON texting_message_queue(organization_id, priority DESC, earliest_send_at)
-WHERE status = 'pending' AND (locked_at IS NULL OR lock_expires_at < NOW());
+WHERE status = 'pending' AND locked_at IS NULL;
+
+-- Additional index for lock expiration queries
+CREATE INDEX idx_texting_queue_lock_expires ON texting_message_queue(lock_expires_at)
+WHERE status = 'pending' AND locked_at IS NOT NULL;
 
 CREATE INDEX idx_texting_queue_org_status ON texting_message_queue(organization_id, status);
 CREATE INDEX idx_texting_queue_conversation ON texting_message_queue(conversation_id);
