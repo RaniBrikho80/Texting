@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS autodialer_call_requests (
     conversation_context JSONB,
     metadata JSONB,
     
-    call_id UUID REFERENCES calls(id) ON DELETE SET NULL,
+    call_id BIGINT REFERENCES calls(id) ON DELETE SET NULL,
     
     processed_at TIMESTAMPTZ,
     error_message TEXT,
