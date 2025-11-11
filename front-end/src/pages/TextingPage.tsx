@@ -1,12 +1,14 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageSquare, Zap, Settings } from 'lucide-react';
+import { MessageSquare, Zap, Settings, Shield } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { DripCampaignsManager } from '../components/texting/DripCampaignsManager';
 import { TextingConversationsPanel } from '../components/texting/TextingConversationsPanel';
+import { A2PComplianceWizard } from '../components/texting/A2PComplianceWizard';
+import { DNCManagementPanel } from '../components/texting/DNCManagementPanel';
 
-type Tab = 'campaigns' | 'conversations' | 'settings';
+type Tab = 'campaigns' | 'conversations' | 'dnc' | 'settings';
 
 export function TextingPage() {
   const location = useLocation();
@@ -19,6 +21,8 @@ export function TextingPage() {
       setActiveTab('campaigns');
     } else if (path.includes('/texting/conversations')) {
       setActiveTab('conversations');
+    } else if (path.includes('/texting/dnc')) {
+      setActiveTab('dnc');
     } else if (path.includes('/texting/settings')) {
       setActiveTab('settings');
     }
@@ -114,6 +118,17 @@ export function TextingPage() {
                   Conversations
                 </button>
                 <button
+                  onClick={() => navigate('/texting/dnc')}
+                  className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
+                    activeTab === 'dnc'
+                      ? 'border-blue-400 text-blue-400'
+                      : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600'
+                  }`}
+                >
+                  <Shield className="w-4 h-4 inline mr-2" />
+                  DNC List
+                </button>
+                <button
                   onClick={() => navigate('/texting/settings')}
                   className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
                     activeTab === 'settings'
@@ -131,13 +146,8 @@ export function TextingPage() {
             <div>
               {activeTab === 'campaigns' && <DripCampaignsManager />}
               {activeTab === 'conversations' && <TextingConversationsPanel />}
-              {activeTab === 'settings' && (
-                <div className="bg-slate-900/60 backdrop-blur-xl rounded-lg border border-slate-700/40 p-8 text-center">
-                  <Settings className="w-16 h-16 text-slate-400 mx-auto mb-4" />
-                  <h3 className="text-xl font-semibold text-white mb-2">A2P Compliance Settings</h3>
-                  <p className="text-slate-400">A2P compliance wizard coming soon</p>
-                </div>
-              )}
+              {activeTab === 'dnc' && <DNCManagementPanel />}
+              {activeTab === 'settings' && <A2PComplianceWizard />}
             </div>
           </div>
         </div>

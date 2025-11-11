@@ -1,0 +1,1033 @@
+import { useState, useEffect } from 'react';
+import {
+  Building2,
+  MessageSquare,
+  CheckCircle,
+  AlertCircle,
+  ArrowRight,
+  ArrowLeft,
+  Loader2,
+  RefreshCw,
+  Edit,
+  Clock,
+  XCircle,
+  CheckCircle2,
+  Plus,
+  Trash2,
+  Sparkles,
+} from 'lucide-react';
+import { textingApi } from '../../services/texting/textingApi';
+
+interface BusinessInfo {
+  businessName: string;
+  ein: string;
+  address: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  website: string;
+  vertical: string;
+  email: string;
+  phoneNumber: string;
+}
+
+interface CampaignInfo {
+  useCase: string;
+  description: string;
+  sampleMessages: string[];
+  optInMethod: string;
+  optInKeywords: string[];
+  optOutKeywords: string[];
+  helpKeywords: string[];
+  helpMessage: string;
+  stopMessage: string;
+}
+
+const STORAGE_KEY = 'a2p_wizard_data';
+
+const US_STATES = [
+  'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA',
+  'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD',
+  'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ',
+  'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC',
+  'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY',
+];
+
+const VERTICALS = [
+  { value: 'PROFESSIONAL_SERVICES', label: 'Professional Services' },
+  { value: 'REAL_ESTATE', label: 'Real Estate' },
+  { value: 'HEALTHCARE', label: 'Healthcare' },
+  { value: 'TECHNOLOGY', label: 'Technology' },
+  { value: 'RETAIL', label: 'Retail' },
+  { value: 'FINANCE', label: 'Finance' },
+  { value: 'INSURANCE', label: 'Insurance' },
+  { value: 'EDUCATION', label: 'Education' },
+  { value: 'HOSPITALITY', label: 'Hospitality' },
+  { value: 'AUTOMOTIVE', label: 'Automotive' },
+  { value: 'NONPROFIT', label: 'Non-Profit' },
+  { value: 'OTHER', label: 'Other' },
+];
+
+const USE_CASES = [
+  { value: 'CUSTOMER_CARE', label: 'Customer Care', description: 'Account notifications, customer support, delivery updates' },
+  { value: 'MARKETING', label: 'Marketing', description: 'Promotional content, sales, special offers' },
+  { value: 'MIXED', label: 'Mixed', description: 'Combination of customer care and marketing' },
+];
+
+export function A2PComplianceWizard() {
+  const [currentStep, setCurrentStep] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [existingRegistration, setExistingRegistration] = useState<any>(null);
+  const [checkingStatus, setCheckingStatus] = useState(true);
+  const [polling, setPolling] = useState(false);
+  const [timeline, setTimeline] = useState<any[]>([]);
+
+  const [businessInfo, setBusinessInfo] = useState<BusinessInfo>({
+    businessName: '',
+    ein: '',
+    address: '',
+    city: '',
+    state: '',
+    postalCode: '',
+    country: 'US',
+    website: '',
+    vertical: '',
+    email: '',
+    phoneNumber: '',
+  });
+
+  const [campaignInfo, setCampaignInfo] = useState<CampaignInfo>({
+    useCase: '',
+    description: '',
+    sampleMessages: ['', '', ''],
+    optInMethod: 'Double opt-in via web form',
+    optInKeywords: ['START', 'YES', 'SUBSCRIBE'],
+    optOutKeywords: ['STOP', 'END', 'UNSUBSCRIBE'],
+    helpKeywords: ['HELP', 'INFO'],
+    helpMessage: 'Reply STOP to unsubscribe or HELP for assistance.',
+    stopMessage: 'You have been unsubscribed. Reply START to resubscribe.',
+  });
+
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    loadSavedData();
+    checkExistingRegistration();
+  }, []);
+
+  const loadSavedData = () => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const data = JSON.parse(saved);
+        if (data.businessInfo) setBusinessInfo(data.businessInfo);
+        if (data.campaignInfo) setCampaignInfo(data.campaignInfo);
+      }
+    } catch (err) {
+      console.error('Failed to load saved data:', err);
+    }
+  };
+
+  const saveData = () => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ businessInfo, campaignInfo }));
+    } catch (err) {
+      console.error('Failed to save data:', err);
+    }
+  };
+
+  const checkExistingRegistration = async () => {
+    try {
+      setCheckingStatus(true);
+      const status = await textingApi.a2p.getStatus();
+      if (status.exists && status.registration) {
+        setExistingRegistration(status.registration);
+        setCurrentStep(4);
+        if (status.timeline) {
+          setTimeline(status.timeline);
+        }
+      }
+    } catch (err: any) {
+      console.error('Failed to check status:', err);
+    } finally {
+      setCheckingStatus(false);
+    }
+  };
+
+  const validateBusinessInfo = (): boolean => {
+    const errors: Record<string, string> = {};
+
+    if (!businessInfo.businessName.trim()) errors.businessName = 'Business name is required';
+    if (!businessInfo.ein.trim()) errors.ein = 'EIN is required';
+    if (businessInfo.ein.replace(/\D/g, '').length !== 9) errors.ein = 'EIN must be 9 digits';
+    if (!businessInfo.address.trim()) errors.address = 'Address is required';
+    if (!businessInfo.city.trim()) errors.city = 'City is required';
+    if (!businessInfo.state) errors.state = 'State is required';
+    if (!businessInfo.postalCode.trim()) errors.postalCode = 'Postal code is required';
+    if (!businessInfo.website.trim()) errors.website = 'Website is required';
+    if (!businessInfo.vertical) errors.vertical = 'Industry vertical is required';
+
+    const urlPattern = /^https?:\/\/.+\..+/;
+    if (businessInfo.website && !urlPattern.test(businessInfo.website)) {
+      errors.website = 'Please enter a valid URL (must start with http:// or https://)';
+    }
+
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const validateCampaignInfo = (): boolean => {
+    const errors: Record<string, string> = {};
+
+    if (!campaignInfo.useCase) errors.useCase = 'Use case is required';
+    if (!campaignInfo.description.trim()) {
+      errors.description = 'Description is required';
+    } else if (campaignInfo.description.trim().length < 40) {
+      errors.description = 'Description must be at least 40 characters';
+    }
+
+    const validMessages = campaignInfo.sampleMessages.filter(msg => msg.trim());
+    if (validMessages.length < 3) {
+      errors.sampleMessages = 'At least 3 sample messages are required';
+    }
+
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleNext = () => {
+    setError(null);
+    
+    if (currentStep === 1) {
+      if (!validateBusinessInfo()) {
+        setError('Please fix the validation errors before continuing');
+        return;
+      }
+      saveData();
+    } else if (currentStep === 2) {
+      if (!validateCampaignInfo()) {
+        setError('Please fix the validation errors before continuing');
+        return;
+      }
+      saveData();
+    }
+
+    setCurrentStep(currentStep + 1);
+  };
+
+  const handleBack = () => {
+    setError(null);
+    setCurrentStep(currentStep - 1);
+  };
+
+  const handleSubmit = async () => {
+    setError(null);
+    setLoading(true);
+
+    try {
+      await textingApi.a2p.registerBusiness({
+        businessName: businessInfo.businessName,
+        ein: businessInfo.ein,
+        address: businessInfo.address,
+        city: businessInfo.city,
+        state: businessInfo.state,
+        postalCode: businessInfo.postalCode,
+        country: businessInfo.country,
+        website: businessInfo.website,
+        vertical: businessInfo.vertical,
+        email: businessInfo.email || undefined,
+        phoneNumber: businessInfo.phoneNumber || undefined,
+      });
+
+      await textingApi.a2p.submitCampaign({
+        useCase: campaignInfo.useCase,
+        description: campaignInfo.description,
+        sampleMessages: campaignInfo.sampleMessages.filter(msg => msg.trim()),
+        optInMethod: campaignInfo.optInMethod,
+        optInKeywords: campaignInfo.optInKeywords,
+        optOutKeywords: campaignInfo.optOutKeywords,
+        helpKeywords: campaignInfo.helpKeywords,
+        helpMessage: campaignInfo.helpMessage,
+        stopMessage: campaignInfo.stopMessage,
+      });
+
+      localStorage.removeItem(STORAGE_KEY);
+      
+      await checkExistingRegistration();
+      setCurrentStep(4);
+    } catch (err: any) {
+      setError(err.response?.data?.error || 'Failed to submit registration');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePollStatus = async () => {
+    setPolling(true);
+    try {
+      await textingApi.a2p.poll();
+      await checkExistingRegistration();
+    } catch (err: any) {
+      setError(err.response?.data?.error || 'Failed to poll status');
+    } finally {
+      setPolling(false);
+    }
+  };
+
+  const formatEIN = (value: string) => {
+    const digits = value.replace(/\D/g, '');
+    if (digits.length <= 2) return digits;
+    return `${digits.slice(0, 2)}-${digits.slice(2, 9)}`;
+  };
+
+  const handleBusinessChange = (field: keyof BusinessInfo, value: string) => {
+    if (field === 'ein') {
+      value = formatEIN(value);
+    }
+    setBusinessInfo({ ...businessInfo, [field]: value });
+    if (validationErrors[field]) {
+      const newErrors = { ...validationErrors };
+      delete newErrors[field];
+      setValidationErrors(newErrors);
+    }
+  };
+
+  const handleCampaignChange = (field: keyof CampaignInfo, value: any) => {
+    setCampaignInfo({ ...campaignInfo, [field]: value });
+    if (validationErrors[field]) {
+      const newErrors = { ...validationErrors };
+      delete newErrors[field];
+      setValidationErrors(newErrors);
+    }
+  };
+
+  const handleSampleMessageChange = (index: number, value: string) => {
+    const newMessages = [...campaignInfo.sampleMessages];
+    newMessages[index] = value;
+    setCampaignInfo({ ...campaignInfo, sampleMessages: newMessages });
+    if (validationErrors.sampleMessages) {
+      const newErrors = { ...validationErrors };
+      delete newErrors.sampleMessages;
+      setValidationErrors(newErrors);
+    }
+  };
+
+  const addSampleMessage = () => {
+    setCampaignInfo({
+      ...campaignInfo,
+      sampleMessages: [...campaignInfo.sampleMessages, ''],
+    });
+  };
+
+  const removeSampleMessage = (index: number) => {
+    const newMessages = campaignInfo.sampleMessages.filter((_, i) => i !== index);
+    setCampaignInfo({ ...campaignInfo, sampleMessages: newMessages });
+  };
+
+  const getStepIcon = (step: number) => {
+    if (step === 1) return Building2;
+    if (step === 2) return MessageSquare;
+    if (step === 3) return CheckCircle;
+    return Clock;
+  };
+
+  const getStatusColor = (status: string) => {
+    if (status?.includes('approved') || status?.includes('verified') || status === 'active') {
+      return 'text-green-400';
+    }
+    if (status?.includes('rejected') || status?.includes('failed') || status === 'suspended') {
+      return 'text-red-400';
+    }
+    if (status?.includes('pending') || status?.includes('in-review') || status?.includes('submitted')) {
+      return 'text-yellow-400';
+    }
+    return 'text-slate-400';
+  };
+
+  const getStatusIcon = (status: string) => {
+    if (status?.includes('approved') || status?.includes('verified') || status === 'active') {
+      return CheckCircle2;
+    }
+    if (status?.includes('rejected') || status?.includes('failed') || status === 'suspended') {
+      return XCircle;
+    }
+    if (status?.includes('pending') || status?.includes('in-review') || status?.includes('submitted')) {
+      return Clock;
+    }
+    return AlertCircle;
+  };
+
+  if (checkingStatus) {
+    return (
+      <div className="bg-slate-900/60 backdrop-blur-xl rounded-lg border border-slate-700/40 p-12 flex flex-col items-center justify-center">
+        <Loader2 className="w-12 h-12 text-blue-400 animate-spin mb-4" />
+        <p className="text-slate-400">Checking registration status...</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-slate-900/60 backdrop-blur-xl rounded-lg border border-slate-700/40">
+      {currentStep < 4 && (
+        <div className="p-6 border-b border-slate-700/40">
+          <div className="flex items-center justify-between mb-6">
+            {[1, 2, 3, 4].map((step) => {
+              const Icon = getStepIcon(step);
+              const isActive = currentStep === step;
+              const isCompleted = currentStep > step;
+
+              return (
+                <div key={step} className="flex items-center">
+                  <div className={`flex items-center justify-center w-10 h-10 rounded-full transition-all ${
+                    isActive
+                      ? 'bg-blue-600 text-white'
+                      : isCompleted
+                      ? 'bg-green-500/20 text-green-400'
+                      : 'bg-slate-700/40 text-slate-400'
+                  }`}>
+                    {isCompleted ? <CheckCircle className="w-5 h-5" /> : <Icon className="w-5 h-5" />}
+                  </div>
+                  {step < 4 && (
+                    <div className={`w-24 h-1 mx-2 ${
+                      currentStep > step ? 'bg-green-500/40' : 'bg-slate-700/40'
+                    }`} />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="text-center">
+            <h2 className="text-2xl font-bold text-white mb-2">
+              {currentStep === 1 && 'Business Information'}
+              {currentStep === 2 && 'Campaign Use Case'}
+              {currentStep === 3 && 'Review & Submit'}
+              {currentStep === 4 && 'Status Tracking'}
+            </h2>
+            <p className="text-slate-400">
+              {currentStep === 1 && 'Enter your business details for A2P registration'}
+              {currentStep === 2 && 'Define your messaging campaign details'}
+              {currentStep === 3 && 'Review your information before submitting'}
+              {currentStep === 4 && 'Track your registration status'}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div className="p-6">
+        {error && (
+          <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-lg text-red-300 flex items-center gap-2">
+            <AlertCircle className="w-5 h-5 flex-shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {currentStep === 1 && (
+          <div className="space-y-6 max-w-3xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-2">
+                  Business Name <span className="text-red-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={businessInfo.businessName}
+                  onChange={(e) => handleBusinessChange('businessName', e.target.value)}
+                  className={`w-full px-4 py-2 bg-slate-800/50 border rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                    validationErrors.businessName ? 'border-red-500' : 'border-slate-600'
+                  }`}
+                  placeholder="Your Company Inc."
+                />
+                {validationErrors.businessName && (
+                  <p className="mt-1 text-sm text-red-400">{validationErrors.businessName}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-2">
+                  EIN (Tax ID) <span className="text-red-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={businessInfo.ein}
+                  onChange={(e) => handleBusinessChange('ein', e.target.value)}
+                  className={`w-full px-4 py-2 bg-slate-800/50 border rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                    validationErrors.ein ? 'border-red-500' : 'border-slate-600'
+                  }`}
+                  placeholder="12-3456789"
+                  maxLength={10}
+                />
+                {validationErrors.ein && (
+                  <p className="mt-1 text-sm text-red-400">{validationErrors.ein}</p>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                Street Address <span className="text-red-400">*</span>
+              </label>
+              <input
+                type="text"
+                value={businessInfo.address}
+                onChange={(e) => handleBusinessChange('address', e.target.value)}
+                className={`w-full px-4 py-2 bg-slate-800/50 border rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                  validationErrors.address ? 'border-red-500' : 'border-slate-600'
+                }`}
+                placeholder="123 Main Street"
+              />
+              {validationErrors.address && (
+                <p className="mt-1 text-sm text-red-400">{validationErrors.address}</p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-2">
+                  City <span className="text-red-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={businessInfo.city}
+                  onChange={(e) => handleBusinessChange('city', e.target.value)}
+                  className={`w-full px-4 py-2 bg-slate-800/50 border rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                    validationErrors.city ? 'border-red-500' : 'border-slate-600'
+                  }`}
+                  placeholder="San Francisco"
+                />
+                {validationErrors.city && (
+                  <p className="mt-1 text-sm text-red-400">{validationErrors.city}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-2">
+                  State <span className="text-red-400">*</span>
+                </label>
+                <select
+                  value={businessInfo.state}
+                  onChange={(e) => handleBusinessChange('state', e.target.value)}
+                  className={`w-full px-4 py-2 bg-slate-800/50 border rounded-lg text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                    validationErrors.state ? 'border-red-500' : 'border-slate-600'
+                  }`}
+                >
+                  <option value="">Select State</option>
+                  {US_STATES.map((state) => (
+                    <option key={state} value={state}>{state}</option>
+                  ))}
+                </select>
+                {validationErrors.state && (
+                  <p className="mt-1 text-sm text-red-400">{validationErrors.state}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-2">
+                  Postal Code <span className="text-red-400">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={businessInfo.postalCode}
+                  onChange={(e) => handleBusinessChange('postalCode', e.target.value)}
+                  className={`w-full px-4 py-2 bg-slate-800/50 border rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                    validationErrors.postalCode ? 'border-red-500' : 'border-slate-600'
+                  }`}
+                  placeholder="94102"
+                  maxLength={10}
+                />
+                {validationErrors.postalCode && (
+                  <p className="mt-1 text-sm text-red-400">{validationErrors.postalCode}</p>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                Website <span className="text-red-400">*</span>
+              </label>
+              <input
+                type="url"
+                value={businessInfo.website}
+                onChange={(e) => handleBusinessChange('website', e.target.value)}
+                className={`w-full px-4 py-2 bg-slate-800/50 border rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                  validationErrors.website ? 'border-red-500' : 'border-slate-600'
+                }`}
+                placeholder="https://yourcompany.com"
+              />
+              {validationErrors.website && (
+                <p className="mt-1 text-sm text-red-400">{validationErrors.website}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                Industry Vertical <span className="text-red-400">*</span>
+              </label>
+              <select
+                value={businessInfo.vertical}
+                onChange={(e) => handleBusinessChange('vertical', e.target.value)}
+                className={`w-full px-4 py-2 bg-slate-800/50 border rounded-lg text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                  validationErrors.vertical ? 'border-red-500' : 'border-slate-600'
+                }`}
+              >
+                <option value="">Select Industry</option>
+                {VERTICALS.map((vertical) => (
+                  <option key={vertical.value} value={vertical.value}>{vertical.label}</option>
+                ))}
+              </select>
+              {validationErrors.vertical && (
+                <p className="mt-1 text-sm text-red-400">{validationErrors.vertical}</p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-2">
+                  Contact Email
+                </label>
+                <input
+                  type="email"
+                  value={businessInfo.email}
+                  onChange={(e) => handleBusinessChange('email', e.target.value)}
+                  className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="contact@yourcompany.com"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-2">
+                  Phone Number
+                </label>
+                <input
+                  type="tel"
+                  value={businessInfo.phoneNumber}
+                  onChange={(e) => handleBusinessChange('phoneNumber', e.target.value)}
+                  className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="+1 (555) 123-4567"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {currentStep === 2 && (
+          <div className="space-y-6 max-w-3xl mx-auto">
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-3">
+                Primary Use Case <span className="text-red-400">*</span>
+              </label>
+              <div className="space-y-3">
+                {USE_CASES.map((useCase) => (
+                  <label
+                    key={useCase.value}
+                    className={`flex items-start p-4 border rounded-lg cursor-pointer transition-all ${
+                      campaignInfo.useCase === useCase.value
+                        ? 'bg-blue-500/10 border-blue-500'
+                        : 'bg-slate-800/30 border-slate-600 hover:border-slate-500'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      checked={campaignInfo.useCase === useCase.value}
+                      onChange={() => handleCampaignChange('useCase', useCase.value)}
+                      className="mt-1 mr-3"
+                    />
+                    <div>
+                      <div className="font-medium text-white">{useCase.label}</div>
+                      <div className="text-sm text-slate-400">{useCase.description}</div>
+                    </div>
+                  </label>
+                ))}
+              </div>
+              {validationErrors.useCase && (
+                <p className="mt-2 text-sm text-red-400">{validationErrors.useCase}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                Campaign Description <span className="text-red-400">*</span>
+                <span className="text-slate-500 font-normal ml-2">(min 40 characters)</span>
+              </label>
+              <textarea
+                value={campaignInfo.description}
+                onChange={(e) => handleCampaignChange('description', e.target.value)}
+                rows={4}
+                className={`w-full px-4 py-2 bg-slate-800/50 border rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                  validationErrors.description ? 'border-red-500' : 'border-slate-600'
+                }`}
+                placeholder="Describe how you'll use text messaging in your business..."
+              />
+              <div className="flex items-center justify-between mt-1">
+                {validationErrors.description ? (
+                  <p className="text-sm text-red-400">{validationErrors.description}</p>
+                ) : (
+                  <p className="text-sm text-slate-500">
+                    {campaignInfo.description.length} / 40 characters
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                Sample Messages <span className="text-red-400">*</span>
+                <span className="text-slate-500 font-normal ml-2">(min 3 messages)</span>
+              </label>
+              <div className="space-y-3">
+                {campaignInfo.sampleMessages.map((message, index) => (
+                  <div key={index} className="flex gap-2">
+                    <div className="flex-1">
+                      <textarea
+                        value={message}
+                        onChange={(e) => handleSampleMessageChange(index, e.target.value)}
+                        rows={2}
+                        className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        placeholder={`Sample message ${index + 1}...`}
+                      />
+                    </div>
+                    {campaignInfo.sampleMessages.length > 3 && (
+                      <button
+                        onClick={() => removeSampleMessage(index)}
+                        className="px-3 py-2 bg-red-500/20 text-red-300 rounded-lg hover:bg-red-500/30 transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {validationErrors.sampleMessages && (
+                <p className="mt-2 text-sm text-red-400">{validationErrors.sampleMessages}</p>
+              )}
+              <button
+                onClick={addSampleMessage}
+                className="mt-3 px-4 py-2 bg-slate-700/40 text-slate-300 rounded-lg hover:bg-slate-700/60 transition-colors flex items-center gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                Add Another Message
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-300 mb-2">
+                Opt-in Method
+              </label>
+              <input
+                type="text"
+                value={campaignInfo.optInMethod}
+                onChange={(e) => handleCampaignChange('optInMethod', e.target.value)}
+                className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                placeholder="How users opt-in to receive messages"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-2">
+                  Help Message
+                </label>
+                <textarea
+                  value={campaignInfo.helpMessage}
+                  onChange={(e) => handleCampaignChange('helpMessage', e.target.value)}
+                  rows={3}
+                  className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="Message shown when user texts HELP"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-300 mb-2">
+                  Stop Message
+                </label>
+                <textarea
+                  value={campaignInfo.stopMessage}
+                  onChange={(e) => handleCampaignChange('stopMessage', e.target.value)}
+                  rows={3}
+                  className="w-full px-4 py-2 bg-slate-800/50 border border-slate-600 rounded-lg text-white placeholder-slate-500 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  placeholder="Message shown when user texts STOP"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {currentStep === 3 && (
+          <div className="space-y-6 max-w-3xl mx-auto">
+            <div className="bg-slate-800/30 rounded-lg p-6 border border-slate-700/40">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                  <Building2 className="w-5 h-5 text-blue-400" />
+                  Business Information
+                </h3>
+                <button
+                  onClick={() => setCurrentStep(1)}
+                  className="text-blue-400 hover:text-blue-300 text-sm flex items-center gap-1"
+                >
+                  <Edit className="w-4 h-4" />
+                  Edit
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="text-slate-400">Business Name:</span>
+                  <p className="text-white font-medium">{businessInfo.businessName}</p>
+                </div>
+                <div>
+                  <span className="text-slate-400">EIN:</span>
+                  <p className="text-white font-medium">{businessInfo.ein}</p>
+                </div>
+                <div>
+                  <span className="text-slate-400">Address:</span>
+                  <p className="text-white font-medium">
+                    {businessInfo.address}, {businessInfo.city}, {businessInfo.state} {businessInfo.postalCode}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-slate-400">Website:</span>
+                  <p className="text-white font-medium">{businessInfo.website}</p>
+                </div>
+                <div>
+                  <span className="text-slate-400">Industry:</span>
+                  <p className="text-white font-medium">
+                    {VERTICALS.find(v => v.value === businessInfo.vertical)?.label}
+                  </p>
+                </div>
+                {businessInfo.email && (
+                  <div>
+                    <span className="text-slate-400">Email:</span>
+                    <p className="text-white font-medium">{businessInfo.email}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="bg-slate-800/30 rounded-lg p-6 border border-slate-700/40">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                  <MessageSquare className="w-5 h-5 text-blue-400" />
+                  Campaign Details
+                </h3>
+                <button
+                  onClick={() => setCurrentStep(2)}
+                  className="text-blue-400 hover:text-blue-300 text-sm flex items-center gap-1"
+                >
+                  <Edit className="w-4 h-4" />
+                  Edit
+                </button>
+              </div>
+              <div className="space-y-4 text-sm">
+                <div>
+                  <span className="text-slate-400">Use Case:</span>
+                  <p className="text-white font-medium">
+                    {USE_CASES.find(uc => uc.value === campaignInfo.useCase)?.label}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-slate-400">Description:</span>
+                  <p className="text-white font-medium">{campaignInfo.description}</p>
+                </div>
+                <div>
+                  <span className="text-slate-400">Sample Messages:</span>
+                  <div className="mt-2 space-y-2">
+                    {campaignInfo.sampleMessages.filter(m => m.trim()).map((msg, idx) => (
+                      <div key={idx} className="bg-slate-900/50 p-3 rounded border border-slate-700/40">
+                        <p className="text-white">{msg}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4">
+              <div className="flex gap-3">
+                <AlertCircle className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
+                <div className="text-sm text-yellow-200">
+                  <p className="font-semibold mb-1">Important Note</p>
+                  <p>
+                    Once submitted, your registration will be reviewed by Twilio and carrier networks.
+                    This process can take 5-7 business days. You'll be able to track the status on the next screen.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {currentStep === 4 && existingRegistration && (
+          <div className="space-y-6 max-w-4xl mx-auto">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xl font-semibold text-white">Registration Status</h3>
+              <button
+                onClick={handlePollStatus}
+                disabled={polling}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <RefreshCw className={`w-4 h-4 ${polling ? 'animate-spin' : ''}`} />
+                {polling ? 'Updating...' : 'Refresh Status'}
+              </button>
+            </div>
+
+            {existingRegistration.texting_enabled ? (
+              <div className="bg-green-500/10 border border-green-500/30 rounded-lg p-6">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center">
+                    <Sparkles className="w-6 h-6 text-green-400" />
+                  </div>
+                  <div>
+                    <h4 className="text-xl font-semibold text-green-400">Texting Enabled!</h4>
+                    <p className="text-green-200 mt-1">
+                      Your A2P registration is approved. You can now send text messages to your customers.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="bg-slate-800/30 rounded-lg p-4 border border-slate-700/40">
+                  <div className="flex items-center gap-2 mb-2">
+                    {(() => {
+                      const Icon = getStatusIcon(existingRegistration.trust_hub_brand_status);
+                      return <Icon className={`w-5 h-5 ${getStatusColor(existingRegistration.trust_hub_brand_status)}`} />;
+                    })()}
+                    <h4 className="font-semibold text-white">Brand Status</h4>
+                  </div>
+                  <p className={`text-sm capitalize ${getStatusColor(existingRegistration.trust_hub_brand_status)}`}>
+                    {existingRegistration.trust_hub_brand_status?.replace(/-/g, ' ') || 'Pending'}
+                  </p>
+                </div>
+
+                <div className="bg-slate-800/30 rounded-lg p-4 border border-slate-700/40">
+                  <div className="flex items-center gap-2 mb-2">
+                    {(() => {
+                      const Icon = getStatusIcon(existingRegistration.campaign_status);
+                      return <Icon className={`w-5 h-5 ${getStatusColor(existingRegistration.campaign_status)}`} />;
+                    })()}
+                    <h4 className="font-semibold text-white">Campaign Status</h4>
+                  </div>
+                  <p className={`text-sm capitalize ${getStatusColor(existingRegistration.campaign_status)}`}>
+                    {existingRegistration.campaign_status?.replace(/-/g, ' ') || 'Pending'}
+                  </p>
+                </div>
+
+                <div className="bg-slate-800/30 rounded-lg p-4 border border-slate-700/40">
+                  <div className="flex items-center gap-2 mb-2">
+                    {(() => {
+                      const Icon = getStatusIcon(existingRegistration.overall_status);
+                      return <Icon className={`w-5 h-5 ${getStatusColor(existingRegistration.overall_status)}`} />;
+                    })()}
+                    <h4 className="font-semibold text-white">Overall Status</h4>
+                  </div>
+                  <p className={`text-sm capitalize ${getStatusColor(existingRegistration.overall_status)}`}>
+                    {existingRegistration.overall_status?.replace(/_/g, ' ') || 'Pending'}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {timeline && timeline.length > 0 && (
+              <div className="bg-slate-800/30 rounded-lg p-6 border border-slate-700/40">
+                <h4 className="text-lg font-semibold text-white mb-4">Timeline</h4>
+                <div className="space-y-4">
+                  {timeline.map((event: any, index: number) => {
+                    const Icon = getStatusIcon(event.status);
+                    return (
+                      <div key={index} className="flex gap-4">
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
+                          event.status?.includes('approved') || event.status?.includes('verified')
+                            ? 'bg-green-500/20'
+                            : event.status?.includes('rejected') || event.status?.includes('failed')
+                            ? 'bg-red-500/20'
+                            : 'bg-yellow-500/20'
+                        }`}>
+                          <Icon className={`w-4 h-4 ${getStatusColor(event.status)}`} />
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-white font-medium">{event.title}</p>
+                          <p className="text-sm text-slate-400">{event.description}</p>
+                          {event.timestamp && (
+                            <p className="text-xs text-slate-500 mt-1">
+                              {new Date(event.timestamp).toLocaleString()}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {existingRegistration.trust_hub_brand_failure_reason && (
+              <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
+                <div className="flex gap-3">
+                  <XCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-red-300 mb-1">Brand Registration Failed</p>
+                    <p className="text-sm text-red-200">{existingRegistration.trust_hub_brand_failure_reason}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {existingRegistration.campaign_failure_reason && (
+              <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
+                <div className="flex gap-3">
+                  <XCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-red-300 mb-1">Campaign Registration Failed</p>
+                    <p className="text-sm text-red-200">{existingRegistration.campaign_failure_reason}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {currentStep < 4 && (
+          <div className="flex items-center justify-between mt-8 pt-6 border-t border-slate-700/40">
+            <button
+              onClick={handleBack}
+              disabled={currentStep === 1}
+              className="px-6 py-2 bg-slate-700/40 text-slate-300 rounded-lg hover:bg-slate-700/60 transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back
+            </button>
+
+            {currentStep < 3 ? (
+              <button
+                onClick={handleNext}
+                className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+              >
+                Next
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                onClick={handleSubmit}
+                disabled={loading}
+                className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Submitting...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle className="w-4 h-4" />
+                    Submit Registration
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

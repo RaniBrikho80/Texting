@@ -11,11 +11,12 @@ import type {
   SendMessageRequest,
 } from '../../types/texting/conversations';
 import type {
-  A2PRegistration,
-  A2PRegistrationRequest,
-} from '../../types/texting/a2p';
+  DNCEntry,
+  DNCListResponse,
+  AddToDNCRequest,
+} from '../../types/texting/dnc';
 
-const TEXTING_BASE_URL = '/api/texting';
+const TEXTING_BASE_URL = '/api/v1/texting';
 
 export const textingApi = {
   dripCampaigns: {
@@ -102,26 +103,67 @@ export const textingApi = {
   },
 
   a2p: {
-    get: async (): Promise<A2PRegistration | null> => {
-      try {
-        const response = await axios.get(`${TEXTING_BASE_URL}/a2p/registration`);
-        return response.data;
-      } catch (error: any) {
-        if (error.response?.status === 404) {
-          return null;
-        }
-        throw error;
-      }
-    },
-
-    register: async (data: A2PRegistrationRequest): Promise<A2PRegistration> => {
+    registerBusiness: async (data: {
+      businessName: string;
+      ein: string;
+      address: string;
+      city: string;
+      state: string;
+      postalCode: string;
+      country: string;
+      website: string;
+      vertical: string;
+      brandType?: string;
+      email?: string;
+      phoneNumber?: string;
+    }): Promise<any> => {
       const response = await axios.post(`${TEXTING_BASE_URL}/a2p/register`, data);
       return response.data;
     },
 
-    pollStatus: async (): Promise<A2PRegistration> => {
-      const response = await axios.post(`${TEXTING_BASE_URL}/a2p/poll-status`);
+    submitCampaign: async (data: {
+      useCase: string;
+      description: string;
+      sampleMessages: string[];
+      optInMethod?: string;
+      optInKeywords?: string[];
+      optOutKeywords?: string[];
+      helpKeywords?: string[];
+      helpMessage?: string;
+      stopMessage?: string;
+    }): Promise<any> => {
+      const response = await axios.post(`${TEXTING_BASE_URL}/a2p/campaign`, data);
       return response.data;
+    },
+
+    getStatus: async (): Promise<any> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/a2p/status`);
+      return response.data;
+    },
+
+    poll: async (): Promise<any> => {
+      const response = await axios.post(`${TEXTING_BASE_URL}/a2p/poll`);
+      return response.data;
+    },
+
+    getTimeline: async (): Promise<any> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/a2p/timeline`);
+      return response.data;
+    },
+  },
+
+  dnc: {
+    list: async (params?: { limit?: number; offset?: number; search?: string }): Promise<DNCListResponse> => {
+      const response = await axios.get(`${TEXTING_BASE_URL}/conversations/dnc`, { params });
+      return response.data;
+    },
+
+    add: async (conversationId: string, data: { reason?: string }): Promise<void> => {
+      await axios.post(`${TEXTING_BASE_URL}/conversations/${conversationId}/dnc`, data);
+    },
+
+    remove: async (phoneNumber: string): Promise<void> => {
+      await axios.delete(`${TEXTING_BASE_URL}/conversations/dnc/${encodeURIComponent(phoneNumber)}`);
     },
   },
 };

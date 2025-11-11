@@ -1254,13 +1254,13 @@ app.use('/api/v1/metering', meteringRoutes);
 app.use('/api/v1/notifications', authenticateToken, notificationRoutes);
 
 // Add texting conversation management routes
-app.use('/api/texting/conversations', authenticateToken, conversationRoutes);
+app.use('/api/v1/texting/conversations', authenticateToken, conversationRoutes);
 
 // Add A2P registration wizard routes
-app.use('/api/texting/a2p', authenticateToken, a2pRoutes);
+app.use('/api/v1/texting/a2p', authenticateToken, a2pRoutes);
 
 // Add drip campaign routes
-app.use('/api/texting/drip-campaigns', authenticateToken, dripCampaignRoutes);
+app.use('/api/v1/texting/drip-campaigns', authenticateToken, dripCampaignRoutes);
 
 // Remove duplicate payment route (keeping the one above)
 
