@@ -6,6 +6,7 @@ import MessageQueueService from './services/MessageQueueService.js';
 import VoiceTextIntegrationService from './services/VoiceTextIntegrationService.js';
 import A2PRegistrationService from './services/A2PRegistrationService.js';
 import DripCampaignService from './services/DripCampaignService.js';
+import DripCampaignSchedulerService from './services/DripCampaignSchedulerService.js';
 
 import conversationRoutes from './routes/conversation-routes.js';
 import a2pRoutes from './routes/a2p-routes.js';
@@ -22,6 +23,7 @@ export {
     VoiceTextIntegrationService,
     A2PRegistrationService,
     DripCampaignService,
+    DripCampaignSchedulerService,
     conversationRoutes,
     a2pRoutes,
     dripCampaignRoutes,
@@ -38,6 +40,7 @@ export default {
     VoiceTextIntegrationService,
     A2PRegistrationService,
     DripCampaignService,
+    DripCampaignSchedulerService,
     conversationRoutes,
     a2pRoutes,
     dripCampaignRoutes,

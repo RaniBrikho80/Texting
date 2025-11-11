@@ -106,7 +106,7 @@ import portalSmsRoutes from './src/domains/portal/routes/portal-sms-routes.js';
 import portalTaskRoutes from './src/domains/portal/routes/portal-task-routes.js';
 import portalTemplateRoutes from './src/domains/portal/routes/portal-template-routes.js';
 import { default as authModule } from './src/domains/auth/index.js';
-import { conversationRoutes, a2pRoutes, dripCampaignRoutes, inboundSmsWebhook, smsStatusWebhook } from './src/domains/texting/index.js';
+import { conversationRoutes, a2pRoutes, dripCampaignRoutes, inboundSmsWebhook, smsStatusWebhook, DripCampaignSchedulerService } from './src/domains/texting/index.js';
 import onboardingRoutes from './src/domains/onboarding/routes/onboarding-routes.js';
 import portalAnalyticsRoutes from './src/domains/portal/routes/portal-analytics-routes.js';
 import { BillingService } from './src/domains/billing/services/BillingService.js';
@@ -9352,6 +9352,15 @@ async function startServer() {
             try {
                 await salesforceRetryProcessor.start();
                 console.log('[Server] ✅ Salesforce Retry Processor started successfully (checks every 5 minutes)');
+            } catch (salesforceError) {
+                console.error('[Server] Warning: Salesforce Retry Processor failed to start:', salesforceError.message);
+            }
+
+            // Initialize and start the Drip Campaign Scheduler
+            try {
+                DripCampaignSchedulerService.start();
+                console.log('[Server] ✅ Drip Campaign Scheduler started successfully (polls every 60 seconds)');
+                global.dripCampaignScheduler = DripCampaignSchedulerService;
                 global.salesforceRetryProcessor = salesforceRetryProcessor;
             } catch (salesforceRetryError) {
                 console.error('[Server] Warning: Salesforce Retry Processor failed to start:', salesforceRetryError.message);
