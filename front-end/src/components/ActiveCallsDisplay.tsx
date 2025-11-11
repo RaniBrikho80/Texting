@@ -93,13 +93,13 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'in-progress':
-        return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+        return 'theme-badge-success';
       case 'ringing':
-        return 'bg-amber-100 text-amber-800 border-amber-200';
+        return 'theme-badge-warning';
       case 'queued':
-        return 'bg-blue-100 text-blue-800 border-blue-200';
+        return 'theme-badge-info';
       default:
-        return 'bg-gray-100 text-gray-800 border-gray-200';
+        return 'theme-badge-neutral';
     }
   };
 
@@ -120,20 +120,19 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
   const displayedCalls = isPreviewMode ? activeCalls.slice(0, 5) : activeCalls;
 
   return (
-    <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl overflow-hidden
-                  shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+    <div className="theme-table-card backdrop-blur-xl rounded-3xl overflow-hidden">
       {/* Header */}
-      <div className="px-6 py-4 border-b border-slate-600/50">
-        <h2 className="text-lg font-semibold text-white">
+      <div className="px-6 py-4 theme-table-header">
+        <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
           Active Calls
         </h2>
       </div>
 
       {/* Preview Mode Notice */}
       {isPreviewMode && (
-        <div className="px-6 py-3 bg-blue-500/20 border-b border-blue-500/30">
-          <div className="flex items-center gap-2 text-sm text-blue-300">
-            <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+        <div className="px-6 py-3 theme-badge-info border-b">
+          <div className="flex items-center gap-2 text-sm">
+            <div className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: 'var(--badge-info-text)' }}></div>
             Showing preview mode - Click "View All Calls\" to see all {activeCalls.length} active calls
           </div>
         </div>
@@ -142,41 +141,41 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
       {/* Table */}
       <div className="overflow-x-auto">
         <table className="w-full">
-          <thead className="bg-slate-700/30 border-b border-slate-600/50">
+          <thead className="theme-table-header border-b">
             <tr>
-              <th className="px-6 py-4 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
+              <th className="px-6 py-4 text-left text-sm font-bold uppercase tracking-wider">
                 Lead Name
               </th>
-              <th className="px-6 py-4 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
+              <th className="px-6 py-4 text-left text-sm font-bold uppercase tracking-wider">
                 Phone Number
               </th>
-              <th className="px-6 py-4 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
+              <th className="px-6 py-4 text-left text-sm font-bold uppercase tracking-wider">
                 Status
               </th>
-              <th className="px-6 py-4 text-left text-sm font-bold text-slate-300 uppercase tracking-wider">
+              <th className="px-6 py-4 text-left text-sm font-bold uppercase tracking-wider">
                 Duration
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-600/30">
+          <tbody className="divide-y" style={{ borderColor: 'var(--table-border)' }}>
             {isLoadingCalls ? (
               <>
                 {[1, 2, 3].map((i) => (
                   <tr key={i} className="animate-pulse">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 bg-slate-700/50 rounded-xl"></div>
-                        <div className="h-5 bg-slate-700/50 rounded w-32"></div>
+                        <div className="w-8 h-8 rounded-xl" style={{ backgroundColor: 'var(--table-header-bg)' }}></div>
+                        <div className="h-5 rounded w-32" style={{ backgroundColor: 'var(--table-header-bg)' }}></div>
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="h-10 bg-slate-700/30 rounded-lg w-40"></div>
+                      <div className="h-10 rounded-lg w-40" style={{ backgroundColor: 'var(--table-row-hover)' }}></div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="h-8 bg-slate-700/50 rounded-full w-24"></div>
+                      <div className="h-8 rounded-full w-24" style={{ backgroundColor: 'var(--table-header-bg)' }}></div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="h-10 bg-slate-700/30 rounded-lg w-20 mx-auto"></div>
+                      <div className="h-10 rounded-lg w-20 mx-auto" style={{ backgroundColor: 'var(--table-row-hover)' }}></div>
                     </td>
                   </tr>
                 ))}
@@ -184,16 +183,18 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
             ) : displayedCalls.length === 0 ? (
               <tr>
                 <td colSpan={4} className="px-6 py-12 text-center">
-                  <div className="w-16 h-16 bg-slate-700/50 rounded-2xl flex items-center justify-center mx-auto mb-4
-                               shadow-[0_8px_16px_rgba(0,0,0,0.3)]">
-                    <Phone className="w-8 h-8 text-slate-400" />
+                  <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4" 
+                       style={{ backgroundColor: 'var(--table-header-bg)', boxShadow: 'var(--card-shadow)' }}>
+                    <Phone className="w-8 h-8" style={{ color: 'var(--text-tertiary)' }} />
                   </div>
-                  <p className="text-slate-400 text-lg font-medium">No active calls</p>
+                  <p className="text-lg font-medium" style={{ color: 'var(--text-tertiary)' }}>No active calls</p>
                 </td>
               </tr>
             ) : (
               displayedCalls.map((call) => (
-                <tr key={call.id} className="hover:bg-slate-700/30 transition-all duration-200">
+                <tr key={call.id} className="transition-all duration-200" style={{ backgroundColor: 'var(--table-row-even)' }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--table-row-hover)'}
+                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'var(--table-row-even)'}>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-2">
                       <div className="w-8 h-8 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 
@@ -201,14 +202,14 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
                                    shadow-[0_4px_12px_rgba(59,130,246,0.2)]">
                         <User className="w-4 h-4 text-blue-600" />
                       </div>
-                      <span className="text-base font-semibold text-white">
+                      <span className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
                         {call.leadName || 'Unknown'}
                       </span>
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="font-mono font-semibold text-slate-300 text-base bg-slate-700/30 
-                                 px-3 py-2 rounded-lg border border-slate-600/30">
+                    <div className="font-mono font-semibold text-base
+                                 px-3 py-2 rounded-lg border" style={{ color: 'var(--text-secondary)', backgroundColor: 'var(--table-row-hover)', borderColor: 'var(--table-border)' }}>
                       {call.phoneNumber}
                     </div>
                   </td>
@@ -218,8 +219,8 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="font-mono font-semibold text-slate-300 text-lg bg-slate-700/30 
-                                 px-3 py-2 rounded-lg border border-slate-600/30 text-center min-w-[80px]">
+                    <div className="font-mono font-semibold text-lg
+                                 px-3 py-2 rounded-lg border text-center min-w-[80px]" style={{ color: 'var(--text-secondary)', backgroundColor: 'var(--table-row-hover)', borderColor: 'var(--table-border)' }}>
                       {call.duration}
                     </div>
                   </td>
@@ -231,8 +232,8 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
       </div>
 
       {/* Footer */}
-      <div className="px-6 py-4 bg-slate-700/30 border-t border-slate-600/50 flex items-center justify-between">
-        <div className="text-sm font-medium text-slate-400">
+      <div className="px-6 py-4 theme-table-header border-t flex items-center justify-between">
+        <div className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
           {isPreviewMode 
             ? `Showing ${displayedCalls.length} of ${activeCalls.length} active calls`
             : `Showing ${activeCalls.length} active call${activeCalls.length !== 1 ? 's' : ''}`
@@ -243,8 +244,8 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
         {isPreviewMode && onViewAllActiveCalls && (
           <button
             onClick={() => onViewAllActiveCalls(activeCalls)}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 
-                     text-white text-sm font-semibold rounded-lg hover:from-blue-700 hover:to-indigo-700 
+            className="theme-btn-primary inline-flex items-center gap-2 px-4 py-2
+                     text-sm font-semibold rounded-lg 
                      transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
           >
             <Eye className="w-4 h-4" />
