@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS texting_call_followups (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
     campaign_id UUID NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
-    call_id UUID NOT NULL REFERENCES calls(id) ON DELETE CASCADE,
+    call_id BIGINT NOT NULL REFERENCES calls(id) ON DELETE CASCADE,
     conversation_id UUID REFERENCES texting_conversations(id) ON DELETE SET NULL,
     
     -- Trigger metadata
@@ -97,7 +97,7 @@ CREATE POLICY "Service role has full access to followups"
 
 -- Add link between calls and conversations in texting_conversations table
 ALTER TABLE texting_conversations
-ADD COLUMN IF NOT EXISTS originating_call_id UUID REFERENCES calls(id) ON DELETE SET NULL;
+ADD COLUMN IF NOT EXISTS originating_call_id BIGINT REFERENCES calls(id) ON DELETE SET NULL;
 
 COMMENT ON COLUMN texting_conversations.originating_call_id IS 'Call that triggered this text conversation (for voice follow-ups)';
 
