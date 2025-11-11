@@ -7712,28 +7712,28 @@ app.get('/api/v1/potential_deals', authenticateToken, async (req, res) => {
                 // Find calls matching these ultravox_call_ids
                 const { data: callsData } = await supabaseServiceRole
                     .from('calls')
-                    .select('id, ultravox_call_id')
+                    .select('id, call_sid, ultravox_call_id')
                     .in('ultravox_call_id', ultravoxCallIds);
                 
                 if (callsData && callsData.length > 0) {
-                    const callIds = callsData.map(c => c.id);
+                    const callSids = callsData.map(c => c.call_sid).filter(Boolean);
                     
-                    // Check for transfers associated with these calls
+                    // Check for transfers associated with these calls using call_sid
                     const { data: transfersData } = await supabaseServiceRole
                         .from('call_transfers')
-                        .select('call_id, transfer_status, transfer_timestamp')
-                        .in('call_id', callIds);
+                        .select('call_sid, transfer_status, transfer_timestamp')
+                        .in('call_sid', callSids);
                     
                     // Create a map of ultravox_call_id -> has_transfer
                     const transferMap = new Map();
                     if (transfersData && transfersData.length > 0) {
-                        // Map call_id to ultravox_call_id
-                        const callIdToUltravoxId = new Map(
-                            callsData.map(c => [c.id, c.ultravox_call_id])
+                        // Map call_sid to ultravox_call_id
+                        const callSidToUltravoxId = new Map(
+                            callsData.map(c => [c.call_sid, c.ultravox_call_id])
                         );
                         
                         transfersData.forEach(transfer => {
-                            const ultravoxId = callIdToUltravoxId.get(transfer.call_id);
+                            const ultravoxId = callSidToUltravoxId.get(transfer.call_sid);
                             if (ultravoxId) {
                                 transferMap.set(ultravoxId, {
                                     has_transfer: true,
