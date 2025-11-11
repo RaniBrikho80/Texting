@@ -30,16 +30,21 @@ export function TextingConversationsPanel() {
   const loadConversations = async () => {
     try {
       setLoading(true);
+      setError(null);
       const params: any = {};
       
       if (campaignFilter !== 'all') {
         params.campaign_id = campaignFilter;
       }
       
+      console.log('[ConversationsPanel] Loading conversations with params:', params);
       const data = await textingApi.conversations.list(params);
+      console.log('[ConversationsPanel] Loaded conversations:', data.length, 'items');
       setConversations(data);
     } catch (err: any) {
-      setError(err.response?.data?.error || 'Failed to load conversations');
+      const errorMessage = err.response?.data?.error || err.message || 'Failed to load conversations';
+      console.error('[ConversationsPanel] Error loading conversations:', errorMessage, err);
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
