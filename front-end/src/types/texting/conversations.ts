@@ -14,6 +14,13 @@ export interface TextingConversation {
   originating_call_id?: number;
   created_at: string;
   updated_at: string;
+  campaign?: {
+    name: string;
+  };
+  lead?: {
+    full_name: string;
+    phone_number: string;
+  };
 }
 
 export interface TextingMessage {

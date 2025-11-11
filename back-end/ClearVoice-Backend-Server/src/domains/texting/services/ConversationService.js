@@ -414,7 +414,7 @@ class ConversationService {
         try {
             let query = this.supabase
                 .from('texting_conversations')
-                .select('*, campaign:campaigns(name)')
+                .select('*, campaign:campaigns(name), lead:leads!lead_contact_id(full_name, phone_number)')
                 .eq('organization_id', organizationId);
 
             if (filters.status) {

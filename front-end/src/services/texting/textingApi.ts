@@ -81,18 +81,18 @@ export const textingApi = {
   conversations: {
     list: async (params?: { status?: string; campaign_id?: string }): Promise<TextingConversation[]> => {
       const response = await axios.get(`${TEXTING_BASE_URL}/conversations`, { params });
-      return response.data;
+      return response.data.conversations || response.data;
     },
 
     get: async (id: string): Promise<TextingConversation> => {
       const response = await axios.get(`${TEXTING_BASE_URL}/conversations/${id}`);
-      return response.data;
+      return response.data.conversation || response.data;
     },
 
     messages: {
       list: async (conversationId: string): Promise<TextingMessage[]> => {
         const response = await axios.get(`${TEXTING_BASE_URL}/conversations/${conversationId}/messages`);
-        return response.data;
+        return response.data.messages || response.data;
       },
 
       send: async (data: SendMessageRequest): Promise<TextingMessage> => {
