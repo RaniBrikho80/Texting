@@ -244,6 +244,28 @@ async function getEnterpriseUsageOverview(req, res) {
             `Found ${didUsageRecords.length} DID usage records totaling $${(didTotalChargesCents / 100).toFixed(2)}`
         );
 
+        // Build call_id → service mapping FIRST to handle cases where only one usage record has campaign_id
+        // This ensures both ultravox_call and twilio_call records for the same call map to the same service
+        const callIdToService = {};
+        for (const record of usageRecords) {
+            if (record.call_id && !callIdToService[record.call_id]) {
+                // Determine service based on campaign_id presence
+                callIdToService[record.call_id] = record.campaign_id ? 'outbound_campaigns' : 'ai_receptionist';
+            }
+            // If we encounter a campaign_id for a call we've already seen, update the mapping
+            // This handles the case where twilio_call record comes before ultravox_call record
+            if (record.call_id && record.campaign_id && callIdToService[record.call_id] === 'ai_receptionist') {
+                callIdToService[record.call_id] = 'outbound_campaigns';
+            }
+        }
+
+        // Track unique call IDs per service to ensure accurate counts
+        const callIdsByService = {
+            ai_receptionist: new Set(),
+            outbound_campaigns: new Set(),
+            custom_agents: new Set()
+        };
+
         // Calculate totals from ACTUAL usage records (source of truth)
         // This includes both Ultravox ($0.25/min) and Twilio ($0.02/min) charges
         const totals = usageRecords.reduce((acc, record) => {
@@ -271,26 +293,20 @@ async function getEnterpriseUsageOverview(req, res) {
             acc.by_usage_type[record.usage_type].total_seconds += seconds;
             acc.by_usage_type[record.usage_type].total_charges_cents += costCents;
             
-            // Track by service (AI Receptionist vs Outbound Campaigns)
-            let serviceKey;
-            if (record.campaign_id) {
-                serviceKey = 'outbound_campaigns';
-            } else {
-                serviceKey = 'ai_receptionist';
-            }
+            // Use pre-built call → service mapping to ensure consistent classification
+            const serviceKey = record.call_id ? callIdToService[record.call_id] : 'ai_receptionist';
             
             if (!acc.by_service[serviceKey]) {
                 acc.by_service[serviceKey] = {
-                    total_calls: 0,
                     total_seconds: 0,
                     total_minutes: 0,
                     total_charges_cents: 0
                 };
             }
             
-            // Count unique calls (not usage records, since each call has 2 records)
-            if (record.usage_type === 'ultravox_call') {
-                acc.by_service[serviceKey].total_calls++;
+            // Track unique call_id per service (avoiding duplicates from multiple usage records per call)
+            if (record.call_id && callIdsByService[serviceKey]) {
+                callIdsByService[serviceKey].add(record.call_id);
             }
             
             acc.by_service[serviceKey].total_seconds += seconds;
@@ -318,7 +334,7 @@ async function getEnterpriseUsageOverview(req, res) {
         // Calculate success rate (assume 100% for paid usage records)
         const successRate = 100;
 
-        // Format service breakdown
+        // Format service breakdown using unique call counts from Sets
         const formattedByService = {
             ai_receptionist: null,
             outbound_campaigns: null,
@@ -327,13 +343,14 @@ async function getEnterpriseUsageOverview(req, res) {
 
         Object.entries(totals.by_service).forEach(([serviceKey, data]) => {
             if (formattedByService.hasOwnProperty(serviceKey)) {
+                const uniqueCallCount = callIdsByService[serviceKey].size;
                 formattedByService[serviceKey] = {
-                    total_calls: data.total_calls,
+                    total_calls: uniqueCallCount,
                     total_minutes: Math.round(data.total_minutes),
                     total_cost: data.total_charges_cents / 100,
                     success_rate: successRate,
-                    average_call_duration_seconds: data.total_calls > 0 
-                        ? Math.round(data.total_seconds / data.total_calls) 
+                    average_call_duration_seconds: uniqueCallCount > 0 
+                        ? Math.round(data.total_seconds / uniqueCallCount) 
                         : 0
                 };
             }
