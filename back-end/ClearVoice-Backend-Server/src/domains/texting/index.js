@@ -5,9 +5,11 @@ import DNCService from './services/DNCService.js';
 import MessageQueueService from './services/MessageQueueService.js';
 import VoiceTextIntegrationService from './services/VoiceTextIntegrationService.js';
 import A2PRegistrationService from './services/A2PRegistrationService.js';
+import DripCampaignService from './services/DripCampaignService.js';
 
 import conversationRoutes from './routes/conversation-routes.js';
 import a2pRoutes from './routes/a2p-routes.js';
+import dripCampaignRoutes from './routes/drip-campaign-routes.js';
 import inboundSmsWebhook from './webhooks/twilio-inbound-sms.js';
 import smsStatusWebhook from './webhooks/twilio-sms-status.js';
 
@@ -19,8 +21,10 @@ export {
     MessageQueueService,
     VoiceTextIntegrationService,
     A2PRegistrationService,
+    DripCampaignService,
     conversationRoutes,
     a2pRoutes,
+    dripCampaignRoutes,
     inboundSmsWebhook,
     smsStatusWebhook
 };
@@ -33,8 +37,10 @@ export default {
     MessageQueueService,
     VoiceTextIntegrationService,
     A2PRegistrationService,
+    DripCampaignService,
     conversationRoutes,
     a2pRoutes,
+    dripCampaignRoutes,
     inboundSmsWebhook,
     smsStatusWebhook
 };

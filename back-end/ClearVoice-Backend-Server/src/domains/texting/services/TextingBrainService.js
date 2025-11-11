@@ -1,9 +1,18 @@
-import OpenRouterService from '../../../chatbot/services/OpenRouterService.js';
+import OpenAI from 'openai';
 import { logInfo, logError, logWarn, logDebug } from '../../../shared/logger.js';
+
+const openai = new OpenAI({
+    apiKey: process.env.OPENROUTER_API_KEY,
+    baseURL: 'https://openrouter.ai/api/v1',
+    defaultHeaders: {
+        'HTTP-Referer': process.env.APP_BASE_URL || 'https://lojiq.ai',
+        'X-Title': 'lojiq AI Texting'
+    }
+});
 
 class TextingBrainService {
     constructor() {
-        this.openRouter = OpenRouterService;
+        this.openai = openai;
         this.model = 'google/gemini-2.0-flash-exp';
     }
 
@@ -38,10 +47,11 @@ class TextingBrainService {
                 }
             ];
 
-            const response = await this.openRouter.createChatCompletion(messages, {
+            const response = await this.openai.chat.completions.create({
                 model: this.model,
+                messages: messages,
                 temperature: 0.7,
-                maxTokens: 200
+                max_tokens: 200
             });
 
             const messageText = response.choices[0].message.content.trim();
@@ -89,10 +99,11 @@ class TextingBrainService {
                 }
             ];
 
-            const response = await this.openRouter.createChatCompletion(messages, {
+            const response = await this.openai.chat.completions.create({
                 model: this.model,
+                messages: messages,
                 temperature: 0.3,
-                maxTokens: 300
+                max_tokens: 300
             });
 
             const responseText = response.choices[0].message.content.trim();
@@ -161,10 +172,11 @@ Return ONLY the message text, nothing else.`;
                 { role: 'user', content: 'Generate the clarifying message now.' }
             ];
 
-            const response = await this.openRouter.createChatCompletion(messages, {
+            const response = await this.openai.chat.completions.create({
                 model: this.model,
+                messages: messages,
                 temperature: 0.7,
-                maxTokens: 150
+                max_tokens: 150
             });
 
             const messageText = response.choices[0].message.content.trim();
@@ -340,10 +352,11 @@ GENERATE: Write ONLY the SMS text, nothing else.`;
                 }
             ];
 
-            const response = await this.openRouter.createChatCompletion(messages, {
+            const response = await this.openai.chat.completions.create({
                 model: this.model,
+                messages: messages,
                 temperature: 0.8,
-                maxTokens: 150
+                max_tokens: 150
             });
 
             let messageText = response.choices[0].message.content.trim();

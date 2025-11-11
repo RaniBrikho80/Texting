@@ -106,7 +106,7 @@ import portalSmsRoutes from './src/domains/portal/routes/portal-sms-routes.js';
 import portalTaskRoutes from './src/domains/portal/routes/portal-task-routes.js';
 import portalTemplateRoutes from './src/domains/portal/routes/portal-template-routes.js';
 import { default as authModule } from './src/domains/auth/index.js';
-import { conversationRoutes, a2pRoutes, inboundSmsWebhook, smsStatusWebhook } from './src/domains/texting/index.js';
+import { conversationRoutes, a2pRoutes, dripCampaignRoutes, inboundSmsWebhook, smsStatusWebhook } from './src/domains/texting/index.js';
 import onboardingRoutes from './src/domains/onboarding/routes/onboarding-routes.js';
 import portalAnalyticsRoutes from './src/domains/portal/routes/portal-analytics-routes.js';
 import { BillingService } from './src/domains/billing/services/BillingService.js';
@@ -1258,6 +1258,9 @@ app.use('/api/texting/conversations', authenticateToken, conversationRoutes);
 
 // Add A2P registration wizard routes
 app.use('/api/texting/a2p', authenticateToken, a2pRoutes);
+
+// Add drip campaign routes
+app.use('/api/texting/drip-campaigns', authenticateToken, dripCampaignRoutes);
 
 // Remove duplicate payment route (keeping the one above)
 

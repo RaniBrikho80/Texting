@@ -3,11 +3,10 @@ import { authenticateToken } from '../../../shared/middleware/auth.js';
 import ConversationService from '../services/ConversationService.js';
 import DNCService from '../services/DNCService.js';
 import MessageQueueService from '../services/MessageQueueService.js';
-import TwilioMessagingService from '../services/TwilioMessagingService.js';
+import twilioMessaging from '../services/TwilioMessagingService.js';
 import { logInfo, logError, logWarn } from '../../../shared/logger.js';
 
 const router = express.Router();
-const twilioMessaging = new TwilioMessagingService();
 
 router.get('/conversations', authenticateToken, async (req, res) => {
     try {
