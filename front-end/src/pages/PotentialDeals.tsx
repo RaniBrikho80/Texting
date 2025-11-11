@@ -39,6 +39,13 @@ interface PotentialDeal {
   campaign_id?: string;
   campaign_name?: string;
   meta_ai_used?: boolean;
+  // Transfer tracking
+  has_transfer?: boolean;
+  transfer_info?: {
+    has_transfer: boolean;
+    transfer_status: string;
+    transfer_timestamp: string;
+  } | null;
 }
 
 export function PotentialDeals() {
@@ -287,7 +294,10 @@ export function PotentialDeals() {
           discarded: deal.discarded,
           campaign_id: deal.campaign_id,
           campaign_name: deal.campaign_name,
-          meta_ai_used: deal.meta_ai_used
+          meta_ai_used: deal.meta_ai_used,
+          // Transfer tracking
+          has_transfer: deal.has_transfer || false,
+          transfer_info: deal.transfer_info || null
         }));
         
         dealsCache.current[activeTab] = transformedDeals;
@@ -929,20 +939,35 @@ export function PotentialDeals() {
                             </motion.button>
                           )}
                           
-                          <div className="text-right">
-                            <div className={`inline-flex items-center px-3 py-1 rounded-full text-sm
-                                        ${getConfidenceColor(deal.aiConfidence)}`}>
-                              <motion.div
-                                initial={{ scale: 0 }}
-                                animate={{ scale: 1 }}
-                                transition={{ delay: 0.2 }}
-                                className="flex items-center gap-2"
-                              >
-                                <Sparkles className="w-4 h-4" />
-                                <span className="font-medium">{deal.aiConfidence}%</span>
-                              </motion.div>
+                          <div className="text-right flex flex-col gap-2">
+                            <div className="flex items-center gap-2 justify-end">
+                              <div className={`inline-flex items-center px-3 py-1 rounded-full text-sm
+                                          ${getConfidenceColor(deal.aiConfidence)}`}>
+                                <motion.div
+                                  initial={{ scale: 0 }}
+                                  animate={{ scale: 1 }}
+                                  transition={{ delay: 0.2 }}
+                                  className="flex items-center gap-2"
+                                >
+                                  <Sparkles className="w-4 h-4" />
+                                  <span className="font-medium">{deal.aiConfidence}%</span>
+                                </motion.div>
+                              </div>
+                              {deal.has_transfer && (
+                                <motion.div
+                                  initial={{ scale: 0, opacity: 0 }}
+                                  animate={{ scale: 1, opacity: 1 }}
+                                  transition={{ delay: 0.3 }}
+                                  className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium
+                                           bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                                  title="This lead was transferred to your team"
+                                >
+                                  <CheckCircle2 className="w-3 h-3 mr-1.5" />
+                                  TRANSFERRED
+                                </motion.div>
+                              )}
                             </div>
-                            <p className="text-sm text-gray-500 mt-1">
+                            <p className="text-sm text-gray-500">
                               {formatDuration(deal.duration)}
                             </p>
                           </div>
