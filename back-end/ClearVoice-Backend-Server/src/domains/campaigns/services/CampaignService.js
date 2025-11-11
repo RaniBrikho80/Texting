@@ -308,7 +308,34 @@ class CampaignService {
                 throw new Error(`Failed to list campaigns: ${error.message}`);
             }
 
-            return data || [];
+            const campaigns = data || [];
+
+            // Sort campaigns by status priority (active first), then by created_at DESC
+            // Status priority: active (0) > scheduled (1) > paused (2) > other (3)
+            campaigns.sort((a, b) => {
+                const statusPriority = {
+                    'active': 0,
+                    'scheduled': 1,
+                    'paused': 2,
+                    'completed': 3,
+                    'draft': 4
+                };
+                
+                const priorityA = statusPriority[a.status] ?? 5;
+                const priorityB = statusPriority[b.status] ?? 5;
+                
+                // First sort by status priority
+                if (priorityA !== priorityB) {
+                    return priorityA - priorityB;
+                }
+                
+                // Then sort by created_at DESC (newest first within same status)
+                const dateA = new Date(a.created_at);
+                const dateB = new Date(b.created_at);
+                return dateB - dateA;
+            });
+
+            return campaigns;
         } catch (error) {
             logError('CampaignService', `Failed to list campaigns for organization ${organizationId}`, error);
             throw error;
