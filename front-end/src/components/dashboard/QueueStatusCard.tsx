@@ -90,7 +90,7 @@ export function QueueStatusCard() {
             stroke="currentColor"
             strokeWidth="8"
             fill="none"
-            className="text-slate-700/50"
+            className="text-theme-tertiary opacity-30"
           />
           {/* Progress circle */}
           <motion.circle
@@ -112,8 +112,8 @@ export function QueueStatusCard() {
         {/* Center text */}
         <div className="absolute inset-0 flex items-center justify-center">
           <div className="text-center">
-            <div className="text-lg font-bold text-white">{data.total_online}</div>
-            <div className="text-xs text-slate-400">Online</div>
+            <div className="text-lg font-bold text-theme-primary">{data.total_online}</div>
+            <div className="text-xs text-theme-tertiary">Online</div>
           </div>
         </div>
       </div>
@@ -147,11 +147,11 @@ export function QueueStatusCard() {
             >
               <div className="flex items-center justify-center gap-2 mb-2">
                 <UserCheck className="w-4 h-4 text-emerald-400" />
-                <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">
+                <span className="text-xs font-medium text-theme-tertiary uppercase tracking-wide">
                   Available
                 </span>
               </div>
-              <div className="text-xl font-bold text-white">{data.available_agents}</div>
+              <div className="text-xl font-bold text-theme-primary">{data.available_agents}</div>
             </motion.div>
             
             <motion.div 
@@ -162,11 +162,11 @@ export function QueueStatusCard() {
             >
               <div className="flex items-center justify-center gap-2 mb-2">
                 <Activity className="w-4 h-4 text-amber-400" />
-                <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">
+                <span className="text-xs font-medium text-theme-tertiary uppercase tracking-wide">
                   Busy
                 </span>
               </div>
-              <div className="text-xl font-bold text-white">{data.busy_agents}</div>
+              <div className="text-xl font-bold text-theme-primary">{data.busy_agents}</div>
             </motion.div>
             
             <motion.div 
@@ -177,11 +177,11 @@ export function QueueStatusCard() {
             >
               <div className="flex items-center justify-center gap-2 mb-2">
                 <Users className="w-4 h-4 text-blue-400" />
-                <span className="text-xs font-medium text-slate-400 uppercase tracking-wide">
+                <span className="text-xs font-medium text-theme-tertiary uppercase tracking-wide">
                   Total Users
                 </span>
               </div>
-              <div className="text-xl font-bold text-white">
+              <div className="text-xl font-bold text-theme-primary">
                 {data.total_users}
               </div>
             </motion.div>
@@ -189,11 +189,11 @@ export function QueueStatusCard() {
         </div>
       ) : (
         <div className="text-center py-8">
-          <Users className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-          <p className="text-slate-400">No queue data available</p>
-          <Activity className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-          <h4 className="text-white font-medium mb-2">No user activity data</h4>
-          <p className="text-slate-400 text-sm">No online users found</p>
+          <Users className="w-12 h-12 text-theme-tertiary mx-auto mb-4" />
+          <p className="text-theme-secondary">No queue data available</p>
+          <Activity className="w-12 h-12 text-theme-tertiary mx-auto mb-4" />
+          <h4 className="text-theme-primary font-medium mb-2">No user activity data</h4>
+          <p className="text-theme-secondary text-sm">No online users found</p>
         </div>
       )}
     </CardWrapper>

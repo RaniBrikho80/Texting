@@ -371,8 +371,8 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
                 {/* Synchronized Refresh for All Call Cards - Disabled */}
                 <motion.button
                   disabled={true}
-                  className="flex items-center gap-2 px-6 py-3 text-slate-500 bg-slate-700/30 
-                           border border-slate-600/30 rounded-xl
+                  className="flex items-center gap-2 px-6 py-3 text-theme-tertiary surface-muted 
+                           border border-theme rounded-xl
                            backdrop-blur-sm font-medium cursor-not-allowed opacity-50"
                 >
                   <Phone className="w-5 h-5" />

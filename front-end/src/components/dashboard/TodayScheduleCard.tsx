@@ -64,9 +64,9 @@ export function TodayScheduleCard() {
           animate={{ opacity: 1, scale: 1 }}
           className="text-center py-8"
         >
-          <Calendar className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-          <h4 className="text-white font-medium mb-2">No upcoming callbacks</h4>
-          <p className="text-slate-400 text-sm">Add a follow-up in Scheduler</p>
+          <Calendar className="w-12 h-12 text-theme-tertiary mx-auto mb-4" />
+          <h4 className="text-theme-primary font-medium mb-2">No upcoming callbacks</h4>
+          <p className="text-theme-secondary text-sm">Add a follow-up in Scheduler</p>
         </motion.div>
       ) : (
         <div className="space-y-3 max-h-80 overflow-y-auto">
@@ -87,24 +87,24 @@ export function TodayScheduleCard() {
                 >
                   <div className="flex items-center gap-3">
                     <motion.div 
-                      className="w-8 h-8 bg-slate-700/50 rounded-lg flex items-center justify-center"
+                      className="w-8 h-8 surface-muted rounded-lg flex items-center justify-center"
                       whileHover={{ scale: 1.1, rotate: 5 }}
                     >
-                      <TypeIcon className="w-4 h-4 text-slate-300" />
+                      <TypeIcon className="w-4 h-4 text-theme-secondary" />
                     </motion.div>
                     
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between">
-                        <h4 className="text-sm font-medium text-white truncate">
+                        <h4 className="text-sm font-medium text-theme-primary truncate">
                           {item.title}
                         </h4>
-                        <span className="text-xs text-slate-400 ml-2">
+                        <span className="text-xs text-theme-tertiary ml-2">
                           {formatTime(item.time)}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 mt-1">
-                        <User className="w-3 h-3 text-slate-500" />
-                        <span className="text-xs text-slate-400 truncate">
+                        <User className="w-3 h-3 text-theme-tertiary" />
+                        <span className="text-xs text-theme-secondary truncate">
                           {item.leadName}
                         </span>
                       </div>
@@ -123,7 +123,7 @@ export function TodayScheduleCard() {
             >
               <button 
                 onClick={() => navigate('/scheduler')}
-                className="text-slate-400 hover:text-white text-xs transition-colors"
+                className="text-theme-tertiary hover:text-theme-primary text-xs transition-colors"
               >
                 +{data.length - 5} more items
               </button>

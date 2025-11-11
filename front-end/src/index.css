@@ -549,6 +549,77 @@
     border-color: var(--table-border);
   }
 
+  /* === Theme-Aware Status/Severity Badges === */
+  /* These ensure WCAG AA contrast in both light and dark themes */
+  
+  .badge-critical,
+  .badge-error {
+    background-color: rgba(220, 38, 38, 0.2);
+    color: rgb(220, 38, 38);
+    border-color: rgba(220, 38, 38, 0.5);
+  }
+  
+  [data-theme="light"] .badge-critical,
+  [data-theme="light"] .badge-error {
+    background-color: rgba(220, 38, 38, 0.15);
+    color: rgb(153, 27, 27);
+    border-color: rgba(185, 28, 28, 0.4);
+  }
+  
+  .badge-warning {
+    background-color: rgba(217, 119, 6, 0.2);
+    color: rgb(217, 119, 6);
+    border-color: rgba(217, 119, 6, 0.5);
+  }
+  
+  [data-theme="light"] .badge-warning {
+    background-color: rgba(217, 119, 6, 0.15);
+    color: rgb(146, 64, 14);
+    border-color: rgba(180, 83, 9, 0.4);
+  }
+  
+  .badge-success {
+    background-color: rgba(5, 150, 105, 0.2);
+    color: rgb(5, 150, 105);
+    border-color: rgba(5, 150, 105, 0.5);
+  }
+  
+  [data-theme="light"] .badge-success {
+    background-color: rgba(5, 150, 105, 0.15);
+    color: rgb(4, 120, 87);
+    border-color: rgba(6, 95, 70, 0.4);
+  }
+  
+  .badge-info {
+    background-color: rgba(37, 99, 235, 0.2);
+    color: rgb(37, 99, 235);
+    border-color: rgba(37, 99, 235, 0.5);
+  }
+  
+  [data-theme="light"] .badge-info {
+    background-color: rgba(37, 99, 235, 0.15);
+    color: rgb(29, 78, 216);
+    border-color: rgba(37, 99, 235, 0.4);
+  }
+  
+  .badge-purple {
+    background-color: rgba(139, 92, 246, 0.2);
+    color: rgb(139, 92, 246);
+    border-color: rgba(139, 92, 246, 0.5);
+  }
+  
+  [data-theme="light"] .badge-purple {
+    background-color: rgba(139, 92, 246, 0.15);
+    color: rgb(109, 40, 217);
+    border-color: rgba(124, 58, 237, 0.4);
+  }
+  
+  .badge-neutral {
+    background-color: var(--table-header-bg);
+    color: var(--text-secondary);
+    border-color: var(--card-border);
+  }
+
   /* Mobile Navigation Bar */
   .mobile-nav {
     @apply fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-lg
@@ -1017,31 +1088,54 @@
   background-color: var(--card-bg) !important;
 }
 
+/* Opacity variants - comprehensive coverage */
 :where([data-theme="light"]) .bg-slate-700\/50,
 :where([data-theme="light"]) .bg-slate-800\/50,
+:where([data-theme="light"]) .bg-slate-700\/30,
+:where([data-theme="light"]) .bg-slate-800\/30,
+:where([data-theme="light"]) .bg-slate-700\/20,
+:where([data-theme="light"]) .bg-slate-800\/20,
+:where([data-theme="light"]) .bg-slate-700\/40,
+:where([data-theme="light"]) .bg-slate-800\/40,
+:where([data-theme="light"]) .bg-slate-700\/60,
+:where([data-theme="light"]) .bg-slate-800\/60,
+:where([data-theme="light"]) .bg-slate-700\/70,
+:where([data-theme="light"]) .bg-slate-800\/70,
+:where([data-theme="light"]) .bg-slate-700\/80,
+:where([data-theme="light"]) .bg-slate-800\/80,
+:where([data-theme="light"]) .bg-slate-700\/90,
+:where([data-theme="light"]) .bg-slate-800\/90,
+:where([data-theme="light"]) .bg-slate-900\/50,
+:where([data-theme="light"]) .bg-slate-900\/80,
 :where([data-theme="light"]) .bg-gray-700\/50,
-:where([data-theme="light"]) .bg-gray-800\/50 {
+:where([data-theme="light"]) .bg-gray-800\/50,
+:where([data-theme="light"]) .bg-gray-700\/30,
+:where([data-theme="light"]) .bg-gray-800\/30 {
   background-color: var(--table-header-bg) !important;
 }
 
-/* Override dark text colors in light mode */
+/* Override dark text colors in light mode - excludes .text-white to avoid breaking gradients/badges */
 :where([data-theme="light"]) .text-slate-400,
 :where([data-theme="light"]) .text-slate-300,
+:where([data-theme="light"]) .text-slate-400\/70,
+:where([data-theme="light"]) .text-slate-300\/70,
 :where([data-theme="light"]) .text-gray-400,
 :where([data-theme="light"]) .text-gray-300 {
   color: var(--text-secondary) !important;
 }
 
 :where([data-theme="light"]) .text-slate-500,
+:where([data-theme="light"]) .text-slate-500\/80,
 :where([data-theme="light"]) .text-gray-500 {
   color: var(--text-tertiary) !important;
 }
 
 :where([data-theme="light"]) .text-slate-200,
-:where([data-theme="light"]) .text-gray-200,
-:where([data-theme="light"]) .text-white {
+:where([data-theme="light"]) .text-gray-200 {
   color: var(--text-primary) !important;
 }
+
+/* Note: .text-white intentionally NOT overridden to preserve white text on gradients/badges */
 
 /* Override dark borders in light mode */
 :where([data-theme="light"]) .border-slate-700,

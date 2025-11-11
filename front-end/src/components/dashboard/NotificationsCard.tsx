@@ -28,11 +28,11 @@ export function NotificationsCard() {
 
   const getSeverityColor = (severity: Notification['severity']) => {
     switch (severity) {
-      case 'error': return 'text-red-400 bg-red-500/20 border-red-400/50';
-      case 'critical': return 'text-red-400 bg-red-500/20 border-red-400/50';
-      case 'warning': return 'text-amber-400 bg-amber-500/20 border-amber-400/50';
-      case 'success': return 'text-emerald-400 bg-emerald-500/20 border-emerald-400/50';
-      default: return 'text-blue-400 bg-blue-500/20 border-blue-400/50';
+      case 'error': return 'badge-error';
+      case 'critical': return 'badge-critical';
+      case 'warning': return 'badge-warning';
+      case 'success': return 'badge-success';
+      default: return 'badge-info';
     }
   };
 
@@ -44,6 +44,20 @@ export function NotificationsCard() {
       case 'system': return Settings;
       case 'transfer': return Zap;
       default: return Info;
+    }
+  };
+
+  const getSeverityIconBg = (severity: Notification['severity']) => {
+    switch (severity) {
+      case 'error':
+      case 'critical':
+        return 'bg-red-500/20';
+      case 'warning':
+        return 'bg-amber-500/20';
+      case 'success':
+        return 'bg-emerald-500/20';
+      default:
+        return 'bg-blue-500/20';
     }
   };
 
@@ -95,11 +109,11 @@ export function NotificationsCard() {
           animate={{ opacity: 1, scale: 1 }}
           className="text-center py-8"
         >
-          <Bell className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-          <h4 className="text-white font-medium mb-2">All caught up!</h4>
-          <p className="text-slate-400 text-sm">No new notifications</p>
+          <Bell className="w-12 h-12 text-theme-tertiary mx-auto mb-4" />
+          <h4 className="text-theme-primary font-medium mb-2">All caught up!</h4>
+          <p className="text-theme-secondary text-sm">No new notifications</p>
           {lastFetchTime && (
-            <p className="text-slate-500 text-xs mt-2">
+            <p className="text-theme-tertiary text-xs mt-2">
               Last checked: {lastFetchTime.toLocaleTimeString()}
             </p>
           )}
@@ -113,7 +127,7 @@ export function NotificationsCard() {
               animate={{ opacity: 1, height: 'auto' }}
               className="flex items-center justify-between p-3 bg-slate-700/30 rounded-lg border border-slate-600/50"
             >
-              <span className="text-slate-300 text-sm font-medium">
+              <span className="text-theme-secondary text-sm font-medium">
                 {unreadCount} unread notification{unreadCount !== 1 ? 's' : ''}
               </span>
               <motion.button
@@ -147,10 +161,7 @@ export function NotificationsCard() {
                   <div className="flex items-start gap-3">
                     <motion.div 
                       className={`flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center
-                                ${getSeverityColor(notification.severity).includes('red') ? 'bg-red-500/20' :
-                                  getSeverityColor(notification.severity).includes('amber') ? 'bg-amber-500/20' :
-                                  getSeverityColor(notification.severity).includes('emerald') ? 'bg-emerald-500/20' :
-                                  'bg-blue-500/20'}`}
+                                ${getSeverityIconBg(notification.severity)}`}
                       whileHover={{ scale: 1.1 }}
                     >
                       <TypeIcon className="w-4 h-4" />
@@ -159,25 +170,24 @@ export function NotificationsCard() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          <h4 className="text-sm font-medium text-white">
+                          <h4 className="text-sm font-medium text-theme-primary">
                             {notification.title}
                           </h4>
-                          <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                          <p className="text-xs text-theme-secondary mt-1 leading-relaxed">
                             {notification.message}
                           </p>
                           <div className="flex items-center gap-2 mt-3">
-                            <span className="text-xs text-slate-400">
+                            <span className="text-xs text-theme-tertiary">
                               {formatTimeAgo(notification.created_at)}
                             </span>
-                            <span className="text-xs px-2 py-1 bg-slate-600/50 rounded-full text-slate-400 capitalize border border-slate-500/30">
+                            <span className="text-xs px-2 py-1 surface-muted rounded-full text-theme-tertiary capitalize border border-theme">
                               {notification.type}
                             </span>
                             {notification.severity === 'critical' && (
                               <motion.span 
                                 animate={{ opacity: [0.5, 1, 0.5] }}
                                 transition={{ duration: 2, repeat: Infinity }}
-                                className="text-xs px-2 py-1 bg-red-500/20 text-red-300 rounded-full 
-                                         border border-red-400/50 font-medium"
+                                className="text-xs px-2 py-1 rounded-full font-medium badge-critical"
                               >
                                 URGENT
                               </motion.span>
@@ -216,7 +226,7 @@ export function NotificationsCard() {
                               onClick={() => handleMarkRead(notification.id)}
                               whileHover={{ scale: 1.1 }}
                               whileTap={{ scale: 0.9 }}
-                              className="p-1 text-slate-400 hover:text-white rounded 
+                              className="p-1 text-theme-tertiary hover:text-theme-primary rounded 
                                        transition-colors"
                               title="Mark as read"
                             >
@@ -234,15 +244,15 @@ export function NotificationsCard() {
           
           {/* Footer with last update time */}
           {lastFetchTime && (
-            <div className="pt-2 border-t border-slate-600/30">
-              <div className="flex items-center justify-center gap-2 text-slate-500 text-xs">
+            <div className="pt-2 border-t border-theme">
+              <div className="flex items-center justify-center gap-2 text-theme-tertiary text-xs">
                 <Clock className="w-3 h-3" />
                 <span>Last updated: {lastFetchTime.toLocaleTimeString()}</span>
                 <motion.button
                   onClick={refetch}
                   whileHover={{ scale: 1.1, rotate: 180 }}
                   whileTap={{ scale: 0.9 }}
-                  className="p-1 hover:text-slate-300 transition-colors"
+                  className="p-1 hover:text-theme-secondary transition-colors"
                   title="Refresh now"
                 >
                   <RefreshCcw className="w-3 h-3" />
