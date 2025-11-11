@@ -452,6 +452,103 @@
     background-color: var(--btn-warning-hover);
   }
 
+  /* === Comprehensive Theme-Aware Surface Utilities === */
+  
+  /* Surface/Card Backgrounds */
+  .surface-card {
+    background-color: var(--card-bg);
+    border-color: var(--card-border);
+    box-shadow: var(--card-shadow);
+  }
+  
+  .surface-card:hover {
+    box-shadow: var(--card-shadow-hover);
+  }
+  
+  .surface-muted {
+    background-color: var(--table-header-bg);
+    border-color: var(--table-border);
+  }
+  
+  .surface-accent {
+    background-color: var(--table-row-hover);
+    border-color: var(--card-border);
+  }
+  
+  .surface-glass {
+    background-color: var(--glass-bg);
+    border-color: var(--glass-border);
+    backdrop-filter: blur(12px);
+  }
+  
+  .surface-glass:hover {
+    background-color: var(--glass-bg-hover);
+  }
+  
+  /* Metric/Stat Tiles */
+  .metric-chip {
+    background-color: var(--card-bg);
+    border-color: var(--card-border);
+    box-shadow: var(--card-shadow);
+    color: var(--text-primary);
+  }
+  
+  .metric-value {
+    color: var(--text-primary);
+    font-weight: 700;
+  }
+  
+  .metric-label {
+    color: var(--text-tertiary);
+    font-size: 0.875rem;
+  }
+  
+  /* Semantic Text Colors */
+  .text-theme-primary {
+    color: var(--text-primary);
+  }
+  
+  .text-theme-secondary {
+    color: var(--text-secondary);
+  }
+  
+  .text-theme-tertiary {
+    color: var(--text-tertiary);
+  }
+  
+  .text-theme-nav {
+    color: var(--text-nav);
+  }
+  
+  .text-theme-nav-muted {
+    color: var(--text-nav-muted);
+  }
+  
+  /* Theme Gradients */
+  .theme-gradient-bg {
+    background: var(--primary-gradient);
+  }
+  
+  .theme-gradient-text {
+    background: var(--text-gradient-safe);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  
+  /* Border Utilities */
+  .border-theme {
+    border-color: var(--card-border);
+  }
+  
+  .border-theme-muted {
+    border-color: var(--table-border);
+  }
+  
+  .divide-theme > * + * {
+    border-color: var(--table-border);
+  }
+
   /* Mobile Navigation Bar */
   .mobile-nav {
     @apply fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-lg
@@ -907,4 +1004,54 @@
 }
 .scrollbar-none::-webkit-scrollbar {
   display: none; /* Safari and Chrome */
+}
+
+/* === Light Theme Overrides for Hardcoded Tailwind Classes === */
+/* These :where() selectors have low specificity, allowing components to override if needed */
+:where([data-theme="light"]) .bg-slate-800,
+:where([data-theme="light"]) .bg-slate-700,
+:where([data-theme="light"]) .bg-slate-900,
+:where([data-theme="light"]) .bg-gray-800,
+:where([data-theme="light"]) .bg-gray-700,
+:where([data-theme="light"]) .bg-gray-900 {
+  background-color: var(--card-bg) !important;
+}
+
+:where([data-theme="light"]) .bg-slate-700\/50,
+:where([data-theme="light"]) .bg-slate-800\/50,
+:where([data-theme="light"]) .bg-gray-700\/50,
+:where([data-theme="light"]) .bg-gray-800\/50 {
+  background-color: var(--table-header-bg) !important;
+}
+
+/* Override dark text colors in light mode */
+:where([data-theme="light"]) .text-slate-400,
+:where([data-theme="light"]) .text-slate-300,
+:where([data-theme="light"]) .text-gray-400,
+:where([data-theme="light"]) .text-gray-300 {
+  color: var(--text-secondary) !important;
+}
+
+:where([data-theme="light"]) .text-slate-500,
+:where([data-theme="light"]) .text-gray-500 {
+  color: var(--text-tertiary) !important;
+}
+
+:where([data-theme="light"]) .text-slate-200,
+:where([data-theme="light"]) .text-gray-200,
+:where([data-theme="light"]) .text-white {
+  color: var(--text-primary) !important;
+}
+
+/* Override dark borders in light mode */
+:where([data-theme="light"]) .border-slate-700,
+:where([data-theme="light"]) .border-slate-600,
+:where([data-theme="light"]) .border-gray-700,
+:where([data-theme="light"]) .border-gray-600 {
+  border-color: var(--card-border) !important;
+}
+
+:where([data-theme="light"]) .divide-slate-700 > * + *,
+:where([data-theme="light"]) .divide-gray-700 > * + * {
+  border-color: var(--table-border) !important;
 }
