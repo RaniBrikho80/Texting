@@ -6,8 +6,8 @@ const router = express.Router();
 
 router.post('/', async (req, res) => {
     try {
-        const organizationId = req.user.organizationId;
-        const userId = req.user.userId;
+        const organizationId = req.organization?.id || req.user.organization_id || req.headers['x-organization-id'];
+        const userId = req.user.id;
 
         const result = await DripCampaignService.createDripCampaign(
             organizationId,
@@ -29,7 +29,7 @@ router.post('/', async (req, res) => {
 
 router.get('/', async (req, res) => {
     try {
-        const organizationId = req.user.organizationId;
+        const organizationId = req.organization?.id || req.user.organization_id || req.headers['x-organization-id'];
         const { status, entryPoint } = req.query;
 
         const result = await DripCampaignService.listDripCampaigns(organizationId, {
@@ -51,7 +51,7 @@ router.get('/', async (req, res) => {
 
 router.get('/:campaignId', async (req, res) => {
     try {
-        const organizationId = req.user.organizationId;
+        const organizationId = req.organization?.id || req.user.organization_id || req.headers['x-organization-id'];
         const { campaignId } = req.params;
         const includeSteps = req.query.includeSteps !== 'false';
 
@@ -75,7 +75,7 @@ router.get('/:campaignId', async (req, res) => {
 
 router.patch('/:campaignId', async (req, res) => {
     try {
-        const organizationId = req.user.organizationId;
+        const organizationId = req.organization?.id || req.user.organization_id || req.headers['x-organization-id'];
         const { campaignId } = req.params;
 
         const result = await DripCampaignService.updateDripCampaign(
@@ -98,8 +98,8 @@ router.patch('/:campaignId', async (req, res) => {
 
 router.post('/:campaignId/approve', async (req, res) => {
     try {
-        const organizationId = req.user.organizationId;
-        const userId = req.user.userId;
+        const organizationId = req.organization?.id || req.user.organization_id || req.headers['x-organization-id'];
+        const userId = req.user.id;
         const { campaignId } = req.params;
 
         const result = await DripCampaignService.approveDripCampaign(
@@ -122,8 +122,8 @@ router.post('/:campaignId/approve', async (req, res) => {
 
 router.post('/:campaignId/reject', async (req, res) => {
     try {
-        const organizationId = req.user.organizationId;
-        const userId = req.user.userId;
+        const organizationId = req.organization?.id || req.user.organization_id || req.headers['x-organization-id'];
+        const userId = req.user.id;
         const { campaignId } = req.params;
         const { reason } = req.body;
 
@@ -155,7 +155,7 @@ router.post('/:campaignId/reject', async (req, res) => {
 
 router.post('/:campaignId/enroll', async (req, res) => {
     try {
-        const organizationId = req.user.organizationId;
+        const organizationId = req.organization?.id || req.user.organization_id || req.headers['x-organization-id'];
         const { campaignId } = req.params;
 
         const result = await DripCampaignService.enrollInDripCampaign(
