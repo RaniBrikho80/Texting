@@ -200,7 +200,7 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
 
       {/* Sidebar */}
       <nav className={`hidden md:flex fixed top-0 left-0 bottom-0 w-72 z-50 transition-all duration-200 
-                      bg-[#EAE1D8] dark:bg-slate-800/50 backdrop-blur-xl border-r border-slate-300 dark:border-slate-700/50 ${
+                      bg-[#F5F0EA] dark:bg-slate-800/50 backdrop-blur-xl border-r border-slate-300 dark:border-slate-700/50 ${
         isScrolled ? 'shadow-[1px_0_3px_rgba(0,0,0,0.05)]' : ''
       }`}>
         <div className="flex flex-col h-full">
@@ -255,7 +255,7 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
       </nav>
 
       {/* Top Bar */}
-      <div className="fixed top-0 left-0 right-0 bg-[#F5F0EA]/95 dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-300 dark:border-slate-700/50 shadow-xl z-40 md:pl-72">
+      <div className="fixed top-0 left-0 right-0 bg-[#F5F0EA] dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-300 dark:border-slate-700/50 shadow-xl z-40 md:pl-72">
         <div className="px-3 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14 sm:h-16">
             <div className="flex items-center gap-3">
