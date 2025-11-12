@@ -17,7 +17,7 @@ import { format } from 'date-fns';
 import { useOrganization } from '../../lib/context';
 
 export function DripApprovalQueue() {
-  const { organizationId } = useOrganization();
+  const { organization } = useOrganization();
   const [campaigns, setCampaigns] = useState<DripCampaignWithSteps[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -29,10 +29,10 @@ export function DripApprovalQueue() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (organizationId) {
+    if (organization?.id) {
       loadPendingCampaigns();
     }
-  }, [organizationId]);
+  }, [organization?.id]);
 
   const loadPendingCampaigns = async () => {
     try {
@@ -128,7 +128,7 @@ export function DripApprovalQueue() {
     return entryPoint === 'voice_followup' ? 'Voice Follow-up' : 'Standalone';
   };
 
-  if (!organizationId || (loading && campaigns.length === 0)) {
+  if (!organization?.id || (loading && campaigns.length === 0)) {
     return (
       <div className="space-y-4">
         {[...Array(3)].map((_, i) => (

@@ -7,7 +7,7 @@ import { format } from 'date-fns';
 import { useOrganization } from '../../lib/context';
 
 export function DNCManagementPanel() {
-  const { organizationId } = useOrganization();
+  const { organization } = useOrganization();
   const [entries, setEntries] = useState<DNCEntry[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -19,10 +19,10 @@ export function DNCManagementPanel() {
   const entriesPerPage = 50;
 
   useEffect(() => {
-    if (organizationId) {
+    if (organization?.id) {
       loadDNCList();
     }
-  }, [organizationId, currentPage, searchQuery]);
+  }, [organization?.id, currentPage, searchQuery]);
 
   const loadDNCList = async () => {
     try {
@@ -102,7 +102,7 @@ export function DNCManagementPanel() {
 
   const totalPages = Math.ceil(total / entriesPerPage);
 
-  if (!organizationId || (loading && entries.length === 0)) {
+  if (!organization?.id || (loading && entries.length === 0)) {
     return (
       <div className="space-y-4">
         {[...Array(5)].map((_, i) => (
