@@ -231,7 +231,7 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
                     ? activeSection === 'Outbound' 
                       ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg ring-2 ring-purple-300/40'
                       : `bg-gradient-to-r ${item.gradient} text-white shadow-lg`
-                    : 'text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-300/50 dark:hover:bg-slate-700/50'
+                    : 'text-slate-700 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-300/50 dark:hover:bg-slate-700/50 font-semibold'
                 }`}
                 onClick={() => handleSectionChange(item.label)}
               >
@@ -242,7 +242,7 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
                   <div className="flex flex-col items-start">
                     <span className="font-medium">{item.label}</span>
                     <span className={`text-xs ${
-                      activeSection === item.label ? 'text-white/80' : 'text-slate-600 dark:text-slate-500'
+                      activeSection === item.label ? 'text-white/80' : 'text-slate-500 dark:text-slate-500'
                     }`}>
                       {item.description}
                     </span>
