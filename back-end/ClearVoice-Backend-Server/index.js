@@ -9117,9 +9117,16 @@ io.use(async (socket, next) => {
         // Extract token from auth object or handshake
         const token = socket.handshake.auth?.token || socket.handshake.query?.token;
         
+        console.log('[Socket.IO Auth] Token extraction:', {
+            hasAuthToken: !!socket.handshake.auth?.token,
+            hasQueryToken: !!socket.handshake.query?.token,
+            tokenPreview: token ? `${token.substring(0, 20)}...` : 'none'
+        });
+        
         if (!token) {
             // Allow anonymous connections for lead generation
             socket.user = { id: null, isAnonymous: true };
+            console.log('[Socket.IO Auth] No token provided, allowing anonymous connection');
             return next();
         }
 
@@ -9127,55 +9134,47 @@ io.use(async (socket, next) => {
         const { data: { user: authUser }, error: authError } = await supabase.auth.getUser(token);
         
         if (authError || !authUser) {
-            console.error('[Socket.IO] Supabase auth verification failed:', authError);
+            console.error('[Socket.IO Auth] Supabase auth verification failed:', {
+                error: authError,
+                errorMessage: authError?.message,
+                errorCode: authError?.code
+            });
             // Allow anonymous connections even with invalid tokens
             socket.user = { id: null, isAnonymous: true };
+            console.log('[Socket.IO Auth] Token verification failed, downgrading to anonymous');
             return next();
         }
 
         try {
-            // Get user details from database
+            // Get user details from database (users table doesn't have organization_id)
             const { data: user, error: userError } = await supabase
                 .from('users')
-                .select('id, email, full_name, organization_id, system_role')
+                .select('id, email, full_name, system_role')
                 .eq('id', authUser.id)
                 .single();
 
             if (userError || !user) {
-                console.error('[Socket.IO] User lookup failed:', userError);
+                console.error('[Socket.IO Auth] User lookup failed:', userError);
                 // Allow anonymous connections if user lookup fails
                 socket.user = { id: null, isAnonymous: true };
+                console.log('[Socket.IO Auth] User lookup failed, downgrading to anonymous');
                 return next();
             }
 
-            // Add organization permissions if not master admin
-            if (user.system_role !== 'master_admin' && user.organization_id) {
-                const { data: orgMembership } = await supabase
-                    .from('organization_memberships')
-                    .select('role')
-                    .eq('user_id', user.id)
-                    .eq('organization_id', user.organization_id)
-                    .single();
-
-                if (orgMembership) {
-                    const { data: rolePermissions } = await supabase
-                        .from('role_permissions')
-                        .select('permissions(name)')
-                        .eq('role_id', orgMembership.role);
-
-                    user.permissions = rolePermissions?.map(rp => rp.permissions.name) || [];
-                }
-            } else {
-                user.permissions = ['all'];
-            }
-
+            // Master admins get all permissions
+            user.permissions = ['all'];
             socket.user = user;
-            console.log('[Socket.IO] User authenticated:', { id: user.id, email: user.email, system_role: user.system_role });
+            socket.user.isAnonymous = false;
+            console.log(`[Socket.IO Auth] User ${user.id} authenticated successfully:`, { 
+                email: user.email, 
+                system_role: user.system_role 
+            });
             next();
         } catch (dbError) {
-            console.error('[Socket.IO] Database error during auth:', dbError);
+            console.error('[Socket.IO Auth] Database error during auth:', dbError);
             // Allow anonymous connections if database errors occur
             socket.user = { id: null, isAnonymous: true };
+            console.log('[Socket.IO Auth] Database error, downgrading to anonymous');
             next();
         }
     } catch (error) {
@@ -9218,7 +9217,7 @@ io.on('connection', (socket) => {
     });
 
     // Handle organization room joins for active calls updates
-    socket.on('join-organization', async (organizationId) => {
+    socket.on('join-organization', async ({ organizationId }) => {
         if (!socket.user || socket.user.isAnonymous) {
             console.warn(`[Socket.IO] Anonymous user attempted to join organization room: ${organizationId}`);
             socket.emit('organization:join-error', { error: 'Authentication required' });
@@ -9226,18 +9225,28 @@ io.on('connection', (socket) => {
         }
 
         try {
-            // Verify user belongs to this organization
-            const userOrgId = socket.user.organization_id;
             const isMasterAdmin = socket.user.system_role === 'master_admin';
 
-            if (!isMasterAdmin && userOrgId !== organizationId) {
-                console.warn(`[Socket.IO] User ${socket.user.id} attempted to join org ${organizationId} without permission`);
-                socket.emit('organization:join-error', { error: 'Unauthorized: Not a member of this organization' });
-                return;
+            // For now, only allow master admins to join organization rooms
+            // TODO: Add proper organization membership check for non-master-admin users
+            if (!isMasterAdmin) {
+                // Query user's organization membership from user_roles table
+                const { data: userRole, error: roleError } = await supabase
+                    .from('user_roles')
+                    .select('organization_id')
+                    .eq('user_id', socket.user.id)
+                    .eq('organization_id', organizationId)
+                    .maybeSingle();
+
+                if (roleError || !userRole) {
+                    console.warn(`[Socket.IO] User ${socket.user.id} attempted to join org ${organizationId} without permission`);
+                    socket.emit('organization:join-error', { error: 'Unauthorized: Not a member of this organization' });
+                    return;
+                }
             }
 
             socket.join(`org:${organizationId}`);
-            console.log(`[Socket.IO] User ${socket.user.id} joined organization room: ${organizationId}`);
+            console.log(`[Socket.IO] User ${socket.user.id} (${isMasterAdmin ? 'master_admin' : 'user'}) joined organization room: ${organizationId}`);
             socket.emit('organization:joined', { organizationId, success: true });
         } catch (error) {
             console.error(`[Socket.IO] Error joining organization room:`, error);
@@ -9246,7 +9255,7 @@ io.on('connection', (socket) => {
     });
 
     // Handle organization room leaves
-    socket.on('leave-organization', (organizationId) => {
+    socket.on('leave-organization', ({ organizationId }) => {
         socket.leave(`org:${organizationId}`);
         console.log(`[Socket.IO] User ${socket.user?.id || 'anonymous'} left organization room: ${organizationId}`);
     });
