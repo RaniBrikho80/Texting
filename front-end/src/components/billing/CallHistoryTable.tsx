@@ -93,7 +93,7 @@ export function CallHistoryTable({
         <div className="w-16 h-16 billing-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
           <Phone className="w-8 h-8 text-slate-400" />
         </div>
-        <h4 className="text-white font-medium mb-2">No Call History</h4>
+        <h4 className="text-slate-900 dark:text-white font-medium mb-2">No Call History</h4>
         <p className="text-slate-400">Recent call activity will appear here</p>
       </div>
     );
@@ -129,7 +129,7 @@ export function CallHistoryTable({
               <Phone className="w-5 h-5 text-indigo-400" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-white">Call History</h3>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white">Call History</h3>
               <p className="text-slate-400 text-sm">Recent call validation results</p>
             </div>
           </div>
@@ -215,7 +215,7 @@ export function CallHistoryTable({
                   >
                     <td className="px-6 py-4">
                       <div className="space-y-1">
-                        <div className="font-medium text-white">
+                        <div className="font-medium text-slate-900 dark:text-white">
                           {formatPhoneNumber(call.caller)} → {formatPhoneNumber(call.called)}
                         </div>
                         <div className="text-slate-400 text-sm">
@@ -319,7 +319,7 @@ export function CallHistoryTable({
           <div className="w-16 h-16 billing-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
             <Phone className="w-8 h-8 text-slate-400" />
           </div>
-          <h4 className="text-white font-medium mb-2">No calls found</h4>
+          <h4 className="text-slate-900 dark:text-white font-medium mb-2">No calls found</h4>
           <p className="text-slate-400 text-sm">
             {searchQuery || filter !== 'all' 
               ? 'Try adjusting your search or filters' 

@@ -60,7 +60,7 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="relative bg-gradient-to-br from-slate-800 to-slate-900 border admin-border 
+          className="relative billing-surface border admin-border 
                    rounded-2xl shadow-2xl w-full max-w-lg mt-40"
         >
           <div className="p-5 border-b admin-border">
@@ -71,7 +71,7 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
                   <DollarSign className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-white">Top Up Account</h2>
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">Top Up Account</h2>
                   <p className="text-sm text-slate-400">Select or enter amount</p>
                 </div>
               </div>
@@ -133,7 +133,7 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
             <div className="billing-card rounded-lg p-3 border admin-border">
               <div className="flex items-center justify-between">
                 <span className="text-slate-300">Amount to add:</span>
-                <span className="text-2xl font-bold text-white">
+                <span className="text-2xl font-bold text-slate-900 dark:text-white">
                   ${parseFloat(customAmount) || 0}
                 </span>
               </div>

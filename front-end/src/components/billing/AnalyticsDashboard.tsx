@@ -114,7 +114,7 @@ export function AnalyticsDashboard({
             <BarChart3 className="w-6 h-6 text-cyan-400" />
           </div>
           <div>
-            <h3 className="text-2xl font-bold text-white">Usage Analytics</h3>
+            <h3 className="text-2xl font-bold text-slate-900 dark:text-white">Usage Analytics</h3>
             <p className="text-slate-400">Call performance and trends</p>
           </div>
         </div>
@@ -239,7 +239,7 @@ export function AnalyticsDashboard({
                   <Icon className="w-5 h-5 text-white" />
                 </div>
               </div>
-              <div className="text-xl font-bold text-white mb-1">
+              <div className="text-xl font-bold text-slate-900 dark:text-white mb-1">
                 {metric.value}
               </div>
               <div className="text-slate-400 text-sm mb-1">{metric.label}</div>
@@ -399,7 +399,7 @@ export function AnalyticsDashboard({
         <div className="billing-card rounded-xl p-4 border admin-border">
           <div className="flex items-center gap-2 mb-2">
             <TrendingUp className="w-4 h-4 text-emerald-400" />
-            <span className="font-semibold text-white text-sm">Growth Rate</span>
+            <span className="font-semibold text-slate-900 dark:text-white text-sm">Growth Rate</span>
           </div>
           <div className="text-xl font-bold text-emerald-400 mb-1">
             {analyticsData.trends.call_volume_growth > 0 ? '+' : ''}
@@ -411,7 +411,7 @@ export function AnalyticsDashboard({
         <div className="billing-card rounded-xl p-4 border admin-border">
           <div className="flex items-center gap-2 mb-2">
             <Shield className="w-4 h-4 text-purple-400" />
-            <span className="font-semibold text-white text-sm">Spam Savings</span>
+            <span className="font-semibold text-slate-900 dark:text-white text-sm">Spam Savings</span>
           </div>
           <div className="text-xl font-bold text-purple-400 mb-1">
             ${analyticsData.efficiency_metrics.spam_prevention_savings.toFixed(2)}
@@ -422,7 +422,7 @@ export function AnalyticsDashboard({
         <div className="billing-card rounded-xl p-4 border admin-border">
           <div className="flex items-center gap-2 mb-2">
             <DollarSign className="w-4 h-4 text-amber-400" />
-            <span className="font-semibold text-white text-sm">Cost/Call</span>
+            <span className="font-semibold text-slate-900 dark:text-white text-sm">Cost/Call</span>
           </div>
           <div className="text-xl font-bold text-amber-400 mb-1">
             ${analyticsData.efficiency_metrics.cost_per_legitimate_call.toFixed(2)}

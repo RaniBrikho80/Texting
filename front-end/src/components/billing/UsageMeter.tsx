@@ -88,7 +88,7 @@ export function UsageMeter({
             <Phone className="w-5 h-5 text-purple-400" />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-white">Call Usage</h3>
+            <h3 className="text-xl font-bold text-slate-900 dark:text-white">Call Usage</h3>
             <p className="text-slate-400 text-sm">Monthly allowance tracking</p>
           </div>
         </div>
@@ -147,7 +147,7 @@ export function UsageMeter({
               initial={{ scale: 1.2, opacity: 0.7 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.3 }}
-              className="text-3xl font-bold text-white"
+              className="text-3xl font-bold text-slate-900 dark:text-white"
             >
               {callsIncluded === 'unlimited' ? '∞' : `${usagePercentage.toFixed(0)}%`}
             </motion.div>
@@ -159,7 +159,7 @@ export function UsageMeter({
       {/* Usage Details */}
       <div className="space-y-4">
         <div className="text-center">
-          <div className="text-2xl font-bold text-white mb-1">
+          <div className="text-2xl font-bold text-slate-900 dark:text-white mb-1">
             {callsUsed.toLocaleString()} {callsIncluded === 'unlimited' ? '' : `of ${callsIncluded.toLocaleString()}`}
           </div>
           <div className="text-slate-400 font-medium">

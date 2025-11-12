@@ -139,7 +139,7 @@ export function QuotaMonitor({
             <StatusIcon className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-white">Quota Status</h3>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">Quota Status</h3>
             <p className="text-slate-400 text-sm">Real-time monitoring</p>
           </div>
         </div>
@@ -196,7 +196,7 @@ export function QuotaMonitor({
               <Phone className="w-4 h-4 text-blue-400" />
               <span className="text-slate-300 font-medium">Calls Remaining</span>
             </div>
-            <span className="text-white font-bold">
+            <span className="text-slate-900 dark:text-white font-bold">
               {quotaStatus.calls_remaining.toLocaleString()}
             </span>
           </div>
@@ -208,7 +208,7 @@ export function QuotaMonitor({
               <Zap className="w-4 h-4 text-purple-400" />
               <span className="text-slate-300 font-medium">Usage Percentage</span>
             </div>
-            <span className="text-white font-bold">
+            <span className="text-slate-900 dark:text-white font-bold">
               {quotaStatus.usage_percentage.toFixed(1)}%
             </span>
           </div>
@@ -231,7 +231,7 @@ export function QuotaMonitor({
             <Clock className="w-4 h-4 text-cyan-400" />
             <span className="text-slate-300 font-medium">Next Reset</span>
           </div>
-          <span className="text-white font-bold">
+          <span className="text-slate-900 dark:text-white font-bold">
             {new Date(quotaStatus.next_reset_date).toLocaleDateString('en-US', {
               month: 'short',
               day: 'numeric'

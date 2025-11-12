@@ -86,7 +86,7 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
           className="text-center py-8"
         >
           <CheckCircle className="w-16 h-16 text-green-400 mx-auto mb-4" />
-          <h3 className="text-xl font-bold text-white mb-2">Payment Successful!</h3>
+          <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Payment Successful!</h3>
           <p className="text-slate-300">
             ${amount.toFixed(2)} has been added to your account
           </p>
@@ -96,7 +96,7 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
           <div className="billing-card rounded-lg p-3 border admin-border">
             <div className="flex items-center justify-between">
               <span className="text-slate-300">Amount to add:</span>
-              <span className="text-2xl font-bold text-white">${amount.toFixed(2)}</span>
+              <span className="text-2xl font-bold text-slate-900 dark:text-white">${amount.toFixed(2)}</span>
             </div>
           </div>
 
@@ -242,7 +242,7 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="relative bg-gradient-to-br from-slate-800 to-slate-900 border admin-border 
+          className="relative billing-surface border admin-border 
                    rounded-2xl shadow-2xl w-full max-w-lg mt-40"
         >
           <div className="p-5 border-b admin-border">
@@ -253,7 +253,7 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
                   <CreditCard className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-white">Add Funds</h2>
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">Add Funds</h2>
                   <p className="text-sm text-slate-400">Secure payment via Stripe</p>
                 </div>
               </div>
@@ -275,7 +275,7 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
             ) : error ? (
               <div className="text-center py-8">
                 <AlertCircle className="w-16 h-16 text-red-400 mx-auto mb-4" />
-                <h3 className="text-xl font-bold text-white mb-2">Payment Error</h3>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Payment Error</h3>
                 <p className="text-slate-300 mb-6">{error}</p>
                 <button
                   onClick={onClose}

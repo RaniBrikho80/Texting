@@ -209,7 +209,7 @@ export function ReceptionistDashboard({ organizationId, planOverview }: Receptio
                             <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                           </div>
                         </div>
-                        <div className="text-lg sm:text-xl lg:text-2xl font-bold text-white mb-0.5 sm:mb-1">
+                        <div className="text-lg sm:text-xl lg:text-2xl font-bold text-slate-900 dark:text-white mb-0.5 sm:mb-1">
                           {stat.value}
                         </div>
                         <div className="text-xs sm:text-sm lg:text-base text-slate-400 font-medium">{stat.label}</div>

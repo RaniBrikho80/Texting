@@ -933,7 +933,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
                   <RefreshCw className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-bold text-white">Auto-Recharge</h3>
+                  <h3 className="text-xl font-bold text-slate-900 dark:text-white">Auto-Recharge</h3>
                   <p className="text-sm text-slate-400">Never run out of balance</p>
                 </div>
               </div>
@@ -1275,8 +1275,8 @@ const ServiceDetailTab: React.FC<{
               {icon}
             </div>
             <div>
-              <h3 className="text-2xl font-bold text-white">{serviceName}</h3>
-              <p className="text-white/80">Detailed analytics and performance metrics</p>
+              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{serviceName}</h3>
+              <p className="text-slate-900 dark:text-white/80">Detailed analytics and performance metrics</p>
             </div>
           </div>
         </div>
@@ -1327,7 +1327,7 @@ const ServiceDetailTab: React.FC<{
                 </span>
                 <div className="flex items-center gap-4">
                   <span className="text-sm text-slate-400">{day.calls} calls</span>
-                  <span className="text-sm font-medium text-white">${day.cost.toFixed(2)}</span>
+                  <span className="text-sm font-medium text-slate-900 dark:text-white">${day.cost.toFixed(2)}</span>
                 </div>
               </div>
             ))}
@@ -1395,7 +1395,7 @@ const MetricCard: React.FC<{
         <span className={colorClasses[color]}>{icon}</span>
         <span className="text-xs text-slate-500">{subtitle}</span>
       </div>
-      <p className="text-2xl font-bold text-white">{value}</p>
+      <p className="text-2xl font-bold text-slate-900 dark:text-white">{value}</p>
       <p className="text-sm text-slate-400 mt-1">{title}</p>
     </div>
   );

@@ -103,7 +103,7 @@ const PaymentMethodForm: React.FC<{
               >
                 <CheckCircle2 className="w-8 h-8 text-green-400" />
               </motion.div>
-              <h4 className="text-lg font-bold text-white mb-2">Payment Method Added!</h4>
+              <h4 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Payment Method Added!</h4>
               <p className="text-slate-400">Your card has been securely saved.</p>
             </div>
           ) : (
@@ -256,7 +256,7 @@ const AddPaymentMethodModal: React.FC<AddPaymentMethodModalProps> = ({
                 <CreditCard className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h3 className="text-xl font-bold text-white">Add Payment Method</h3>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Add Payment Method</h3>
                 <p className="text-sm text-slate-400">Securely store your card</p>
               </div>
             </div>

@@ -102,7 +102,7 @@ export function MultiServiceDashboard() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <AlertCircle className="w-16 h-16 text-red-400 mx-auto mb-4" />
-          <h3 className="text-xl font-bold text-white mb-2">No Organization Selected</h3>
+          <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">No Organization Selected</h3>
           <p className="text-slate-400">Please select an organization to view billing information</p>
         </div>
       </div>
@@ -116,15 +116,10 @@ export function MultiServiceDashboard() {
         variants={pageVariants}
         initial="initial"
         animate="animate"
-        className="min-h-screen relative overflow-hidden p-6"
+        className="min-h-screen relative overflow-hidden p-6 billing-ambient-bg"
         style={{
-          background: `
-            radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
-            linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
-            radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
-            radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
-          `
-        }}
+          '--mouse-gradient': `radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%)`
+        } as React.CSSProperties}
       >
         <div className="relative z-10 max-w-7xl mx-auto">
           {/* Minimal skeleton - just page structure */}
@@ -155,15 +150,10 @@ export function MultiServiceDashboard() {
         initial="initial"
         animate="animate"
         exit="exit"
-        className="min-h-screen relative overflow-hidden p-6"
+        className="min-h-screen relative overflow-hidden p-6 billing-ambient-bg"
         style={{
-          background: `
-            radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
-            linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
-            radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
-            radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
-          `
-        }}
+          '--mouse-gradient': `radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%)`
+        } as React.CSSProperties}
       >
         <div className="relative z-10 max-w-7xl mx-auto">
           <EnterpriseBillingDashboard />
@@ -179,15 +169,10 @@ export function MultiServiceDashboard() {
       initial="initial"
       animate="animate"
       exit="exit"
-      className="min-h-screen relative overflow-hidden p-6"
+      className="min-h-screen relative overflow-hidden p-6 billing-ambient-bg"
       style={{
-        background: `
-          radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
-          linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
-          radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
-          radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
-        `
-      }}
+        '--mouse-gradient': `radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%)`
+      } as React.CSSProperties}
     >
       {/* Floating particles background */}
       <div className="absolute inset-0 overflow-hidden">

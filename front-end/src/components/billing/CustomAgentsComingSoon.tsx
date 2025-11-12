@@ -173,7 +173,7 @@ export function CustomAgentsComingSoon({ organizationId }: CustomAgentsComingSoo
           transition={{ delay: 0.8, duration: 0.8 }}
           className="mb-16"
         >
-          <h2 className="text-3xl font-bold text-white text-center mb-12">
+          <h2 className="text-3xl font-bold text-slate-900 dark:text-white text-center mb-12">
             Custom AI Agent Capabilities
           </h2>
           
@@ -211,7 +211,7 @@ export function CustomAgentsComingSoon({ organizationId }: CustomAgentsComingSoo
                   >
                     <Icon className="w-8 h-8 text-white" />
                   </motion.div>
-                  <h3 className="text-xl font-bold text-white mb-3 group-hover:text-emerald-100 transition-colors">
+                  <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3 group-hover:text-emerald-100 transition-colors">
                     {feature}
                   </h3>
                   <p className="text-slate-300 leading-relaxed group-hover:text-slate-200 transition-colors">
@@ -229,7 +229,7 @@ export function CustomAgentsComingSoon({ organizationId }: CustomAgentsComingSoo
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1.2, duration: 0.8 }}
-            className="bg-gradient-to-br from-slate-800/50 to-emerald-900/20 backdrop-blur-xl 
+            className="billing-surface backdrop-blur-xl 
                      rounded-3xl border admin-border p-12 text-center
                      shadow-[0_20px_60px_rgba(0,0,0,0.4)]"
           >
@@ -244,7 +244,7 @@ export function CustomAgentsComingSoon({ organizationId }: CustomAgentsComingSoo
                 <Mail className="w-10 h-10 text-white" />
               </motion.div>
               
-              <h2 className="text-3xl font-bold text-white mb-4">Join the Beta Program</h2>
+              <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-4">Join the Beta Program</h2>
               <p className="text-lg text-slate-300 mb-8 leading-relaxed">
                 Get exclusive early access to Custom AI Agents and help shape the future of AI automation.
               </p>
@@ -327,7 +327,7 @@ export function CustomAgentsComingSoon({ organizationId }: CustomAgentsComingSoo
                          rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
               <Brain className="w-8 h-8 text-white" />
             </div>
-            <h3 className="text-xl font-bold text-white mb-4">
+            <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
               Need Something Custom Now?
             </h3>
             <p className="text-slate-300 mb-6 leading-relaxed">
@@ -350,7 +350,7 @@ export function CustomAgentsComingSoon({ organizationId }: CustomAgentsComingSoo
                          rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg">
               <Mail className="w-8 h-8 text-white" />
             </div>
-            <h3 className="text-xl font-bold text-white mb-4">
+            <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
               Questions About Custom Agents?
             </h3>
             <p className="text-slate-300 mb-6 leading-relaxed">

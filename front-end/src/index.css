@@ -339,6 +339,14 @@
     background: var(--ambient-gradient-1), var(--ambient-gradient-2);
   }
   
+  /* Billing Page with Dynamic Mouse Gradient Support */
+  .billing-ambient-bg {
+    background-image: var(--mouse-gradient, transparent), 
+                      radial-gradient(ellipse at 70% 80%, var(--glow-2-color, rgba(139, 92, 246, 0.1)) 0%, transparent 50%), 
+                      radial-gradient(ellipse at 20% 60%, var(--glow-1-color, rgba(59, 130, 246, 0.1)) 0%, transparent 50%), 
+                      var(--ambient-gradient-2);
+  }
+  
   .dashboard-sidebar {
     background-color: var(--sidebar-bg);
     border-color: var(--sidebar-border);

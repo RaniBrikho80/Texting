@@ -110,7 +110,7 @@ export function PlanInfoDisplay({
             <TierIcon className="w-8 h-8 text-white" />
           </motion.div>
           <div>
-            <h3 className="text-2xl font-bold text-white flex items-center gap-3">
+            <h3 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-3">
               {planDetails.plan_name}
               {planDetails.plan_tier === 'enterprise' && (
                 <motion.div
@@ -129,7 +129,7 @@ export function PlanInfoDisplay({
         </div>
         
         <div className="text-right">
-          <div className="text-3xl font-bold text-white">
+          <div className="text-3xl font-bold text-slate-900 dark:text-white">
             ${planDetails.monthly_price.toFixed(2)}
           </div>
           <div className="text-slate-400 text-sm">per month</div>
@@ -144,9 +144,9 @@ export function PlanInfoDisplay({
             <div className="w-10 h-10 bg-emerald-500/20 rounded-lg flex items-center justify-center">
               <Phone className="w-5 h-5 text-emerald-400" />
             </div>
-            <h4 className="font-bold text-white">Monthly Allowance</h4>
+            <h4 className="font-bold text-slate-900 dark:text-white">Monthly Allowance</h4>
           </div>
-          <div className="text-2xl font-bold text-white mb-1">
+          <div className="text-2xl font-bold text-slate-900 dark:text-white mb-1">
             {planDetails.calls_included === 'unlimited' ? 'Unlimited' : planDetails.calls_included.toLocaleString()}
           </div>
           <div className="text-slate-400 text-sm">
@@ -165,9 +165,9 @@ export function PlanInfoDisplay({
             <div className="w-10 h-10 bg-blue-500/20 rounded-lg flex items-center justify-center">
               <Calendar className="w-5 h-5 text-blue-400" />
             </div>
-            <h4 className="font-bold text-white">Next Billing</h4>
+            <h4 className="font-bold text-slate-900 dark:text-white">Next Billing</h4>
           </div>
-          <div className="text-2xl font-bold text-white mb-1">
+          <div className="text-2xl font-bold text-slate-900 dark:text-white mb-1">
             {new Date(planDetails.next_billing_date).toLocaleDateString('en-US', {
               month: 'short',
               day: 'numeric'
@@ -182,7 +182,7 @@ export function PlanInfoDisplay({
       {/* Usage Efficiency Metrics */}
       <div className="grid grid-cols-3 gap-4 mb-8">
         <div className="text-center">
-          <div className="text-xl font-bold text-white mb-1">
+          <div className="text-xl font-bold text-slate-900 dark:text-white mb-1">
             {usageMetrics.current_usage.toFixed(1)}%
           </div>
           <div className="text-slate-400 text-xs">Current Usage</div>
@@ -203,7 +203,7 @@ export function PlanInfoDisplay({
 
       {/* Features List */}
       <div className="space-y-4 mb-8">
-        <h4 className="font-bold text-white flex items-center gap-2">
+        <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
           <Star className="w-5 h-5 text-amber-400" />
           Plan Features
         </h4>

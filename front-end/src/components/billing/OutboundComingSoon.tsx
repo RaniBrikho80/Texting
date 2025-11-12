@@ -111,7 +111,7 @@ export function OutboundComingSoon({ organizationId }: OutboundComingSoonProps) 
                          shadow-[0_20px_60px_rgba(147,51,234,0.4)]
                          hover:shadow-[0_25px_70px_rgba(147,51,234,0.5)]
                          transition-all duration-300">
-              <Megaphone className="w-16 h-16 text-white" />
+              <Megaphone className="w-16 h-16 text-slate-900 dark:text-white" />
             </div>
             <motion.div
               animate={{
@@ -174,7 +174,7 @@ export function OutboundComingSoon({ organizationId }: OutboundComingSoonProps) 
           transition={{ delay: 0.8, duration: 0.8 }}
           className="mb-16"
         >
-          <h2 className="text-3xl font-bold text-white text-center mb-12">
+          <h2 className="text-3xl font-bold text-slate-900 dark:text-white text-center mb-12">
             Powerful Features Coming Soon
           </h2>
           
@@ -212,7 +212,7 @@ export function OutboundComingSoon({ organizationId }: OutboundComingSoonProps) 
                   >
                     <Icon className="w-8 h-8 text-white" />
                   </motion.div>
-                  <h3 className="text-xl font-bold text-white mb-3 group-hover:text-purple-100 transition-colors">
+                  <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3 group-hover:text-purple-100 transition-colors">
                     {feature}
                   </h3>
                   <p className="text-slate-300 leading-relaxed group-hover:text-slate-200 transition-colors">
@@ -230,7 +230,7 @@ export function OutboundComingSoon({ organizationId }: OutboundComingSoonProps) 
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1.2, duration: 0.8 }}
-            className="bg-gradient-to-br from-slate-800/50 to-purple-900/20 backdrop-blur-xl 
+            className="billing-surface backdrop-blur-xl 
                      rounded-3xl border admin-border p-12 text-center
                      shadow-[0_20px_60px_rgba(0,0,0,0.4)]"
           >
@@ -242,10 +242,10 @@ export function OutboundComingSoon({ organizationId }: OutboundComingSoonProps) 
                 className="w-20 h-20 bg-gradient-to-r from-purple-500 to-violet-600 
                          rounded-2xl flex items-center justify-center mx-auto mb-8 shadow-lg"
               >
-                <Mail className="w-10 h-10 text-white" />
+                <Mail className="w-10 h-10 text-slate-900 dark:text-white" />
               </motion.div>
               
-              <h2 className="text-3xl font-bold text-white mb-4">Get Early Access</h2>
+              <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-4">Get Early Access</h2>
               <p className="text-lg text-slate-300 mb-8 leading-relaxed">
                 Be the first to know when Outbound Campaigns launches. We'll notify you when beta testing begins.
               </p>
@@ -323,7 +323,7 @@ export function OutboundComingSoon({ organizationId }: OutboundComingSoonProps) 
           transition={{ delay: 1.4, duration: 0.8 }}
           className="text-center mt-16 p-8 billing-card backdrop-blur-xl rounded-2xl border admin-border"
         >
-          <h3 className="text-xl font-bold text-white mb-4">
+          <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-4">
             Have Specific Questions?
           </h3>
           <p className="text-slate-300 mb-6 leading-relaxed">
