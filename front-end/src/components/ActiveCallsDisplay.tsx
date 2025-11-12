@@ -1,13 +1,13 @@
-import React, { useState, useEffect } from 'react';
-import { Phone, User, Eye } from 'lucide-react';
-import { useOrganization } from '../lib/context';
-import { useInterval } from '../hooks/useInterval';
+import React, { useState, useEffect } from "react";
+import { Phone, User, Eye } from "lucide-react";
+import { useOrganization } from "../lib/context";
+import { useInterval } from "../hooks/useInterval";
 
 interface ActiveCall {
   id: string;
   leadName?: string;
   phoneNumber: string;
-  status: 'ringing' | 'in-progress' | 'queued';
+  status: "ringing" | "in-progress" | "queued";
   duration: string;
   callSid?: string;
   startTime?: string;
@@ -18,7 +18,10 @@ interface ActiveCallsDisplayProps {
   organizationId?: string;
 }
 
-export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationId }: ActiveCallsDisplayProps) {
+export default function ActiveCallsDisplay({
+  onViewAllActiveCalls,
+  organizationId,
+}: ActiveCallsDisplayProps) {
   const [activeCalls, setActiveCalls] = useState<ActiveCall[]>([]);
   const [isLoadingCalls, setIsLoadingCalls] = useState(true);
   const [callsError, setCallsError] = useState<string | null>(null);
@@ -31,41 +34,58 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
 
     try {
       setCallsError(null);
-      const token = localStorage.getItem('jwt_token');
+      const token = localStorage.getItem("jwt_token");
 
       if (!token) {
-        throw new Error('No authentication token found');
+        throw new Error("No authentication token found");
       }
 
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/autodialer/active-calls`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'X-Organization-ID': organizationId,
-          'Accept': 'application/json'
-        }
-      });
+      const response = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/autodialer/active-calls`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "X-Organization-ID": organizationId,
+            Accept: "application/json",
+          },
+        },
+      );
 
       if (!response.ok) {
         throw new Error(`Failed to fetch active calls: ${response.status}`);
       }
 
       const data = await response.json();
-      
+
       // Transform API data to match our interface
-      const transformedCalls = (Array.isArray(data) ? data : data.calls || []).map((call: any) => ({
-        id: call.call_sid || call.callSid || call.id || Math.random().toString(),
-        leadName: call.leadName || (call.leadData && call.leadData.full_name) || 'Unknown',
-        phoneNumber: call.phoneNumber || call.to_number || (call.leadData && call.leadData.phone_number) || 'Unknown',
-        status: (call.status || call.callStatus || 'unknown').toLowerCase(),
-        duration: call.duration ? formatDuration(call.duration) : '0:00',
+      const transformedCalls = (
+        Array.isArray(data) ? data : data.calls || []
+      ).map((call: any) => ({
+        id:
+          call.call_sid || call.callSid || call.id || Math.random().toString(),
+        leadName:
+          call.leadName ||
+          (call.leadData && call.leadData.full_name) ||
+          "Unknown",
+        phoneNumber:
+          call.phoneNumber ||
+          call.to_number ||
+          (call.leadData && call.leadData.phone_number) ||
+          "Unknown",
+        status: (call.status || call.callStatus || "unknown").toLowerCase(),
+        duration: call.duration ? formatDuration(call.duration) : "0:00",
         callSid: call.call_sid || call.callSid || call.id,
-        startTime: call.startTime ? new Date(call.startTime).toLocaleTimeString() : new Date().toLocaleTimeString()
+        startTime: call.startTime
+          ? new Date(call.startTime).toLocaleTimeString()
+          : new Date().toLocaleTimeString(),
       }));
 
       setActiveCalls(transformedCalls);
     } catch (error) {
-      console.error('Error fetching active calls:', error);
-      setCallsError(error instanceof Error ? error.message : 'Failed to fetch active calls');
+      console.error("Error fetching active calls:", error);
+      setCallsError(
+        error instanceof Error ? error.message : "Failed to fetch active calls",
+      );
     } finally {
       setIsLoadingCalls(false);
     }
@@ -87,30 +107,30 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
   const formatDuration = (seconds: number) => {
     const minutes = Math.floor(seconds / 60);
     const remainingSeconds = seconds % 60;
-    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+    return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
   };
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'in-progress':
-        return 'theme-badge-success';
-      case 'ringing':
-        return 'theme-badge-warning';
-      case 'queued':
-        return 'theme-badge-info';
+      case "in-progress":
+        return "theme-badge-success";
+      case "ringing":
+        return "theme-badge-warning";
+      case "queued":
+        return "theme-badge-info";
       default:
-        return 'theme-badge-neutral';
+        return "theme-badge-neutral";
     }
   };
 
   const getStatusText = (status: string) => {
     switch (status) {
-      case 'in-progress':
-        return 'In Progress';
-      case 'ringing':
-        return 'Ringing';
-      case 'queued':
-        return 'Queued';
+      case "in-progress":
+        return "In Progress";
+      case "ringing":
+        return "Ringing";
+      case "queued":
+        return "Queued";
       default:
         return status;
     }
@@ -123,7 +143,10 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
     <div className="theme-table-card backdrop-blur-xl rounded-3xl overflow-hidden">
       {/* Header */}
       <div className="px-6 py-4 theme-table-header">
-        <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
+        <h2
+          className="text-lg font-semibold"
+          style={{ color: "var(--text-primary)" }}
+        >
           Active Calls
         </h2>
       </div>
@@ -132,8 +155,12 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
       {isPreviewMode && (
         <div className="px-6 py-3 theme-badge-info border-b">
           <div className="flex items-center gap-2 text-sm">
-            <div className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: 'var(--badge-info-text)' }}></div>
-            Showing preview mode - Click "View All Calls\" to see all {activeCalls.length} active calls
+            <div
+              className="w-2 h-2 rounded-full animate-pulse"
+              style={{ backgroundColor: "var(--badge-info-text)" }}
+            ></div>
+            Showing preview mode - Click "View All Calls\" to see all{" "}
+            {activeCalls.length} active calls
           </div>
         </div>
       )}
@@ -157,25 +184,43 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y" style={{ borderColor: 'var(--table-border)' }}>
+          <tbody
+            className="divide-y"
+            style={{ borderColor: "var(--table-border)" }}
+          >
             {isLoadingCalls ? (
               <>
                 {[1, 2, 3].map((i) => (
                   <tr key={i} className="animate-pulse">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-xl" style={{ backgroundColor: 'var(--table-header-bg)' }}></div>
-                        <div className="h-5 rounded w-32" style={{ backgroundColor: 'var(--table-header-bg)' }}></div>
+                        <div
+                          className="w-8 h-8 rounded-xl"
+                          style={{ backgroundColor: "var(--table-header-bg)" }}
+                        ></div>
+                        <div
+                          className="h-5 rounded w-32"
+                          style={{ backgroundColor: "var(--table-header-bg)" }}
+                        ></div>
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="h-10 rounded-lg w-40" style={{ backgroundColor: 'var(--table-row-hover)' }}></div>
+                      <div
+                        className="h-10 rounded-lg w-40"
+                        style={{ backgroundColor: "var(--table-row-hover)" }}
+                      ></div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="h-8 rounded-full w-24" style={{ backgroundColor: 'var(--table-header-bg)' }}></div>
+                      <div
+                        className="h-8 rounded-full w-24"
+                        style={{ backgroundColor: "var(--table-header-bg)" }}
+                      ></div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="h-10 rounded-lg w-20 mx-auto" style={{ backgroundColor: 'var(--table-row-hover)' }}></div>
+                      <div
+                        className="h-10 rounded-lg w-20 mx-auto"
+                        style={{ backgroundColor: "var(--table-row-hover)" }}
+                      ></div>
                     </td>
                   </tr>
                 ))}
@@ -183,44 +228,88 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
             ) : displayedCalls.length === 0 ? (
               <tr>
                 <td colSpan={4} className="px-6 py-12 text-center">
-                  <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4" 
-                       style={{ backgroundColor: 'var(--table-header-bg)', boxShadow: 'var(--card-shadow)' }}>
-                    <Phone className="w-8 h-8" style={{ color: 'var(--text-tertiary)' }} />
+                  <div
+                    className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4"
+                    style={{
+                      backgroundColor: "var(--table-header-bg)",
+                      boxShadow: "var(--card-shadow)",
+                    }}
+                  >
+                    <Phone
+                      className="w-8 h-8"
+                      style={{ color: "var(--text-tertiary)" }}
+                    />
                   </div>
-                  <p className="text-lg font-medium" style={{ color: 'var(--text-tertiary)' }}>No active calls</p>
+                  <p
+                    className="text-lg font-medium"
+                    style={{ color: "var(--text-tertiary)" }}
+                  >
+                    No active calls
+                  </p>
                 </td>
               </tr>
             ) : (
               displayedCalls.map((call) => (
-                <tr key={call.id} className="transition-all duration-200" style={{ backgroundColor: 'var(--table-row-even)' }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--table-row-hover)'}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'var(--table-row-even)'}>
+                <tr
+                  key={call.id}
+                  className="transition-all duration-200"
+                  style={{ backgroundColor: "var(--table-row-even)" }}
+                  onMouseEnter={(e) =>
+                    (e.currentTarget.style.backgroundColor =
+                      "var(--table-row-hover)")
+                  }
+                  onMouseLeave={(e) =>
+                    (e.currentTarget.style.backgroundColor =
+                      "var(--table-row-even)")
+                  }
+                >
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 
+                      <div
+                        className="w-8 h-8 bg-gradient-to-br from-blue-500/20 to-indigo-500/20 
                                    rounded-xl flex items-center justify-center
-                                   shadow-[0_4px_12px_rgba(59,130,246,0.2)]">
+                                   shadow-[0_4px_12px_rgba(59,130,246,0.2)]"
+                      >
                         <User className="w-4 h-4 text-blue-600" />
                       </div>
-                      <span className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-                        {call.leadName || 'Unknown'}
+                      <span
+                        className="text-base font-semibold"
+                        style={{ color: "var(--text-primary)" }}
+                      >
+                        {call.leadName || "Unknown"}
                       </span>
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="font-mono font-semibold text-base
-                                 px-3 py-2 rounded-lg border" style={{ color: 'var(--text-secondary)', backgroundColor: 'var(--table-row-hover)', borderColor: 'var(--table-border)' }}>
+                    <div
+                      className="font-mono font-semibold text-base
+                                 px-3 py-2 rounded-lg border"
+                      style={{
+                        color: "var(--text-secondary)",
+                        backgroundColor: "var(--table-row-hover)",
+                        borderColor: "var(--table-border)",
+                      }}
+                    >
                       {call.phoneNumber}
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold border ${getStatusColor(call.status)}`}>
+                    <span
+                      className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold border ${getStatusColor(call.status)}`}
+                    >
                       {getStatusText(call.status)}
                     </span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="font-mono font-semibold text-lg
-                                 px-3 py-2 rounded-lg border text-center min-w-[80px]" style={{ color: 'var(--text-secondary)', backgroundColor: 'var(--table-row-hover)', borderColor: 'var(--table-border)' }}>
+                    <div
+                      className="font-mono font-semibold text-lg
+                                 px-3 py-2 rounded-lg border text-center min-w-[80px]"
+                      style={{
+                        color: "var(--text-secondary)",
+                        backgroundColor: "var(--table-row-hover)",
+                        borderColor: "var(--table-border)",
+                      }}
+                    >
                       {call.duration}
                     </div>
                   </td>
@@ -233,13 +322,15 @@ export default function ActiveCallsDisplay({ onViewAllActiveCalls, organizationI
 
       {/* Footer */}
       <div className="px-6 py-4 theme-table-header border-t flex items-center justify-between">
-        <div className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
-          {isPreviewMode 
+        <div
+          className="text-sm font-medium"
+          style={{ color: "var(--text-secondary)" }}
+        >
+          {isPreviewMode
             ? `Showing ${displayedCalls.length} of ${activeCalls.length} active calls`
-            : `Showing ${activeCalls.length} active call${activeCalls.length !== 1 ? 's' : ''}`
-          }
+            : `Showing ${activeCalls.length} active call${activeCalls.length !== 1 ? "s" : ""}`}
         </div>
-        
+
         {/* View All Calls Button */}
         {isPreviewMode && onViewAllActiveCalls && (
           <button

@@ -12,6 +12,7 @@ import DIDCallLimitService from '../../telephony/services/DIDCallLimitService.js
 import CampaignLogger from '../../../../utils/CampaignLogger.js';
 import { logInfo, logError, logWarn, logDebug } from '../../../shared/logger.js';
 import billingService from '../../billing/services/BillingService.js';
+import DNCService from '../../texting/services/DNCService.js';
 
 // Load environment variables
 dotenv.config();
@@ -457,6 +458,68 @@ class Autodialer {
         logInfo('Campaign', `=== Fetching Leads for Organization: ${organization_id} ===`);
         try {
             let allFetchedLeads = [];
+
+            logInfo('Campaign', `[FETCH] Step 0: Checking for high-priority call requests...`);
+            const { data: callRequests, error: callRequestError } = await supabase
+                .from('autodialer_call_requests')
+                .select('*, campaigns(name, transfer_mode, transfer_phone_number, caller_id_mode, enable_amd, voice_config)')
+                .eq('organization_id', organization_id)
+                .in('status', ['pending', 'queued'])
+                .lte('scheduled_for', new Date().toISOString())
+                .order('priority', { ascending: false })
+                .order('scheduled_for', { ascending: true })
+                .limit(50);
+
+            if (callRequestError) {
+                logError('Campaign', `[FETCH] Error fetching call requests:`, callRequestError);
+            } else if (callRequests && callRequests.length > 0) {
+                logInfo('Campaign', `[FETCH] Found ${callRequests.length} high-priority call requests (interested replies, etc.)`);
+
+                const callRequestIds = [];
+                const transformedCallRequests = callRequests.map(request => {
+                    callRequestIds.push(request.id);
+                    
+                    const campaign = request.campaigns;
+                    return {
+                        id: request.lead_id || `call-request-${request.id}`,
+                        phone_number: request.phone_number,
+                        organization_id: request.organization_id,
+                        campaign_id: request.campaign_id,
+                        _is_call_request: true,
+                        _call_request_id: request.id,
+                        _conversation_context: request.conversation_context,
+                        _trigger_type: request.trigger_type,
+                        _campaign_id: request.campaign_id,
+                        _campaign_name: campaign?.name || 'Unknown',
+                        _is_campaign_lead: true,
+                        _campaign_transfer_mode: campaign?.transfer_mode || 'softphone',
+                        _campaign_transfer_number: campaign?.transfer_phone_number || null,
+                        _campaign_caller_id_mode: campaign?.caller_id_mode || 'lojiq_number',
+                        _campaign_enable_amd: campaign?.enable_amd !== false,
+                        _campaign_voice_config: campaign?.voice_config || null,
+                        campaign_attempts: 0,
+                        last_campaign_attempt_at: null,
+                        status: 'call_request_pending',
+                        is_suppressed: false
+                    };
+                });
+
+                if (callRequestIds.length > 0) {
+                    await supabase
+                        .from('autodialer_call_requests')
+                        .update({ 
+                            status: 'queued',
+                            updated_at: new Date().toISOString()
+                        })
+                        .in('id', callRequestIds)
+                        .eq('status', 'pending');
+                    
+                    logInfo('Campaign', `[FETCH] Marked ${callRequestIds.length} call requests as queued`);
+                }
+
+                allFetchedLeads = allFetchedLeads.concat(transformedCallRequests);
+                logInfo('Campaign', `[FETCH] Added ${transformedCallRequests.length} high-priority call requests to queue`);
+            }
 
             // CAMPAIGN-ONLY AUTODIALER: Only process leads from active campaigns
             logInfo('Campaign', `[FETCH] Step 1: Fetching active campaigns for org ${organization_id}...`);
@@ -1205,6 +1268,18 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
             if (!phoneNumber) {
                 logError('Campaign', `Cannot make call for org ${organization_id}: missing phone number`, { leadId: lead?.id });
                 orgConfig.metrics.errors++;
+                
+                if (lead._is_call_request && lead._call_request_id) {
+                    await supabase
+                        .from('autodialer_call_requests')
+                        .update({
+                            status: 'failed',
+                            error_message: 'Missing phone number',
+                            processed_at: new Date().toISOString()
+                        })
+                        .eq('id', lead._call_request_id);
+                }
+                
                 return { success: false, reason: 'Missing phone number' };
             }
 
@@ -1227,18 +1302,58 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
 
             const dnc = await isInDoNotCallList(phoneNumber, organization_id);
             if (dnc) {
-                logInfo('Campaign', `Skipping call to ${phoneNumber} for org ${organization_id} - number is in do not call list.`);
+                logInfo('Campaign', `Skipping call to ${phoneNumber} for org ${organization_id} - number is in voice DNC list.`);
                 orgConfig.metrics.errors++; // Or a specific DNC metric
                 try {
                     await supabase.from('leads').update({
                         status: 'do_not_call',
                         last_call_attempt: new Date().toISOString(),
-                        notes: (lead.notes ? lead.notes + '\n' : '') + 'Number is on do not call list - call skipped'
+                        notes: (lead.notes ? lead.notes + '\n' : '') + 'Number is on voice DNC list - call skipped'
                     }).eq('id', lead.id);
                 } catch (updateError) {
                     logError('Campaign', `Error updating lead status to DNC for org ${organization_id}:`, { error: updateError.message, leadId: lead?.id });
                 }
-                return { success: false, reason: 'Number is on do not call list' };
+                
+                if (lead._is_call_request && lead._call_request_id) {
+                    await supabase
+                        .from('autodialer_call_requests')
+                        .update({
+                            status: 'failed',
+                            error_message: 'Number is on voice DNC list',
+                            processed_at: new Date().toISOString()
+                        })
+                        .eq('id', lead._call_request_id);
+                }
+                
+                return { success: false, reason: 'Number is on voice DNC list' };
+            }
+
+            const textingDNC = await DNCService.isOnDNC(organization_id, phoneNumber);
+            if (textingDNC) {
+                logInfo('Campaign', `Skipping call to ${phoneNumber} for org ${organization_id} - number is in texting DNC list.`);
+                orgConfig.metrics.errors++;
+                try {
+                    await supabase.from('leads').update({
+                        status: 'do_not_call',
+                        last_call_attempt: new Date().toISOString(),
+                        notes: (lead.notes ? lead.notes + '\n' : '') + 'Number is on texting DNC list (STOP request) - call skipped'
+                    }).eq('id', lead.id);
+                } catch (updateError) {
+                    logError('Campaign', `Error updating lead status to texting DNC for org ${organization_id}:`, { error: updateError.message, leadId: lead?.id });
+                }
+                
+                if (lead._is_call_request && lead._call_request_id) {
+                    await supabase
+                        .from('autodialer_call_requests')
+                        .update({
+                            status: 'failed',
+                            error_message: 'Number is on texting DNC list (STOP request)',
+                            processed_at: new Date().toISOString()
+                        })
+                        .eq('id', lead._call_request_id);
+                }
+                
+                return { success: false, reason: 'Number is on texting DNC list (STOP request)' };
             }
 
             // Call getMatchingDID to get an organization-scoped DID
@@ -1257,6 +1372,18 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                 } catch (updateError) {
                     logError('DIDService', `Error updating lead status to error_no_did for org ${organization_id}:`, { error: updateError.message, leadId: lead?.id });
                 }
+                
+                if (lead._is_call_request && lead._call_request_id) {
+                    await supabase
+                        .from('autodialer_call_requests')
+                        .update({
+                            status: 'failed',
+                            error_message: 'No suitable DID found',
+                            processed_at: new Date().toISOString()
+                        })
+                        .eq('id', lead._call_request_id);
+                }
+                
                 return { success: false, reason: 'No suitable DID found' };
             }
 
@@ -1344,6 +1471,15 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
                     campaign_id: lead._campaign_id,
                     timestamp: new Date().toISOString()
                 });
+
+                if (lead._is_call_request && lead._call_request_id) {
+                    await supabase
+                        .from('autodialer_call_requests')
+                        .update({ status: 'processing' })
+                        .eq('id', lead._call_request_id);
+                    
+                    logInfo('Campaign', `Marked call request ${lead._call_request_id} as processing`);
+                }
                 
                 logInfo('Campaign', `[AMD PATH] Using campaign transfer settings from lead:`, {
                     leadId: lead.id,
@@ -1769,6 +1905,24 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
             // Note: Ultravox call will be created by AMD result handler only if human is detected
             // This saves costs by avoiding Ultravox calls for voicemail/fax
 
+            if (lead._is_call_request && lead._call_request_id) {
+                const { data: callRecord } = await supabase
+                    .from('calls')
+                    .select('id')
+                    .eq('temp_id', tempRecord.id)
+                    .single();
+                
+                if (callRecord) {
+                    await supabase
+                        .from('autodialer_call_requests')
+                        .update({
+                            call_id: callRecord.id,
+                            processed_at: new Date().toISOString()
+                        })
+                        .eq('id', lead._call_request_id);
+                }
+            }
+
             return {
                 success: true,
                 ultravoxCallId: null, // Will be set by AMD result handler if human detected
@@ -1780,6 +1934,18 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
         } catch (error) {
             logError('Campaign', `Error in _initiateCallForCampaign for lead ${lead.id}:`, error);
             orgConfig.metrics.errors++;
+            
+            if (lead._is_call_request && lead._call_request_id) {
+                await supabase
+                    .from('autodialer_call_requests')
+                    .update({
+                        status: 'failed',
+                        error_message: error.message,
+                        processed_at: new Date().toISOString()
+                    })
+                    .eq('id', lead._call_request_id);
+            }
+            
             throw error;
         }
     }

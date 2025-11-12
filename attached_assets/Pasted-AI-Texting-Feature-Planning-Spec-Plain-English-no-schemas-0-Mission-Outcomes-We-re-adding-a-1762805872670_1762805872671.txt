@@ -1,0 +1,327 @@
+AI Texting Feature — Planning Spec (Plain English, no schemas)
+0) Mission & Outcomes
+
+We’re adding an AI Texting feature that:
+
+Voice follow-up texting (“Supercharge with Texting”)
+After an outbound AI Voice campaign runs, anyone who didn’t answer and got voicemail gets an automatic, human-sounding follow-up text from an industry persona. If they reply and seem INTERESTED, we auto-call them a few minutes later using our AI voice agent and warm-transfer to the campaign’s configured destination.
+
+Text-only drip campaigns (require approval)
+Users can create standalone drip text campaigns (not tied to voice). These must be approved by us before launch so nobody can blast at scale without review.
+
+Key constraints:
+
+Keep everything multi-tenant by organization.
+
+Do not prescribe DB schemas; please derive data structures yourself.
+
+We use Twilio for messaging (with A2P 10DLC requirements), OpenRouter for LLMs, and an existing AI/chatbot system you can reuse for message generation and classification.
+
+We already have AI voice calls + warm-transfer; plan how texting triggers that.
+
+1) What to Build (at a glance)
+
+Texting brain (service layer): Wrap our existing chatbot/LLM so it can (a) draft outbound SMS and (b) classify inbound replies into:
+
+INTERESTED
+
+NOT_INTERESTED
+
+STOP / DO_NOT_CONTACT
+
+UNKNOWN / KEEP_TALKING
+
+Provider integration: Twilio Messaging + A2P 10DLC registration, status tracking, and gating (see Section 4).
+
+Queue + delivery receipts: Outbound pacing, delivery status (queued/sent/delivered/failed) with UI badges.
+
+UI that feels like iMessage: Left: conversations list. Right: chat thread with blue (us) and gray (lead) bubbles, timestamps, delivery markers, typing indicator. Read-only in v1 for org users.
+
+Automation:
+
+Voice follow-up → first text → classify reply → if INTERESTED: schedule AI call in ~3 minutes → voice agent says “Hi, please hold while I transfer your call.” → warm-transfer to campaign’s transfer number.
+
+Drip campaigns → schedule sends → handle replies exactly the same way.
+
+2) Flows & Behaviors
+A) Voice Follow-Up Texting (“Supercharge with Texting”)
+
+A toggle on any outbound voice campaign: Supercharge with Texting.
+
+When ON: for each call outcome = voicemail/no-answer, start or continue a Conversation with that phone number under this campaign and send a first AI text immediately using an industry persona.
+
+Example (mortgage):
+“Hey this is Mia, Johnny’s assistant at Zoom Mortgage. Are you still interested in getting a mortgage?”
+
+On inbound reply:
+
+Classify with the texting brain: INTERESTED / NOT_INTERESTED / STOP / UNKNOWN.
+
+If INTERESTED:
+
+Mark conversation as interested.
+
+Schedule an outbound AI call to that lead ~3 minutes later using our voice agent.
+
+The agent answers and immediately says:
+“Hi, please hold on while I transfer your call.”
+Then warm-transfers to the campaign’s transfer destination number.
+
+If STOP / DO_NOT_CONTACT:
+
+AI replies conversationally (e.g., “No problem, I’ll make sure you don’t get any more messages from us.”).
+
+Add that number to the org’s global do-not-text and never auto-message it again.
+
+If NOT_INTERESTED:
+
+Mark as not interested; stop further outreach in that campaign.
+
+If UNKNOWN / KEEP_TALKING:
+
+Send one short clarifying follow-up (human-like), then wait.
+
+Approval: Voice follow-up texting does not need human approval to operate (but it is gated by A2P status; see Section 4).
+
+B) Drip Text Campaigns (Require Approval)
+
+Users can create a text-only drip (timed sequence).
+
+They choose:
+
+From number (their org’s approved A2P 10DLC number via our Messaging Service).
+
+Persona/script (industry-specific; editable).
+
+Schedule (message 1 at T0, message 2 after X hours/days if no STOP/Not-Interested, etc.).
+
+Must be approved by us before it can send. After approval, the schedule runs automatically.
+
+Replies are handled the same way as voice follow-up (classification → actions).
+
+3) AI/LLM Rules (OpenRouter via our existing chatbot system)
+
+Reuse our current chatbot “brain” where possible; if needed, create a small wrapper “texting brain service” that:
+
+Generates outbound SMS in a natural assistant voice for the org’s industry.
+
+Classifies inbound replies into the 4 labels above.
+
+Returns any suggested one-shot clarifier when classification is UNKNOWN.
+
+Outbound generation inputs:
+
+Industry persona (e.g., “Mia — Mortgage Assistant”).
+
+Campaign context (brand/org name, transfer destination role).
+
+Short recent history (last 1–3 messages).
+
+Compliance reminder to include brand identification and opt-out info on the first text of a new conversation.
+
+The model should output just the message text (no apologies/disclaimers unless compliance requires it).
+
+Store sufficient traces/audit so we can explain why we blocked someone or triggered a call.
+
+4) Twilio A2P 10DLC — Registration, Gating, and Automation
+A2P “Get Texting Ready” Wizard (Self-Serve)
+
+Build a 3–4 step in-app wizard for each organization:
+
+Business/Brand Identity (Trust Hub):
+Legal name (IRS-matching), EIN/Tax ID (or Sole Proprietor option), address, website, vertical, contact name/email/phone, brand type (Standard/Low-Volume Standard; Sole Prop fallback).
+
+Campaign Use Case (US A2P 10DLC):
+Select use case (e.g., Conversational / lead follow-up), provide sample messages (first touch + follow-ups), opt-in method (how consent was obtained: web form, prior inquiry, voice intake, etc.), HELP and STOP copy, links to Privacy Policy and Terms, estimated monthly volume/frequency.
+
+Number Strategy:
+
+Pick an existing 10DLC number or purchase one (let user pick preferred area code).
+
+Associate number(s) to a Messaging Service that will be bound to the A2P campaign.
+
+Submit → Track status:
+Submit Brand + Campaign via API. Show a progress timeline (Submitted → Brand Verified → Campaign Under Review → Approved/Active or Needs Changes).
+
+Behind the Scenes
+
+Create/Update Trust Hub Brand for the org; register A2P Campaign for the selected use case with the provided samples and compliance text.
+
+Create/Update a Messaging Service for the org; attach the approved Campaign; assign org number(s) to the service.
+
+Poll for campaign status on an interval; if Needs Changes/Failed, surface the reason in-app and allow guided resubmission.
+
+When the campaign is Approved/Active, flip an org-level Texting Enabled flag and show green status. Also surface throughput limits (messages/sec, daily caps) so we can pace the queue.
+
+Launch Gating
+
+Texting is disabled (both Voice follow-up and Drip) until the A2P Campaign is Active.
+
+Drip also requires our internal approval.
+
+If carriers later suspend/revoke, auto-pause all texting and show a clear banner with remediation steps.
+
+Compliance Defaults
+
+Turn Twilio Advanced Opt-Out ON at the Messaging Service; honor provider-level STOP/START/HELP.
+
+The AI also gives conversational confirmations (“Got it—no more messages.”) and we enforce an internal org-level DNC list.
+
+The first message in any new conversation must clearly identify the brand and mention opt-out (e.g., “…Reply STOP to opt out.”).
+
+Numbers & Hygiene
+
+All outbound messages must send via the Messaging Service attached to the approved A2P campaign (no raw number sends).
+
+If an org adds new numbers later, walk them through associating those numbers to the same Messaging Service.
+
+Throughput & Queue Shaping
+
+Read Twilio-reported caps and pace outbound sends accordingly.
+
+Show current cap in the campaign header so customers understand pacing.
+
+5) UI Requirements (iMessage-style)
+
+We will upload competitor screenshots that closely mimic iOS iMessage; please replicate that feel.
+
+Layout
+
+Left sidebar:
+
+Search/filter.
+
+List of Conversations for the selected campaign. Each row shows: phone/contact, last message preview, tiny status pill (INTERESTED / DNC / Active), last activity time.
+
+Top header (main panel):
+
+Campaign name + status badge (Active / Paused / Needs Approval).
+
+Persona badge (e.g., “Mia — Mortgage Assistant”).
+
+Transfer destination number for this campaign.
+
+A2P status chip (e.g., A2P Active / Needs Changes).
+
+Message thread (main body):
+
+Blue bubbles = our outbound; Gray = inbound lead.
+
+Small timestamp beneath bubbles.
+
+Delivery marker under our bubbles (Delivered/Failed when available).
+
+“Typing…” indicator when AI is composing.
+
+DNC conversations show a lock/badge.
+
+Composer:
+
+Read-only for org users in v1 (no manual free-typing).
+
+Plan for us to add manual send in a later version without redesigning.
+
+Drip Approval UI:
+
+Banner “Awaiting Approval” for drip campaigns; Approve/Reject is visible only to our internal admins.
+
+Use our existing design system for styling (e.g., Tailwind/shadcn). Match iMessage spacing, rounded bubbles, subtle timestamps.
+
+6) Compliance & Safety (Conversational + Strict)
+
+STOP/UNSUBSCRIBE style inbound → conversational confirmation + provider STOP + internal DNC; never auto-text that number again for this org.
+
+HELP/WHO IS THIS → friendly brand identification + “Reply STOP to opt out.”
+
+No invented offers; only mention promotions we’ve configured.
+
+Respect local quiet hours if you can infer them (or add a configurable window).
+
+7) Delivery Tracking, Logging, and Audit
+
+Track outbound send attempts and delivery receipts (queued/sent/delivered/failed) and show under bubbles.
+
+Store inbound message text, classification label, and enough LLM trace to explain decisions.
+
+Record STOP honors and when DNC was applied.
+
+Keep times in UTC in storage; display in org’s local timezone.
+
+8) Roles & Permissions
+
+Org users can: enable Supercharge with Texting, create/edit drip drafts, submit drip for approval, view conversations. They cannot approve or free-type in v1.
+
+Internal admins can: approve/reject drip, pause/resume, view all orgs, manage A2P submissions/resubmissions.
+
+9) “Interested” Definition & Examples
+
+“INTERESTED” is an LLM decision based on conversation signals (e.g., “Yes,” “Call me,” answering qualifying questions positively).
+
+We must be able to edit:
+
+the outreach script/persona per industry and campaign,
+
+the classification prompting thresholds to be stricter/looser.
+
+Mortgage opener example:
+“Hey this is Mia, Johnny’s assistant at Zoom Mortgage. Are you still interested in getting a mortgage?”
+
+10) What to Plan & Deliver (from Replit)
+
+Please produce a plan that includes:
+
+Architecture diagram of modules/services (texting brain wrapper, queue/scheduler, inbound webhook handler, provider/A2P gateway, UI pages/components).
+
+End-to-end flow charts for:
+
+Voice follow-up → text → classify → call + transfer,
+
+Drip campaign from draft → approval → send → reply handling,
+
+A2P wizard submission → polling → approval → gating.
+
+Concrete API surface (propose endpoints/handlers, webhooks, background jobs) without prescribing schemas.
+
+Provider integration notes:
+
+Twilio Messaging Service usage,
+
+Delivery receipts,
+
+Advanced Opt-Out ON,
+
+A2P Brand/Campaign status polling and error surfaces.
+
+UI component list with states (empty, loading, active, paused, dnc, interested).
+
+Pacing strategy based on A2P throughput limits.
+
+Test plan & acceptance criteria covering:
+
+STOP honored at both provider and app layers,
+
+A2P “Needs Changes” round-trip,
+
+Drip approval gating,
+
+Voice follow-up triggering first text,
+
+Interested → auto call → warm transfer,
+
+Delivery receipts visible,
+
+DNC blocks all future sends to that number across campaigns.
+
+11) Out of Scope for v1
+
+Manual free-typing by org users (dashboard).
+
+Analytics dashboards/metrics beyond basic counts.
+
+MMS/media messages (unless trivial).
+
+Multi-language.
+
+Any changes that risk breaking the existing chatbot features.
+
+Please generate a full implementation plan and scaffolding based on this spec, deriving data structures and migrations yourself. Keep it multi-tenant, reuse our chatbot brain where possible, and ensure A2P status fully gates launch.

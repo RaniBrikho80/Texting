@@ -166,15 +166,19 @@ export async function authenticateToken(req, res, next) {
     }
 
     if (data && data.user) {
+      // Read organization_id from request header
+      const organizationId = req.headers['x-organization-id'];
+      
       // Normalize the user object to ensure it has all required properties
       req.user = {
         ...data.user,
         id: data.user.id,
-        email: data.user.email || data.user.user_metadata?.email || 'unknown'
+        email: data.user.email || data.user.user_metadata?.email || 'unknown',
+        organization_id: organizationId || null
       };
       
       if (!DISABLE_AUTH_LOGS) {
-        console.log(`[AuthMiddleware] authenticateToken: User data attached to req.user: ID=${req.user.id}, Email=${req.user.email}`);
+        console.log(`[AuthMiddleware] authenticateToken: User data attached to req.user: ID=${req.user.id}, Email=${req.user.email}, OrgID=${req.user.organization_id}`);
       }
 
       // Fetch system_role from the 'users' table and attach it to req.user

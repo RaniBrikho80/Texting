@@ -106,6 +106,7 @@ import portalSmsRoutes from './src/domains/portal/routes/portal-sms-routes.js';
 import portalTaskRoutes from './src/domains/portal/routes/portal-task-routes.js';
 import portalTemplateRoutes from './src/domains/portal/routes/portal-template-routes.js';
 import { default as authModule } from './src/domains/auth/index.js';
+import { conversationRoutes, a2pRoutes, dripCampaignRoutes, inboundSmsWebhook, smsStatusWebhook, DripCampaignSchedulerService } from './src/domains/texting/index.js';
 import onboardingRoutes from './src/domains/onboarding/routes/onboarding-routes.js';
 import portalAnalyticsRoutes from './src/domains/portal/routes/portal-analytics-routes.js';
 import { BillingService } from './src/domains/billing/services/BillingService.js';
@@ -1252,6 +1253,15 @@ app.use('/api/v1/metering', meteringRoutes);
 // Add notification management routes
 app.use('/api/v1/notifications', authenticateToken, notificationRoutes);
 
+// Add texting conversation management routes
+app.use('/api/v1/texting', authenticateToken, conversationRoutes);
+
+// Add A2P registration wizard routes
+app.use('/api/v1/texting/a2p', authenticateToken, a2pRoutes);
+
+// Add drip campaign routes
+app.use('/api/v1/texting/drip-campaigns', authenticateToken, dripCampaignRoutes);
+
 // Remove duplicate payment route (keeping the one above)
 
 
@@ -1277,6 +1287,10 @@ app.use('/api/v1/receptionist/webhooks', receptionistWebhookRoutes);
 
 // Add Ultravox webhook routes for call completion tracking (no auth - uses signature verification)
 app.use('/api/v1/ultravox/webhooks', ultravoxWebhookRoutes);
+
+// Add Twilio SMS webhook routes (no auth - uses signature verification)
+app.use('/webhooks/twilio/sms', inboundSmsWebhook);
+app.use('/webhooks/twilio/sms/status', smsStatusWebhook);
 
 // Add receptionist management routes (requires authentication)
 app.use('/api/v1/telephony/receptionists', authenticateToken, receptionistRoutes);
@@ -7686,10 +7700,66 @@ app.get('/api/v1/potential_deals', authenticateToken, async (req, res) => {
             dataPreview: data?.slice(0, 2) || []
         });
         
+        // Enrich deals with transfer status by checking call_transfers table
+        let enrichedDeals = data || [];
+        if (enrichedDeals.length > 0) {
+            // Get all ultravox_call_ids from the deals
+            const ultravoxCallIds = enrichedDeals
+                .map(deal => deal.ultravox_call_id)
+                .filter(Boolean);
+            
+            if (ultravoxCallIds.length > 0) {
+                // Find calls matching these ultravox_call_ids
+                const { data: callsData } = await supabaseServiceRole
+                    .from('calls')
+                    .select('id, call_sid, ultravox_call_id')
+                    .in('ultravox_call_id', ultravoxCallIds);
+                
+                if (callsData && callsData.length > 0) {
+                    const callSids = callsData.map(c => c.call_sid).filter(Boolean);
+                    
+                    // Check for transfers associated with these calls using call_sid
+                    const { data: transfersData } = await supabaseServiceRole
+                        .from('call_transfers')
+                        .select('call_sid, transfer_status, transfer_timestamp')
+                        .in('call_sid', callSids);
+                    
+                    // Create a map of ultravox_call_id -> has_transfer
+                    const transferMap = new Map();
+                    if (transfersData && transfersData.length > 0) {
+                        // Map call_sid to ultravox_call_id
+                        const callSidToUltravoxId = new Map(
+                            callsData.map(c => [c.call_sid, c.ultravox_call_id])
+                        );
+                        
+                        transfersData.forEach(transfer => {
+                            const ultravoxId = callSidToUltravoxId.get(transfer.call_sid);
+                            if (ultravoxId) {
+                                transferMap.set(ultravoxId, {
+                                    has_transfer: true,
+                                    transfer_status: transfer.transfer_status,
+                                    transfer_timestamp: transfer.transfer_timestamp
+                                });
+                            }
+                        });
+                    }
+                    
+                    // Add transfer info to each deal
+                    enrichedDeals = enrichedDeals.map(deal => ({
+                        ...deal,
+                        has_transfer: transferMap.has(deal.ultravox_call_id),
+                        transfer_info: transferMap.get(deal.ultravox_call_id) || null
+                    }));
+                    
+                    console.log(`Enriched ${enrichedDeals.filter(d => d.has_transfer).length} deals with transfer status`);
+                }
+            }
+        }
+        
         // Return a simplified response format that's easier to consume
         res.json({
             status: "success",
-            data: data || [],
+            data: enrichedDeals,
             pagination: {
                 total: count || 0,
                 limit: parseInt(limit),
@@ -9338,6 +9408,15 @@ async function startServer() {
             try {
                 await salesforceRetryProcessor.start();
                 console.log('[Server] ✅ Salesforce Retry Processor started successfully (checks every 5 minutes)');
+            } catch (salesforceError) {
+                console.error('[Server] Warning: Salesforce Retry Processor failed to start:', salesforceError.message);
+            }
+
+            // Initialize and start the Drip Campaign Scheduler
+            try {
+                DripCampaignSchedulerService.start();
+                console.log('[Server] ✅ Drip Campaign Scheduler started successfully (polls every 60 seconds)');
+                global.dripCampaignScheduler = DripCampaignSchedulerService;
                 global.salesforceRetryProcessor = salesforceRetryProcessor;
             } catch (salesforceRetryError) {
                 console.error('[Server] Warning: Salesforce Retry Processor failed to start:', salesforceRetryError.message);

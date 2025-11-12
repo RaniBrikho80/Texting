@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Settings, Loader2, AlertCircle, Upload, Users, Clock, Target, Phone } from 'lucide-react';
+import { X, Settings, Loader2, AlertCircle, Upload, Users, Clock, Target, Phone, MessageSquare } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrganization } from '../lib/context';
 import { CampaignLeadsTab } from './CampaignLeadsTab';
@@ -19,6 +19,9 @@ interface Campaign {
   transfer_mode?: 'softphone' | 'phone';
   transfer_number?: string | null;
   enable_amd?: boolean;
+  supercharge_with_texting?: boolean;
+  voicemail_followup_enabled?: boolean;
+  voicemail_followup_delay_minutes?: number;
 }
 
 interface CampaignSettingsModalProps {
@@ -40,9 +43,12 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
   const [transferMode, setTransferMode] = useState<'softphone' | 'phone'>(campaign.transfer_mode || 'softphone');
   const [transferNumber, setTransferNumber] = useState(campaign.transfer_number || '');
   const [enableAMD, setEnableAMD] = useState(campaign.enable_amd !== false); // Default to true
+  const [superchargeWithTexting, setSuperchargeWithTexting] = useState(campaign.supercharge_with_texting || false);
+  const [voicemailFollowupEnabled, setVoicemailFollowupEnabled] = useState(campaign.voicemail_followup_enabled || false);
+  const [voicemailFollowupDelayMinutes, setVoicemailFollowupDelayMinutes] = useState(campaign.voicemail_followup_delay_minutes || 5);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'general' | 'timing' | 'leads'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'timing' | 'transfer' | 'leads' | 'texting'>('general');
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
@@ -71,6 +77,9 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
       setDialingWindowEnd(campaign.dialing_window_end);
       setAutoFlagThreshold(campaign.auto_flag_threshold);
       setEnableAMD(campaign.enable_amd !== false); // Default to true if undefined
+      setSuperchargeWithTexting(campaign.supercharge_with_texting || false);
+      setVoicemailFollowupEnabled(campaign.voicemail_followup_enabled || false);
+      setVoicemailFollowupDelayMinutes(campaign.voicemail_followup_delay_minutes || 5);
     }
     setTransferMode(campaign.transfer_mode || 'softphone');
     setTransferNumber(campaign.transfer_number || '');
@@ -118,7 +127,10 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
           auto_flag_threshold: autoFlagThreshold,
           transfer_mode: transferMode,
           transfer_number: transferMode === 'phone' ? transferNumber.replace(/\D/g, '') : null,
-          enable_amd: enableAMD
+          enable_amd: enableAMD,
+          supercharge_with_texting: superchargeWithTexting,
+          voicemail_followup_enabled: voicemailFollowupEnabled,
+          voicemail_followup_delay_minutes: voicemailFollowupDelayMinutes
         })
       });
 
@@ -137,7 +149,7 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
     }
   };
 
-  const handleTabChange = async (newTab: 'general' | 'timing' | 'transfer' | 'leads') => {
+  const handleTabChange = async (newTab: 'general' | 'timing' | 'transfer' | 'leads' | 'texting') => {
     if (newTab !== activeTab) {
       setIsTransitioning(true);
       await new Promise(resolve => setTimeout(resolve, 150));
@@ -364,8 +376,16 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
                   <div>
                     <motion.h2 
                       initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.2, duration: 0.4 }}
+                      animate={{ 
+                        opacity: 1, 
+                        x: 0,
+                        backgroundPosition: ['0% 50%', '100% 50%', '0% 50%']
+                      }}
+                      transition={{ 
+                        opacity: { delay: 0.2, duration: 0.4 },
+                        x: { delay: 0.2, duration: 0.4 },
+                        backgroundPosition: { duration: 8, repeat: Infinity, ease: "easeInOut" }
+                      }}
                       className="text-4xl font-bold mb-2 leading-tight"
                       style={{
                         background: `linear-gradient(135deg, 
@@ -378,14 +398,6 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
                         WebkitBackgroundClip: 'text',
                         WebkitTextFillColor: 'transparent',
                         backgroundClip: 'text'
-                      }}
-                      animate={{
-                        backgroundPosition: ['0% 50%', '100% 50%', '0% 50%']
-                      }}
-                      transition={{
-                        duration: 8,
-                        repeat: Infinity,
-                        ease: "easeInOut"
                       }}
                     >
                       Campaign Settings
@@ -425,6 +437,7 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
                   { id: 'general', label: 'General', icon: Target },
                   { id: 'timing', label: 'Timing', icon: Clock },
                   { id: 'transfer', label: 'Transfer', icon: Phone },
+                  { id: 'texting', label: 'Texting', icon: MessageSquare },
                   { id: 'leads', label: 'Leads', icon: Users }
                 ].map((tab, index) => {
                   const Icon = tab.icon;
@@ -874,6 +887,193 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
                                 )}
                               </AnimatePresence>
                             </div>
+                          </motion.div>
+                        </motion.div>
+                      )}
+
+                      {activeTab === 'texting' && (
+                        <motion.div 
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          className="space-y-8"
+                        >
+                          <motion.div 
+                            variants={contentVariants}
+                            className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50
+                                      shadow-[0_8px_24px_rgba(0,0,0,0.3)] hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)]
+                                      transition-all duration-300"
+                          >
+                            <motion.h3 
+                              initial={{ opacity: 0, x: -20 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              transition={{ delay: 0.1 }}
+                              className="text-xl font-bold text-white mb-6 flex items-center gap-3"
+                            >
+                              <div className="w-8 h-8 bg-gradient-to-r from-green-400 to-emerald-500 rounded-lg 
+                                           flex items-center justify-center shadow-lg">
+                                <MessageSquare className="w-5 h-5 text-white" />
+                              </div>
+                              AI Texting Settings
+                            </motion.h3>
+                            
+                            <div className="space-y-8">
+                              {/* Master Toggle */}
+                              <motion.div 
+                                variants={formFieldVariants}
+                                className="pb-6 border-b border-slate-700/50"
+                              >
+                                <div className="flex items-center justify-between">
+                                  <div className="flex-1">
+                                    <label className="block text-lg font-bold text-white mb-2">
+                                      Supercharge with AI Texting
+                                    </label>
+                                    <p className="text-sm font-medium text-slate-400">
+                                      Enable automated SMS follow-ups after voicemails and missed calls to increase engagement and response rates.
+                                    </p>
+                                  </div>
+                                  <motion.button
+                                    type="button"
+                                    onClick={() => setSuperchargeWithTexting(!superchargeWithTexting)}
+                                    whileTap={{ scale: 0.95 }}
+                                    className={`relative inline-flex h-10 w-16 items-center rounded-full transition-colors duration-200 ${
+                                      superchargeWithTexting ? 'bg-green-500' : 'bg-slate-600'
+                                    }`}
+                                  >
+                                    <motion.span
+                                      layout
+                                      className={`inline-block h-8 w-8 transform rounded-full bg-white shadow-lg transition-transform duration-200 ${
+                                        superchargeWithTexting ? 'translate-x-7' : 'translate-x-1'
+                                      }`}
+                                    />
+                                  </motion.button>
+                                </div>
+                              </motion.div>
+
+                              {/* Content with overlay when disabled */}
+                              <div className="relative">
+                                {!superchargeWithTexting && (
+                                  <motion.div
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm rounded-xl z-10 
+                                             flex items-center justify-center"
+                                  >
+                                    <p className="text-slate-400 font-medium text-lg">
+                                      Enable AI Texting to configure follow-up settings
+                                    </p>
+                                  </motion.div>
+                                )}
+
+                                <div className={`space-y-6 ${!superchargeWithTexting ? 'opacity-50' : ''}`}>
+                                  {/* Voicemail/No Answer Follow-up Section */}
+                                  <motion.div 
+                                    variants={formFieldVariants}
+                                    className="bg-slate-700/30 p-6 rounded-xl border border-slate-600/50"
+                                  >
+                                    <div className="flex items-center justify-between mb-4">
+                                      <div className="flex-1">
+                                        <label className="block text-base font-semibold text-white mb-1">
+                                          Voicemail & No Answer Follow-up
+                                        </label>
+                                        <p className="text-sm text-slate-400">
+                                          Send text follow-up when call goes to voicemail or gets no answer
+                                        </p>
+                                      </div>
+                                      <motion.button
+                                        type="button"
+                                        onClick={() => setVoicemailFollowupEnabled(!voicemailFollowupEnabled)}
+                                        disabled={!superchargeWithTexting}
+                                        whileTap={{ scale: 0.95 }}
+                                        className={`relative inline-flex h-8 w-14 items-center rounded-full transition-colors duration-200 ${
+                                          voicemailFollowupEnabled ? 'bg-green-500' : 'bg-slate-600'
+                                        } ${!superchargeWithTexting ? 'opacity-50 cursor-not-allowed' : ''}`}
+                                      >
+                                        <motion.span
+                                          layout
+                                          className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-lg transition-transform duration-200 ${
+                                            voicemailFollowupEnabled ? 'translate-x-7' : 'translate-x-1'
+                                          }`}
+                                        />
+                                      </motion.button>
+                                    </div>
+
+                                    <AnimatePresence>
+                                      {voicemailFollowupEnabled && (
+                                        <motion.div
+                                          initial={{ opacity: 0, height: 0 }}
+                                          animate={{ opacity: 1, height: 'auto' }}
+                                          exit={{ opacity: 0, height: 0 }}
+                                          transition={{ duration: 0.3 }}
+                                          className="mt-4 space-y-3"
+                                        >
+                                          <label htmlFor="voicemailDelay" className="block text-sm font-semibold text-slate-300">
+                                            Delay Before Sending (Minutes)
+                                          </label>
+                                          <motion.input
+                                            type="number"
+                                            id="voicemailDelay"
+                                            value={voicemailFollowupDelayMinutes}
+                                            onChange={(e) => setVoicemailFollowupDelayMinutes(parseInt(e.target.value) || 5)}
+                                            min="5"
+                                            max="60"
+                                            disabled={!superchargeWithTexting}
+                                            whileFocus={{ scale: 1.02 }}
+                                            className="block w-full px-4 py-3 rounded-lg border border-slate-600/50 
+                                                     focus:ring-2 focus:ring-green-400/20 focus:border-green-400
+                                                     bg-slate-800/50 backdrop-blur-sm text-white text-base font-medium
+                                                     shadow-sm hover:border-slate-500/60 transition-all duration-200
+                                                     disabled:opacity-50 disabled:cursor-not-allowed"
+                                          />
+                                          <div className="p-3 bg-blue-500/10 border border-blue-400/30 rounded-lg">
+                                            <p className="text-xs text-blue-200 font-medium">
+                                              💡 The AI will send a personalized follow-up text {voicemailFollowupDelayMinutes} minutes after the call 
+                                              goes to voicemail or gets no answer, encouraging the lead to respond or book a callback.
+                                            </p>
+                                          </div>
+                                        </motion.div>
+                                      )}
+                                    </AnimatePresence>
+                                  </motion.div>
+                                </div>
+                              </div>
+                            </div>
+                          </motion.div>
+
+                          {/* Info Box */}
+                          <motion.div 
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: 0.3 }}
+                            className="bg-green-500/20 border border-green-400/50 p-6 rounded-2xl backdrop-blur-sm
+                                     hover:bg-green-500/30 hover:border-green-400/70 transition-all duration-300"
+                          >
+                            <h4 className="font-bold text-green-300 mb-3 text-lg flex items-center gap-2">
+                              <motion.div
+                                animate={{ rotate: [0, 10, -10, 0] }}
+                                transition={{ duration: 2, repeat: Infinity }}
+                              >
+                                <MessageSquare className="w-5 h-5" />
+                              </motion.div>
+                              How AI Texting Works
+                            </h4>
+                            <ul className="text-green-200 space-y-2 font-medium">
+                              {[
+                                'AI analyzes the call outcome and context to personalize each message',
+                                'Same behavior applies to both voicemail and no-answer scenarios',
+                                'Messages are sent only to leads who haven\'t opted out of SMS',
+                                'Responses are tracked and routed to your team for follow-up',
+                                'All messages comply with TCPA and A2P 10DLC requirements'
+                              ].map((feature, index) => (
+                                <motion.li
+                                  key={index}
+                                  initial={{ opacity: 0, x: -10 }}
+                                  animate={{ opacity: 1, x: 0 }}
+                                  transition={{ delay: index * 0.1 + 0.4 }}
+                                >
+                                  • {feature}
+                                </motion.li>
+                              ))}
+                            </ul>
                           </motion.div>
                         </motion.div>
                       )}

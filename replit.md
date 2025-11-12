@@ -1,59 +1,35 @@
-# lojiq AI Backend System
+# lojiq AI - Voice & SMS Communication Platform
 
 ## Overview
-lojiq is an AI-powered voice communication platform designed for businesses, offering automated receptionist services, outbound campaigns, and intelligent call management. The platform supports multi-tenant operations, AI voice agents, subscription billing, and comprehensive analytics. Its primary purpose is to provide a scalable and intelligent communication solution, enabling AI receptionists to handle inbound calls, manage routing, process leads, and deliver performance analytics across various industries.
+lojiq AI is a comprehensive multi-tenant AI-powered communication platform designed for sales automation, lead engagement, and customer service. It integrates both AI-driven voice calls and SMS texting capabilities. The platform's core purpose is to streamline communication workflows, leverage AI for intelligent interactions, and enhance customer outreach and support. Key capabilities include AI-powered outbound calling campaigns, intelligent SMS drip campaigns, AI receptionist services, and comprehensive analytics for performance tracking and conversation insights.
 
 ## User Preferences
-### Database Update Policy
-**CRITICAL - AGENT NEVER TOUCHES DATABASE**:
-- **Code Changes**: Fix application code directly using the editing tools
-- **Database Changes**: **NEVER execute any database updates, migrations, or `npm run db:push` commands**. Always provide SQL statements for the user to run manually in the Supabase SQL Editor. This ensures proper oversight and control over all database modifications.
-- **Read-Only Operations**: Use the query-supabase.js script ONLY for reading/checking data
-- **Architecture Note**: This project uses direct Supabase client calls (`supabase.from('table')`) rather than Drizzle ORM, so schema.ts is not critical for application functionality.
-- **Strict Policy**: The agent must NEVER push, sync, or modify the database in any way
-
-### 🚨 CRITICAL DATABASE ACCESS RULES - READ THIS FIRST 🚨
-#### THIS PROJECT USES SUPABASE (POSTGRESQL) - NOT ANY LOCAL DATABASE
-**⚠️ NEVER USE `execute_sql_tool`** - This tool connects to a LOCAL Neon database that contains NO DATA and WRONG SCHEMA. It will always fail or show empty/non-existent tables.
-
-**✅ ALWAYS USE THE SUPABASE QUERY SCRIPT** located at:
-```
-back-end/ClearVoice-Backend-Server/scripts/query-supabase.js
-```
-
-#### How to Query the Database (THE ONLY CORRECT WAY):
-```bash
-# Check if a table exists:
-node back-end/ClearVoice-Backend-Server/scripts/query-supabase.js "SELECT * FROM calls LIMIT 5"
-
-# Get table schema:
-node back-end/ClearVoice-Backend-Server/scripts/query-supabase.js "SELECT COUNT(*) FROM organizations"
-```
-
-#### Database Facts:
-- **Database Type**: Supabase (PostgreSQL in the cloud)
-- **Location**: External Supabase service (NOT local)
-- **Access Method**: ONLY through the query-supabase.js script or backend API endpoints
-- **execute_sql_tool**: NEVER use this - it's the WRONG database
-
-### Database Development Practices
-**Critical**: Always verify schema and information directly from the actual Supabase database using the query-supabase.js script. When writing code that interacts with the database, first run the query script to confirm table structures, column names, data types, and relationships. The real data is in Supabase, accessed via the backend's Supabase client configuration.
+I prefer simple language and clear, concise explanations. I want iterative development with frequent, small updates rather than large, infrequent ones. Please ask for my approval before making any major architectural changes or introducing new external dependencies. I also prefer detailed explanations for complex features or decisions. Do not make changes to the `database_migrations` folder directly via code; all database migrations must be executed manually in the Supabase SQL Editor.
 
 ## System Architecture
 
-### Core Design Patterns
-The backend employs a domain-driven monolithic architecture structured around six primary business domains: Organizations, Telephony, AI Agents, Billing, Analytics, and Campaigns. It leverages shared infrastructure for authentication, database access, and external integrations.
+### Technology Stack
+**Backend:** Node.js with Express, Supabase (PostgreSQL), Twilio, Ultravox, OpenRouter (Gemini 2.0 Flash), Socket.io.
+**Frontend:** React with Vite, Tailwind CSS, React Router, Framer Motion, Recharts, Lucide React.
 
-### Authentication & Authorization
-Supabase Auth with JWT tokens provides multi-layered authentication and Role-Based Access Control (RBAC). The system uses two distinct role types:
-- **System Roles**: Platform-wide permissions (`master_admin`, `prompt_engineer`).
-- **Organization-Scoped Roles**: Permissions specific to an organization (e.g., `organization_admin`). Authorization checks within organizations should primarily use the `PermissionService`.
+### Core Architectural Patterns
+- **Multi-tenant Architecture:** Data and features are isolated per organization using `organization_id` and Row-Level Security (RLS) in Supabase.
+- **Domain-Driven Design (Backend):** Codebase organized into logical domains (`campaigns`, `texting`, `telephony`, `analytics`).
+- **Feature-Based Organization (Frontend):** Components and services grouped by feature.
+- **API Versioning:** All API routes are versioned under `/api/v1/*`.
+- **Real-time Communication:** Socket.io for instant updates.
+- **AI Integration:** AI models are central to voice agents, text generation, message classification, and conversation analysis.
 
-### Frontend Architecture
-The frontend is a React-based application using TypeScript, Vite, Tailwind CSS, Framer Motion, and Zustand for state management.
+### UI/UX Design
+- **Consistent Dark Glassmorphism Theme:** Uses `bg-slate-900/60 backdrop-blur-xl` for components, `border border-slate-700/40`, and `text-slate-100`/`text-slate-400`.
+- **Responsive Design:** Mobile-first approach with various breakpoints and touch-friendly elements.
+- **Animations:** Framer Motion for interactive UI elements.
 
-### AI Integration Architecture
-AI voice agents integrate Ultravox for voice processing, Twilio for telephony, and OpenRouter (Gemini 2.0 Flash) for natural language understanding and intent analysis. It supports voice selection, industry-specific prompt generation, real-time conversation handling, and AI-powered scheduling with Google Calendar and Microsoft Outlook.
+### Technical Implementations
+- **Security:** JWT authentication, RBAC, webhook signature validation (Twilio, Ultravox), A2P 10DLC enforcement, automatic STOP/START/HELP handling, DNC management, full audit trails.
+- **Database Schema:** Core tables for organizations, users, campaigns, calls, DIDs, leads. Specific tables for texting conversations, messages, DNC, A2P registrations, drip campaigns, call follow-ups, receptionist configurations, voicemails, and analytics.
+- **API Endpoints:** Versioned `/api/v1/*` endpoints for campaigns, texting conversations, DNC management, A2P 10DLC, drip campaigns, and webhooks (Ultravox, Twilio, SMS).
+
 
 ### Data Management Strategy
 Supabase (PostgreSQL) is the primary database, utilizing Row-Level Security (RLS) and managing complex relationships. Webhook database operations bypass RLS using `supabaseServiceRole`.
@@ -84,22 +60,29 @@ Supabase (PostgreSQL) is the primary database, utilizing Row-Level Security (RLS
 - **Twilio Sync Job Optimization**: Implements job locking with `isSyncing` flag and batch processing to prevent concurrent syncs and manage API load.
 - **Organization Failure Tracking**: Automatic blacklisting of organizations after consecutive Twilio authentication failures to reduce unnecessary API calls.
 - **WebSocket Performance**: Native binary packages (`bufferutil`, `utf-8-validate`) for improved WebSocket compression and validation performance.
+### Feature Specifications
+- **Voice Campaigns:** AI-powered outbound calling, campaign management, call transcription, intent detection, warm transfers, voice-to-text integration.
+- **SMS Texting:** AI text generation and classification, conversation management, DNC enforcement, A2P 10DLC compliance, drip campaign system with admin approval, auto-call triggers for interested replies.
+- **AI Receptionist:** Inbound call handling, time-based routing, voicemail management.
+- **Analytics:** Call transcripts, campaign performance tracking, deal detection, conversation memory extraction.
+- **Organizations:** Role-based access control, user management, industry templates.
+
 
 ## External Dependencies
 
-### Core Infrastructure
-- **Supabase**: PostgreSQL database, authentication, real-time subscriptions, storage.
-- **Twilio**: Telephony services, phone numbers, call routing, TwiML, webhooks.
-- **Ultravox**: AI voice processing, natural conversation, real-time voice synthesis.
+**Backend:**
+- **Supabase:** PostgreSQL database and authentication.
+- **Twilio:** Voice and SMS communication.
+- **Ultravox:** AI voice agent integration.
+- **OpenRouter:** Access to AI models (Gemini 2.0 Flash) for AI text generation.
+- **Socket.io:** Real-time communication.
 
-### Payment & Billing
-- **Stripe**: Subscription billing, recurring payments, webhooks, customer management.
-- **Stripe Elements**: Frontend payment component integration.
+**Frontend:**
+- **React with Vite:** Frontend framework.
+- **Tailwind CSS:** Styling.
+- **Framer Motion:** Animations.
 
-### AI & Language Processing
-- **OpenRouter API**: Natural language processing, transcript analysis, intent detection, chatbot conversations (Gemini 2.0 Flash).
-- **Perplexity Sonar**: Business intelligence, information extraction.
-
-### Communication Services
-- **Socket.io**: Real-time communication for dashboard updates.
-- **Twilio Voice SDK**: Client-side voice capabilities.
+**Integrations (Optional):**
+- **Stripe:** Payment processing.
+- **Salesforce:** CRM integration.
+- **Zoom:** Meeting scheduling.
