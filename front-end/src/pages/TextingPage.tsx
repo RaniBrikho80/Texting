@@ -158,9 +158,10 @@ export function TextingPage() {
 
             {/* Tab Content */}
             <div>
+              {console.log('[TextingPage] activeTab:', activeTab)}
               {activeTab === 'campaigns' && <DripCampaignsManager />}
               {activeTab === 'conversations' && <TextingConversationsPanel />}
-              {activeTab === 'approvals' && <DripApprovalQueue />}
+              {activeTab === 'approvals' && (() => { console.log('[TextingPage] Rendering DripApprovalQueue'); return <DripApprovalQueue />; })()}
               {activeTab === 'dnc' && <DNCManagementPanel />}
               {activeTab === 'settings' && <A2PComplianceWizard />}
             </div>
