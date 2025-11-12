@@ -576,10 +576,10 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                               className={`${child.disabled ? '' : 'group'} relative flex items-center ${sizeVariant.gap} ${sizeVariant.childPadding} rounded-xl 
                                         transition-all duration-300 overflow-hidden ${
                                 child.disabled 
-                                  ? 'text-slate-600 cursor-not-allowed opacity-50 border border-transparent'
+                                  ? 'text-slate-400 dark:text-slate-600 cursor-not-allowed opacity-50 border border-transparent'
                                   : isChildActiveState 
                                   ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg shadow-blue-500/25 border border-blue-400/50' 
-                                  : 'text-slate-400 hover:text-white hover:bg-slate-700/50 hover:border-slate-600/50 border border-transparent'
+                                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700/50 hover:border-slate-300 dark:hover:border-slate-600/50 border border-transparent'
                               }`}
                             >
                               {/* Active state background glow */}
@@ -597,7 +597,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                                 className={`relative z-10 ${sizeVariant.childIconSize} rounded-lg flex items-center justify-center
                                           ${isChildActiveState 
                                             ? 'bg-white/20 text-white' 
-                                            : 'bg-slate-700/50 text-slate-400 group-hover:bg-slate-600/50 group-hover:text-white'
+                                            : 'bg-slate-200 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400 group-hover:bg-slate-300 dark:group-hover:bg-slate-600/50 group-hover:text-slate-900 dark:group-hover:text-white'
                                           } transition-all duration-300`}
                                 whileHover={{ rotate: isChildActiveState ? 0 : 5 }}
                                 transition={{ type: "spring", stiffness: 300 }}
@@ -645,12 +645,12 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                               
                               {/* Child Navigation Text */}
                               <div className="relative z-10 flex-1">
-                                <div className={`font-semibold text-sm ${isChildActiveState ? 'text-white' : 'text-slate-300 group-hover:text-white'} 
+                                <div className={`font-semibold text-sm ${isChildActiveState ? 'text-white' : 'text-slate-700 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white'} 
                                                transition-colors duration-300`}>
                                   {child.label}
                                 </div>
                                 {sizeVariant.showDescriptions && (
-                                  <div className={`text-xs ${isChildActiveState ? 'text-blue-100' : 'text-slate-500 group-hover:text-slate-400'} 
+                                  <div className={`text-xs ${isChildActiveState ? 'text-blue-100' : 'text-slate-500 dark:text-slate-500 group-hover:text-slate-600 dark:group-hover:text-slate-400'} 
                                                  transition-colors duration-300 leading-relaxed`}>
                                     {child.description}
                                   </div>
