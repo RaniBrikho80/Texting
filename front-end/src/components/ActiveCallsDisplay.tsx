@@ -105,8 +105,9 @@ export default function ActiveCallsDisplay({
 
     console.log('[ActiveCallsDisplay] Connecting to Socket.IO...');
 
-    // Connect to Socket.IO
-    const socket = io(`${import.meta.env.VITE_API_BASE_URL}`, {
+    // Connect to Socket.IO with fallback to localhost
+    const socketUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
+    const socket = io(socketUrl, {
       path: '/api/v1/socket.io/',
       auth: { token },
       transports: ['websocket', 'polling']
