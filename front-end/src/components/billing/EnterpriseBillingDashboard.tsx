@@ -412,7 +412,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="admin-card dark:backdrop-blur-xl border admin-border rounded-2xl p-8 shadow-2xl"
+        className="admin-card dark:backdrop-blur-xl border admin-border rounded-2xl p-8 shadow-md dark:shadow-2xl"
       >
         <div className="flex items-start justify-between mb-6">
           <div className="flex items-center gap-4">
@@ -515,7 +515,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="admin-card dark:backdrop-blur-xl border admin-border rounded-2xl p-8 shadow-2xl"
+        className="admin-card dark:backdrop-blur-xl border admin-border rounded-2xl p-8 shadow-md dark:shadow-2xl"
       >
         {/* Only show header when not loading and payment method exists */}
         {!loadingPaymentMethod && paymentMethod && (
