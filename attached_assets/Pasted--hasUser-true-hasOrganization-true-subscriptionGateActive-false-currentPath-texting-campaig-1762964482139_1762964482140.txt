@@ -1,0 +1,67 @@
+{hasUser: true, hasOrganization: true, subscriptionGateActive: false, currentPath: '/texting/campaigns', timestamp: '2025-11-12T16:21:13.274Z'}
+injected.js:27 [ProtectedRoute] All checks passed, rendering children
+injected.js:27 [ProtectedRoute] Current state: 
+{user: 'zoomvoice@clearvoice.ai', organization: 'Lend-A-Loan', organizationState: 'loaded', pathname: '/texting/campaigns', loading: false, …}
+injected.js:27 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: 
+{hasUser: true, hasOrganization: true, subscriptionGateActive: false, currentPath: '/texting/campaigns', timestamp: '2025-11-12T16:21:13.275Z'}
+injected.js:27 [ProtectedRoute] All checks passed, rendering children
+injected.js:27 [SubscriptionGate] ACCESS GRANTED - Rendering children: 
+{status: 'master_admin_access', hasUser: true, timestamp: '2025-11-12T16:21:13.275Z'}
+injected.js:27 [SubscriptionGate] ACCESS GRANTED - Rendering children: 
+{status: 'master_admin_access', hasUser: true, timestamp: '2025-11-12T16:21:13.275Z'}
+injected.js:27 [Status] Skipping status update - not ready
+injected.js:27 [Heartbeat] Cleaning up
+injected.js:204 
+ GET http://localhost:6000/api/v1/support/tickets/active net::ERR_UNSAFE_PORT
+injected.js:27 [SupportChat] Error checking existing ticket: TypeError: Failed to fetch
+    at Object.apply (injected.js:204:39)
+    at checkExistingTicket (SupportChatWidget.tsx:60:32)
+    at SupportChatWidget.tsx:84:5
+SupportChatWidget.tsx:114 
+ GET http://localhost:6000/api/v1/socket.io/?organizationId=39f2c6df-be0a-4bd3-af25-0ea3683bafde&EIO=4&transport=polling&t=7j1m29c8 net::ERR_UNSAFE_PORT
+injected.js:204 
+ GET http://localhost:6000/api/v1/support/tickets/active net::ERR_UNSAFE_PORT
+injected.js:27 [SupportChat] Error checking existing ticket: TypeError: Failed to fetch
+    at Object.apply (injected.js:204:39)
+    at checkExistingTicket (SupportChatWidget.tsx:60:32)
+    at SupportChatWidget.tsx:84:5
+SupportChatWidget.tsx:114 
+ GET http://localhost:6000/api/v1/socket.io/?organizationId=39f2c6df-be0a-4bd3-af25-0ea3683bafde&EIO=4&transport=polling&t=7j1m5s93 net::ERR_UNSAFE_PORT
+DripCampaignsManager.tsx:127 Uncaught TypeError: campaigns.map is not a function
+    at DripCampaignsManager (DripCampaignsManager.tsx:127:22)
+DripCampaignsManager.tsx:127 Uncaught TypeError: campaigns.map is not a function
+    at DripCampaignsManager (DripCampaignsManager.tsx:127:22)
+injected.js:27 The above error occurred in the <DripCampaignsManager> component:
+
+    at DripCampaignsManager (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/src/components/texting/DripCampaignsManager.tsx:24:37)
+    at div
+    at div
+    at div
+    at div
+    at main
+    at div
+    at DashboardLayout (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/src/components/DashboardLayout.tsx:29:35)
+    at div
+    at MotionComponent (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/framer-motion.js?v=cb4a1308:945:40)
+    at TextingPage (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/src/pages/TextingPage.tsx?t=1762964338735:30:20)
+    at RenderedRoute (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=cb4a1308:4088:5)
+    at Routes (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=cb4a1308:4558:5)
+    at SubscriptionGate (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/src/components/subscription/SubscriptionGate.tsx:25:36)
+    at ProtectedRoute (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/src/components/ProtectedRoute.tsx:23:34)
+    at RenderedRoute (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=cb4a1308:4088:5)
+    at Routes (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=cb4a1308:4558:5)
+    at PresenceChild (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/framer-motion.js?v=cb4a1308:121:24)
+    at AnimatePresence (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/framer-motion.js?v=cb4a1308:210:26)
+    at NotificationProvider (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/src/components/NotificationSystem.tsx:43:40)
+    at OrganizationProvider (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/src/components/OrganizationProvider.tsx:23:40)
+    at AuthProvider (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/src/components/AuthProvider.tsx:24:32)
+    at Router (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=cb4a1308:4501:15)
+    at BrowserRouter (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/node_modules/.vite/deps/react-router-dom.js?v=cb4a1308:5247:5)
+    at ThemeProvider (https://ce9ed8e6-3438-4915-97bf-db39d238aca2-00-axcn6opzwb6u.picard.replit.dev/src/contexts/ThemeContext.tsx:20:33)
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://reactjs.org/link/error-boundaries to learn more about error boundaries.
+chunk-GKJBSOWT.js?v=cb4a1308:19413 Uncaught TypeError: campaigns.map is not a function
+    at DripCampaignsManager (DripCampaignsManager.tsx:127:22)
+injected.js:27 [KPITiles] Latest campaign metrics loaded: 
+{total_calls: 8576, avg_duration_sec: 27, transfers_completed: 5, intent_identified: 0}
