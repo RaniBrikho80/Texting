@@ -674,7 +674,7 @@ export function UserManagement() {
           <div className="block sm:hidden space-y-3">
             {filteredUsers.length === 0 ? (
               <div className="admin-card backdrop-blur-xl rounded-xl p-8 text-center">
-                <div className="text-slate-400">
+                <div className="text-slate-600 dark:text-slate-400">
                   {searchQuery ? 'No users match your search criteria' : 'No users found'}
                 </div>
               </div>
@@ -689,8 +689,8 @@ export function UserManagement() {
                         </span>
                       </div>
                       <div>
-                        <div className="text-sm font-medium text-white">{user.full_name || 'No name'}</div>
-                        <div className="text-xs text-slate-400">{user.email}</div>
+                        <div className="text-sm font-medium text-slate-900 dark:text-white">{user.full_name || 'No name'}</div>
+                        <div className="text-xs text-slate-600 dark:text-slate-400">{user.email}</div>
                       </div>
                     </div>
                     <div className="flex gap-1">
@@ -730,7 +730,7 @@ export function UserManagement() {
                     </div>
                   </div>
                   
-                  <div className="mt-2 text-xs text-slate-400">
+                  <div className="mt-2 text-xs text-slate-600 dark:text-slate-400">
                     <span>Last login: </span>
                     <span>{user.last_login ? new Date(user.last_login).toLocaleString() : 'Never'}</span>
                   </div>
@@ -745,19 +745,19 @@ export function UserManagement() {
               <table className="w-full">
                 <thead>
                   <tr className="admin-muted border-b admin-border">
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                       User
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                       Role
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                       Status
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                       Last Login
                     </th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-slate-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-right text-xs font-medium text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                       Actions
                     </th>
                   </tr>
@@ -765,7 +765,7 @@ export function UserManagement() {
                 <tbody className="divide-y divide-slate-600/30">
                   {filteredUsers.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-6 py-12 text-center text-slate-400">
+                      <td colSpan={5} className="px-6 py-12 text-center text-slate-600 dark:text-slate-400">
                         {searchQuery ? 'No users match your search criteria' : 'No users found'}
                       </td>
                     </tr>
@@ -780,8 +780,8 @@ export function UserManagement() {
                               </span>
                             </div>
                             <div className="ml-4">
-                              <div className="text-sm font-medium text-white">{user.full_name}</div>
-                              <div className="text-sm text-slate-400">{user.email}</div>
+                              <div className="text-sm font-medium text-slate-900 dark:text-white">{user.full_name}</div>
+                              <div className="text-sm text-slate-600 dark:text-slate-400">{user.email}</div>
                             </div>
                           </div>
                         </td>
@@ -799,7 +799,7 @@ export function UserManagement() {
                             {user.status}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-400">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600 dark:text-slate-400">
                           {user.last_login ? new Date(user.last_login).toLocaleString() : 'Never'}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">

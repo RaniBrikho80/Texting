@@ -220,7 +220,7 @@ export function DIDManagement() {
         <div className="fixed top-4 right-4 z-50 admin-modal backdrop-blur-sm 
                       rounded-xl px-4 py-3 shadow-lg flex items-center gap-3">
           <Loader2 className="w-5 h-5 text-indigo-400 animate-spin" />
-          <span className="text-sm font-medium text-white">Updating...</span>
+          <span className="text-sm font-medium text-slate-900 dark:text-white">Updating...</span>
         </div>
       )}
       {/* Header - Matching Call History Style */}
@@ -261,7 +261,7 @@ export function DIDManagement() {
               disabled={isRefreshing}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="flex items-center gap-2 px-6 py-3 text-slate-300 hover:text-white
+              className="flex items-center gap-2 px-6 py-3 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white
                        admin-muted hover:bg-gray-100 dark:hover:bg-slate-600/50 border admin-border 
                        rounded-xl transition-all duration-200 font-semibold"
             >
@@ -289,7 +289,7 @@ export function DIDManagement() {
               </div>
               <TrendingUp className="w-5 h-5 text-blue-400" />
             </div>
-            <p className="text-sm font-semibold text-slate-400 mb-2">
+            <p className="text-sm font-semibold text-slate-600 dark:text-slate-400 mb-2">
               Total Phone Numbers
             </p>
             <p className="text-3xl font-bold text-slate-900 dark:text-white">
@@ -311,7 +311,7 @@ export function DIDManagement() {
               </div>
               <TrendingUp className="w-5 h-5 text-emerald-400" />
             </div>
-            <p className="text-sm font-semibold text-slate-400 mb-2">
+            <p className="text-sm font-semibold text-slate-600 dark:text-slate-400 mb-2">
               Monthly Cost
             </p>
             <p className="text-3xl font-bold text-slate-900 dark:text-white">
@@ -370,7 +370,7 @@ export function DIDManagement() {
                     <div className="admin-muted border admin-border rounded-2xl p-6">
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <div>
-                          <label className="block text-sm font-semibold text-slate-300 mb-2">Number Type</label>
+                          <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Number Type</label>
                           <select
                             value={typeFilter}
                             onChange={(e) => setTypeFilter(e.target.value)}
@@ -382,7 +382,7 @@ export function DIDManagement() {
                           </select>
                         </div>
                         <div>
-                          <label className="block text-sm font-semibold text-slate-300 mb-2">Status</label>
+                          <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Status</label>
                           <select
                             value={statusFilter}
                             onChange={(e) => setStatusFilter(e.target.value)}
@@ -416,31 +416,31 @@ export function DIDManagement() {
                 <table className="w-full">
                   <thead className="bg-gradient-to-r from-slate-700/50 to-slate-700/30 border-b border-slate-600/50">
                     <tr>
-                      <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-400">
                         <div className="flex items-center gap-2">
                           <Phone className="w-4 h-4" />
                           Phone Number
                         </div>
                       </th>
-                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
+                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
                         <div className="flex items-center gap-2">
                           <MapPin className="w-4 h-4" />
                           Area Code
                         </div>
                       </th>
-                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
+                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
                         Type
                       </th>
-                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
+                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
                         <div className="flex items-center gap-2">
                           <DollarSign className="w-4 h-4" />
                           Monthly Cost
                         </div>
                       </th>
-                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
+                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
                         Status
                       </th>
-                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
+                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
                         Actions
                       </th>
                     </tr>
@@ -479,7 +479,7 @@ export function DIDManagement() {
                             <Phone className="w-10 h-10 text-slate-400" />
                           </div>
                           <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">No phone numbers found</h3>
-                          <p className="text-slate-400 mb-6">Purchase your first phone number to get started</p>
+                          <p className="text-slate-600 dark:text-slate-400 mb-6">Purchase your first phone number to get started</p>
                           <motion.button
                             onClick={() => setShowSearchModal(true)}
                             whileHover={{ scale: 1.05 }}
@@ -509,12 +509,12 @@ export function DIDManagement() {
                                              flex items-center justify-center border border-blue-400/30">
                                   <TypeIcon className="w-5 h-5 text-blue-400" />
                                 </div>
-                                <span className="text-sm font-semibold text-white font-mono">
+                                <span className="text-sm font-semibold text-slate-900 dark:text-white font-mono">
                                   {formatPhoneNumber(did.phone_number || '')}
                                 </span>
                               </div>
                             </td>
-                            <td className="px-8 py-6 text-sm text-slate-300">
+                            <td className="px-8 py-6 text-sm text-slate-700 dark:text-slate-300">
                               {did.area_code}
                             </td>
                             <td className="px-8 py-6">
@@ -523,7 +523,7 @@ export function DIDManagement() {
                                 {(did.type || '').replace('_', ' ')}
                               </span>
                             </td>
-                            <td className="px-8 py-6 text-sm font-semibold text-white">
+                            <td className="px-8 py-6 text-sm font-semibold text-slate-900 dark:text-white">
                               ${(did.monthly_cost || 0).toFixed(2)}
                             </td>
                             <td className="px-8 py-6">

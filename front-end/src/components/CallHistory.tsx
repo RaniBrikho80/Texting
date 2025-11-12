@@ -226,7 +226,7 @@ export function CallHistory() {
             <AlertCircle className="w-10 h-10 text-red-400" />
           </div>
           <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-4">Failed to Load Call History</h3>
-          <p className="text-slate-400 text-lg mb-8">{error}</p>
+          <p className="text-slate-600 dark:text-slate-400 text-lg mb-8">{error}</p>
           <motion.button
             onClick={handleRefresh}
             whileHover={{ scale: 1.05 }}
@@ -413,7 +413,7 @@ export function CallHistory() {
               <div className="pt-6 mt-6 border-t admin-border">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-sm font-semibold text-slate-300 mb-2">Status</label>
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Status</label>
                     <select 
                       value={localFilters.status}
                       onChange={(e) => setLocalFilters({ ...localFilters, status: e.target.value })}
@@ -435,7 +435,7 @@ export function CallHistory() {
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-semibold text-slate-300 mb-2">Date Range</label>
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Date Range</label>
                     <select 
                       value={localFilters.dateRange}
                       onChange={(e) => setLocalFilters({ ...localFilters, dateRange: e.target.value })}
@@ -526,7 +526,7 @@ export function CallHistory() {
               <Phone className="w-10 h-10 text-slate-400" />
             </div>
             <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">No Call History</h3>
-            <p className="text-slate-400 text-lg">Recent call activity will appear here</p>
+            <p className="text-slate-600 dark:text-slate-400 text-lg">Recent call activity will appear here</p>
           </div>
         </motion.div>
       )}
@@ -549,7 +549,7 @@ export function CallHistory() {
                 >
                   <RefreshCcw className="w-5 h-5 text-blue-400" />
                 </motion.div>
-                <span className="text-white font-medium">Updating...</span>
+                <span className="text-slate-900 dark:text-white font-medium">Updating...</span>
               </div>
             </motion.div>
           )}
@@ -583,10 +583,10 @@ export function CallHistory() {
                         <CallTypeIcon className="w-5 h-5 text-blue-400" />
                       </div>
                       <div className="flex-1">
-                        <div className="font-semibold text-white text-sm">
+                        <div className="font-semibold text-slate-900 dark:text-white text-sm">
                           {callerInfo.displayName}
                         </div>
-                        <div className="text-xs text-slate-400 font-mono">
+                        <div className="text-xs text-slate-600 dark:text-slate-400 font-mono">
                           {formatPhoneNumber(call.to_number)}
                         </div>
                         {callerInfo.subtitle && (
@@ -598,7 +598,7 @@ export function CallHistory() {
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="flex items-center gap-1 text-white font-mono text-sm">
+                      <div className="flex items-center gap-1 text-slate-900 dark:text-white font-mono text-sm">
                         <Clock className="w-3 h-3 text-slate-400" />
                         {formatDuration(call.duration)}
                       </div>
@@ -612,12 +612,12 @@ export function CallHistory() {
                         {call.status}
                       </span>
                       {call.campaign_info && (
-                        <span className="text-slate-400">
+                        <span className="text-slate-600 dark:text-slate-400">
                           Campaign
                         </span>
                       )}
                     </div>
-                    <div className="text-slate-400">
+                    <div className="text-slate-600 dark:text-slate-400">
                       {dateTime.date} • {dateTime.time}
                     </div>
                   </div>
@@ -683,7 +683,7 @@ export function CallHistory() {
                 >
                   <RefreshCcw className="w-5 h-5 text-blue-400" />
                 </motion.div>
-                <span className="text-white font-medium">Updating...</span>
+                <span className="text-slate-900 dark:text-white font-medium">Updating...</span>
               </div>
             </motion.div>
           )}
