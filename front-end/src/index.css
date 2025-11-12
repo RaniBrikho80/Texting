@@ -628,7 +628,7 @@
   }
   
   [data-theme="light"] .admin-surface {
-    background-color: #F5F0EA;
+    background-color: #F5F0EA !important;
   }
   
   /* Admin Card - For content cards within admin pages */
