@@ -379,7 +379,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
   };
 
   const getBalanceStatus = () => {
-    if (!balance) return { color: 'text-slate-400', bg: 'bg-slate-800/50 border-slate-700/50', message: 'Loading...' };
+    if (!balance) return { color: 'text-slate-600 dark:text-slate-400', bg: 'admin-card admin-border', message: 'Loading...' };
     
     if (balance.balance < balance.low_balance_threshold) {
       return { 
@@ -456,8 +456,8 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
             </div>
             {showSkeletonData ? (
               <div className="animate-pulse">
-                <div className="h-9 bg-slate-700/50 rounded w-32 mb-2"></div>
-                <div className="h-4 bg-slate-700/50 rounded w-16"></div>
+                <div className="h-9 admin-muted rounded w-32 mb-2"></div>
+                <div className="h-4 admin-muted rounded w-16"></div>
               </div>
             ) : (
               <>
