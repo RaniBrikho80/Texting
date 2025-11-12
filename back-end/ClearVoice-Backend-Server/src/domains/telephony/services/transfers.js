@@ -13,6 +13,7 @@ import ZoomIntegrationService from './ZoomIntegrationService.js';
 import CallTranscriptService from '../../analytics/services/CallTranscriptService.js';
 import PhoneBookService from './PhoneBookService.js';
 import { emitCallStarted, emitCallUpdated, emitCallEnded } from './campaign-monitor-socket.js';
+import activeCallsSocketEmitter from './ActiveCallsSocketEmitter.js';
 
 // Load environment variables
 dotenv.config();
@@ -2195,9 +2196,9 @@ class CallTracker {
             // This replaces aggressive frontend polling with real-time WebSocket updates
             // CRITICAL: Emit BEFORE debounce check to ensure all state changes reach the frontend
             try {
-                const activeCallsSocketEmitter = await import('./ActiveCallsSocketEmitter.js');
                 // Use batched emit - the emitter has its own debouncing (400ms)
-                activeCallsSocketEmitter.default.emitActiveCallsUpdate(organization_id, activeCallsForOrg);
+                activeCallsSocketEmitter.emitActiveCallsUpdate(organization_id, activeCallsForOrg);
+                logInfo('BROADCAST', `Socket.IO active calls update emitted for org ${organization_id}: ${activeCallsForOrg.length} calls`);
             } catch (socketError) {
                 logWarn('BROADCAST', `Failed to emit socket update for org ${organization_id}: ${socketError.message}`);
                 // Don't fail the broadcast if socket emission fails
