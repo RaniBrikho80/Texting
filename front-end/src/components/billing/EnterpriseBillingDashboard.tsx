@@ -456,8 +456,8 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
             </div>
             {showSkeletonData ? (
               <div className="animate-pulse">
-                <div className="h-9 admin-muted rounded w-32 mb-2"></div>
-                <div className="h-4 admin-muted rounded w-16"></div>
+                <div className="h-9 billing-skeleton rounded w-32 mb-2"></div>
+                <div className="h-4 billing-skeleton rounded w-16"></div>
               </div>
             ) : (
               <>
@@ -469,15 +469,15 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
             )}
           </div>
 
-          <div className="p-6 admin-card rounded-xl border admin-border">
+          <div className="p-6 billing-card rounded-xl border admin-border">
             <div className="flex items-center justify-between mb-2">
               <Activity className="w-6 h-6 text-blue-400" />
               <span className="text-xs text-blue-400">This Month</span>
             </div>
             {showSkeletonData ? (
               <div className="animate-pulse">
-                <div className="h-9 admin-muted rounded w-32 mb-2"></div>
-                <div className="h-4 admin-muted rounded w-24"></div>
+                <div className="h-9 billing-skeleton rounded w-32 mb-2"></div>
+                <div className="h-4 billing-skeleton rounded w-24"></div>
               </div>
             ) : (
               <>
@@ -1390,7 +1390,7 @@ const MetricCard: React.FC<{
   };
 
   return (
-    <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-xl p-4">
+    <div className="billing-muted dark:backdrop-blur-xl border rounded-xl p-4">
       <div className="flex items-center justify-between mb-2">
         <span className={colorClasses[color]}>{icon}</span>
         <span className="text-xs text-slate-500">{subtitle}</span>

@@ -734,6 +734,50 @@
     color: rgb(185, 28, 28);
   }
 
+  /* === Theme-Aware Billing Utilities === */
+  
+  /* Billing Surface - Main billing container backgrounds */
+  .billing-surface {
+    background-color: rgba(30, 41, 59, 0.5);
+    border-color: rgba(71, 85, 105, 0.5);
+  }
+  
+  [data-theme="light"] .billing-surface {
+    background-color: white;
+    border-color: #D6CAC0;
+  }
+  
+  /* Billing Card - Nested cards within billing */
+  .billing-card {
+    background-color: rgba(51, 65, 85, 0.3);
+    border-color: rgba(71, 85, 105, 0.5);
+  }
+  
+  [data-theme="light"] .billing-card {
+    background-color: #F9F5EF;
+    border-color: #D6CAC0;
+  }
+  
+  /* Billing Skeleton - Loading states */
+  .billing-skeleton {
+    background-color: rgba(71, 85, 105, 0.5);
+  }
+  
+  [data-theme="light"] .billing-skeleton {
+    background-color: #E5DBD1;
+  }
+  
+  /* Billing Muted - Subtle backgrounds (stats, metrics) */
+  .billing-muted {
+    background-color: rgba(51, 65, 85, 0.5);
+    border-color: rgba(71, 85, 105, 0.5);
+  }
+  
+  [data-theme="light"] .billing-muted {
+    background-color: #F2E9E1;
+    border-color: #CBBEB3;
+  }
+
   /* === Theme-Aware Sidebar Action Buttons === */
   
   /* Neutral/Secondary Button (Organizations) */
