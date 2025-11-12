@@ -371,92 +371,10 @@ export function BillingManagement({ organization, onShowPlanChangeModal }: Billi
     );
   }
 
-  // Theme-aware background gradients
-  console.log('[BillingManagement] Theme:', theme);
-  const backgroundStyle = theme === 'dark' 
-    ? `
-        radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
-        linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
-        radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
-        radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
-      `
-    : `
-        radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(139, 92, 246, 0.05) 0%, transparent 50%),
-        linear-gradient(135deg, #F5F0EA 0%, #EAE1D8 25%, #F5F0EA 50%, #EAE1D8 75%, #F5F0EA 100%),
-        radial-gradient(ellipse at 70% 80%, rgba(99, 102, 241, 0.03) 0%, transparent 50%),
-        radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.03) 0%, transparent 50%)
-      `;
-
   return (
-    <div 
-      className="min-h-screen relative overflow-hidden"
-      style={{
-        background: backgroundStyle
-      }}
+    <div className="relative"
     >
-      {/* Floating particles background */}
-      <div className="absolute inset-0 overflow-hidden">
-        {Array.from({ length: 30 }).map((_, i) => (
-          <motion.div
-            key={i}
-            className="absolute w-1 h-1 bg-white/10 rounded-full"
-            style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`
-            }}
-            animate={{
-              y: [0, -30, 0],
-              opacity: [0.1, 0.6, 0.1],
-              scale: [1, 2, 1]
-            }}
-            transition={{
-              duration: 6 + Math.random() * 4,
-              repeat: Infinity,
-              delay: Math.random() * 8,
-              ease: "easeInOut"
-            }}
-          />
-        ))}
-      </div>
-
-      {/* Ambient lighting effects */}
-      <motion.div
-        className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl"
-        style={{
-          background: `radial-gradient(circle, #3b82f6 0%, transparent 70%)`,
-          transform: `translate(${mousePosition.x * 0.02}px, ${mousePosition.y * 0.02}px)`
-        }}
-        animate={{
-          scale: [1, 1.2, 1],
-          opacity: [0.1, 0.3, 0.1]
-        }}
-        transition={{
-          duration: 8,
-          repeat: Infinity,
-          ease: "easeInOut"
-        }}
-      />
-      <motion.div
-        className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full opacity-15 blur-3xl"
-        style={{
-          background: `radial-gradient(circle, #8b5cf6 0%, transparent 70%)`,
-          transform: `translate(${mousePosition.x * -0.03}px, ${mousePosition.y * -0.03}px)`
-        }}
-        animate={{
-          scale: [1.2, 1, 1.2],
-          opacity: [0.15, 0.25, 0.15]
-        }}
-        transition={{
-          duration: 10,
-          repeat: Infinity,
-          ease: "easeInOut"
-        }}
-      />
-
-      {/* Main Content */}
-      <div className="relative z-10">
-        <BillingTab billingData={billingData} loading={loading} />
-      </div>
+      <BillingTab billingData={billingData} loading={loading} />
     </div>
   );
 }
