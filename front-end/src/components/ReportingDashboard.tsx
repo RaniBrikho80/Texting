@@ -226,36 +226,36 @@ export function ReportingDashboard() {
       {/* Header */}
       <motion.div 
         variants={itemVariants}
-        className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
+        className="admin-card rounded-xl border admin-border p-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 lg:mb-8 gap-3 sm:gap-4">
           <div className="flex items-center gap-3 sm:gap-4 lg:gap-6">
             <div className="flex-shrink-0">
-              <div className="w-12 h-12 bg-slate-700 rounded-lg flex items-center justify-center">
-                <BarChart3 className="w-6 h-6 text-white" />
+              <div className="w-12 h-12 admin-muted rounded-lg flex items-center justify-center">
+                <BarChart3 className="w-6 h-6 text-slate-900 dark:text-white" />
               </div>
             </div>
             <div className="min-w-0">
-              <h3 className="text-3xl font-bold text-white">System Analytics</h3>
+              <h3 className="text-3xl font-bold text-slate-900 dark:text-white">System Analytics</h3>
             </div>
           </div>
           
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 lg:gap-4 w-full sm:w-auto">
             {lastFetchTime && (
-              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-slate-700 border border-slate-600 
-                            rounded-lg text-slate-300 text-sm">
+              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 admin-muted border admin-border 
+                            rounded-lg text-slate-700 dark:text-slate-300 text-sm">
                 <div className="w-2 h-2 bg-emerald-400 rounded-full" />
                 <span>Live Data</span>
               </div>
             )}
             <div className="relative flex-1 sm:flex-initial">
-              <Filter className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
+              <Filter className="absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 w-4 h-4 sm:w-5 sm:h-5 text-slate-600 dark:text-slate-400" />
               <select
                 value={dateRange}
                 onChange={(e) => setDateRange(e.target.value)}
-                className="w-full sm:w-auto pl-10 pr-4 py-2 border border-slate-600 rounded-lg 
+                className="w-full sm:w-auto pl-10 pr-4 py-2 border admin-border rounded-lg 
                          focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500
-                         bg-slate-700 text-sm text-white
-                         hover:border-slate-500 transition-colors duration-200"
+                         admin-muted text-sm text-slate-900 dark:text-white
+                         hover:border-slate-400 dark:hover:border-slate-500 transition-colors duration-200"
               >
                 <option value="7days">7 Days</option>
                 <option value="30days">30 Days</option>
@@ -266,8 +266,8 @@ export function ReportingDashboard() {
             <button
               onClick={handleRefresh}
               disabled={refreshing}
-              className="flex items-center gap-2 px-4 py-2 text-slate-300 bg-slate-700 
-                       hover:bg-slate-600 hover:text-white border border-slate-600 
+              className="flex items-center gap-2 px-4 py-2 text-slate-700 dark:text-slate-300 admin-muted 
+                       hover:bg-slate-200 dark:hover:bg-slate-600 hover:text-slate-900 dark:hover:text-white border admin-border 
                        rounded-lg transition-colors duration-200 text-sm"
             >
               <RefreshCcw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
@@ -288,14 +288,14 @@ export function ReportingDashboard() {
                 key={key}
                 variants={itemVariants}
                 transition={{ delay: index * 0.05 }}
-                className="p-4 bg-slate-800/50 rounded-xl border border-slate-700/50">
+                className="p-4 admin-card rounded-xl border admin-border">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-slate-700 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <IconComponent className="w-5 h-5 text-slate-300" />
+                  <div className="w-10 h-10 admin-muted rounded-lg flex items-center justify-center flex-shrink-0">
+                    <IconComponent className="w-5 h-5 text-slate-700 dark:text-slate-300" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm text-slate-400 mb-1">{metric.label}</p>
-                    <p className="text-xl font-semibold text-white">
+                    <p className="text-sm text-slate-600 dark:text-slate-400 mb-1">{metric.label}</p>
+                    <p className="text-xl font-semibold text-slate-900 dark:text-white">
                       {metric.value}
                     </p>
                   </div>
@@ -311,12 +311,12 @@ export function ReportingDashboard() {
         {/* Call Completion Rate Donut Chart */}
         <motion.div 
           variants={itemVariants}
-          className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
+          className="admin-card rounded-xl border admin-border p-6">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 bg-slate-700 rounded-lg flex items-center justify-center">
-              <TrendingUp className="w-5 h-5 text-slate-300" />
+            <div className="w-10 h-10 admin-muted rounded-lg flex items-center justify-center">
+              <TrendingUp className="w-5 h-5 text-slate-700 dark:text-slate-300" />
             </div>
-            <h3 className="text-lg font-semibold text-white">Call Completion Rate</h3>
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Call Completion Rate</h3>
           </div>
           <div className="h-48 sm:h-64 lg:h-80">
             {analyticsData?.chartData?.chartData?.some((item: any) => item.value > 0) ? (
@@ -348,7 +348,7 @@ export function ReportingDashboard() {
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full flex items-center justify-center text-slate-400">
+              <div className="h-full flex items-center justify-center text-slate-600 dark:text-slate-400">
                 No call completion data available
               </div>
             )}
@@ -358,12 +358,12 @@ export function ReportingDashboard() {
         {/* Daily Activity Line Chart */}
         <motion.div 
           variants={itemVariants}
-          className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6">
+          className="admin-card rounded-xl border admin-border p-6">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 bg-slate-700 rounded-lg flex items-center justify-center">
-              <Activity className="w-5 h-5 text-slate-300" />
+            <div className="w-10 h-10 admin-muted rounded-lg flex items-center justify-center">
+              <Activity className="w-5 h-5 text-slate-700 dark:text-slate-300" />
             </div>
-            <h3 className="text-lg font-semibold text-white">Daily Activity</h3>
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Daily Activity</h3>
           </div>
           <div className="h-48 sm:h-64 lg:h-80">
             {analyticsData?.dailyActivity?.length ? (
@@ -401,7 +401,7 @@ export function ReportingDashboard() {
                 </LineChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full flex items-center justify-center text-slate-400">
+              <div className="h-full flex items-center justify-center text-slate-600 dark:text-slate-400">
                 No daily activity data available
               </div>
             )}
@@ -413,21 +413,21 @@ export function ReportingDashboard() {
       <div className="flex justify-center">
         <motion.div 
           variants={itemVariants}
-          className="bg-slate-800/50 rounded-xl border border-slate-700/50 p-6 w-full max-w-md">
+          className="admin-card rounded-xl border admin-border p-6 w-full max-w-md">
           <div className="flex items-center gap-4 mb-4">
-            <div className="w-12 h-12 bg-slate-700 rounded-lg flex items-center justify-center">
-              <Building2 className="w-6 h-6 text-slate-300" />
+            <div className="w-12 h-12 admin-muted rounded-lg flex items-center justify-center">
+              <Building2 className="w-6 h-6 text-slate-700 dark:text-slate-300" />
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-white">System Health</h3>
-              <p className="text-sm text-slate-400">System health</p>
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">System Health</h3>
+              <p className="text-sm text-slate-600 dark:text-slate-400">System health</p>
             </div>
           </div>
           <div className="mt-4">
-            <div className="text-3xl font-semibold mb-2 text-white">
+            <div className="text-3xl font-semibold mb-2 text-slate-900 dark:text-white">
               Operational
             </div>
-            <div className="flex items-center gap-2 text-sm text-slate-400">
+            <div className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
               <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
               <span>All systems operational</span>
             </div>
@@ -454,7 +454,7 @@ export function ReportingDashboard() {
       {/* Last Update Indicator */}
       {lastFetchTime && !loading && (
         <div className="text-center">
-          <span className="text-sm text-slate-500">
+          <span className="text-sm text-slate-500 dark:text-slate-500">
             Analytics last updated: {lastFetchTime.toLocaleTimeString()}
           </span>
         </div>

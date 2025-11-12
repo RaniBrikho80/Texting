@@ -200,13 +200,13 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
 
       {/* Sidebar */}
       <nav className={`hidden md:flex fixed top-0 left-0 bottom-0 w-72 z-50 transition-all duration-200 
-                      bg-slate-800/50 backdrop-blur-xl border-r border-slate-700/50 ${
+                      bg-[#EAE1D8] dark:bg-slate-800/50 backdrop-blur-xl border-r border-slate-300 dark:border-slate-700/50 ${
         isScrolled ? 'shadow-[1px_0_3px_rgba(0,0,0,0.05)]' : ''
       }`}>
         <div className="flex flex-col h-full">
           {/* Logo */}
-          <div className="p-3 border-b border-slate-600/50">
-            <div className="w-full aspect-video rounded-lg overflow-hidden bg-slate-800/50 border border-slate-700/50 relative">
+          <div className="p-3 border-b border-slate-300 dark:border-slate-600/50">
+            <div className="w-full aspect-video rounded-lg overflow-hidden bg-slate-200 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700/50 relative">
               <video
                 src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/videos/adminpanelvideo.mp4?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJ2aWRlb3MvYWRtaW5wYW5lbHZpZGVvLm1wNCIsImlhdCI6MTc1Mjk3OTcwNCwiZXhwIjoxOTEwNjU5NzA0fQ._sDF64Qt90fka3p7zLo_hcWMueFUBQNE937LyuuYYk8"
                 autoPlay
@@ -231,18 +231,18 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
                     ? activeSection === 'Outbound' 
                       ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg ring-2 ring-purple-300/40'
                       : `bg-gradient-to-r ${item.gradient} text-white shadow-lg`
-                    : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                    : 'text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-300/50 dark:hover:bg-slate-700/50'
                 }`}
                 onClick={() => handleSectionChange(item.label)}
               >
                 <div className="flex items-center space-x-3">
                   <item.icon className={`w-5 h-5 ${
-                    activeSection === item.label ? 'text-white' : 'text-slate-500'
+                    activeSection === item.label ? 'text-white' : 'text-slate-600 dark:text-slate-500'
                   }`} />
                   <div className="flex flex-col items-start">
                     <span className="font-medium">{item.label}</span>
                     <span className={`text-xs ${
-                      activeSection === item.label ? 'text-white/80' : 'text-slate-500'
+                      activeSection === item.label ? 'text-white/80' : 'text-slate-600 dark:text-slate-500'
                     }`}>
                       {item.description}
                     </span>
@@ -255,14 +255,14 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
       </nav>
 
       {/* Top Bar */}
-      <div className="fixed top-0 left-0 right-0 bg-slate-900/80 backdrop-blur-xl border-b border-slate-700/50 shadow-xl z-40 md:pl-72">
+      <div className="fixed top-0 left-0 right-0 bg-[#F5F0EA]/95 dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-300 dark:border-slate-700/50 shadow-xl z-40 md:pl-72">
         <div className="px-3 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14 sm:h-16">
             <div className="flex items-center gap-3">
               {/* Mobile Menu Button */}
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="md:hidden p-1.5 text-slate-400 hover:text-white focus:outline-none"
+                className="md:hidden p-1.5 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white focus:outline-none"
               >
                 {isMobileMenuOpen ? (
                   <X className="w-5 h-5" />
@@ -272,14 +272,16 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
               </button>
               
               {/* Mobile Title - Only show on mobile */}
-              <span className="md:hidden text-base font-bold text-white">Admin Panel</span>
+              <span className="md:hidden text-base font-bold text-slate-900 dark:text-white">Admin Panel</span>
             </div>
           
             {/* Return to Dashboard Button - Mobile Optimized */}
             <button
               onClick={handleReturn}
-              className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 text-slate-300 bg-slate-700/50 
-                       hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
+              className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 
+                       text-slate-700 dark:text-slate-300 bg-slate-300/50 dark:bg-slate-700/50 
+                       hover:bg-slate-400/50 dark:hover:bg-slate-600/50 hover:text-slate-900 dark:hover:text-white 
+                       border border-slate-400 dark:border-slate-600/50 hover:border-slate-500 dark:hover:border-slate-500/50 
                        rounded-lg transition-all duration-200 shadow-lg hover:shadow-xl
                        backdrop-blur-sm font-medium text-xs sm:text-sm"
             >
@@ -313,14 +315,14 @@ export function AdminPanel({ onSectionChange }: AdminPanelProps) {
               transition={{ type: "spring", stiffness: 300, damping: 30 }}
               className="w-full max-w-sm pointer-events-auto"
             >
-              <div className="bg-slate-800/95 backdrop-blur-xl border border-slate-600/50 
+              <div className="admin-modal backdrop-blur-xl border admin-border 
                             rounded-2xl shadow-2xl max-h-[85vh] overflow-hidden">
               {/* Modal Header */}
-              <div className="flex items-center justify-between p-4 border-b border-slate-700/50">
-                <h2 className="text-lg font-bold text-white">Admin Panel</h2>
+              <div className="flex items-center justify-between p-4 border-b admin-border">
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">Admin Panel</h2>
                 <button
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50 transition-colors"
+                  className="p-1.5 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-300/50 dark:hover:bg-slate-700/50 transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>
