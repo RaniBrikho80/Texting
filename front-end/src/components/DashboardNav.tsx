@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import ReactDOM from 'react-dom';
 import { useLocation, Link, useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
-import { Home, Briefcase, Calendar, FileText, Menu, X, Cable as Cannabis, LayoutDashboard, Users, Star, Bot, Car, Phone, PhoneCall, PhoneIncoming, ChevronDown, ChevronRight, Wrench, MessageSquare, Zap, Settings } from 'lucide-react';
+import { Home, Briefcase, Calendar, FileText, Menu, X, Cable as Cannabis, LayoutDashboard, Users, Star, Bot, Car, Phone, PhoneCall, PhoneIncoming, ChevronDown, ChevronRight, Wrench, MessageSquare, Zap, Settings, Lock } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -90,7 +90,7 @@ const allNavItems = [
     label: 'AI Texting',
     icon: MessageSquare,
     description: 'AI-powered SMS campaigns',
-    featureKey: null,
+    featureKey: 'ai_texting_beta',
     isParent: true,
     children: [
       {
