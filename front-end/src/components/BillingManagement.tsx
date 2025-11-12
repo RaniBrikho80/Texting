@@ -11,6 +11,7 @@ import AddFundsModal from './AddFundsModal';
 import { AutoRechargeModal } from './AutoRechargeModal';
 import { useOrganization } from '../lib/context';
 import { BillingTab } from './billing/BillingTab';
+import { useTheme } from '../contexts/ThemeContext';
 
 // Define comprehensive interfaces for the new API structure
 interface BillingOverviewResponse {
@@ -83,6 +84,7 @@ interface BillingManagementProps {
 export function BillingManagement({ organization, onShowPlanChangeModal }: BillingManagementProps) {
   const { organization: currentOrg } = useOrganization();
   const billingOrg = organization || currentOrg;
+  const { theme } = useTheme();
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
   // Main billing data state
@@ -369,16 +371,26 @@ export function BillingManagement({ organization, onShowPlanChangeModal }: Billi
     );
   }
 
+  // Theme-aware background gradients
+  const backgroundStyle = theme === 'dark' 
+    ? `
+        radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+        linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
+        radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
+        radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
+      `
+    : `
+        radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(139, 92, 246, 0.05) 0%, transparent 50%),
+        linear-gradient(135deg, #F5F0EA 0%, #EAE1D8 25%, #F5F0EA 50%, #EAE1D8 75%, #F5F0EA 100%),
+        radial-gradient(ellipse at 70% 80%, rgba(99, 102, 241, 0.03) 0%, transparent 50%),
+        radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.03) 0%, transparent 50%)
+      `;
+
   return (
     <div 
       className="min-h-screen relative overflow-hidden"
       style={{
-        background: `
-          radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
-          linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%),
-          radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%),
-          radial-gradient(ellipse at 20% 60%, rgba(59, 130, 246, 0.1) 0%, transparent 50%)
-        `
+        background: backgroundStyle
       }}
     >
       {/* Floating particles background */}
