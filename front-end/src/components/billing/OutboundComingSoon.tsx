@@ -199,10 +199,10 @@ export function OutboundComingSoon({ organizationId }: OutboundComingSoonProps) 
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{ delay: 0.2 * index + 1, duration: 0.6 }}
                   whileHover={{ scale: 1.05, y: -5 }}
-                  className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50
+                  className="billing-surface backdrop-blur-xl rounded-2xl p-8 border admin-border
                            shadow-[0_8px_24px_rgba(0,0,0,0.3)]
                            hover:shadow-[0_12px_32px_rgba(147,51,234,0.3)]
-                           hover:border-slate-600/50 transition-all duration-300 group"
+                           hover:admin-border transition-all duration-300 group"
                 >
                   <motion.div 
                     className={`w-16 h-16 rounded-2xl bg-gradient-to-r ${color} 
@@ -231,7 +231,7 @@ export function OutboundComingSoon({ organizationId }: OutboundComingSoonProps) 
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1.2, duration: 0.8 }}
             className="bg-gradient-to-br from-slate-800/50 to-purple-900/20 backdrop-blur-xl 
-                     rounded-3xl border border-slate-700/50 p-12 text-center
+                     rounded-3xl border admin-border p-12 text-center
                      shadow-[0_20px_60px_rgba(0,0,0,0.4)]"
           >
             <div className="max-w-2xl mx-auto">
@@ -259,7 +259,7 @@ export function OutboundComingSoon({ organizationId }: OutboundComingSoonProps) 
                     placeholder="Enter your email address"
                     required
                     disabled={signupStatus === 'loading'}
-                    className="flex-1 px-6 py-4 bg-slate-700/50 border border-slate-600/50 rounded-xl
+                    className="flex-1 px-6 py-4 billing-muted border admin-border rounded-xl
                              text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none
                              transition-all duration-300 shadow-sm"
                   />
@@ -321,7 +321,7 @@ export function OutboundComingSoon({ organizationId }: OutboundComingSoonProps) 
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 1.4, duration: 0.8 }}
-          className="text-center mt-16 p-8 bg-slate-800/30 backdrop-blur-xl rounded-2xl border border-slate-700/50"
+          className="text-center mt-16 p-8 billing-card backdrop-blur-xl rounded-2xl border admin-border"
         >
           <h3 className="text-xl font-bold text-white mb-4">
             Have Specific Questions?

@@ -57,22 +57,22 @@ export function AnalyticsDashboard({
 
   if (loading || !analyticsData) {
     return (
-      <div className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700/50 p-8
+      <div className="billing-surface backdrop-blur-xl rounded-3xl border admin-border p-8
                     shadow-[0_8px_24px_rgba(0,0,0,0.3)] h-96">
         <div className="animate-pulse space-y-6">
           <div className="flex items-center justify-between">
-            <div className="h-8 bg-slate-600/50 rounded w-48" />
-            <div className="h-10 bg-slate-600/50 rounded w-32" />
+            <div className="h-8 billing-skeleton rounded w-48" />
+            <div className="h-10 billing-skeleton rounded w-32" />
           </div>
           <div className="grid grid-cols-4 gap-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="space-y-3">
-                <div className="h-8 bg-slate-600/50 rounded w-16" />
-                <div className="h-4 bg-slate-600/50 rounded w-20" />
+                <div className="h-8 billing-skeleton rounded w-16" />
+                <div className="h-4 billing-skeleton rounded w-20" />
               </div>
             ))}
           </div>
-          <div className="h-64 bg-slate-600/50 rounded-xl" />
+          <div className="h-64 billing-skeleton rounded-xl" />
         </div>
       </div>
     );
@@ -103,7 +103,7 @@ export function AnalyticsDashboard({
       initial={{ opacity: 0, y: 20, scale: 0.95 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700/50 p-8
+      className="billing-surface backdrop-blur-xl rounded-3xl border admin-border p-8
                shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
     >
       {/* Header */}
@@ -123,7 +123,7 @@ export function AnalyticsDashboard({
           <select
             value={timeframe}
             onChange={(e) => onTimeframeChange(e.target.value)}
-            className="px-4 py-2 bg-slate-700/50 border border-slate-600/50 rounded-xl
+            className="px-4 py-2 billing-muted border admin-border rounded-xl
                      text-white focus:border-cyan-400 focus:outline-none
                      transition-all duration-300"
           >
@@ -137,8 +137,8 @@ export function AnalyticsDashboard({
               onClick={onRefresh}
               whileHover={{ scale: 1.05, rotate: 180 }}
               whileTap={{ scale: 0.95 }}
-              className="p-2 bg-slate-700/50 border border-slate-600/50 rounded-lg
-                       text-slate-300 hover:text-white hover:bg-slate-600/50
+              className="p-2 billing-muted border admin-border rounded-lg
+                       text-slate-300 hover:text-white hover:billing-skeleton
                        transition-all duration-300"
             >
               <RefreshCcw className="w-5 h-5" />
@@ -151,8 +151,8 @@ export function AnalyticsDashboard({
               onClick={() => setShowExportMenu(!showExportMenu)}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="flex items-center gap-2 px-4 py-2 bg-slate-700/50 border border-slate-600/50 
-                       text-slate-300 hover:text-white hover:bg-slate-600/50
+              className="flex items-center gap-2 px-4 py-2 billing-muted border admin-border 
+                       text-slate-300 hover:text-white hover:billing-skeleton
                        rounded-xl transition-all duration-300"
             >
               <Download className="w-4 h-4" />
@@ -166,20 +166,20 @@ export function AnalyticsDashboard({
                   initial={{ opacity: 0, y: -10, scale: 0.95 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -10, scale: 0.95 }}
-                  className="absolute top-full right-0 mt-2 bg-slate-800/95 backdrop-blur-xl 
-                           border border-slate-700/50 rounded-xl shadow-2xl py-2 min-w-32 z-10"
+                  className="absolute top-full right-0 mt-2 billing-surface backdrop-blur-xl 
+                           border admin-border rounded-xl shadow-2xl py-2 min-w-32 z-10"
                 >
                   <button
                     onClick={() => handleExport('pdf')}
                     className="w-full text-left px-4 py-2 text-slate-300 hover:text-white 
-                             hover:bg-slate-700/50 transition-colors text-sm"
+                             hover:billing-muted transition-colors text-sm"
                   >
                     Export PDF
                   </button>
                   <button
                     onClick={() => handleExport('csv')}
                     className="w-full text-left px-4 py-2 text-slate-300 hover:text-white 
-                             hover:bg-slate-700/50 transition-colors text-sm"
+                             hover:billing-muted transition-colors text-sm"
                   >
                     Export CSV
                   </button>
@@ -230,8 +230,8 @@ export function AnalyticsDashboard({
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.1, duration: 0.4 }}
               whileHover={{ scale: 1.02, y: -2 }}
-              className="bg-slate-700/30 rounded-xl p-4 border border-slate-600/50
-                       hover:border-slate-500/50 transition-all duration-300"
+              className="billing-card rounded-xl p-4 border admin-border
+                       hover:admin-border transition-all duration-300"
             >
               <div className="flex items-center gap-3 mb-3">
                 <div className={`w-10 h-10 rounded-lg bg-gradient-to-r ${metric.color} 
@@ -268,7 +268,7 @@ export function AnalyticsDashboard({
               className={`flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-all duration-200
                        ${isActive 
                          ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/50' 
-                         : 'bg-slate-700/30 text-slate-400 hover:text-white border border-slate-600/50'
+                         : 'billing-card text-slate-400 hover:text-white border admin-border'
                        }`}
             >
               <Icon className="w-4 h-4" />
@@ -279,7 +279,7 @@ export function AnalyticsDashboard({
       </div>
 
       {/* Chart Display */}
-      <div className="h-80 bg-slate-700/30 rounded-xl p-6 border border-slate-600/50">
+      <div className="h-80 billing-card rounded-xl p-6 border admin-border">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeChart}
@@ -396,7 +396,7 @@ export function AnalyticsDashboard({
 
       {/* Insights Section */}
       <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-slate-700/30 rounded-xl p-4 border border-slate-600/50">
+        <div className="billing-card rounded-xl p-4 border admin-border">
           <div className="flex items-center gap-2 mb-2">
             <TrendingUp className="w-4 h-4 text-emerald-400" />
             <span className="font-semibold text-white text-sm">Growth Rate</span>
@@ -408,7 +408,7 @@ export function AnalyticsDashboard({
           <div className="text-slate-400 text-xs">vs previous period</div>
         </div>
 
-        <div className="bg-slate-700/30 rounded-xl p-4 border border-slate-600/50">
+        <div className="billing-card rounded-xl p-4 border admin-border">
           <div className="flex items-center gap-2 mb-2">
             <Shield className="w-4 h-4 text-purple-400" />
             <span className="font-semibold text-white text-sm">Spam Savings</span>
@@ -419,7 +419,7 @@ export function AnalyticsDashboard({
           <div className="text-slate-400 text-xs">cost avoided</div>
         </div>
 
-        <div className="bg-slate-700/30 rounded-xl p-4 border border-slate-600/50">
+        <div className="billing-card rounded-xl p-4 border admin-border">
           <div className="flex items-center gap-2 mb-2">
             <DollarSign className="w-4 h-4 text-amber-400" />
             <span className="font-semibold text-white text-sm">Cost/Call</span>

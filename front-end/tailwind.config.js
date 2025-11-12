@@ -46,5 +46,28 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    function({ addUtilities }) {
+      addUtilities({
+        '.billing-hover-muted:hover': {
+          'background-color': 'rgba(71, 85, 105, 0.5)',
+        },
+        '.billing-hover-surface:hover': {
+          'background-color': 'rgba(51, 65, 85, 0.5)',
+        },
+        '.billing-hover-text:hover': {
+          'color': 'white',
+        },
+        '[data-theme="light"] .billing-hover-muted:hover': {
+          'background-color': '#D5CAC0',
+        },
+        '[data-theme="light"] .billing-hover-surface:hover': {
+          'background-color': '#E8DDD5',
+        },
+        '[data-theme="light"] .billing-hover-text:hover': {
+          'color': 'rgb(30, 41, 59)',
+        },
+      });
+    }
+  ],
 };

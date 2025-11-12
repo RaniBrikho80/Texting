@@ -116,7 +116,7 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
                   type="number"
                   value={customAmount}
                   onChange={(e) => setCustomAmount(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-700 rounded-lg
+                  className="w-full pl-10 pr-4 py-2.5 bg-slate-900 border admin-border rounded-lg
                            text-white focus:border-emerald-500 focus:outline-none focus:ring-2 
                            focus:ring-emerald-500/20 transition-all"
                   placeholder="200"

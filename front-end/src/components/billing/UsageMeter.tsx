@@ -31,7 +31,7 @@ export function UsageMeter({
       case 'warning': return 'text-amber-400 bg-amber-500/10 border-amber-400/50';
       case 'exceeded': return 'text-red-400 bg-red-500/10 border-red-400/50';
       case 'unlimited': return 'text-blue-400 bg-blue-500/10 border-blue-400/50';
-      default: return 'text-slate-400 bg-slate-500/10 border-slate-400/50';
+      default: return 'text-slate-400 billing-card admin-border';
     }
   };
 

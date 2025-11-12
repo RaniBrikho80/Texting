@@ -91,8 +91,8 @@ export function QuotaMonitor({
       default:
         return {
           icon: Shield,
-          color: 'text-slate-400 bg-slate-500/10 border-slate-400/50',
-          bgColor: 'bg-slate-500/10',
+          color: 'text-slate-400 billing-card admin-border',
+          bgColor: 'billing-card',
           message: 'Status unknown',
           canAcceptCalls: false
         };

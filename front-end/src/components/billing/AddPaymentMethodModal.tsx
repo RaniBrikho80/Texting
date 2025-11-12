@@ -130,7 +130,7 @@ const PaymentMethodForm: React.FC<{
                 <label className="block text-sm font-medium text-slate-300 mb-2">
                   Card Information
                 </label>
-                <div className="p-3 bg-slate-900/50 border border-slate-700/50 rounded-lg">
+                <div className="p-3 billing-surface border border-slate-700/50 rounded-lg">
                   <CardElement
                     options={{
                       style: {
@@ -244,7 +244,7 @@ const AddPaymentMethodModal: React.FC<AddPaymentMethodModalProps> = ({
           initial={{ scale: 0.95, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.95, opacity: 0 }}
-          className="bg-slate-800 border border-slate-700 rounded-2xl p-5 max-w-md w-full 
+          className="billing-surface border admin-border rounded-2xl p-5 max-w-md w-full 
                    shadow-2xl mt-40"
           onClick={(e) => e.stopPropagation()}
         >

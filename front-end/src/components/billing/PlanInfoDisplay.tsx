@@ -69,20 +69,20 @@ export function PlanInfoDisplay({
 
   if (loading) {
     return (
-      <div className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700/50 p-8
+      <div className="billing-surface backdrop-blur-xl rounded-3xl border admin-border p-8
                     shadow-[0_8px_24px_rgba(0,0,0,0.3)] h-96">
         <div className="animate-pulse space-y-6">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 bg-slate-600/50 rounded-2xl" />
+            <div className="w-16 h-16 billing-skeleton rounded-2xl" />
             <div className="space-y-2">
-              <div className="h-6 bg-slate-600/50 rounded w-48" />
-              <div className="h-4 bg-slate-600/50 rounded w-32" />
+              <div className="h-6 billing-skeleton rounded w-48" />
+              <div className="h-4 billing-skeleton rounded w-32" />
             </div>
           </div>
           <div className="space-y-3">
-            <div className="h-4 bg-slate-600/50 rounded w-full" />
-            <div className="h-4 bg-slate-600/50 rounded w-3/4" />
-            <div className="h-4 bg-slate-600/50 rounded w-1/2" />
+            <div className="h-4 billing-skeleton rounded w-full" />
+            <div className="h-4 billing-skeleton rounded w-3/4" />
+            <div className="h-4 billing-skeleton rounded w-1/2" />
           </div>
         </div>
       </div>
@@ -94,7 +94,7 @@ export function PlanInfoDisplay({
       initial={{ opacity: 0, y: 20, scale: 0.95 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700/50 p-8
+      className="billing-surface backdrop-blur-xl rounded-3xl border admin-border p-8
                shadow-[0_8px_24px_rgba(0,0,0,0.3)]
                hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-all duration-300"
     >
@@ -139,7 +139,7 @@ export function PlanInfoDisplay({
       {/* Plan Details */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
         {/* Included Calls */}
-        <div className="bg-slate-700/30 rounded-xl p-6 border border-slate-600/50">
+        <div className="billing-card rounded-xl p-6 border admin-border">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 bg-emerald-500/20 rounded-lg flex items-center justify-center">
               <Phone className="w-5 h-5 text-emerald-400" />
@@ -160,7 +160,7 @@ export function PlanInfoDisplay({
         </div>
 
         {/* Next Billing */}
-        <div className="bg-slate-700/30 rounded-xl p-6 border border-slate-600/50">
+        <div className="billing-card rounded-xl p-6 border admin-border">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-10 h-10 bg-blue-500/20 rounded-lg flex items-center justify-center">
               <Calendar className="w-5 h-5 text-blue-400" />
@@ -217,7 +217,7 @@ export function PlanInfoDisplay({
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: index * 0.1, duration: 0.3 }}
-                className="flex items-center gap-3 p-3 bg-slate-700/30 rounded-lg border border-slate-600/50"
+                className="flex items-center gap-3 p-3 billing-card rounded-lg border admin-border"
               >
                 <FeatureIcon className="w-4 h-4 text-emerald-400" />
                 <span className="text-slate-300 font-medium">{feature}</span>
@@ -263,9 +263,9 @@ export function PlanInfoDisplay({
             whileHover={{ scale: 1.02, y: -2 }}
             whileTap={{ scale: 0.98 }}
             className="flex-1 flex items-center justify-center gap-2 px-6 py-3 
-                     bg-slate-700/50 text-slate-300 hover:text-white
-                     border border-slate-600/50 hover:border-slate-500/50 
-                     rounded-xl hover:bg-slate-600/50 transition-all duration-200 
+                     billing-muted text-slate-300 hover:text-white
+                     border admin-border hover:admin-border 
+                     rounded-xl hover:billing-skeleton transition-all duration-200 
                      shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 font-semibold"
           >
             <Settings className="w-5 h-5" />

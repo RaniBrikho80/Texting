@@ -62,8 +62,8 @@ export function AutoBillingConfig({ organizationId }: AutoBillingConfigProps) {
     return (
       <div className="bg-slate-800/50 rounded-xl p-6 border border-slate-700/50">
         <div className="animate-pulse space-y-4">
-          <div className="h-4 bg-slate-700 rounded w-1/3"></div>
-          <div className="h-20 bg-slate-700 rounded"></div>
+          <div className="h-4 billing-muted rounded w-1/3"></div>
+          <div className="h-20 billing-muted rounded"></div>
         </div>
       </div>
     );
@@ -136,14 +136,14 @@ export function AutoBillingConfig({ organizationId }: AutoBillingConfigProps) {
                 min="100"
                 max="1000"
                 step="50"
-                className="w-full pl-10 pr-4 py-3 bg-slate-700/50 border border-slate-600 rounded-xl text-white focus:outline-none focus:border-purple-500 transition-colors"
+                className="w-full pl-10 pr-4 py-3 bg-slate-700/50 border admin-border rounded-xl text-white focus:outline-none focus:border-purple-500 transition-colors"
               />
             </div>
             <div className="text-slate-400">
               <select
                 value={thresholdDollars}
                 onChange={(e) => setThresholdDollars(parseFloat(e.target.value))}
-                className="px-4 py-3 bg-slate-700/50 border border-slate-600 rounded-xl text-white focus:outline-none focus:border-purple-500 transition-colors"
+                className="px-4 py-3 bg-slate-700/50 border admin-border rounded-xl text-white focus:outline-none focus:border-purple-500 transition-colors"
               >
                 <option value="100">$100</option>
                 <option value="250">$250</option>
@@ -159,7 +159,7 @@ export function AutoBillingConfig({ organizationId }: AutoBillingConfigProps) {
         </div>
 
         {/* How It Works */}
-        <div className="bg-slate-900/50 rounded-lg p-4 border border-slate-700/50">
+        <div className="billing-surface rounded-lg p-4 border border-slate-700/50">
           <h4 className="text-sm font-medium text-white mb-2">How Auto-Billing Works</h4>
           <ul className="space-y-2 text-xs text-slate-400">
             <li className="flex items-start gap-2">
