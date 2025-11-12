@@ -5,6 +5,7 @@ import CallRecordingService from '../services/CallRecordingService.js';
 import billingService from '../../billing/services/BillingService.js';
 import crypto from 'crypto';
 import { analyzeTranscriptWithAI } from '../../analytics/services/ai-transcript-analyzer.js';
+import activeCallsSocketEmitter from '../services/ActiveCallsSocketEmitter.js';
 
 const supabase = createClient(
     process.env.SUPABASE_URL,

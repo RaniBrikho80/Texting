@@ -9217,6 +9217,40 @@ io.on('connection', (socket) => {
         console.log(`[Socket.IO] User ${socket.user?.id || 'anonymous'} left campaign room: ${campaignId}`);
     });
 
+    // Handle organization room joins for active calls updates
+    socket.on('join-organization', async (organizationId) => {
+        if (!socket.user || socket.user.isAnonymous) {
+            console.warn(`[Socket.IO] Anonymous user attempted to join organization room: ${organizationId}`);
+            socket.emit('organization:join-error', { error: 'Authentication required' });
+            return;
+        }
+
+        try {
+            // Verify user belongs to this organization
+            const userOrgId = socket.user.organization_id;
+            const isMasterAdmin = socket.user.system_role === 'master_admin';
+
+            if (!isMasterAdmin && userOrgId !== organizationId) {
+                console.warn(`[Socket.IO] User ${socket.user.id} attempted to join org ${organizationId} without permission`);
+                socket.emit('organization:join-error', { error: 'Unauthorized: Not a member of this organization' });
+                return;
+            }
+
+            socket.join(`org:${organizationId}`);
+            console.log(`[Socket.IO] User ${socket.user.id} joined organization room: ${organizationId}`);
+            socket.emit('organization:joined', { organizationId, success: true });
+        } catch (error) {
+            console.error(`[Socket.IO] Error joining organization room:`, error);
+            socket.emit('organization:join-error', { error: 'Failed to join organization room' });
+        }
+    });
+
+    // Handle organization room leaves
+    socket.on('leave-organization', (organizationId) => {
+        socket.leave(`org:${organizationId}`);
+        console.log(`[Socket.IO] User ${socket.user?.id || 'anonymous'} left organization room: ${organizationId}`);
+    });
+
     // Handle master admin live campaign monitor room join
     socket.on('join-master-admin-monitor', async () => {
         if (socket.user && socket.user.id && !socket.user.isAnonymous) {

@@ -2186,16 +2186,30 @@ class CallTracker {
             return;
         }
 
-        const lastOrgBroadcast = this.lastBroadcastByOrg.get(organization_id) || 0;
-        // Allow 'force' as a special value for organization_id to bypass debounce
-        if (organization_id !== 'force' && (Date.now() - lastOrgBroadcast < this.broadcastDebounceTime)) {
-            logTrace('BROADCAST', `Debounced broadcast for org ${organization_id}`);
-            return;
-        }
-
         try {
             // Fetch active calls for the specific organization from Supabase
+            // Do this BEFORE debounce check so Socket.IO always gets fresh data
             const activeCallsForOrg = await this.getActiveCalls(organization_id); // getActiveCalls is now org-scoped
+
+            // === EMIT SOCKET.IO UPDATE FOR ACTIVE CALLS ===
+            // This replaces aggressive frontend polling with real-time WebSocket updates
+            // CRITICAL: Emit BEFORE debounce check to ensure all state changes reach the frontend
+            try {
+                const activeCallsSocketEmitter = await import('./ActiveCallsSocketEmitter.js');
+                // Use batched emit - the emitter has its own debouncing (400ms)
+                activeCallsSocketEmitter.default.emitActiveCallsUpdate(organization_id, activeCallsForOrg);
+            } catch (socketError) {
+                logWarn('BROADCAST', `Failed to emit socket update for org ${organization_id}: ${socketError.message}`);
+                // Don't fail the broadcast if socket emission fails
+            }
+
+            // Check debounce for legacy SSE broadcast only
+            const lastOrgBroadcast = this.lastBroadcastByOrg.get(organization_id) || 0;
+            // Allow 'force' as a special value for organization_id to bypass debounce
+            if (organization_id !== 'force' && (Date.now() - lastOrgBroadcast < this.broadcastDebounceTime)) {
+                logTrace('BROADCAST', `Debounced SSE broadcast for org ${organization_id} (Socket.IO already sent)`);
+                return;
+            }
 
             if (DISABLE_STATUS_BROADCAST_LOGS && organization_id !== 'force') {
                 // Logging suppressed

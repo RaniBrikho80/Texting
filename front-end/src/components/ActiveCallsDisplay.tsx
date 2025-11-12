@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Phone, User, Eye } from "lucide-react";
 import { useOrganization } from "../lib/context";
-import { useInterval } from "../hooks/useInterval";
+import { io, Socket } from 'socket.io-client';
 
 interface ActiveCall {
   id: string;
@@ -25,6 +25,29 @@ export default function ActiveCallsDisplay({
   const [activeCalls, setActiveCalls] = useState<ActiveCall[]>([]);
   const [isLoadingCalls, setIsLoadingCalls] = useState(true);
   const [callsError, setCallsError] = useState<string | null>(null);
+  const [socketConnected, setSocketConnected] = useState(false);
+  const socketRef = useRef<Socket | null>(null);
+
+  const transformCallData = (call: any): ActiveCall => ({
+    id: call.call_sid || call.callSid || call.id || Math.random().toString(),
+    leadName:
+      call.leadName ||
+      call.lead_name ||
+      (call.leadData && call.leadData.full_name) ||
+      "Unknown",
+    phoneNumber:
+      call.phoneNumber ||
+      call.phone_number ||
+      call.to_number ||
+      (call.leadData && call.leadData.phone_number) ||
+      "Unknown",
+    status: (call.status || call.callStatus || "unknown").toLowerCase(),
+    duration: call.duration ? formatDuration(call.duration) : "0:00",
+    callSid: call.call_sid || call.callSid || call.id,
+    startTime: call.startTime || call.created_at
+      ? new Date(call.startTime || call.created_at).toLocaleTimeString()
+      : new Date().toLocaleTimeString(),
+  });
 
   const fetchActiveCalls = async () => {
     if (!organizationId) {
@@ -60,25 +83,7 @@ export default function ActiveCallsDisplay({
       // Transform API data to match our interface
       const transformedCalls = (
         Array.isArray(data) ? data : data.calls || []
-      ).map((call: any) => ({
-        id:
-          call.call_sid || call.callSid || call.id || Math.random().toString(),
-        leadName:
-          call.leadName ||
-          (call.leadData && call.leadData.full_name) ||
-          "Unknown",
-        phoneNumber:
-          call.phoneNumber ||
-          call.to_number ||
-          (call.leadData && call.leadData.phone_number) ||
-          "Unknown",
-        status: (call.status || call.callStatus || "unknown").toLowerCase(),
-        duration: call.duration ? formatDuration(call.duration) : "0:00",
-        callSid: call.call_sid || call.callSid || call.id,
-        startTime: call.startTime
-          ? new Date(call.startTime).toLocaleTimeString()
-          : new Date().toLocaleTimeString(),
-      }));
+      ).map(transformCallData);
 
       setActiveCalls(transformedCalls);
     } catch (error) {
@@ -91,7 +96,62 @@ export default function ActiveCallsDisplay({
     }
   };
 
-  // Initial fetch or clear loading state when no org
+  // Socket.IO connection for real-time updates
+  useEffect(() => {
+    if (!organizationId) return;
+
+    const token = localStorage.getItem("jwt_token");
+    if (!token) return;
+
+    console.log('[ActiveCallsDisplay] Connecting to Socket.IO...');
+
+    // Connect to Socket.IO
+    const socket = io(`${import.meta.env.VITE_API_BASE_URL}`, {
+      path: '/api/v1/socket.io/',
+      auth: { token },
+      transports: ['websocket', 'polling']
+    });
+
+    socketRef.current = socket;
+
+    socket.on('connect', () => {
+      console.log('[ActiveCallsDisplay] Socket.IO connected');
+      setSocketConnected(true);
+      // Join organization room for active calls updates
+      socket.emit('join-organization', organizationId);
+    });
+
+    socket.on('disconnect', (reason) => {
+      console.log('[ActiveCallsDisplay] Socket.IO disconnected:', reason);
+      setSocketConnected(false);
+    });
+
+    socket.on('connect_error', (error) => {
+      console.error('[ActiveCallsDisplay] Socket.IO connection error:', error);
+      setSocketConnected(false);
+    });
+
+    // Listen for active calls updates
+    socket.on('active-calls:update', (data) => {
+      console.log('[ActiveCallsDisplay] Received active calls update:', data);
+      if (data.organizationId === organizationId) {
+        const transformedCalls = (data.activeCalls || []).map(transformCallData);
+        setActiveCalls(transformedCalls);
+      }
+    });
+
+    // Cleanup on unmount
+    return () => {
+      console.log('[ActiveCallsDisplay] Disconnecting Socket.IO');
+      if (organizationId) {
+        socket.emit('leave-organization', organizationId);
+      }
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [organizationId]);
+
+  // Initial fetch on mount
   useEffect(() => {
     if (organizationId) {
       setIsLoadingCalls(true);
@@ -101,8 +161,17 @@ export default function ActiveCallsDisplay({
     }
   }, [organizationId]);
 
-  // Poll for updates every 2 seconds
-  useInterval(fetchActiveCalls, organizationId ? 2000 : null);
+  // Fallback polling ONLY if Socket.IO is disconnected (every 30 seconds instead of 2)
+  useEffect(() => {
+    if (!organizationId || socketConnected) return;
+
+    console.log('[ActiveCallsDisplay] Socket.IO disconnected, using fallback polling every 30s');
+    const interval = setInterval(() => {
+      fetchActiveCalls();
+    }, 30000); // 30 seconds fallback
+
+    return () => clearInterval(interval);
+  }, [organizationId, socketConnected]);
 
   const formatDuration = (seconds: number) => {
     const minutes = Math.floor(seconds / 60);
