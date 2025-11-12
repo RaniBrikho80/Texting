@@ -17,6 +17,7 @@ import { format } from 'date-fns';
 import { useOrganization } from '../../lib/context';
 
 export function DripApprovalQueue() {
+  console.log('[DripApprovalQueue] Component rendering');
   const { organization } = useOrganization();
   const [campaigns, setCampaigns] = useState<DripCampaignWithSteps[]>([]);
   const [loading, setLoading] = useState(true);
@@ -28,17 +29,23 @@ export function DripApprovalQueue() {
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  console.log('[DripApprovalQueue] Organization:', organization?.id);
+
   useEffect(() => {
+    console.log('[DripApprovalQueue] useEffect triggered');
     loadPendingCampaigns();
   }, [organization?.id]);
 
   const loadPendingCampaigns = async () => {
     try {
+      console.log('[DripApprovalQueue] Loading campaigns...');
       setLoading(true);
       setError(null);
       const data = await dripApi.fetchPendingDripCampaigns();
+      console.log('[DripApprovalQueue] Received data:', data);
       setCampaigns(data);
     } catch (err: any) {
+      console.error('[DripApprovalQueue] Error:', err);
       setError(err.response?.data?.error || 'Failed to load pending campaigns');
     } finally {
       setLoading(false);
