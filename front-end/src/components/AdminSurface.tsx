@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 
 interface AdminSurfaceProps {
   children: React.ReactNode;
@@ -6,12 +6,6 @@ interface AdminSurfaceProps {
 }
 
 export function AdminSurface({ children, className = '' }: AdminSurfaceProps) {
-  useEffect(() => {
-    const theme = document.documentElement.getAttribute('data-theme');
-    console.log('[AdminSurface] Mounted with theme:', theme);
-    console.log('[AdminSurface] Body background:', window.getComputedStyle(document.body).backgroundColor);
-  }, []);
-
   return (
     <div className={`admin-surface min-h-screen p-6 lg:p-8 ${className}`}>
       {children}
