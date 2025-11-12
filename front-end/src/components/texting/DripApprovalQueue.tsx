@@ -28,24 +28,17 @@ export function DripApprovalQueue() {
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  console.log('[DripApprovalQueue] Component mounted/updated:', { organization: organization?.id });
-
   useEffect(() => {
-    console.log('[DripApprovalQueue] useEffect triggered, calling loadPendingCampaigns');
     loadPendingCampaigns();
   }, [organization?.id]);
 
   const loadPendingCampaigns = async () => {
     try {
-      console.log('[DripApprovalQueue] loadPendingCampaigns called');
       setLoading(true);
       setError(null);
-      console.log('[DripApprovalQueue] About to call dripApi.fetchPendingDripCampaigns()');
       const data = await dripApi.fetchPendingDripCampaigns();
-      console.log('[DripApprovalQueue] Received data:', data);
       setCampaigns(data);
     } catch (err: any) {
-      console.error('[DripApprovalQueue] Error loading campaigns:', err);
       setError(err.response?.data?.error || 'Failed to load pending campaigns');
     } finally {
       setLoading(false);

@@ -22,7 +22,7 @@ export const textingApi = {
   dripCampaigns: {
     list: async (): Promise<DripCampaignWithSteps[]> => {
       const response = await axios.get(`${TEXTING_BASE_URL}/drip-campaigns`);
-      return response.data;
+      return response.data.campaigns || response.data;
     },
 
     get: async (id: string): Promise<DripCampaignWithSteps> => {
