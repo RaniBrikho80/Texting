@@ -19,9 +19,7 @@ export function DNCManagementPanel() {
   const entriesPerPage = 50;
 
   useEffect(() => {
-    if (organization?.id) {
-      loadDNCList();
-    }
+    loadDNCList();
   }, [organization?.id, currentPage, searchQuery]);
 
   const loadDNCList = async () => {
@@ -102,7 +100,7 @@ export function DNCManagementPanel() {
 
   const totalPages = Math.ceil(total / entriesPerPage);
 
-  if (!organization?.id || (loading && entries.length === 0)) {
+  if (loading && entries.length === 0) {
     return (
       <div className="space-y-4">
         {[...Array(5)].map((_, i) => (

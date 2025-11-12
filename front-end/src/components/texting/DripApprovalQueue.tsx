@@ -29,9 +29,7 @@ export function DripApprovalQueue() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (organization?.id) {
-      loadPendingCampaigns();
-    }
+    loadPendingCampaigns();
   }, [organization?.id]);
 
   const loadPendingCampaigns = async () => {
