@@ -90,8 +90,9 @@ const allNavItems = [
     label: 'AI Texting',
     icon: MessageSquare,
     description: 'AI-powered SMS campaigns',
-    featureKey: 'ai_texting_beta',
+    featureKey: null,
     isParent: true,
+    lockMessage: 'AI Texting is currently in development and will be available soon',
     children: [
       {
         path: '/texting/campaigns',
@@ -290,19 +291,31 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
     return location.pathname === childPath;
   };
   // Filter nav items based on enabled features
-  const navItems = allNavItems.filter(item => {
-    // Hide development-only items from non-development orgs
-    if (item.isDevelopmentOnly) {
-      if (!organization?.is_development_org) {
-        return false;
+  const navItems = allNavItems
+    .map(item => {
+      // Dynamically set locked status based on feature flags
+      if (item.label === 'AI Texting') {
+        const hasFeature = features?.includes('ai_texting_beta');
+        return {
+          ...item,
+          status: hasFeature ? undefined : 'locked'
+        };
       }
-    }
-    
-    // Show item if it's a core feature (no featureKey) or if its feature is enabled
-    const hasFeature = !item.featureKey || (features && features.includes(item.featureKey));
-    
-    return hasFeature;
-  });
+      return item;
+    })
+    .filter(item => {
+      // Hide development-only items from non-development orgs
+      if (item.isDevelopmentOnly) {
+        if (!organization?.is_development_org) {
+          return false;
+        }
+      }
+      
+      // Show item if it's a core feature (no featureKey) or if its feature is enabled
+      const hasFeature = !item.featureKey || (features && features.includes(item.featureKey));
+      
+      return hasFeature;
+    });
 
   // Get dynamic sizing based on total navigation item count (including layout items)
   const totalItemCount = navItems.length + additionalItemsCount;
@@ -360,7 +373,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                 }}
                 onMouseEnter={(e) => {
                   e.stopPropagation();
-                  if (!isMobile) {
+                  if (!isMobile && item.status !== 'locked') {
                     // Clear any existing timeout
                     if (hoverTimeoutRef.current) {
                       clearTimeout(hoverTimeoutRef.current);
@@ -390,6 +403,11 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                 <div>
                   <button
                     onClick={() => {
+                      // Prevent interaction if locked
+                      if (item.status === 'locked') {
+                        return;
+                      }
+                      
                       console.log('[🔴 BUTTON CLICKED! 🔴]', {
                         itemLabel: item.label,
                         timestamp: Date.now(),
@@ -414,7 +432,7 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                         isMobile,
                         willSetHovered: !isMobile
                       });
-                      if (!isMobile) {
+                      if (!isMobile && item.status !== 'locked') {
                         // Clear any existing timeout
                         if (hoverTimeoutRef.current) {
                           clearTimeout(hoverTimeoutRef.current);
@@ -435,11 +453,14 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                     ref={item.label === 'AI Calling' ? navLinkRef : undefined}
                     className={`group relative flex items-center ${sizeVariant.gap} ${sizeVariant.itemPadding} rounded-xl
                               transition-all duration-300 ${
-                      parentActive 
+                      item.status === 'locked'
+                        ? 'text-slate-500 opacity-60 cursor-not-allowed border border-transparent'
+                        : parentActive 
                         ? 'bg-gradient-to-r from-blue-600/90 to-indigo-600/90 text-white shadow-lg shadow-blue-500/25 border border-blue-400/50' 
                         : 'text-slate-400 hover:text-white hover:bg-slate-700/50 hover:border-slate-600/50 border border-transparent'
                     }`}
                     style={{ pointerEvents: 'auto', zIndex: 10000, position: 'relative' }}
+                    title={item.status === 'locked' ? item.lockMessage : undefined}
                   >
                     {/* Active state background glow */}
                     {parentActive && (
@@ -487,8 +508,13 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                     {/* Navigation Text */}
                     <div className="relative z-10 flex-1 -ml-1">
                       <div className={`font-semibold ${parentActive ? 'text-white' : 'text-slate-300 group-hover:text-white'} 
-                                     transition-colors duration-300`}>
+                                     transition-colors duration-300 flex items-center gap-2`}>
                         {item.label}
+                        {item.status === 'locked' && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-700/50 text-slate-400 border border-slate-600/30">
+                            Coming Soon
+                          </span>
+                        )}
                       </div>
                       {sizeVariant.showDescriptions && (
                         <div className={`text-xs mt-0.5 ${parentActive ? 'text-blue-100' : 'text-slate-500 group-hover:text-slate-400'} 
@@ -498,14 +524,21 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                       )}
                     </div>
 
-                    {/* Expand/Collapse Icon */}
+                    {/* Expand/Collapse Icon or Lock Icon */}
                     <motion.div
-                      className={`relative z-10 ${parentActive ? 'text-white' : 'text-slate-400 group-hover:text-white'} 
-                                 transition-colors duration-300`}
-                      animate={{ rotate: shouldShowExpanded ? 90 : 0 }}
+                      className={`relative z-10 ${
+                        item.status === 'locked' 
+                          ? 'text-slate-500' 
+                          : parentActive ? 'text-white' : 'text-slate-400 group-hover:text-white'
+                      } transition-colors duration-300`}
+                      animate={{ rotate: (item.status !== 'locked' && shouldShowExpanded) ? 90 : 0 }}
                       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                     >
-                      <ChevronRight className="w-4 h-4" />
+                      {item.status === 'locked' ? (
+                        <Lock className="w-4 h-4" />
+                      ) : (
+                        <ChevronRight className="w-4 h-4" />
+                      )}
                     </motion.div>
 
                     {/* Active indicator */}
