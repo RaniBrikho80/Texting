@@ -372,6 +372,7 @@ export function BillingManagement({ organization, onShowPlanChangeModal }: Billi
   }
 
   // Theme-aware background gradients
+  console.log('[BillingManagement] Theme:', theme);
   const backgroundStyle = theme === 'dark' 
     ? `
         radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
