@@ -437,7 +437,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
             <button
               disabled
               className={`flex items-center gap-2 px-5 py-2.5 rounded-lg font-medium cursor-not-allowed opacity-50
-                        bg-slate-700/30 text-slate-500 border border-slate-600/30`}
+                        billing-muted text-slate-500 dark:text-slate-400 border admin-border`}
               title="Auto-Recharge feature is disabled"
             >
               <RefreshCw className="w-4 h-4" />
@@ -825,7 +825,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
                         whitespace-nowrap ${
                           activeTab === tab
                             ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/50 dark:hover:bg-slate-700/50'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:billing-muted'
                         }`}
             >
               {getServiceIcon(tab)}
@@ -924,7 +924,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-md w-full shadow-2xl"
+              className="billing-card border admin-border rounded-2xl p-6 max-w-md w-full shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center gap-3 mb-4">
@@ -939,8 +939,8 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
               </div>
 
               <div className="space-y-4">
-                <div className="p-4 bg-slate-900/50 rounded-lg border border-slate-700/50">
-                  <h4 className="font-medium text-white mb-2">How it works:</h4>
+                <div className="p-4 billing-surface border admin-border rounded-lg">
+                  <h4 className="font-medium text-slate-900 dark:text-white mb-2">How it works:</h4>
                   <ul className="space-y-2 text-sm text-slate-300">
                     <li className="flex items-start gap-2">
                       <ChevronRight className="w-4 h-4 text-green-400 mt-0.5" />
@@ -968,7 +968,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
                 <div className="flex gap-3">
                   <button
                     onClick={() => setShowAutoRechargeModal(false)}
-                    className="flex-1 py-3 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 
+                    className="flex-1 py-3 billing-muted hover:opacity-80 text-slate-600 dark:text-slate-300 
                              rounded-lg font-medium transition-colors"
                   >
                     Cancel
@@ -1126,7 +1126,7 @@ const OverviewTab: React.FC<{ usage: UsageDetails | null; balance: OrganizationB
         <div className="admin-card backdrop-blur-xl border admin-border rounded-2xl overflow-hidden">
           <button
             onClick={() => setIsRecentActivityExpanded(!isRecentActivityExpanded)}
-            className="w-full p-6 flex items-center justify-between hover:bg-slate-200/50 dark:hover:bg-slate-700/20 transition-colors"
+            className="w-full p-6 flex items-center justify-between hover:billing-muted transition-colors"
           >
             <h3 className="text-xl font-bold text-slate-900 dark:text-white">Recent Activity</h3>
             <motion.div
@@ -1160,7 +1160,7 @@ const OverviewTab: React.FC<{ usage: UsageDetails | null; balance: OrganizationB
                       </thead>
                       <tbody className="divide-y admin-border">
                         {usage.recent_activity.slice(0, 10).map((activity) => (
-                          <tr key={activity.id} className="hover:bg-slate-200/50 dark:hover:bg-slate-700/20 transition-colors">
+                          <tr key={activity.id} className="hover:billing-muted transition-colors">
                             <td className="py-3">
                               <span className="text-sm text-slate-900 dark:text-white capitalize">{activity.service}</span>
                             </td>
@@ -1212,7 +1212,7 @@ const ServiceSummaryRow: React.FC<{
 
   return (
     <div className="flex items-center justify-between p-4 admin-muted rounded-xl 
-                  border admin-border hover:bg-slate-200/50 dark:hover:bg-slate-900/50 transition-colors">
+                  border admin-border hover:opacity-90 transition-all">
       <div className="flex items-center gap-3">
         <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${colorClasses[color]}`}>
           {icon}
@@ -1316,12 +1316,12 @@ const ServiceDetailTab: React.FC<{
 
       {/* Daily Trend Chart */}
       {serviceData.daily_trend && serviceData.daily_trend.length > 0 && (
-        <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6">
-          <h4 className="text-lg font-bold text-white mb-4">Daily Trend</h4>
+        <div className="billing-card border admin-border backdrop-blur-xl rounded-2xl p-6">
+          <h4 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Daily Trend</h4>
           <div className="space-y-2">
             {serviceData.daily_trend.slice(-7).map((day) => (
               <div key={day.date} className="flex items-center justify-between p-3 
-                                           bg-slate-900/30 rounded-lg hover:bg-slate-900/50 transition-colors">
+                                           billing-muted rounded-lg hover:opacity-90 transition-all">
                 <span className="text-sm text-slate-300">
                   {new Date(day.date).toLocaleDateString()}
                 </span>
@@ -1337,8 +1337,8 @@ const ServiceDetailTab: React.FC<{
 
       {/* Peak Hours */}
       {serviceData.peak_hours && serviceData.peak_hours.length > 0 && (
-        <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6">
-          <h4 className="text-lg font-bold text-white mb-4">Peak Activity Hours</h4>
+        <div className="billing-card border admin-border backdrop-blur-xl rounded-2xl p-6">
+          <h4 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Peak Activity Hours</h4>
           <div className="grid grid-cols-24 gap-1">
             {Array.from({ length: 24 }, (_, hour) => {
               const data = serviceData.peak_hours.find(h => h.hour === hour);
@@ -1347,7 +1347,7 @@ const ServiceDetailTab: React.FC<{
               return (
                 <div
                   key={hour}
-                  className="h-12 rounded bg-slate-900/50 flex items-end justify-center p-1"
+                  className="h-12 rounded billing-muted flex items-end justify-center p-1"
                   title={`${hour}:00 - ${data?.calls || 0} calls`}
                 >
                   <div
