@@ -14,8 +14,10 @@ import {
 import { dripApi } from '../../services/texting/dripApi';
 import type { DripCampaignWithSteps } from '../../types/texting/drip-campaigns';
 import { format } from 'date-fns';
+import { useOrganization } from '../../lib/context';
 
 export function DripApprovalQueue() {
+  const { organizationId } = useOrganization();
   const [campaigns, setCampaigns] = useState<DripCampaignWithSteps[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -27,8 +29,10 @@ export function DripApprovalQueue() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
-    loadPendingCampaigns();
-  }, []);
+    if (organizationId) {
+      loadPendingCampaigns();
+    }
+  }, [organizationId]);
 
   const loadPendingCampaigns = async () => {
     try {
@@ -124,7 +128,7 @@ export function DripApprovalQueue() {
     return entryPoint === 'voice_followup' ? 'Voice Follow-up' : 'Standalone';
   };
 
-  if (loading && campaigns.length === 0) {
+  if (!organizationId || (loading && campaigns.length === 0)) {
     return (
       <div className="space-y-4">
         {[...Array(3)].map((_, i) => (
