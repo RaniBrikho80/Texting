@@ -118,7 +118,16 @@ export default function ActiveCallsDisplay({
       console.log('[ActiveCallsDisplay] Socket.IO connected');
       setSocketConnected(true);
       // Join organization room for active calls updates
-      socket.emit('join-organization', organizationId);
+      console.log('[ActiveCallsDisplay] Joining organization room:', organizationId);
+      socket.emit('join-organization', { organizationId });
+    });
+
+    socket.on('organization:joined', (data) => {
+      console.log('[ActiveCallsDisplay] Successfully joined organization room:', data);
+    });
+
+    socket.on('organization:join-error', (data) => {
+      console.error('[ActiveCallsDisplay] Failed to join organization room:', data);
     });
 
     socket.on('disconnect', (reason) => {
@@ -144,7 +153,7 @@ export default function ActiveCallsDisplay({
     return () => {
       console.log('[ActiveCallsDisplay] Disconnecting Socket.IO');
       if (organizationId) {
-        socket.emit('leave-organization', organizationId);
+        socket.emit('leave-organization', { organizationId });
       }
       socket.disconnect();
       socketRef.current = null;

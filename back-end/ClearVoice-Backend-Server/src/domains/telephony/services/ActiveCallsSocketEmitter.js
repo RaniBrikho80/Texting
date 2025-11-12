@@ -1,4 +1,4 @@
-import { logInfo, logDebug } from '../../../shared/logger.js';
+import { logInfo, logDebug, logWarn } from '../../../shared/logger.js';
 
 /**
  * Active Calls Socket.IO Emitter
@@ -19,7 +19,7 @@ class ActiveCallsSocketEmitter {
      */
     getIO() {
         if (!global.io) {
-            logDebug('ActiveCallsSocketEmitter', 'Socket.IO not available, skipping emit');
+            logWarn('ACTIVE_CALLS_SOCKET', '❌ Socket.IO not available (global.io is undefined), skipping emit');
             return null;
         }
         return global.io;
@@ -42,6 +42,8 @@ class ActiveCallsSocketEmitter {
             clearTimeout(this.pendingEmits.get(key));
         }
 
+        logInfo('ACTIVE_CALLS_SOCKET', `📋 Batching active calls update for org ${organizationId}: ${activeCalls.length} calls (will emit in ${this.batchDelay}ms)`);
+
         // Batch updates: only emit after batchDelay ms of inactivity
         const timeout = setTimeout(() => {
             io.to(`org:${organizationId}`).emit('active-calls:update', {
@@ -54,7 +56,7 @@ class ActiveCallsSocketEmitter {
             this.lastEmitTime.set(key, Date.now());
             this.pendingEmits.delete(key);
 
-            logDebug('ActiveCallsSocketEmitter', `Emitted active calls update for org ${organizationId}: ${activeCalls.length} calls`);
+            logInfo('ACTIVE_CALLS_SOCKET', `✅ Socket.IO emitted active-calls:update to room org:${organizationId}: ${activeCalls.length} calls`);
         }, this.batchDelay);
 
         this.pendingEmits.set(key, timeout);
