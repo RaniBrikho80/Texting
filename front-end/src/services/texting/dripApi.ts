@@ -8,7 +8,7 @@ export const dripApi = {
     const response = await axios.get(`${TEXTING_BASE_URL}/drip-campaigns`, {
       params: { status: 'pending_approval' }
     });
-    return response.data;
+    return response.data.campaigns || response.data;
   },
 
   fetchDripCampaignDetails: async (id: string): Promise<DripCampaignWithSteps> => {
