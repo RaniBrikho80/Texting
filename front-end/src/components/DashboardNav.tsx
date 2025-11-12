@@ -701,9 +701,9 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
                           }, 150);
                         }}
                       >
-                        <div className="bg-slate-800/95 backdrop-blur-xl border border-slate-700/50 
+                        <div className="bg-white dark:bg-slate-800/95 backdrop-blur-xl border border-slate-200 dark:border-slate-700/50 
                                       rounded-2xl shadow-2xl py-3 min-w-[280px] overflow-hidden
-                                      ring-1 ring-slate-600/20">
+                                      ring-1 ring-slate-200/50 dark:ring-slate-600/20">
                           
                           {/* Sub-menu items */}
                           <div className="py-2">
