@@ -11,13 +11,14 @@ export default defineConfig({
     strictPort: false,
     proxy: {
       '/api/v1/socket.io': {
-        target: 'http://localhost:6000',
+        target: process.env.VITE_API_BASE_URL || 'http://127.0.0.1:6000',
         changeOrigin: true,
         secure: false,
         ws: true,
+        rewrite: (path) => path
       },
       '/api/v1': {
-        target: 'http://localhost:6000',
+        target: process.env.VITE_API_BASE_URL || 'http://127.0.0.1:6000',
         changeOrigin: true,
         secure: false,
       },
