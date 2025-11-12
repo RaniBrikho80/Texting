@@ -101,19 +101,19 @@ export function QuotaMonitor({
 
   if (!quotaStatus) {
     return (
-      <div className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700/50 p-6
+      <div className="billing-surface backdrop-blur-xl rounded-3xl border admin-border p-6
                     shadow-[0_8px_24px_rgba(0,0,0,0.3)] h-64">
         <div className="animate-pulse space-y-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-slate-600/50 rounded-xl" />
+            <div className="w-10 h-10 billing-skeleton rounded-xl" />
             <div className="space-y-2">
-              <div className="h-5 bg-slate-600/50 rounded w-32" />
-              <div className="h-4 bg-slate-600/50 rounded w-24" />
+              <div className="h-5 billing-skeleton rounded w-32" />
+              <div className="h-4 billing-skeleton rounded w-24" />
             </div>
           </div>
           <div className="space-y-3">
-            <div className="h-4 bg-slate-600/50 rounded w-full" />
-            <div className="h-4 bg-slate-600/50 rounded w-3/4" />
+            <div className="h-4 billing-skeleton rounded w-full" />
+            <div className="h-4 billing-skeleton rounded w-3/4" />
           </div>
         </div>
       </div>
@@ -128,7 +128,7 @@ export function QuotaMonitor({
       initial={{ opacity: 0, y: 20, scale: 0.95 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700/50 p-6
+      className="billing-surface backdrop-blur-xl rounded-3xl border admin-border p-6
                shadow-[0_8px_24px_rgba(0,0,0,0.3)]
                hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-all duration-300"
     >
@@ -167,7 +167,7 @@ export function QuotaMonitor({
             disabled={isRefreshing}
             whileHover={{ scale: 1.05, rotate: isRefreshing ? 0 : 180 }}
             whileTap={{ scale: 0.95 }}
-            className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50
+            className="p-2 text-slate-400 hover:text-white rounded-lg hover:billing-muted
                      transition-all duration-200 disabled:opacity-50"
           >
             <RefreshCcw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -191,7 +191,7 @@ export function QuotaMonitor({
       {/* Quota Details */}
       <div className="space-y-4">
         {quotaStatus.calls_remaining !== 'unlimited' && (
-          <div className="flex items-center justify-between p-3 bg-slate-700/30 rounded-xl border border-slate-600/50">
+          <div className="flex items-center justify-between p-3 billing-card rounded-xl border admin-border">
             <div className="flex items-center gap-2">
               <Phone className="w-4 h-4 text-blue-400" />
               <span className="text-slate-300 font-medium">Calls Remaining</span>
@@ -203,7 +203,7 @@ export function QuotaMonitor({
         )}
 
         {quotaStatus.usage_percentage > 0 && quotaStatus.calls_remaining !== 'unlimited' && (
-          <div className="flex items-center justify-between p-3 bg-slate-700/30 rounded-xl border border-slate-600/50">
+          <div className="flex items-center justify-between p-3 billing-card rounded-xl border admin-border">
             <div className="flex items-center gap-2">
               <Zap className="w-4 h-4 text-purple-400" />
               <span className="text-slate-300 font-medium">Usage Percentage</span>
@@ -226,7 +226,7 @@ export function QuotaMonitor({
           </div>
         )}
 
-        <div className="flex items-center justify-between p-3 bg-slate-700/30 rounded-xl border border-slate-600/50">
+        <div className="flex items-center justify-between p-3 billing-card rounded-xl border admin-border">
           <div className="flex items-center gap-2">
             <Clock className="w-4 h-4 text-cyan-400" />
             <span className="text-slate-300 font-medium">Next Reset</span>
@@ -240,7 +240,7 @@ export function QuotaMonitor({
         </div>
 
         {lastUpdate && (
-          <div className="text-center pt-4 border-t border-slate-600/50">
+          <div className="text-center pt-4 border-t admin-border">
             <div className="text-slate-500 text-xs">
               Last updated: {lastUpdate.toLocaleTimeString()}
             </div>

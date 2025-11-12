@@ -54,7 +54,7 @@ export function ServiceTabNavigation({
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-lg sm:rounded-2xl p-1.5 sm:p-2 mb-4 sm:mb-8"
+      className="billing-surface backdrop-blur-xl border admin-border rounded-lg sm:rounded-2xl p-1.5 sm:p-2 mb-4 sm:mb-8"
     >
       <nav className="flex flex-col sm:flex-row gap-1.5 sm:gap-0">
         {tabs.map((tab) => {
@@ -73,8 +73,8 @@ export function ServiceTabNavigation({
                        ${isActive 
                          ? `bg-gradient-to-r ${tab.gradient} text-white shadow-lg` 
                          : isComingSoon
-                           ? 'text-slate-500 cursor-not-allowed bg-slate-700/30'
-                           : 'text-slate-400 hover:text-white hover:bg-slate-700/30'
+                           ? 'text-slate-500 cursor-not-allowed billing-card'
+                           : 'text-slate-400 hover:text-white hover:billing-card'
                        }`}
             >
               {/* Active background effect */}

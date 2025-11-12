@@ -128,19 +128,19 @@ export function MultiServiceDashboard() {
       >
         <div className="relative z-10 max-w-7xl mx-auto">
           {/* Minimal skeleton - just page structure */}
-          <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-8 mb-8">
+          <div className="billing-surface backdrop-blur-xl border admin-border rounded-3xl p-8 mb-8">
             <div className="flex items-center gap-6">
-              <div className="w-20 h-20 bg-slate-700/30 rounded-3xl animate-pulse"></div>
+              <div className="w-20 h-20 billing-card rounded-3xl animate-pulse"></div>
               <div className="flex-1">
-                <div className="h-8 bg-slate-700/30 rounded w-64 mb-2 animate-pulse"></div>
-                <div className="h-4 bg-slate-700/30 rounded w-96 animate-pulse"></div>
+                <div className="h-8 billing-card rounded w-64 mb-2 animate-pulse"></div>
+                <div className="h-4 billing-card rounded w-96 animate-pulse"></div>
               </div>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-6">
-            <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-6 h-32 animate-pulse"></div>
-            <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-6 h-32 animate-pulse"></div>
-            <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-6 h-32 animate-pulse"></div>
+            <div className="billing-surface border admin-border rounded-2xl p-6 h-32 animate-pulse"></div>
+            <div className="billing-surface border admin-border rounded-2xl p-6 h-32 animate-pulse"></div>
+            <div className="billing-surface border admin-border rounded-2xl p-6 h-32 animate-pulse"></div>
           </div>
         </div>
       </motion.div>
@@ -218,7 +218,7 @@ export function MultiServiceDashboard() {
         {/* Header */}
         <motion.div 
           variants={cardVariants}
-          className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-xl sm:rounded-2xl lg:rounded-3xl p-4 sm:p-6 lg:p-8 mb-4 sm:mb-6 lg:mb-8
+          className="billing-surface backdrop-blur-xl border admin-border rounded-xl sm:rounded-2xl lg:rounded-3xl p-4 sm:p-6 lg:p-8 mb-4 sm:mb-6 lg:mb-8
                    shadow-[0_8px_24px_rgba(0,0,0,0.3)] sm:shadow-[0_12px_40px_rgba(0,0,0,0.4)]"
         >
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
@@ -290,9 +290,9 @@ export function MultiServiceDashboard() {
               disabled={loading}
               whileHover={{ scale: 1.05, y: -2 }}
               whileTap={{ scale: 0.95 }}
-              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 lg:px-6 py-1.5 sm:py-2 lg:py-3 bg-slate-700/50 
-                       hover:bg-slate-600/50 text-slate-300 hover:text-white 
-                       border border-slate-600/50 hover:admin-border 
+              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 lg:px-6 py-1.5 sm:py-2 lg:py-3 billing-muted 
+                       hover:billing-skeleton text-slate-300 hover:text-white 
+                       border admin-border hover:admin-border 
                        rounded-lg sm:rounded-xl transition-all duration-200 shadow-md sm:shadow-lg hover:shadow-xl
                        disabled:opacity-50 font-medium text-sm sm:text-base self-start sm:self-auto"
             >

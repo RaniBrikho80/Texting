@@ -60,10 +60,10 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="relative bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/50 
+          className="relative bg-gradient-to-br from-slate-800 to-slate-900 border admin-border 
                    rounded-2xl shadow-2xl w-full max-w-lg mt-40"
         >
-          <div className="p-5 border-b border-slate-700/50">
+          <div className="p-5 border-b admin-border">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-teal-600 
@@ -77,7 +77,7 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
               </div>
               <button
                 onClick={onClose}
-                className="p-2 hover:bg-slate-700/50 rounded-lg transition-colors"
+                className="p-2 hover:billing-muted rounded-lg transition-colors"
               >
                 <X className="w-5 h-5 text-slate-400" />
               </button>
@@ -97,7 +97,7 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
                     className={`py-2.5 rounded-lg text-sm font-medium transition-all ${
                       customAmount === preset.value.toString()
                         ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg'
-                        : 'bg-slate-700/50 hover:bg-slate-600/50 text-slate-300'
+                        : 'billing-muted hover:billing-skeleton text-slate-300'
                     }`}
                   >
                     {preset.label}
@@ -116,7 +116,7 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
                   type="number"
                   value={customAmount}
                   onChange={(e) => setCustomAmount(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-900 border admin-border rounded-lg
+                  className="w-full pl-10 pr-4 py-2.5 billing-surface border admin-border rounded-lg
                            text-white focus:border-emerald-500 focus:outline-none focus:ring-2 
                            focus:ring-emerald-500/20 transition-all"
                   placeholder="200"
@@ -130,7 +130,7 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
               </p>
             </div>
 
-            <div className="bg-slate-700/30 rounded-lg p-3 border border-slate-600/50">
+            <div className="billing-card rounded-lg p-3 border admin-border">
               <div className="flex items-center justify-between">
                 <span className="text-slate-300">Amount to add:</span>
                 <span className="text-2xl font-bold text-white">
@@ -142,7 +142,7 @@ const TopUpAmountModal: React.FC<TopUpAmountModalProps> = ({
             <div className="flex gap-3">
               <button
                 onClick={onClose}
-                className="flex-1 px-4 py-2.5 bg-slate-700/50 hover:bg-slate-600/50 text-white 
+                className="flex-1 px-4 py-2.5 billing-muted hover:billing-skeleton text-white 
                          rounded-lg font-medium transition-colors"
               >
                 Cancel

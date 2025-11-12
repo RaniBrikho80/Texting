@@ -60,7 +60,7 @@ export function AutoBillingConfig({ organizationId }: AutoBillingConfigProps) {
 
   if (loading) {
     return (
-      <div className="bg-slate-800/50 rounded-xl p-6 border border-slate-700/50">
+      <div className="billing-surface rounded-xl p-6 border admin-border">
         <div className="animate-pulse space-y-4">
           <div className="h-4 billing-muted rounded w-1/3"></div>
           <div className="h-20 billing-muted rounded"></div>
@@ -70,7 +70,7 @@ export function AutoBillingConfig({ organizationId }: AutoBillingConfigProps) {
   }
 
   return (
-    <div className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 rounded-xl p-6 border border-slate-700/50 shadow-lg">
+    <div className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 rounded-xl p-6 border admin-border shadow-lg">
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 bg-purple-500/20 rounded-lg">
           <Settings className="w-6 h-6 text-purple-400" />
@@ -136,14 +136,14 @@ export function AutoBillingConfig({ organizationId }: AutoBillingConfigProps) {
                 min="100"
                 max="1000"
                 step="50"
-                className="w-full pl-10 pr-4 py-3 bg-slate-700/50 border admin-border rounded-xl text-white focus:outline-none focus:border-purple-500 transition-colors"
+                className="w-full pl-10 pr-4 py-3 billing-muted border admin-border rounded-xl text-white focus:outline-none focus:border-purple-500 transition-colors"
               />
             </div>
             <div className="text-slate-400">
               <select
                 value={thresholdDollars}
                 onChange={(e) => setThresholdDollars(parseFloat(e.target.value))}
-                className="px-4 py-3 bg-slate-700/50 border admin-border rounded-xl text-white focus:outline-none focus:border-purple-500 transition-colors"
+                className="px-4 py-3 billing-muted border admin-border rounded-xl text-white focus:outline-none focus:border-purple-500 transition-colors"
               >
                 <option value="100">$100</option>
                 <option value="250">$250</option>
@@ -159,7 +159,7 @@ export function AutoBillingConfig({ organizationId }: AutoBillingConfigProps) {
         </div>
 
         {/* How It Works */}
-        <div className="billing-surface rounded-lg p-4 border border-slate-700/50">
+        <div className="billing-surface rounded-lg p-4 border admin-border">
           <h4 className="text-sm font-medium text-white mb-2">How Auto-Billing Works</h4>
           <ul className="space-y-2 text-xs text-slate-400">
             <li className="flex items-start gap-2">

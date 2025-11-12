@@ -57,14 +57,14 @@ export function UsageMeter({
 
   if (loading) {
     return (
-      <div className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700/50 p-8
+      <div className="billing-surface backdrop-blur-xl rounded-3xl border admin-border p-8
                     shadow-[0_8px_24px_rgba(0,0,0,0.3)] h-80">
         <div className="animate-pulse space-y-6">
-          <div className="h-6 bg-slate-600/50 rounded w-32" />
-          <div className="w-32 h-32 bg-slate-600/50 rounded-full mx-auto" />
+          <div className="h-6 billing-skeleton rounded w-32" />
+          <div className="w-32 h-32 billing-skeleton rounded-full mx-auto" />
           <div className="space-y-3">
-            <div className="h-4 bg-slate-600/50 rounded w-48 mx-auto" />
-            <div className="h-4 bg-slate-600/50 rounded w-32 mx-auto" />
+            <div className="h-4 billing-skeleton rounded w-48 mx-auto" />
+            <div className="h-4 billing-skeleton rounded w-32 mx-auto" />
           </div>
         </div>
       </div>
@@ -76,7 +76,7 @@ export function UsageMeter({
       initial={{ opacity: 0, y: 20, scale: 0.95 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700/50 p-8
+      className="billing-surface backdrop-blur-xl rounded-3xl border admin-border p-8
                shadow-[0_8px_24px_rgba(0,0,0,0.3)]
                hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-all duration-300"
     >
@@ -203,12 +203,12 @@ export function UsageMeter({
 
         {/* Legitimacy Rate */}
         {legitimacyRate > 0 && (
-          <div className="bg-slate-700/30 rounded-xl p-4 border border-slate-600/50">
+          <div className="billing-card rounded-xl p-4 border admin-border">
             <div className="flex items-center justify-between">
               <span className="text-slate-300 text-sm font-medium">Call Legitimacy</span>
               <span className="text-emerald-400 font-bold">{legitimacyRate.toFixed(1)}%</span>
             </div>
-            <div className="w-full bg-slate-600/50 rounded-full h-2 mt-2">
+            <div className="w-full billing-skeleton rounded-full h-2 mt-2">
               <motion.div 
                 className="bg-gradient-to-r from-emerald-500 to-emerald-600 h-2 rounded-full"
                 initial={{ width: 0 }}
