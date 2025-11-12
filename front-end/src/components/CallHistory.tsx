@@ -225,8 +225,8 @@ export function CallHistory() {
           <div className="w-20 h-20 bg-red-500/20 rounded-3xl flex items-center justify-center mx-auto mb-6">
             <AlertCircle className="w-10 h-10 text-red-400" />
           </div>
-          <h3 className="text-2xl font-bold text-white mb-4">Failed to Load Call History</h3>
-          <p className="text-slate-400 text-lg mb-8">{error}</p>
+          <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-4">Failed to Load Call History</h3>
+          <p className="text-slate-600 dark:text-slate-400 text-lg mb-8">{error}</p>
           <motion.button
             onClick={handleRefresh}
             whileHover={{ scale: 1.05 }}
@@ -248,7 +248,7 @@ export function CallHistory() {
       <motion.div 
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-4 sm:p-6 lg:p-8
+        className="admin-card backdrop-blur-xl rounded-3xl p-4 sm:p-6 lg:p-8
                  shadow-[0_12px_40px_rgba(0,0,0,0.4)]
                  hover:shadow-[0_16px_48px_rgba(59,130,246,0.3)]
                  transition-all duration-300 relative overflow-hidden"
@@ -313,7 +313,7 @@ export function CallHistory() {
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.3, duration: 0.4 }}
-                className="text-4xl sm:text-5xl lg:text-6xl font-black mb-1 sm:mb-2 tracking-wide text-white"
+                className="text-4xl sm:text-5xl lg:text-6xl font-black mb-1 sm:mb-2 tracking-wide text-slate-900 dark:text-white"
                 style={{
                   fontFamily: 'Satoshi, Poppins, sans-serif',
                   letterSpacing: '0.03em',
@@ -370,9 +370,9 @@ export function CallHistory() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-12 pr-4 py-3 glass-card rounded-xl
-                       text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none
-                       focus:shadow-[0_0_20px_rgba(108,79,251,0.3)] focus:bg-slate-700/70
-                       transition-all duration-300 shadow-sm hover:bg-slate-700/70"
+                       text-slate-900 dark:text-white placeholder-slate-500 dark:placeholder-slate-400 focus:border-purple-400 focus:outline-none
+                       focus:shadow-[0_0_20px_rgba(108,79,251,0.3)] focus:bg-white dark:focus:bg-slate-700/70
+                       transition-all duration-300 shadow-sm hover:bg-white dark:hover:bg-slate-700/70"
             />
           </div>
           
@@ -410,45 +410,47 @@ export function CallHistory() {
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
               className="overflow-hidden"
             >
-              <div className="pt-6 mt-6 border-t border-slate-600/50">
+              <div className="pt-6 mt-6 border-t admin-border">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-sm font-semibold text-slate-300 mb-2">Status</label>
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Status</label>
                     <select 
                       value={localFilters.status}
                       onChange={(e) => setLocalFilters({ ...localFilters, status: e.target.value })}
                       className="w-full px-3 py-2 glass-card rounded-lg
-                               text-white bg-slate-700/50 border border-slate-600/50
-                               focus:border-purple-400 focus:outline-none 
+                               text-slate-800 dark:text-white bg-white dark:bg-slate-700/50 
+                               border admin-border focus:border-purple-400 focus:outline-none 
                                focus:shadow-[0_0_20px_rgba(108,79,251,0.3)] transition-all duration-200
-                               [&>option]:bg-slate-800 [&>option]:text-white"
+                               [&>option]:bg-white dark:[&>option]:bg-slate-800 
+                               [&>option]:text-slate-800 dark:[&>option]:text-white"
                     >
-                      <option value="" className="bg-slate-800 text-white">All Status</option>
-                      <option value="completed" className="bg-slate-800 text-white">Completed</option>
-                      <option value="failed" className="bg-slate-800 text-white">Failed</option>
-                      <option value="busy" className="bg-slate-800 text-white">Busy</option>
-                      <option value="no-answer" className="bg-slate-800 text-white">No Answer</option>
-                      <option value="in-progress" className="bg-slate-800 text-white">In Progress</option>
+                      <option value="" className="bg-white dark:bg-slate-800 text-slate-800 dark:text-white">All Status</option>
+                      <option value="completed" className="bg-white dark:bg-slate-800 text-slate-800 dark:text-white">Completed</option>
+                      <option value="failed" className="bg-white dark:bg-slate-800 text-slate-800 dark:text-white">Failed</option>
+                      <option value="busy" className="bg-white dark:bg-slate-800 text-slate-800 dark:text-white">Busy</option>
+                      <option value="no-answer" className="bg-white dark:bg-slate-800 text-slate-800 dark:text-white">No Answer</option>
+                      <option value="in-progress" className="bg-white dark:bg-slate-800 text-slate-800 dark:text-white">In Progress</option>
                       <option value="transferred_to_voicemail">Voicemail</option>
                     </select>
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-semibold text-slate-300 mb-2">Date Range</label>
+                    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Date Range</label>
                     <select 
                       value={localFilters.dateRange}
                       onChange={(e) => setLocalFilters({ ...localFilters, dateRange: e.target.value })}
                       className="w-full px-3 py-2 glass-card rounded-lg
-                               text-white bg-slate-700/50 border border-slate-600/50
-                               focus:border-purple-400 focus:outline-none 
+                               text-slate-800 dark:text-white bg-white dark:bg-slate-700/50 
+                               border admin-border focus:border-purple-400 focus:outline-none 
                                focus:shadow-[0_0_20px_rgba(108,79,251,0.3)] transition-all duration-200
-                               [&>option]:bg-slate-800 [&>option]:text-white"
+                               [&>option]:bg-white dark:[&>option]:bg-slate-800 
+                               [&>option]:text-slate-800 dark:[&>option]:text-white"
                     >
-                      <option value="today" className="bg-slate-800 text-white">Today</option>
-                      <option value="7days" className="bg-slate-800 text-white">Last 7 Days</option>
-                      <option value="30days" className="bg-slate-800 text-white">Last 30 Days</option>
-                      <option value="3months" className="bg-slate-800 text-white">Last 3 Months</option>
-                      <option value="1year" className="bg-slate-800 text-white">Last Year</option>
+                      <option value="today" className="bg-white dark:bg-slate-800 text-slate-800 dark:text-white">Today</option>
+                      <option value="7days" className="bg-white dark:bg-slate-800 text-slate-800 dark:text-white">Last 7 Days</option>
+                      <option value="30days" className="bg-white dark:bg-slate-800 text-slate-800 dark:text-white">Last 30 Days</option>
+                      <option value="3months" className="bg-white dark:bg-slate-800 text-slate-800 dark:text-white">Last 3 Months</option>
+                      <option value="1year" className="bg-white dark:bg-slate-800 text-slate-800 dark:text-white">Last Year</option>
                     </select>
                   </div>
                   
@@ -520,11 +522,11 @@ export function CallHistory() {
                    shadow-[0_8px_24px_rgba(0,0,0,0.3)] p-8"
         >
           <div className="text-center py-8">
-            <div className="w-20 h-20 bg-slate-700/50 rounded-3xl flex items-center justify-center mx-auto mb-6">
+            <div className="w-20 h-20 admin-muted rounded-3xl flex items-center justify-center mx-auto mb-6">
               <Phone className="w-10 h-10 text-slate-400" />
             </div>
-            <h3 className="text-2xl font-bold text-white mb-3">No Call History</h3>
-            <p className="text-slate-400 text-lg">Recent call activity will appear here</p>
+            <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">No Call History</h3>
+            <p className="text-slate-600 dark:text-slate-400 text-lg">Recent call activity will appear here</p>
           </div>
         </motion.div>
       )}
@@ -538,16 +540,16 @@ export function CallHistory() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-slate-900/30 backdrop-blur-sm z-10 flex items-center justify-center rounded-3xl"
+              className="absolute inset-0 bg-black/40 dark:bg-slate-900/60 backdrop-blur-sm z-10 flex items-center justify-center rounded-3xl"
             >
-              <div className="flex items-center gap-3 bg-slate-800/90 px-6 py-3 rounded-xl border border-slate-700 shadow-xl">
+              <div className="flex items-center gap-3 admin-muted px-6 py-3 rounded-xl border admin-border shadow-xl">
                 <motion.div
                   animate={{ rotate: 360 }}
                   transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
                 >
                   <RefreshCcw className="w-5 h-5 text-blue-400" />
                 </motion.div>
-                <span className="text-white font-medium">Updating...</span>
+                <span className="text-slate-900 dark:text-white font-medium">Updating...</span>
               </div>
             </motion.div>
           )}
@@ -581,10 +583,10 @@ export function CallHistory() {
                         <CallTypeIcon className="w-5 h-5 text-blue-400" />
                       </div>
                       <div className="flex-1">
-                        <div className="font-semibold text-white text-sm">
+                        <div className="font-semibold text-slate-900 dark:text-white text-sm">
                           {callerInfo.displayName}
                         </div>
-                        <div className="text-xs text-slate-400 font-mono">
+                        <div className="text-xs text-slate-600 dark:text-slate-400 font-mono">
                           {formatPhoneNumber(call.to_number)}
                         </div>
                         {callerInfo.subtitle && (
@@ -596,7 +598,7 @@ export function CallHistory() {
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="flex items-center gap-1 text-white font-mono text-sm">
+                      <div className="flex items-center gap-1 text-slate-900 dark:text-white font-mono text-sm">
                         <Clock className="w-3 h-3 text-slate-400" />
                         {formatDuration(call.duration)}
                       </div>
@@ -610,12 +612,12 @@ export function CallHistory() {
                         {call.status}
                       </span>
                       {call.campaign_info && (
-                        <span className="text-slate-400">
+                        <span className="text-slate-600 dark:text-slate-400">
                           Campaign
                         </span>
                       )}
                     </div>
-                    <div className="text-slate-400">
+                    <div className="text-slate-600 dark:text-slate-400">
                       {dateTime.date} • {dateTime.time}
                     </div>
                   </div>
@@ -626,7 +628,7 @@ export function CallHistory() {
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: 'auto', opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
-                      className="mt-3 pt-3 border-t border-slate-700/50"
+                      className="mt-3 pt-3 border-t admin-border"
                     >
                       <div className="flex gap-2">
                         {call.data_availability?.has_recording && (
@@ -643,8 +645,8 @@ export function CallHistory() {
                             Transcript
                           </button>
                         )}
-                        <button className="px-3 py-2 bg-slate-700/50 text-slate-300 rounded-lg text-xs font-medium
-                                         hover:bg-slate-600/50 transition-colors">
+                        <button className="px-3 py-2 admin-muted text-slate-800 dark:text-slate-300 rounded-lg text-xs font-medium
+                                         hover:bg-gray-100 dark:hover:bg-slate-600/50 transition-colors">
                           <Eye className="w-3 h-3" />
                         </button>
                       </div>
@@ -672,23 +674,23 @@ export function CallHistory() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-slate-900/30 backdrop-blur-sm z-10 flex items-center justify-center rounded-3xl"
+              className="absolute inset-0 bg-black/40 dark:bg-slate-900/60 backdrop-blur-sm z-10 flex items-center justify-center rounded-3xl"
             >
-              <div className="flex items-center gap-3 bg-slate-800/90 px-6 py-3 rounded-xl border border-slate-700 shadow-xl">
+              <div className="flex items-center gap-3 admin-muted px-6 py-3 rounded-xl border admin-border shadow-xl">
                 <motion.div
                   animate={{ rotate: 360 }}
                   transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
                 >
                   <RefreshCcw className="w-5 h-5 text-blue-400" />
                 </motion.div>
-                <span className="text-white font-medium">Updating...</span>
+                <span className="text-slate-900 dark:text-white font-medium">Updating...</span>
               </div>
             </motion.div>
           )}
           <div className="overflow-x-auto">
             <table className="w-full">
               {/* Enhanced Table Header */}
-              <thead className="bg-slate-700/30 border-b border-slate-600/50">
+              <thead className="admin-muted border-b admin-border">
                 <tr>
                   {[
                     { key: 'caller', label: 'Caller Information', icon: User, sortable: true },
@@ -705,7 +707,7 @@ export function CallHistory() {
                       <th 
                         key={header.key}
                         className={`px-8 py-6 text-left text-xs font-black uppercase tracking-[0.05em]
-                                 ${header.sortable ? 'cursor-pointer hover:bg-slate-700/30' : ''} transition-colors`}
+                                 ${header.sortable ? 'cursor-pointer hover:bg-gray-100 dark:hover:bg-slate-700/30' : ''} transition-colors`}
                         style={{ 
                           color: 'var(--text-secondary)',
                           fontFamily: 'Satoshi, Poppins, sans-serif'
@@ -732,36 +734,36 @@ export function CallHistory() {
                 {showSkeletonRows ? (
                   // Show skeleton rows during initial load
                   Array.from({ length: 8 }).map((_, index) => (
-                    <tr key={`skeleton-${index}`} className="bg-slate-800/30">
+                    <tr key={`skeleton-${index}`} className="bg-gray-50/30 dark:bg-slate-800/30">
                       <td className="px-8 py-6">
                         <div className="flex items-center gap-4">
-                          <div className="w-12 h-12 rounded-xl bg-slate-600/50 animate-pulse" />
+                          <div className="w-12 h-12 rounded-xl bg-gray-200 dark:bg-slate-600/50 animate-pulse" />
                           <div className="space-y-2">
-                            <div className="h-4 w-32 bg-slate-600/50 rounded animate-pulse" />
-                            <div className="h-3 w-24 bg-slate-700/40 rounded animate-pulse" />
+                            <div className="h-4 w-32 bg-gray-200 dark:bg-slate-600/50 rounded animate-pulse" />
+                            <div className="h-3 w-24 bg-gray-100 dark:bg-slate-700/40 rounded animate-pulse" />
                           </div>
                         </div>
                       </td>
                       <td className="px-8 py-6">
-                        <div className="h-4 w-16 bg-slate-600/50 rounded animate-pulse" />
+                        <div className="h-4 w-16 bg-gray-200 dark:bg-slate-600/50 rounded animate-pulse" />
                       </td>
                       <td className="px-8 py-6">
                         <div className="space-y-2">
-                          <div className="h-4 w-20 bg-slate-600/50 rounded animate-pulse" />
-                          <div className="h-3 w-16 bg-slate-700/40 rounded animate-pulse" />
+                          <div className="h-4 w-20 bg-gray-200 dark:bg-slate-600/50 rounded animate-pulse" />
+                          <div className="h-3 w-16 bg-gray-100 dark:bg-slate-700/40 rounded animate-pulse" />
                         </div>
                       </td>
                       <td className="px-8 py-6">
-                        <div className="h-8 w-20 bg-slate-600/50 rounded-full animate-pulse" />
+                        <div className="h-8 w-20 bg-gray-200 dark:bg-slate-600/50 rounded-full animate-pulse" />
                       </td>
                       <td className="px-8 py-6">
-                        <div className="h-4 w-24 bg-slate-600/50 rounded animate-pulse" />
+                        <div className="h-4 w-24 bg-gray-200 dark:bg-slate-600/50 rounded animate-pulse" />
                       </td>
                       <td className="px-8 py-6">
                         <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 bg-slate-600/50 rounded-lg animate-pulse" />
-                          <div className="w-8 h-8 bg-slate-600/50 rounded-lg animate-pulse" />
-                          <div className="w-8 h-8 bg-slate-600/50 rounded-lg animate-pulse" />
+                          <div className="w-8 h-8 bg-gray-200 dark:bg-slate-600/50 rounded-lg animate-pulse" />
+                          <div className="w-8 h-8 bg-gray-200 dark:bg-slate-600/50 rounded-lg animate-pulse" />
+                          <div className="w-8 h-8 bg-gray-200 dark:bg-slate-600/50 rounded-lg animate-pulse" />
                         </div>
                       </td>
                     </tr>
@@ -918,8 +920,8 @@ export function CallHistory() {
                             <motion.button
                               whileHover={{ scale: 1.1 }}
                               whileTap={{ scale: 0.9 }}
-                              className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50
-                                       transition-all duration-200"
+                              className="p-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white 
+                                       rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700/50 transition-all duration-200"
                               title="View Details"
                             >
                               <Eye className="w-4 h-4" />
@@ -927,8 +929,8 @@ export function CallHistory() {
                             <motion.button
                               whileHover={{ scale: 1.1 }}
                               whileTap={{ scale: 0.9 }}
-                              className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50
-                                       transition-all duration-200"
+                              className="p-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white 
+                                       rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700/50 transition-all duration-200"
                               title="More Options"
                             >
                               <MoreVertical className="w-4 h-4" />
@@ -946,12 +948,12 @@ export function CallHistory() {
 
           {/* Load More Button */}
           {callHistory && callHistory.pagination && callHistory.pagination.totalPages > callHistory.pagination.page && callHistory.calls.length > 0 && (
-            <div className="p-6 border-t border-slate-700/50 text-center">
+            <div className="p-6 border-t admin-border text-center">
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="px-6 py-3 bg-slate-700/50 text-slate-300 hover:text-white
-                         border border-slate-600/50 hover:border-slate-500/50 
+                className="px-6 py-3 admin-muted text-slate-800 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white
+                         border admin-border hover:border-blue-400/50 
                          rounded-xl transition-all duration-200 font-medium"
               >
                 Load More Calls ({((callHistory.pagination?.total ?? 0) - callHistory.calls.length)} remaining)
@@ -968,15 +970,16 @@ export function CallHistory() {
             onClick={() => setExpandedCall(null)}
         >
           <div
-            className="bg-slate-900 rounded-2xl border border-slate-700/50 w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl"
+            className="admin-modal rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-6 border-b border-slate-700/50">
+            <div className="p-6 border-b admin-border">
               <div className="flex items-center justify-between">
-                <h3 className="text-2xl font-bold text-white">Call Details</h3>
+                <h3 className="text-2xl font-bold text-slate-900 dark:text-white">Call Details</h3>
                 <button
                   onClick={() => setExpandedCall(null)}
-                  className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-700/50 transition-colors"
+                  className="p-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white 
+                           rounded-lg hover:bg-gray-100 dark:hover:bg-slate-700/50 transition-colors"
                 >
                   <X className="w-6 h-6" />
                 </button>
@@ -985,7 +988,7 @@ export function CallHistory() {
             
             <div className="p-8 space-y-6">
               {/* Call Overview */}
-              <div className="bg-slate-800/50 rounded-2xl p-6 border border-slate-700/50">
+              <div className="admin-card rounded-2xl p-6">
                 <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
                   <Phone className="w-5 h-5 text-blue-400" />
                   Call Overview
@@ -1055,7 +1058,7 @@ export function CallHistory() {
 
               {/* Transfer Information */}
               {expandedCall.transfer_info && expandedCall.transfer_info.status && expandedCall.transfer_info.status !== null && (
-                <div className="bg-slate-800/50 rounded-2xl p-6 border border-slate-700/50">
+                <div className="admin-card rounded-2xl p-6">
                   <h4 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
                     <ExternalLink className="w-5 h-5 text-green-400" />
                     Transfer Details
@@ -1097,7 +1100,7 @@ export function CallHistory() {
                   {expandedCall.transfer_info.transfer_notes && (
                     <div className="mt-4">
                       <span className="text-slate-400 text-sm block mb-2">Transfer Notes</span>
-                      <div className="text-white bg-slate-700/30 rounded-lg p-4 text-sm leading-relaxed">
+                      <div className="text-slate-800 dark:text-white admin-muted rounded-lg p-4 text-sm leading-relaxed">
                         {expandedCall.transfer_info.transfer_notes}
                       </div>
                     </div>
@@ -1123,8 +1126,9 @@ export function CallHistory() {
               {/* Close Button */}
               <div className="mt-6 w-full">
                 <button
-                  className="w-full flex items-center justify-center gap-2 px-6 py-3 bg-slate-700/50 hover:bg-slate-600/50 
-                           text-slate-300 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
+                  className="w-full flex items-center justify-center gap-2 px-6 py-3 admin-muted 
+                           text-slate-800 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white 
+                           border admin-border hover:border-blue-400/50 
                            rounded-xl font-medium transition-all duration-200"
                   onClick={() => setExpandedCall(null)}
                 >
@@ -1140,197 +1144,91 @@ export function CallHistory() {
       {/* Professional Call Details Modal - Now using Portal */}
       {expandedCall && (
         <Portal>
-          <div style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            width: '100vw',
-            height: '100vh',
-            backgroundColor: 'rgba(0, 0, 0, 0.92)',
-            zIndex: 9999999,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '20px'
-          }}>
-            <div style={{
-              backgroundColor: '#1e293b',
-              borderRadius: '16px',
-              padding: '32px',
-              minWidth: '500px',
-              maxWidth: '700px',
-              border: '1px solid #374151',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
-            }}>
+          <div className="fixed inset-0 bg-black/90 flex items-center justify-center p-5 z-[9999999]">
+            <div className="admin-modal rounded-2xl p-8 min-w-[500px] max-w-[700px] border shadow-2xl">
               {/* Header */}
-              <div style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '32px',
-                borderBottom: '1px solid #374151',
-                paddingBottom: '20px'
-              }}>
-                <h2 style={{ 
-                  color: 'white', 
-                  fontSize: '24px', 
-                  fontWeight: 'bold',
-                  margin: 0,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px'
-                }}>
-                  <span style={{ 
-                    backgroundColor: '#3b82f6',
-                    borderRadius: '50%',
-                    width: '32px',
-                    height: '32px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '16px'
-                  }}>📞</span>
+              <div className="flex justify-between items-center mb-8 border-b border-inherit pb-5">
+                <h2 className="text-slate-900 dark:text-white text-2xl font-bold flex items-center gap-3 m-0">
+                  <span className="bg-blue-500 rounded-full w-8 h-8 flex items-center justify-center text-base">
+                    📞
+                  </span>
                   Call Details
                 </h2>
                 <button
                   onClick={() => setExpandedCall(null)}
-                  style={{
-                    backgroundColor: 'transparent',
-                    border: 'none',
-                    color: '#9ca3af',
-                    fontSize: '24px',
-                    cursor: 'pointer',
-                    padding: '8px',
-                    borderRadius: '6px',
-                    transition: 'all 0.2s'
-                  }}
-                  onMouseOver={(e) => {
-                    const target = e.target as HTMLElement;
-                    target.style.backgroundColor = '#374151';
-                    target.style.color = 'white';
-                  }}
-                  onMouseOut={(e) => {
-                    const target = e.target as HTMLElement;
-                    target.style.backgroundColor = 'transparent';
-                    target.style.color = '#9ca3af';
-                  }}
+                  className="bg-transparent border-none text-slate-400 hover:text-white text-2xl cursor-pointer p-2 rounded-md 
+                           hover:bg-slate-700/50 dark:hover:bg-slate-600/50 transition-all duration-200
+                           focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   ✕
                 </button>
               </div>
               
               {/* Call Information Grid */}
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: '24px',
-                marginBottom: '32px'
-              }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div className="grid grid-cols-2 gap-6 mb-8">
+                <div className="flex flex-col gap-4">
                   <div>
-                    <label style={{ 
-                      color: '#9ca3af', 
-                      fontSize: '14px',
-                      display: 'block',
-                      marginBottom: '4px'
-                    }}>Phone Number</label>
-                    <p style={{ 
-                      color: 'white', 
-                      fontSize: '16px',
-                      fontFamily: 'monospace',
-                      margin: 0,
-                      fontWeight: '500'
-                    }}>{expandedCall.to_number}</p>
+                    <label className="text-slate-400 dark:text-slate-400 light:text-slate-600 text-sm block mb-1">
+                      Phone Number
+                    </label>
+                    <p className="text-white text-base font-mono m-0 font-medium">
+                      {expandedCall.to_number}
+                    </p>
                   </div>
                   
                   <div>
-                    <label style={{ 
-                      color: '#9ca3af', 
-                      fontSize: '14px',
-                      display: 'block',
-                      marginBottom: '4px'
-                    }}>Duration</label>
-                    <p style={{ 
-                      color: 'white', 
-                      fontSize: '16px',
-                      margin: 0,
-                      fontWeight: '500'
-                    }}>{expandedCall.formatted_duration}</p>
+                    <label className="text-slate-400 dark:text-slate-400 light:text-slate-600 text-sm block mb-1">
+                      Duration
+                    </label>
+                    <p className="text-white text-base m-0 font-medium">
+                      {expandedCall.formatted_duration}
+                    </p>
                   </div>
 
                   <div>
-                    <label style={{ 
-                      color: '#9ca3af', 
-                      fontSize: '14px',
-                      display: 'block',
-                      marginBottom: '4px'
-                    }}>Call Type</label>
-                    <p style={{ 
-                      color: 'white', 
-                      fontSize: '16px',
-                      margin: 0,
-                      fontWeight: '500',
-                      textTransform: 'capitalize'
-                    }}>{expandedCall.call_type.replace('_', ' ')}</p>
+                    <label className="text-slate-400 dark:text-slate-400 light:text-slate-600 text-sm block mb-1">
+                      Call Type
+                    </label>
+                    <p className="text-white text-base m-0 font-medium capitalize">
+                      {expandedCall.call_type.replace('_', ' ')}
+                    </p>
                   </div>
                 </div>
                 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div className="flex flex-col gap-4">
                   <div>
-                    <label style={{ 
-                      color: '#9ca3af', 
-                      fontSize: '14px',
-                      display: 'block',
-                      marginBottom: '4px'
-                    }}>Status</label>
-                    <span style={{
-                      backgroundColor: expandedCall.status === 'completed' ? '#10b981' : '#ef4444',
-                      color: 'white',
-                      padding: '4px 12px',
-                      borderRadius: '20px',
-                      fontSize: '14px',
-                      textTransform: 'capitalize',
-                      fontWeight: '500'
-                    }}>{expandedCall.status}</span>
+                    <label className="text-slate-400 dark:text-slate-400 light:text-slate-600 text-sm block mb-1">
+                      Status
+                    </label>
+                    <span className={`inline-block px-3 py-1 rounded-full text-sm capitalize font-medium text-white
+                      ${expandedCall.status === 'completed' ? 'bg-emerald-500' : 'bg-red-500'}`}>
+                      {expandedCall.status}
+                    </span>
                   </div>
 
                   <div>
-                    <label style={{ 
-                      color: '#9ca3af', 
-                      fontSize: '14px',
-                      display: 'block',
-                      marginBottom: '4px'
-                    }}>Call ID</label>
-                    <p style={{ 
-                      color: 'white', 
-                      fontSize: '16px',
-                      fontFamily: 'monospace',
-                      margin: 0,
-                      fontWeight: '500'
-                    }}>{expandedCall.id}</p>
+                    <label className="text-slate-400 dark:text-slate-400 light:text-slate-600 text-sm block mb-1">
+                      Call ID
+                    </label>
+                    <p className="text-white text-base font-mono m-0 font-medium">
+                      {expandedCall.id}
+                    </p>
                   </div>
 
                   <div>
-                    <label style={{ 
-                      color: '#9ca3af', 
-                      fontSize: '14px',
-                      display: 'block',
-                      marginBottom: '4px'
-                    }}>Started At</label>
-                    <p style={{ 
-                      color: 'white', 
-                      fontSize: '16px',
-                      margin: 0,
-                      fontWeight: '500'
-                    }}>{new Date(expandedCall.created_at).toLocaleString()}</p>
+                    <label className="text-slate-400 dark:text-slate-400 light:text-slate-600 text-sm block mb-1">
+                      Started At
+                    </label>
+                    <p className="text-white text-base m-0 font-medium">
+                      {new Date(expandedCall.created_at).toLocaleString()}
+                    </p>
                   </div>
                 </div>
               </div>
 
-
               {/* Audio Player */}
               {expandedCall.data_availability?.has_recording && (
-                <div style={{ width: '100%', marginBottom: '24px' }}>
+                <div className="w-full mb-6">
                   <AudioPlayer 
                     callId={Number(expandedCall.id)}
                     ultravoxCallId={expandedCall.ultravox_call_id}
@@ -1343,21 +1241,9 @@ export function CallHistory() {
               {/* Close Button */}
               <button
                 onClick={() => setExpandedCall(null)}
-                style={{
-                  backgroundColor: '#6b7280',
-                  border: 'none',
-                  borderRadius: '8px',
-                  padding: '12px 24px',
-                  color: 'white',
-                  cursor: 'pointer',
-                  fontSize: '14px',
-                  fontWeight: '500',
-                  transition: 'all 0.2s',
-                  width: '100%',
-                  marginTop: '16px'
-                }}
-                onMouseOver={(e) => (e.target as HTMLElement).style.backgroundColor = '#4b5563'}
-                onMouseOut={(e) => (e.target as HTMLElement).style.backgroundColor = '#6b7280'}
+                className="w-full bg-slate-500 hover:bg-slate-600 dark:bg-slate-500 dark:hover:bg-slate-600
+                         border-none rounded-lg px-6 py-3 text-white cursor-pointer text-sm font-medium 
+                         transition-all duration-200 mt-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 Close
               </button>

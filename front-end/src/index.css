@@ -112,27 +112,171 @@
     --accent: 255 45 85;
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     
-    /* Premium Color System */
-    --bg-dark: #0A0F2C;
+    /* Animation Timings */
+    --transition-fast: 150ms;
+    --transition-normal: 250ms;
+    --transition-slow: 400ms;
+    --blur-amount: 10px;
+  }
+
+  /* DARK THEME (Default - Preserved Exactly) */
+  :root,
+  [data-theme="dark"] {
+    /* Premium Color System - Dark (EXACT ORIGINAL COLORS) */
+    --bg-dark: #0f172a;
     --bg-card: rgba(20, 20, 40, 0.7);
     --bg-card-solid: rgb(20, 20, 40);
-    --primary-gradient: linear-gradient(135deg, #0A0F2C 0%, #6C4FFB 50%, #FF7A45 100%);
+    --primary-gradient: linear-gradient(135deg, #0f172a 0%, #6C4FFB 50%, #FF7A45 100%);
     --text-gradient-safe: linear-gradient(135deg, #6C4FFB 0%, #8B5CF6 50%, #FF7A45 100%);
     --success-gradient: linear-gradient(135deg, #00F5A0, #00D9A0);
     --text-primary: #FFFFFF;
     --text-secondary: rgba(255, 255, 255, 0.7);
     --text-tertiary: rgba(255, 255, 255, 0.5);
     
-    /* Glassmorphism Variables */
+    /* Glassmorphism Variables - Dark */
     --glass-bg: rgba(255, 255, 255, 0.02);
     --glass-bg-hover: rgba(255, 255, 255, 0.04);
     --glass-border: rgba(255, 255, 255, 0.08);
-    --blur-amount: 10px;
     
-    /* Animation Timings */
-    --transition-fast: 150ms;
-    --transition-normal: 250ms;
-    --transition-slow: 400ms;
+    /* Layout/Sidebar Colors - Dark */
+    --sidebar-bg: rgba(30, 41, 59, 0.5);
+    --sidebar-border: rgba(51, 65, 85, 0.5);
+    --sidebar-header-bg: rgba(30, 41, 59, 0.3);
+    --org-card-bg: rgba(51, 65, 85, 0.3);
+    --org-card-border: rgba(71, 85, 105, 0.5);
+    --nav-item-bg: rgba(51, 65, 85, 0.5);
+    --nav-item-border: rgba(71, 85, 105, 0.5);
+    --nav-item-hover: rgba(51, 65, 85, 0.5);
+    --text-nav: rgb(203, 213, 225);
+    --text-nav-muted: rgb(148, 163, 184);
+    
+    /* Table Colors - Dark (Original) */
+    --table-header-bg: rgba(51, 65, 85, 0.3);
+    --table-row-even: transparent;
+    --table-row-odd: transparent;
+    --table-row-hover: rgba(51, 65, 85, 0.3);
+    --table-border: rgba(71, 85, 105, 0.5);
+    
+    /* Card & Elevation - Dark (Original) */
+    --card-bg: rgba(30, 41, 59, 0.5);
+    --card-border: rgba(71, 85, 105, 0.5);
+    --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    --card-shadow-hover: 0 12px 32px rgba(0, 0, 0, 0.4);
+    
+    /* Status Badge Colors - Dark (Original Tailwind Colors) */
+    --badge-success-bg: rgba(16, 185, 129, 0.2);
+    --badge-success-text: rgb(52, 211, 153);
+    --badge-success-border: rgba(16, 185, 129, 0.3);
+    --badge-warning-bg: rgba(251, 191, 36, 0.2);
+    --badge-warning-text: rgb(252, 211, 77);
+    --badge-warning-border: rgba(251, 191, 36, 0.3);
+    --badge-info-bg: rgba(59, 130, 246, 0.2);
+    --badge-info-text: rgb(96, 165, 250);
+    --badge-info-border: rgba(59, 130, 246, 0.3);
+    --badge-neutral-bg: rgba(148, 163, 184, 0.2);
+    --badge-neutral-text: rgb(203, 213, 225);
+    --badge-neutral-border: rgba(148, 163, 184, 0.3);
+    
+    /* Button/CTA Colors - Dark (Original) */
+    --btn-primary-bg: rgb(59, 130, 246);
+    --btn-primary-hover: rgb(37, 99, 235);
+    --btn-primary-text: #ffffff;
+    --btn-success-bg: rgb(16, 185, 129);
+    --btn-success-hover: rgb(5, 150, 105);
+    --btn-success-text: #ffffff;
+    --btn-danger-bg: rgb(239, 68, 68);
+    --btn-danger-hover: rgb(220, 38, 38);
+    --btn-danger-text: #ffffff;
+    --btn-warning-bg: rgb(245, 158, 11);
+    --btn-warning-hover: rgb(217, 119, 6);
+    --btn-warning-text: #ffffff;
+    
+    /* Ambient Gradient Colors - Dark */
+    --ambient-gradient-1: radial-gradient(ellipse, rgba(99, 102, 241, 0.15) 0%, transparent 50%);
+    --ambient-gradient-2: linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%);
+    --particle-color: rgba(255, 255, 255, 0.1);
+    --glow-1-color: #3b82f6;
+    --glow-2-color: #8b5cf6;
+  }
+
+  /* LIGHT THEME - Creamy Gray Aesthetic (Manus-inspired) */
+  [data-theme="light"] {
+    /* Premium Color System - Light (Warm Cream) */
+    --bg-dark: #F5F0EA;
+    --bg-card: rgba(249, 245, 239, 0.95);
+    --bg-card-solid: #F4ECE3;
+    --primary-gradient: linear-gradient(135deg, #F5F0EA 0%, #6C4FFB 50%, #FF7A45 100%);
+    --text-gradient-safe: linear-gradient(135deg, #6C4FFB 0%, #8B5CF6 50%, #FF7A45 100%);
+    --success-gradient: linear-gradient(135deg, #00F5A0, #00D9A0);
+    --text-primary: #302922;
+    --text-secondary: #51473F;
+    --text-tertiary: #6D6056;
+    
+    /* Glassmorphism Variables - Light (Warm) */
+    --glass-bg: rgba(249, 245, 239, 0.95);
+    --glass-bg-hover: rgba(244, 236, 227, 0.98);
+    --glass-border: rgba(214, 202, 192, 0.6);
+    
+    /* Layout/Sidebar Colors - Light (Warm Cream) */
+    --sidebar-bg: #EAE1D8;
+    --sidebar-border: #D6CAC0;
+    --sidebar-header-bg: #E5DBD1;
+    --org-card-bg: #F9F5EF;
+    --org-card-border: #D6CAC0;
+    --nav-item-bg: transparent;
+    --nav-item-border: #D6CAC0;
+    --nav-item-hover: #E5DBD1;
+    --nav-item-active: #DDD1C6;
+    --text-nav: #302922;
+    --text-nav-muted: #867A70;
+    
+    /* Table Colors - Light (Warm Cream) */
+    --table-header-bg: #DDD1C6;
+    --table-row-even: #F8F2EB;
+    --table-row-odd: #F2E9E1;
+    --table-row-hover: #EDE2D8;
+    --table-border: #CBBEB3;
+    
+    /* Card & Elevation - Light (Warm) */
+    --card-bg: #F9F5EF;
+    --card-border: #D6CAC0;
+    --card-shadow: 0 1px 3px rgba(48, 41, 34, 0.08), 0 1px 2px rgba(48, 41, 34, 0.06);
+    --card-shadow-hover: 0 4px 12px rgba(48, 41, 34, 0.08), 0 2px 6px rgba(48, 41, 34, 0.06);
+    
+    /* Status Badge Colors - Light (WCAG AA Compliant) */
+    --badge-success-bg: #d5f5e7;
+    --badge-success-text: #0f9154;
+    --badge-success-border: #9ee5c8;
+    --badge-warning-bg: #fde7c2;
+    --badge-warning-text: #b56a00;
+    --badge-warning-border: #f7d399;
+    --badge-info-bg: #dbeafe;
+    --badge-info-text: #1e40af;
+    --badge-info-border: #93c5fd;
+    --badge-neutral-bg: #f1f5f9;
+    --badge-neutral-text: #475569;
+    --badge-neutral-border: #cbd5e1;
+    
+    /* Button/CTA Colors - Light */
+    --btn-primary-bg: rgb(37, 99, 235);
+    --btn-primary-hover: rgb(29, 78, 216);
+    --btn-primary-text: #ffffff;
+    --btn-success-bg: rgb(5, 150, 105);
+    --btn-success-hover: rgb(4, 120, 87);
+    --btn-success-text: #ffffff;
+    --btn-danger-bg: rgb(220, 38, 38);
+    --btn-danger-hover: rgb(185, 28, 28);
+    --btn-danger-text: #ffffff;
+    --btn-warning-bg: rgb(217, 119, 6);
+    --btn-warning-hover: rgb(180, 83, 9);
+    --btn-warning-text: #ffffff;
+    
+    /* Ambient Gradient Colors - Light (Warm Cream) */
+    --ambient-gradient-1: radial-gradient(ellipse, rgba(139, 92, 246, 0.03) 0%, transparent 50%);
+    --ambient-gradient-2: linear-gradient(135deg, #F5F0EA 0%, #F7F3ED 25%, #F9F5EF 50%, #F7F3ED 75%, #F5F0EA 100%);
+    --particle-color: rgba(139, 92, 246, 0.06);
+    --glow-1-color: rgba(139, 92, 246, 0.08);
+    --glow-2-color: rgba(59, 130, 246, 0.08);
   }
 
   /* Force scrollbar to always be visible to prevent layout shifts */
@@ -147,12 +291,15 @@
   }
 
   body {
-    @apply bg-slate-900 font-light text-white;
+    background-color: var(--bg-dark);
+    color: var(--text-primary);
+    @apply font-light;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     line-height: 1.5;
     touch-action: manipulation;
     @apply antialiased;
     @apply select-none;
+    transition: background-color var(--transition-normal) ease-out, color var(--transition-normal) ease-out;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -187,6 +334,535 @@
 }
 
 @layer components {
+  /* Theme-Aware Dashboard Layout */
+  .dashboard-layout-bg {
+    background: var(--ambient-gradient-1), var(--ambient-gradient-2);
+  }
+  
+  /* Billing Page with Dynamic Mouse Gradient Support */
+  .billing-ambient-bg {
+    background-image: var(--mouse-gradient, transparent), 
+                      radial-gradient(ellipse at 70% 80%, var(--glow-2-color, rgba(139, 92, 246, 0.1)) 0%, transparent 50%), 
+                      radial-gradient(ellipse at 20% 60%, var(--glow-1-color, rgba(59, 130, 246, 0.1)) 0%, transparent 50%), 
+                      var(--ambient-gradient-2);
+  }
+  
+  .dashboard-sidebar {
+    background-color: var(--sidebar-bg);
+    border-color: var(--sidebar-border);
+  }
+  
+  .dashboard-sidebar-header {
+    background-color: var(--sidebar-header-bg);
+    border-color: var(--sidebar-border);
+  }
+  
+  .dashboard-org-card {
+    background-color: var(--org-card-bg);
+    border-color: var(--org-card-border);
+  }
+  
+  .dashboard-particle {
+    background-color: var(--particle-color);
+  }
+  
+  .theme-toggle {
+    background-color: var(--nav-item-bg);
+    border-color: var(--nav-item-border);
+    color: var(--text-nav);
+  }
+  
+  .theme-toggle:hover {
+    background-color: var(--nav-item-hover);
+    border-color: var(--nav-item-border);
+  }
+
+  /* Theme-Aware Table Components */
+  .theme-table-card {
+    background-color: var(--card-bg);
+    border-color: var(--card-border);
+    box-shadow: var(--card-shadow);
+  }
+  
+  .theme-table-header {
+    background-color: var(--table-header-bg);
+    border-color: var(--table-border);
+    color: var(--text-secondary);
+  }
+  
+  .theme-table-row {
+    border-color: var(--table-border);
+  }
+  
+  .theme-table-row:hover {
+    background-color: var(--table-row-hover);
+  }
+
+  /* Theme-Aware Status Badges */
+  .theme-badge-success {
+    background-color: var(--badge-success-bg);
+    color: var(--badge-success-text);
+    border-color: var(--badge-success-border);
+  }
+  
+  .theme-badge-warning {
+    background-color: var(--badge-warning-bg);
+    color: var(--badge-warning-text);
+    border-color: var(--badge-warning-border);
+  }
+  
+  .theme-badge-info {
+    background-color: var(--badge-info-bg);
+    color: var(--badge-info-text);
+    border-color: var(--badge-info-border);
+  }
+  
+  .theme-badge-neutral {
+    background-color: var(--badge-neutral-bg);
+    color: var(--badge-neutral-text);
+    border-color: var(--badge-neutral-border);
+  }
+
+  /* Theme-Aware Buttons */
+  .theme-btn-primary {
+    background-color: var(--btn-primary-bg);
+    color: var(--btn-primary-text);
+  }
+  
+  .theme-btn-primary:hover {
+    background-color: var(--btn-primary-hover);
+  }
+  
+  .theme-btn-success {
+    background-color: var(--btn-success-bg);
+    color: var(--btn-success-text);
+  }
+  
+  .theme-btn-success:hover {
+    background-color: var(--btn-success-hover);
+  }
+  
+  .theme-btn-danger {
+    background-color: var(--btn-danger-bg);
+    color: var(--btn-danger-text);
+  }
+  
+  .theme-btn-danger:hover {
+    background-color: var(--btn-danger-hover);
+  }
+  
+  .theme-btn-warning {
+    background-color: var(--btn-warning-bg);
+    color: var(--btn-warning-text);
+  }
+  
+  .theme-btn-warning:hover {
+    background-color: var(--btn-warning-hover);
+  }
+
+  /* === Comprehensive Theme-Aware Surface Utilities === */
+  
+  /* Surface/Card Backgrounds */
+  .surface-card {
+    background-color: var(--card-bg);
+    border-color: var(--card-border);
+    box-shadow: var(--card-shadow);
+  }
+  
+  .surface-card:hover {
+    box-shadow: var(--card-shadow-hover);
+  }
+  
+  .surface-muted {
+    background-color: var(--table-header-bg);
+    border-color: var(--table-border);
+  }
+  
+  .surface-accent {
+    background-color: var(--table-row-hover);
+    border-color: var(--card-border);
+  }
+  
+  .surface-glass {
+    background-color: var(--glass-bg);
+    border-color: var(--glass-border);
+    backdrop-filter: blur(12px);
+  }
+  
+  .surface-glass:hover {
+    background-color: var(--glass-bg-hover);
+  }
+  
+  /* Metric/Stat Tiles */
+  .metric-chip {
+    background-color: var(--card-bg);
+    border-color: var(--card-border);
+    box-shadow: var(--card-shadow);
+    color: var(--text-primary);
+  }
+  
+  .metric-value {
+    color: var(--text-primary);
+    font-weight: 700;
+  }
+  
+  .metric-label {
+    color: var(--text-tertiary);
+    font-size: 0.875rem;
+  }
+  
+  /* Semantic Text Colors */
+  .text-theme-primary {
+    color: var(--text-primary);
+  }
+  
+  .text-theme-secondary {
+    color: var(--text-secondary);
+  }
+  
+  .text-theme-tertiary {
+    color: var(--text-tertiary);
+  }
+  
+  .text-theme-nav {
+    color: var(--text-nav);
+  }
+  
+  .text-theme-nav-muted {
+    color: var(--text-nav-muted);
+  }
+  
+  /* Theme Gradients */
+  .theme-gradient-bg {
+    background: var(--primary-gradient);
+  }
+  
+  .theme-gradient-text {
+    background: var(--text-gradient-safe);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  
+  /* Border Utilities */
+  .border-theme {
+    border-color: var(--card-border);
+  }
+  
+  .border-theme-muted {
+    border-color: var(--table-border);
+  }
+  
+  .divide-theme > * + * {
+    border-color: var(--table-border);
+  }
+
+  /* === Theme-Aware Status/Severity Badges === */
+  /* These ensure WCAG AA contrast in both light and dark themes */
+  
+  .badge-critical,
+  .badge-error {
+    background-color: rgba(220, 38, 38, 0.2);
+    color: rgb(220, 38, 38);
+    border-color: rgba(220, 38, 38, 0.5);
+  }
+  
+  [data-theme="light"] .badge-critical,
+  [data-theme="light"] .badge-error {
+    background-color: rgba(220, 38, 38, 0.15);
+    color: rgb(153, 27, 27);
+    border-color: rgba(185, 28, 28, 0.4);
+  }
+  
+  .badge-warning {
+    background-color: rgba(217, 119, 6, 0.2);
+    color: rgb(217, 119, 6);
+    border-color: rgba(217, 119, 6, 0.5);
+  }
+  
+  [data-theme="light"] .badge-warning {
+    background-color: rgba(217, 119, 6, 0.15);
+    color: rgb(146, 64, 14);
+    border-color: rgba(180, 83, 9, 0.4);
+  }
+  
+  .badge-success {
+    background-color: rgba(5, 150, 105, 0.2);
+    color: rgb(5, 150, 105);
+    border-color: rgba(5, 150, 105, 0.5);
+  }
+  
+  [data-theme="light"] .badge-success {
+    background-color: rgba(5, 150, 105, 0.15);
+    color: rgb(4, 120, 87);
+    border-color: rgba(6, 95, 70, 0.4);
+  }
+  
+  .badge-info {
+    background-color: rgba(37, 99, 235, 0.2);
+    color: rgb(37, 99, 235);
+    border-color: rgba(37, 99, 235, 0.5);
+  }
+  
+  [data-theme="light"] .badge-info {
+    background-color: rgba(37, 99, 235, 0.15);
+    color: rgb(29, 78, 216);
+    border-color: rgba(37, 99, 235, 0.4);
+  }
+  
+  .badge-purple {
+    background-color: rgba(139, 92, 246, 0.2);
+    color: rgb(139, 92, 246);
+    border-color: rgba(139, 92, 246, 0.5);
+  }
+  
+  [data-theme="light"] .badge-purple {
+    background-color: rgba(139, 92, 246, 0.15);
+    color: rgb(109, 40, 217);
+    border-color: rgba(124, 58, 237, 0.4);
+  }
+  
+  .badge-neutral {
+    background-color: var(--table-header-bg);
+    color: var(--text-secondary);
+    border-color: var(--card-border);
+  }
+
+  /* === Theme-Aware Admin Panel Utilities === */
+  
+  /* Admin Page Background - Main container background */
+  .admin-surface {
+    background-color: rgb(15, 23, 42);
+  }
+  
+  [data-theme="light"] .admin-surface {
+    background-color: #F5F0EA !important;
+  }
+  
+  /* Admin Card - For content cards within admin pages */
+  .admin-card {
+    background-color: rgba(30, 41, 59, 0.5);
+    border-color: rgba(71, 85, 105, 0.5);
+  }
+  
+  [data-theme="light"] .admin-card {
+    background-color: white;
+    border-color: #D6CAC0;
+  }
+  
+  /* Admin Border - Standard border color */
+  .admin-border {
+    border-color: rgba(71, 85, 105, 0.5);
+  }
+  
+  [data-theme="light"] .admin-border {
+    border-color: #D6CAC0;
+  }
+  
+  /* Admin Muted Background - For subtle backgrounds */
+  .admin-muted {
+    background-color: rgba(51, 65, 85, 0.5);
+  }
+  
+  [data-theme="light"] .admin-muted {
+    background-color: rgb(240, 236, 230);
+  }
+  
+  /* Admin Modal Background */
+  .admin-modal {
+    background-color: rgb(51, 65, 85);
+    border-color: rgb(71, 85, 105);
+  }
+  
+  [data-theme="light"] .admin-modal {
+    background-color: white;
+    border-color: #D6CAC0;
+  }
+  
+  /* Admin Tab Navigation */
+  .admin-tab {
+    background-color: rgba(100, 116, 139, 0.3);
+    color: rgb(148, 163, 184);
+    border-color: rgba(100, 116, 139, 0.3);
+  }
+  
+  .admin-tab--active {
+    background-color: rgba(59, 130, 246, 0.2);
+    color: rgb(147, 197, 253);
+    border-color: rgba(59, 130, 246, 0.5);
+  }
+  
+  [data-theme="light"] .admin-tab {
+    background-color: rgb(222, 214, 206);
+    color: rgb(81, 71, 63);
+    border-color: rgb(203, 190, 179);
+  }
+  
+  [data-theme="light"] .admin-tab--active {
+    background-color: rgb(59, 130, 246);
+    color: white;
+    border-color: rgb(37, 99, 235);
+  }
+  
+  /* Admin Chip/Badge Variants (for status indicators) */
+  .admin-chip {
+    background-color: rgba(100, 116, 139, 0.2);
+    color: rgb(203, 213, 225);
+    border-color: rgba(100, 116, 139, 0.4);
+  }
+  
+  [data-theme="light"] .admin-chip {
+    background-color: rgb(226, 218, 210);
+    color: rgb(51, 47, 63);
+    border-color: rgb(214, 203, 192);
+  }
+  
+  /* Admin Icon Colors */
+  .admin-icon {
+    color: rgb(148, 163, 184);
+  }
+  
+  .admin-icon--primary {
+    color: rgb(147, 197, 253);
+  }
+  
+  .admin-icon--danger {
+    color: rgb(252, 165, 165);
+  }
+  
+  [data-theme="light"] .admin-icon {
+    color: rgb(109, 96, 86);
+  }
+  
+  [data-theme="light"] .admin-icon--primary {
+    color: rgb(37, 99, 235);
+  }
+  
+  [data-theme="light"] .admin-icon--danger {
+    color: rgb(185, 28, 28);
+  }
+
+  /* === Theme-Aware Billing Utilities === */
+  
+  /* Billing Surface - Main billing container backgrounds */
+  .billing-surface {
+    background-color: rgba(30, 41, 59, 0.5);
+    border-color: rgba(71, 85, 105, 0.5);
+  }
+  
+  [data-theme="light"] .billing-surface {
+    background-color: white;
+    border-color: #D6CAC0;
+  }
+  
+  /* Billing Card - Nested cards within billing */
+  .billing-card {
+    background-color: rgba(51, 65, 85, 0.3);
+    border-color: rgba(71, 85, 105, 0.5);
+  }
+  
+  [data-theme="light"] .billing-card {
+    background-color: #F9F5EF;
+    border-color: #D6CAC0;
+  }
+  
+  /* Billing Skeleton - Loading states */
+  .billing-skeleton {
+    background-color: rgba(71, 85, 105, 0.5);
+  }
+  
+  [data-theme="light"] .billing-skeleton {
+    background-color: #E5DBD1;
+  }
+  
+  /* Billing Muted - Subtle backgrounds (stats, metrics) */
+  .billing-muted {
+    background-color: rgba(51, 65, 85, 0.5);
+    border-color: rgba(71, 85, 105, 0.5);
+  }
+  
+  [data-theme="light"] .billing-muted {
+    background-color: #F2E9E1;
+    border-color: #CBBEB3;
+  }
+
+  /* === Theme-Aware Sidebar Action Buttons === */
+  
+  /* Neutral/Secondary Button (Organizations) */
+  .sidebar-action {
+    background-color: rgba(100, 116, 139, 0.5);
+    color: rgb(203, 213, 225);
+    border-color: rgba(100, 116, 139, 0.5);
+  }
+  
+  .sidebar-action:hover {
+    background-color: rgba(71, 85, 105, 0.5);
+    color: white;
+    border-color: rgba(100, 116, 139, 0.5);
+  }
+  
+  [data-theme="light"] .sidebar-action {
+    background-color: rgb(197, 184, 172);
+    color: rgb(48, 41, 34);
+    border-color: rgb(182, 168, 155);
+  }
+  
+  [data-theme="light"] .sidebar-action:hover {
+    background-color: rgb(182, 168, 155);
+    color: rgb(48, 41, 34);
+    border-color: rgb(167, 152, 138);
+  }
+  
+  /* Admin Button (Master Admin) */
+  .sidebar-action--admin {
+    background-color: rgba(168, 85, 247, 0.2);
+    color: rgb(216, 180, 254);
+    border-color: rgba(192, 132, 252, 0.3);
+  }
+  
+  .sidebar-action--admin:hover {
+    background-color: rgba(168, 85, 247, 0.3);
+    color: white;
+    border-color: rgba(192, 132, 252, 0.5);
+  }
+  
+  [data-theme="light"] .sidebar-action--admin {
+    background-color: rgb(221, 199, 239);
+    color: rgb(88, 28, 135);
+    border-color: rgb(196, 167, 220);
+  }
+  
+  [data-theme="light"] .sidebar-action--admin:hover {
+    background-color: rgb(196, 167, 220);
+    color: rgb(88, 28, 135);
+    border-color: rgb(167, 139, 250);
+  }
+  
+  /* Danger Button (Sign Out) */
+  .sidebar-action--danger {
+    background-color: rgba(239, 68, 68, 0.2);
+    color: rgb(252, 165, 165);
+    border-color: rgba(248, 113, 113, 0.3);
+  }
+  
+  .sidebar-action--danger:hover {
+    background-color: rgba(239, 68, 68, 0.3);
+    color: white;
+    border-color: rgba(248, 113, 113, 0.5);
+  }
+  
+  [data-theme="light"] .sidebar-action--danger {
+    background-color: rgb(254, 215, 215);
+    color: rgb(153, 27, 27);
+    border-color: rgb(252, 165, 165);
+  }
+  
+  [data-theme="light"] .sidebar-action--danger:hover {
+    background-color: rgb(252, 165, 165);
+    color: rgb(127, 29, 29);
+    border-color: rgb(248, 113, 113);
+  }
+
   /* Mobile Navigation Bar */
   .mobile-nav {
     @apply fixed bottom-0 left-0 right-0 bg-white/90 backdrop-blur-lg
@@ -642,4 +1318,86 @@
 }
 .scrollbar-none::-webkit-scrollbar {
   display: none; /* Safari and Chrome */
+}
+
+/* === Light Theme Overrides for Hardcoded Tailwind Classes === */
+/* These :where() selectors have low specificity, allowing components to override if needed */
+:where([data-theme="light"]) .bg-slate-800,
+:where([data-theme="light"]) .bg-slate-700,
+:where([data-theme="light"]) .bg-slate-900,
+:where([data-theme="light"]) .bg-gray-800,
+:where([data-theme="light"]) .bg-gray-700,
+:where([data-theme="light"]) .bg-gray-900 {
+  background-color: var(--card-bg) !important;
+}
+
+/* Opacity variants - comprehensive coverage */
+:where([data-theme="light"]) .bg-slate-700\/50,
+:where([data-theme="light"]) .bg-slate-800\/50,
+:where([data-theme="light"]) .bg-slate-700\/30,
+:where([data-theme="light"]) .bg-slate-800\/30,
+:where([data-theme="light"]) .bg-slate-700\/20,
+:where([data-theme="light"]) .bg-slate-800\/20,
+:where([data-theme="light"]) .bg-slate-700\/40,
+:where([data-theme="light"]) .bg-slate-800\/40,
+:where([data-theme="light"]) .bg-slate-700\/60,
+:where([data-theme="light"]) .bg-slate-800\/60,
+:where([data-theme="light"]) .bg-slate-700\/70,
+:where([data-theme="light"]) .bg-slate-800\/70,
+:where([data-theme="light"]) .bg-slate-700\/80,
+:where([data-theme="light"]) .bg-slate-800\/80,
+:where([data-theme="light"]) .bg-slate-700\/90,
+:where([data-theme="light"]) .bg-slate-800\/90,
+:where([data-theme="light"]) .bg-slate-900\/50,
+:where([data-theme="light"]) .bg-slate-900\/80,
+:where([data-theme="light"]) .bg-gray-700\/50,
+:where([data-theme="light"]) .bg-gray-800\/50,
+:where([data-theme="light"]) .bg-gray-700\/30,
+:where([data-theme="light"]) .bg-gray-800\/30 {
+  background-color: var(--table-header-bg) !important;
+}
+
+/* Override dark text colors in light mode - excludes .text-white to avoid breaking gradients/badges */
+:where([data-theme="light"]) .text-slate-400,
+:where([data-theme="light"]) .text-slate-300,
+:where([data-theme="light"]) .text-slate-400\/70,
+:where([data-theme="light"]) .text-slate-300\/70,
+:where([data-theme="light"]) .text-gray-400,
+:where([data-theme="light"]) .text-gray-300 {
+  color: var(--text-secondary) !important;
+}
+
+:where([data-theme="light"]) .text-slate-500,
+:where([data-theme="light"]) .text-slate-500\/80,
+:where([data-theme="light"]) .text-gray-500 {
+  color: var(--text-tertiary) !important;
+}
+
+:where([data-theme="light"]) .text-slate-200,
+:where([data-theme="light"]) .text-gray-200 {
+  color: var(--text-primary) !important;
+}
+
+/* Override .text-white in light mode for better contrast on cream background */
+:where([data-theme="light"]) .text-white {
+  color: var(--text-primary) !important;
+}
+
+/* Explicit opt-in utilities for white text on gradients/high-contrast backgrounds */
+.text-on-gradient,
+.icon-on-gradient {
+  color: white !important;
+}
+
+/* Override dark borders in light mode */
+:where([data-theme="light"]) .border-slate-700,
+:where([data-theme="light"]) .border-slate-600,
+:where([data-theme="light"]) .border-gray-700,
+:where([data-theme="light"]) .border-gray-600 {
+  border-color: var(--card-border) !important;
+}
+
+:where([data-theme="light"]) .divide-slate-700 > * + *,
+:where([data-theme="light"]) .divide-gray-700 > * + * {
+  border-color: var(--table-border) !important;
 }

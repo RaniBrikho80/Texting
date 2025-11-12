@@ -103,7 +103,7 @@ const PaymentMethodForm: React.FC<{
               >
                 <CheckCircle2 className="w-8 h-8 text-green-400" />
               </motion.div>
-              <h4 className="text-lg font-bold text-white mb-2">Payment Method Added!</h4>
+              <h4 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Payment Method Added!</h4>
               <p className="text-slate-400">Your card has been securely saved.</p>
             </div>
           ) : (
@@ -130,7 +130,7 @@ const PaymentMethodForm: React.FC<{
                 <label className="block text-sm font-medium text-slate-300 mb-2">
                   Card Information
                 </label>
-                <div className="p-3 bg-slate-900/50 border border-slate-700/50 rounded-lg">
+                <div className="p-3 billing-surface border admin-border rounded-lg">
                   <CardElement
                     options={{
                       style: {
@@ -176,7 +176,7 @@ const PaymentMethodForm: React.FC<{
                   type="button"
                   onClick={onClose}
                   disabled={isProcessing}
-                  className="flex-1 py-2.5 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 
+                  className="flex-1 py-2.5 billing-muted hover:billing-skeleton text-slate-300 
                            rounded-lg font-medium transition-colors disabled:opacity-50"
                 >
                   Cancel
@@ -244,7 +244,7 @@ const AddPaymentMethodModal: React.FC<AddPaymentMethodModalProps> = ({
           initial={{ scale: 0.95, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.95, opacity: 0 }}
-          className="bg-slate-800 border border-slate-700 rounded-2xl p-5 max-w-md w-full 
+          className="billing-surface border admin-border rounded-2xl p-5 max-w-md w-full 
                    shadow-2xl mt-40"
           onClick={(e) => e.stopPropagation()}
         >
@@ -256,13 +256,13 @@ const AddPaymentMethodModal: React.FC<AddPaymentMethodModalProps> = ({
                 <CreditCard className="w-6 h-6 text-white" />
               </div>
               <div>
-                <h3 className="text-xl font-bold text-white">Add Payment Method</h3>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Add Payment Method</h3>
                 <p className="text-sm text-slate-400">Securely store your card</p>
               </div>
             </div>
             <button
               onClick={onClose}
-              className="p-2 hover:bg-slate-700/50 rounded-lg transition-colors"
+              className="p-2 hover:billing-muted rounded-lg transition-colors"
             >
               <X className="w-5 h-5 text-slate-400" />
             </button>

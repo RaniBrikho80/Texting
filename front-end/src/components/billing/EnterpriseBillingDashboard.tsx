@@ -379,7 +379,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
   };
 
   const getBalanceStatus = () => {
-    if (!balance) return { color: 'text-slate-400', bg: 'bg-slate-800/50 border-slate-700/50', message: 'Loading...' };
+    if (!balance) return { color: 'text-slate-600 dark:text-slate-400', bg: 'admin-card admin-border', message: 'Loading...' };
     
     if (balance.balance < balance.low_balance_threshold) {
       return { 
@@ -412,8 +412,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className={`bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-xl 
-                   border border-slate-700/50 rounded-2xl p-8 shadow-2xl`}
+        className="admin-card dark:backdrop-blur-xl border admin-border rounded-2xl p-8 shadow-sm dark:shadow-2xl"
       >
         <div className="flex items-start justify-between mb-6">
           <div className="flex items-center gap-4">
@@ -422,7 +421,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
               <Wallet className="w-7 h-7 text-white" />
             </div>
             <div>
-              <h2 className="text-3xl font-bold text-white">Account Balance</h2>
+              <h2 className="text-3xl font-bold text-slate-900 dark:text-white">Account Balance</h2>
             </div>
           </div>
           <div className="flex gap-3">
@@ -438,7 +437,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
             <button
               disabled
               className={`flex items-center gap-2 px-5 py-2.5 rounded-lg font-medium cursor-not-allowed opacity-50
-                        bg-slate-700/30 text-slate-500 border border-slate-600/30`}
+                        billing-muted text-slate-500 dark:text-slate-400 border admin-border`}
               title="Auto-Recharge feature is disabled"
             >
               <RefreshCw className="w-4 h-4" />
@@ -457,55 +456,55 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
             </div>
             {showSkeletonData ? (
               <div className="animate-pulse">
-                <div className="h-9 bg-slate-700/50 rounded w-32 mb-2"></div>
-                <div className="h-4 bg-slate-700/50 rounded w-16"></div>
+                <div className="h-9 billing-skeleton rounded w-32 mb-2"></div>
+                <div className="h-4 billing-skeleton rounded w-16"></div>
               </div>
             ) : (
               <>
                 <p className={`text-3xl font-bold ${balanceStatus.color}`}>
                   {balance ? formatCurrency(balance.balance) : '$0.00'}
                 </p>
-                <p className="text-sm text-slate-400 mt-1">Funds</p>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">Funds</p>
               </>
             )}
           </div>
 
-          <div className="p-6 bg-slate-800/50 rounded-xl border border-slate-700/50">
+          <div className="p-6 billing-card rounded-xl border admin-border">
             <div className="flex items-center justify-between mb-2">
               <Activity className="w-6 h-6 text-blue-400" />
               <span className="text-xs text-blue-400">This Month</span>
             </div>
             {showSkeletonData ? (
               <div className="animate-pulse">
-                <div className="h-9 bg-slate-700/50 rounded w-32 mb-2"></div>
-                <div className="h-4 bg-slate-700/50 rounded w-24"></div>
+                <div className="h-9 billing-skeleton rounded w-32 mb-2"></div>
+                <div className="h-4 billing-skeleton rounded w-24"></div>
               </div>
             ) : (
               <>
-                <p className="text-3xl font-bold text-white">
+                <p className="text-3xl font-bold text-slate-900 dark:text-white">
                   {usage ? formatCurrency(usage.summary.total_charges_dollars) : '$0.00'}
                 </p>
-                <p className="text-sm text-slate-400 mt-1">Total Charges</p>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">Total Charges</p>
               </>
             )}
           </div>
 
-          <div className="p-6 bg-slate-800/50 rounded-xl border border-slate-700/50">
+          <div className="p-6 admin-card rounded-xl border admin-border">
             <div className="flex items-center justify-between mb-2">
               <Clock className="w-6 h-6 text-purple-400" />
               <span className="text-xs text-purple-400">Usage</span>
             </div>
             {showSkeletonData ? (
               <div className="animate-pulse">
-                <div className="h-9 bg-slate-700/50 rounded w-24 mb-2"></div>
-                <div className="h-4 bg-slate-700/50 rounded w-20"></div>
+                <div className="h-9 admin-muted rounded w-24 mb-2"></div>
+                <div className="h-4 admin-muted rounded w-20"></div>
               </div>
             ) : (
               <>
-                <p className="text-3xl font-bold text-white">
+                <p className="text-3xl font-bold text-slate-900 dark:text-white">
                   {usage ? usage.summary.total_billed_minutes.toLocaleString() : '0'}
                 </p>
-                <p className="text-sm text-slate-400 mt-1">Minutes Used</p>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">Minutes Used</p>
               </>
             )}
           </div>
@@ -516,8 +515,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-gradient-to-br from-slate-800/90 to-slate-900/90 backdrop-blur-xl 
-                   border border-slate-700/50 rounded-2xl p-8 shadow-2xl"
+        className="admin-card dark:backdrop-blur-xl border admin-border rounded-2xl p-8 shadow-sm dark:shadow-2xl"
       >
         {/* Only show header when not loading and payment method exists */}
         {!loadingPaymentMethod && paymentMethod && (
@@ -528,8 +526,8 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
                 <CreditCard className="w-7 h-7 text-white" />
               </div>
               <div>
-                <h2 className="text-3xl font-bold text-white">Payment Method</h2>
-                <p className="text-sm text-slate-400 mt-1">Your default payment method</p>
+                <h2 className="text-3xl font-bold text-slate-900 dark:text-white">Payment Method</h2>
+                <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">Your default payment method</p>
               </div>
             </div>
           </div>
@@ -538,27 +536,27 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
         {loadingPaymentMethod ? (
           // Premium skeleton state - no flicker, instant structure
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="p-6 bg-slate-800/50 rounded-xl border border-slate-700/50">
+            <div className="p-6 admin-card rounded-xl border admin-border">
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-12 h-12 bg-slate-700/30 rounded-lg animate-pulse"></div>
+                <div className="w-12 h-12 admin-muted rounded-lg animate-pulse"></div>
                 <div className="flex-1 space-y-2">
-                  <div className="h-5 bg-slate-700/30 rounded w-24 animate-pulse"></div>
-                  <div className="h-4 bg-slate-700/30 rounded w-32 animate-pulse"></div>
+                  <div className="h-5 admin-muted rounded w-24 animate-pulse"></div>
+                  <div className="h-4 admin-muted rounded w-32 animate-pulse"></div>
                 </div>
               </div>
-              <div className="flex items-center justify-between pt-4 border-t border-slate-700/50">
+              <div className="flex items-center justify-between pt-4 border-t admin-border">
                 <div className="space-y-2">
-                  <div className="h-3 bg-slate-700/30 rounded w-16 animate-pulse"></div>
-                  <div className="h-4 bg-slate-700/30 rounded w-20 animate-pulse"></div>
+                  <div className="h-3 admin-muted rounded w-16 animate-pulse"></div>
+                  <div className="h-4 admin-muted rounded w-20 animate-pulse"></div>
                 </div>
-                <div className="h-6 bg-slate-700/30 rounded w-16 animate-pulse"></div>
+                <div className="h-6 admin-muted rounded w-16 animate-pulse"></div>
               </div>
             </div>
-            <div className="p-6 bg-slate-800/50 rounded-xl border border-slate-700/50">
+            <div className="p-6 admin-card rounded-xl border admin-border">
               <div className="space-y-3">
-                <div className="h-5 bg-slate-700/30 rounded w-40 animate-pulse"></div>
-                <div className="h-4 bg-slate-700/30 rounded w-full animate-pulse"></div>
-                <div className="h-4 bg-slate-700/30 rounded w-3/4 animate-pulse"></div>
+                <div className="h-5 admin-muted rounded w-40 animate-pulse"></div>
+                <div className="h-4 admin-muted rounded w-full animate-pulse"></div>
+                <div className="h-4 admin-muted rounded w-3/4 animate-pulse"></div>
               </div>
             </div>
           </div>
@@ -568,8 +566,8 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
             <motion.div 
               whileHover={{ scale: 1.01, y: -2 }}
               transition={{ duration: 0.2 }}
-              className="relative p-6 bg-gradient-to-br from-slate-800/90 to-slate-900/90 rounded-xl 
-                       border border-slate-700/50 shadow-lg hover:shadow-xl 
+              className="relative p-6 admin-card rounded-xl 
+                       border admin-border shadow-lg hover:shadow-xl 
                        hover:border-emerald-400/30 transition-all duration-300 overflow-hidden"
             >
               {/* Glow effect on hover */}
@@ -590,7 +588,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
-                      <p className="text-white font-semibold capitalize tracking-wide">
+                      <p className="text-slate-900 dark:text-white font-semibold capitalize tracking-wide">
                         {paymentMethod.brand}
                       </p>
                       <div className="px-2 py-0.5 bg-emerald-500/20 border border-emerald-400/30 
@@ -600,13 +598,13 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
                         </span>
                       </div>
                     </div>
-                    <p className="text-sm text-slate-400 font-mono mt-1">•••• •••• •••• {paymentMethod.last4}</p>
+                    <p className="text-sm text-slate-600 dark:text-slate-400 font-mono mt-1">•••• •••• •••• {paymentMethod.last4}</p>
                   </div>
                 </div>
-                <div className="flex items-center justify-between pt-4 mt-4 border-t border-slate-700/50">
+                <div className="flex items-center justify-between pt-4 mt-4 border-t admin-border">
                   <div>
-                    <p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Expires</p>
-                    <p className="text-sm font-semibold text-white font-mono">
+                    <p className="text-xs text-slate-500 dark:text-slate-500 uppercase tracking-wide mb-1">Expires</p>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white font-mono">
                       {String(paymentMethod.expMonth).padStart(2, '0')}/{paymentMethod.expYear}
                     </p>
                   </div>
@@ -624,14 +622,14 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
                           rounded-xl border border-blue-400/30">
               <div className="flex items-center gap-2 mb-3">
                 <Shield className="w-5 h-5 text-blue-400" />
-                <h3 className="font-medium text-white">Requirements Status</h3>
+                <h3 className="font-medium text-slate-900 dark:text-white">Requirements Status</h3>
               </div>
               <div className="space-y-3 mb-4">
                 <div className="flex items-start gap-3">
                   <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-2"></div>
                   <div>
                     <p className="text-sm font-medium text-emerald-300">Payment method on file ✓</p>
-                    <p className="text-xs text-slate-400 mt-1">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
                       {paymentMethod.brand} •••• {paymentMethod.last4}
                     </p>
                   </div>
@@ -646,7 +644,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
                     }`}>
                       {(balance?.balance || 0) >= 20 ? '$20 minimum balance met ✓' : '$20 minimum balance required'}
                     </p>
-                    <p className="text-xs text-slate-400 mt-1">
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
                       Current Balance: {balance ? formatCurrency(balance.balance) : '$0.00'}
                     </p>
                   </div>
@@ -723,7 +721,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
                   
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-3">
-                      <h3 className="text-2xl font-bold text-white">Complete Your Setup</h3>
+                      <h3 className="text-2xl font-bold text-slate-900 dark:text-white">Complete Your Setup</h3>
                       <span className="px-2.5 py-1 bg-amber-500/20 border border-amber-400/40 
                                      rounded-full text-xs font-bold text-amber-300 uppercase tracking-wider
                                      shadow-[0_0_10px_rgba(251,191,36,0.2)]">
@@ -731,7 +729,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
                       </span>
                     </div>
                     
-                    <p className="text-slate-200 mb-6 text-base leading-relaxed">
+                    <p className="text-slate-700 dark:text-slate-200 mb-6 text-base leading-relaxed">
                       Add a payment method to unlock AI Receptionists and Outbound Campaigns. 
                       Your card won't be charged until you use the services.
                     </p>
@@ -758,7 +756,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
                           }`}>
                             {(balance?.balance || 0) >= 20 ? '✓ ' : ''}$20 minimum balance
                           </p>
-                          <p className="text-xs text-slate-400 mt-0.5">
+                          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                             Current: {balance ? formatCurrency(balance.balance) : '$0.00'}
                             {(balance?.balance || 0) < 20 && ' • Top up after adding payment method'}
                           </p>
@@ -776,7 +774,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
                           <p className="text-sm font-semibold text-amber-200">
                             Payment method on file
                           </p>
-                          <p className="text-xs text-slate-400 mt-0.5">
+                          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                             Securely stored with Stripe • Cancel anytime
                           </p>
                         </div>
@@ -815,7 +813,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
       </motion.div>
 
       {/* Service Tabs Navigation */}
-      <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-xl p-2">
+      <div className="admin-card backdrop-blur-xl border admin-border rounded-xl p-2">
         <div className="flex gap-2 overflow-x-auto">
           {(['overview', 'ai_receptionist', 'outbound_campaigns', 'custom_agents'] as ServiceTab[]).map((tab) => (
             <motion.button
@@ -827,7 +825,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
                         whitespace-nowrap ${
                           activeTab === tab
                             ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-lg'
-                            : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:billing-muted'
                         }`}
             >
               {getServiceIcon(tab)}
@@ -926,7 +924,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-md w-full shadow-2xl"
+              className="billing-card border admin-border rounded-2xl p-6 max-w-md w-full shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center gap-3 mb-4">
@@ -935,14 +933,14 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
                   <RefreshCw className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <h3 className="text-xl font-bold text-white">Auto-Recharge</h3>
+                  <h3 className="text-xl font-bold text-slate-900 dark:text-white">Auto-Recharge</h3>
                   <p className="text-sm text-slate-400">Never run out of balance</p>
                 </div>
               </div>
 
               <div className="space-y-4">
-                <div className="p-4 bg-slate-900/50 rounded-lg border border-slate-700/50">
-                  <h4 className="font-medium text-white mb-2">How it works:</h4>
+                <div className="p-4 billing-surface border admin-border rounded-lg">
+                  <h4 className="font-medium text-slate-900 dark:text-white mb-2">How it works:</h4>
                   <ul className="space-y-2 text-sm text-slate-300">
                     <li className="flex items-start gap-2">
                       <ChevronRight className="w-4 h-4 text-green-400 mt-0.5" />
@@ -970,7 +968,7 @@ const EnterpriseBillingDashboard: React.FC<EnterpriseBillingDashboardProps> = ({
                 <div className="flex gap-3">
                   <button
                     onClick={() => setShowAutoRechargeModal(false)}
-                    className="flex-1 py-3 bg-slate-700/50 hover:bg-slate-600/50 text-slate-300 
+                    className="flex-1 py-3 billing-muted hover:opacity-80 text-slate-600 dark:text-slate-300 
                              rounded-lg font-medium transition-colors"
                   >
                     Cancel
@@ -1014,32 +1012,32 @@ const OverviewTab: React.FC<{ usage: UsageDetails | null; balance: OrganizationB
   if (!hasUsage) {
     return (
       <div className="space-y-6">
-        <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-12">
+        <div className="admin-card backdrop-blur-xl border admin-border rounded-2xl p-12">
           <div className="text-center">
             <div className="w-20 h-20 bg-gradient-to-br from-indigo-500/20 to-purple-500/20 
                           rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
               <PhoneCall className="w-10 h-10 text-indigo-400" />
             </div>
-            <h3 className="text-2xl font-bold text-white mb-2">No Usage Yet</h3>
-            <p className="text-slate-400 max-w-md mx-auto">
+            <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">No Usage Yet</h3>
+            <p className="text-slate-600 dark:text-slate-400 max-w-md mx-auto">
               Your enterprise billing is active and ready. All services are available with 
               per-minute billing at ${(perMinuteRate / 100).toFixed(2)}/minute. Usage will appear here as calls are made.
             </p>
             <div className="mt-6 grid grid-cols-3 gap-4 max-w-lg mx-auto">
-              <div className="p-3 bg-slate-900/50 rounded-lg">
+              <div className="p-3 admin-muted rounded-lg">
                 <Phone className="w-6 h-6 text-blue-400 mx-auto mb-2" />
-                <p className="text-xs text-slate-400">AI Receptionist</p>
-                <p className="text-sm font-medium text-white">Ready</p>
+                <p className="text-xs text-slate-600 dark:text-slate-400">AI Receptionist</p>
+                <p className="text-sm font-medium text-slate-900 dark:text-white">Ready</p>
               </div>
-              <div className="p-3 bg-slate-900/50 rounded-lg">
+              <div className="p-3 admin-muted rounded-lg">
                 <PhoneOutgoing className="w-6 h-6 text-green-400 mx-auto mb-2" />
-                <p className="text-xs text-slate-400">Outbound</p>
-                <p className="text-sm font-medium text-white">Ready</p>
+                <p className="text-xs text-slate-600 dark:text-slate-400">Outbound</p>
+                <p className="text-sm font-medium text-slate-900 dark:text-white">Ready</p>
               </div>
-              <div className="p-3 bg-slate-900/50 rounded-lg">
+              <div className="p-3 admin-muted rounded-lg">
                 <Bot className="w-6 h-6 text-purple-400 mx-auto mb-2" />
-                <p className="text-xs text-slate-400">Custom Agents</p>
-                <p className="text-sm font-medium text-white">Ready</p>
+                <p className="text-xs text-slate-600 dark:text-slate-400">Custom Agents</p>
+                <p className="text-sm font-medium text-slate-900 dark:text-white">Ready</p>
               </div>
             </div>
           </div>
@@ -1051,55 +1049,55 @@ const OverviewTab: React.FC<{ usage: UsageDetails | null; balance: OrganizationB
   return (
     <div className="space-y-6">
       {/* Overall Analytics */}
-      <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6">
-        <h3 className="text-xl font-bold text-white mb-6">Overall Analytics</h3>
+      <div className="admin-card backdrop-blur-xl border admin-border rounded-2xl p-6">
+        <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-6">Overall Analytics</h3>
         
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
+          <div className="p-4 admin-muted rounded-xl border admin-border">
             <div className="flex items-center justify-between mb-2">
               <PhoneCall className="w-5 h-5 text-blue-400" />
               <span className="text-xs text-blue-400">Total</span>
             </div>
-            <p className="text-2xl font-bold text-white">
+            <p className="text-2xl font-bold text-slate-900 dark:text-white">
               {usage?.summary?.total_calls ? usage.summary.total_calls.toLocaleString() : '0'}
             </p>
-            <p className="text-sm text-slate-400">Total Calls</p>
+            <p className="text-sm text-slate-600 dark:text-slate-400">Total Calls</p>
           </div>
 
-          <div className="p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
+          <div className="p-4 admin-muted rounded-xl border admin-border">
             <div className="flex items-center justify-between mb-2">
               <Clock className="w-5 h-5 text-green-400" />
               <span className="text-xs text-green-400">Average</span>
             </div>
-            <p className="text-2xl font-bold text-white">
+            <p className="text-2xl font-bold text-slate-900 dark:text-white">
               {usage?.summary?.average_call_duration_seconds ? Math.round(usage.summary.average_call_duration_seconds / 60) : 0}m
             </p>
-            <p className="text-sm text-slate-400">Avg Duration</p>
+            <p className="text-sm text-slate-600 dark:text-slate-400">Avg Duration</p>
           </div>
 
-          <div className="p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
+          <div className="p-4 admin-muted rounded-xl border admin-border">
             <div className="flex items-center justify-between mb-2">
               <TrendingUp className="w-5 h-5 text-purple-400" />
               <span className="text-xs text-purple-400">Rate</span>
             </div>
-            <p className="text-2xl font-bold text-white">${(perMinuteRate / 100).toFixed(2)}</p>
-            <p className="text-sm text-slate-400">Per Minute</p>
+            <p className="text-2xl font-bold text-slate-900 dark:text-white">${(perMinuteRate / 100).toFixed(2)}</p>
+            <p className="text-sm text-slate-600 dark:text-slate-400">Per Minute</p>
           </div>
 
-          <div className="p-4 bg-slate-900/50 rounded-xl border border-slate-700/50">
+          <div className="p-4 admin-muted rounded-xl border admin-border">
             <div className="flex items-center justify-between mb-2">
               <Zap className="w-5 h-5 text-yellow-400" />
               <span className="text-xs text-yellow-400">Status</span>
             </div>
-            <p className="text-2xl font-bold text-white">Active</p>
-            <p className="text-sm text-slate-400">All Services</p>
+            <p className="text-2xl font-bold text-slate-900 dark:text-white">Active</p>
+            <p className="text-sm text-slate-600 dark:text-slate-400">All Services</p>
           </div>
         </div>
       </div>
 
       {/* Service Summary */}
-      <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6">
-        <h3 className="text-xl font-bold text-white mb-6">Service Breakdown</h3>
+      <div className="admin-card backdrop-blur-xl border admin-border rounded-2xl p-6">
+        <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-6">Service Breakdown</h3>
         
         <div className="space-y-4">
           <ServiceSummaryRow 
@@ -1125,17 +1123,17 @@ const OverviewTab: React.FC<{ usage: UsageDetails | null; balance: OrganizationB
 
       {/* Recent Activity - Collapsible */}
       {usage?.recent_activity && usage.recent_activity.length > 0 && (
-        <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl overflow-hidden">
+        <div className="admin-card backdrop-blur-xl border admin-border rounded-2xl overflow-hidden">
           <button
             onClick={() => setIsRecentActivityExpanded(!isRecentActivityExpanded)}
-            className="w-full p-6 flex items-center justify-between hover:bg-slate-700/20 transition-colors"
+            className="w-full p-6 flex items-center justify-between hover:billing-muted transition-colors"
           >
-            <h3 className="text-xl font-bold text-white">Recent Activity</h3>
+            <h3 className="text-xl font-bold text-slate-900 dark:text-white">Recent Activity</h3>
             <motion.div
               animate={{ rotate: isRecentActivityExpanded ? 180 : 0 }}
               transition={{ duration: 0.2 }}
             >
-              <ChevronDown className="w-5 h-5 text-slate-400" />
+              <ChevronDown className="w-5 h-5 text-slate-600 dark:text-slate-400" />
             </motion.div>
           </button>
           
@@ -1152,7 +1150,7 @@ const OverviewTab: React.FC<{ usage: UsageDetails | null; balance: OrganizationB
                   <div className="overflow-x-auto">
                     <table className="w-full">
                       <thead>
-                        <tr className="text-left text-xs font-medium text-slate-400 uppercase tracking-wider">
+                        <tr className="text-left text-xs font-medium text-slate-600 dark:text-slate-400 uppercase tracking-wider">
                           <th className="pb-3">Service</th>
                           <th className="pb-3">Time</th>
                           <th className="pb-3">Duration</th>
@@ -1160,16 +1158,16 @@ const OverviewTab: React.FC<{ usage: UsageDetails | null; balance: OrganizationB
                           <th className="pb-3 text-right">Cost</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-700/50">
+                      <tbody className="divide-y admin-border">
                         {usage.recent_activity.slice(0, 10).map((activity) => (
-                          <tr key={activity.id} className="hover:bg-slate-700/20 transition-colors">
+                          <tr key={activity.id} className="hover:billing-muted transition-colors">
                             <td className="py-3">
-                              <span className="text-sm text-white capitalize">{activity.service}</span>
+                              <span className="text-sm text-slate-900 dark:text-white capitalize">{activity.service}</span>
                             </td>
-                            <td className="py-3 text-sm text-slate-300">
+                            <td className="py-3 text-sm text-slate-700 dark:text-slate-300">
                               {new Date(activity.timestamp).toLocaleString()}
                             </td>
-                            <td className="py-3 text-sm text-slate-300">
+                            <td className="py-3 text-sm text-slate-700 dark:text-slate-300">
                               {Math.round(activity.duration / 60)}m
                             </td>
                             <td className="py-3">
@@ -1181,7 +1179,7 @@ const OverviewTab: React.FC<{ usage: UsageDetails | null; balance: OrganizationB
                                 {activity.status}
                               </span>
                             </td>
-                            <td className="py-3 text-sm font-medium text-white text-right">
+                            <td className="py-3 text-sm font-medium text-slate-900 dark:text-white text-right">
                               ${activity.cost.toFixed(2)}
                             </td>
                           </tr>
@@ -1213,24 +1211,24 @@ const ServiceSummaryRow: React.FC<{
   };
 
   return (
-    <div className="flex items-center justify-between p-4 bg-slate-900/30 rounded-xl 
-                  border border-slate-700/30 hover:bg-slate-900/50 transition-colors">
+    <div className="flex items-center justify-between p-4 admin-muted rounded-xl 
+                  border admin-border hover:opacity-90 transition-all">
       <div className="flex items-center gap-3">
         <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${colorClasses[color]}`}>
           {icon}
         </div>
         <div>
-          <p className="font-medium text-white">{name}</p>
-          <p className="text-sm text-slate-400">
+          <p className="font-medium text-slate-900 dark:text-white">{name}</p>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             {data?.total_calls || 0} calls • {data?.total_minutes || 0} minutes
           </p>
         </div>
       </div>
       <div className="text-right">
-        <p className="text-lg font-bold text-white">
+        <p className="text-lg font-bold text-slate-900 dark:text-white">
           ${data?.total_cost?.toFixed(2) || '0.00'}
         </p>
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-slate-600 dark:text-slate-400">
           {data?.success_rate ? `${data.success_rate}% success` : 'No data'}
         </p>
       </div>
@@ -1253,15 +1251,15 @@ const ServiceDetailTab: React.FC<{
 
   if (!serviceData) {
     return (
-      <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-12">
+      <div className="admin-card backdrop-blur-xl border admin-border rounded-2xl p-12">
         <div className="text-center">
           <div className={`w-20 h-20 bg-gradient-to-br ${colorClasses[color]} 
                         rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg`}>
             {icon}
           </div>
-          <h3 className="text-2xl font-bold text-white mb-2">{serviceName}</h3>
-          <p className="text-slate-400">No activity recorded yet</p>
-          <p className="text-sm text-slate-500 mt-2">Service is active and ready to use</p>
+          <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">{serviceName}</h3>
+          <p className="text-slate-600 dark:text-slate-400">No activity recorded yet</p>
+          <p className="text-sm text-slate-500 dark:text-slate-500 mt-2">Service is active and ready to use</p>
         </div>
       </div>
     );
@@ -1277,8 +1275,8 @@ const ServiceDetailTab: React.FC<{
               {icon}
             </div>
             <div>
-              <h3 className="text-2xl font-bold text-white">{serviceName}</h3>
-              <p className="text-white/80">Detailed analytics and performance metrics</p>
+              <h3 className="text-2xl font-bold text-slate-900 dark:text-white">{serviceName}</h3>
+              <p className="text-slate-900 dark:text-white/80">Detailed analytics and performance metrics</p>
             </div>
           </div>
         </div>
@@ -1318,18 +1316,18 @@ const ServiceDetailTab: React.FC<{
 
       {/* Daily Trend Chart */}
       {serviceData.daily_trend && serviceData.daily_trend.length > 0 && (
-        <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6">
-          <h4 className="text-lg font-bold text-white mb-4">Daily Trend</h4>
+        <div className="billing-card border admin-border backdrop-blur-xl rounded-2xl p-6">
+          <h4 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Daily Trend</h4>
           <div className="space-y-2">
             {serviceData.daily_trend.slice(-7).map((day) => (
               <div key={day.date} className="flex items-center justify-between p-3 
-                                           bg-slate-900/30 rounded-lg hover:bg-slate-900/50 transition-colors">
+                                           billing-muted rounded-lg hover:opacity-90 transition-all">
                 <span className="text-sm text-slate-300">
                   {new Date(day.date).toLocaleDateString()}
                 </span>
                 <div className="flex items-center gap-4">
                   <span className="text-sm text-slate-400">{day.calls} calls</span>
-                  <span className="text-sm font-medium text-white">${day.cost.toFixed(2)}</span>
+                  <span className="text-sm font-medium text-slate-900 dark:text-white">${day.cost.toFixed(2)}</span>
                 </div>
               </div>
             ))}
@@ -1339,8 +1337,8 @@ const ServiceDetailTab: React.FC<{
 
       {/* Peak Hours */}
       {serviceData.peak_hours && serviceData.peak_hours.length > 0 && (
-        <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6">
-          <h4 className="text-lg font-bold text-white mb-4">Peak Activity Hours</h4>
+        <div className="billing-card border admin-border backdrop-blur-xl rounded-2xl p-6">
+          <h4 className="text-lg font-bold text-slate-900 dark:text-white mb-4">Peak Activity Hours</h4>
           <div className="grid grid-cols-24 gap-1">
             {Array.from({ length: 24 }, (_, hour) => {
               const data = serviceData.peak_hours.find(h => h.hour === hour);
@@ -1349,7 +1347,7 @@ const ServiceDetailTab: React.FC<{
               return (
                 <div
                   key={hour}
-                  className="h-12 rounded bg-slate-900/50 flex items-end justify-center p-1"
+                  className="h-12 rounded billing-muted flex items-end justify-center p-1"
                   title={`${hour}:00 - ${data?.calls || 0} calls`}
                 >
                   <div
@@ -1392,12 +1390,12 @@ const MetricCard: React.FC<{
   };
 
   return (
-    <div className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-xl p-4">
+    <div className="billing-muted dark:backdrop-blur-xl border rounded-xl p-4">
       <div className="flex items-center justify-between mb-2">
         <span className={colorClasses[color]}>{icon}</span>
         <span className="text-xs text-slate-500">{subtitle}</span>
       </div>
-      <p className="text-2xl font-bold text-white">{value}</p>
+      <p className="text-2xl font-bold text-slate-900 dark:text-white">{value}</p>
       <p className="text-sm text-slate-400 mt-1">{title}</p>
     </div>
   );

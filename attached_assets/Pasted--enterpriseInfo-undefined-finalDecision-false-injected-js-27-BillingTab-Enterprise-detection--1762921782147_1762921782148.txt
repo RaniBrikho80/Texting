@@ -1,0 +1,177 @@
+ enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [usePlanDetection] Fetching plan detection data for org: 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+injected.js:27 Failed to fetch outbound preview: ReferenceError: API_BASE_URL is not defined
+    at PlanDetectionAPI.getOutboundPreview (planDetectionApi.ts:103:39)
+    at usePlanDetection.ts:33:26
+    at usePlanDetection.ts:68:5
+    at commitHookEffectListMount (chunk-GKJBSOWT.js?v=f266b291:16915:34)
+    at commitPassiveMountOnFiber (chunk-GKJBSOWT.js?v=f266b291:18156:19)
+    at commitPassiveMountEffects_complete (chunk-GKJBSOWT.js?v=f266b291:18129:17)
+    at commitPassiveMountEffects_begin (chunk-GKJBSOWT.js?v=f266b291:18119:15)
+    at commitPassiveMountEffects (chunk-GKJBSOWT.js?v=f266b291:18109:11)
+    at flushPassiveEffectsImpl (chunk-GKJBSOWT.js?v=f266b291:19490:11)
+    at flushPassiveEffects (chunk-GKJBSOWT.js?v=f266b291:19447:22)
+(anonymous) @ injected.js:27
+getOutboundPreview @ planDetectionApi.ts:113
+(anonymous) @ usePlanDetection.ts:33
+(anonymous) @ usePlanDetection.ts:68
+commitHookEffectListMount @ chunk-GKJBSOWT.js?v=f266b291:16915
+commitPassiveMountOnFiber @ chunk-GKJBSOWT.js?v=f266b291:18156
+commitPassiveMountEffects_complete @ chunk-GKJBSOWT.js?v=f266b291:18129
+commitPassiveMountEffects_begin @ chunk-GKJBSOWT.js?v=f266b291:18119
+commitPassiveMountEffects @ chunk-GKJBSOWT.js?v=f266b291:18109
+flushPassiveEffectsImpl @ chunk-GKJBSOWT.js?v=f266b291:19490
+flushPassiveEffects @ chunk-GKJBSOWT.js?v=f266b291:19447
+(anonymous) @ chunk-GKJBSOWT.js?v=f266b291:19328
+workLoop @ chunk-GKJBSOWT.js?v=f266b291:197
+flushWork @ chunk-GKJBSOWT.js?v=f266b291:176
+performWorkUntilDeadline @ chunk-GKJBSOWT.js?v=f266b291:384Understand this error
+injected.js:27 Failed to fetch custom agents preview: ReferenceError: API_BASE_URL is not defined
+    at PlanDetectionAPI.getCustomAgentsPreview (planDetectionApi.ts:137:39)
+    at usePlanDetection.ts:34:26
+    at usePlanDetection.ts:68:5
+    at commitHookEffectListMount (chunk-GKJBSOWT.js?v=f266b291:16915:34)
+    at commitPassiveMountOnFiber (chunk-GKJBSOWT.js?v=f266b291:18156:19)
+    at commitPassiveMountEffects_complete (chunk-GKJBSOWT.js?v=f266b291:18129:17)
+    at commitPassiveMountEffects_begin (chunk-GKJBSOWT.js?v=f266b291:18119:15)
+    at commitPassiveMountEffects (chunk-GKJBSOWT.js?v=f266b291:18109:11)
+    at flushPassiveEffectsImpl (chunk-GKJBSOWT.js?v=f266b291:19490:11)
+    at flushPassiveEffects (chunk-GKJBSOWT.js?v=f266b291:19447:22)
+(anonymous) @ injected.js:27
+getCustomAgentsPreview @ planDetectionApi.ts:147
+(anonymous) @ usePlanDetection.ts:34
+(anonymous) @ usePlanDetection.ts:68
+commitHookEffectListMount @ chunk-GKJBSOWT.js?v=f266b291:16915
+commitPassiveMountOnFiber @ chunk-GKJBSOWT.js?v=f266b291:18156
+commitPassiveMountEffects_complete @ chunk-GKJBSOWT.js?v=f266b291:18129
+commitPassiveMountEffects_begin @ chunk-GKJBSOWT.js?v=f266b291:18119
+commitPassiveMountEffects @ chunk-GKJBSOWT.js?v=f266b291:18109
+flushPassiveEffectsImpl @ chunk-GKJBSOWT.js?v=f266b291:19490
+flushPassiveEffects @ chunk-GKJBSOWT.js?v=f266b291:19447
+(anonymous) @ chunk-GKJBSOWT.js?v=f266b291:19328
+workLoop @ chunk-GKJBSOWT.js?v=f266b291:197
+flushWork @ chunk-GKJBSOWT.js?v=f266b291:176
+performWorkUntilDeadline @ chunk-GKJBSOWT.js?v=f266b291:384Understand this error
+injected.js:27 [BillingManagement] Attempting unified overview API...
+injected.js:27 [AdminSurface] Mounted with theme: light
+injected.js:27 [AdminSurface] Body background: rgb(245, 240, 234)
+injected.js:27 [usePlanDetection] Fetching plan detection data for org: 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+injected.js:27 Failed to fetch outbound preview: ReferenceError: API_BASE_URL is not defined
+    at PlanDetectionAPI.getOutboundPreview (planDetectionApi.ts:103:39)
+    at usePlanDetection.ts:33:26
+    at usePlanDetection.ts:68:5
+    at commitHookEffectListMount (chunk-GKJBSOWT.js?v=f266b291:16915:34)
+    at invokePassiveEffectMountInDEV (chunk-GKJBSOWT.js?v=f266b291:18324:19)
+    at invokeEffectsInDev (chunk-GKJBSOWT.js?v=f266b291:19701:19)
+    at commitDoubleInvokeEffectsInDEV (chunk-GKJBSOWT.js?v=f266b291:19686:15)
+    at flushPassiveEffectsImpl (chunk-GKJBSOWT.js?v=f266b291:19503:13)
+    at flushPassiveEffects (chunk-GKJBSOWT.js?v=f266b291:19447:22)
+    at chunk-GKJBSOWT.js?v=f266b291:19328:17
+(anonymous) @ injected.js:27
+getOutboundPreview @ planDetectionApi.ts:113
+(anonymous) @ usePlanDetection.ts:33
+(anonymous) @ usePlanDetection.ts:68
+commitHookEffectListMount @ chunk-GKJBSOWT.js?v=f266b291:16915
+invokePassiveEffectMountInDEV @ chunk-GKJBSOWT.js?v=f266b291:18324
+invokeEffectsInDev @ chunk-GKJBSOWT.js?v=f266b291:19701
+commitDoubleInvokeEffectsInDEV @ chunk-GKJBSOWT.js?v=f266b291:19686
+flushPassiveEffectsImpl @ chunk-GKJBSOWT.js?v=f266b291:19503
+flushPassiveEffects @ chunk-GKJBSOWT.js?v=f266b291:19447
+(anonymous) @ chunk-GKJBSOWT.js?v=f266b291:19328
+workLoop @ chunk-GKJBSOWT.js?v=f266b291:197
+flushWork @ chunk-GKJBSOWT.js?v=f266b291:176
+performWorkUntilDeadline @ chunk-GKJBSOWT.js?v=f266b291:384Understand this error
+injected.js:27 Failed to fetch custom agents preview: ReferenceError: API_BASE_URL is not defined
+    at PlanDetectionAPI.getCustomAgentsPreview (planDetectionApi.ts:137:39)
+    at usePlanDetection.ts:34:26
+    at usePlanDetection.ts:68:5
+    at commitHookEffectListMount (chunk-GKJBSOWT.js?v=f266b291:16915:34)
+    at invokePassiveEffectMountInDEV (chunk-GKJBSOWT.js?v=f266b291:18324:19)
+    at invokeEffectsInDev (chunk-GKJBSOWT.js?v=f266b291:19701:19)
+    at commitDoubleInvokeEffectsInDEV (chunk-GKJBSOWT.js?v=f266b291:19686:15)
+    at flushPassiveEffectsImpl (chunk-GKJBSOWT.js?v=f266b291:19503:13)
+    at flushPassiveEffects (chunk-GKJBSOWT.js?v=f266b291:19447:22)
+    at chunk-GKJBSOWT.js?v=f266b291:19328:17
+(anonymous) @ injected.js:27
+getCustomAgentsPreview @ planDetectionApi.ts:147
+(anonymous) @ usePlanDetection.ts:34
+(anonymous) @ usePlanDetection.ts:68
+commitHookEffectListMount @ chunk-GKJBSOWT.js?v=f266b291:16915
+invokePassiveEffectMountInDEV @ chunk-GKJBSOWT.js?v=f266b291:18324
+invokeEffectsInDev @ chunk-GKJBSOWT.js?v=f266b291:19701
+commitDoubleInvokeEffectsInDEV @ chunk-GKJBSOWT.js?v=f266b291:19686
+flushPassiveEffectsImpl @ chunk-GKJBSOWT.js?v=f266b291:19503
+flushPassiveEffects @ chunk-GKJBSOWT.js?v=f266b291:19447
+(anonymous) @ chunk-GKJBSOWT.js?v=f266b291:19328
+workLoop @ chunk-GKJBSOWT.js?v=f266b291:197
+flushWork @ chunk-GKJBSOWT.js?v=f266b291:176
+performWorkUntilDeadline @ chunk-GKJBSOWT.js?v=f266b291:384Understand this error
+injected.js:27 [BillingManagement] Attempting unified overview API...
+injected.js:27 [AdminSurface] Mounted with theme: light
+injected.js:27 [AdminSurface] Body background: rgb(245, 240, 234)
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: undefined, isEnterprise: undefined, enterpriseInfo: undefined, finalDecision: false}
+injected.js:27 [CallHistoryAPI] Stats loaded: {success: true, data: {…}}
+injected.js:27 [useCallHistory] Call history loaded: 50 calls
+injected.js:27 [useCallHistory] Stats loaded: {summary: {…}, duration_stats: {…}, data_availability: {…}, campaign_stats: {…}, time_distribution: {…}, …}
+injected.js:27 [useCallHistory] Initial fetch completed, marking hasInitiallyFetched = true
+injected.js:27 [BillingManagement] Overview API success: {success: true, data: {…}}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: 'enterprise', isEnterprise: true, enterpriseInfo: {…}, finalDecision: true}
+injected.js:27 [BillingTab] Enterprise detection: {billingModel: 'enterprise', isEnterprise: true, enterpriseInfo: {…}, finalDecision: true}
+injected.js:27 [EnterpriseBilling] Component mounted with enterprise billing - DEBUG FIX
+injected.js:27 [EnterpriseBilling] Organization ID: 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+injected.js:27 [EnterpriseBilling] Component mounted with enterprise billing - DEBUG FIX
+injected.js:27 [EnterpriseBilling] Organization ID: 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+injected.js:27 [PaymentModal] useEffect triggered: {isOpen: false, amount: 100}
+injected.js:27 [EnterpriseBilling] useEffect triggered: {hasBillingData: true, hasOrganizationId: true, billingDataEnterprise: true, organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde'}
+injected.js:27 [EnterpriseBilling] Processing billing data...
+injected.js:27 [EnterpriseBilling] About to call fetchEnterpriseUsageData...
+injected.js:27 [EnterpriseBilling] Fetching usage data from enterprise endpoint: {startDate: '2025-10-13T04:29:29.448Z', endDate: '2025-11-12T04:29:29.448Z', orgId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde'}
+injected.js:27 [EnterpriseBilling] Using billing data from props: {balance: 1037.7, currency: 'USD'}
+injected.js:27 [PaymentModal] useEffect triggered: {isOpen: false, amount: 100}
+injected.js:27 [EnterpriseBilling] useEffect triggered: {hasBillingData: true, hasOrganizationId: true, billingDataEnterprise: true, organizationId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde'}
+injected.js:27 [EnterpriseBilling] Processing billing data...
+injected.js:27 [EnterpriseBilling] About to call fetchEnterpriseUsageData...
+injected.js:27 [EnterpriseBilling] Fetching usage data from enterprise endpoint: {startDate: '2025-10-13T04:29:29.449Z', endDate: '2025-11-12T04:29:29.449Z', orgId: '39f2c6df-be0a-4bd3-af25-0ea3683bafde'}
+injected.js:27 [EnterpriseBilling] Using billing data from props: {balance: 1037.7, currency: 'USD'}
+injected.js:27 [EnterpriseBilling] Component mounted with enterprise billing - DEBUG FIX
+injected.js:27 [EnterpriseBilling] Organization ID: 39f2c6df-be0a-4bd3-af25-0ea3683bafde
+injected.js:27 [EnterpriseBilling] Component mounted with enterprise billing - DEBUG FIX
+injected.js:27 [EnterpriseBilling] Organization ID: 39f2c6df-be0a-4bd3-af25-0ea3683bafde

@@ -916,6 +916,51 @@ export async function createUltravoxCall(callDetails) {
         populatedPrompt = populatedPrompt.replace(/{{refined_purpose_of_call}}/g, 'discuss your needs'); // Generic fallback if somehow missed
     }
 
+    if (lead?._conversation_context && lead._trigger_type === 'interested_text_reply') {
+        const context = lead._conversation_context;
+        const contextLines = [];
+        
+        contextLines.push('IMPORTANT CONTEXT: You recently sent a text message to this lead and they replied showing interest.');
+        contextLines.push('');
+        contextLines.push('Text Message History:');
+        
+        if (context.lastMessages && context.lastMessages.length > 0) {
+            const recentMessages = context.lastMessages.slice(-5);
+            recentMessages.forEach((msg, index) => {
+                if (msg && msg.text) {
+                    const direction = msg.direction === 'outbound' ? 'You sent' : 'They replied';
+                    let timestamp = 'time unknown';
+                    if (msg.timestamp) {
+                        try {
+                            timestamp = new Date(msg.timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                        } catch (e) {
+                            timestamp = 'time unknown';
+                        }
+                    }
+                    contextLines.push(`${index + 1}. [${timestamp}] ${direction}: "${msg.text}"`);
+                }
+            });
+        }
+        
+        if (context.classification && context.classification === 'INTERESTED') {
+            contextLines.push('');
+            const confidence = context.classificationConfidence || 0;
+            const confidencePercent = confidence > 1 ? Math.round(confidence) : Math.round(confidence * 100);
+            contextLines.push(`Lead Classification: ${context.classification} (Confidence: ${confidencePercent}%)`);
+            contextLines.push('');
+            contextLines.push('ACTION REQUIRED: Reference the text conversation naturally, acknowledge their interest, and move forward with scheduling or next steps.');
+        }
+        
+        const contextBlock = '\n\n' + contextLines.join('\n') + '\n\n';
+        populatedPrompt = contextBlock + populatedPrompt;
+        
+        campaignLog('✅ Injected conversation context into system prompt for interested-reply call', {
+            messageCount: context.messageCount,
+            classification: context.classification,
+            confidence: context.classificationConfidence
+        });
+    }
+
     // Final voice check before request body creation
     console.log('🔍 Final Voice Check Before Request:', {
         configVoice: config.voice,

@@ -31,12 +31,12 @@ export function RecentLeadsCard() {
 
   const getStatusColor = (status: LeadSummary['status']) => {
     switch (status) {
-      case 'new': return 'bg-blue-500/20 text-blue-300 border-blue-400/50';
-      case 'contacted': return 'bg-amber-500/20 text-amber-300 border-amber-400/50';
-      case 'qualified': return 'bg-purple-500/20 text-purple-300 border-purple-400/50';
-      case 'converted': return 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50';
-      case 'lost': return 'bg-red-500/20 text-red-300 border-red-400/50';
-      default: return 'bg-slate-500/20 text-slate-300 border-slate-400/50';
+      case 'new': return 'badge-info';
+      case 'contacted': return 'badge-warning';
+      case 'qualified': return 'badge-purple';
+      case 'converted': return 'badge-success';
+      case 'lost': return 'badge-error';
+      default: return 'badge-neutral';
     }
   };
 
@@ -65,9 +65,9 @@ export function RecentLeadsCard() {
           animate={{ opacity: 1, scale: 1 }}
           className="text-center py-8"
         >
-          <User className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-          <h4 className="text-white font-medium mb-2">No recent leads</h4>
-          <p className="text-slate-400 text-sm">Lead data will appear here when available</p>
+          <User className="w-12 h-12 text-theme-tertiary mx-auto mb-4" />
+          <h4 className="text-theme-primary font-medium mb-2">No recent leads</h4>
+          <p className="text-theme-secondary text-sm">Lead data will appear here when available</p>
         </motion.div>
       ) : (
         <div className="space-y-3">
@@ -97,13 +97,13 @@ export function RecentLeadsCard() {
                       </motion.div>
                       
                       <div className="min-w-0 flex-1">
-                        <h4 className="text-sm font-medium text-white truncate">
+                        <h4 className="text-sm font-medium text-theme-primary truncate">
                           {lead.name}
                         </h4>
                         <div className="flex items-center gap-2 mt-1">
-                          <span className="text-xs text-slate-400">{lead.source}</span>
-                          <span className="text-slate-500">•</span>
-                          <span className="text-xs text-slate-400">
+                          <span className="text-xs text-theme-secondary">{lead.source}</span>
+                          <span className="text-theme-tertiary">•</span>
+                          <span className="text-xs text-theme-secondary">
                             {formatTimeAgo(lead.addedAt)}
                           </span>
                         </div>
@@ -120,7 +120,7 @@ export function RecentLeadsCard() {
                       className="opacity-0 group-hover:opacity-100 transition-opacity"
                       whileHover={{ scale: 1.1 }}
                     >
-                      <ExternalLink className="w-4 h-4 text-slate-400" />
+                      <ExternalLink className="w-4 h-4 text-theme-tertiary" />
                     </motion.div>
                   </div>
                 </div>

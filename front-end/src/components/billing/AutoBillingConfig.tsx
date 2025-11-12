@@ -60,36 +60,36 @@ export function AutoBillingConfig({ organizationId }: AutoBillingConfigProps) {
 
   if (loading) {
     return (
-      <div className="bg-slate-800/50 rounded-xl p-6 border border-slate-700/50">
+      <div className="billing-surface rounded-xl p-6 border admin-border">
         <div className="animate-pulse space-y-4">
-          <div className="h-4 bg-slate-700 rounded w-1/3"></div>
-          <div className="h-20 bg-slate-700 rounded"></div>
+          <div className="h-4 billing-muted rounded w-1/3"></div>
+          <div className="h-20 billing-muted rounded"></div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-gradient-to-br from-slate-800/50 to-slate-900/50 rounded-xl p-6 border border-slate-700/50 shadow-lg">
+    <div className="billing-surface rounded-xl p-6 border admin-border shadow-lg">
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 bg-purple-500/20 rounded-lg">
           <Settings className="w-6 h-6 text-purple-400" />
         </div>
         <div>
-          <h3 className="text-lg font-semibold text-white">Auto-Billing Configuration</h3>
-          <p className="text-sm text-slate-400">Manage automatic campaign billing settings</p>
+          <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Auto-Billing Configuration</h3>
+          <p className="text-sm text-slate-600 dark:text-slate-400">Manage automatic campaign billing settings</p>
         </div>
       </div>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-900/20 border border-red-500/50 rounded-lg flex items-center gap-2 text-red-300">
+        <div className="mb-4 p-3 bg-red-100 dark:bg-red-900/20 border border-red-300 dark:border-red-500/50 rounded-lg flex items-center gap-2 text-red-700 dark:text-red-300">
           <AlertCircle className="w-5 h-5 flex-shrink-0" />
           <p className="text-sm">{error}</p>
         </div>
       )}
 
       {success && (
-        <div className="mb-4 p-3 bg-green-900/20 border border-green-500/50 rounded-lg flex items-center gap-2 text-green-300">
+        <div className="mb-4 p-3 bg-green-100 dark:bg-green-900/20 border border-green-300 dark:border-green-500/50 rounded-lg flex items-center gap-2 text-green-700 dark:text-green-300">
           <Check className="w-5 h-5 flex-shrink-0" />
           <p className="text-sm">Auto-billing configuration updated successfully!</p>
         </div>
@@ -99,7 +99,7 @@ export function AutoBillingConfig({ organizationId }: AutoBillingConfigProps) {
         {/* Enable/Disable Toggle */}
         <div className="flex items-center justify-between">
           <div>
-            <label className="text-sm font-medium text-white">Enable Auto-Billing</label>
+            <label className="text-sm font-medium text-slate-900 dark:text-white">Enable Auto-Billing</label>
             <p className="text-xs text-slate-400 mt-1">
               Automatically charge your payment method when balance reaches threshold
             </p>
@@ -120,7 +120,7 @@ export function AutoBillingConfig({ organizationId }: AutoBillingConfigProps) {
 
         {/* Threshold Setting */}
         <div>
-          <label className="text-sm font-medium text-white mb-2 block">
+          <label className="text-sm font-medium text-slate-900 dark:text-white mb-2 block">
             Billing Threshold
           </label>
           <p className="text-xs text-slate-400 mb-3">
@@ -136,14 +136,14 @@ export function AutoBillingConfig({ organizationId }: AutoBillingConfigProps) {
                 min="100"
                 max="1000"
                 step="50"
-                className="w-full pl-10 pr-4 py-3 bg-slate-700/50 border border-slate-600 rounded-xl text-white focus:outline-none focus:border-purple-500 transition-colors"
+                className="w-full pl-10 pr-4 py-3 billing-muted border admin-border rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-purple-500 transition-colors"
               />
             </div>
             <div className="text-slate-400">
               <select
                 value={thresholdDollars}
                 onChange={(e) => setThresholdDollars(parseFloat(e.target.value))}
-                className="px-4 py-3 bg-slate-700/50 border border-slate-600 rounded-xl text-white focus:outline-none focus:border-purple-500 transition-colors"
+                className="px-4 py-3 billing-muted border admin-border rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-purple-500 transition-colors"
               >
                 <option value="100">$100</option>
                 <option value="250">$250</option>
@@ -159,8 +159,8 @@ export function AutoBillingConfig({ organizationId }: AutoBillingConfigProps) {
         </div>
 
         {/* How It Works */}
-        <div className="bg-slate-900/50 rounded-lg p-4 border border-slate-700/50">
-          <h4 className="text-sm font-medium text-white mb-2">How Auto-Billing Works</h4>
+        <div className="billing-surface rounded-lg p-4 border admin-border">
+          <h4 className="text-sm font-medium text-slate-900 dark:text-white mb-2">How Auto-Billing Works</h4>
           <ul className="space-y-2 text-xs text-slate-400">
             <li className="flex items-start gap-2">
               <span className="text-purple-400 mt-0.5">1.</span>

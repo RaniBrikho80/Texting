@@ -500,8 +500,7 @@ export function UserManagement() {
   return (
     <div className="space-y-4 sm:space-y-8">
       {/* Enhanced Header - Mobile Optimized */}
-      <div className="bg-gradient-to-br from-slate-800/50 via-indigo-900/20 to-purple-900/30 
-                    rounded-2xl sm:rounded-3xl border sm:border-2 border-slate-700/50 p-4 sm:p-8 
+      <div className="admin-card rounded-2xl sm:rounded-3xl p-4 sm:p-8 
                     shadow-[0_12px_40px_rgba(0,0,0,0.4)]
                     sm:hover:shadow-[0_16px_48px_rgba(79,70,229,0.3)]
                     transition-all duration-300">
@@ -521,7 +520,7 @@ export function UserManagement() {
               </div>
             </div>
             <div>
-              <h1 className="text-3xl sm:text-4xl font-bold text-white">User Management</h1>
+              <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 dark:text-white">User Management</h1>
             </div>
           </div>
           
@@ -551,8 +550,9 @@ export function UserManagement() {
               whileHover={{ scale: 1.02, y: -2 }}
               whileTap={{ scale: 0.98 }}
               className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-3 sm:px-6 py-2 sm:py-3 
-                       text-slate-300 bg-slate-700/50 
-                       hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
+                       text-slate-800 dark:text-slate-300 admin-muted 
+                       hover:bg-gray-100 dark:hover:bg-slate-600/50 hover:text-slate-900 dark:hover:text-white 
+                       border admin-border hover:border-blue-400/50 
                        rounded-lg sm:rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
                        sm:transform sm:hover:-translate-y-0.5 font-semibold backdrop-blur-sm text-sm sm:text-base"
             >
@@ -564,14 +564,14 @@ export function UserManagement() {
       </div>
 
       {/* Tabs for Users/Roles Management */}
-      <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 p-2 shadow-sm">
-        <div className="flex bg-slate-900/50 rounded-lg p-1">
+      <div className="admin-card backdrop-blur-xl rounded-xl p-2 shadow-sm">
+        <div className="flex admin-muted rounded-lg p-1">
           <button
             onClick={() => setActiveTab('users')}
             className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
               activeTab === 'users'
                 ? 'bg-indigo-600 text-white shadow-lg'
-                : 'text-slate-300 hover:text-white hover:bg-slate-700/50'
+                : 'text-slate-800 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-700/50'
             }`}
           >
             <Users className="w-4 h-4" />
@@ -582,7 +582,7 @@ export function UserManagement() {
             className={`flex-1 flex items-center justify-center gap-2 px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
               activeTab === 'roles'
                 ? 'bg-indigo-600 text-white shadow-lg'
-                : 'text-slate-300 hover:text-white hover:bg-slate-700/50'
+                : 'text-slate-800 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-slate-700/50'
             }`}
           >
             <Shield className="w-4 h-4" />
@@ -592,7 +592,7 @@ export function UserManagement() {
       </div>
 
       {/* Search and Filters - Mobile Optimized */}
-      <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 p-4 sm:p-6 shadow-sm">
+      <div className="admin-card backdrop-blur-xl rounded-xl p-4 sm:p-6 shadow-sm">
         <div className="space-y-3">
           <div className="w-full relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
@@ -601,10 +601,10 @@ export function UserManagement() {
               placeholder="Search users..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-600/50 
+              className="w-full pl-10 pr-4 py-2.5 rounded-lg border admin-border 
                        focus:ring-2 focus:ring-indigo-400/20 focus:border-indigo-400
-                       bg-slate-700/50 text-white placeholder-slate-400 backdrop-blur-sm
-                       text-sm sm:text-base"
+                       bg-white dark:bg-slate-700/50 text-slate-800 dark:text-white 
+                       placeholder-slate-400 backdrop-blur-sm text-sm sm:text-base"
             />
           </div>
           
@@ -613,9 +613,9 @@ export function UserManagement() {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
-                className="w-full pl-9 sm:pl-10 pr-2 sm:pr-4 py-2 sm:py-2.5 border border-slate-600/50 rounded-lg
-                         text-xs sm:text-sm font-medium text-white appearance-none backdrop-blur-sm
-                         bg-slate-700/50 focus:outline-none focus:ring-2 focus:ring-indigo-400/20"
+                className="w-full pl-9 sm:pl-10 pr-2 sm:pr-4 py-2 sm:py-2.5 border admin-border rounded-lg
+                         text-xs sm:text-sm font-medium text-slate-800 dark:text-white appearance-none backdrop-blur-sm
+                         bg-white dark:bg-slate-700/50 focus:outline-none focus:ring-2 focus:ring-indigo-400/20"
               >
                 <option value="all">All Status</option>
                 <option value="active">Active</option>
@@ -628,9 +628,9 @@ export function UserManagement() {
               <select
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
-                className="w-full pl-9 sm:pl-10 pr-2 sm:pr-4 py-2 sm:py-2.5 border border-slate-600/50 rounded-lg
-                         text-xs sm:text-sm font-medium text-white appearance-none backdrop-blur-sm
-                         bg-slate-700/50 focus:outline-none focus:ring-2 focus:ring-indigo-400/20"
+                className="w-full pl-9 sm:pl-10 pr-2 sm:pr-4 py-2 sm:py-2.5 border admin-border rounded-lg
+                         text-xs sm:text-sm font-medium text-slate-800 dark:text-white appearance-none backdrop-blur-sm
+                         bg-white dark:bg-slate-700/50 focus:outline-none focus:ring-2 focus:ring-indigo-400/20"
               >
                 <option value="all">All Roles</option>
                 {roles.map(role => (
@@ -673,14 +673,14 @@ export function UserManagement() {
           {/* Mobile Card View */}
           <div className="block sm:hidden space-y-3">
             {filteredUsers.length === 0 ? (
-              <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 p-8 text-center">
-                <div className="text-slate-400">
+              <div className="admin-card backdrop-blur-xl rounded-xl p-8 text-center">
+                <div className="text-slate-600 dark:text-slate-400">
                   {searchQuery ? 'No users match your search criteria' : 'No users found'}
                 </div>
               </div>
             ) : (
               filteredUsers.map((user) => (
-                <div key={user.id} className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 p-4 shadow-sm">
+                <div key={user.id} className="admin-card backdrop-blur-xl rounded-xl p-4 shadow-sm">
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex items-center gap-3">
                       <div className="flex-shrink-0 h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
@@ -689,8 +689,8 @@ export function UserManagement() {
                         </span>
                       </div>
                       <div>
-                        <div className="text-sm font-medium text-white">{user.full_name || 'No name'}</div>
-                        <div className="text-xs text-slate-400">{user.email}</div>
+                        <div className="text-sm font-medium text-slate-900 dark:text-white">{user.full_name || 'No name'}</div>
+                        <div className="text-xs text-slate-600 dark:text-slate-400">{user.email}</div>
                       </div>
                     </div>
                     <div className="flex gap-1">
@@ -730,7 +730,7 @@ export function UserManagement() {
                     </div>
                   </div>
                   
-                  <div className="mt-2 text-xs text-slate-400">
+                  <div className="mt-2 text-xs text-slate-600 dark:text-slate-400">
                     <span>Last login: </span>
                     <span>{user.last_login ? new Date(user.last_login).toLocaleString() : 'Never'}</span>
                   </div>
@@ -740,24 +740,24 @@ export function UserManagement() {
           </div>
 
           {/* Desktop Table View */}
-          <div className="hidden sm:block bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 overflow-hidden shadow-sm">
+          <div className="hidden sm:block admin-card backdrop-blur-xl rounded-xl overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="bg-slate-700/30 border-b border-slate-600/50">
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                  <tr className="admin-muted border-b admin-border">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                       User
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                       Role
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                       Status
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-left text-xs font-medium text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                       Last Login
                     </th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-slate-300 uppercase tracking-wider">
+                    <th className="px-6 py-3 text-right text-xs font-medium text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                       Actions
                     </th>
                   </tr>
@@ -765,13 +765,13 @@ export function UserManagement() {
                 <tbody className="divide-y divide-slate-600/30">
                   {filteredUsers.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-6 py-12 text-center text-slate-400">
+                      <td colSpan={5} className="px-6 py-12 text-center text-slate-600 dark:text-slate-400">
                         {searchQuery ? 'No users match your search criteria' : 'No users found'}
                       </td>
                     </tr>
                   ) : (
                     filteredUsers.map((user) => (
-                      <tr key={user.id} className="hover:bg-slate-700/30 transition-colors">
+                      <tr key={user.id} className="hover:bg-gray-100 dark:hover:bg-slate-700/30 transition-colors">
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center">
                             <div className="flex-shrink-0 h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
@@ -780,8 +780,8 @@ export function UserManagement() {
                               </span>
                             </div>
                             <div className="ml-4">
-                              <div className="text-sm font-medium text-white">{user.full_name}</div>
-                              <div className="text-sm text-slate-400">{user.email}</div>
+                              <div className="text-sm font-medium text-slate-900 dark:text-white">{user.full_name}</div>
+                              <div className="text-sm text-slate-600 dark:text-slate-400">{user.email}</div>
                             </div>
                           </div>
                         </td>
@@ -799,7 +799,7 @@ export function UserManagement() {
                             {user.status}
                           </span>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-400">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-600 dark:text-slate-400">
                           {user.last_login ? new Date(user.last_login).toLocaleString() : 'Never'}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -838,7 +838,7 @@ export function UserManagement() {
 
             {/* Pagination - Desktop */}
             {totalUsers > pageSize && (
-              <div className="px-6 py-4 bg-slate-700/30 border-t border-slate-600/50 flex items-center justify-between">
+              <div className="px-6 py-4 admin-muted border-t admin-border flex items-center justify-between">
                 <div className="text-sm text-slate-300">
                   Showing {((currentPage - 1) * pageSize) + 1} to {Math.min(currentPage * pageSize, totalUsers)} of {totalUsers} users
                 </div>
@@ -846,16 +846,20 @@ export function UserManagement() {
                   <button
                     onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                     disabled={currentPage === 1}
-                    className="px-3 py-1 border border-slate-600/50 rounded-md text-sm font-medium text-slate-300 
-                             bg-slate-700/50 hover:bg-slate-600/50 hover:text-white disabled:opacity-50"
+                    className="px-3 py-1 border admin-border rounded-md text-sm font-medium 
+                             text-slate-800 dark:text-slate-300 admin-muted 
+                             hover:bg-gray-100 dark:hover:bg-slate-600/50 
+                             hover:text-slate-900 dark:hover:text-white disabled:opacity-50"
                   >
                     Previous
                   </button>
                   <button
                     onClick={() => setCurrentPage(p => p + 1)}
                     disabled={currentPage * pageSize >= totalUsers}
-                    className="px-3 py-1 border border-slate-600/50 rounded-md text-sm font-medium text-slate-300 
-                             bg-slate-700/50 hover:bg-slate-600/50 hover:text-white disabled:opacity-50"
+                    className="px-3 py-1 border admin-border rounded-md text-sm font-medium 
+                             text-slate-800 dark:text-slate-300 admin-muted 
+                             hover:bg-gray-100 dark:hover:bg-slate-600/50 
+                             hover:text-slate-900 dark:hover:text-white disabled:opacity-50"
                   >
                     Next
                   </button>
@@ -866,7 +870,7 @@ export function UserManagement() {
 
           {/* Pagination - Mobile */}
           {totalUsers > pageSize && (
-            <div className="sm:hidden bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 p-4">
+            <div className="sm:hidden admin-card backdrop-blur-xl rounded-xl p-4">
               <div className="flex flex-col gap-3">
                 <div className="text-xs text-slate-300 text-center">
                   Showing {((currentPage - 1) * pageSize) + 1}-{Math.min(currentPage * pageSize, totalUsers)} of {totalUsers}
@@ -1089,7 +1093,7 @@ export function UserManagement() {
                 <div className="p-3 rounded-full bg-red-600/20 text-red-400">
                   <UserX2 className="w-6 h-6" />
                 </div>
-                <h3 className="text-xl font-semibold text-white">Permanently Delete Account</h3>
+                <h3 className="text-xl font-semibold text-slate-900 dark:text-white">Permanently Delete Account</h3>
               </div>
               <div className="space-y-3 text-sm text-slate-300">
                 <p className="font-semibold text-red-400">

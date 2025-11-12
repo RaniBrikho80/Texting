@@ -31,7 +31,7 @@ export function UsageMeter({
       case 'warning': return 'text-amber-400 bg-amber-500/10 border-amber-400/50';
       case 'exceeded': return 'text-red-400 bg-red-500/10 border-red-400/50';
       case 'unlimited': return 'text-blue-400 bg-blue-500/10 border-blue-400/50';
-      default: return 'text-slate-400 bg-slate-500/10 border-slate-400/50';
+      default: return 'text-slate-400 billing-card admin-border';
     }
   };
 
@@ -57,14 +57,14 @@ export function UsageMeter({
 
   if (loading) {
     return (
-      <div className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700/50 p-8
+      <div className="billing-surface backdrop-blur-xl rounded-3xl border admin-border p-8
                     shadow-[0_8px_24px_rgba(0,0,0,0.3)] h-80">
         <div className="animate-pulse space-y-6">
-          <div className="h-6 bg-slate-600/50 rounded w-32" />
-          <div className="w-32 h-32 bg-slate-600/50 rounded-full mx-auto" />
+          <div className="h-6 billing-skeleton rounded w-32" />
+          <div className="w-32 h-32 billing-skeleton rounded-full mx-auto" />
           <div className="space-y-3">
-            <div className="h-4 bg-slate-600/50 rounded w-48 mx-auto" />
-            <div className="h-4 bg-slate-600/50 rounded w-32 mx-auto" />
+            <div className="h-4 billing-skeleton rounded w-48 mx-auto" />
+            <div className="h-4 billing-skeleton rounded w-32 mx-auto" />
           </div>
         </div>
       </div>
@@ -76,7 +76,7 @@ export function UsageMeter({
       initial={{ opacity: 0, y: 20, scale: 0.95 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700/50 p-8
+      className="billing-surface backdrop-blur-xl rounded-3xl border admin-border p-8
                shadow-[0_8px_24px_rgba(0,0,0,0.3)]
                hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-all duration-300"
     >
@@ -88,7 +88,7 @@ export function UsageMeter({
             <Phone className="w-5 h-5 text-purple-400" />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-white">Call Usage</h3>
+            <h3 className="text-xl font-bold text-slate-900 dark:text-white">Call Usage</h3>
             <p className="text-slate-400 text-sm">Monthly allowance tracking</p>
           </div>
         </div>
@@ -147,7 +147,7 @@ export function UsageMeter({
               initial={{ scale: 1.2, opacity: 0.7 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ duration: 0.3 }}
-              className="text-3xl font-bold text-white"
+              className="text-3xl font-bold text-slate-900 dark:text-white"
             >
               {callsIncluded === 'unlimited' ? '∞' : `${usagePercentage.toFixed(0)}%`}
             </motion.div>
@@ -159,7 +159,7 @@ export function UsageMeter({
       {/* Usage Details */}
       <div className="space-y-4">
         <div className="text-center">
-          <div className="text-2xl font-bold text-white mb-1">
+          <div className="text-2xl font-bold text-slate-900 dark:text-white mb-1">
             {callsUsed.toLocaleString()} {callsIncluded === 'unlimited' ? '' : `of ${callsIncluded.toLocaleString()}`}
           </div>
           <div className="text-slate-400 font-medium">
@@ -203,12 +203,12 @@ export function UsageMeter({
 
         {/* Legitimacy Rate */}
         {legitimacyRate > 0 && (
-          <div className="bg-slate-700/30 rounded-xl p-4 border border-slate-600/50">
+          <div className="billing-card rounded-xl p-4 border admin-border">
             <div className="flex items-center justify-between">
               <span className="text-slate-300 text-sm font-medium">Call Legitimacy</span>
               <span className="text-emerald-400 font-bold">{legitimacyRate.toFixed(1)}%</span>
             </div>
-            <div className="w-full bg-slate-600/50 rounded-full h-2 mt-2">
+            <div className="w-full billing-skeleton rounded-full h-2 mt-2">
               <motion.div 
                 className="bg-gradient-to-r from-emerald-500 to-emerald-600 h-2 rounded-full"
                 initial={{ width: 0 }}

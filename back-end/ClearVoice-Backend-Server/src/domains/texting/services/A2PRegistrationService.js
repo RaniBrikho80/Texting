@@ -1,0 +1,803 @@
+import { createClient } from '@supabase/supabase-js';
+import { getTwilioClientForOrganization } from '../../telephony/services/dids.js';
+import { logInfo, logError, logWarn, logDebug } from '../../../shared/logger.js';
+import TwilioMessagingService from './TwilioMessagingService.js';
+
+const supabase = createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    {
+        auth: {
+            autoRefreshToken: false,
+            persistSession: false
+        }
+    }
+);
+
+class A2PRegistrationService {
+    async registerBusiness(organizationId, businessInfo) {
+        try {
+            logInfo('A2PRegistration', 'Starting business registration', {
+                organizationId,
+                businessName: businessInfo.businessName
+            });
+
+            const {
+                businessName,
+                ein,
+                address,
+                city,
+                state,
+                postalCode,
+                country = 'US',
+                website,
+                vertical,
+                brandType = 'standard',
+                email
+            } = businessInfo;
+
+            if (!businessName || !ein || !address || !city || !state || !postalCode || !website || !vertical) {
+                throw new Error('Missing required business information fields');
+            }
+
+            if (!email) {
+                throw new Error('Email is required for Trust Hub registration');
+            }
+
+            const existingRegistration = await this._getRegistration(organizationId);
+            
+            if (existingRegistration?.customer_profile_sid && existingRegistration?.a2p_trust_product_sid) {
+                logWarn('A2PRegistration', 'Business already registered', {
+                    organizationId,
+                    customerProfileSid: existingRegistration.customer_profile_sid
+                });
+                
+                return {
+                    success: true,
+                    customerProfileSid: existingRegistration.customer_profile_sid,
+                    a2pTrustProductSid: existingRegistration.a2p_trust_product_sid,
+                    status: existingRegistration.trust_hub_brand_status,
+                    message: 'Business already registered'
+                };
+            }
+
+            const twilioClient = await getTwilioClientForOrganization(organizationId);
+
+            const policies = await twilioClient.trusthub.v1.policies.list({ limit: 20 });
+            
+            const customerProfilePolicy = policies.find(p => p.friendlyName && p.friendlyName.toLowerCase().includes('customer profile'));
+            const a2pPolicy = policies.find(p => p.friendlyName && p.friendlyName.toLowerCase().includes('a2p'));
+            
+            if (!customerProfilePolicy || !a2pPolicy) {
+                throw new Error('Unable to find required Trust Hub policies. Please contact support.');
+            }
+
+            logDebug('A2PRegistration', 'Found Trust Hub policies', {
+                customerProfilePolicyId: customerProfilePolicy.sid,
+                a2pPolicyId: a2pPolicy.sid
+            });
+
+            const customerProfile = await twilioClient.trusthub.v1.customerProfiles.create({
+                friendlyName: `${businessName} - Customer Profile`,
+                email,
+                policyId: customerProfilePolicy.sid,
+                statusCallback: `${process.env.BASE_URL}/webhooks/twilio/trusthub/status`
+            });
+
+            logDebug('A2PRegistration', 'Customer profile created', {
+                profileSid: customerProfile.sid
+            });
+
+            const endUser = await twilioClient.trusthub.v1.endUsers.create({
+                friendlyName: businessName,
+                type: 'customer_profile_business_information',
+                attributes: {
+                    business_name: businessName,
+                    business_identity: ein,
+                    business_industry: vertical,
+                    website_url: website,
+                    business_regions_of_operation: country,
+                    ...(businessInfo.phoneNumber && { phone_number: businessInfo.phoneNumber })
+                }
+            });
+
+            logDebug('A2PRegistration', 'End user created', {
+                endUserSid: endUser.sid
+            });
+
+            const addressResource = await twilioClient.trusthub.v1.addresses.create({
+                friendlyName: `${businessName} Business Address`,
+                street: address,
+                city,
+                region: state,
+                postalCode,
+                isoCountry: country
+            });
+
+            logDebug('A2PRegistration', 'Address created', {
+                addressSid: addressResource.sid
+            });
+
+            await twilioClient.trusthub.v1
+                .customerProfiles(customerProfile.sid)
+                .customerProfilesEntityAssignments
+                .create({ objectSid: endUser.sid });
+
+            await twilioClient.trusthub.v1
+                .customerProfiles(customerProfile.sid)
+                .customerProfilesEntityAssignments
+                .create({ objectSid: addressResource.sid });
+
+            const submittedProfile = await twilioClient.trusthub.v1
+                .customerProfiles(customerProfile.sid)
+                .update({ status: 'pending-review' });
+
+            logInfo('A2PRegistration', 'Customer profile submitted', {
+                profileSid: submittedProfile.sid,
+                status: submittedProfile.status
+            });
+
+            const a2pTrustProduct = await twilioClient.trusthub.v1.trustProducts.create({
+                friendlyName: `${businessName} - A2P Messaging Profile`,
+                policyId: a2pPolicy.sid,
+                email,
+                statusCallback: `${process.env.BASE_URL}/webhooks/twilio/trusthub/status`
+            });
+
+            logDebug('A2PRegistration', 'A2P Trust Product created', {
+                trustProductSid: a2pTrustProduct.sid
+            });
+
+            const a2pEndUser = await twilioClient.trusthub.v1.endUsers.create({
+                friendlyName: `${businessName} - A2P Information`,
+                type: 'us_a2p_messaging_profile_information',
+                attributes: {
+                    business_name: businessName,
+                    business_type: 'co',
+                    business_registration_identifier: ein,
+                    business_industry: vertical,
+                    website_url: website,
+                    business_regions_of_operation: country,
+                    social_media_profile_urls: businessInfo.socialMedia || []
+                }
+            });
+
+            await twilioClient.trusthub.v1
+                .trustProducts(a2pTrustProduct.sid)
+                .trustProductsEntityAssignments
+                .create({ objectSid: a2pEndUser.sid });
+
+            await twilioClient.trusthub.v1
+                .trustProducts(a2pTrustProduct.sid)
+                .trustProductsEntityAssignments
+                .create({ objectSid: customerProfile.sid });
+
+            const submittedTrustProduct = await twilioClient.trusthub.v1
+                .trustProducts(a2pTrustProduct.sid)
+                .update({ status: 'pending-review' });
+
+            logInfo('A2PRegistration', 'A2P Trust Product submitted', {
+                trustProductSid: submittedTrustProduct.sid,
+                status: submittedTrustProduct.status
+            });
+
+            const { data: registration, error: dbError } = await supabase
+                .from('texting_a2p_registrations')
+                .upsert({
+                    organization_id: organizationId,
+                    trust_hub_business_name: businessName,
+                    customer_profile_sid: customerProfile.sid,
+                    a2p_trust_product_sid: a2pTrustProduct.sid,
+                    trust_hub_brand_status: 'pending',
+                    trust_hub_ein: ein,
+                    trust_hub_website: website,
+                    trust_hub_vertical: vertical,
+                    trust_hub_brand_type: brandType,
+                    overall_status: 'brand_submitted',
+                    submitted_at: new Date().toISOString()
+                }, {
+                    onConflict: 'organization_id'
+                })
+                .select()
+                .single();
+
+            if (dbError) {
+                logError('A2PRegistration', 'Failed to save registration to database', {
+                    error: dbError.message
+                });
+                throw new Error(`Database error: ${dbError.message}`);
+            }
+
+            logInfo('A2PRegistration', 'Business registration completed', {
+                organizationId,
+                customerProfileSid: customerProfile.sid,
+                a2pTrustProductSid: a2pTrustProduct.sid
+            });
+
+            return {
+                success: true,
+                customerProfileSid: customerProfile.sid,
+                a2pTrustProductSid: a2pTrustProduct.sid,
+                status: 'pending',
+                message: 'Business profile and A2P Trust Product submitted to Twilio for review (2-3 business days)',
+                registration
+            };
+
+        } catch (error) {
+            logError('A2PRegistration', 'Business registration failed', {
+                error: error.message,
+                organizationId
+            });
+
+            throw error;
+        }
+    }
+
+    async submitCampaign(organizationId, campaignInfo) {
+        try {
+            logInfo('A2PRegistration', 'Submitting A2P campaign', {
+                organizationId,
+                useCase: campaignInfo.useCase
+            });
+
+            const {
+                useCase,
+                description,
+                sampleMessages,
+                optInMethod,
+                optInMessage = 'You are now opted in to receive messages from us. Reply STOP to unsubscribe.',
+                optOutMessage = 'You have been unsubscribed. No more messages will be sent. Reply START to opt back in.',
+                helpMessage = 'Reply HELP for assistance or STOP to opt out.'
+            } = campaignInfo;
+
+            if (!useCase || !description || !sampleMessages || sampleMessages.length < 1) {
+                throw new Error('Missing required campaign information fields');
+            }
+
+            if (!optInMethod) {
+                throw new Error('optInMethod is required - describe how users opt in to receive messages');
+            }
+
+            if (sampleMessages.length < 2) {
+                logWarn('A2PRegistration', 'Less than 2 sample messages provided', {
+                    count: sampleMessages.length
+                });
+            }
+
+            const registration = await this._getRegistration(organizationId);
+
+            if (!registration) {
+                throw new Error('No A2P registration found. Please register business first.');
+            }
+
+            if (!registration.customer_profile_sid || !registration.a2p_trust_product_sid) {
+                throw new Error('Business registration not complete. Please register business first.');
+            }
+
+            if (registration.brand_registration_sid && registration.campaign_sid) {
+                logWarn('A2PRegistration', 'Campaign already submitted', {
+                    organizationId,
+                    campaignSid: registration.campaign_sid
+                });
+                return {
+                    success: true,
+                    campaignSid: registration.campaign_sid,
+                    messagingServiceSid: registration.messaging_service_sid,
+                    status: registration.campaign_status,
+                    message: 'Campaign already submitted'
+                };
+            }
+
+            const twilioClient = await getTwilioClientForOrganization(organizationId);
+
+            const useCaseMap = {
+                'marketing': 'MARKETING',
+                'account_notifications': 'ACCOUNT_NOTIFICATION',
+                'customer_care': 'CUSTOMER_CARE',
+                'delivery_notifications': 'DELIVERY_NOTIFICATION',
+                'fraud_alerts': 'FRAUD_ALERT',
+                'higher_education': 'HIGHER_EDUCATION',
+                'polling_voting': 'POLLING_VOTING',
+                'public_service_announcement': 'PUBLIC_SERVICE_ANNOUNCEMENT',
+                'security_alert': 'SECURITY_ALERT',
+                'two_factor_authentication': '2FA',
+                '2fa': '2FA',
+                'mixed': 'MIXED',
+                'low_volume': 'LOW_VOLUME_MIXED'
+            };
+
+            const twilioUseCase = useCaseMap[useCase.toLowerCase()] || 'MIXED';
+
+            let brandRegistration;
+            if (registration.brand_registration_sid) {
+                logInfo('A2PRegistration', 'Using existing brand registration', {
+                    brandSid: registration.brand_registration_sid
+                });
+                brandRegistration = { sid: registration.brand_registration_sid };
+            } else {
+                logInfo('A2PRegistration', 'Creating brand registration', {
+                    customerProfileSid: registration.customer_profile_sid,
+                    a2pTrustProductSid: registration.a2p_trust_product_sid
+                });
+
+                const brandType = (registration.trust_hub_brand_type || 'standard').toUpperCase();
+
+                brandRegistration = await twilioClient.messaging.v1.a2p.brandRegistrations.create({
+                    customerProfileBundleSid: registration.customer_profile_sid,
+                    a2pProfileBundleSid: registration.a2p_trust_product_sid,
+                    brandType: brandType === 'STANDARD' || brandType === 'SOLE_PROPRIETOR' ? brandType : 'STANDARD',
+                    skipAutomaticSecVet: brandType === 'LOW_VOLUME' || brandType === 'SOLE_PROPRIETOR'
+                });
+
+                logInfo('A2PRegistration', 'Brand registration created', {
+                    brandSid: brandRegistration.sid,
+                    brandType: brandType
+                });
+
+                await supabase
+                    .from('texting_a2p_registrations')
+                    .update({ brand_registration_sid: brandRegistration.sid })
+                    .eq('organization_id', organizationId);
+            }
+
+            let messagingServiceSid = registration.messaging_service_sid;
+            if (!messagingServiceSid) {
+                const messagingService = await TwilioMessagingService.createMessagingService(
+                    organizationId,
+                    `${registration.trust_hub_business_name} - SMS Service`
+                );
+
+                messagingServiceSid = messagingService.serviceSid;
+
+                logInfo('A2PRegistration', 'Messaging service created', {
+                    serviceSid: messagingServiceSid
+                });
+
+                await supabase
+                    .from('texting_a2p_registrations')
+                    .update({
+                        messaging_service_sid: messagingServiceSid,
+                        messaging_service_name: messagingService.friendlyName
+                    })
+                    .eq('organization_id', organizationId);
+            }
+
+            const hasLinks = sampleMessages.some(msg => msg.toLowerCase().includes('http'));
+            const hasPhone = sampleMessages.some(msg => /\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/.test(msg));
+
+            const campaign = await twilioClient.messaging.v1
+                .services(messagingServiceSid)
+                .compliance
+                .usa2p
+                .create({
+                    brandRegistrationSid: brandRegistration.sid,
+                    description: description,
+                    messageFlow: optInMethod,
+                    usAppToPersonUsecase: twilioUseCase,
+                    hasEmbeddedLinks: hasLinks,
+                    hasEmbeddedPhone: hasPhone,
+                    messageSamples: sampleMessages.join('\n'),
+                    optInMessage: optInMessage,
+                    optOutMessage: optOutMessage,
+                    helpMessage: helpMessage
+                });
+
+            logInfo('A2PRegistration', 'A2P campaign submitted', {
+                campaignSid: campaign.sid,
+                status: campaign.campaignStatus,
+                useCase: twilioUseCase
+            });
+
+            const { data: updatedRegistration, error: dbError } = await supabase
+                .from('texting_a2p_registrations')
+                .update({
+                    campaign_sid: campaign.sid,
+                    campaign_status: 'pending',
+                    campaign_use_case: useCase,
+                    campaign_description: description,
+                    campaign_sample_messages: sampleMessages,
+                    campaign_opt_in_method: optInMethod,
+                    campaign_help_message: helpMessage,
+                    campaign_stop_message: optOutMessage,
+                    overall_status: 'campaign_submitted'
+                })
+                .eq('organization_id', organizationId)
+                .select()
+                .single();
+
+            if (dbError) {
+                logError('A2PRegistration', 'Failed to update campaign in database', {
+                    error: dbError.message
+                });
+                throw new Error(`Database error: ${dbError.message}`);
+            }
+
+            logInfo('A2PRegistration', 'A2P campaign registration completed', {
+                organizationId,
+                campaignSid: campaign.sid
+            });
+
+            return {
+                success: true,
+                brandRegistrationSid: brandRegistration.sid,
+                campaignSid: campaign.sid,
+                messagingServiceSid: messagingServiceSid,
+                status: 'pending',
+                message: 'A2P campaign submitted for carrier review (typically 3-7 business days)',
+                registration: updatedRegistration
+            };
+
+        } catch (error) {
+            logError('A2PRegistration', 'Campaign submission failed', {
+                error: error.message,
+                stack: error.stack,
+                organizationId
+            });
+
+            throw error;
+        }
+    }
+
+    async getRegistrationStatus(organizationId) {
+        try {
+            const registration = await this._getRegistration(organizationId);
+
+            if (!registration) {
+                return {
+                    exists: false,
+                    overall_status: 'not_started',
+                    message: 'No A2P registration found. Start by registering your business.'
+                };
+            }
+
+            const timeline = this._buildTimeline(registration);
+
+            return {
+                exists: true,
+                registration,
+                timeline,
+                next_steps: this._getNextSteps(registration)
+            };
+
+        } catch (error) {
+            logError('A2PRegistration', 'Failed to get registration status', {
+                error: error.message,
+                organizationId
+            });
+            throw error;
+        }
+    }
+
+    async pollTwilioStatus(organizationId) {
+        try {
+            const registration = await this._getRegistration(organizationId);
+
+            if (!registration) {
+                logWarn('A2PRegistration', 'No registration to poll', { organizationId });
+                return null;
+            }
+
+            const twilioClient = await getTwilioClientForOrganization(organizationId);
+            const updates = {};
+
+            if (registration.customer_profile_sid) {
+                try {
+                    const customerProfile = await twilioClient.trusthub.v1
+                        .customerProfiles(registration.customer_profile_sid)
+                        .fetch();
+
+                    logDebug('A2PRegistration', 'Customer Profile status', {
+                        status: customerProfile.status
+                    });
+                } catch (error) {
+                    logWarn('A2PRegistration', 'Failed to fetch customer profile', {
+                        error: error.message
+                    });
+                }
+            }
+
+            if (registration.a2p_trust_product_sid) {
+                try {
+                    const trustProduct = await twilioClient.trusthub.v1
+                        .trustProducts(registration.a2p_trust_product_sid)
+                        .fetch();
+
+                    const statusMap = {
+                        'draft': 'pending',
+                        'pending-review': 'in-review',
+                        'in-review': 'in-review',
+                        'twilio-approved': 'twilio-approved',
+                        'twilio-rejected': 'twilio-rejected'
+                    };
+
+                    const newStatus = statusMap[trustProduct.status] || trustProduct.status;
+
+                    if (newStatus !== registration.trust_hub_brand_status) {
+                        updates.trust_hub_brand_status = newStatus;
+                        
+                        if (newStatus === 'twilio-approved') {
+                            updates.approved_at = new Date().toISOString();
+                            if (registration.overall_status !== 'campaign_submitted' && 
+                                registration.overall_status !== 'approved' &&
+                                registration.overall_status !== 'active') {
+                                updates.overall_status = 'brand_approved';
+                            }
+                        } else if (newStatus === 'twilio-rejected') {
+                            updates.trust_hub_brand_failure_reason = trustProduct.failureReason || 'Unknown';
+                            if (registration.overall_status !== 'campaign_submitted' && 
+                                registration.overall_status !== 'approved' &&
+                                registration.overall_status !== 'active') {
+                                updates.overall_status = 'failed';
+                            }
+                        }
+                    }
+
+                    logDebug('A2PRegistration', 'Trust Product status', {
+                        status: trustProduct.status,
+                        mappedStatus: newStatus
+                    });
+                } catch (error) {
+                    logWarn('A2PRegistration', 'Failed to fetch trust product', {
+                        error: error.message
+                    });
+                }
+            }
+
+            if (registration.brand_registration_sid) {
+                try {
+                    const brand = await twilioClient.messaging.v1.a2p
+                        .brandRegistrations(registration.brand_registration_sid)
+                        .fetch();
+
+                    logDebug('A2PRegistration', 'Brand Registration status', {
+                        status: brand.status,
+                        identityStatus: brand.identityStatus
+                    });
+
+                    if (brand.status === 'APPROVED' && 
+                        registration.overall_status !== 'campaign_submitted' && 
+                        registration.overall_status !== 'approved' &&
+                        registration.overall_status !== 'active') {
+                        updates.overall_status = 'brand_approved';
+                    }
+                } catch (error) {
+                    logWarn('A2PRegistration', 'Failed to fetch brand registration', {
+                        error: error.message
+                    });
+                }
+            }
+
+            if (registration.campaign_sid && registration.messaging_service_sid) {
+                const brandRejected = registration.trust_hub_brand_status === 'twilio-rejected';
+                const overallStatusIsFailed = registration.overall_status === 'failed' || registration.overall_status === 'suspended';
+
+                if (!brandRejected && !overallStatusIsFailed) {
+                    try {
+                        const campaign = await twilioClient.messaging.v1
+                            .services(registration.messaging_service_sid)
+                            .compliance
+                            .usa2p(registration.campaign_sid)
+                            .fetch();
+
+                        logDebug('A2PRegistration', 'Campaign status', {
+                            sid: campaign.sid,
+                            status: campaign.campaignStatus
+                        });
+
+                        const campaignStatusMap = {
+                            'IN_PROGRESS': 'pending',
+                            'VERIFIED': 'verified',
+                            'FAILED': 'failed',
+                            'SUSPENDED': 'suspended'
+                        };
+
+                        const mappedStatus = campaignStatusMap[campaign.campaignStatus] || campaign.campaignStatus.toLowerCase();
+
+                        if (mappedStatus !== registration.campaign_status) {
+                            updates.campaign_status = mappedStatus;
+
+                            if (mappedStatus === 'verified') {
+                                updates.overall_status = 'approved';
+                                updates.texting_enabled = true;
+                                updates.approved_at = new Date().toISOString();
+                            } else if (mappedStatus === 'failed') {
+                                updates.overall_status = 'failed';
+                                updates.campaign_failure_reason = campaign.failureReason || 'Campaign verification failed';
+                            } else if (mappedStatus === 'suspended') {
+                                updates.overall_status = 'suspended';
+                                updates.texting_enabled = false;
+                            }
+                        }
+                    } catch (error) {
+                        logWarn('A2PRegistration', 'Failed to fetch campaign status', {
+                            error: error.message
+                        });
+                    }
+                } else {
+                    logDebug('A2PRegistration', 'Skipping campaign poll - brand rejected or overall status is failed', {
+                        brandRejected,
+                        overallStatus: registration.overall_status
+                    });
+                }
+            }
+
+            if (Object.keys(updates).length > 0) {
+                updates.last_polled_at = new Date().toISOString();
+
+                const { data: updated } = await supabase
+                    .from('texting_a2p_registrations')
+                    .update(updates)
+                    .eq('organization_id', organizationId)
+                    .select()
+                    .single();
+
+                logInfo('A2PRegistration', 'Status updated from Twilio poll', {
+                    organizationId,
+                    updates
+                });
+
+                return updated;
+            }
+
+            await supabase
+                .from('texting_a2p_registrations')
+                .update({ last_polled_at: new Date().toISOString() })
+                .eq('organization_id', organizationId);
+
+            logInfo('A2PRegistration', 'Poll completed - no status changes', {
+                organizationId
+            });
+
+            return registration;
+
+        } catch (error) {
+            logError('A2PRegistration', 'Failed to poll Twilio status', {
+                error: error.message,
+                organizationId
+            });
+            throw error;
+        }
+    }
+
+    async _getRegistration(organizationId) {
+        const { data, error } = await supabase
+            .from('texting_a2p_registrations')
+            .select('*')
+            .eq('organization_id', organizationId)
+            .single();
+
+        if (error && error.code !== 'PGRST116') {
+            throw error;
+        }
+
+        return data;
+    }
+
+    _buildTimeline(registration) {
+        const timeline = [];
+
+        const hasBusinessRegistration = registration.customer_profile_sid && registration.a2p_trust_product_sid;
+
+        timeline.push({
+            step: 'business_registration',
+            label: 'Business Registration',
+            status: hasBusinessRegistration ? 'completed' : 'pending',
+            completed_at: registration.submitted_at,
+            description: 'Submit business information to Twilio Trust Hub'
+        });
+
+        timeline.push({
+            step: 'brand_review',
+            label: 'Brand Review',
+            status: registration.trust_hub_brand_status === 'twilio-approved' ? 'completed' :
+                    registration.trust_hub_brand_status === 'in-review' ? 'in_progress' :
+                    registration.trust_hub_brand_status === 'twilio-rejected' ? 'failed' : 'pending',
+            completed_at: registration.approved_at,
+            description: 'Twilio reviews business information (2-3 business days)',
+            failure_reason: registration.trust_hub_brand_failure_reason
+        });
+
+        timeline.push({
+            step: 'campaign_submission',
+            label: 'Campaign Submission',
+            status: registration.brand_registration_sid && registration.campaign_sid ? 'completed' : 'pending',
+            completed_at: registration.campaign_sid ? registration.updated_at : null,
+            description: 'Submit A2P campaign use case and sample messages'
+        });
+
+        timeline.push({
+            step: 'campaign_review',
+            label: 'Campaign Review',
+            status: registration.campaign_status === 'verified' ? 'completed' :
+                    registration.campaign_status === 'pending' ? 'in_progress' :
+                    registration.campaign_status === 'failed' ? 'failed' : 'pending',
+            completed_at: registration.campaign_status === 'verified' ? registration.approved_at : null,
+            description: 'Carrier consortium reviews campaign (3-7 business days)',
+            failure_reason: registration.campaign_failure_reason
+        });
+
+        timeline.push({
+            step: 'ready',
+            label: 'Ready to Send',
+            status: registration.texting_enabled ? 'completed' : 'pending',
+            completed_at: registration.texting_enabled ? registration.approved_at : null,
+            description: 'Messaging service ready for high-volume SMS'
+        });
+
+        return timeline;
+    }
+
+    _getNextSteps(registration) {
+        const hasBusinessRegistration = registration.customer_profile_sid && registration.a2p_trust_product_sid;
+
+        if (!hasBusinessRegistration) {
+            return {
+                action: 'register_business',
+                message: 'Complete business registration form',
+                description: 'Provide business name, EIN, address, and website to create Trust Hub profile'
+            };
+        }
+
+        if (registration.trust_hub_brand_status === 'pending' || registration.trust_hub_brand_status === 'in-review') {
+            return {
+                action: 'wait_brand_approval',
+                message: 'Waiting for brand approval',
+                description: 'Twilio is reviewing your business information. This typically takes 2-3 business days.',
+                estimated_completion: '2-3 business days'
+            };
+        }
+
+        if (registration.trust_hub_brand_status === 'twilio-rejected') {
+            return {
+                action: 'fix_brand_rejection',
+                message: 'Business registration rejected',
+                description: registration.trust_hub_brand_failure_reason || 'Please contact support to resolve issues',
+                failure_reason: registration.trust_hub_brand_failure_reason
+            };
+        }
+
+        if (!registration.campaign_sid && registration.trust_hub_brand_status === 'twilio-approved') {
+            return {
+                action: 'submit_campaign',
+                message: 'Submit A2P campaign',
+                description: 'Provide use case, sample messages, and opt-in method to register your campaign'
+            };
+        }
+
+        if (registration.campaign_status === 'pending') {
+            return {
+                action: 'wait_campaign_approval',
+                message: 'Waiting for campaign approval',
+                description: 'Carrier consortium is reviewing your campaign. This typically takes 3-7 business days.',
+                estimated_completion: '3-7 business days'
+            };
+        }
+
+        if (registration.campaign_status === 'failed' || registration.campaign_status === 'suspended') {
+            return {
+                action: 'fix_campaign_rejection',
+                message: 'Campaign registration failed',
+                description: registration.campaign_failure_reason || 'Please review campaign requirements and resubmit',
+                failure_reason: registration.campaign_failure_reason
+            };
+        }
+
+        if (registration.campaign_status === 'verified' && registration.texting_enabled) {
+            return {
+                action: 'ready',
+                message: 'Ready to send SMS',
+                description: 'Your messaging service is approved and ready for high-volume SMS sending',
+                messaging_service_sid: registration.messaging_service_sid,
+                throughput: `${registration.throughput_messages_per_second || 1} messages/second`
+            };
+        }
+
+        return {
+            action: 'unknown',
+            message: 'Status unknown',
+            description: 'Please contact support for assistance'
+        };
+    }
+}
+
+export default new A2PRegistrationService();

@@ -86,17 +86,17 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
           className="text-center py-8"
         >
           <CheckCircle className="w-16 h-16 text-green-400 mx-auto mb-4" />
-          <h3 className="text-xl font-bold text-white mb-2">Payment Successful!</h3>
+          <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Payment Successful!</h3>
           <p className="text-slate-300">
             ${amount.toFixed(2)} has been added to your account
           </p>
         </motion.div>
       ) : (
         <>
-          <div className="bg-slate-700/30 rounded-lg p-3 border border-slate-600/50">
+          <div className="billing-card rounded-lg p-3 border admin-border">
             <div className="flex items-center justify-between">
               <span className="text-slate-300">Amount to add:</span>
-              <span className="text-2xl font-bold text-white">${amount.toFixed(2)}</span>
+              <span className="text-2xl font-bold text-slate-900 dark:text-white">${amount.toFixed(2)}</span>
             </div>
           </div>
 
@@ -130,7 +130,7 @@ const CheckoutForm: React.FC<{ amount: number; onSuccess: () => void; onClose: (
               type="button"
               onClick={onClose}
               disabled={processing}
-              className="flex-1 px-4 py-2.5 bg-slate-700/50 hover:bg-slate-600/50 text-white 
+              className="flex-1 px-4 py-2.5 billing-muted hover:billing-skeleton text-white 
                        rounded-lg font-medium transition-colors disabled:opacity-50"
             >
               Cancel
@@ -242,10 +242,10 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
           initial={{ opacity: 0, scale: 0.95, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="relative bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/50 
+          className="relative billing-surface border admin-border 
                    rounded-2xl shadow-2xl w-full max-w-lg mt-40"
         >
-          <div className="p-5 border-b border-slate-700/50">
+          <div className="p-5 border-b admin-border">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 
@@ -253,13 +253,13 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
                   <CreditCard className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-white">Add Funds</h2>
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">Add Funds</h2>
                   <p className="text-sm text-slate-400">Secure payment via Stripe</p>
                 </div>
               </div>
               <button
                 onClick={onClose}
-                className="p-2 hover:bg-slate-700/50 rounded-lg transition-colors"
+                className="p-2 hover:billing-muted rounded-lg transition-colors"
               >
                 <X className="w-5 h-5 text-slate-400" />
               </button>
@@ -275,11 +275,11 @@ const StripePaymentModal: React.FC<StripePaymentModalProps> = ({
             ) : error ? (
               <div className="text-center py-8">
                 <AlertCircle className="w-16 h-16 text-red-400 mx-auto mb-4" />
-                <h3 className="text-xl font-bold text-white mb-2">Payment Error</h3>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Payment Error</h3>
                 <p className="text-slate-300 mb-6">{error}</p>
                 <button
                   onClick={onClose}
-                  className="px-6 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg 
+                  className="px-6 py-2 billing-muted hover:billing-skeleton text-white rounded-lg 
                            font-medium transition-colors"
                 >
                   Close

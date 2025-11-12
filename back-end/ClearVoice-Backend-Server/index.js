@@ -106,6 +106,7 @@ import portalSmsRoutes from './src/domains/portal/routes/portal-sms-routes.js';
 import portalTaskRoutes from './src/domains/portal/routes/portal-task-routes.js';
 import portalTemplateRoutes from './src/domains/portal/routes/portal-template-routes.js';
 import { default as authModule } from './src/domains/auth/index.js';
+import { conversationRoutes, a2pRoutes, dripCampaignRoutes, inboundSmsWebhook, smsStatusWebhook, DripCampaignSchedulerService } from './src/domains/texting/index.js';
 import onboardingRoutes from './src/domains/onboarding/routes/onboarding-routes.js';
 import portalAnalyticsRoutes from './src/domains/portal/routes/portal-analytics-routes.js';
 import { BillingService } from './src/domains/billing/services/BillingService.js';
@@ -1252,6 +1253,15 @@ app.use('/api/v1/metering', meteringRoutes);
 // Add notification management routes
 app.use('/api/v1/notifications', authenticateToken, notificationRoutes);
 
+// Add texting conversation management routes
+app.use('/api/v1/texting', authenticateToken, conversationRoutes);
+
+// Add A2P registration wizard routes
+app.use('/api/v1/texting/a2p', authenticateToken, a2pRoutes);
+
+// Add drip campaign routes
+app.use('/api/v1/texting/drip-campaigns', authenticateToken, dripCampaignRoutes);
+
 // Remove duplicate payment route (keeping the one above)
 
 
@@ -1277,6 +1287,10 @@ app.use('/api/v1/receptionist/webhooks', receptionistWebhookRoutes);
 
 // Add Ultravox webhook routes for call completion tracking (no auth - uses signature verification)
 app.use('/api/v1/ultravox/webhooks', ultravoxWebhookRoutes);
+
+// Add Twilio SMS webhook routes (no auth - uses signature verification)
+app.use('/webhooks/twilio/sms', inboundSmsWebhook);
+app.use('/webhooks/twilio/sms/status', smsStatusWebhook);
 
 // Add receptionist management routes (requires authentication)
 app.use('/api/v1/telephony/receptionists', authenticateToken, receptionistRoutes);
@@ -9394,6 +9408,15 @@ async function startServer() {
             try {
                 await salesforceRetryProcessor.start();
                 console.log('[Server] ✅ Salesforce Retry Processor started successfully (checks every 5 minutes)');
+            } catch (salesforceError) {
+                console.error('[Server] Warning: Salesforce Retry Processor failed to start:', salesforceError.message);
+            }
+
+            // Initialize and start the Drip Campaign Scheduler
+            try {
+                DripCampaignSchedulerService.start();
+                console.log('[Server] ✅ Drip Campaign Scheduler started successfully (polls every 60 seconds)');
+                global.dripCampaignScheduler = DripCampaignSchedulerService;
                 global.salesforceRetryProcessor = salesforceRetryProcessor;
             } catch (salesforceRetryError) {
                 console.error('[Server] Warning: Salesforce Retry Processor failed to start:', salesforceRetryError.message);

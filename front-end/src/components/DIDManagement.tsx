@@ -217,16 +217,16 @@ export function DIDManagement() {
       className="space-y-8 relative"
     >
       {showUpdatingIndicator && (
-        <div className="fixed top-4 right-4 z-50 bg-slate-800/95 backdrop-blur-sm border border-slate-600/50 
+        <div className="fixed top-4 right-4 z-50 admin-modal backdrop-blur-sm 
                       rounded-xl px-4 py-3 shadow-lg flex items-center gap-3">
           <Loader2 className="w-5 h-5 text-indigo-400 animate-spin" />
-          <span className="text-sm font-medium text-white">Updating...</span>
+          <span className="text-sm font-medium text-slate-900 dark:text-white">Updating...</span>
         </div>
       )}
       {/* Header - Matching Call History Style */}
       <motion.div
         variants={itemVariants}
-        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl p-6 sm:p-8
+        className="admin-card backdrop-blur-xl rounded-3xl p-6 sm:p-8
                  shadow-[0_12px_40px_rgba(0,0,0,0.4)] transition-all duration-300"
       >
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
@@ -239,7 +239,7 @@ export function DIDManagement() {
               </div>
             </div>
             <div>
-              <h1 className="text-3xl sm:text-5xl font-bold text-white">
+              <h1 className="text-3xl sm:text-5xl font-bold text-slate-900 dark:text-white">
                 Phone Numbers
               </h1>
             </div>
@@ -261,8 +261,8 @@ export function DIDManagement() {
               disabled={isRefreshing}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              className="flex items-center gap-2 px-6 py-3 text-slate-300 hover:text-white
-                       bg-slate-700/50 hover:bg-slate-600/50 border border-slate-600/50 
+              className="flex items-center gap-2 px-6 py-3 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white
+                       admin-muted hover:bg-gray-100 dark:hover:bg-slate-600/50 border admin-border 
                        rounded-xl transition-all duration-200 font-semibold"
             >
               <motion.div
@@ -280,7 +280,7 @@ export function DIDManagement() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
           <motion.div 
             variants={itemVariants}
-            className="bg-gradient-to-br from-slate-700/40 to-slate-800/40 border border-slate-600/50 
+            className="admin-card border admin-border 
                      rounded-2xl p-8 hover:shadow-[0_8px_24px_rgba(0,0,0,0.3)] transition-all duration-300">
             <div className="flex items-center justify-between mb-4">
               <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 
@@ -289,10 +289,10 @@ export function DIDManagement() {
               </div>
               <TrendingUp className="w-5 h-5 text-blue-400" />
             </div>
-            <p className="text-sm font-semibold text-slate-400 mb-2">
+            <p className="text-sm font-semibold text-slate-600 dark:text-slate-400 mb-2">
               Total Phone Numbers
             </p>
-            <p className="text-3xl font-bold text-white">
+            <p className="text-3xl font-bold text-slate-900 dark:text-white">
               {dids.length}
             </p>
             <p className="text-xs text-slate-500 mt-2">
@@ -302,7 +302,7 @@ export function DIDManagement() {
 
           <motion.div 
             variants={itemVariants}
-            className="bg-gradient-to-br from-slate-700/40 to-slate-800/40 border border-slate-600/50 
+            className="admin-card border admin-border 
                      rounded-2xl p-8 hover:shadow-[0_8px_24px_rgba(0,0,0,0.3)] transition-all duration-300">
             <div className="flex items-center justify-between mb-4">
               <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 
@@ -311,10 +311,10 @@ export function DIDManagement() {
               </div>
               <TrendingUp className="w-5 h-5 text-emerald-400" />
             </div>
-            <p className="text-sm font-semibold text-slate-400 mb-2">
+            <p className="text-sm font-semibold text-slate-600 dark:text-slate-400 mb-2">
               Monthly Cost
             </p>
-            <p className="text-3xl font-bold text-white">
+            <p className="text-3xl font-bold text-slate-900 dark:text-white">
               ${dids.reduce((sum, did) => sum + (did.monthly_cost || 0), 0).toFixed(2)}
             </p>
             <p className="text-xs text-slate-500 mt-2">
@@ -327,7 +327,7 @@ export function DIDManagement() {
       {/* Phone Numbers Content */}
       <motion.div 
         variants={itemVariants}
-        className="bg-slate-800/50 backdrop-blur-xl border border-slate-700/50 rounded-3xl
+        className="admin-card backdrop-blur-xl rounded-3xl
                  shadow-[0_8px_24px_rgba(0,0,0,0.3)] transition-all duration-300"
       >
         <div className="p-6 sm:p-8">
@@ -342,18 +342,15 @@ export function DIDManagement() {
                       placeholder="Search by number or area code..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-12 pr-4 py-3 bg-slate-700/50 border border-slate-600/50 rounded-xl 
+                      className="w-full pl-12 pr-4 py-3 bg-white dark:bg-slate-700/50 
+                               border admin-border rounded-xl text-slate-800 dark:text-white
                                focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500/50 
-                               text-white placeholder-slate-400 transition-all duration-200"
+                               placeholder-slate-400 transition-all duration-200"
                     />
                   </div>
                   <button
                     onClick={() => setShowFilters(!showFilters)}
-                    className={`flex items-center gap-2 px-4 py-3 rounded-xl transition-all duration-200 font-medium
-                              ${showFilters 
-                                ? 'bg-indigo-600 text-white' 
-                                : 'bg-slate-700/50 hover:bg-slate-600/50 border border-slate-600/50 text-slate-300'
-                              }`}
+                    className={`flex items-center gap-2 px-4 py-3 rounded-xl transition-all duration-200 font-medium ${showFilters ? 'bg-indigo-600 text-white' : 'admin-muted hover:bg-gray-100 dark:hover:bg-slate-600/50 border admin-border text-slate-800 dark:text-slate-300'}`}
                   >
                     <Filter className="w-4 h-4" />
                     Filters
@@ -370,16 +367,14 @@ export function DIDManagement() {
                     exit={{ height: 0, opacity: 0 }}
                     className="overflow-hidden"
                   >
-                    <div className="bg-slate-700/30 border border-slate-600/50 rounded-2xl p-6">
+                    <div className="admin-muted border admin-border rounded-2xl p-6">
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                         <div>
-                          <label className="block text-sm font-semibold text-slate-300 mb-2">Number Type</label>
+                          <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Number Type</label>
                           <select
                             value={typeFilter}
                             onChange={(e) => setTypeFilter(e.target.value)}
-                            className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600/50 rounded-xl 
-                                     focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500/50
-                                     text-white"
+                            className="w-full px-4 py-3 bg-white dark:bg-slate-800/50 border admin-border rounded-xl text-slate-800 dark:text-white focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500/50"
                           >
                             <option value="all">All Types</option>
                             <option value="local">Local</option>
@@ -387,13 +382,11 @@ export function DIDManagement() {
                           </select>
                         </div>
                         <div>
-                          <label className="block text-sm font-semibold text-slate-300 mb-2">Status</label>
+                          <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Status</label>
                           <select
                             value={statusFilter}
                             onChange={(e) => setStatusFilter(e.target.value)}
-                            className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600/50 rounded-xl 
-                                     focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500/50
-                                     text-white"
+                            className="w-full px-4 py-3 bg-white dark:bg-slate-800/50 border admin-border rounded-xl text-slate-800 dark:text-white focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500/50"
                           >
                             <option value="all">All Status</option>
                             <option value="active">Active</option>
@@ -407,9 +400,7 @@ export function DIDManagement() {
                               setStatusFilter('all');
                               setSearchQuery('');
                             }}
-                            className="w-full px-4 py-3 text-slate-300 bg-slate-800/50 
-                                     hover:bg-slate-700/50 border border-slate-600/50 
-                                     rounded-xl transition-all duration-200 font-medium"
+                            className="w-full px-4 py-3 text-slate-800 dark:text-slate-300 bg-white dark:bg-slate-800/50 hover:bg-gray-100 dark:hover:bg-slate-700/50 border admin-border rounded-xl transition-all duration-200 font-medium"
                           >
                             Clear Filters
                           </button>
@@ -421,35 +412,35 @@ export function DIDManagement() {
               </AnimatePresence>
 
               {/* Phone Numbers Table with Improved Styling */}
-              <div className="overflow-x-auto rounded-xl border border-slate-600/50">
+              <div className="overflow-x-auto rounded-xl border admin-border">
                 <table className="w-full">
                   <thead className="bg-gradient-to-r from-slate-700/50 to-slate-700/30 border-b border-slate-600/50">
                     <tr>
-                      <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-400">
                         <div className="flex items-center gap-2">
                           <Phone className="w-4 h-4" />
                           Phone Number
                         </div>
                       </th>
-                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
+                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
                         <div className="flex items-center gap-2">
                           <MapPin className="w-4 h-4" />
                           Area Code
                         </div>
                       </th>
-                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
+                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
                         Type
                       </th>
-                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
+                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
                         <div className="flex items-center gap-2">
                           <DollarSign className="w-4 h-4" />
                           Monthly Cost
                         </div>
                       </th>
-                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
+                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
                         Status
                       </th>
-                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-300">
+                      <th className="px-8 py-6 text-left text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">
                         Actions
                       </th>
                     </tr>
@@ -487,8 +478,8 @@ export function DIDManagement() {
                           <div className="w-20 h-20 bg-slate-700/50 rounded-3xl flex items-center justify-center mx-auto mb-6">
                             <Phone className="w-10 h-10 text-slate-400" />
                           </div>
-                          <h3 className="text-2xl font-bold text-white mb-3">No phone numbers found</h3>
-                          <p className="text-slate-400 mb-6">Purchase your first phone number to get started</p>
+                          <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">No phone numbers found</h3>
+                          <p className="text-slate-600 dark:text-slate-400 mb-6">Purchase your first phone number to get started</p>
                           <motion.button
                             onClick={() => setShowSearchModal(true)}
                             whileHover={{ scale: 1.05 }}
@@ -518,12 +509,12 @@ export function DIDManagement() {
                                              flex items-center justify-center border border-blue-400/30">
                                   <TypeIcon className="w-5 h-5 text-blue-400" />
                                 </div>
-                                <span className="text-sm font-semibold text-white font-mono">
+                                <span className="text-sm font-semibold text-slate-900 dark:text-white font-mono">
                                   {formatPhoneNumber(did.phone_number || '')}
                                 </span>
                               </div>
                             </td>
-                            <td className="px-8 py-6 text-sm text-slate-300">
+                            <td className="px-8 py-6 text-sm text-slate-700 dark:text-slate-300">
                               {did.area_code}
                             </td>
                             <td className="px-8 py-6">
@@ -532,7 +523,7 @@ export function DIDManagement() {
                                 {(did.type || '').replace('_', ' ')}
                               </span>
                             </td>
-                            <td className="px-8 py-6 text-sm font-semibold text-white">
+                            <td className="px-8 py-6 text-sm font-semibold text-slate-900 dark:text-white">
                               ${(did.monthly_cost || 0).toFixed(2)}
                             </td>
                             <td className="px-8 py-6">

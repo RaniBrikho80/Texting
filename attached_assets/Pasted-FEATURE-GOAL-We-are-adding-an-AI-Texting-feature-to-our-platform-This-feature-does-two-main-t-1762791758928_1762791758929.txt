@@ -1,0 +1,308 @@
+FEATURE GOAL
+We are adding an “AI Texting” feature to our platform.
+
+This feature does two main things:
+
+1. AUTO-FOLLOWUP TEXTING FOR VOICE CAMPAIGNS (“Supercharge with Texting”)
+
+   * After we run an outbound AI voice campaign, anyone who didn’t pick up and got voicemail should automatically get a human-sounding follow-up text from our AI.
+   * The text should come from an industry-specific assistant persona (example for mortgage: “Hey this is Mia, Johnny’s assistant at Zoom Mortgage. Are you still interested in getting a mortgage?”).
+   * If they reply and seem interested, we automatically trigger a live call to them a few minutes later using our AI voice agent. That AI voice agent will answer the call, say “Hi, please hold on while I transfer your call,” and then warm-transfer them to the phone number that campaign is configured to send leads to.
+
+2. MASS DRIP TEXT CAMPAIGNS
+
+   * A user can create a text-only drip campaign (multiple timed outbound messages).
+   * These are not tied to a voice campaign.
+   * These DO REQUIRE approval from us before they go live so a user can’t just blast a million people without review.
+   * Once approved, the system automatically sends the drip messages on schedule and manages replies like a human assistant.
+
+Very important:
+
+* Voice follow-up texting (the “Supercharge with Texting” toggle on a voice campaign) should NOT require approval. That should just work.
+* Drip text campaigns made manually by the user DO require approval.
+
+SYSTEM CONTEXT / BUILDING BLOCKS
+We already have:
+
+* Organizations / tenants in our platform.
+* AI voice agents that run outbound calls and can transfer calls to a human destination number.
+* Twilio-style phone infrastructure (per-org numbers, TwiML apps, etc.).
+* A chatbot/LLM system (OpenRouter-backed) that we use for voice agents / assistants.
+
+We want to extend the system so it can:
+
+* Send and receive SMS/MMS for each organization.
+* Generate outbound SMS text using an AI persona.
+* Read inbound SMS and classify intent.
+* Show a chat-style UI (like iMessage) so our user can SEE the conversations.
+* Enforce compliance and opt-outs.
+
+We should REUSE as much of our existing chatbot/LLM “brain” as possible instead of making a totally separate AI logic engine, IF we can wrap it cleanly. The texting layer should talk to that brain to:
+(a) draft outbound message text,
+(b) classify inbound replies,
+(c) decide next step (keep nurturing, mark interested, stop texting, etc.).
+
+DO NOT break or destabilize the current chatbot features while doing this. If isolation is needed, create an internal “texting brain service” wrapper around the existing chatbot logic.
+
+KEY CONCEPTS THE SYSTEM NEEDS TO SUPPORT
+The planner should assume we will have at least these concepts in the codebase:
+
+* “Text Campaign”
+
+  * Type can be:
+
+    * “voice_followup” (auto texts to people who got voicemail in an outbound voice campaign)
+    * “drip” (standalone timed drip)
+  * Holds campaign settings like:
+
+    * Which organization this belongs to.
+    * Which sending phone number(s) to use.
+    * Which AI persona / script to use.
+    * Which transfer number to warm-transfer to if someone is interested.
+    * Status/state (draft, needs_approval, approved/active, paused, completed).
+
+* “Conversation”
+
+  * A conversation is 1 phone number we’re texting back and forth with, under a given campaign.
+  * We should see the entire message history in a thread.
+  * We should track conversation state: for example
+
+    * INTERESTED (good lead)
+    * DO_NOT_CONTACT (stop texting forever)
+    * ACTIVE / ONGOING
+  * The UI should show this state.
+
+* “Message”
+
+  * Outbound AI message.
+  * Inbound lead reply.
+  * Metadata about delivery (queued/sent/delivered/failed).
+  * Timestamp.
+  * Who said it (our AI persona vs the lead).
+  * Optional classification result for inbound messages:
+
+    * INTERESTED
+    * NOT_INTERESTED
+    * STOP / DO_NOT_CONTACT
+    * UNKNOWN / KEEP_TALKING
+  * We want to store (for internal audit) the AI reasoning / classification output so we can prove why we stopped texting someone or why we triggered a call.
+
+Please design data structures and storage for these concepts inside our existing stack. Keep it multi-tenant (everything is scoped to an organization).
+
+OUTBOUND MESSAGE FLOW (VOICE_FOLLOWUP TYPE)
+
+1. The user creates an outbound AI Voice Campaign using our existing system.
+
+2. There is a toggle called “Supercharge with Texting.”
+
+3. If that toggle is ON:
+
+   * For every call where we got voicemail / no answer, automatically start or update a Conversation with that phone number for this campaign.
+   * Immediately send a first AI text. The text:
+
+     * Uses the correct industry persona / script.
+     * Introduces who we are in plain language (“Hey this is Mia, Johnny's assistant at Zoom Mortgage…”).
+
+4. If the lead replies:
+
+   * We capture the inbound reply as part of that same Conversation.
+   * We run classification through our AI logic:
+
+     * INTERESTED
+     * NOT_INTERESTED
+     * STOP / DO_NOT_CONTACT
+     * UNKNOWN / KEEP_TALKING
+   * If INTERESTED:
+
+     * Mark the conversation as INTERESTED.
+     * Schedule an outbound call to that lead’s number ~3 minutes later using our AI voice agent (we already have voice calling via Ultravox).
+     * That AI voice agent will answer, say “Hi, please hold on while I transfer your call,” and warm-transfer to the transfer number configured on the campaign.
+   * If STOP / DO_NOT_CONTACT:
+
+     * The AI should send a natural acknowledgement like “No problem, I’ll make sure you don’t get more messages from us.”
+     * Then permanently block any future automated texting to this phone number for this organization across ALL campaigns.
+   * If NOT_INTERESTED:
+
+     * Mark them as not interested. We should not text them more in this campaign.
+   * If UNKNOWN / KEEP_TALKING:
+
+     * The AI can send ONE clarifying follow-up within normal human limits (ex: “Totally fair. Just to confirm, are you still exploring options for a mortgage right now or not really?”).
+     * Then wait for a reply.
+
+5. Each outbound message should track delivery status using the SMS provider delivery receipts if available (queued / sent / delivered / failed). We want to show “Delivered” under the bubble in the UI like iMessage shows “Delivered.”
+
+DRIP TEXT CAMPAIGN FLOW (DRIP TYPE)
+
+1. A user can create a standalone text campaign that is NOT tied to a voice campaign.
+2. They can select:
+
+   * Which phone number to send from (the org’s texting number).
+   * Which AI persona/script to use (for their industry).
+   * The drip steps (message 1 at time 0, message 2 after X minutes/hours/days if no STOP or NOT_INTERESTED, etc.).
+3. This campaign CANNOT start sending until we approve it.
+
+   * The status should be set to something like “needs_approval.”
+   * We (internal admin) can review and approve it.
+   * After approval, the campaign becomes active and the drip goes out automatically on schedule.
+4. Replies from leads in a drip behave exactly like replies in voice_followup:
+
+   * classify, update conversation state, respect STOP requests, etc.
+5. If a drip reply is classified INTERESTED:
+
+   * We still trigger the same callback workflow (AI call then live transfer) using that campaign’s configured transfer number.
+
+We only need approval for drip campaigns created manually by the user. We do NOT need approval for the automatic voicemail follow-up texting that comes from voice campaigns.
+
+AI / LLM BEHAVIOR REQUIREMENTS
+We will be using our existing AI/chatbot logic (OpenRouter-backed) to power:
+
+1. Outbound message generation
+
+   * It should generate the first outreach text and any follow-up clarifying responses.
+   * It should talk like a real assistant for that industry. Example mortgage script:
+     “Hey this is Mia, Johnny’s assistant at Zoom Mortgage. Are you still interested in getting a mortgage?”
+   * We need to be able to customize and edit these openers per industry and per campaign.
+
+2. Reply classification
+
+   * Every inbound message from the lead should get classified into one of:
+
+     * INTERESTED
+     * NOT_INTERESTED
+     * STOP / DO_NOT_CONTACT
+     * UNKNOWN / KEEP_TALKING
+   * This classification drives automation:
+
+     * INTERESTED → schedule call-back & transfer
+     * STOP → forever block texting and send a polite confirmation
+     * NOT_INTERESTED → end outreach gracefully
+     * UNKNOWN → optionally send a clarifier, then wait
+
+3. STOP / HELP / COMPLIANCE behavior
+
+   * If a lead says anything like “stop,” “take me off,” “lose my number,” etc., the AI should:
+     a) Reply conversationally: “Got it, I’ll make sure you don’t get any more messages from us.”
+     b) Mark this number as do-not-text for that organization (global block).
+     c) Never send additional automated messages to that number again.
+   * If a lead says “help,” “who is this,” “why are you texting me,” etc., the AI should send a friendly human-style compliance answer like:
+     “I’m Mia with Zoom Mortgage. We’re just checking in about your loan options. You can reply STOP to opt out.”
+   * We need to log/record that we honored STOP for audit and client safety.
+
+4. Safety limits
+
+   * The AI should not spam. After one clarifying nudge, it should wait.
+   * The AI should not improvise offers we didn’t authorize. If the campaign script says “2 free Lions tickets giveaway,” it can mention that, but it should NOT invent discounts or promises we never provided.
+
+UI REQUIREMENTS (LOOK AND FEEL LIKE iMESSAGE)
+We will provide screenshots of a competitor that mimics iOS iMessage. We want something extremely close to iMessage visually. Please plan for:
+
+1. LEFT SIDEBAR
+
+   * Shows a list of Conversations for the selected campaign.
+   * Each row shows:
+
+     * The phone number or contact name (if we have it).
+     * The most recent message preview.
+     * A small status pill like “INTERESTED,” “DNC,” etc.
+     * Timestamp of last activity.
+   * There should be a search/filter bar at the top.
+
+2. TOP OF MAIN PANEL
+
+   * Shows which Campaign we’re looking at.
+   * Shows whether that campaign is:
+
+     * active
+     * paused
+     * needs_approval (for drip only)
+   * Shows the AI persona name for that campaign (like “Mia - Mortgage Assistant”).
+   * Shows the transfer destination number for that campaign (the number we send live calls to if someone is INTERESTED).
+
+3. MESSAGE THREAD VIEW (MAIN PANEL BODY)
+
+   * Right side pane shows one Conversation’s full chat history with that lead.
+   * Outgoing/AI messages are blue bubbles, right-aligned.
+   * Incoming lead messages are gray bubbles, left-aligned.
+   * Each bubble shows timestamp (small, subtle under the bubble like iMessage).
+   * For our outbound bubbles, also show message delivery status (“Delivered”, “Failed”, etc.) underneath in tiny light text if available from the SMS provider.
+   * Put a typing indicator (“…”) style animation when the AI is composing the next reply, so it feels live.
+   * If the Conversation is marked DO_NOT_CONTACT, visually badge that in the header.
+
+4. INPUT AREA / SENDING CONTROLS
+
+   * For v1, users at the client org are READ-ONLY. They can watch but they cannot manually free-type replies.
+   * Admin/internal users may later get manual send controls, but NOT in v1. Please plan so we can add that later without redesigning everything.
+
+5. APPROVAL STATE UI (DRIP CAMPAIGNS ONLY)
+
+   * If a drip campaign is not approved yet, show a banner like “Awaiting Approval.”
+   * Internal admin users should have an Approve button.
+   * Regular org users should NOT be able to self-approve.
+
+Visually: round bubbles, light gray chat background, looks like iOS Messages. Match iMessage spacing and timestamps as closely as we legally/visually can. Use our existing design system (tailwind/shadcn/etc.) when implementing.
+
+CALLBACK / WARM TRANSFER FLOW FOR INTERESTED LEADS
+When the AI classifies a reply as INTERESTED:
+
+* Mark that conversation as INTERESTED.
+* Automatically schedule an outbound call to that lead’s phone number ~3 minutes later using our AI voice agent.
+* That AI agent answers the call, immediately says:
+  “Hi, please hold on while I transfer your call.”
+  and then initiates a warm transfer to the campaign’s configured transfer number (this will be either the sales rep, intake desk, etc.).
+
+We already have the ability to place outbound AI calls and transfer live calls. You should assume we will reuse that infrastructure. The planner should outline how to trigger that automatically from the texting flow when a reply is INTERESTED.
+
+DELIVERY STATUS / LOGGING / AUDIT
+We need to track:
+
+* Outbound text content we sent.
+* Whether the SMS provider reported it as sent/delivered/failed.
+* The inbound reply content from the lead.
+* The AI’s classification of that reply (INTERESTED, STOP, etc.).
+* The fact that we honored STOP and blocked future texts.
+* Any call scheduling / warm transfer events we triggered because of INTERESTED.
+
+This is for compliance, QA, reporting to clients (“here’s proof we didn’t spam”), and also debugging.
+
+ROLE / PERMISSION RULES
+
+* Org users (our customers):
+
+  * Can turn on “Supercharge with Texting” for their voice campaigns.
+  * Can create/edit drip text campaigns in “draft.”
+  * Can submit a drip text campaign for approval.
+  * Can view conversations and see replies in real time.
+  * CANNOT approve their own drip campaigns.
+  * CANNOT manually type/send custom replies in v1.
+
+* Internal admin/superuser (us):
+
+  * Can approve or reject drip campaigns.
+  * Can pause/resume campaigns.
+  * Can see all orgs’ conversations.
+  * Has authority to unblock/override if needed.
+
+WHAT YOU SHOULD PLAN FOR
+Please produce a plan that covers:
+
+1. The data objects and relationships we need to store (campaigns, conversations, messages, delivery status, stop list, interested flag, scheduled callback events, etc.).
+2. How to integrate with the existing AI/chatbot system (OpenRouter-based) so we reuse that brain for:
+
+   * Generating outbound text messages that sound like a human assistant.
+   * Classifying inbound replies into INTERESTED / NOT_INTERESTED / STOP / UNKNOWN.
+   * Generating a polite STOP confirmation message and a HELP-style compliance message.
+3. How we schedule and send outbound texts (voicemail follow-up and drip).
+4. How inbound texts get consumed, classified, and displayed in the UI.
+5. How and when we trigger the “call them back in a few minutes and transfer them” workflow for INTERESTED replies.
+6. The exact UI states we need (left sidebar with conversations, iMessage-style thread on the right, approval banners, delivery receipts under bubbles, DNC badge, etc.).
+7. How we permanently honor STOP for that phone number across ALL future automated campaigns for that organization.
+
+OUT OF SCOPE FOR THIS FIRST VERSION
+
+* No manual custom texting from the dashboard by normal users.
+* No deep analytics dashboards (conversion graphs, etc.) yet.
+* No multi-language localization.
+* No MMS images in v1 unless absolutely necessary.
+* Do not break our existing chatbot/assistant system – extend or wrap it.
+
+Please generate a full implementation plan based on this spec.
