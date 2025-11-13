@@ -1577,6 +1577,8 @@ TOOLS
       };
       
       // Add call to tracker with proper mapping and agent ID
+      // NOTE: transfer_mode intentionally set to null for receptionist calls
+      // Phone book lookup will determine the proper transfer method based on contact configuration
       await callTracker.addCall(
         twilioCallSid,           // Twilio Call SID
         callerId,                // Phone number (caller)
@@ -1585,7 +1587,7 @@ TOOLS
         ultravoxCallId,          // Ultravox Call ID
         organization_id,         // Organization ID
         {                        // Transfer settings
-          transfer_mode: 'softphone',
+          transfer_mode: null,   // Let phone book determine transfer method
           transfer_number: null,
           ai_agent_id: agent.agent_id // Also pass agent ID in transfer settings
         }

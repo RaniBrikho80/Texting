@@ -2105,6 +2105,7 @@ Please analyze this transfer request and find the best matching contact. Return 
             title: contact.title,
             extension: contact.extension,
             transferMode: contact.transfer_mode,
+            userId: contact.user_id, // For user/softphone transfers
             priority: contact.transfer_priority,
             isEmergency: contact.is_emergency_contact,
             screeningRequired: contact.screening_required,

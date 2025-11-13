@@ -1018,7 +1018,7 @@ export async function createUltravoxCall(callDetails) {
                 prompt_agent_type_used: explicit_prompt_content ? 'MANUAL_DIALER_AGENT' : agent_type_for_prompt, // Use correct agent type for explicit content
                 prompt_organization_id_used: organization_id_for_prompt, // Org ID used for prompt selection
                 explicit_prompt_used: explicit_prompt_content ? 'true' : 'false', // Flag to indicate explicit prompt was used (as string)
-                transfer_mode: transfer_mode || 'softphone', // Transfer mode setting
+                transfer_mode: transfer_mode || null, // Transfer mode (null for receptionist calls - phone book determines routing)
                 transfer_number: transfer_number || null, // Transfer number setting
                 
                 // Campaign-specific metadata (include campaign_id and agent_id for potential deals detection)
