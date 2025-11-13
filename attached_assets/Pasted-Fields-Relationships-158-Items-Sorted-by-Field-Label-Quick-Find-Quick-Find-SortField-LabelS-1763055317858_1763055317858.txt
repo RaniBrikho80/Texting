@@ -1,0 +1,164 @@
+Fields & Relationships
+158 Items, Sorted by Field Label
+
+Quick Find
+Quick Find
+SortField LabelSorted Ascending	SortField Name	SortData Type	SortControlling Field	SortIndexed	Actions
+18 Char Id	X18_Char_Id__c	Formula (Text)		False	
+Account Link	mm_Account_Link__c	Formula (Text)		False	
+Account Name	Name	Name		True	
+Salutation	Salutation	Picklist		False	
+First Name	FirstName	Text(40)		False	
+Last Name	LastName	Text(80)		False	
+Middle Name	MiddleName	Text(40)		False	
+Suffix	Suffix	Text(40)		False	
+Account Number	AccountNumber	Text(40)		False	
+Account Owner	OwnerId	Lookup(User)		True	
+Account Record Type	RecordTypeId	Record Type		True	
+Account Site	Site	Text(80)		False	
+Account Source	AccountSource	Picklist		False	
+Accounting ID	mm_Accounting_ID__c	Text(150)		False	
+Active	mm_Active__c	Checkbox		False	
+Age	MM_Age__pc	Formula (Number)		False	
+Alternative Email	mm_Alternative_Email__c	Email		False	
+Alternative Phone	mm_Alternative_Phone__c	Phone		False	
+Ambassador	mm_Ambassador__pc	Checkbox		False	
+Ambassador Date	mm_Ambassador_Date__pc	Date		False	
+Ambassador SMS	mm_Ambassador_SMS__pc	Checkbox		False	
+Annual Revenue	AnnualRevenue	Currency(18, 0)		False	
+Assistant	PersonAssistantName	Text(40)		False	
+Asst. Phone	PersonAssistantPhone	Phone		False	
+Attorney Referral	User__c	Lookup(User)		True	
+AVG Possessing Time	mm_AVG_Possessing_Time__c	Number(16, 2)		False	
+Billing Address	BillingAddress	Address		False	
+Billing County	mm_Billing_County__c	Text(255)		False	
+Billing Email	mm_Billing_Email__c	Email		False	
+Billing Fax	mm_Billing_Fax__c	Phone		False	
+Billing Phone	mm_Billing_Phone__c	Phone		False	
+Birthdate	PersonBirthdate	Date		False	
+Birthday	MM_Birthday__pc	Date		False	
+Birthday Video	mm_Birthday_Video__pc	Formula (Text)		False	
+Birthday Video Delivery Status	mm_Birthday_Video_Delivery_Status__pc	Text(255)		False	
+Birthday Video Open Status	mm_Birthday_Video_Open_Status__pc	Text(255)		False	
+Birthday video URL	mm_Birthday_video_URL__pc	URL(255)		False	
+Caller ID Number	mm_Caller_ID_Number_pc__c	Phone		False	
+CallRail Internal Identifier	mm_CallRail_Internal_Identifier__c	Formula (Text)		False	
+CallRail Phone Number	CallRail_Phone_Number__c	Text(20)		False	
+Case Specialization	mm_Case_Specialization__c	Picklist (Multi-Select)		False	
+Channel Program Level Name	ChannelProgramLevelName	Text(255)		False	
+Channel Program Name	ChannelProgramName	Text(255)		False	
+Collections Phone	mm_Collections_Phone__c	Phone		False	
+Contact CasePacer Id	mm_ContactCasePacer_Id__pc	Text(20)		False	
+Created By	CreatedById	Lookup(User)		False	
+Currency Test	rh2__testCurrency__c	Currency(14, 2)		False	
+Currency Test	rh2__Currency_Test__pc	Currency(18, 0)		False	
+Customer Portal Account	IsCustomerPortal	Checkbox		False	
+Data.com Key	Jigsaw	Text(20)		False	
+Deceased	mm_Deceased__pc	Checkbox		False	
+Defendant	mm_Defendant__pc	Checkbox		False	
+Department	PersonDepartment	Text(80)		False	
+Describe	rh2__Describe__c	Lookup(Describe)		True	
+Describe	rh2__Describe__pc	Lookup(Describe)		True	
+Description	Description	Long Text Area(32000)		False	
+Disable SMS	mm_Disable_SMS__pc	Formula (Checkbox)		False	
+Distance	mm_Distance__c	Number(18, 0)		False	
+Do Not Call	PersonDoNotCall	Checkbox		False	
+Do Not Use	mm_Do_Not_Use__c	Checkbox		False	
+Driver License	mm_Driver_License__pc	Text(255)		False	
+Einstein Account Tier	Tier	Text(2)		False	
+Email	mm_Email__c	Email		False	
+Email	PersonEmail	Email		False	
+Email Notes	mm_Email_Notes__c	Long Text Area(13100)		False	
+Email Opt Out	PersonHasOptedOutOfEmail	Checkbox		False	
+Emergency Contact	mm_Emergency_Contact__pc	Text(255)		False	
+Emergency Phone	mm_Emergency_Phone__pc	Phone		False	
+Employees	NumberOfEmployees	Number(8, 0)		False	
+Fax	Fax	Phone		False	
+Fax Notes	mm_Fax_Notes__c	Long Text Area(13100)		False	
+Fax Opt Out	PersonHasOptedOutOfFax	Checkbox		False	
+Fireproof	mm_Fireproof_Formula__c	Formula (Text)		False	
+Fireproof?	mm_Fireproof__c	Checkbox		False	
+Formated Caller Id Phone Number	mm_Formated_Caller_Id_Phone_Number_pc__c	Formula (Text)		False	
+Formated Phone	mm_Formated_Phone__pc	Formula (Text)		False	
+Formula Test	rh2__Formula_Test__pc	Formula (Currency)		False	
+Gender	MM_Gender__pc	Picklist		False	
+Gender Identity	PersonGenderIdentity	Picklist		False	
+Home Phone	PersonHomePhone	Phone		False	
+Imaging Address	mm_Imaging_Address__c	Address		False	
+Imaging Email	mm_Imaging_Email__c	Email		False	
+Imaging Fax	mm_Imaging_Fax__c	Phone		False	
+Imaging Phone	mm_Imaging_Phone__c	Phone		False	
+Industry	Industry	Picklist		False	
+Initial Ambassador Contact	mm_Initial_Ambassador_Contact__c	Date		False	
+Intake Total	Intake_Total__c	Roll-Up Summary (COUNT Intake)		False	
+Integer Test	rh2__Integer_Test__pc	Number(3, 0)		False	
+Is Birthday	mm_Is_Birthday__pc	Formula (Checkbox)		False	
+Language	mm_Language__c	Picklist		False	
+Last Modified By	LastModifiedById	Lookup(User)		False	
+Last Related Opportunity	mm_Last_Related_Opportunity__c	Text(18)		False	
+Last Stay-in-Touch Request Date	PersonLastCURequestDate	Date/Time		False	
+Last Stay-in-Touch Save Date	PersonLastCUUpdateDate	Date/Time		False	
+LCC Id	mm_LLC_Id__c	Text(255)		False	
+Lead Source	PersonLeadSource	Picklist		False	
+Legally Incapacitated	mm_Legally_Incapacitated__pc	Checkbox		False	
+LexamicaLawFirmId	LexamicaLawFirmId__c	Text(255) (Unique Case Sensitive)		True	
+Mailing Address	PersonMailingAddress	Address		False	
+Malpractice Expiration	mm_Malpractice_Expiration__c	Date		False	
+Medical Provider Category	mm_Medical_Provider_Category__c	Picklist		False	
+Medical Provider ID	mm_Medical_Provider_ID__c	Text(150) (Unique Case Insensitive)		True	
+Minor	MM_Minor__pc	Formula (Text)		False	
+Minor	MM_Minor__c	Formula (Text)		False	
+mmCheck	mmCheck__c	Checkbox		False	
+MMLF Attorney	MMLF_Attorney__c	Text(255)		False	
+Mobile	PersonMobilePhone	Phone		False	
+Mobile Country Code	et4ae5__Mobile_Country_Code__pc	Picklist		False	
+Mobile Opt Out	et4ae5__HasOptedOutOfMobile__pc	Checkbox		False	
+New Referrer Video	New_Referrer_Video__pc	Formula (Text)		False	
+New Referrer video URL	mm_New_Referrer_video_URL__pc	URL(255)		False	
+Notes	mm_Notes__c	Long Text Area(32768)		False	
+Other Address	PersonOtherAddress	Address		False	
+Other Phone	PersonOtherPhone	Phone		False	
+Ownership	Ownership	Picklist		False	
+Parent Account	ParentId	Hierarchy		True	
+Partner Account	IsPartner	Checkbox		False	
+Partner Order	mm_Partner_Order__c	Number(4, 0)		False	
+Payment Method	mm_Payment_Method__c	Picklist		False	
+Phone	Phone	Phone		False	
+Phone Notes	mm_Phone_Notes__c	Long Text Area(13100)		False	
+Preferred Contact Method	MM_Preferred_Contact_Method__pc	Picklist		False	
+Preferred Name	MM_Preferred_Name__pc	Text(255)		False	
+Processed Bill count	mm_Processed_Bill_count__c	Number(18, 0)		False	
+Pronouns	PersonPronouns	Picklist		False	
+Rating	Rating	Picklist		False	
+Record Notes	mm_Record_Notes__c	Long Text Area(32768)		False	
+Records Address	mm_Records_Address__c	Address		False	
+Records Email	mm_Records_Email__c	Email		False	
+Records Fax	mm_Records_Fax__c	Phone		False	
+Records Phone	mm_Records_Phone__c	Phone		False	
+Records Request ID	mm_Records_Request_ID__c	Text(255)		False	
+Referal Pause Start	mm_Referal_Pause_Start__c	Date		False	
+Referral Pause End	mm_Referral_Pause_End__c	Date		False	
+Referrer Video Delivery Status	mm_Referrer_Video_Status__pc	Text(255)		False	
+Referrer Video Open Status	mm_Referrer_Video_Open_Status__pc	Text(255)		False	
+Shipping Address	ShippingAddress	Address		False	
+SIC Code	Sic	Text(20)		False	
+SIC Description	SicDesc	Text(80)		False	
+Site Address	mm_Site_Address__c	Address		False	
+Site Email	mm_Site_Email__c	Email		False	
+Site Fax	mm_Site_Fax__c	Phone		False	
+Site Phone	mm_Site_Phone__c	Phone		False	
+SMS Trigger	mm_SMS_Trigger__pc	Text(150)		False	
+Source System ID	SourceSystemIdentifier	Text(85)		True	
+SSN	mm_SSN__pc	Text (Encrypted)(25)		False	
+SSN2	mm_SSN2__pc	Text(255)		False	
+State Code	mm_State_Code__c	Formula (Text)		False	
+Stop Receiving Referrals?	mm_Stop_Receiving_Referrals__c	Formula (Checkbox)		False	
+T-Shirt Size	mm_T_Shirt_Size__pc	Picklist		False	
+test (do not use)	test_do_not_use__pc	Text(255)		False	
+Test Record	mm_Test_Record__pc	Checkbox		False	
+Texting Allowed?	MM_Texting_Allowed__pc	Checkbox		False	
+Ticker Symbol	TickerSymbol	Text(20)		False	
+Title	PersonTitle	Text(80)		False	
+Type	mm_Type__pc	Picklist		False	
+Type	Type	Picklist		False	
+Website	Website	URL(255)
