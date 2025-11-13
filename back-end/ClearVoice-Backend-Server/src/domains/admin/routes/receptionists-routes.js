@@ -382,7 +382,7 @@ router.get('/:agentId/prompt', authenticateToken, requirePromptEngineer, async (
           agent_type: 'receptionist',
           template_variables: {},
           is_active: true,
-          prompt_injections_enabled: config.prompt_injections_enabled !== false // Default to true
+          prompt_injections_enabled: config.prompt_injections_enabled ?? true // Default to true only if null/undefined
         }
       });
     } else {

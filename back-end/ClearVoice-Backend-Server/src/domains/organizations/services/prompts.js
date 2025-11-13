@@ -33,6 +33,89 @@ const supabase = createClient(
 );
 
 /**
+ * Internal helper that fetches a prompt record with metadata using the fallback chain.
+ * 
+ * @private
+ * @param {string} promptName - The unique name of the prompt
+ * @param {string|number|null} organization_id - The organization ID
+ * @param {string|null} agent_type - The agent type
+ * @returns {Promise<{prompt_content: string, prompt_injections_enabled: boolean}|null>} - The prompt record with metadata or null
+ */
+async function fetchPromptRecord(promptName, organization_id, agent_type = null) {
+  let promptRecord;
+  let error;
+  let query;
+
+  // 1. Exact match: organization_id = :orgId AND prompt_name = :promptName AND agent_type = :agentType
+  if (organization_id && agent_type) {
+    query = supabase
+      .from('organization_prompts')
+      .select('prompt_content, prompt_injections_enabled')
+      .eq('organization_id', organization_id)
+      .eq('prompt_name', promptName)
+      .eq('agent_type', agent_type)
+      .maybeSingle();
+    ({ data: promptRecord, error } = await query);
+    if (error) console.error(`[Prompts] Error fetching org-specific, agent-specific prompt: ${error.message}`);
+    if (promptRecord) {
+      console.log(`[Prompts] Found org-specific, agent-specific prompt: '${promptName}' for org '${organization_id}', agent_type '${agent_type}'`);
+      return promptRecord;
+    }
+  }
+
+  // 2. Organization default for prompt name (any agent type): organization_id = :orgId AND prompt_name = :promptName AND agent_type IS NULL
+  if (organization_id) {
+    query = supabase
+      .from('organization_prompts')
+      .select('prompt_content, prompt_injections_enabled')
+      .eq('organization_id', organization_id)
+      .eq('prompt_name', promptName)
+      .is('agent_type', null)
+      .maybeSingle();
+    ({ data: promptRecord, error } = await query);
+    if (error) console.error(`[Prompts] Error fetching org-specific, null agent_type prompt: ${error.message}`);
+    if (promptRecord) {
+      console.log(`[Prompts] Found org-specific, null agent_type prompt: '${promptName}' for org '${organization_id}'`);
+      return promptRecord;
+    }
+  }
+
+  // 3. System default for specific agent type: organization_id IS NULL AND prompt_name = :promptName AND agent_type = :agentType
+  if (agent_type) {
+    query = supabase
+      .from('organization_prompts')
+      .select('prompt_content, prompt_injections_enabled')
+      .is('organization_id', null)
+      .eq('prompt_name', promptName)
+      .eq('agent_type', agent_type)
+      .maybeSingle();
+    ({ data: promptRecord, error } = await query);
+    if (error) console.error(`[Prompts] Error fetching system-default, agent-specific prompt: ${error.message}`);
+    if (promptRecord) {
+      console.log(`[Prompts] Found system-default, agent-specific prompt: '${promptName}', agent_type '${agent_type}'`);
+      return promptRecord;
+    }
+  }
+
+  // 4. System default, generic for prompt name (any agent type): organization_id IS NULL AND prompt_name = :promptName AND agent_type IS NULL
+  query = supabase
+    .from('organization_prompts')
+    .select('prompt_content, prompt_injections_enabled')
+    .is('organization_id', null)
+    .eq('prompt_name', promptName)
+    .is('agent_type', null)
+    .maybeSingle();
+  ({ data: promptRecord, error } = await query);
+  if (error) console.error(`[Prompts] Error fetching system-default, null agent_type prompt: ${error.message}`);
+  if (promptRecord) {
+    console.log(`[Prompts] Found system-default, null agent_type prompt: '${promptName}'`);
+    return promptRecord;
+  }
+
+  return null;
+}
+
+/**
  * Retrieves a prompt for a given organization.
  * Falls back to a system-wide default prompt if an organization-specific one is not found.
  *
@@ -49,74 +132,46 @@ export async function getPrompt(promptName, organization_id, agent_type = null) 
 
   console.log(`[Prompts] Attempting to fetch prompt: '${promptName}', org_id: '${organization_id}', agent_type: '${agent_type}'`);
 
-  let promptRecord;
-  let error;
-  let query;
-
-  // 1. Exact match: organization_id = :orgId AND prompt_name = :promptName AND agent_type = :agentType
-  if (organization_id && agent_type) {
-    query = supabase
-      .from('organization_prompts')
-      .select('prompt_content')
-      .eq('organization_id', organization_id)
-      .eq('prompt_name', promptName)
-      .eq('agent_type', agent_type)
-      .maybeSingle(); // Use maybeSingle to return null if not found, instead of erroring
-    ({ data: promptRecord, error } = await query);
-    if (error) console.error(`[Prompts] Error fetching org-specific, agent-specific prompt: ${error.message}`);
-    if (promptRecord) {
-      console.log(`[Prompts] Found org-specific, agent-specific prompt: '${promptName}' for org '${organization_id}', agent_type '${agent_type}'`);
-      return promptRecord.prompt_content;
-    }
-  }
-
-  // 2. Organization default for prompt name (any agent type): organization_id = :orgId AND prompt_name = :promptName AND agent_type IS NULL
-  if (organization_id) {
-    query = supabase
-      .from('organization_prompts')
-      .select('prompt_content')
-      .eq('organization_id', organization_id)
-      .eq('prompt_name', promptName)
-      .is('agent_type', null)
-      .maybeSingle();
-    ({ data: promptRecord, error } = await query);
-    if (error) console.error(`[Prompts] Error fetching org-specific, null agent_type prompt: ${error.message}`);
-    if (promptRecord) {
-      console.log(`[Prompts] Found org-specific, null agent_type prompt: '${promptName}' for org '${organization_id}'`);
-      return promptRecord.prompt_content;
-    }
-  }
-
-  // 3. System default for specific agent type: organization_id IS NULL AND prompt_name = :promptName AND agent_type = :agentType
-  if (agent_type) {
-    query = supabase
-      .from('organization_prompts')
-      .select('prompt_content')
-      .is('organization_id', null)
-      .eq('prompt_name', promptName)
-      .eq('agent_type', agent_type)
-      .maybeSingle();
-    ({ data: promptRecord, error } = await query);
-    if (error) console.error(`[Prompts] Error fetching system-default, agent-specific prompt: ${error.message}`);
-    if (promptRecord) {
-      console.log(`[Prompts] Found system-default, agent-specific prompt: '${promptName}', agent_type '${agent_type}'`);
-      return promptRecord.prompt_content;
-    }
-  }
-
-  // 4. System default, generic for prompt name (any agent type): organization_id IS NULL AND prompt_name = :promptName AND agent_type IS NULL
-  query = supabase
-    .from('organization_prompts')
-    .select('prompt_content')
-    .is('organization_id', null)
-    .eq('prompt_name', promptName)
-    .is('agent_type', null)
-    .maybeSingle();
-  ({ data: promptRecord, error } = await query);
-  if (error) console.error(`[Prompts] Error fetching system-default, null agent_type prompt: ${error.message}`);
+  const promptRecord = await fetchPromptRecord(promptName, organization_id, agent_type);
+  
   if (promptRecord) {
-    console.log(`[Prompts] Found system-default, null agent_type prompt: '${promptName}'`);
     return promptRecord.prompt_content;
+  }
+
+  // If no prompt is found after all checks
+  const errorMessage = `[Prompts] CRITICAL: Prompt '${promptName}' not found. Searched for org_id '${organization_id}', agent_type '${agent_type}', and system defaults.`;
+  console.error(errorMessage);
+  throw new Error(`Prompt '${promptName}' not found. Ensure it is configured in the database.`);
+}
+
+/**
+ * Retrieves a prompt with metadata (content + prompt_injections_enabled flag) for a given organization.
+ * Falls back to a system-wide default prompt if an organization-specific one is not found.
+ * 
+ * This function preserves the same fallback logic as getPrompt() but returns the full record
+ * including the prompt_injections_enabled flag for use in call creation workflows.
+ *
+ * @param {string} promptName - The unique name of the prompt (e.g., 'DEFAULT_OUTBOUND_PROMPT').
+ * @param {string|number|null} organization_id - The ID of the organization.
+ * @param {string|null} agent_type - The type of agent (e.g., 'SALES_AGENT', 'SUPPORT_AGENT'). Defaults to null.
+ * @returns {Promise<{prompt_content: string, prompt_injections_enabled: boolean}>} - The prompt record with metadata.
+ * @throws {Error} - If the prompt is not found.
+ */
+export async function getPromptWithMetadata(promptName, organization_id, agent_type = null) {
+  if (!promptName) {
+    throw new Error('Prompt name must be provided.');
+  }
+
+  console.log(`[Prompts] Attempting to fetch prompt with metadata: '${promptName}', org_id: '${organization_id}', agent_type: '${agent_type}'`);
+
+  const promptRecord = await fetchPromptRecord(promptName, organization_id, agent_type);
+  
+  if (promptRecord) {
+    // Ensure prompt_injections_enabled has a default value if null/undefined
+    return {
+      prompt_content: promptRecord.prompt_content,
+      prompt_injections_enabled: promptRecord.prompt_injections_enabled ?? true
+    };
   }
 
   // If no prompt is found after all checks

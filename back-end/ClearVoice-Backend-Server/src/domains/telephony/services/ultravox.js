@@ -1,6 +1,6 @@
 import https from 'https';
 import dotenv from 'dotenv';
-import { getPrompt } from '../../organizations/services/prompts.js'; // Import centralized getPrompt function
+import { getPrompt, getPromptWithMetadata } from '../../organizations/services/prompts.js'; // Import centralized getPrompt functions
 import { createClient } from '@supabase/supabase-js';
 import unifiedConcurrencyManager from './UnifiedConcurrencyManager.js';
 import { rateLimiterManager } from './AdaptiveRateLimiter.js';
@@ -761,7 +761,7 @@ export async function createUltravoxCall(callDetails) {
                 try {
                     const { data: receptionistConfig, error: configError } = await supabase
                         .from('receptionist_configs')
-                        .select('custom_prompt, id')
+                        .select('custom_prompt, id, prompt_injections_enabled')
                         .eq('agent_id', effectiveAgent.agent_id)
                         .single();
                     
@@ -769,14 +769,15 @@ export async function createUltravoxCall(callDetails) {
                         systemPromptTemplate = receptionistConfig.custom_prompt;
                         campaignLog('✅ FORCED: Using custom_prompt from receptionist_configs');
                         
-                        // INJECT PHONE BOOK DIRECTORY INTO CUSTOM PROMPT
+                        // INJECT PHONE BOOK DIRECTORY INTO CUSTOM PROMPT (if injections enabled)
                         try {
                             const injectionResult = await PromptInjectionService.injectPrompt(
                                 systemPromptTemplate,
                                 'receptionist',
                                 {
                                     receptionistConfigId: receptionistConfig.id,
-                                    organizationId: organization_id_for_prompt
+                                    organizationId: organization_id_for_prompt,
+                                    promptInjectionsEnabled: receptionistConfig.prompt_injections_enabled ?? true
                                 }
                             );
                             
@@ -813,7 +814,33 @@ export async function createUltravoxCall(callDetails) {
                     campaignLog('Built contextual prompt for receptionist call (fallback)');
                 }
             } else {
-                systemPromptTemplate = await getPrompt(promptName_for_prompt, organization_id_for_prompt, agent_type_for_prompt);
+                // For campaign calls, get prompt with metadata (including prompt_injections_enabled flag)
+                const promptWithMetadata = await getPromptWithMetadata(promptName_for_prompt, organization_id_for_prompt, agent_type_for_prompt);
+                systemPromptTemplate = promptWithMetadata.prompt_content;
+                
+                // Apply prompt injections for campaign calls if enabled
+                // Note: Campaign injections are optional and controlled by prompt_injections_enabled flag
+                const injectionsEnabled = promptWithMetadata.prompt_injections_enabled ?? true;
+                campaignLog(`📋 Campaign prompt injections ${injectionsEnabled ? 'ENABLED' : 'DISABLED'} for this agent`);
+                
+                try {
+                    const injectionResult = await PromptInjectionService.injectPrompt(
+                        systemPromptTemplate,
+                        'campaign',
+                        {
+                            organizationId: organization_id_for_prompt,
+                            promptInjectionsEnabled: injectionsEnabled
+                        }
+                    );
+                    systemPromptTemplate = injectionResult.injectedPrompt;
+                    if (injectionsEnabled) {
+                        campaignLog(`📋 Campaign prompt injection complete: ${injectionResult.metadata.totalEntriesInjected} entries injected`);
+                    } else {
+                        campaignLog(`📋 Using raw prompt without injections (injections disabled for this agent)`);
+                    }
+                } catch (injectionError) {
+                    logWarn('Campaign prompt injection failed, using prompt without injection:', injectionError);
+                }
             }
         } catch (error) {
             logError(`Failed to get prompt '${promptName_for_prompt}' for organization_id '${organization_id_for_prompt}' and agent_type '${agent_type_for_prompt}':`, error);
