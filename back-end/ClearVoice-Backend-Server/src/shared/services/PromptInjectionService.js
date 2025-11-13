@@ -67,11 +67,29 @@ class PromptInjectionService {
      * @param {string} basePrompt - The original/custom prompt to inject into
      * @param {string} agentType - Type of agent (receptionist, campaign, document_collection)
      * @param {Object} context - Context data needed by injection handlers
+     * @param {boolean} context.promptInjectionsEnabled - Whether to inject dynamic content (default: true)
      * @returns {Promise<Object>} { injectedPrompt, rawPrompt, metadata, injections[] }
      */
     async injectPrompt(basePrompt, agentType, context = {}) {
         try {
             logInfo('PromptInjectionService', `Starting injection for agent type: ${agentType}`);
+
+            // Check if injections are disabled for this prompt
+            if (context.promptInjectionsEnabled === false) {
+                logInfo('PromptInjectionService', '⏭️ Prompt injections disabled, returning raw prompt');
+                return {
+                    injectedPrompt: basePrompt,
+                    rawPrompt: basePrompt,
+                    metadata: {
+                        agentType,
+                        totalInjections: 0,
+                        totalEntriesInjected: 0,
+                        injectionsDisabled: true,
+                        timestamp: new Date().toISOString()
+                    },
+                    injections: []
+                };
+            }
 
             // Get all registered handlers for this agent type
             const handlers = this.injectionRegistry[agentType] || [];
