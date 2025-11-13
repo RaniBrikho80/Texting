@@ -364,7 +364,7 @@ router.get('/:agentId/prompt', authenticateToken, requirePromptEngineer, async (
     // Get custom prompt from receptionist_configs
     const { data: config, error } = await supabase
       .from('receptionist_configs')
-      .select('custom_prompt, voice_id')
+      .select('custom_prompt, voice_id, prompt_injections_enabled')
       .eq('agent_id', agentId)
       .single();
 
@@ -381,7 +381,8 @@ router.get('/:agentId/prompt', authenticateToken, requirePromptEngineer, async (
           prompt_type: 'receptionist',
           agent_type: 'receptionist',
           template_variables: {},
-          is_active: true
+          is_active: true,
+          prompt_injections_enabled: config.prompt_injections_enabled !== false // Default to true
         }
       });
     } else {
@@ -407,7 +408,7 @@ router.get('/:agentId/prompt', authenticateToken, requirePromptEngineer, async (
 router.post('/:agentId/prompt', authenticateToken, requirePromptEngineer, async (req, res) => {
   try {
     const { agentId } = req.params;
-    const { prompt_content, voice_config } = req.body;
+    const { prompt_content, voice_config, prompt_injections_enabled = true } = req.body;
 
     if (!prompt_content) {
       return res.status(400).json({
@@ -431,6 +432,7 @@ router.post('/:agentId/prompt', authenticateToken, requirePromptEngineer, async 
         .update({
           custom_prompt: prompt_content,
           voice_id: voice_config?.voice_id || null,
+          prompt_injections_enabled: prompt_injections_enabled,
           updated_at: new Date().toISOString()
         })
         .eq('agent_id', agentId);
@@ -451,6 +453,7 @@ router.post('/:agentId/prompt', authenticateToken, requirePromptEngineer, async 
           receptionist_name: agentData?.agent_name,
           custom_prompt: prompt_content,
           voice_id: voice_config?.voice_id || null,
+          prompt_injections_enabled: prompt_injections_enabled,
           updated_at: new Date().toISOString()
         });
       configError = error;

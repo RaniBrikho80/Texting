@@ -304,6 +304,7 @@ router.get('/:campaignId/prompt', authenticateToken, requirePromptEngineer, asyn
         agent_type: prompt.agent_type,
         template_variables: prompt.template_variables,
         is_active: prompt.is_active,
+        prompt_injections_enabled: prompt.prompt_injections_enabled !== false, // Default to true
         created_at: prompt.created_at,
         updated_at: prompt.updated_at
       } : null,
@@ -333,7 +334,8 @@ router.post('/:campaignId/prompt', authenticateToken, requirePromptEngineer, asy
       prompt_type = 'outbound', 
       agent_type = 'sales',
       template_variables = {},
-      voice_config = null
+      voice_config = null,
+      prompt_injections_enabled = true
     } = req.body;
 
     if (!prompt_content) {
@@ -374,6 +376,7 @@ router.post('/:campaignId/prompt', authenticateToken, requirePromptEngineer, asy
           prompt_type,
           agent_type,
           template_variables,
+          prompt_injections_enabled,
           is_active: true,
           updated_at: new Date().toISOString()
         })
@@ -399,6 +402,7 @@ router.post('/:campaignId/prompt', authenticateToken, requirePromptEngineer, asy
           prompt_type,
           agent_type,
           template_variables,
+          prompt_injections_enabled,
           is_active: true
         })
         .select()
