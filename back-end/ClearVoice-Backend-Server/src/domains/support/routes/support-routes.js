@@ -154,6 +154,63 @@ router.get('/tickets', authenticateToken, requireMasterAdmin, async (req, res) =
   }
 });
 
+// Get user's active or recently closed ticket
+// IMPORTANT: This route must be defined before /tickets/:ticketId to avoid route conflicts
+router.get('/tickets/active', authenticateToken, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const organizationId = req.headers['x-organization-id'];
+
+    if (!organizationId) {
+      return res.status(400).json({ error: 'Organization ID is required' });
+    }
+
+    // Check for active ticket (open, assigned, or ai_handled)
+    let { data: ticket, error } = await supabaseServiceRole
+      .from('support_tickets')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('organization_id', organizationId)
+      .in('status', ['open', 'assigned', 'ai_handled'])
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error) {
+      console.error('[SupportRoutes] Error fetching active ticket:', error);
+      return res.status(500).json({ error: 'Failed to fetch active ticket' });
+    }
+
+    // If no active ticket, check for recently closed ticket that hasn't shown reopen prompt
+    if (!ticket) {
+      const { data: closedTicket, error: closedError } = await supabaseServiceRole
+        .from('support_tickets')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('organization_id', organizationId)
+        .eq('status', 'closed')
+        .eq('reopen_prompt_shown', false)
+        .order('closed_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (closedError) {
+        console.error('[SupportRoutes] Error fetching closed ticket:', closedError);
+        return res.status(500).json({ error: 'Failed to fetch closed ticket' });
+      }
+
+      if (closedTicket) {
+        ticket = closedTicket;
+      }
+    }
+
+    res.json({ ticket: ticket || null });
+  } catch (error) {
+    console.error('[SupportRoutes] Error in GET /tickets/active:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // Get single ticket with messages
 // SECURITY: Only master admins can view ticket details (Staff Support Portal)
 router.get('/tickets/:ticketId', authenticateToken, requireMasterAdmin, async (req, res) => {
@@ -220,56 +277,6 @@ router.patch('/tickets/:ticketId', authenticateToken, requireMasterAdmin, async 
     res.json({ ticket });
   } catch (error) {
     console.error('[SupportRoutes] Error in PATCH /tickets/:ticketId:', error);
-    res.status(500).json({ error: 'Internal server error' });
-  }
-});
-
-// Get user's active or recently closed ticket
-router.get('/tickets/active', authenticateToken, async (req, res) => {
-  try {
-    const userId = req.user.id;
-    const organizationId = req.headers['x-organization-id'];
-
-    if (!organizationId) {
-      return res.status(400).json({ error: 'Organization ID is required' });
-    }
-
-    // Check for active ticket (open, assigned, or ai_handled)
-    let { data: ticket, error } = await supabaseServiceRole
-      .from('support_tickets')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('organization_id', organizationId)
-      .in('status', ['open', 'assigned', 'ai_handled'])
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .single();
-
-    // If no active ticket, check for recently closed ticket that hasn't shown reopen prompt
-    if (error && error.code === 'PGRST116') {
-      const { data: closedTicket, error: closedError } = await supabaseServiceRole
-        .from('support_tickets')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('organization_id', organizationId)
-        .eq('status', 'closed')
-        .eq('reopen_prompt_shown', false)
-        .order('closed_at', { ascending: false })
-        .limit(1)
-        .single();
-
-      if (!closedError && closedTicket) {
-        ticket = closedTicket;
-      }
-    }
-
-    if (!ticket) {
-      return res.json({ ticket: null });
-    }
-
-    res.json({ ticket });
-  } catch (error) {
-    console.error('[SupportRoutes] Error in GET /tickets/active:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
