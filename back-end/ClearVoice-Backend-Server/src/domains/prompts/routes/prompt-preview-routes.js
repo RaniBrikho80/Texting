@@ -45,7 +45,7 @@ const supabase = createClient(
 router.post('/:agentId/preview', async (req, res) => {
     try {
         const { agentId } = req.params;
-        const { prompt_content, agent_type } = req.body;
+        const { prompt_content, agent_type, prompt_injections_enabled = true } = req.body;
 
         if (!agentId) {
             return res.status(400).json({ error: 'agentId is required' });
@@ -55,7 +55,7 @@ router.post('/:agentId/preview', async (req, res) => {
             return res.status(400).json({ error: 'prompt_content is required in request body' });
         }
 
-        logInfo('PromptPreviewRoutes', `Generating prompt preview for agent ${agentId}, type: ${agent_type}`);
+        logInfo('PromptPreviewRoutes', `Generating prompt preview for agent ${agentId}, type: ${agent_type}, injections: ${prompt_injections_enabled}`);
 
         // Fetch agent data
         const { data: agent, error: agentError } = await supabase
@@ -108,7 +108,8 @@ router.post('/:agentId/preview', async (req, res) => {
                 {
                     receptionistConfigId: receptionistConfig.id,
                     organizationId: receptionistConfig.organization_id,
-                    organization: organization || { industry: 'general' }
+                    organization: organization || { industry: 'general' },
+                    promptInjectionsEnabled: prompt_injections_enabled
                 }
             );
 
@@ -155,7 +156,8 @@ router.post('/:agentId/preview', async (req, res) => {
                 'campaign',
                 {
                     campaignConfigId: campaignConfig.id,
-                    organizationId: campaignConfig.organization_id
+                    organizationId: campaignConfig.organization_id,
+                    promptInjectionsEnabled: prompt_injections_enabled
                 }
             );
 
