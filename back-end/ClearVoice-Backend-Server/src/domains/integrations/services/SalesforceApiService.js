@@ -684,7 +684,7 @@ class SalesforceApiService {
         // Split name for Name field (Opportunity uses "Name" not FirstName/LastName)
         const fullName = intakeData.full_legal_name || 'Intake';
         
-        return {
+        const payload = {
             // Standard Opportunity fields
             Name: `${fullName} - ${intakeData.case_type || 'Intake'}`,
             AccountId: accountId,
@@ -693,7 +693,7 @@ class SalesforceApiService {
             LeadSource: intakeData.lead_source || 'AI Receptionist',
             Type: intakeData.case_type,
 
-            // Mike Morse custom fields
+            // Mike Morse custom fields (only fields that exist on Opportunity object)
             MM_Incident_Date__c: intakeData.incident_date,
             mm_Additional_Notes__c: intakeData.incident_summary,
             mm_Injured_2__c: intakeData.injured === true ? 'Yes' : 'No',
@@ -702,10 +702,16 @@ class SalesforceApiService {
             Person_Email__c: intakeData.email_address,
             MM_Police_Report_Number__c: intakeData.police_report_number,
             Kluiq_ID__c: intakeData.kluiq_id,
-            Text_Permission__c: intakeData.text_permissions === true ? 'Yes' : 'No',
             mm_Intake_Agent__c: null, // Will be set by workflow/automation if needed
             mm_Primary_Contact__c: null // Contact lookup - can be set later
         };
+
+        // Remove null/undefined fields to avoid Salesforce errors
+        Object.keys(payload).forEach(key => 
+            (payload[key] === null || payload[key] === undefined) && delete payload[key]
+        );
+
+        return payload;
     }
 
     /**
