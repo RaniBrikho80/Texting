@@ -1364,24 +1364,58 @@ Please analyze this transfer request and find the best matching contact. Return 
                 return { success: false, error: 'Invalid AI response' };
             }
 
-            // Parse AI response
+            // Parse AI response with robust error handling
             let aiResult;
             try {
                 const content = aiResponse.choices[0].message.content.trim();
+                
+                // Handle empty or whitespace-only responses
+                if (!content || content.length === 0) {
+                    logError('PhoneBookService', 'AI returned empty response');
+                    return { success: false, error: 'AI returned empty response' };
+                }
+                
                 // Extract JSON from response (in case there's extra text)
                 const jsonMatch = content.match(/\{[\s\S]*\}/);
                 if (jsonMatch) {
                     aiResult = JSON.parse(jsonMatch[0]);
                 } else {
+                    // Try to parse as-is
                     aiResult = JSON.parse(content);
                 }
+                
+                // Validate the parsed result has expected structure
+                if (!aiResult || typeof aiResult !== 'object') {
+                    logError('PhoneBookService', 'AI response is not a valid object', { aiResult });
+                    return { success: false, error: 'Invalid AI response structure' };
+                }
+                
+                // Handle both {match: {...}} and direct {...} formats
+                if (!aiResult.match) {
+                    // AI might have returned the match object directly
+                    if (aiResult.name !== undefined) {
+                        aiResult = { match: aiResult };
+                    } else {
+                        logError('PhoneBookService', 'AI response missing "match" property', { aiResult });
+                        return { success: false, error: 'AI response missing match data' };
+                    }
+                }
             } catch (parseError) {
-                logError('PhoneBookService', 'Failed to parse AI response', { content: aiResponse.choices[0].message.content, parseError });
+                logError('PhoneBookService', 'Failed to parse AI response', { 
+                    content: aiResponse.choices[0].message.content, 
+                    contentLength: aiResponse.choices[0].message.content?.length || 0,
+                    parseError: parseError.message 
+                });
                 return { success: false, error: 'Failed to parse AI response' };
             }
 
             const match = aiResult.match;
-            if (!match || !match.name || match.confidence < 70) {
+            if (!match || typeof match !== 'object') {
+                logError('PhoneBookService', 'AI match data invalid', { match });
+                return { success: false, error: 'Invalid match data' };
+            }
+            
+            if (!match.name || match.confidence < 70) {
                 logDebug('PhoneBookService', 'AI found no confident match', { match });
                 return { success: false, error: 'No confident match found' };
             }
