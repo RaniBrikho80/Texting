@@ -701,6 +701,7 @@ class SalesforceApiService {
             MM_Phone__c: intakeData.phone_number,
             Person_Email__c: intakeData.email_address,
             MM_Police_Report_Number__c: intakeData.police_report_number,
+            mm_Texting_Allowed__c: intakeData.text_permissions === true ? 'Yes' : 'No',
             Kluiq_ID__c: intakeData.kluiq_id,
             mm_Intake_Agent__c: null, // Will be set by workflow/automation if needed
             mm_Primary_Contact__c: null // Contact lookup - can be set later
