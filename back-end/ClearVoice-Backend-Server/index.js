@@ -3706,8 +3706,8 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                 // NEW: Enhanced phone book lookup for receptionist calls using target and transfer_notes
                 // Use target field for phone book lookup if provided, otherwise fall back to reason
                 const phoneBookQuery = target || reason;
-                // Run phone book lookup if: 1) no transfer mode set, OR 2) softphone mode but no number (receptionist calls)
-                if ((!transferMode || (transferMode === 'softphone' && !transferNumber)) && phoneBookQuery) {
+                // Run phone book lookup when transfer mode is not set (receptionist calls leave it null)
+                if (!transferMode && phoneBookQuery) {
                     console.log('Checking if this is a receptionist call for phone book lookup:', {
                         callId,
                         reason,
@@ -3887,8 +3887,24 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                                     timings.phoneBookLookup = Date.now() - phoneBookStart;
                                     
                                     if (phoneBookMatch) {
-                                        transferMode = 'phone';
+                                        // Use phone book's transfer mode configuration (phone/user/zoom_channel/softphone)
+                                        transferMode = phoneBookMatch.transferMode || 'phone';
                                         transferNumber = phoneBookMatch.phoneNumber;
+                                        
+                                        // For Zoom channel transfers, store channel metadata
+                                        if (phoneBookMatch.transferMode === 'zoom_channel') {
+                                            zoomChannelMetadata = {
+                                                channelName: phoneBookMatch.zoomChannelName,
+                                                channelId: phoneBookMatch.zoomChannelId,
+                                                channelType: phoneBookMatch.zoomChannelType,
+                                                displayName: phoneBookMatch.zoomChannelDisplayName
+                                            };
+                                        }
+                                        
+                                        // For user transfers, we'll need the userId (add to phone book result if needed)
+                                        if (phoneBookMatch.transferMode === 'user' && phoneBookMatch.userId) {
+                                            userId = phoneBookMatch.userId;
+                                        }
                                         
                                         console.log('✅ PHONE BOOK MATCH FOUND:', {
                                             contactName: phoneBookMatch.name,
@@ -3958,6 +3974,39 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                 // Final defaults (after phone book lookup)
                 transferMode = transferMode || 'softphone';
                 transferNumber = transferNumber || null;
+                
+                // Validate that we have required data for each transfer mode
+                console.log('🔍 TRANSFER VALIDATION: Checking transfer mode and required data:', {
+                    transferMode,
+                    transferNumber,
+                    hasZoomMetadata: !!zoomChannelMetadata,
+                    hasUserId: !!userId,
+                    callId
+                });
+                
+                // Validate transfer mode has required data
+                if (transferMode === 'phone' && !transferNumber) {
+                    console.warn('⚠️ TRANSFER VALIDATION: Phone transfer mode requires phone number, falling back to softphone', {
+                        transferMode,
+                        transferNumber,
+                        callId
+                    });
+                    transferMode = 'softphone';
+                } else if (transferMode === 'user' && !userId) {
+                    console.warn('⚠️ TRANSFER VALIDATION: User transfer mode requires userId, falling back to softphone', {
+                        transferMode,
+                        userId,
+                        callId
+                    });
+                    transferMode = 'softphone';
+                } else if (transferMode === 'zoom_channel' && !zoomChannelMetadata) {
+                    console.warn('⚠️ TRANSFER VALIDATION: Zoom channel transfer mode requires metadata, falling back to softphone', {
+                        transferMode,
+                        hasZoomMetadata: !!zoomChannelMetadata,
+                        callId
+                    });
+                    transferMode = 'softphone';
+                }
 
                 // Use transfer_notes if provided, otherwise fall back to notes or reason
                 const transferNotes = transfer_notes || notes || reason;
