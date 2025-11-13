@@ -158,9 +158,10 @@ BEGIN
       TO authenticated
       USING (
         organization_id IN (
-          SELECT organization_id 
-          FROM user_organizations 
-          WHERE user_id = auth.uid()
+          SELECT ur.organization_id 
+          FROM user_roles ur 
+          WHERE ur.user_id = auth.uid() 
+          AND ur.is_active = true
         )
       );
   END IF;
@@ -181,21 +182,21 @@ BEGIN
       TO authenticated
       USING (
         organization_id IN (
-          SELECT uo.organization_id 
-          FROM user_organizations uo
-          JOIN user_roles ur ON uo.user_id = ur.user_id AND uo.organization_id = ur.organization_id
-          JOIN roles r ON ur.role_id = r.role_id
-          WHERE uo.user_id = auth.uid()
+          SELECT ur.organization_id 
+          FROM user_roles ur
+          JOIN roles r ON ur.role_id = r.id
+          WHERE ur.user_id = auth.uid()
+          AND ur.is_active = true
           AND r.slug IN ('owner', 'admin')
         )
       )
       WITH CHECK (
         organization_id IN (
-          SELECT uo.organization_id 
-          FROM user_organizations uo
-          JOIN user_roles ur ON uo.user_id = ur.user_id AND uo.organization_id = ur.organization_id
-          JOIN roles r ON ur.role_id = r.role_id
-          WHERE uo.user_id = auth.uid()
+          SELECT ur.organization_id 
+          FROM user_roles ur
+          JOIN roles r ON ur.role_id = r.id
+          WHERE ur.user_id = auth.uid()
+          AND ur.is_active = true
           AND r.slug IN ('owner', 'admin')
         )
       );
@@ -239,9 +240,10 @@ BEGIN
       TO authenticated
       USING (
         organization_id IN (
-          SELECT organization_id 
-          FROM user_organizations 
-          WHERE user_id = auth.uid()
+          SELECT ur.organization_id 
+          FROM user_roles ur 
+          WHERE ur.user_id = auth.uid() 
+          AND ur.is_active = true
         )
       );
   END IF;
@@ -262,11 +264,11 @@ BEGIN
       TO authenticated
       WITH CHECK (
         organization_id IN (
-          SELECT uo.organization_id 
-          FROM user_organizations uo
-          JOIN user_roles ur ON uo.user_id = ur.user_id AND uo.organization_id = ur.organization_id
-          JOIN roles r ON ur.role_id = r.role_id
-          WHERE uo.user_id = auth.uid()
+          SELECT ur.organization_id 
+          FROM user_roles ur
+          JOIN roles r ON ur.role_id = r.id
+          WHERE ur.user_id = auth.uid()
+          AND ur.is_active = true
           AND r.slug IN ('owner', 'admin')
         )
       );
