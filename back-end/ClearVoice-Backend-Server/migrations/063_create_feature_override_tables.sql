@@ -23,7 +23,7 @@ BEGIN
       -- Foreign key constraints
       CONSTRAINT fk_organization_feature_overrides_organization
         FOREIGN KEY (organization_id)
-        REFERENCES organizations(organization_id)
+        REFERENCES organizations(id)
         ON DELETE CASCADE
         ON UPDATE CASCADE,
       
@@ -35,7 +35,7 @@ BEGIN
       
       CONSTRAINT fk_organization_feature_overrides_user
         FOREIGN KEY (overridden_by)
-        REFERENCES users(user_id)
+        REFERENCES users(id)
         ON DELETE SET NULL
         ON UPDATE CASCADE
     );
@@ -79,7 +79,7 @@ BEGIN
       -- Foreign key constraints
       CONSTRAINT fk_feature_override_audit_organization
         FOREIGN KEY (organization_id)
-        REFERENCES organizations(organization_id)
+        REFERENCES organizations(id)
         ON DELETE CASCADE
         ON UPDATE CASCADE,
       
@@ -91,7 +91,7 @@ BEGIN
       
       CONSTRAINT fk_feature_override_audit_user
         FOREIGN KEY (changed_by)
-        REFERENCES users(user_id)
+        REFERENCES users(id)
         ON DELETE SET NULL
         ON UPDATE CASCADE
     );
