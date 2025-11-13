@@ -582,8 +582,8 @@ class SalesforceApiService {
 
     /**
      * Create Lead for partial intake (missing some required fields)
-     * Uses field mappings to dynamically build the Salesforce payload
-     * Gracefully handles fields that don't exist in Salesforce
+     * Uses ONLY standard Lead fields to avoid "No such column" errors
+     * Custom fields exist on Intake__c object, not on Lead object
      */
     async createPartialIntakeLead(organizationId, intakeData, fieldMappings = {}) {
         try {
@@ -593,7 +593,8 @@ class SalesforceApiService {
             const firstName = nameParts.slice(0, -1).join(' ') || '';
             const lastName = nameParts.slice(-1)[0] || fullName;
 
-            // Build Lead payload with standard fields
+            // Build Lead payload with ONLY standard Salesforce Lead fields
+            // Custom fields (Injured__c, Case_Type__c, etc.) exist on Intake__c, not Lead
             const leadData = {
                 FirstName: firstName || undefined,
                 LastName: lastName,
@@ -603,72 +604,25 @@ class SalesforceApiService {
                 LeadSource: intakeData.lead_source || 'AI Receptionist',
                 Description: this.buildLeadDescription(intakeData)
             };
-
-            // Dynamically add custom fields based on field mappings
-            const customFields = {};
-            for (const [intakeField, salesforceField] of Object.entries(fieldMappings)) {
-                // Skip standard fields we already set above
-                if (['full_legal_name', 'phone_number', 'email_address', 'lead_source'].includes(intakeField)) {
-                    continue;
-                }
-
-                // Skip incident_summary - we build it into Description
-                if (intakeField === 'incident_summary') {
-                    continue;
-                }
-
-                // Add the field if it exists in intake data
-                if (intakeData[intakeField] !== undefined && intakeData[intakeField] !== null) {
-                    customFields[salesforceField] = intakeData[intakeField];
-                }
-            }
-
-            // Try to create Lead with custom fields, falling back to standard fields if custom fields don't exist
-            const fieldsToTry = { ...leadData, ...customFields };
             
             // Remove undefined fields
-            Object.keys(fieldsToTry).forEach(key => 
-                fieldsToTry[key] === undefined && delete fieldsToTry[key]
+            Object.keys(leadData).forEach(key => 
+                leadData[key] === undefined && delete leadData[key]
             );
 
-            let result = await this.createLead(organizationId, fieldsToTry);
+            const result = await this.createLead(organizationId, leadData);
             
-            // If failed due to missing custom fields, retry with only standard Lead fields
-            if (!result.success && result.error && result.error.includes('No such column')) {
-                logInfo('SalesforceApiService', 'Custom fields not available on Lead object, retrying with standard fields only', {
+            if (result.success) {
+                logInfo('SalesforceApiService', 'Lead created successfully with standard fields', {
                     organizationId,
-                    attemptedFields: Object.keys(fieldsToTry),
-                    error: result.error
+                    submittedFields: Object.keys(leadData)
                 });
-
-                // Retry with only standard Lead fields
-                const standardLeadData = { ...leadData };
-                Object.keys(standardLeadData).forEach(key => 
-                    standardLeadData[key] === undefined && delete standardLeadData[key]
-                );
-
-                result = await this.createLead(organizationId, standardLeadData);
-                
-                if (result.success) {
-                    logInfo('SalesforceApiService', 'Lead created successfully with standard fields only', {
-                        organizationId,
-                        submittedFields: Object.keys(standardLeadData)
-                    });
-                }
-
-                return {
-                    success: result.success,
-                    recordId: result.recordId,
-                    submittedData: standardLeadData,
-                    error: result.error,
-                    warning: 'Custom fields not available on Lead object - submitted with standard fields only'
-                };
             }
             
             return {
                 success: result.success,
                 recordId: result.recordId,
-                submittedData: fieldsToTry,
+                submittedData: leadData,
                 error: result.error
             };
 
