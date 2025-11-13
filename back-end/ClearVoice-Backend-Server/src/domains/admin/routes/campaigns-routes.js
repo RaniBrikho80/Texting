@@ -304,7 +304,7 @@ router.get('/:campaignId/prompt', authenticateToken, requirePromptEngineer, asyn
         agent_type: prompt.agent_type,
         template_variables: prompt.template_variables,
         is_active: prompt.is_active,
-        prompt_injections_enabled: prompt.prompt_injections_enabled !== false, // Default to true
+        prompt_injections_enabled: prompt.prompt_injections_enabled ?? true, // Default to true only if null/undefined
         created_at: prompt.created_at,
         updated_at: prompt.updated_at
       } : null,
