@@ -1,0 +1,248 @@
+We have a bug in our Salesforce integration for the Mike Morse Law Firm “Intake” system (Ultravox voice agents). When we create a “complete intake”, we:
+
+
+Create a Person Account successfully ✅
+
+
+Try to create an Opportunity (Salesforce label: Intake, API name: Opportunity) ❌
+
+
+The Opportunity creation fails with:
+
+Error: No such column 'Text_Permission__c' on sobject of type Opportunity
+
+Root cause (what I already know)
+
+
+In our code, we have a single field mapping for intake data that we are applying to both:
+
+
+The Person Account payload and
+
+
+The Opportunity (Intake) payload
+
+
+
+
+That mapping includes intake-specific fields like Text_Permission__c, Injured__c, etc.
+
+
+Those fields do not exist on the Opportunity object, only on other objects (likely Account/Person Account).
+
+
+As a result, the Opportunity insert/update fails whenever we include those fields.
+
+
+What I want you to do
+
+
+Find the Salesforce intake integration code
+
+
+Look for the code that:
+
+
+Receives the intake data from Ultravox / our app (full name, phone, email, case type, incident date, incident summary, injured flag, etc.).
+
+
+Creates the Person Account record.
+
+
+Creates the Opportunity (Intake) record.
+
+
+
+
+You’ll probably see a mapping object or a function that turns our internal intakeData into Salesforce fields, and the same mapping is being reused for both objects.
+
+
+
+
+Split the field mappings by object
+Right now we’re using one mapping for both Person Account and Opportunity.
+I want you to refactor this into two separate mappings:
+
+
+personAccountFieldMappings (for Account / Person Account)
+
+
+opportunityFieldMappings (for Opportunity / Intake)
+
+
+The logic should be something like:
+const personAccountFieldMappings = {
+  // fields that exist on Account/Person Account only
+  // (example – adjust based on current code and SF schema)
+  full_legal_name: "Name",
+  phone_number: "Phone",
+  email_address: "PersonEmail",
+  text_permissions: "Text_Permission__c", // if this is actually on Account
+  injured: "Injured__c",                  // if on Account
+  // …other Account-only fields
+};
+
+const opportunityFieldMappings = {
+  // fields that actually exist on Opportunity (Intake)
+  // use the correct API names listed below
+  intake_name: "Name",
+  lead_source: "LeadSource",
+  incident_date: "MM_Incident_Date__c",
+  incident_summary: "mm_Additional_Notes__c",
+  injured: "mm_Injured_2__c",                // Picklist “Injured?” on Opportunity
+  texting_allowed: "mm_Texting_Allowed__c",  // Picklist “Texting Allowed?” on Opportunity
+  phone_number: "MM_Phone__c",               // Phone on Opportunity
+  email_address: "Person_Email__c",          // Email on Opportunity
+  police_report_number: "MM_Police_Report_Number__c",
+  // plus any other *valid* Opportunity fields we already use
+};
+
+Important:
+
+
+Do NOT include Text_Permission__c in the Opportunity payload unless that field actually exists on the Opportunity object.
+
+
+If our current mapping references Text_Permission__c for the intake, it should only be used on the Person Account side (if configured that way in SF) or mapped to mm_Texting_Allowed__c if that’s the correct field for “text permission” on Opportunity.
+
+
+
+
+Use the correct Opportunity (Intake) field API names
+On the Intake (Opportunity) object, the relevant fields that we can safely map to include (this list is from Salesforce Setup → Object Manager → Intake (Opportunity) → Fields & Relationships):
+
+
+Intake Name → Name (Text)
+
+
+Lead Source → LeadSource (Picklist)
+
+
+Incident Date → MM_Incident_Date__c (Date)
+
+
+Incident Summary → mm_Additional_Notes__c (Long Text Area)
+
+
+Injured? → mm_Injured_2__c (Picklist)
+
+
+Texting Allowed? → mm_Texting_Allowed__c (Picklist)
+
+
+Phone → MM_Phone__c (Phone)
+
+
+PersonEmail → Person_Email__c (Email)
+
+
+Police Report Number → MM_Police_Report_Number__c (Text)
+
+
+When you build the Opportunity payload, make sure it only uses fields that are actually defined on Opportunity. Any field not listed in the Opportunity schema must NOT be included in the JSON we send for Opportunity creation.
+
+
+Update the creation logic
+Wherever we currently do something like:
+const sfPayload = mapIntakeToSalesforce(intakeData);
+createPersonAccount(sfPayload);
+createOpportunity(sfPayload);
+
+I want you to refactor to something like:
+const personAccountPayload = mapIntakeToPersonAccount(intakeData);   // uses personAccountFieldMappings
+const personAccount = await createPersonAccount(personAccountPayload);
+
+const opportunityPayload = mapIntakeToOpportunity(intakeData, personAccount); // uses opportunityFieldMappings
+const opportunity = await createOpportunity(opportunityPayload);
+
+Notes:
+
+
+If Opportunities need a lookup to the Account (AccountId), make sure you set AccountId in the Opportunity payload using the ID of the newly created Person Account.
+
+
+Preserve our existing logic for “complete intake” (the 6–8 required fields we check). Just ensure that:
+
+
+The Person Account insert uses only Account fields.
+
+
+The Opportunity insert uses only Opportunity fields.
+
+
+
+
+
+
+Improve error handling & logging for this case
+
+
+When Salesforce returns an error due to an invalid field (like No such column 'XYZ__c' on sobject of type Opportunity), log:
+
+
+The object type (Account vs Opportunity)
+
+
+The list of field names we attempted to send
+
+
+The full error message
+
+
+
+
+This will make it easier to debug any future schema mismatches.
+
+
+
+
+Constraints / safety
+
+
+Do not hard-code secrets, tokens, or credentials.
+
+
+Do not change environment variable names or Salesforce connection logic, aside from what is needed to adjust the payload.
+
+
+Keep the refactor as small and clear as possible: isolate mapping logic, avoid changing unrelated parts of the codebase.
+
+
+Write clean, typed TypeScript where possible (types for IntakeData, SalesforceAccountPayload, SalesforceOpportunityPayload etc.).
+
+
+
+
+After changes, add a small test / sanity check
+
+
+If we have any existing tests, update or add a simple test that:
+
+
+Builds an intake payload with all the fields (including text permission, injured, etc.).
+
+
+Verifies that the Person Account payload includes Account-only fields like Text_Permission__c (if applicable).
+
+
+Verifies that the Opportunity payload does not include unsupported fields like Text_Permission__c and instead uses only valid Opportunity fields (e.g., mm_Texting_Allowed__c).
+
+
+
+
+If we don’t have tests, at least add a helper or debug function that logs the final Account and Opportunity payloads in a readable way when running in a dev environment.
+
+
+
+Please implement all of the above changes, then show me:
+
+
+The updated mapping functions / mapping objects.
+
+
+The updated code that creates Person Accounts and Opportunities.
+
+
+Any new or updated tests you’ve added.
+
+
