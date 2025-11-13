@@ -34,10 +34,11 @@ interface PromptPreviewPanelProps {
   agentType: 'receptionist' | 'campaign' | 'document_collection';
   rawPrompt: string;
   showInjected: boolean;
+  promptInjectionsEnabled?: boolean;
   className?: string;
 }
 
-export function PromptPreviewPanel({ agentId, agentType, rawPrompt, showInjected, className = '' }: PromptPreviewPanelProps) {
+export function PromptPreviewPanel({ agentId, agentType, rawPrompt, showInjected, promptInjectionsEnabled = true, className = '' }: PromptPreviewPanelProps) {
   const [previewData, setPreviewData] = useState<PromptPreviewData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +48,7 @@ export function PromptPreviewPanel({ agentId, agentType, rawPrompt, showInjected
     if (showInjected && agentId) {
       fetchPromptPreview();
     }
-  }, [showInjected, agentId, agentType, rawPrompt]);
+  }, [showInjected, agentId, agentType, rawPrompt, promptInjectionsEnabled]);
 
   const fetchPromptPreview = async () => {
     try {
@@ -78,7 +79,8 @@ export function PromptPreviewPanel({ agentId, agentType, rawPrompt, showInjected
           },
           body: JSON.stringify({
             prompt_content: rawPrompt,
-            agent_type: agentType
+            agent_type: agentType,
+            prompt_injections_enabled: promptInjectionsEnabled
           })
         }
       );

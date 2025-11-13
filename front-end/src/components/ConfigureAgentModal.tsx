@@ -42,6 +42,7 @@ interface PromptData {
   agent_type: string;
   template_variables: Record<string, any>;
   is_active: boolean;
+  prompt_injections_enabled?: boolean;
   created_at?: string;
   updated_at?: string;
 }
@@ -88,6 +89,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
   const [promptType, setPromptType] = useState(isReceptionist ? 'receptionist' : 'outbound');
   const [agentType, setAgentType] = useState('sales');
   const [voiceConfig, setVoiceConfig] = useState<{ voice_id: string; voice_name: string } | null>(null);
+  const [promptInjectionsEnabled, setPromptInjectionsEnabled] = useState(true);
   
   // Tools configuration
   const [availableTools, setAvailableTools] = useState<any[]>([]);
@@ -117,10 +119,10 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
     }
   }, [isOpen, campaign?.id]);
 
-  // Update preview when content or variables change
+  // Update preview when content, variables, or injections setting changes
   useEffect(() => {
     updatePreview();
-  }, [promptContent, templateVariables]);
+  }, [promptContent, templateVariables, promptInjectionsEnabled]);
 
   const loadEntityPrompt = async () => {
     if (!campaign) return;
@@ -145,6 +147,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
           setTemplateVariables(prompt.template_variables || {});
           setPromptType(prompt.prompt_type || (isReceptionist ? 'receptionist' : 'outbound'));
           setAgentType(prompt.agent_type || 'sales');
+          setPromptInjectionsEnabled(prompt.prompt_injections_enabled ?? true);
         } else {
           // No existing prompt - set defaults
           setPromptContent('');
@@ -417,7 +420,8 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
             prompt_type: promptType,
             agent_type: agentType,
             template_variables: templateVariables,
-            voice_config: voiceConfig || null
+            voice_config: voiceConfig || null,
+            prompt_injections_enabled: promptInjectionsEnabled
           })
         }
       );
@@ -562,6 +566,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
       setTemplateVariables(originalPrompt.template_variables || {});
       setPromptType(originalPrompt.prompt_type);
       setAgentType(originalPrompt.agent_type);
+      setPromptInjectionsEnabled(originalPrompt.prompt_injections_enabled ?? true);
     } else {
       setPromptContent('');
       setTemplateVariables({
@@ -569,6 +574,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
         campaign_name: campaign?.name || '',
         industry: campaign?.organization.industry || ''
       });
+      setPromptInjectionsEnabled(true); // Default to enabled for new prompts
     }
     setVoiceConfig(null);
     setSelectedTemplate('');
@@ -761,6 +767,47 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                             </button>
                           </div>
                         </div>
+
+                        {/* Prompt Injections Control */}
+                        <div className="mb-4 p-3 bg-slate-800/50 border border-slate-700/50 rounded-lg">
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-1">
+                                <label className="text-sm font-medium text-slate-200">
+                                  Enable Prompt Injections
+                                </label>
+                                {!promptInjectionsEnabled && (
+                                  <span className="px-2 py-0.5 text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded">
+                                    Advanced
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs text-slate-400 leading-relaxed">
+                                When enabled, dynamic content (phone book directory, conversation principles, context-aware data) is automatically injected into your prompt at runtime.{' '}
+                                {!promptInjectionsEnabled && (
+                                  <span className="text-amber-300 font-medium">
+                                    Disable only if you have complex custom prompts that manage these elements manually.
+                                  </span>
+                                )}
+                              </p>
+                            </div>
+                            <button
+                              onClick={() => setPromptInjectionsEnabled(!promptInjectionsEnabled)}
+                              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 flex-shrink-0 ${
+                                promptInjectionsEnabled
+                                  ? 'bg-emerald-500'
+                                  : 'bg-slate-600'
+                              }`}
+                              aria-label="Toggle prompt injections"
+                            >
+                              <span
+                                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-200 ${
+                                  promptInjectionsEnabled ? 'translate-x-6' : 'translate-x-1'
+                                }`}
+                              />
+                            </button>
+                          </div>
+                        </div>
                         
                         {/* Switchable Content Area */}
                         <div className="min-h-[500px]">
@@ -771,6 +818,7 @@ export function ConfigureAgentModal({ isOpen, onClose, campaign, onSuccess, enti
                               agentType={isReceptionist ? 'receptionist' : 'campaign'}
                               rawPrompt={promptContent}
                               showInjected={true}
+                              promptInjectionsEnabled={promptInjectionsEnabled}
                               className=""
                             />
                           ) : (
