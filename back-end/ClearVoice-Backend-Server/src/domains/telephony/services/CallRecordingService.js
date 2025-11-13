@@ -247,6 +247,79 @@ class CallRecordingService {
   }
   
   /**
+   * Get signed URL for a recording path (without organization check)
+   * Used for generating fresh signed URLs during retries
+   * @param {string} recordingPath - The storage path (e.g., "org123/call456.mp3")
+   * @param {number} expiresIn - Expiry time in seconds (default: 3600 = 1 hour)
+   * @returns {string|null} Signed URL or null if error
+   */
+  async getSignedUrlForRecordingPath(recordingPath, expiresIn = 3600) {
+    try {
+      if (!recordingPath) {
+        return null;
+      }
+
+      logDebug('CallRecordingService', `Creating signed URL for path: ${recordingPath}`);
+      
+      const { data, error } = await this.supabaseClient.storage
+        .from(this.bucketName)
+        .createSignedUrl(recordingPath, expiresIn);
+
+      if (error) {
+        logError('CallRecordingService', 'Error creating signed URL for path', {
+          path: recordingPath,
+          error: error.message
+        });
+        return null;
+      }
+
+      if (!data || !data.signedUrl) {
+        logWarn('CallRecordingService', `Signed URL creation returned no URL for path: ${recordingPath}`);
+        return null;
+      }
+
+      logDebug('CallRecordingService', `Signed URL created successfully for path: ${recordingPath}`);
+      return data.signedUrl;
+    } catch (error) {
+      logError('CallRecordingService', 'Exception creating signed URL', {
+        path: recordingPath,
+        error: error.message
+      });
+      return null;
+    }
+  }
+
+  /**
+   * Get recording path from ultravox_call_id and organization_id
+   * @param {string} ultravoxCallId - The Ultravox call ID
+   * @param {string} organizationId - Organization ID for access control
+   * @returns {string|null} Recording path or null if not found
+   */
+  async getRecordingPathForCall(ultravoxCallId, organizationId) {
+    try {
+      const { data, error } = await this.supabaseClient
+        .from('calls')
+        .select('recording_url')
+        .eq('ultravox_call_id', ultravoxCallId)
+        .eq('organization_id', organizationId)
+        .single();
+
+      if (error || !data || !data.recording_url) {
+        logDebug('CallRecordingService', `No recording path found for call ${ultravoxCallId}`);
+        return null;
+      }
+
+      return data.recording_url;
+    } catch (error) {
+      logError('CallRecordingService', 'Error getting recording path', {
+        ultravoxCallId,
+        error: error.message
+      });
+      return null;
+    }
+  }
+
+  /**
    * Get recording URL for a call (with organization access control)
    */
   async getCallRecording(callId, organizationId) {

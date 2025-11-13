@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logWarn } from '../../../shared/logger.js';
 import SalesforceApiService from './SalesforceApiService.js';
 import SalesforceSubmissionsService from './SalesforceSubmissionsService.js';
+import SalesforceRecordingAttachmentService from './SalesforceRecordingAttachmentService.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -18,6 +19,7 @@ class SalesforceRetryProcessor {
         this.intervalId = null;
         this.RETRY_INTERVAL_MS = 5 * 60 * 1000;
         this.MAX_BATCH_SIZE = 10;
+        this.recordingAttachmentService = new SalesforceRecordingAttachmentService();
     }
 
     async start() {
@@ -80,6 +82,19 @@ class SalesforceRetryProcessor {
     }
 
     async retrySubmission(retryItem) {
+        const { id, salesforce_submission_id, retry_count, job_type, payload } = retryItem;
+
+        // Route to appropriate handler based on job_type
+        const jobTypeHandler = job_type || 'submission'; // Default to 'submission' for backward compatibility
+
+        if (jobTypeHandler === 'recording_attachment') {
+            return await this.processRecordingAttachment(retryItem);
+        } else {
+            return await this.processSalesforceSubmission(retryItem);
+        }
+    }
+
+    async processSalesforceSubmission(retryItem) {
         const { id, salesforce_submission_id, retry_count } = retryItem;
 
         try {
@@ -172,6 +187,112 @@ class SalesforceRetryProcessor {
                 const nextRetryAt = this.calculateNextRetry(newRetryCount);
                 await this.updateRetryItem(id, newRetryCount, nextRetryAt, error.message);
                 logInfo(`[SalesforceRetryProcessor] Scheduled retry ${newRetryCount + 1} for ${nextRetryAt}`);
+            }
+        }
+    }
+
+    async processRecordingAttachment(retryItem) {
+        const { id, salesforce_submission_id, retry_count, payload } = retryItem;
+
+        try {
+            logInfo('[SalesforceRetryProcessor] Processing recording attachment job', {
+                submissionId: salesforce_submission_id,
+                attempt: retry_count + 1,
+                ultravoxCallId: payload.ultravox_call_id
+            });
+
+            // Get submission details to check idempotency
+            const { data: submission, error: submissionError } = await supabaseServiceRole
+                .from('salesforce_submissions')
+                .select('*')
+                .eq('id', salesforce_submission_id)
+                .single();
+
+            if (submissionError || !submission) {
+                logError('[SalesforceRetryProcessor] Submission not found for recording attachment', { 
+                    id,
+                    salesforce_submission_id
+                });
+                await this.markAsFailed(id, 'Submission record not found');
+                return;
+            }
+
+            // Idempotency check: Skip if recording already attached
+            if (submission.recording_attached_at) {
+                logInfo('[SalesforceRetryProcessor] Recording already attached, skipping', {
+                    submissionId: salesforce_submission_id,
+                    attachedAt: submission.recording_attached_at
+                });
+                await this.removeFromQueue(id);
+                return;
+            }
+
+            // Call the recording attachment service with all context
+            const result = await this.recordingAttachmentService.attachRecordingToSalesforceRecord(
+                payload.ultravox_call_id,
+                payload.recording_url,
+                payload.organization_id,
+                payload.salesforce_record_id,
+                payload.object_type,
+                salesforce_submission_id
+            );
+
+            if (!result.success) {
+                throw new Error(result.error);
+            }
+
+            // Remove from retry queue on success
+            await this.removeFromQueue(id);
+
+            logInfo('[SalesforceRetryProcessor] Successfully attached recording to Salesforce', {
+                submissionId: salesforce_submission_id,
+                ultravoxCallId: payload.ultravox_call_id,
+                contentDocumentId: result.contentDocumentId
+            });
+
+        } catch (error) {
+            logError('SalesforceRetryProcessor', 'Recording attachment failed', {
+                submissionId: salesforce_submission_id,
+                ultravoxCallId: payload.ultravox_call_id,
+                error: error.message
+            });
+
+            const newRetryCount = retry_count + 1;
+
+            if (newRetryCount >= 5) {
+                await this.markAsFailed(id, error.message);
+                
+                // Update submission with error
+                await supabaseServiceRole
+                    .from('salesforce_submissions')
+                    .update({
+                        recording_attachment_error: `Max retries reached: ${error.message}`,
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq('id', salesforce_submission_id);
+
+                logError('SalesforceRetryProcessor', 'Max retries reached for recording attachment', { 
+                    submissionId: salesforce_submission_id,
+                    retryCount: newRetryCount,
+                    errorMessage: error.message
+                });
+            } else {
+                const nextRetryAt = this.calculateNextRetry(newRetryCount);
+                await this.updateRetryItem(id, newRetryCount, nextRetryAt, error.message);
+                
+                // Update submission with current error for visibility
+                await supabaseServiceRole
+                    .from('salesforce_submissions')
+                    .update({
+                        recording_attachment_error: error.message,
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq('id', salesforce_submission_id);
+                
+                logInfo('[SalesforceRetryProcessor] Scheduled recording attachment retry', {
+                    attempt: newRetryCount + 1,
+                    nextRetryAt
+                });
             }
         }
     }

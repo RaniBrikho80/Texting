@@ -108,6 +108,11 @@ CREATE TABLE IF NOT EXISTS salesforce_submissions (
   qa_discrepancies JSONB, -- Differences found between real-time and QA submissions
   qa_performed_at TIMESTAMPTZ,
   
+  -- Recording attachment tracking
+  recording_url TEXT, -- URL to call recording from Ultravox
+  recording_attached_at TIMESTAMPTZ, -- When recording was successfully attached to Salesforce
+  recording_attachment_error TEXT, -- Error details if recording attachment failed
+  
   -- Timestamps
   submitted_at TIMESTAMPTZ DEFAULT NOW(),
   created_at TIMESTAMPTZ DEFAULT NOW(),
@@ -127,11 +132,15 @@ CREATE INDEX IF NOT EXISTS idx_salesforce_submissions_org_date_status
   ON salesforce_submissions(organization_id, submitted_at DESC, submission_status);
 
 
--- Table 4: Salesforce retry queue for failed submissions
+-- Table 4: Salesforce retry queue for failed submissions and async jobs
 -- Manages async retry processing with exponential backoff
 CREATE TABLE IF NOT EXISTS salesforce_retry_queue (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   salesforce_submission_id UUID NOT NULL REFERENCES salesforce_submissions(id) ON DELETE CASCADE,
+  
+  -- Job type and payload
+  job_type TEXT DEFAULT 'submission', -- 'submission' (SF object creation), 'recording_attachment' (attach recording to SF)
+  payload JSONB DEFAULT '{}'::jsonb, -- Job-specific data (e.g., ultravox_call_id, recording_url for recording jobs)
   
   -- Retry scheduling
   retry_attempt INTEGER DEFAULT 0,

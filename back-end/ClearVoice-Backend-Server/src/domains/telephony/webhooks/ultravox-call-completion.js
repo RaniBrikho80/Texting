@@ -6,6 +6,7 @@ import billingService from '../../billing/services/BillingService.js';
 import crypto from 'crypto';
 import { analyzeTranscriptWithAI } from '../../analytics/services/ai-transcript-analyzer.js';
 import activeCallsSocketEmitter from '../services/ActiveCallsSocketEmitter.js';
+import SalesforceRecordingAttachmentService from '../../integrations/services/SalesforceRecordingAttachmentService.js';
 
 const supabase = createClient(
     process.env.SUPABASE_URL,
@@ -609,6 +610,70 @@ export async function handleUltravoxCallCompletion(req, res) {
         } catch (recordingError) {
             logWarn('UltravoxWebhook', `Failed to process recording for call ${ultravoxCallId}: ${recordingError.message}`);
             // Don't fail the entire webhook if recording processing fails
+        }
+
+        // === SALESFORCE RECORDING ATTACHMENT: Enqueue async job to attach recording to SF ===
+        // If this call has a Salesforce submission, enqueue a job to attach the recording
+        try {
+            // Check if there's a successful Salesforce submission for this call
+            const { data: salesforceSubmission, error: sfSubmissionError } = await supabase
+                .from('salesforce_submissions')
+                .select('id, salesforce_record_id, salesforce_object_type, recording_attached_at, organization_id')
+                .eq('ultravox_call_id', ultravoxCallId)
+                .eq('submission_status', 'success')
+                .not('salesforce_record_id', 'is', null)
+                .is('recording_attached_at', null) // Only if recording not already attached
+                .single();
+
+            if (!sfSubmissionError && salesforceSubmission) {
+                // Get recording URL from calls table
+                const { data: callWithRecording } = await supabase
+                    .from('calls')
+                    .select('recording_url')
+                    .eq('ultravox_call_id', ultravoxCallId)
+                    .single();
+
+                if (callWithRecording && callWithRecording.recording_url) {
+                    // First, update salesforce_submissions with recording_url
+                    await supabase
+                        .from('salesforce_submissions')
+                        .update({
+                            recording_url: callWithRecording.recording_url
+                        })
+                        .eq('id', salesforceSubmission.id);
+
+                    // Enqueue recording attachment job
+                    const { error: enqueueError } = await supabase
+                        .from('salesforce_retry_queue')
+                        .insert({
+                            salesforce_submission_id: salesforceSubmission.id,
+                            job_type: 'recording_attachment',
+                            payload: {
+                                ultravox_call_id: ultravoxCallId,
+                                recording_url: callWithRecording.recording_url,
+                                salesforce_record_id: salesforceSubmission.salesforce_record_id,
+                                object_type: salesforceSubmission.salesforce_object_type,
+                                organization_id: salesforceSubmission.organization_id
+                            },
+                            next_retry_at: new Date().toISOString(), // Process immediately
+                            queue_status: 'pending'
+                        });
+
+                    if (enqueueError) {
+                        logError('UltravoxWebhook', `Failed to enqueue recording attachment job for call ${ultravoxCallId}`, {
+                            error: enqueueError.message
+                        });
+                    } else {
+                        logInfo('UltravoxWebhook', `✅ Enqueued Salesforce recording attachment job for call ${ultravoxCallId}`, {
+                            submissionId: salesforceSubmission.id,
+                            recordId: salesforceSubmission.salesforce_record_id
+                        });
+                    }
+                }
+            }
+        } catch (sfRecordingError) {
+            logError('UltravoxWebhook', `Error enqueueing Salesforce recording attachment: ${sfRecordingError.message}`);
+            // Don't fail the webhook if recording attachment enqueueing fails
         }
 
         // === VICIDIAL INTEGRATION: Send transfer data to configured endpoint ===
