@@ -934,24 +934,31 @@ class PhoneBookService {
                          .order('contact_count', { ascending: false })
                          .order('name', { ascending: true });
 
-            // Apply pagination
-            if (filters.limit) {
+            // Apply pagination if limit is provided
+            // If no limit is provided, return all entries (for phone book directory UI)
+            if (filters.limit && filters.offset !== undefined) {
+                query = query.range(filters.offset, filters.offset + filters.limit - 1);
+            } else if (filters.limit) {
                 query = query.limit(filters.limit);
             }
 
-            if (filters.offset) {
-                query = query.range(filters.offset, filters.offset + (filters.limit || 50) - 1);
-            }
-
-            const { data, error } = await query;
+            // Use count: 'exact' to get total count in the same query
+            const { data, error, count } = await query.select('*', { count: 'exact' });
 
             if (error) {
                 logError('PhoneBookService', 'Error getting entries', error);
                 throw new Error(`Failed to get entries: ${error.message}`);
             }
 
-            logDebug('PhoneBookService', 'Entries retrieved successfully', { count: data?.length || 0 });
-            return { success: true, data: data || [] };
+            logDebug('PhoneBookService', 'Entries retrieved successfully', { 
+                returned: data?.length || 0,
+                total: count || 0
+            });
+            return { 
+                success: true, 
+                data: data || [],
+                total: count || 0 // Return total count from database
+            };
 
         } catch (error) {
             logError('PhoneBookService', 'getEntries failed', error);

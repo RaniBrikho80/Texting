@@ -353,7 +353,7 @@ router.get('/receptionists/:receptionistId/phone-book/entries',
       
       const pagination = {
         page: parseInt(req.query.page) || 1,
-        limit: parseInt(req.query.limit) || 20,
+        limit: req.query.limit ? parseInt(req.query.limit) : null, // No default limit - return all entries if not specified
         sortBy: req.query.sort_by || 'name',
         sortOrder: req.query.sort_order || 'asc'
       };
@@ -399,7 +399,7 @@ router.get('/receptionists/:receptionistId/phone-book/entries',
         searchQuery: req.query.search,
         emergencyOnly: req.query.is_emergency === 'true',
         limit: pagination.limit,
-        offset: (pagination.page - 1) * pagination.limit
+        offset: pagination.limit ? (pagination.page - 1) * pagination.limit : undefined
       };
 
       const result = await phoneBookService.getEntries(organizationId, filters);
@@ -413,8 +413,8 @@ router.get('/receptionists/:receptionistId/phone-book/entries',
         data: result.data || [],
         pagination: {
           page: pagination.page,
-          limit: pagination.limit,
-          total: result.data?.length || 0
+          limit: pagination.limit || result.data?.length || 0, // Show actual returned count if no limit
+          total: result.total || 0 // Total count from single efficient query
         }
       });
     } catch (error) {
