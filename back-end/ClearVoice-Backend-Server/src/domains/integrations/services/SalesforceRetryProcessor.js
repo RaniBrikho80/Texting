@@ -58,7 +58,7 @@ class SalesforceRetryProcessor {
                 .limit(this.MAX_BATCH_SIZE);
 
             if (fetchError) {
-                logError('[SalesforceRetryProcessor] Error fetching retry queue:', fetchError);
+                logError('SalesforceRetryProcessor', 'Error fetching retry queue', { error: fetchError });
                 return;
             }
 
@@ -75,7 +75,7 @@ class SalesforceRetryProcessor {
 
             logInfo('[SalesforceRetryProcessor] Retry processing complete');
         } catch (error) {
-            logError('[SalesforceRetryProcessor] Error in processRetries:', error);
+            logError('SalesforceRetryProcessor', 'Error in processRetries', { error });
         }
     }
 
@@ -145,7 +145,7 @@ class SalesforceRetryProcessor {
             });
 
         } catch (error) {
-            logError(`[SalesforceRetryProcessor] Retry failed for submission ${salesforce_submission_id}:`, error);
+            logError('SalesforceRetryProcessor', `Retry failed for submission ${salesforce_submission_id}`, { error });
 
             const newRetryCount = retry_count + 1;
 
@@ -163,7 +163,11 @@ class SalesforceRetryProcessor {
                     })
                     .eq('id', salesforce_submission_id);
 
-                logError(`[SalesforceRetryProcessor] Max retries reached for submission ${salesforce_submission_id}`);
+                logError('SalesforceRetryProcessor', `Max retries reached for submission ${salesforce_submission_id}`, { 
+                    submissionId: salesforce_submission_id,
+                    retryCount: newRetryCount,
+                    errorMessage: error.message
+                });
             } else {
                 const nextRetryAt = this.calculateNextRetry(newRetryCount);
                 await this.updateRetryItem(id, newRetryCount, nextRetryAt, error.message);
@@ -274,7 +278,11 @@ class SalesforceRetryProcessor {
             .eq('id', id);
 
         if (error) {
-            logError('[SalesforceRetryProcessor] Error updating retry item:', error);
+            logError('SalesforceRetryProcessor', 'Error updating retry item', { 
+                retryItemId: id, 
+                newRetryCount, 
+                error 
+            });
         }
     }
 
@@ -289,7 +297,11 @@ class SalesforceRetryProcessor {
             .eq('id', id);
 
         if (error) {
-            logError('[SalesforceRetryProcessor] Error marking retry item as failed:', error);
+            logError('SalesforceRetryProcessor', 'Error marking retry item as failed', { 
+                retryItemId: id, 
+                errorMessage, 
+                error 
+            });
         }
     }
 
@@ -300,7 +312,10 @@ class SalesforceRetryProcessor {
             .eq('id', id);
 
         if (error) {
-            logError('[SalesforceRetryProcessor] Error removing item from queue:', error);
+            logError('SalesforceRetryProcessor', 'Error removing item from queue', { 
+                retryItemId: id, 
+                error 
+            });
         }
     }
 }
