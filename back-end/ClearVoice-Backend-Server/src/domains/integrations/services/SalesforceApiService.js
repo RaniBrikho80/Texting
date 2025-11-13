@@ -382,7 +382,8 @@ class SalesforceApiService {
 
     /**
      * Check if intake data is complete for Mike Morse Law Firm
-     * Complete intake has all 12 required fields
+     * Complete intake has 8 required fields (matches intake agent prompt)
+     * Additional optional fields: treatment, lead_source, police_report_number, kluiq_id
      */
     isCompleteIntake(intakeData) {
         const requiredFields = [
@@ -393,11 +394,7 @@ class SalesforceApiService {
             'case_type',
             'incident_date',
             'incident_summary',
-            'injured',
-            'treatment',
-            'lead_source',
-            'police_report_number',
-            'kluiq_id'
+            'injured'
         ];
 
         const missingFields = requiredFields.filter(field => 
