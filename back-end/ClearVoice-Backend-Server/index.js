@@ -3706,7 +3706,8 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
                 // NEW: Enhanced phone book lookup for receptionist calls using target and transfer_notes
                 // Use target field for phone book lookup if provided, otherwise fall back to reason
                 const phoneBookQuery = target || reason;
-                if (!transferMode && phoneBookQuery) {
+                // Run phone book lookup if: 1) no transfer mode set, OR 2) softphone mode but no number (receptionist calls)
+                if ((!transferMode || (transferMode === 'softphone' && !transferNumber)) && phoneBookQuery) {
                     console.log('Checking if this is a receptionist call for phone book lookup:', {
                         callId,
                         reason,
