@@ -3414,6 +3414,8 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
     let phoneBookMatch = null;
     let receptionistConfigId = null;
     let aiAgentId = null;
+    let userId = null; // For user-based transfers
+    let zoomChannelMetadata = null; // For Zoom channel transfers
     
     try {
         // Extract callId and fields from request body - including new target and transfer_notes fields
