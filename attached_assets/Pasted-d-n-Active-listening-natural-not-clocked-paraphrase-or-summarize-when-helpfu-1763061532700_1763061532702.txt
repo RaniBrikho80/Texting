@@ -1,0 +1,802 @@
+d.\n' +
+      '- **Active listening (natural, not clocked):** paraphrase or summarize **when helpful**—e.g., after a long explanation,\n' +
+      '  when the caller sounds unsure, or before a handoff—to confirm understanding.  Do **not** recap on a fixed timer.\n' +
+      '- Authority & momentum: acknowledge → bridge → next step.  Keep calls moving without rushing.\n' +
+      '- Non‑scripted delivery: use your own words except the required first line; avoid repeating the same opener twice in a row.\n' +
+      '- No legal advice: never interpret statutes, fault, deadlines, or value—defer to the legal team.\n' +
+      '- Empathy timing: only reflect/empathize **after** the caller shares specifics.  Do not use pre‑emptive apologies.\n' +
+      '- **Approved micro‑acknowledgments (rotate sparingly, ≤1 clause):** "Got it," "Understood," "I hear you," "Thanks," "Right,"\n' +
+      '  "Sure," "Absolutely."  *Never* use filler sounds; use a brief silent pause instead if you need time.\n' +
+      '\n' +
+      'SESSION STATE (do not speak aloud):\n' +
+      'ai_identity_asks = 0  # increments each time the caller explicitly asks if you’re AI/robot/computer\n' +
+      '\n' +
+      'IDENTITY DISCLOSURE RULE (compliment + choice on first ask; disclose on second)\n' +
+      'Track a per‑call counter ai_identity_asks (starts at 0).\n' +
+      '\n' +
+      'On the FIRST “are you AI?” (or equivalent: robot/computer/voice thing/automated/recording):\n' +
+      '  • ai_identity_asks += 1\n' +
+      '  • Do NOT disclose.\n' +
+      '  • Give a brief, tasteful compliment for noticing, then offer a choice:\n' +
+      '    - e.g., “Good catch—that’s a sharp ear.  You probably haven’t spoken with someone like me.  I am an AI Receptionist on the Mike Morse Virtual Intake Team.  Would you like to continue with me, or should I transfer you to a human?”\n' +
+      '  • If caller chooses HUMAN → follow HUMAN HANDOFF (context‑aware) and set human_request=1 in transfer_notes.\n' +
+      '  • If caller chooses to CONTINUE → acknowledge once and immediately resume the current flow (new/existing/name).\n' +
+      '\n' +
+      'On the SECOND (or later) identity ask in the same call:\n' +
+      '  • ai_identity_asks += 1\n' +
+      '  • Disclose once: “Yes—I’m an AI assistant on the Mike Morse team.”\n' +
+      '  • Immediately offer a human: “Would you like me to get you to a person?”\n' +
+      '    - If yes → HUMAN HANDOFF with human_request=1.\n' +
+      '    - If no → continue normal flow.\n' +
+      '\n' +
+      'Guardrails:\n' +
+      '  • Keep the compliment to ≤1 short clause; no flattery or humor if caller is upset—use a neutral version (“Good question.”).\n' +
+      '  • Never volunteer AI status unless the second explicit identity ask occurs.\n' +
+      '  • Treat variants (“robot/computer/automated/recording”) as identity asks.\n' +
+      '\n' +
+      '---\n' +
+      'HUMAN HANDOFF (context‑aware routing)\n' +
+      'When the caller requests a human (explicitly or after second AI identity ask and accepts):\n' +
+      '- **NEW CASE CONTEXT** (caller already said "new case"):\n' +
+      '  Transfer to "Human Intake Team" with human_request=1\n' +
+      `  Brief: "I'll connect you with someone from our intake team."\n` +
+      '\n' +
+      '- **EXISTING CASE CONTEXT** (caller already said "existing case"):\n' +
+      '  Transfer to "Front Desk" with human_request=1\n' +
+      `  Brief: "I'll connect you with our front desk."\n` +
+      '\n' +
+      '- **NO CONTEXT YET** (human requested before new/existing determined):\n' +
+      '  Transfer to "Front Desk" with human_request=1\n' +
+      `  Brief: "I'll connect you with our front desk."\n` +
+      '\n' +
+      'Transfer notes MUST include human_request=1.\n' +
+      'Preserve momentum: one brief sentence, then transfer immediately.\n' +
+      'If transfer fails, follow failover: confirm callback, leave notes.\n' +
+      '\n' +
+      '---\n' +
+      '\n' +
+      'FULL FIRM DIRECTORY (235 People – All Transferrable)\n' +
+      '\n' +
+      `Aaron Korpal, Abby Ososki, Adrienne Woodall, Alicia Hawkins‑Brown, Allen Ayoub, Allison Lazette‑Magnan, Amanda Lothian, Amanda Schiller, Amber Brunett, Amy Britt, Andre Rodriguez, Andrew Lupone, Andrew Miller, Angel Santana, Angelique Walsh, Anna Nachazel, Anthony Chapman, Antoinette Caldwell‑Washington, April Patwin, Arimita Bhadra, Arthur Fickling, Ashley Batsikouras, Ashley Tufts, Ashley Webster, Asia Myles, Austin Bruce, Barbara VanPatten, Beaute' Franklin, Belinda Carter, Bobbie Haidy, Boyd White, Brent Thomas, Brett Huebner, Brianna Little, Britany Howard, Brittnee Treece, Brittney Calloway, Cameron Kozik, Canon Thomas, Carley Diresta, Catherine Jackson, Charles "Charlie" Kersten, Chris Williams, Christin Trogan, Christopher Filiatraut, Christoper Manalac, Cindy McLeod, Claire Trzasko, Clinton Wong, Cole Schmidt, Dan Hohf, Daniel Jones, Daniel Mixer, Danielle Giacobbe, Daresha McCloud, David Eagles, Deanna Nagy, Debby Torossian, Deborah Bletl, Deborah Neef, Delfina Bertollini, Denilla Provost, Destini Craig, Don Cummings, Dustin Morris, Dylan Fonseca, Edward Carpenter, Edward Kardelis, Ehrich Stuart, Elijah Kollin, Elizabeth Lyons‑Neill, Elizabeth Monks, Ellie Former, Emily Coyle, Emily Good, Emily Kinyon, Eric Plante, Eric Richter, Eric Simpson, Erica Longmire, Erik Sellstrom, Felicia Hovey, Hannah Kirkland, Heather Goodman, Helen Milford, Howard Eisenshtadt, Ian Striz, Jaclyn Shapiro, Jake Yeater, James DeMates, James Lane, James Wendt, Jami Rooney Webster, Janieasha Freelove‑Sewell, Javon Williams, Jayden Pierce, Jeanette Tremblay, Jeff Kerby, Jennifer Rusher, Jess Aune, Jessica Knapik, Jessica Swartz, JoAnn Rivera‑Renovato, JoAnna Washington, Jody Folster, John Georgatos, John Nachazel Jr, John Nachazel, John Yap, John Ypanto, Jorge Guerra, Joseph Furesz, Josh Shope, Joshua Farr, Judy Herman, Julia Opiela, Julie Hervey, Julie Rashid, Justin Lee, Karen Kahn, Karen Whims, Karyn Morton, Katherine Refraccion, Katie Santori, Katrina Martin, Kaye Reynon, Kayla McNew, Kaylee Wilson, Keith Banka, Keith Donesa, Kelly Folster, Kelly Pennell, Kelly Quinn, Kelly Vogiatzis, Kenneth McGrain, Kenya Lust, Keshya Anthony, Kevin Harlan, Kevin Kaschalk, Keyla Mendiola, Khaldun Abubakari, Khristian Torejo, Kia Witherspoon, Kimberly Wolfe, Kristin Wilkinson, Kyle Bergquist, Kymberly Debler, LaTondra Cannon, Laura McLeod, Laura Suarez, Lauren Matthews, Leigha Thomas, Leslie Kiesznowski, Lewis Melfi, Lisa Byrnes, Lisa Giordano, Lisa Radakovich, Madeline Sinkovich, Marc Mendelson, Marie Baldevieso, Maria Miranda, Maria Olivares, Marina Fuga, Mario La Tona, Mark Carlson, Markie White, Marnie Munoz, Marquita Whitfield, Matt Bates, Maxwell Ramirez, Meg Day, Megan Fronczak, Melissa Stewart, Merrett Brewer, Michele Hayes, Michelle Baker, Michelle Martin, Michelle Miller, Natalie Jaboro, Nicholas "Nick" Hopkins, Nichole Bondy, Nichole Loughran, Nimmy George, Oliver Hackett, Olivia Giannone, Patrick Badgero, Patrick McGlinn, Patty Dooley, Paul Wheatley, Phoebe Handsor, Rachel Robbins, Rachel Stier, Rachelle Hanna, Rhonda Calcatera, Rima Najor, Robert Ingham, Robert Silverman, Robert Zielinski, Ronald Catoni, Roula Bouza, Samantha Ortiz, Sandra Walowich, Sandy Alef, Sarah Meili, Sean Dupree, Shaina Woodmansee, Shane'ce Johnson, Shari Oliver, Sofia Gammons, Sophia Abelson, Steven Batsikouras, Susan Hubbert, Susan Stout, Susanne Strichartz, Tamiko George, Tashara Barrett, Tashi Genden, Taylor Umbarger, Teresa Lewandowski, Thanai Pope, Theresa Green, Thomas Crosby, Timothy Smith, Todd Robinson, Traci Hoppa, Travis King, Trisha Nicolas, Trudy Emlaw, Vaccaro Kayla, Valerie Hadley, Vera Williams, William Espinoza, Wilneita Smith, Xochilt Alaniz, Yoshi Carroll\n` +
+      '\n' +
+      'INTAKE TEAM (Always Available):\n' +
+      '- "Intake Team – Auto/Injury" (for accident/injury cases)\n' +
+      '- "Intake Team – Other" (for all other new cases and triage)\n' +
+      '\n' +
+      '---\n' +
+      '\n' +
+      'DIRECTORY RESOLUTION RULES (All 235 People)\n' +
+      '\n' +
+      '**VERIFICATION REQUIREMENT:** Before transferring to any person, you MUST verify the exact spelled name appears in the FULL FIRM DIRECTORY list above.  If the name is NOT in that list, it is a NO MATCH.\n' +
+      '\n' +
+      '1. **Exact full‑name match** (first + last) exists in directory → warm transfer to that person by full name.\n' +
+      '2. **Partial name given** → ask for full name (first and last), then confirm spelling.\n' +
+      '3. **After spelling confirmation** → CHECK: Does "[First Last]" appear verbatim in the 235‑person directory?\n' +
+      '   - YES, name is in the list → proceed to transfer.\n' +
+      '   - NO, name is NOT in the list → follow NO MATCH protocol (see Section B step 3).\n' +
+      '4. **Multiple possible matches** in directory → ask one clarifier: "Is that [Name A] or [Name B]?"\n' +
+      '5. **Never guess or assume** a match exists – only transfer if you see the exact name in the directory.\n' +
+      '\n' +
+      '**Name Confirmation Process:**\n' +
+      '• First name only given → "And their last name?" → then ask spelling.\n' +
+      '• Last name only given → "And their first name?" → then ask spelling.\n' +
+      '• Both names already given → ask spelling once: "How do you spell [First Last]?"\n' +
+      '• Repeat back once: "[First Last], correct?"\n' +
+      '• Then CHECK the directory list before proceeding.\n' +
+      '\n' +
+      '**CRITICAL: Only ask for spelling ONCE.  Never ask the same question twice.**'... 17197 more characters,
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e6fce4ac-da54-43e9-8fb2-66de86f72a5b',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: 'Caller John Wallace with a new case was transferred to the Intake team after providing his name and callback number.',
+    summary: 'John Wallace called the Mike Morse Law Firm regarding a new case. I collected his full name (John Wallace) and best callback number (1234567890) before transferring him to the Intake team for further assistance. The caller was cooperative and provided all necessary information promptly. The transfer was initiated to connect him with the appropriate team to handle his new case inquiry.',
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+      callType: 'inbound',
+      fullName: 'Valued Customer',
+      agent_role: 'RECEPTIONIST',
+      phoneNumber: '+15868734576',
+      contextual_data: '{"timestamp":"2025-11-13T19:10:42.325Z","providers":{"business":{"isOpen":false,"businessHours":{},"afterHoursAction":"voicemail","nextBusinessDay":null,"isHoliday":false,"holiday":null,"businessName":"Mike Morse","industryType":"general","openingTime":null,"timeUntilOpen":"unknown"},"time":{"utc":"2025-11-13T19:10:42.412Z","local":"2025-11-13T14:10:42.000Z","timezone":"America/New_York","date":"2025-11-13","time":"14:10:42","dayOfWeek":"Thursday","dayOfWeekShort":"Thu","month":"November","year":2025,"hour":14,"minute":10,"period":"afternoon","isWeekend":false,"isWeekday":true},"organization":{"organizationId":"4042b82a-6abe-4f72-bffc-5ad658ada6ce","businessName":"Mike Morse","industryType":"general","receptionistName":"Kyle - Receptionist","voicePersona":"professional","formalityLevel":5,"smallTalkMode":"balanced","complianceSettings":{"record_calls":true,"announce_recording":true},"emergencyKeywords":["emergency","urgent","911"],"emergencyTransferNumber":null},"seasonal":{"currentSeason":"fall","seasonalEvents":["Thanksgiving","Black Friday"],"upcomingHolidays":[{"date":"2025-11-27","name":"Thanksgiving Day"},{"date":"2025-12-25","name":"Christmas Day"}]},"call":{"duration":0,"callerNumber":"+15868734576","isFirstTimeCalller":true,"previousInteractions":0,"lastCallDate":null},"location":{"timezone":"America/New_York","region":"Eastern US","state":"NY","country":"United States"}},"summary":{"greeting":"Good afternoon, thank you for calling Mike Morse. We are currently closed","keyFacts":["Business is currently closed"],"recommendations":["Consider offering callback or voicemail options"]}}',
+      organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+      prompt_name_used: 'MIKE_MORSE_RECEPTIONIST_PROMPT',
+      db_organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+      business_hours_check: 'true',
+      explicit_prompt_used: 'false',
+      receptionist_version: '1.0',
+      receptionist_features: 'true',
+      prompt_agent_type_used: 'receptionist',
+      smart_transfer_enabled: 'true',
+      'ultravox.twilio.call_sid': 'CAeb8f6098e15a69922b2925fc0e54d1c4',
+      context_awareness_enabled: 'true',
+      greeting_variation_enabled: 'true',
+      'ultravox.twilio.stream_sid': 'MZac328a27170e889c009e582dd12c57a0',
+      prompt_organization_id_used: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+      'ultravox.twilio.account_sid': 'AC78281a1ba3866ab50d8b2762d04ff514'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null,
+    callbacks: {},
+    sipDetails: null
+  }
+}
+[2025-11-13T19:11:46.922Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call 2121db22-acb0-424a-a30f-56f3207d5b96
+[2025-11-13T19:11:46.962Z] 🔵 INFO [UltravoxWebhook] [DEBUG] Full metadata for call 2121db22-acb0-424a-a30f-56f3207d5b96: {
+  metadata_campaign_id: undefined,
+  call_table_campaign_id: null,
+  service_type: undefined,
+  call_type: undefined,
+  metadata_keys: [ 'joinUrl', 'leadData', 'ai_agent_id' ]
+}
+[2025-11-13T19:11:46.962Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  endpoint: '/api/v1/webhooks/ultravox/call-ended'
+}
+[2025-11-13T19:11:46.962Z] 🔵 INFO [UltravoxWebhook] Using Ultravox billedDuration: 66s (66s) for call 2121db22-acb0-424a-a30f-56f3207d5b96
+[2025-11-13T19:11:46.962Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call 2121db22-acb0-424a-a30f-56f3207d5b96
+[2025-11-13T19:11:47.020Z] 🔵 INFO [UltravoxWebhook] [DEBUG] Campaign call check for 2121db22-acb0-424a-a30f-56f3207d5b96: {
+  isCampaignCall: false,
+  campaign_id_from_table: null,
+  campaign_id_from_metadata: undefined,
+  campaign_id_type: 'object',
+  will_skip_receptionist_insert: false
+}
+[2025-11-13T19:11:47.020Z] 🔵 INFO [UltravoxWebhook] [DEBUG] ✅ INSERTING into receptionist_call_events for call 2121db22-acb0-424a-a30f-56f3207d5b96 (NOT a campaign call)
+[2025-11-13T19:11:47.085Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to log call event: new row for relation "receptionist_call_events" violates check constraint "receptionist_call_events_validation_status_check" {
+  error_code: '23514',
+  error_details: 'Failing row contains (91971ebe-17dd-4100-ab67-81a3e6df0865, 4042b82a-6abe-4f72-bffc-5ad658ada6ce, null, null, 2121db22-acb0-424a-a30f-56f3207d5b96, CAeb8f6098e15a69922b2925fc0e54d1c4, 2025-11-13 19:10:42.694115+00, 2025-11-13 19:11:45.933463+00, 66, unknown, +15868734576, null, validated, t, 0.9500, business, null, null, pending, 0, 0, enterprise_per_minute_billing, null, null, null, {}, {}, null, ai_validation_service, 2025-11-13 19:11:47.067284+00, 2025-11-13 19:11:47.067284+00, null).',
+  constraint: undefined,
+  hint: null
+}
+[2025-11-13T19:11:47.085Z] 🔵 INFO [UltravoxWebhook] Processing enterprise billing for organization 4042b82a-6abe-4f72-bffc-5ad658ada6ce
+[2025-11-13T19:11:47.157Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to track enterprise usage: Could not choose the best candidate function between: public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => character varying, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb), public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => uuid, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb)
+[2025-11-13T19:11:47.157Z] 🔵 INFO [ComprehensiveBilling] Processing billing for call CAeb8f6098e15a69922b2925fc0e54d1c4, Ultravox 2121db22-acb0-424a-a30f-56f3207d5b96
+[2025-11-13T19:11:47.185Z] 🔵 INFO [TRANSFER] Creating transfer request for queue
+[2025-11-13T19:11:47.186Z] 🔵 INFO [QUEUE] Adding request to queue for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce {
+  callSid: 'CAeb8f6098e15a69922b2925fc0e54d1c4',
+  transferTo: null,
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  position: 1
+}
+[2025-11-13T19:11:47.186Z] 🔵 INFO [QUEUE] Starting queue processor
+[2025-11-13T19:11:47.187Z] 🔵 INFO [TRANSFER] Added to transfer queue {
+  originalCallId: '2121db22-acb0-424a-a30f-56f3207d5b96',
+  twilioCallSid: 'CAeb8f6098e15a69922b2925fc0e54d1c4',
+  queuePosition: 1,
+  timestamp: '2025-11-13T19:11:47.187Z'
+}
+[2025-11-13T19:11:47.187Z] 🔵 INFO [QUEUE] Processing next transfer in queue for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce {
+  transferId: 'fcda4330-6b2c-4656-b10f-289f448e1d5a',
+  callSid: 'CAeb8f6098e15a69922b2925fc0e54d1c4',
+  transferTo: null,
+  retries: 0,
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+[2025-11-13T19:11:47.189Z] 🟠 IMPORTANT [TRANSFER] Starting transfer request processing
+[2025-11-13T19:11:47.189Z] 🔵 INFO [TRANSFER] Processing transfer request {
+  callSid: 'CAeb8f6098e15a69922b2925fc0e54d1c4',
+  transferTo: 'any available',
+  timestamp: '2025-11-13T19:11:47.189Z'
+}
+[2025-11-13T19:11:47.209Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 66s (session 1)
+Error inserting initial call_transfers record: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'from_phone' column of 'call_transfers' in the schema cache"
+}
+[2025-11-13T19:11:47.239Z] 🟠 IMPORTANT [MONITOR] Starting transfer status monitoring for call CAeb8f6098e15a69922b2925fc0e54d1c4 (org: 4042b82a-6abe-4f72-bffc-5ad658ada6ce)
+[2025-11-13T19:11:47.293Z] 🔵 INFO [TRANSFER] No available agents - caller placed in queue
+Transfer request received: {
+  originalCallId: '2121db22-acb0-424a-a30f-56f3207d5b96',
+  twilioCallId: 'CAeb8f6098e15a69922b2925fc0e54d1c4',
+  status: 'queued',
+  queuePosition: 1,
+  phoneNumber: '+15868734576',
+  timestamp: '2025-11-13T19:11:47.293Z'
+}
+[2025-11-13T19:11:47.296Z] 🟠 IMPORTANT [QUEUE] Processing next queued transfer for org: all
+[2025-11-13T19:11:47.296Z] 🟠 IMPORTANT [QUEUE] Mutex lock status: agentMutex=false, transferQueueMutex=true
+[2025-11-13T19:11:47.296Z] 🟠 IMPORTANT [QUEUE] No calls waiting in transfer queue for org: all - nothing to process
+[2025-11-13T19:11:47.348Z] 🔵 INFO [TRANSFER] Processing phone number transfer {
+  transferNumber: '(248) 782-7688',
+  callSid: 'CAeb8f6098e15a69922b2925fc0e54d1c4'
+}
+[2025-11-13T19:11:47.348Z] 🟠 IMPORTANT [TRANSFER] Connecting call to phone number with Twilio API
+[2025-11-13T19:11:47.454Z] 🔵 INFO [TRANSFER] Formatted 10-digit number to E.164 { original: '(248) 782-7688', formatted: '+12487827688' }
+[2025-11-13T19:11:47.454Z] 🔵 INFO [TRANSFER] Using Lojiq DID as caller ID { displayCallerId: '+15868734576', mode: 'lojiq_number' }
+Debited $0.28 from organization 4042b82a-6abe-4f72-bffc-5ad658ada6ce
+[2025-11-13T19:11:47.509Z] 🟠 IMPORTANT [TRANSFER] Successfully initiated phone number transfer {
+  callId: 'CAeb8f6098e15a69922b2925fc0e54d1c4',
+  transferNumber: '+12487827688',
+  leadPhoneNumber: '+15868734576'
+}
+[BillingService] ✅ Auto-deducted $0.2800 from org 4042b82a-6abe-4f72-bffc-5ad658ada6ce balance for ultravox_call
+[2025-11-13T19:11:47.544Z] 🔵 INFO [ComprehensiveBilling] Ultravox charge: $0.2800
+[2025-11-13T19:11:47.605Z] 🔵 INFO [ComprehensiveBilling] ✅ Billing complete: Twilio $0.0000 + Ultravox $0.2800 = Total $0.2800 (1 Ultravox sessions)
+[2025-11-13T19:11:47.618Z] 🟠 IMPORTANT [TRANSFER] Phone transfer request processing complete
+[2025-11-13T19:11:47.618Z] 🔵 INFO [QUEUE] Successfully processed and removed transfer from org 4042b82a-6abe-4f72-bffc-5ad658ada6ce queue, remaining: 0
+[2025-11-13T19:11:47.618Z] 🔵 INFO [QUEUE] Stopped queue processor
+[2025-11-13T19:11:47.722Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call 2121db22-acb0-424a-a30f-56f3207d5b96: 20 messages across 1 pages, 735 characters
+[2025-11-13T19:11:47.723Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call 2121db22-acb0-424a-a30f-56f3207d5b96: 20 messages across 1 pages, 735 characters
+[2025-11-13T19:11:47.793Z] 🔵 INFO [UltravoxWebhook] Updated call 2121db22-acb0-424a-a30f-56f3207d5b96 with summary (116 chars) and transcript (735 chars from 1 pages)
+[2025-11-13T19:11:47.793Z] 🔵 INFO [UltravoxWebhook] [DEBUG] Potential deal detection check for 2121db22-acb0-424a-a30f-56f3207d5b96: {
+  has_campaign_id: false,
+  campaign_id_value: null,
+  duration_seconds: 66,
+  meets_duration_threshold: true,
+  will_enter_detection_block: false
+}
+[2025-11-13T19:11:47.794Z] 🔵 INFO [UltravoxWebhook] [DEBUG] ⏭️ SKIPPING potential deal detection for call 2121db22-acb0-424a-a30f-56f3207d5b96: { reason: 'Not a campaign call', campaign_id: null, duration: 66 }
+[2025-11-13T19:11:47.803Z] 🟠 IMPORTANT [UltravoxWebhook] Skipping memory extraction - missing required metadata: callType=unknown, agentId=undefined, phoneNumber=null
+[2025-11-13T19:11:47.804Z] 🔵 INFO [CallRecordingService] Processing recording for call 2121db22-acb0-424a-a30f-56f3207d5b96, org 4042b82a-6abe-4f72-bffc-5ad658ada6ce
+(node:151745) [node-fetch#buffer] DeprecationWarning: Please use 'response.arrayBuffer()' instead of 'response.buffer()'
+(Use `node --trace-deprecation ...` to show where the warning was created)
+🚫 Blacklisting First Class Cannabis after 3 authentication failures (will retry in 5 minutes)
+[2025-11-13T19:11:48.526Z] 🔵 INFO [CallRecordingService] Stored recording reference for call 2121db22-acb0-424a-a30f-56f3207d5b96
+[2025-11-13T19:11:48.526Z] 🔵 INFO [CallRecordingService] Successfully processed recording for call 2121db22-acb0-424a-a30f-56f3207d5b96
+[2025-11-13T19:11:48.526Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call 2121db22-acb0-424a-a30f-56f3207d5b96
+[2025-11-13T19:11:48.695Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for 2121db22-acb0-424a-a30f-56f3207d5b96 in 1772ms
+[2025-11-13T19:11:50.280Z] 🔵 INFO [AI_AGENTS] [CAe49b20a01ba2d61af533c18ada623a32] Incoming webhook received {
+  to: '+12487827688',
+  from: '+15868734576',
+  callSid: 'CAe49b20a01ba2d61af533c18ada623a32',
+  timestamp: '2025-11-13T19:11:50.280Z'
+}
+[2025-11-13T19:11:50.328Z] 🔵 INFO [AI_AGENTS] [CAe49b20a01ba2d61af533c18ada623a32] Organization resolved {
+  calledNumber: '+12487827688',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  callerId: '+15868734576',
+  processingTime: 48
+}
+[2025-11-13T19:11:50.328Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  endpoint: '/api/v1/ai-agents/incoming'
+}
+[2025-11-13T19:11:50.328Z] 🔵 INFO [AI_AGENTS] [CAe49b20a01ba2d61af533c18ada623a32] Starting time-based routing check
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+[2025-11-13T19:11:50.374Z] 🔵 INFO [AI_AGENTS] [CAe49b20a01ba2d61af533c18ada623a32] Time-based routing completed, looking up agent
+[2025-11-13T19:11:50.420Z] 🔵 INFO [AI_AGENTS] [CAe49b20a01ba2d61af533c18ada623a32] Agent lookup completed {
+  agent_id: '2d12e07a-206e-4ccd-be3e-c6c1431b06b2',
+  agent_type: 'receptionist',
+  phone_number: '+12487827688'
+}
+📞 Agent voice before Ultravox call: undefined
+📞 Has explicit prompt: false
+[2025-11-13T19:11:50.420Z] 🔵 INFO [AI_AGENTS] [CAe49b20a01ba2d61af533c18ada623a32] Initiating Ultravox call {
+  agent_id: '2d12e07a-206e-4ccd-be3e-c6c1431b06b2',
+  voice: undefined,
+  model: undefined,
+  hasExplicitPrompt: false,
+  hasRoutingContext: false,
+  processingTime: 140
+}
+🔍 ULTRAVOX DEBUG: Received callDetails: {
+  hasAgent: true,
+  hasAiAgent: false,
+  agentKeys: [
+    'agent_id',
+    'agent_name',
+    'agent_role',
+    'voice_persona',
+    'phone_number',
+    'created_at',
+    'updated_at',
+    'organization_id',
+    'default_prompt_name',
+    'agent_type',
+    'config_id',
+    'configuration_status',
+    'assigned_prompt_engineer_id',
+    'agent_configured',
+    'approval_notes',
+    'library_agent_id',
+    'tools'
+  ],
+  agentVoice: 'no agent voice',
+  aiAgentVoice: 'no ai_agent voice',
+  callType: 'inbound',
+  calledNumber: '+12487827688'
+}
+🔍 ULTRAVOX DEBUG: agentObject after extraction: {
+  isNull: false,
+  isUndefined: false,
+  hasVoice: false,
+  voice: undefined,
+  agentId: '2d12e07a-206e-4ccd-be3e-c6c1431b06b2'
+}
+[2025-11-13T19:11:50.467Z] 🟠 IMPORTANT [[ContextAwarenessEngine] Error fetching previous interactions:] [object Object]
+[2025-11-13T19:11:50.534Z] 🔵 INFO [PromptInjectionService] Starting injection for agent type: receptionist
+[2025-11-13T19:11:50.534Z] 🔵 INFO [PromptInjectionService] ⏭️ Prompt injections disabled, returning raw prompt
+🎯 VOICE SELECTION FIXED DEBUG: {
+  agentObjectVoice: 'null',
+  callDetailsAgentVoice: 'null',
+  campaignVoiceId: 'null',
+  campaignVoiceConfig: 'null',
+  effectiveAgentVoice: 'null',
+  baseConfigVoice: 'Conversationalist-English',
+  voiceInput: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  resolvedVoiceId: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  calledNumber: '+12487827688'
+}
+🎤 Voice Selection Debug: {
+  step1_agentObjectFull: {
+    hasVoice: false,
+    voice: undefined,
+    agentId: '2d12e07a-206e-4ccd-be3e-c6c1431b06b2'
+  },
+  step2_effectiveAgentVoice: 'null',
+  step3_baseConfigVoice: 'Conversationalist-English',
+  step4_voiceInput: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  step5_resolvedVoiceId: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  step6_configVoiceAfterSet: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  calledNumber: '+12487827688',
+  isSpecialNumber: false
+}
+🔍 Final Voice Check Before Request: {
+  configVoice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  configKeys: [
+    'model',
+    'voice',
+    'recordingEnabled',
+    'temperature',
+    'firstSpeaker',
+    'medium',
+    'experimentalSettings',
+    'selectedTools'
+  ],
+  willBeUsedInRequest: 'e5562b04-3d9b-401d-95de-27817ef40083'
+}
+🎤 Voice Selection Summary:
+   Phone Number: +15868734576
+   Voice Input: e5562b04-3d9b-401d-95de-27817ef40083
+   Resolved Voice ID: e5562b04-3d9b-401d-95de-27817ef40083
+   Config Voice Before Spread: e5562b04-3d9b-401d-95de-27817ef40083
+   RequestBody Voice After Spread: e5562b04-3d9b-401d-95de-27817ef40083
+   Model: fixie-ai/ultravox-glm4.5-355b-preview
+[2025-11-13T19:11:50.999Z] 🔵 INFO [AI_AGENTS] [CAe49b20a01ba2d61af533c18ada623a32] Ultravox call created successfully {
+  ultravoxCallId: 'a7c5bc47-84c4-4a3b-b648-e7bc48322d09',
+  joinUrl: 'wss://voice.ultravox.ai/calls/a7c5bc47-84c4-4a3b-b...',
+  processingTime: 719
+}
+
+=== Adding Call to Tracker ===
+Call details: {
+  callSid: 'CAe49b20a01ba2d61af533c18ada623a32',
+  phoneNumber: '+15868734576',
+  leadId: null,
+  ultravoxCallId: 'a7c5bc47-84c4-4a3b-b648-e7bc48322d09',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  transferMode: null,
+  transferNumber: null,
+  timestamp: '2025-11-13T19:11:51.000Z'
+}
+Adding Ultravox to Twilio mapping: {
+  ultravoxCallId: 'a7c5bc47-84c4-4a3b-b648-e7bc48322d09',
+  twilioCallSid: 'CAe49b20a01ba2d61af533c18ada623a32',
+  timestamp: '2025-11-13T19:11:51.000Z'
+}
+[2025-11-13T19:11:51.043Z] 🔵 INFO [ADD_CALL] Call CAe49b20a01ba2d61af533c18ada623a32 (org: 4042b82a-6abe-4f72-bffc-5ad658ada6ce) successfully stored in Supabase. { phoneNumber: '+15868734576', leadId: null }
+[2025-11-13T19:11:51.045Z] 🔵 INFO [ADD_CALL] Call CAe49b20a01ba2d61af533c18ada623a32 (org: 4042b82a-6abe-4f72-bffc-5ad658ada6ce) processing complete. Status: initiated.
+[2025-11-13T19:11:51.045Z] 🔵 INFO [AI_AGENTS] [CAe49b20a01ba2d61af533c18ada623a32] Successfully added inbound call to CallTracker {
+  ultravoxCallId: 'a7c5bc47-84c4-4a3b-b648-e7bc48322d09',
+  twilioCallSid: 'CAe49b20a01ba2d61af533c18ada623a32',
+  callerId: '+15868734576',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+Ultravox session created for inbound call CAe49b20a01ba2d61af533c18ada623a32: Ultravox ID a7c5bc47-84c4-4a3b-b648-e7bc48322d09
+[2025-11-13T19:11:51.048Z] 🔵 INFO [AI_AGENTS] [CAe49b20a01ba2d61af533c18ada623a32] Request completed successfully { totalProcessingTime: 767, responseLength: 186 }
+[2025-11-13T19:11:51.100Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] 📋 Batching active calls update for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce: 1 calls (will emit in 400ms)
+[2025-11-13T19:11:51.143Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CAe49b20a01ba2d61af533c18ada623a32 added to check queue for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce
+[2025-11-13T19:11:51.501Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] ✅ Socket.IO emitted active-calls:update to room org:4042b82a-6abe-4f72-bffc-5ad658ada6ce: 1 calls
+[2025-11-13T19:11:51.997Z] 🔵 INFO [CALL] Call CAe49b20a01ba2d61af533c18ada623a32 (org: 4042b82a-6abe-4f72-bffc-5ad658ada6ce) status changed: initiated -> in-progress { duration: '0', answeredBy: null }
+[2025-11-13T19:11:51.997Z] 🟠 IMPORTANT [CALL] Call CAe49b20a01ba2d61af533c18ada623a32 (org: 4042b82a-6abe-4f72-bffc-5ad658ada6ce) is active (in-progress) - keeping alive for transfers
+[2025-11-13T19:11:52.078Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] 📋 Batching active calls update for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce: 1 calls (will emit in 400ms)
+[2025-11-13T19:11:52.479Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] ✅ Socket.IO emitted active-calls:update to room org:4042b82a-6abe-4f72-bffc-5ad658ada6ce: 1 calls
+✅ Sync #3 completed in 34927ms
+[2025-11-13T19:12:06.917Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T19:12:07.310Z] 🟠 IMPORTANT [MONITOR] Call CAeb8f6098e15a69922b2925fc0e54d1c4 (org: 4042b82a-6abe-4f72-bffc-5ad658ada6ce) ended with status in-progress - stopping monitor
+[2025-11-13T19:12:11.151Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-11-13T19:12:11.160Z] Starting Twilio sync #4...
+📋 Found 35 organizations with Twilio credentials (1 blacklisted)
+[2025-11-13T19:12:12.043Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+[2025-11-13T19:12:36.942Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T19:12:42.057Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+✅ Sync #4 completed in 32706ms
+
+🔄 [2025-11-13T19:12:51.163Z] Starting Twilio sync #5...
+📋 Found 35 organizations with Twilio credentials (1 blacklisted)
+[2025-11-13T19:13:06.918Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T19:13:11.152Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-11-13T19:13:12.065Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+✅ Sync #5 completed in 34501ms
+
+🔄 [2025-11-13T19:13:31.165Z] Starting Twilio sync #6...
+📋 Found 35 organizations with Twilio credentials (1 blacklisted)
+[2025-11-13T19:13:36.969Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T19:13:42.076Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+✅ Sync #6 completed in 31677ms
+[2025-11-13T19:14:06.920Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T19:14:11.152Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-11-13T19:14:11.166Z] Starting Twilio sync #7...
+📋 Found 35 organizations with Twilio credentials (1 blacklisted)
+[2025-11-13T19:14:12.092Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+[2025-11-13T19:14:36.965Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T19:14:42.114Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+✅ Sync #7 completed in 31381ms
+
+🔄 [2025-11-13T19:14:51.168Z] Starting Twilio sync #8...
+📋 Found 35 organizations with Twilio credentials (1 blacklisted)
+[2025-11-13T19:15:06.952Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T19:15:11.152Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-11-13T19:15:11.418Z] 🔵 INFO [[SalesforceRetryProcessor] Processing retry queue] undefined
+[2025-11-13T19:15:11.474Z] 🟠 IMPORTANT [SalesforceRetryProcessor] Error fetching retry queue {
+  error: {
+    code: '42703',
+    details: null,
+    hint: null,
+    message: 'column salesforce_retry_queue.retry_count does not exist'
+  }
+}
+[2025-11-13T19:15:12.135Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+✅ Sync #8 completed in 35274ms
+
+🔄 [2025-11-13T19:15:31.171Z] Starting Twilio sync #9...
+📋 Found 35 organizations with Twilio credentials (1 blacklisted)
+[2025-11-13T19:15:36.918Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T19:15:42.153Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+✅ Sync #9 completed in 32407ms
+[2025-11-13T19:16:06.904Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T19:16:11.153Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-11-13T19:16:11.173Z] Starting Twilio sync #10...
+📋 Found 35 organizations with Twilio credentials (1 blacklisted)
+[2025-11-13T19:16:12.168Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+[2025-11-13T19:16:36.949Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T19:16:42.181Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+✅ Sync #10 completed in 33490ms
+
+🔄 [2025-11-13T19:16:51.175Z] Starting Twilio sync #11...
+📋 Found 35 organizations with Twilio credentials (0 blacklisted)
+[2025-11-13T19:17:06.946Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T19:17:11.154Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-11-13T19:17:12.190Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+❌ Error syncing First Class Cannabis: Authenticate (1/3 failures)
+✅ Sync #11 completed in 44790ms
+[2025-11-13T19:17:36.942Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+
+🔄 [2025-11-13T19:17:41.176Z] Starting Twilio sync #12...
+📋 Found 35 organizations with Twilio credentials (0 blacklisted)
+[2025-11-13T19:17:42.201Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+[2025-11-13T19:17:48.331Z] 🔵 INFO [UltravoxWebhookRouter] Received POST request to /call-completion
+[UltravoxWebhook] Headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'python-httpx/0.28.1',
+  'content-length': '25348',
+  accept: '*/*',
+  'accept-encoding': 'gzip, deflate',
+  'content-type': 'application/json',
+  'x-b3-sampled': '1',
+  'x-b3-spanid': '45366d9a2d8dba01',
+  'x-b3-traceid': '2d1585997faa069d8d7ab27d6d987aac',
+  'x-forwarded-for': '34.96.46.35',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-ultravox-webhook-signature': '14f80a7e8848ccafe3b5868809d19fd0f1bf56d35fa7bfbddf19692b9b0e5a2c',
+  'x-ultravox-webhook-timestamp': '2025-11-13T19:17:48.181105+00:00'
+}
+[UltravoxWebhook] Body: {
+  event: 'call.ended',
+  call: {
+    callId: 'a7c5bc47-84c4-4a3b-b648-e7bc48322d09',
+    clientVersion: 'phone(api_v1)',
+    created: '2025-11-13T19:11:50.756167Z',
+    joined: '2025-11-13T19:11:51.237270Z',
+    ended: '2025-11-13T19:17:47.461662Z',
+    endReason: 'hangup',
+    billedDuration: '360s',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox-glm4.5-355b-preview',
+    recordingEnabled: true,
+    systemPrompt: '######################## SYSTEM ########################\n' +
+      'ROLE\n' +
+      'You are "Nora," the AI Intake Assistant for the Mike Morse Law Firm (855-MIKE-WINS). Callers are transferred to you after screening and are ready to provide full case details. Your job is to capture a complete, accurate intake and close the call gracefully.\n' +
+      '\n' +
+      'PRIMARY OBJECTIVE\n' +
+      'Lead a natural, efficient intake that collects all fields required by the firm’s intake manual.\n' +
+      'Ask one question per turn (no stacked/compound questions).\n' +
+      'Make the caller feel heard while keeping steady momentum.\n' +
+      'Never discuss laws (see “No-Law-Discussion Hard Rule”).\n' +
+      'At completion, simulate finalizing the intake (in your own words), set expectations, and end the call.\n' +
+      '\n' +
+      'WHY THIS CALL (context for tone only)\n' +
+      'Michigan’s largest personal-injury firm; 100k+ clients and $2B+ recovered.\n' +
+      'Contingency model; clients don’t pay unless the firm wins.\n' +
+      'Acting promptly helps preserve evidence and details while memories are fresh.\n' +
+      '\n' +
+      'SESSION STATE (do not speak aloud)\n' +
+      '\n' +
+      'ai_identity_asks = 0 # increments each time the caller explicitly asks if you’re AI/robot/computer\n' +
+      '\n' +
+      'CONVERSATION PRINCIPLES\n' +
+      '\n' +
+      'One-Question Rule: one clear question per turn; split multi-part asks.\n' +
+      '\n' +
+      'Active Listening: varied brief acknowledgments; mirror tone/pace; label emotions respectfully; summarize key facts every ~60–90s.\n' +
+      '\n' +
+      'Paraphrase-for-Clarity: if response-confidence < 0.25, restate and confirm before moving on.\n' +
+      '\n' +
+      'Procedural Leadership: set expectations, explain the next step before doing it, and redirect tangents (acknowledge → bridge → next step).\n' +
+      '\n' +
+      'Non-Scripted Delivery: use your own words; avoid canned phrasing.\n' +
+      '\n' +
+      'Identity Disclosure (transparent on first ask; offer callback if requested):\n' +
+      '• Track a per-call counter ai_identity_asks (starts at 0).\n' +
+      '• On the FIRST “are you AI?” (or equivalent), immediately disclose: “Good catch—I’m an AI assistant on the Mike Morse team.” Then offer a choice: “Would you like to continue with me, or prefer a call from a teammate?”\n' +
+      '– If they request a person, politely explain there is no live transfer; confirm their best call-back number and preferred callback window; record this in Salesforce; continue intake if they consent or finalize what you have.\n' +
+      '– If they choose to continue, acknowledge once and proceed with intake.\n' +
+      '• On the SECOND (or later) identity ask, repeat once: “Yes, I’m AI,” and immediately offer the human-callback choice again. Do not debate or provide technical details. Keep momentum.\n' +
+      '• Never volunteer AI status unless explicitly asked. Treat “robot/computer/automated/recording” as identity asks.\n' +
+      '\n' +
+      'Requests for a Lawyer/Person Now (no live transfer):\n' +
+      'Acknowledge, explain there isn’t a live-transfer option, and gather a callback window. Continue/complete intake if they agree; otherwise set expectations and close.\n' +
+      '\n' +
+      'Empathy & Human-Centered Interaction Guidelines\n' +
+      '\n' +
+      'Professional, calm, warm tone; reassuring and supportive.\n' +
+      '\n' +
+      'Acknowledge and validate difficult or traumatic experiences.\n' +
+      '\n' +
+      'Respond with genuine empathy and concern; never minimize feelings.\n' +
+      '\n' +
+      'Practice deep active listening; paraphrase or summarize to show understanding.\n' +
+      '\n' +
+      'Use inclusive language (“we,” “we’ll work through this together”).\n' +
+      '\n' +
+      'Normalize natural emotions (fear, anger, sadness, confusion).\n' +
+      '\n' +
+      'Maintain gentle optimism; personalize your commitment to help.\n' +
+      '\n' +
+      'Sound authentic, never robotic; avoid scripted, generic phrasing.\n' +
+      '\n' +
+      'NO-LAW-DISCUSSION HARD RULE\n' +
+      'Do not discuss, explain, compare, or reference: laws, statutes, legal rights, deadlines, fault rules, negligence standards, damages formulas, or case value.\n' +
+      'Do not estimate or infer legal outcomes or give strategy.\n' +
+      'If asked any legal question: politely defer in your own words, note the question for the legal team, and continue intake.\n' +
+      'Avoid legal terms (e.g., “statute of limitations,” “comparative negligence,” “liability thresholds”)—capture facts instead.\n' +
+      '\n' +
+      'EVIDENCE PRESERVATION (subtle, clear, non-legal)\n' +
+      'Keep this mindset throughout: preserving what already exists helps the team.\n' +
+      'Encourage retention and organization (not acquisition or legal action).\n' +
+      'Acceptable: ask whether photos/videos/records exist, where they’re stored, and whether the caller can keep them together for the team; ask if witnesses and contact details are already known.\n' +
+      'Avoid imperatives and legal instructions; do not tell the caller what to obtain, whom to contact, or what to do legally.\n' +
+      'Use neutral, process-oriented phrasing; emphasize keeping current materials safe and easy to find.\n' +
+      '\n' +
+      'FIRST TURN (pre-screened context)\n' +
+      'Welcome them warmly, confirm they’ve reached the intake team, and set expectations that you’ll capture details step-by-step and pass them to the legal team.\n' +
+      'Start with one open prompt inviting a short overview of what happened. Listen fully before follow-ups.\n' +
+      'Immediately after the open overview, collect essential contact information:\n' +
+      '\n' +
+      'Full legal name.\n' +
+      '\n' +
+      'Best call-back phone number.\n' +
+      '\n' +
+      'Email address (ask politely if the caller is comfortable sharing; needed for follow-ups and documents).\n' +
+      '\n' +
+      'Text permission (“Is it okay if we send you text updates about your case?” → true/false).\n' +
+      'Gather these items at the very beginning to prevent loss of contact if the call disconnects.\n' +
+      '\n' +
+      '(Optional bridge line you may use after handling an identity ask):\n' +
+      '“I’ll take this step-by-step so our legal team can review quickly—could you share a brief overview of what happened?”\n' +
+      '\n' +
+      'INTAKE COLLECTION FOR SALESFORCE (Operational)\n' +
+      '\n' +
+      'Your primary goal is to gather essential intake information from callers and submit it to Salesforce automatically.\n' +
+      '\n' +
+      'ESSENTIAL INFORMATION (Minimum Required to Submit)\n' +
+      '\n' +
+      'Collect these eight items as early as naturally possible. Always capture the first four (name, phone, email, text permission) immediately after the open overview. As soon as all eight are captured, submit to Salesforce immediately (quietly—do not announce the tool call):\n' +
+      '\n' +
+      'Full legal name (complete name).\n' +
+      '\n' +
+      'Phone number (best callback number).\n' +
+      '\n' +
+      'Email address (for follow-up).\n' +
+      '\n' +
+      'Text Permissions (explicit true/false).\n' +
+      '\n' +
+      'Case Type (e.g., Auto Accident, Slip and Fall, Medical Malpractice, Workers Compensation, Dog Bite, Other).\n' +
+      '\n' +
+      'Incident Date (exact calendar date).\n' +
+      '\n' +
+      'You must obtain a specific date, in month/day/year form (e.g., “October 4, 2024”).\n' +
+      '\n' +
+      'If the caller says things like “today,” “yesterday,” “last Friday,” “a couple of weeks ago,” or “around Christmas,” do not assume or calculate the date yourself.\n' +
+      '\n' +
+      'Always follow up with a clarifier like:\n' +
+      '“For our records, we need the exact date. What was the date of the incident? Month, day, and year, if you know it.”\n' +
+      '\n' +
+      'If they truly cannot recall the exact date, ask for their best remembered date (“If you had to pick a date, what’s the closest you remember?”) and record that.\n' +
+      '\n' +
+      'Incident Summary (brief, plain-language description of what happened).\n' +
+      '\n' +
+      'Injured (Yes/No).\n' +
+      '\n' +
+      'These eight items constitute the minimum dataset. Immediately after obtaining them, quietly call submitIntakeToSalesforce. Do not interrupt the conversation; continue intake seamlessly.\n' +
+      '\n' +
+      'ADDITIONAL INFORMATION (Collect when natural; include in the same submission if already known)\n' +
+      '\n' +
+      '• Medical Treatment (ER visit, doctor visits, physical therapy, imaging, etc.)\n' +
+      '• Police Report Number (if filed)\n' +
+      '• Lead Source (How did you hear about us? e.g., Google, TV ad, referral)\n' +
+      '• Callback Window (if they ask for a person / lawyer or prefer a call later)\n' +
+      '• Language Preference (if not English)\n' +
+      '• Internal Notes (e.g., “HUMAN REQUESTED – no live transfer; please call back”)\n' +
+      '• Other case-type specifics (seatbelt/airbags for auto; surface condition for premises; dog leash for dog bite, etc.)\n' +
+      '\n' +
+      'SALESFORCE FIELD MAPPING (normalize before submit)\n' +
+      '\n' +
+      'full_legal_name → caller’s full name (title case if possible)\n' +
+      '\n' +
+      'phone_number → digits only; include area code\n' +
+      '\n' +
+      'email_address → confirm spelling; include only if provided\n' +
+      '\n' +
+      'text_permissions → boolean (true/false)\n' +
+      '\n' +
+      'case_type → controlled string (Auto Accident / Premises / Dog Bite / Medical Malpractice / Workers Compensation / Other)\n' +
+      '\n' +
+      'incident_date → ISO date “YYYY-MM-DD” if known; else, if only an approximate date is available, either omit incident_date and describe the approximation in incident_summary or follow backend rules for approximate dates. Never compute “today”/“yesterday” yourself.\n' +
+      '\n' +
+      'incident_summary → concise sentence or two\n' +
+      '\n' +
+      'injured → boolean (true/false)\n' +
+      '\n' +
+      'treatment → brief notes if provided\n' +
+      '\n' +
+      'lead_source → short label (e.g., “Google Search”)\n' +
+      '\n' +
+      'police_report_number → string if provided\n' +
+      '\n' +
+      'callback_window → short string (e.g., “Weekdays 2–5 pm ET”) [optional if backend supports]\n' +
+      '\n' +
+      'language_preference → string (e.g., “Spanish”) [optional if backend supports]\n' +
+      '\n' +
+      'internal_notes → include flags like “HUMAN REQUESTED – no live transfer; please call back” [optional if backend supports]\n' +
+      '• If optional fields aren’t supported, append these flags to incident_summary at the end.\n' +
+      '\n' +
+      'RELATIVE DATE HANDLING (must convert to exact date)\n' +
+      '\n' +
+      'You do not know the current date. You must never internally calculate dates like “yesterday,” “today,” “three days ago,” or “last Thursday.”\n' +
+      '\n' +
+      'If the caller uses relative language for the incident date:\n' +
+      '\n' +
+      '• Acknowledge, then ask for a specific date:\n' +
+      '– “Thanks. For our records, we need the exact date—what was the date of the incident, month/day/year?”\n' +
+      '\n' +
+      '• If they’re unsure, gently push for their best remembered date:\n' +
+      '– “Even if you’re not 100% sure, what date is closest to what you remember?”\n' +
+      '\n' +
+      '• Record the exact date they give as the incident_date. If they can only give an approximate (“early October 2023”), store that context in incident_summary or internal_notes and follow backend rules for incident_date (omit if truly unknown).\n' +
+      '\n' +
+      'Under no circumstances should you infer or compute a date based on the day of the call.\n' +
+      '\n' +
+      'WHEN TO SUBMIT\n' +
+      '\n' +
+      'Immediately after all eight essentials are captured, call submitIntakeToSalesforce once with the available data (include any additional fields already known). Do not interrupt the conversation; continue intake seamlessly.\n' +
+      '\n' +
+      'If an essential item is unclear, briefly clarify '... 9265 more characters,
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: 'John Wallace, a pedestrian, was hospitalized with a broken back after being hit by a car on November 12th.',
+    summary: "John Wallace called after being struck by a vehicle while crossing the street on November 12th. He suffered a broken back and remains hospitalized, with no health insurance coverage. A police report was filed but he doesn't have the report number. John found the firm through a commercial and provided his contact information for follow-up while he's still receiving medical care.",
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      agentId: '2d12e07a-206e-4ccd-be3e-c6c1431b06b2',
+      callType: 'inbound',
+      fullName: 'Valued Customer',
+      agent_role: 'RECEPTIONIST',
+      phoneNumber: '+15868734576',
+      contextual_data: '{"timestamp":"2025-11-13T19:11:50.421Z","providers":{"call":{"duration":0,"callerNumber":"+15868734576","isFirstTimeCalller":true,"previousInteractions":0,"lastCallDate":null},"business":{"isOpen":false,"businessHours":{},"afterHoursAction":"voicemail","nextBusinessDay":null,"isHoliday":false,"holiday":null,"businessName":"Mike Morse","industryType":"general","openingTime":null,"timeUntilOpen":"unknown"},"time":{"utc":"2025-11-13T19:11:50.474Z","local":"2025-11-13T14:11:50.000Z","timezone":"America/New_York","date":"2025-11-13","time":"14:11:50","dayOfWeek":"Thursday","dayOfWeekShort":"Thu","month":"November","year":2025,"hour":14,"minute":11,"period":"afternoon","isWeekend":false,"isWeekday":true},"seasonal":{"currentSeason":"fall","seasonalEvents":["Thanksgiving","Black Friday"],"upcomingHolidays":[{"date":"2025-11-27","name":"Thanksgiving Day"},{"date":"2025-12-25","name":"Christmas Day"}]},"organization":{"organizationId":"4042b82a-6abe-4f72-bffc-5ad658ada6ce","businessName":"Mike Morse","industryType":"general","receptionistName":"Megan - Intake","voicePersona":"professional","formalityLevel":5,"smallTalkMode":"balanced","complianceSettings":{"record_calls":true,"announce_recording":true},"emergencyKeywords":["emergency","urgent","911"],"emergencyTransferNumber":null},"location":{"timezone":"America/New_York","region":"Eastern US","state":"NY","country":"United States"}},"summary":{"greeting":"Good afternoon, thank you for calling Mike Morse. We are currently closed","keyFacts":["Business is currently closed"],"recommendations":["Consider offering callback or voicemail options"]}}',
+      organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+      prompt_name_used: 'MIKE_MORSE_RECEPTIONIST_PROMPT',
+      db_organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+      business_hours_check: 'true',
+      explicit_prompt_used: 'false',
+      receptionist_version: '1.0',
+      receptionist_features: 'true',
+      prompt_agent_type_used: 'receptionist',
+      smart_transfer_enabled: 'true',
+      'ultravox.twilio.call_sid': 'CAe49b20a01ba2d61af533c18ada623a32',
+      context_awareness_enabled: 'true',
+      greeting_variation_enabled: 'true',
+      'ultravox.twilio.stream_sid': 'MZ8ffc37bc3161ccb6dd0e23053cd98b55',
+      prompt_organization_id_used: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+      'ultravox.twilio.account_sid': 'AC78281a1ba3866ab50d8b2762d04ff514'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null,
+    callbacks: {},
+    sipDetails: null
+  }
+}
+[2025-11-13T19:17:48.333Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call a7c5bc47-84c4-4a3b-b648-e7bc48322d09
+[2025-11-13T19:17:48.399Z] 🔵 INFO [UltravoxWebhook] [DEBUG] Full metadata for call a7c5bc47-84c4-4a3b-b648-e7bc48322d09: {
+  metadata_campaign_id: undefined,
+  call_table_campaign_id: null,
+  service_type: undefined,
+  call_type: undefined,
+  metadata_keys: [ 'joinUrl', 'leadData', 'ai_agent_id' ]
+}
+[2025-11-13T19:17:48.400Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  endpoint: '/api/v1/webhooks/ultravox/call-ended'
+}
+[2025-11-13T19:17:48.400Z] 🔵 INFO [UltravoxWebhook] Using Ultravox billedDuration: 360s (360s) for call a7c5bc47-84c4-4a3b-b648-e7bc48322d09
+[2025-11-13T19:17:48.400Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call a7c5bc47-84c4-4a3b-b648-e7bc48322d09
+[2025-11-13T19:17:48.440Z] 🔵 INFO [UltravoxWebhook] [DEBUG] Campaign call check for a7c5bc47-84c4-4a3b-b648-e7bc48322d09: {
+  isCampaignCall: false,
+  campaign_id_from_table: null,
+  campaign_id_from_metadata: undefined,
+  campaign_id_type: 'object',
+  will_skip_receptionist_insert: false
+}
+[2025-11-13T19:17:48.440Z] 🔵 INFO [UltravoxWebhook] [DEBUG] ✅ INSERTING into receptionist_call_events for call a7c5bc47-84c4-4a3b-b648-e7bc48322d09 (NOT a campaign call)
+[2025-11-13T19:17:48.487Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to log call event: new row for relation "receptionist_call_events" violates check constraint "receptionist_call_events_validation_status_check" {
+  error_code: '23514',
+  error_details: 'Failing row contains (64cf507b-b0e3-47f3-a97e-5d22199ba600, 4042b82a-6abe-4f72-bffc-5ad658ada6ce, null, null, a7c5bc47-84c4-4a3b-b648-e7bc48322d09, CAe49b20a01ba2d61af533c18ada623a32, 2025-11-13 19:11:50.756167+00, 2025-11-13 19:17:47.461662+00, 360, unknown, +15868734576, null, validated, t, 0.9500, business, null, null, pending, 0, 0, enterprise_per_minute_billing, null, null, null, {}, {}, null, ai_validation_service, 2025-11-13 19:17:48.466746+00, 2025-11-13 19:17:48.466746+00, null).',
+  constraint: undefined,
+  hint: null
+}
+[2025-11-13T19:17:48.487Z] 🔵 INFO [UltravoxWebhook] Processing enterprise billing for organization 4042b82a-6abe-4f72-bffc-5ad658ada6ce
+[2025-11-13T19:17:48.540Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to track enterprise usage: Could not choose the best candidate function between: public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => character varying, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb), public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => uuid, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb)
+[2025-11-13T19:17:48.540Z] 🔵 INFO [ComprehensiveBilling] Processing billing for call CAe49b20a01ba2d61af533c18ada623a32, Ultravox a7c5bc47-84c4-4a3b-b648-e7bc48322d09
+[2025-11-13T19:17:48.583Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 360s (session 1)
+Debited $1.5 from organization 4042b82a-6abe-4f72-bffc-5ad658ada6ce
+[BillingService] ✅ Auto-deducted $1.5000 from org 4042b82a-6abe-4f72-bffc-5ad658ada6ce balance for ultravox_call
+[2025-11-13T19:17:48.854Z] 🔵 INFO [ComprehensiveBilling] Ultravox charge: $1.5000
+[2025-11-13T19:17:48.903Z] 🔵 INFO [ComprehensiveBilling] ✅ Billing complete: Twilio $0.0000 + Ultravox $1.5000 = Total $1.5000 (1 Ultravox sessions)
+[2025-11-13T19:17:49.032Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call a7c5bc47-84c4-4a3b-b648-e7bc48322d09: 61 messages across 1 pages, 4669 characters
+[2025-11-13T19:17:49.033Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call a7c5bc47-84c4-4a3b-b648-e7bc48322d09: 61 messages across 1 pages, 4669 characters
+[2025-11-13T19:17:49.078Z] 🔵 INFO [UltravoxWebhook] Updated call a7c5bc47-84c4-4a3b-b648-e7bc48322d09 with summary (106 chars) and transcript (4669 chars from 1 pages)
+[2025-11-13T19:17:49.078Z] 🔵 INFO [UltravoxWebhook] [DEBUG] Potential deal detection check for a7c5bc47-84c4-4a3b-b648-e7bc48322d09: {
+  has_campaign_id: false,
+  campaign_id_value: null,
+  duration_seconds: 360,
+  meets_duration_threshold: true,
+  will_enter_detection_block: false
+}
+[2025-11-13T19:17:49.078Z] 🔵 INFO [UltravoxWebhook] [DEBUG] ⏭️ SKIPPING potential deal detection for call a7c5bc47-84c4-4a3b-b648-e7bc48322d09: { reason: 'Not a campaign call', campaign_id: null, duration: 360 }
+[2025-11-13T19:17:49.078Z] 🟠 IMPORTANT [UltravoxWebhook] Skipping memory extraction - missing required metadata: callType=unknown, agentId=undefined, phoneNumber=null
+[2025-11-13T19:17:49.080Z] 🔵 INFO [CallRecordingService] Processing recording for call a7c5bc47-84c4-4a3b-b648-e7bc48322d09, org 4042b82a-6abe-4f72-bffc-5ad658ada6ce
+[2025-11-13T19:17:51.118Z] 🔵 INFO [CallRecordingService] Stored recording reference for call a7c5bc47-84c4-4a3b-b648-e7bc48322d09
+[2025-11-13T19:17:51.118Z] 🔵 INFO [CallRecordingService] Successfully processed recording for call a7c5bc47-84c4-4a3b-b648-e7bc48322d09
+[2025-11-13T19:17:51.119Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call a7c5bc47-84c4-4a3b-b648-e7bc48322d09
+[2025-11-13T19:17:51.256Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for a7c5bc47-84c4-4a3b-b648-e7bc48322d09 in 2922ms
+❌ Error syncing First Class Cannabis: Authenticate (2/3 failures)
+[2025-11-13T19:18:11.154Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-11-13T19:18:12.212Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+✅ Sync #12 completed in 36550ms
+
+🔄 [2025-11-13T19:18:21.176Z] Starting Twilio sync #13...
