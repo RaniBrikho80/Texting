@@ -91,6 +91,7 @@ const debugLog = (category, ...args) => {
 // TransferQueue class for managing concurrent transfers
 class TransferQueue {
     constructor() {
+        this.pendingTransfers = []; // Flat array of all pending transfers (legacy compatibility)
         this.pendingTransfersByOrg = new Map(); // Key: organization_id, Value: array of transfer requests
         this.isProcessing = false;
         this.mutex = new Mutex(); // Global mutex for now, consider per-org if contention is high
@@ -2930,7 +2931,7 @@ class CallTracker {
             }
 
             // Start monitoring this transfer
-            this._monitorTransferStatus(twilioCallSid);
+            this._monitorTransferStatus(twilioCallSid, organization_id);
 
             // Check if there are available agents immediately - trigger processing if so
             const availableAgents = await this.getAvailableAgents();
@@ -4671,9 +4672,9 @@ class CallTracker {
             // Add debug info about all mutex locks
             logImportant('QUEUE', `Mutex lock status: agentMutex=${this.agentMutex.isLocked()}, transferQueueMutex=${this.transferQueueSystem.mutex.isLocked()}`);
             
-            // Check if there are calls waiting in the queue
-            if (!this.transferQueueSystem || !this.transferQueueSystem.pendingTransfers) {
-                logCritical('QUEUE', 'Transfer queue system not properly initialized');
+            // Check if transfer queue system is initialized
+            if (!this.transferQueueSystem) {
+                logCritical('QUEUE', 'Transfer queue system not initialized - constructor may have failed');
                 return false;
             }
 

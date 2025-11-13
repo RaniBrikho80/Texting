@@ -187,3 +187,33 @@ export const campaign_assignments = pgTable('campaign_assignments', {
   created_at: timestamp('created_at').defaultNow(),
   updated_at: timestamp('updated_at').defaultNow(),
 });
+
+// Transfer history table for tracking all transfer attempts
+export const transfer_history = pgTable('transfer_history', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  call_sid: varchar('call_sid', { length: 100 }).notNull(),
+  from_phone: varchar('from_phone', { length: 20 }),
+  to_phone: varchar('to_phone', { length: 20 }),
+  agent_id: uuid('agent_id'),
+  transfer_reason: text('transfer_reason'),
+  transfer_mode: varchar('transfer_mode', { length: 50 }), // phone, user, zoom, softphone
+  transfer_number: varchar('transfer_number', { length: 100 }),
+  transfer_type: varchar('transfer_type', { length: 50 }), // screened, direct, etc
+  transfer_notes: text('transfer_notes'),
+  status: varchar('status', { length: 50 }).default('initiated'), // initiated, connected, failed, completed, rejected
+  disposition: varchar('disposition', { length: 100 }),
+  initiated_at: timestamp('initiated_at').defaultNow(),
+  start_time: timestamp('start_time'),
+  end_time: timestamp('end_time'),
+  connected_at: timestamp('connected_at'),
+  completed_at: timestamp('completed_at'),
+  rejected_at: timestamp('rejected_at'),
+  duration: integer('duration'), // duration in seconds
+  screening_accepted: boolean('screening_accepted'),
+  rejection_reason: text('rejection_reason'),
+  organization_id: uuid('organization_id').notNull(),
+  lead_id: uuid('lead_id'),
+  lead_data: jsonb('lead_data'),
+  metadata: jsonb('metadata'),
+  created_at: timestamp('created_at').defaultNow(),
+});
