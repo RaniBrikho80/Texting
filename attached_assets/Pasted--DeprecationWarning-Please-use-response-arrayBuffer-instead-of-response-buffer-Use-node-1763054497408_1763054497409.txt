@@ -1,0 +1,420 @@
+] DeprecationWarning: Please use 'response.arrayBuffer()' instead of 'response.buffer()'
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[2025-11-13T17:14:07.101Z] 🔵 INFO [AI_AGENTS] [CA96a46f1cdb85f64f783798b88927ea78] Incoming webhook received {
+  to: '+12487827688',
+  from: '+15868734576',
+  callSid: 'CA96a46f1cdb85f64f783798b88927ea78',
+  timestamp: '2025-11-13T17:14:07.101Z'
+}
+[2025-11-13T17:14:07.164Z] 🔵 INFO [AI_AGENTS] [CA96a46f1cdb85f64f783798b88927ea78] Organization resolved {
+  calledNumber: '+12487827688',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  callerId: '+15868734576',
+  processingTime: 63
+}
+[2025-11-13T17:14:07.164Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  endpoint: '/api/v1/ai-agents/incoming'
+}
+[2025-11-13T17:14:07.164Z] 🔵 INFO [AI_AGENTS] [CA96a46f1cdb85f64f783798b88927ea78] Starting time-based routing check
+[2025-11-13T17:14:07.223Z] 🔵 INFO [CallRecordingService] Stored recording reference for call 51e6e1a6-59e7-4502-94ca-31d3111091c6
+[2025-11-13T17:14:07.223Z] 🔵 INFO [CallRecordingService] Successfully processed recording for call 51e6e1a6-59e7-4502-94ca-31d3111091c6
+[2025-11-13T17:14:07.224Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call 51e6e1a6-59e7-4502-94ca-31d3111091c6
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+[2025-11-13T17:14:07.242Z] 🔵 INFO [AI_AGENTS] [CA96a46f1cdb85f64f783798b88927ea78] Time-based routing completed, looking up agent
+[2025-11-13T17:14:07.282Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for 51e6e1a6-59e7-4502-94ca-31d3111091c6 in 1820ms
+[2025-11-13T17:14:07.305Z] 🔵 INFO [AI_AGENTS] [CA96a46f1cdb85f64f783798b88927ea78] Agent lookup completed {
+  agent_id: '2d12e07a-206e-4ccd-be3e-c6c1431b06b2',
+  agent_type: 'receptionist',
+  phone_number: '+12487827688'
+}
+📞 Agent voice before Ultravox call: undefined
+📞 Has explicit prompt: false
+[2025-11-13T17:14:07.305Z] 🔵 INFO [AI_AGENTS] [CA96a46f1cdb85f64f783798b88927ea78] Initiating Ultravox call {
+  agent_id: '2d12e07a-206e-4ccd-be3e-c6c1431b06b2',
+  voice: undefined,
+  model: undefined,
+  hasExplicitPrompt: false,
+  hasRoutingContext: false,
+  processingTime: 204
+}
+🔍 ULTRAVOX DEBUG: Received callDetails: {
+  hasAgent: true,
+  hasAiAgent: false,
+  agentKeys: [
+    'agent_id',
+    'agent_name',
+    'agent_role',
+    'voice_persona',
+    'phone_number',
+    'created_at',
+    'updated_at',
+    'organization_id',
+    'default_prompt_name',
+    'agent_type',
+    'config_id',
+    'configuration_status',
+    'assigned_prompt_engineer_id',
+    'agent_configured',
+    'approval_notes',
+    'library_agent_id',
+    'tools'
+  ],
+  agentVoice: 'no agent voice',
+  aiAgentVoice: 'no ai_agent voice',
+  callType: 'inbound',
+  calledNumber: '+12487827688'
+}
+🔍 ULTRAVOX DEBUG: agentObject after extraction: {
+  isNull: false,
+  isUndefined: false,
+  hasVoice: false,
+  voice: undefined,
+  agentId: '2d12e07a-206e-4ccd-be3e-c6c1431b06b2'
+}
+[2025-11-13T17:14:07.370Z] 🟠 IMPORTANT [[ContextAwarenessEngine] Error fetching previous interactions:] [object Object]
+[2025-11-13T17:14:07.496Z] 🔵 INFO [PromptInjectionService] Starting injection for agent type: receptionist
+[2025-11-13T17:14:07.496Z] 🔵 INFO [PromptInjectionService] ⏭️ Prompt injections disabled, returning raw prompt
+🎯 VOICE SELECTION FIXED DEBUG: {
+  agentObjectVoice: 'null',
+  callDetailsAgentVoice: 'null',
+  campaignVoiceId: 'null',
+  campaignVoiceConfig: 'null',
+  effectiveAgentVoice: 'null',
+  baseConfigVoice: 'Conversationalist-English',
+  voiceInput: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  resolvedVoiceId: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  calledNumber: '+12487827688'
+}
+🎤 Voice Selection Debug: {
+  step1_agentObjectFull: {
+    hasVoice: false,
+    voice: undefined,
+    agentId: '2d12e07a-206e-4ccd-be3e-c6c1431b06b2'
+  },
+  step2_effectiveAgentVoice: 'null',
+  step3_baseConfigVoice: 'Conversationalist-English',
+  step4_voiceInput: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  step5_resolvedVoiceId: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  step6_configVoiceAfterSet: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  calledNumber: '+12487827688',
+  isSpecialNumber: false
+}
+🔍 Final Voice Check Before Request: {
+  configVoice: 'e5562b04-3d9b-401d-95de-27817ef40083',
+  configKeys: [
+    'model',
+    'voice',
+    'recordingEnabled',
+    'temperature',
+    'firstSpeaker',
+    'medium',
+    'experimentalSettings',
+    'selectedTools'
+  ],
+  willBeUsedInRequest: 'e5562b04-3d9b-401d-95de-27817ef40083'
+}
+🎤 Voice Selection Summary:
+   Phone Number: +15868734576
+   Voice Input: e5562b04-3d9b-401d-95de-27817ef40083
+   Resolved Voice ID: e5562b04-3d9b-401d-95de-27817ef40083
+   Config Voice Before Spread: e5562b04-3d9b-401d-95de-27817ef40083
+   RequestBody Voice After Spread: e5562b04-3d9b-401d-95de-27817ef40083
+   Model: fixie-ai/ultravox-glm4.5-355b-preview
+[2025-11-13T17:14:07.860Z] 🔵 INFO [AI_AGENTS] [CA96a46f1cdb85f64f783798b88927ea78] Ultravox call created successfully {
+  ultravoxCallId: 'c04c56d0-d73b-4457-8cfe-743a0330a86a',
+  joinUrl: 'wss://voice.ultravox.ai/calls/c04c56d0-d73b-4457-8...',
+  processingTime: 759
+}
+
+=== Adding Call to Tracker ===
+Call details: {
+  callSid: 'CA96a46f1cdb85f64f783798b88927ea78',
+  phoneNumber: '+15868734576',
+  leadId: null,
+  ultravoxCallId: 'c04c56d0-d73b-4457-8cfe-743a0330a86a',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  transferMode: null,
+  transferNumber: null,
+  timestamp: '2025-11-13T17:14:07.860Z'
+}
+Adding Ultravox to Twilio mapping: {
+  ultravoxCallId: 'c04c56d0-d73b-4457-8cfe-743a0330a86a',
+  twilioCallSid: 'CA96a46f1cdb85f64f783798b88927ea78',
+  timestamp: '2025-11-13T17:14:07.861Z'
+}
+[2025-11-13T17:14:07.909Z] 🔵 INFO [ADD_CALL] Call CA96a46f1cdb85f64f783798b88927ea78 (org: 4042b82a-6abe-4f72-bffc-5ad658ada6ce) successfully stored in Supabase. { phoneNumber: '+15868734576', leadId: null }
+[2025-11-13T17:14:07.911Z] 🔵 INFO [ADD_CALL] Call CA96a46f1cdb85f64f783798b88927ea78 (org: 4042b82a-6abe-4f72-bffc-5ad658ada6ce) processing complete. Status: initiated.
+[2025-11-13T17:14:07.911Z] 🔵 INFO [AI_AGENTS] [CA96a46f1cdb85f64f783798b88927ea78] Successfully added inbound call to CallTracker {
+  ultravoxCallId: 'c04c56d0-d73b-4457-8cfe-743a0330a86a',
+  twilioCallSid: 'CA96a46f1cdb85f64f783798b88927ea78',
+  callerId: '+15868734576',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+Ultravox session created for inbound call CA96a46f1cdb85f64f783798b88927ea78: Ultravox ID c04c56d0-d73b-4457-8cfe-743a0330a86a
+[2025-11-13T17:14:07.914Z] 🔵 INFO [AI_AGENTS] [CA96a46f1cdb85f64f783798b88927ea78] Request completed successfully { totalProcessingTime: 812, responseLength: 186 }
+[2025-11-13T17:14:07.960Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] 📋 Batching active calls update for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce: 1 calls (will emit in 400ms)
+[2025-11-13T17:14:08.010Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CA96a46f1cdb85f64f783798b88927ea78 added to check queue for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce
+[2025-11-13T17:14:08.360Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] ✅ Socket.IO emitted active-calls:update to room org:4042b82a-6abe-4f72-bffc-5ad658ada6ce: 1 calls
+✅ Sync #2 completed in 39081ms
+
+🔄 [2025-11-13T17:14:09.647Z] Starting Twilio sync #3...
+📋 Found 35 organizations with Twilio credentials (0 blacklisted)
+[2025-11-13T17:14:10.660Z] 🔵 INFO [CALL] Call CA96a46f1cdb85f64f783798b88927ea78 (org: 4042b82a-6abe-4f72-bffc-5ad658ada6ce) status changed: initiated -> in-progress { duration: '0', answeredBy: null }
+[2025-11-13T17:14:10.660Z] 🟠 IMPORTANT [CALL] Call CA96a46f1cdb85f64f783798b88927ea78 (org: 4042b82a-6abe-4f72-bffc-5ad658ada6ce) is active (in-progress) - keeping alive for transfers
+[2025-11-13T17:14:10.749Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] 📋 Batching active calls update for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce: 1 calls (will emit in 400ms)
+[2025-11-13T17:14:11.149Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] ✅ Socket.IO emitted active-calls:update to room org:4042b82a-6abe-4f72-bffc-5ad658ada6ce: 1 calls
+[2025-11-13T17:14:15.456Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T17:14:19.296Z] 🟠 IMPORTANT [MONITOR] Call CA2aa2ebc76ba3d10b1c30aab0699b856c (org: 4042b82a-6abe-4f72-bffc-5ad658ada6ce) ended with status in-progress - stopping monitor
+[2025-11-13T17:14:20.499Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+🚫 Blacklisting First Class Cannabis after 3 authentication failures (will retry in 5 minutes)
+[2025-11-13T17:14:45.499Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+✅ Sync #3 completed in 35892ms
+[2025-11-13T17:14:49.644Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-11-13T17:14:49.651Z] Starting Twilio sync #4...
+📋 Found 35 organizations with Twilio credentials (1 blacklisted)
+[2025-11-13T17:14:50.527Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+[2025-11-13T17:15:15.432Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T17:15:20.544Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+✅ Sync #4 completed in 39487ms
+
+🔄 [2025-11-13T17:15:29.652Z] Starting Twilio sync #5...
+📋 Found 35 organizations with Twilio credentials (1 blacklisted)
+[2025-11-13T17:15:45.478Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T17:15:49.644Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-11-13T17:15:50.564Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+[SalesforceTool] submit_intake called: {
+  ultravoxCallId: 'c04c56d0-d73b-4457-8cfe-743a0330a86a',
+  intakeDataKeys: [
+    'full_legal_name',
+    'phone_number',
+    'email_address',
+    'text_permissions',
+    'case_type',
+    'incident_date',
+    'incident_summary',
+    'injured'
+  ]
+}
+[SalesforceTool] Call details resolved: {
+  ultravoxCallId: 'c04c56d0-d73b-4457-8cfe-743a0330a86a',
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  aiAgentId: '2d12e07a-206e-4ccd-be3e-c6c1431b06b2',
+  callSid: 'CA96a46f1cdb85f64f783798b88927ea78'
+}
+[SalesforceTool] Integration found: {
+  integrationId: '32904047-dde4-472c-ad3d-f9897b75c5df',
+  objectType: 'Lead',
+  fieldMappings: {
+    injured: 'Injured__c',
+    kluiq_id: 'Kluiq_ID__c',
+    case_type: 'Case_Type__c',
+    treatment: 'Treatment__c',
+    lead_source: 'LeadSource',
+    phone_number: 'Phone',
+    email_address: 'Email',
+    incident_date: 'Incident_Date__c',
+    full_legal_name: 'LastName',
+    incident_summary: 'Description',
+    text_permissions: 'Text_Permission__c',
+    police_report_number: 'Police_Report_Number__c'
+  }
+}
+[SalesforceTool] Submission record created: { submissionId: '3321ff32-08f0-4d91-b5eb-b17074b1096a' }
+[2025-11-13T17:16:04.449Z] 🔵 INFO [SalesforceApiService] Submitting intake data {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  objectType: 'Lead'
+}
+[2025-11-13T17:16:04.449Z] 🔵 INFO [SalesforceApiService] Intake completeness check {
+  isComplete: true,
+  missingFields: [],
+  providedFields: [
+    'full_legal_name',
+    'phone_number',
+    'email_address',
+    'text_permissions',
+    'case_type',
+    'incident_date',
+    'incident_summary',
+    'injured'
+  ]
+}
+[2025-11-13T17:16:04.449Z] 🔵 INFO [SalesforceApiService] Creating Person Account + Opportunity for complete intake
+[2025-11-13T17:16:04.449Z] 🔵 INFO [SalesforceApiService] Creating Person Account { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-11-13T17:16:06.428Z] 🔵 INFO [SalesforceApiService] Person Account created successfully {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  accountId: '001Su00000XytTHIAZ'
+}
+[2025-11-13T17:16:06.428Z] 🔵 INFO [SalesforceApiService] Creating Opportunity (Intake) { organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce' }
+[2025-11-13T17:16:06.671Z] 🟠 IMPORTANT [SalesforceApiService] API request failed {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  endpoint: '/sobjects/Opportunity',
+  error: Error: No such column 'Text_Permission__c' on sobject of type Opportunity
+      at SalesforceApiService.makeRequest (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:58:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.createOpportunity (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:487:28)
+      at async SalesforceApiService.createCompleteIntakeOpportunity (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:652:31)
+      at async SalesforceApiService.submitIntakeData (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:561:26)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-tool-routes.js:162:34
+}
+[2025-11-13T17:16:06.672Z] 🟠 IMPORTANT [SalesforceApiService] Failed to create Opportunity {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: No such column 'Text_Permission__c' on sobject of type Opportunity
+      at SalesforceApiService.createOpportunity (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:493:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.createCompleteIntakeOpportunity (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:652:31)
+      at async SalesforceApiService.submitIntakeData (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:561:26)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-tool-routes.js:162:34
+}
+[2025-11-13T17:16:06.673Z] 🟠 IMPORTANT [SalesforceApiService] Opportunity creation failed after Account created {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  accountId: '001Su00000XytTHIAZ',
+  error: "No such column 'Text_Permission__c' on sobject of type Opportunity"
+}
+[2025-11-13T17:16:06.673Z] 🟠 IMPORTANT [SalesforceApiService] Failed to create complete intake {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: Opportunity creation failed: No such column 'Text_Permission__c' on sobject of type Opportunity
+      at SalesforceApiService.createCompleteIntakeOpportunity (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:661:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async SalesforceApiService.submitIntakeData (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:561:26)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-tool-routes.js:162:34
+}
+[2025-11-13T17:16:06.673Z] 🟠 IMPORTANT [SalesforceApiService] Failed to submit intake data {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  error: Error: Opportunity creation failed: No such column 'Text_Permission__c' on sobject of type Opportunity
+      at SalesforceApiService.submitIntakeData (file:///root/ClearVoice-Backend-Server/src/domains/integrations/services/SalesforceApiService.js:564:27)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async file:///root/ClearVoice-Backend-Server/src/domains/integrations/routes/salesforce-tool-routes.js:162:34
+}
+[SalesforceTool] Salesforce submission failed: Opportunity creation failed: No such column 'Text_Permission__c' on sobject of type Opportunity
+✅ Sync #5 completed in 39652ms
+
+🔄 [2025-11-13T17:16:09.654Z] Starting Twilio sync #6...
+📋 Found 35 organizations with Twilio credentials (1 blacklisted)
+[2025-11-13T17:16:15.443Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T17:16:20.582Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+✅ Sync #6 completed in 34753ms
+[2025-11-13T17:16:45.445Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T17:16:49.645Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-11-13T17:16:49.655Z] Starting Twilio sync #7...
+📋 Found 35 organizations with Twilio credentials (1 blacklisted)
+[2025-11-13T17:16:50.594Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+[2025-11-13T17:17:15.470Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T17:17:20.607Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+✅ Sync #7 completed in 37428ms
+
+🔄 [2025-11-13T17:17:29.657Z] Starting Twilio sync #8...
+📋 Found 35 organizations with Twilio credentials (1 blacklisted)
+[2025-11-13T17:17:45.457Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T17:17:49.645Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-11-13T17:17:49.970Z] 🔵 INFO [[SalesforceRetryProcessor] Processing retry queue] undefined
+[2025-11-13T17:17:50.026Z] 🟠 IMPORTANT [SalesforceRetryProcessor] Error fetching retry queue {
+  error: {
+    code: '42703',
+    details: null,
+    hint: null,
+    message: 'column salesforce_retry_queue.retry_count does not exist'
+  }
+}
+[2025-11-13T17:17:50.613Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+✅ Sync #8 completed in 33877ms
+
+🔄 [2025-11-13T17:18:09.658Z] Starting Twilio sync #9...
+📋 Found 35 organizations with Twilio credentials (1 blacklisted)
+[2025-11-13T17:18:15.462Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T17:18:20.625Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+✅ Sync #9 completed in 34356ms
+[2025-11-13T17:18:45.443Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T17:18:49.645Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-11-13T17:18:49.662Z] Starting Twilio sync #10...
+📋 Found 35 organizations with Twilio credentials (1 blacklisted)
+[2025-11-13T17:18:50.679Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+[2025-11-13T17:19:15.473Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T17:19:20.705Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+✅ Sync #10 completed in 34440ms
+
+🔄 [2025-11-13T17:19:29.665Z] Starting Twilio sync #11...
+📋 Found 35 organizations with Twilio credentials (0 blacklisted)
+[2025-11-13T17:19:45.448Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+❌ Error syncing First Class Cannabis: Authenticate (1/3 failures)
+[2025-11-13T17:19:49.647Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-11-13T17:19:50.723Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CA64a4e7c52f96354220be1cd827c7e48e',
+  Direction: 'inbound',
+  To: '+18106430979',
+  From: '+18106534304',
+  timestamp: '2025-11-13T17:19:55.643Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+[2025-11-13T17:19:55.708Z] 🔵 INFO [AI_AGENTS] [CA64a4e7c52f96354220be1cd827c7e48e] Incoming webhook received {
+  to: '+18106430979',
+  from: '+18106534304',
+  callSid: 'CA64a4e7c52f96354220be1cd827c7e48e',
+  timestamp: '2025-11-13T17:19:55.708Z'
+}
+[2025-11-13T17:19:55.753Z] 🔵 INFO [AI_AGENTS] [CA64a4e7c52f96354220be1cd827c7e48e] Organization resolved {
+  calledNumber: '+18106430979',
+  organization_id: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  callerId: '+18106534304',
+  processingTime: 46
+}
+[2025-11-13T17:19:55.753Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  endpoint: '/api/v1/ai-agents/incoming'
+}
+[2025-11-13T17:19:55.754Z] 🔵 INFO [AI_AGENTS] [CA64a4e7c52f96354220be1cd827c7e48e] Starting time-based routing check
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+[2025-11-13T17:19:55.792Z] 🔵 INFO [AI_AGENTS] [CA64a4e7c52f96354220be1cd827c7e48e] Time-based routing completed, looking up agent
+No specific AI agent found for +18106430979 in org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Attempting fallback. Error: undefined
+No fallback CUSTOMER_SERVICE agent found for org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Error: undefined
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CA64a4e7c52f96354220be1cd827c7e48e',
+  Direction: 'inbound',
+  To: '+18106430979',
+  From: '+18106534304',
+  timestamp: '2025-11-13T17:19:55.937Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+[2025-11-13T17:19:55.989Z] 🔵 INFO [AI_AGENTS] [CA64a4e7c52f96354220be1cd827c7e48e] Incoming webhook received {
+  to: '+18106430979',
+  from: '+18106534304',
+  callSid: 'CA64a4e7c52f96354220be1cd827c7e48e',
+  timestamp: '2025-11-13T17:19:55.989Z'
+}
+[2025-11-13T17:19:56.028Z] 🔵 INFO [AI_AGENTS] [CA64a4e7c52f96354220be1cd827c7e48e] Organization resolved {
+  calledNumber: '+18106430979',
+  organization_id: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  callerId: '+18106534304',
+  processingTime: 39
+}
+[2025-11-13T17:19:56.029Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  endpoint: '/api/v1/ai-agents/incoming'
+}
+[2025-11-13T17:19:56.029Z] 🔵 INFO [AI_AGENTS] [CA64a4e7c52f96354220be1cd827c7e48e] Starting time-based routing check
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+[2025-11-13T17:19:56.076Z] 🔵 INFO [AI_AGENTS] [CA64a4e7c52f96354220be1cd827c7e48e] Time-based routing completed, looking up agent
+No specific AI agent found for +18106430979 in org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Attempting fallback. Error: undefined
+No fallback CUSTOMER_SERVICE agent found for org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Error: undefined
+Webhook OrgID Lookup: Found organization_id 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b' via 'To' number +18106430979 for path /api/v1/call-status.
+[CallStatusWebhook] Error fetching call CA64a4e7c52f96354220be1cd827c7e48e (temp_id: none): Call not found
+✅ Sync #11 completed in 33834ms
+
+🔄 [2025-11-13T17:20:09.666Z] Starting Twilio sync #12...
+📋 Found 35 organizations with Twilio credentials (0 blacklisted)
+[2025-11-13T17:20:15.466Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[2025-11-13T17:20:20.740Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+❌ Error syncing First Class Cannabis: Authenticate (2/3 failures)
+[2025-11-13T17:20:45.492Z] 🔵 INFO [MONITOR_CALLS] Monitoring 2 active calls from Supabase.
+[CALL_CLASSIFICATION] 🎯 TERMINAL STATE UPDATE - Call CA2aa2ebc76ba3d10b1c30aab0699b856c: {
+  callId: 473129,
+  previousStatus: 'in-progress',
+  newStatus: 'completed',
+  answeredBy: null,
+  duration: '450',
