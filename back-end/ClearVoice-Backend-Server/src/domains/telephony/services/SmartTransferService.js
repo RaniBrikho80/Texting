@@ -304,7 +304,7 @@ class SmartTransferService {
     }
 
     /**
-     * Log transfer activity to the transfer_history table
+     * Log transfer activity to the call_transfers table (single source of truth)
      * @param {Object} transferData - Transfer data to log
      * @param {string} status - Transfer status
      * @returns {Promise<void>}
@@ -314,7 +314,7 @@ class SmartTransferService {
             const logEntry = {
                 id: uuidv4(),
                 ...transferData,
-                status,
+                transfer_status: status,
                 created_at: new Date().toISOString(),
                 metadata: {
                     service: 'SmartTransferService',
@@ -324,7 +324,7 @@ class SmartTransferService {
             };
 
             await this.supabase
-                .from('transfer_history')
+                .from('call_transfers')
                 .insert(logEntry);
 
             logDebug('SmartTransferService', `Logged transfer activity: ${status}`, {
