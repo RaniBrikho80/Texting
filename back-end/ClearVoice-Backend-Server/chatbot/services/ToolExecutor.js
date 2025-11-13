@@ -193,7 +193,7 @@ class ToolExecutor {
             handler: tool.handler
         });
 
-        logger.info('[ToolExecutor] Registered tool', {
+        logInfo('ToolExecutor', 'Registered tool', {
             toolName: tool.name
         });
     }
@@ -264,7 +264,7 @@ class ToolExecutor {
         const toolName = toolCall.function.name;
         
         try {
-            logger.info('[ToolExecutor] Executing tool', {
+            logInfo('ToolExecutor', 'Executing tool', {
                 toolName,
                 toolCallId: toolCall.id,
                 arguments: toolCall.function.arguments
@@ -284,7 +284,7 @@ class ToolExecutor {
             const result = await tool.handler(args, context);
 
             const duration = Date.now() - startTime;
-            logger.info('[ToolExecutor] Tool execution completed', {
+            logInfo('ToolExecutor', 'Tool execution completed', {
                 toolName,
                 toolCallId: toolCall.id,
                 duration,
@@ -298,7 +298,7 @@ class ToolExecutor {
             };
         } catch (error) {
             const duration = Date.now() - startTime;
-            logger.error('[ToolExecutor] Tool execution failed', {
+            logError('ToolExecutor', 'Tool execution failed', {
                 toolName,
                 toolCallId: toolCall.id,
                 duration,
@@ -426,7 +426,7 @@ class ToolExecutor {
             // Create the lead in portal_leads table without userId for chatbot leads
             const lead = await portalLeadService.createLead(leadData);
 
-            logger.info('[ToolExecutor] Lead created via chatbot', {
+            logInfo('ToolExecutor', 'Lead created via chatbot', {
                 leadId: lead.id,
                 email,
                 company,
@@ -441,7 +441,7 @@ class ToolExecutor {
                 message: `Perfect! I've received your application and our team will reach out shortly with your sandbox credentials. You're all set to explore how Lojiq can transform ${company || 'your business'}'s communication!`
             };
         } catch (error) {
-            logger.error('[ToolExecutor] Failed to create lead via chatbot', {
+            logError('ToolExecutor', 'Failed to create lead via chatbot', {
                 error: error.message,
                 email,
                 company,
@@ -879,7 +879,7 @@ We've built solutions for healthcare, legal, real estate, home services, and mor
         // Limit to top 3 results
         results = results.slice(0, 3);
 
-        logger.info('[ToolExecutor] Knowledge base search completed', {
+        logInfo('ToolExecutor', 'Knowledge base search completed', {
             query,
             category,
             resultsFound: results.length
