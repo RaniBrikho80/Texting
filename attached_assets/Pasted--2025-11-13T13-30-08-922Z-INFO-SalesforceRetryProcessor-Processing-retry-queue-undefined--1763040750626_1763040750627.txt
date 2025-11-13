@@ -1,0 +1,403 @@
+
+[2025-11-13T13:30:08.922Z] 🔵 INFO [[SalesforceRetryProcessor] Processing retry queue] undefined
+[2025-11-13T13:30:08.966Z] 🟠 IMPORTANT [[SalesforceRetryProcessor] Error fetching retry queue:] [object Object]
+[Server] ✅ Salesforce Retry Processor started successfully (checks every 5 minutes)
+[2025-11-13T13:30:08.966Z] 🔵 INFO [DripScheduler] Starting drip campaign scheduler { pollInterval: 60000 }
+[Server] ✅ Drip Campaign Scheduler started successfully (polls every 60 seconds)
+[Server] Background service initialization complete
+[2025-11-13T13:30:09.450Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+❌ Error syncing First Class Cannabis: Authenticate (1/3 failures)
+✅ Sync #1 completed in 30729ms
+[2025-11-13T13:30:39.459Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+
+🔄 [2025-11-13T13:30:48.646Z] Starting Twilio sync #2...
+📋 Found 35 organizations with Twilio credentials (0 blacklisted)
+[2025-11-13T13:30:59.698Z] 🔵 INFO [AI_AGENTS] [CAfe191cde5409fb73bec85686532e80a4] Incoming webhook received {
+  to: '+18105108038',
+  from: '+15868734576',
+  callSid: 'CAfe191cde5409fb73bec85686532e80a4',
+  timestamp: '2025-11-13T13:30:59.698Z'
+}
+[2025-11-13T13:30:59.730Z] 🔵 INFO [AI_AGENTS] [CAfe191cde5409fb73bec85686532e80a4] Organization resolved {
+  calledNumber: '+18105108038',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  callerId: '+15868734576',
+  processingTime: 34
+}
+[2025-11-13T13:30:59.731Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  endpoint: '/api/v1/ai-agents/incoming'
+}
+[2025-11-13T13:30:59.731Z] 🔵 INFO [AI_AGENTS] [CAfe191cde5409fb73bec85686532e80a4] Starting time-based routing check
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+[2025-11-13T13:30:59.778Z] 🔵 INFO [AI_AGENTS] [CAfe191cde5409fb73bec85686532e80a4] Time-based routing completed, looking up agent
+[2025-11-13T13:30:59.811Z] 🔵 INFO [AI_AGENTS] [CAfe191cde5409fb73bec85686532e80a4] Agent lookup completed {
+  agent_id: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+  agent_type: 'receptionist',
+  phone_number: '+18105108038'
+}
+📞 Agent voice before Ultravox call: undefined
+📞 Has explicit prompt: false
+[2025-11-13T13:30:59.812Z] 🔵 INFO [AI_AGENTS] [CAfe191cde5409fb73bec85686532e80a4] Initiating Ultravox call {
+  agent_id: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+  voice: undefined,
+  model: undefined,
+  hasExplicitPrompt: false,
+  hasRoutingContext: false,
+  processingTime: 116
+}
+🔍 ULTRAVOX DEBUG: Received callDetails: {
+  hasAgent: true,
+  hasAiAgent: false,
+  agentKeys: [
+    'agent_id',
+    'agent_name',
+    'agent_role',
+    'voice_persona',
+    'phone_number',
+    'created_at',
+    'updated_at',
+    'organization_id',
+    'default_prompt_name',
+    'agent_type',
+    'config_id',
+    'configuration_status',
+    'assigned_prompt_engineer_id',
+    'agent_configured',
+    'approval_notes',
+    'library_agent_id',
+    'tools'
+  ],
+  agentVoice: 'no agent voice',
+  aiAgentVoice: 'no ai_agent voice',
+  callType: 'inbound',
+  calledNumber: '+18105108038'
+}
+🔍 ULTRAVOX DEBUG: agentObject after extraction: {
+  isNull: false,
+  isUndefined: false,
+  hasVoice: false,
+  voice: undefined,
+  agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7'
+}
+[2025-11-13T13:30:59.852Z] 🟠 IMPORTANT [[ContextAwarenessEngine] Error fetching previous interactions:] [object Object]
+[2025-11-13T13:30:59.953Z] 🔵 INFO [PromptInjectionService] Starting injection for agent type: receptionist
+[2025-11-13T13:30:59.953Z] 🔵 INFO [PromptInjectionService] ⏭️ Prompt injections disabled, returning raw prompt
+🔄 VOICE RESOLUTION: Converted database id "237e3a96-3330-4857-a702-2ffb4cea3c52" to voice_id "Conversationalist-English"
+🎯 VOICE SELECTION FIXED DEBUG: {
+  agentObjectVoice: 'null',
+  callDetailsAgentVoice: 'null',
+  campaignVoiceId: 'null',
+  campaignVoiceConfig: 'null',
+  effectiveAgentVoice: 'null',
+  baseConfigVoice: 'Conversationalist-English',
+  voiceInput: '237e3a96-3330-4857-a702-2ffb4cea3c52',
+  resolvedVoiceId: 'Conversationalist-English',
+  calledNumber: '+18105108038'
+}
+🎤 Voice Selection Debug: {
+  step1_agentObjectFull: {
+    hasVoice: false,
+    voice: undefined,
+    agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7'
+  },
+  step2_effectiveAgentVoice: 'null',
+  step3_baseConfigVoice: 'Conversationalist-English',
+  step4_voiceInput: '237e3a96-3330-4857-a702-2ffb4cea3c52',
+  step5_resolvedVoiceId: 'Conversationalist-English',
+  step6_configVoiceAfterSet: 'Conversationalist-English',
+  calledNumber: '+18105108038',
+  isSpecialNumber: false
+}
+🔍 Final Voice Check Before Request: {
+  configVoice: 'Conversationalist-English',
+  configKeys: [
+    'model',
+    'voice',
+    'recordingEnabled',
+    'temperature',
+    'firstSpeaker',
+    'medium',
+    'experimentalSettings',
+    'selectedTools'
+  ],
+  willBeUsedInRequest: 'Conversationalist-English'
+}
+🎤 Voice Selection Summary:
+   Phone Number: +15868734576
+   Voice Input: 237e3a96-3330-4857-a702-2ffb4cea3c52
+   Resolved Voice ID: Conversationalist-English
+   Config Voice Before Spread: Conversationalist-English
+   RequestBody Voice After Spread: Conversationalist-English
+   Model: fixie-ai/ultravox-glm4.5-355b-preview
+[2025-11-13T13:31:00.863Z] 🔵 INFO [AI_AGENTS] [CAfe191cde5409fb73bec85686532e80a4] Ultravox call created successfully {
+  ultravoxCallId: 'e673570b-3479-46f7-b98e-619b4d4813aa',
+  joinUrl: 'wss://voice.ultravox.ai/calls/e673570b-3479-46f7-b...',
+  processingTime: 1167
+}
+
+=== Adding Call to Tracker ===
+Call details: {
+  callSid: 'CAfe191cde5409fb73bec85686532e80a4',
+  phoneNumber: '+15868734576',
+  leadId: null,
+  ultravoxCallId: 'e673570b-3479-46f7-b98e-619b4d4813aa',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  transferMode: null,
+  transferNumber: null,
+  timestamp: '2025-11-13T13:31:00.864Z'
+}
+Adding Ultravox to Twilio mapping: {
+  ultravoxCallId: 'e673570b-3479-46f7-b98e-619b4d4813aa',
+  twilioCallSid: 'CAfe191cde5409fb73bec85686532e80a4',
+  timestamp: '2025-11-13T13:31:00.864Z'
+}
+[2025-11-13T13:31:00.906Z] 🔵 INFO [ADD_CALL] Call CAfe191cde5409fb73bec85686532e80a4 (org: 4042b82a-6abe-4f72-bffc-5ad658ada6ce) successfully stored in Supabase. { phoneNumber: '+15868734576', leadId: null }
+[2025-11-13T13:31:00.908Z] 🔵 INFO [ADD_CALL] Call CAfe191cde5409fb73bec85686532e80a4 (org: 4042b82a-6abe-4f72-bffc-5ad658ada6ce) processing complete. Status: initiated.
+[2025-11-13T13:31:00.908Z] 🔵 INFO [AI_AGENTS] [CAfe191cde5409fb73bec85686532e80a4] Successfully added inbound call to CallTracker {
+  ultravoxCallId: 'e673570b-3479-46f7-b98e-619b4d4813aa',
+  twilioCallSid: 'CAfe191cde5409fb73bec85686532e80a4',
+  callerId: '+15868734576',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+Ultravox session created for inbound call CAfe191cde5409fb73bec85686532e80a4: Ultravox ID e673570b-3479-46f7-b98e-619b4d4813aa
+[2025-11-13T13:31:00.912Z] 🔵 INFO [AI_AGENTS] [CAfe191cde5409fb73bec85686532e80a4] Request completed successfully { totalProcessingTime: 1215, responseLength: 186 }
+[2025-11-13T13:31:00.951Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] 📋 Batching active calls update for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce: 1 calls (will emit in 400ms)
+[2025-11-13T13:31:01.007Z] 🔵 INFO [CALL_CHECK_QUEUE] Call CAfe191cde5409fb73bec85686532e80a4 added to check queue for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce
+[2025-11-13T13:31:01.352Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] ✅ Socket.IO emitted active-calls:update to room org:4042b82a-6abe-4f72-bffc-5ad658ada6ce: 1 calls
+❌ Error syncing First Class Cannabis: Authenticate (2/3 failures)
+[2025-11-13T13:31:04.648Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[2025-11-13T13:31:04.704Z] 🔵 INFO [CALL] Call CAfe191cde5409fb73bec85686532e80a4 (org: 4042b82a-6abe-4f72-bffc-5ad658ada6ce) status changed: initiated -> in-progress { duration: '0', answeredBy: null }
+[2025-11-13T13:31:04.704Z] 🟠 IMPORTANT [CALL] Call CAfe191cde5409fb73bec85686532e80a4 (org: 4042b82a-6abe-4f72-bffc-5ad658ada6ce) is active (in-progress) - keeping alive for transfers
+[2025-11-13T13:31:04.783Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] 📋 Batching active calls update for org 4042b82a-6abe-4f72-bffc-5ad658ada6ce: 1 calls (will emit in 400ms)
+[2025-11-13T13:31:05.184Z] 🔵 INFO [ACTIVE_CALLS_SOCKET] ✅ Socket.IO emitted active-calls:update to room org:4042b82a-6abe-4f72-bffc-5ad658ada6ce: 1 calls
+[2025-11-13T13:31:08.646Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+[2025-11-13T13:31:09.478Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
+✅ Sync #2 completed in 26865ms
+
+🔄 [2025-11-13T13:31:18.647Z] Starting Twilio sync #3...
+📋 Found 35 organizations with Twilio credentials (0 blacklisted)
+api POST /api/v1/initiate-transfer
+api Request payload: {
+  target: 'Intake Team – Auto/Injury',
+  reason: 'New case intake - caller confirmed new case',
+  transfer_notes: 'Transfer to Intake Team – Auto/Injury | attorney=unknown | caller_name=unknown | callback=unknown | reason=New Case | category=Auto/Injury | human_request=0 | urgency=none',
+  callId: 'e673570b-3479-46f7-b98e-619b4d4813aa'
+}
+
+=== 📞 TRANSFER INITIATION REQUEST ===
+🔍 Transfer request details: {
+  requestedCallId: 'e673570b-3479-46f7-b98e-619b4d4813aa',
+  reason: 'New case intake - caller confirmed new case',
+  notes: undefined,
+  target: 'Intake Team – Auto/Injury',
+  transfer_notes: 'Transfer to Intake Team – Auto/Injury | attorney=unknown | caller_name=unknown | callback=unknown | reason=New Case | category=Auto/Injury | human_request=0 | urgency=none',
+  organization_id: undefined,
+  transfer_mode: 'NOT PROVIDED',
+  transfer_number: 'NOT PROVIDED',
+  timestamp: '2025-11-13T13:31:19.022Z',
+  requestBody: {
+    target: 'Intake Team – Auto/Injury',
+    reason: 'New case intake - caller confirmed new case',
+    transfer_notes: 'Transfer to Intake Team – Auto/Injury | attorney=unknown | caller_name=unknown | callback=unknown | reason=New Case | category=Auto/Injury | human_request=0 | urgency=none',
+    callId: 'e673570b-3479-46f7-b98e-619b4d4813aa'
+  }
+}
+Currently active calls: {
+  trackerCallsCount: 0,
+  trackerCalls: [],
+  autodialerCallsCount: 0,
+  autodialerCalls: [],
+  timestamp: '2025-11-13T13:31:19.022Z'
+}
+Non-Twilio call ID format detected: {
+  callId: 'e673570b-3479-46f7-b98e-619b4d4813aa',
+  isUuid: true,
+  timestamp: '2025-11-13T13:31:19.023Z'
+}
+Fetching Ultravox call details to extract organization_id...
+Extracted organization_id 4042b82a-6abe-4f72-bffc-5ad658ada6ce from Ultravox call metadata
+Attempting transfer with potential Ultravox call ID: e673570b-3479-46f7-b98e-619b4d4813aa
+🔍 TRANSFER SETTINGS LOOKUP: Querying call record: {
+  callId: 'e673570b-3479-46f7-b98e-619b4d4813aa',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  lookingFor: 'transfer_mode, transfer_number, caller_id_mode, campaign_id, lead_id'
+}
+✅ TRANSFER SETTINGS LOOKUP: Found settings in call record: {
+  transferMode: null,
+  transferNumber: null,
+  callerIdMode: 'lojiq_number',
+  campaignId: null,
+  source: 'calls_table_direct'
+}
+🔍 CAMPAIGN SETTINGS FALLBACK: Querying for campaign transfer settings: {
+  callId: 'e673570b-3479-46f7-b98e-619b4d4813aa',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+✅ CAMPAIGN SETTINGS FALLBACK: Call record found: {
+  campaign_id: null,
+  lead_id: null,
+  call_sid: 'CAfe191cde5409fb73bec85686532e80a4',
+  ultravox_call_id: 'e673570b-3479-46f7-b98e-619b4d4813aa'
+}
+ℹ️ No campaign_id found for this call
+Checking if this is a receptionist call for phone book lookup: {
+  callId: 'e673570b-3479-46f7-b98e-619b4d4813aa',
+  reason: 'New case intake - caller confirmed new case',
+  target: 'Intake Team – Auto/Injury',
+  transfer_notes: 'Transfer to Intake Team – Auto/Injury | attorney=unknown | caller_name=unknown | callback=unknown | reason=New Case | category=Auto/Injury | human_request=0 | urgency=none',
+  phoneBookQuery: 'Intake Team – Auto/Injury',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  timestamp: '2025-11-13T13:31:19.228Z'
+}
+🔍 PHONE BOOK: Looking up call record: {
+  searchCallId: 'e673570b-3479-46f7-b98e-619b4d4813aa',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  phoneBookQuery: 'Intake Team – Auto/Injury',
+  timestamp: '2025-11-13T13:31:19.228Z'
+}
+🔍 PHONE BOOK: Mapped Ultravox ID to Twilio SID: {
+  ultravoxId: 'e673570b-3479-46f7-b98e-619b4d4813aa',
+  twilioSid: 'CAfe191cde5409fb73bec85686532e80a4'
+}
+🔍 PHONE BOOK: Call record lookup attempt 1/2: {
+  searchCallSid: 'CAfe191cde5409fb73bec85686532e80a4',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+🔍 PHONE BOOK: Call record lookup result: {
+  searchedBy: 'twilio_call_sid',
+  searchCallSid: 'CAfe191cde5409fb73bec85686532e80a4',
+  found: true,
+  error: 'none',
+  callRecord: {
+    call_sid: 'CAfe191cde5409fb73bec85686532e80a4',
+    ultravox_call_id: 'e673570b-3479-46f7-b98e-619b4d4813aa',
+    metadata: {
+      joinUrl: 'wss://voice.ultravox.ai/calls/e673570b-3479-46f7-b98e-619b4d4813aa/telephony',
+      leadData: [Object],
+      ai_agent_id: '292f1b6b-039c-4a42-8859-9a42e52c7ab7'
+    },
+    status: 'in-progress',
+    created_at: '2025-11-13T13:31:00.865+00:00'
+  },
+  attempts: 2
+}
+🔍 PHONE BOOK: Found call record for phone book lookup: {
+  callSid: 'CAfe191cde5409fb73bec85686532e80a4',
+  ultravoxCallId: 'e673570b-3479-46f7-b98e-619b4d4813aa',
+  status: 'in-progress',
+  hasMetadata: true,
+  metadataKeys: [ 'joinUrl', 'leadData', 'ai_agent_id' ],
+  aiAgentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+  fullMetadata: {
+    joinUrl: 'wss://voice.ultravox.ai/calls/e673570b-3479-46f7-b98e-619b4d4813aa/telephony',
+    leadData: {
+      full_name: 'Inbound Caller',
+      ai_agent_id: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+      lead_validation_status: 'deleted_from_db'
+    },
+    ai_agent_id: '292f1b6b-039c-4a42-8859-9a42e52c7ab7'
+  }
+}
+🔍 PHONE BOOK: Looking up receptionist config: {
+  agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  timestamp: '2025-11-13T13:31:19.306Z'
+}
+🔍 PHONE BOOK: Receptionist config lookup result: {
+  found: true,
+  configId: 'faa1b126-b0c2-4c4c-b5ba-35981fd7a95c',
+  error: 'none',
+  agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+AI agent details for phone book lookup: {
+  agentId: '292f1b6b-039c-4a42-8859-9a42e52c7ab7',
+  agentRole: 'RECEPTIONIST',
+  agentType: 'receptionist',
+  isReceptionistCall: true,
+  receptionistConfigId: 'faa1b126-b0c2-4c4c-b5ba-35981fd7a95c'
+}
+🔍 PHONE BOOK: Performing phone book lookup for receptionist call: {
+  query: 'Intake Team – Auto/Injury',
+  target: 'Intake Team – Auto/Injury',
+  reason: 'New case intake - caller confirmed new case',
+  receptionistConfigId: 'faa1b126-b0c2-4c4c-b5ba-35981fd7a95c',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce'
+}
+[2025-11-13T13:31:19.391Z] 🔵 INFO [ZoomCredentialsService] Service initialized
+[2025-11-13T13:31:21.502Z] 🔵 INFO [[OpenRouter] Non-streaming completion created] [object Object]
+[2025-11-13T13:31:21.503Z] 🟠 IMPORTANT [PhoneBookService] AI returned name not in contact list {
+  returnedName: 'Intake Team – Auto/Injury',
+  availableContacts: `Intake Team – Other, Human Intake Team, Front Desk, Home Office, Jami Rooney Webster, Rani Brikho, Amanda Lothian, Cameron Kozik, Elijah Kollin, Eric Simpson, John Georgatos, Lewis Melfi, Patrick McGlinn, Sophia Abelson, Tashi Genden, Xochilt Alaniz, Aaron Korpal, Abby Ososki, Adrienne Woodall, Alicia Hawkins-Brown, Allen Ayoub, Allison Lazette-Magnan, Amanda Schiller, Amber Brunett, Amy Britt, Andre Rodriguez, Andrew Lupone, Andrew Miller, Angelique Walsh, Angel Santana, Anna Nachazel, Anthony Chapman, Antoinette Caldwell-Washington, April Patwin, Arimita Bhadra, Arthur Fickling, Ashley Batsikouras, Ashley Tufts, Ashley Webster, Asia Myles, Austin Bruce, Barbara VanPatten, Beaute Franklin, Belinda Carter, Bobbie Haidy, Boyd White, Brent Thomas, Brett Huebner, Brianna Little, Britany Howard, Brittnee Treece, Brittney Calloway, Canon Thomas, Carley Diresta, Catherine Jackson, Charles "Charlie" Kersten, Christin Trogan, Christoper Manalac, Christopher Filiatraut, Chris Williams, Cindy McLeod, Claire Trzasko, Clinton Wong, Cole Schmidt, Dan Hohf, Daniel Jones, Danielle Giacobbe, Daniel Mixer, Daresha McCloud, David Eagles, Deanna Nagy, Debby Torossian, Deborah Bletl, Deborah Neef, Delfina Bertollini, Denilla Provost, Destini Craig, Don Cummings, Dustin Morris, Dylan Fonseca, Edward Carpenter, Edward Kardelis, Ehrich Stuart, Elizabeth Lyons-Neill, Elizabeth Monks, Ellie Former, Emily Coyle, Emily Good, Emily Kinyon, Erica Longmire, Eric Plante, Eric Richter, Erik Sellstrom, Felicia Hovey, Hannah Kirkland, Heather Goodman, Helen Milford, Howard Eisenshtadt, Ian Striz, Jaclyn Shapiro, Jake Yeater, James DeMates, James Lane, James Wendt, Janieasha Freelove-Sewell, Javon Williams, Jayden Pierce, Jeanette Tremblay, Jeff Kerby, Jennifer Rusher, Jess Aune, Jessica Knapik, Jessica Swartz, JoAnna Washington, JoAnn Rivera-Renovato, Jody Folster, John Nachazel, John Nachazel Jr, John Yap, John Ypanto, Jorge Guerra, Joseph Furesz, Josh Shope, Joshua Farr, Judy Herman, Julia Opiela, Julie Hervey, Julie Rashid, Justin Lee, Karen Kahn, Karen Whims, Karyn Morton, Katherine Refraccion, Katie Santori, Katrina Martin, Kaye Reynon, Kayla McNew, Kayla Vaccaro, Kaylee Wilson, Keith Banka, Keith Donesa, Kelly Folster, Kelly Pennell, Kelly Quinn, Kelly Vogiatzis, Kenneth McGrain, Kenya Lust, Keshya Anthony, Kevin Harlan, Kevin Kaschalk, Keyla Mendiola, Khaldun Abubakari, Khristian Torejo, Kia Witherspoon, Kimberly Wolfe, Kristin Wilkinson, Kyle Bergquist, Kymberly Debler, LaTondra Cannon, Laura McLeod, Laura Suarez, Lauren Matthews, Leigha Thomas, Leslie Kiesznowski, Lisa Byrnes, Lisa Giordano, Lisa Radakovich, Madeline Sinkovich, Marc Mendelson, Maria Olivares, Marie Baldevieso, Marina Fuga, Mario La Tona, Mark Carlson, Markie White, Marnie Munoz, Marquita Whitfield, Matt Bates, Maxwell Ramirez, Megan Fronczak, Meg Day, Melissa Stewart, Merrett Brewer, Michele Hayes, Michelle Baker, Michelle Martin, Michelle Miller, Natalie Jaboro, Nicholas "Nick" Hopkins, Nichole Bondy, Nichole Loughran, Nimmy George, Oliver Hackett, Olivia Giannone, Patrick Badgero, Patty Dooley, Paul Wheatley, Phoebe Handsor, Rachelle Hanna, Rachel Robbins, Rachel Stier, Rhonda Calcatera, Rima Najor, Robert Ingham, Robert Silverman, Robert Zielinski, Ronald Catoni, Roula Bouza, Samantha Ortiz, Sandra Walowich, Sandy Alef, Sarah Meili, Sean Dupree, Shaina Woodmansee, Shane'ce Johnson, Shari Oliver, Sofia Gammons, Steven Batsikouras, Susan Hubbert, Susanne Strichartz, Susan Stout, Tamiko George, Tashara Barrett, Taylor Umbarger, Teresa Lewandowski, Thanai Pope, Theresa Green, Thomas Crosby, Timothy Smith, Todd Robinson, Traci Hoppa, Travis King, Trisha Nicolas, Trudy Emlaw, Valerie Hadley, Vera Williams, William Espinoza, Wilneita Smith, Yoshi Carroll`
+}
+[2025-11-13T13:31:21.891Z] 🔵 INFO [PhoneBookService] Using fallback contact for transfer {
+  query: 'Intake Team – Auto/Injury',
+  fallbackContact: 'Intake Team – Other',
+  phoneNumber: '(248) 782-7688',
+  reasoning: 'No specific match found, routing to highest priority contact'
+}
+✅ PHONE BOOK MATCH FOUND: {
+  contactName: 'Intake Team – Other',
+  phoneNumber: '(248) 782-7688',
+  department: null,
+  transferMode: 'phone',
+  isEmergency: false,
+  query: 'Intake Team – Auto/Injury',
+  targetField: 'Intake Team – Auto/Injury',
+  reasonField: 'New case intake - caller confirmed new case'
+}
+✅ PHONE BOOK TRANSFER: Resolved transfer target {
+  originalQuery: 'Intake Team – Auto/Injury',
+  targetField: 'Intake Team – Auto/Injury',
+  reasonField: 'New case intake - caller confirmed new case',
+  resolvedContact: 'Intake Team – Other',
+  phoneNumber: '(248) 782-7688',
+  department: null,
+  contactId: 'dcf39203-456c-4d47-a961-f54cea8bf9e7',
+  isEmergency: false,
+  callId: 'e673570b-3479-46f7-b98e-619b4d4813aa',
+  organization_id: '4042b82a-6abe-4f72-bffc-5ad658ada6ce',
+  timestamp: '2025-11-13T13:31:21.892Z'
+}
+Error initiating transfer with potential Ultravox ID: {
+  error: 'zoomChannelMetadata is not defined',
+  callId: 'e673570b-3479-46f7-b98e-619b4d4813aa',
+  timestamp: '2025-11-13T13:31:21.892Z'
+}
+api POST /api/v1/initiate-transfer
+api Request payload: {
+  target: 'Intake Team – Auto/Injury',
+  reason: 'New case intake - caller confirmed new case',
+  transfer_notes: 'Transfer to Intake Team – Auto/Injury | attorney=unknown | caller_name=unknown | callback=unknown | reason=New Case | category=Auto/Injury | human_request=0 | urgency=none',
+  callId: 'e673570b-3479-46f7-b98e-619b4d4813aa'
+}
+
+=== 📞 TRANSFER INITIATION REQUEST ===
+🔍 Transfer request details: {
+  requestedCallId: 'e673570b-3479-46f7-b98e-619b4d4813aa',
+  reason: 'New case intake - caller confirmed new case',
+  notes: undefined,
+  target: 'Intake Team – Auto/Injury',
+  transfer_notes: 'Transfer to Intake Team – Auto/Injury | attorney=unknown | caller_name=unknown | callback=unknown | reason=New Case | category=Auto/Injury | human_request=0 | urgency=none',
+  organization_id: undefined,
+  transfer_mode: 'NOT PROVIDED',
+  transfer_number: 'NOT PROVIDED',
+  timestamp: '2025-11-13T13:31:23.714Z',
+  requestBody: {
+    target: 'Intake Team – Auto/Injury',
+    reason: 'New case intake - caller confirmed new case',
+    transfer_notes: 'Transfer to Intake Team – Auto/Injury | attorney=unknown | caller_name=unknown | callback=unknown | reason=New Case | category=Auto/Injury | human_request=0 | urgency=none',
+    callId: 'e673570b-3479-46f7-b98e-619b4d4813aa'
+  }
+}
+🛑 DUPLICATE TRANSFER BLOCKED: {
+  callId: 'e673570b-3479-46f7-b98e-619b4d4813aa',
+  target: 'Intake Team – Auto/Injury',
+  timeSinceLastTransfer: '4692ms',
+  dedupWindow: '10000ms',
+  message: 'Transfer already in progress for this call and target'
+}
+🚫 Blacklisting First Class Cannabis after 3 authentication failures (will retry in 5 minutes)
+[2025-11-13T13:31:34.652Z] 🔵 INFO [MONITOR_CALLS] Monitoring 1 active calls from Supabase.
+[2025-11-13T13:31:39.488Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 0/63 active orgs
