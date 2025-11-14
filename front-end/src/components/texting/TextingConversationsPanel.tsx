@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { MessageSquare, Send, Phone, User, AlertCircle, Filter, Search, ChevronDown } from 'lucide-react';
+import { MessageSquare, Send, Phone, User, AlertCircle, Filter, Search, ChevronDown, X, CheckCircle, XCircle, Ban } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { textingApi } from '../../services/texting/textingApi';
 import type { TextingConversation, TextingMessage } from '../../types/texting/conversations';
 import { format } from 'date-fns';
@@ -14,8 +15,9 @@ export function TextingConversationsPanel() {
   const [error, setError] = useState<string | null>(null);
   
   const [campaignFilter, setCampaignFilter] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [classificationFilter, setClassificationFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
     loadConversations();
@@ -119,13 +121,25 @@ export function TextingConversationsPanel() {
   };
 
   const filteredConversations = conversations.filter(conv => {
+    // Search filter
     if (searchQuery) {
       const searchLower = searchQuery.toLowerCase();
-      const phonematch = conv.external_phone?.toLowerCase().includes(searchLower);
+      const phoneMatch = conv.external_phone?.toLowerCase().includes(searchLower);
       const nameMatch = conv.lead?.full_name?.toLowerCase().includes(searchLower);
       const campaignMatch = conv.campaign?.name?.toLowerCase().includes(searchLower);
-      return phonematch || nameMatch || campaignMatch;
+      if (!(phoneMatch || nameMatch || campaignMatch)) return false;
     }
+    
+    // Status filter
+    if (statusFilter !== 'all' && conv.status !== statusFilter) {
+      return false;
+    }
+    
+    // Classification filter
+    if (classificationFilter !== 'all' && conv.classification !== classificationFilter) {
+      return false;
+    }
+    
     return true;
   });
 
@@ -137,6 +151,18 @@ export function TextingConversationsPanel() {
     )
   ).map(c => JSON.parse(c));
 
+  const clearAllFilters = () => {
+    setStatusFilter('all');
+    setClassificationFilter('all');
+    setCampaignFilter('all');
+    setSearchQuery('');
+  };
+
+  const activeFilterCount = 
+    (statusFilter !== 'all' ? 1 : 0) + 
+    (classificationFilter !== 'all' ? 1 : 0) + 
+    (campaignFilter !== 'all' ? 1 : 0);
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
@@ -146,41 +172,151 @@ export function TextingConversationsPanel() {
   }
 
   return (
-    <div className="bg-slate-900/60 backdrop-blur-xl rounded-lg border border-slate-700/40 h-[calc(100vh-12rem)] flex flex-col lg:flex-row overflow-hidden">
-      <div className="w-full lg:w-1/3 border-b lg:border-b-0 lg:border-r border-slate-700/40 flex flex-col">
-        <div className="p-4 border-b border-slate-700/40 bg-slate-800/40">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-semibold text-white">Conversations</h2>
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className="p-2 hover:bg-slate-700/40 rounded-lg transition-colors text-slate-300"
-            >
-              <Filter className="w-4 h-4" />
-            </button>
+    <div className="h-[calc(100vh-12rem)] grid grid-cols-1 xl:grid-cols-[280px_360px_1fr] lg:grid-cols-[280px_1fr] gap-4">
+      {/* Pane 1: Filters Sidebar */}
+      <motion.div 
+        initial={{ opacity: 0, x: -20 }}
+        animate={{ opacity: 1, x: 0 }}
+        className="hidden lg:flex flex-col gap-4"
+      >
+        {/* Filter Header */}
+        <div className="bg-slate-900/60 backdrop-blur-xl rounded-xl border border-slate-700/40 p-4">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-bold text-white flex items-center gap-2">
+              <Filter className="w-5 h-5 text-blue-400" />
+              Filters
+            </h3>
+            {activeFilterCount > 0 && (
+              <button
+                onClick={clearAllFilters}
+                className="text-xs text-blue-400 hover:text-blue-300 flex items-center gap-1"
+              >
+                <X className="w-3 h-3" />
+                Clear All
+              </button>
+            )}
           </div>
 
-          {showFilters && (
-            <div className="space-y-3 mb-3 p-3 bg-slate-900/40 rounded-lg border border-slate-700/40">
-              <div>
-                <label className="block text-xs text-slate-400 mb-1">Campaign</label>
-                <div className="relative">
-                  <select
-                    value={campaignFilter}
-                    onChange={(e) => setCampaignFilter(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-800/60 border border-slate-700/40 rounded-lg text-white text-sm appearance-none cursor-pointer focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  >
-                    <option value="all">All Conversations</option>
-                    {uniqueCampaigns.map((campaign) => (
-                      <option key={campaign.id} value={campaign.id}>
-                        Voice: {campaign.name}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-                </div>
-              </div>
+          {/* Status Filter */}
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-slate-300 mb-2">Status</label>
+            <div className="space-y-1.5">
+              {[
+                { value: 'all', label: 'All Statuses', icon: null },
+                { value: 'active', label: 'Active', icon: CheckCircle, color: 'text-green-400' },
+                { value: 'interested', label: 'Interested', icon: CheckCircle, color: 'text-blue-400' },
+                { value: 'not_interested', label: 'Not Interested', icon: XCircle, color: 'text-slate-400' },
+                { value: 'stopped', label: 'Stopped', icon: Ban, color: 'text-red-400' },
+                { value: 'dnc', label: 'Do Not Contact', icon: Ban, color: 'text-red-400' },
+              ].map(({ value, label, icon: Icon, color }) => (
+                <button
+                  key={value}
+                  onClick={() => setStatusFilter(value)}
+                  className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-all ${
+                    statusFilter === value
+                      ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
+                      : 'bg-slate-800/40 text-slate-300 hover:bg-slate-800/60 border border-transparent'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    {Icon && <Icon className={`w-4 h-4 ${color}`} />}
+                    <span>{label}</span>
+                    {statusFilter === value && value !== 'all' && (
+                      <span className="ml-auto text-xs bg-blue-500/20 px-2 py-0.5 rounded-full">
+                        Active
+                      </span>
+                    )}
+                  </div>
+                </button>
+              ))}
             </div>
-          )}
+          </div>
+
+          {/* Classification Filter */}
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-slate-300 mb-2">Classification</label>
+            <div className="space-y-1.5">
+              {[
+                { value: 'all', label: 'All Classifications' },
+                { value: 'INTERESTED', label: 'Interested', color: 'bg-green-500/20 text-green-300' },
+                { value: 'NOT_INTERESTED', label: 'Not Interested', color: 'bg-slate-700/40 text-slate-300' },
+                { value: 'STOP', label: 'Stop', color: 'bg-red-500/20 text-red-300' },
+                { value: 'UNKNOWN', label: 'Unknown', color: 'bg-yellow-500/20 text-yellow-300' },
+              ].map(({ value, label, color }) => (
+                <button
+                  key={value}
+                  onClick={() => setClassificationFilter(value)}
+                  className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-all ${
+                    classificationFilter === value
+                      ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
+                      : 'bg-slate-800/40 text-slate-300 hover:bg-slate-800/60 border border-transparent'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    {value !== 'all' && (
+                      <span className={`px-2 py-0.5 rounded text-xs ${color}`}>
+                        {label}
+                      </span>
+                    )}
+                    {value === 'all' && <span>{label}</span>}
+                    {classificationFilter === value && value !== 'all' && (
+                      <span className="ml-auto text-xs bg-blue-500/20 px-2 py-0.5 rounded-full">
+                        Active
+                      </span>
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Campaign Filter */}
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-2">Campaign</label>
+            <div className="relative">
+              <select
+                value={campaignFilter}
+                onChange={(e) => setCampaignFilter(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-800/60 border border-slate-700/40 rounded-lg text-white text-sm appearance-none cursor-pointer focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <option value="all">All Campaigns</option>
+                {uniqueCampaigns.map((campaign) => (
+                  <option key={campaign.id} value={campaign.id}>
+                    {campaign.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+            </div>
+          </div>
+        </div>
+
+        {/* Filter Stats */}
+        <div className="bg-gradient-to-br from-blue-500/10 to-purple-500/10 backdrop-blur-xl rounded-xl border border-blue-500/20 p-4">
+          <div className="text-center">
+            <p className="text-3xl font-bold text-white mb-1">{filteredConversations.length}</p>
+            <p className="text-sm text-slate-400">
+              {activeFilterCount > 0 ? 'Filtered' : 'Total'} Conversations
+            </p>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Pane 2: Thread List (hidden on <xl when conversation is selected) */}
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+        className={`bg-slate-900/60 backdrop-blur-xl rounded-xl border border-slate-700/40 flex flex-col overflow-hidden ${
+          selectedConversation ? 'hidden xl:flex' : 'flex'
+        }`}
+      >
+        {/* Thread List Header */}
+        <div className="p-4 border-b border-slate-700/40 bg-slate-800/40">
+          <h2 className="text-lg font-semibold text-white mb-3 flex items-center gap-2">
+            <MessageSquare className="w-5 h-5 text-blue-400" />
+            Conversations
+          </h2>
 
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -189,99 +325,124 @@ export function TextingConversationsPanel() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by name or phone..."
-              className="w-full pl-10 pr-4 py-2 bg-slate-800/60 border border-slate-700/40 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-white placeholder-slate-500 text-sm"
+              className="w-full pl-10 pr-4 py-2.5 bg-slate-800/60 border border-slate-700/40 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-white placeholder-slate-500 text-sm"
             />
           </div>
-          
-          <p className="text-sm text-slate-400 mt-2">
-            {filteredConversations.length} conversation{filteredConversations.length !== 1 ? 's' : ''}
-          </p>
         </div>
 
+        {/* Thread List Content */}
         <div className="flex-1 overflow-y-auto">
           {filteredConversations.length === 0 ? (
             <div className="p-8 text-center text-slate-400">
-              <MessageSquare className="w-12 h-12 mx-auto mb-3 text-slate-500" />
-              <p className="font-medium mb-1">No conversations found</p>
-              <p className="text-sm text-slate-500">
-                {searchQuery || campaignFilter !== 'all' 
+              <MessageSquare className="w-16 h-16 mx-auto mb-4 text-slate-500" />
+              <p className="font-medium text-lg mb-2">No conversations found</p>
+              <p className="text-sm text-slate-500 mb-4">
+                {searchQuery || activeFilterCount > 0
                   ? 'Try adjusting your filters' 
                   : 'Conversations will appear here when you start messaging'}
               </p>
+              {activeFilterCount > 0 && (
+                <button
+                  onClick={clearAllFilters}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm"
+                >
+                  Clear All Filters
+                </button>
+              )}
             </div>
           ) : (
             <div className="divide-y divide-slate-800/40">
               {filteredConversations.map((conversation) => (
-                <button
+                <motion.button
                   key={conversation.id}
                   onClick={() => setSelectedConversation(conversation)}
-                  className={`w-full p-4 text-left hover:bg-slate-800/40 transition-colors ${
-                    selectedConversation?.id === conversation.id ? 'bg-blue-500/10 border-l-2 border-blue-400' : ''
+                  whileHover={{ scale: 1.01 }}
+                  className={`w-full p-4 text-left transition-all ${
+                    selectedConversation?.id === conversation.id 
+                      ? 'bg-blue-500/10 border-l-4 border-blue-400' 
+                      : 'hover:bg-slate-800/40 border-l-4 border-transparent'
                   }`}
                 >
-                  <div className="flex items-start justify-between mb-2">
-                    <div className="flex items-center gap-2 flex-1 min-w-0">
-                      <div className="w-10 h-10 bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-full flex items-center justify-center flex-shrink-0 border border-blue-500/30">
-                        <User className="w-5 h-5 text-blue-300" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-white truncate">
+                  <div className="flex items-start gap-3">
+                    <div className="w-12 h-12 bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-full flex items-center justify-center flex-shrink-0 border border-blue-500/30">
+                      <User className="w-6 h-6 text-blue-300" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between mb-1">
+                        <p className="font-semibold text-white truncate">
                           {conversation.lead?.full_name || 'Unknown Lead'}
                         </p>
-                        <div className="flex items-center gap-1 text-xs text-slate-400">
-                          <Phone className="w-3 h-3" />
-                          <span>{conversation.external_phone}</span>
+                        {conversation.last_message_at && (
+                          <p className="text-xs text-slate-500 flex-shrink-0 ml-2">
+                            {format(new Date(conversation.last_message_at), 'MMM d')}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-1.5">
+                        <Phone className="w-3 h-3" />
+                        <span>{conversation.external_phone}</span>
+                      </div>
+                      {conversation.campaign && (
+                        <div className="text-xs text-slate-500 mb-2 flex items-center gap-1">
+                          <MessageSquare className="w-3 h-3" />
+                          <span className="truncate">{conversation.campaign.name}</span>
                         </div>
+                      )}
+                      <div className="flex items-center gap-2">
+                        {getClassificationBadge(conversation.classification)}
+                        <span className={`px-2 py-0.5 rounded-full text-xs border ${getStatusColor(conversation.status)}`}>
+                          {conversation.status}
+                        </span>
                       </div>
                     </div>
-                    <div className="flex flex-col items-end gap-1 flex-shrink-0 ml-2">
-                      {getClassificationBadge(conversation.classification)}
-                    </div>
                   </div>
-                  
-                  {conversation.campaign && (
-                    <div className="text-xs text-slate-400 mb-1 flex items-center gap-1">
-                      <MessageSquare className="w-3 h-3" />
-                      <span className="truncate">{conversation.campaign.name}</span>
-                    </div>
-                  )}
-                  
-                  {conversation.last_message_at && (
-                    <p className="text-xs text-slate-500">
-                      {format(new Date(conversation.last_message_at), 'MMM d, h:mm a')}
-                    </p>
-                  )}
-                </button>
+                </motion.button>
               ))}
             </div>
           )}
         </div>
-      </div>
+      </motion.div>
 
-      <div className="flex-1 flex flex-col bg-slate-800/20">
-        {selectedConversation ? (
-          <>
-            <div className="p-4 border-b border-slate-700/40 bg-slate-900/60 backdrop-blur-sm">
+      {/* Pane 3: Conversation Details (shows when conversation selected) */}
+      {selectedConversation && (
+        <motion.div 
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: 20 }}
+          transition={{ delay: 0.1 }}
+          className="flex flex-col bg-slate-900/60 backdrop-blur-xl rounded-xl border border-slate-700/40 overflow-hidden"
+        >
+            {/* Conversation Header */}
+            <div className="p-5 border-b border-slate-700/40 bg-gradient-to-r from-slate-900/80 to-slate-800/60 backdrop-blur-sm">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-gradient-to-br from-blue-500/30 to-purple-500/30 rounded-full flex items-center justify-center border border-blue-500/40">
-                    <User className="w-6 h-6 text-blue-300" />
+                {/* Back Button (mobile/tablet) */}
+                <button
+                  onClick={() => setSelectedConversation(null)}
+                  className="xl:hidden p-2 hover:bg-slate-700/40 rounded-lg transition-colors text-slate-300 mr-2"
+                  aria-label="Back to conversations"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 bg-gradient-to-br from-blue-500/30 to-purple-500/30 rounded-full flex items-center justify-center border-2 border-blue-500/40 shadow-lg">
+                    <User className="w-7 h-7 text-blue-300" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-white text-lg">
+                    <h3 className="font-bold text-white text-xl mb-1">
                       {selectedConversation.lead?.full_name || 'Unknown Lead'}
                     </h3>
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm text-slate-400 flex items-center gap-1">
-                        <Phone className="w-3 h-3" />
+                    <div className="flex items-center gap-3 text-sm text-slate-400">
+                      <span className="flex items-center gap-1">
+                        <Phone className="w-3.5 h-3.5" />
                         {selectedConversation.external_phone}
-                      </p>
+                      </span>
                       {selectedConversation.campaign && (
                         <>
                           <span className="text-slate-600">•</span>
-                          <p className="text-sm text-slate-400">
+                          <span className="flex items-center gap-1">
+                            <MessageSquare className="w-3.5 h-3.5" />
                             {selectedConversation.campaign.name}
-                          </p>
+                          </span>
                         </>
                       )}
                     </div>
@@ -289,68 +450,88 @@ export function TextingConversationsPanel() {
                 </div>
                 <div className="flex items-center gap-2">
                   {getClassificationBadge(selectedConversation.classification)}
-                  <span className={`px-3 py-1 rounded-full text-sm border ${getStatusColor(selectedConversation.status)}`}>
+                  <span className={`px-3 py-1.5 rounded-lg text-sm font-medium border ${getStatusColor(selectedConversation.status)}`}>
                     {selectedConversation.status}
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-3" style={{
+            {/* Warning Banner for DNC/Stopped */}
+            {(selectedConversation.status === 'dnc' || selectedConversation.status === 'stopped') && (
+              <div className="px-5 py-3 bg-red-500/10 border-b border-red-500/30">
+                <p className="text-sm text-red-300 flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4" />
+                  <span className="font-medium">
+                    Cannot send messages to this contact (status: {selectedConversation.status})
+                  </span>
+                </p>
+              </div>
+            )}
+
+            {/* Messages Area */}
+            <div className="flex-1 overflow-y-auto p-5 space-y-4" style={{
               backgroundImage: 'radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.05) 1px, transparent 0)',
               backgroundSize: '40px 40px'
             }}>
               {messages.length === 0 ? (
-                <div className="text-center text-slate-400 py-12">
-                  <MessageSquare className="w-16 h-16 mx-auto mb-3 text-slate-500" />
-                  <p className="text-lg font-medium">No messages yet</p>
-                  <p className="text-sm text-slate-500 mt-1">Start the conversation below</p>
+                <div className="text-center text-slate-400 py-16">
+                  <div className="w-20 h-20 bg-gradient-to-br from-blue-500/10 to-purple-500/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-blue-500/20">
+                    <MessageSquare className="w-10 h-10 text-blue-400/50" />
+                  </div>
+                  <p className="text-lg font-semibold text-slate-300 mb-2">No messages yet</p>
+                  <p className="text-sm text-slate-500">Start the conversation using the message box below</p>
                 </div>
               ) : (
-                messages.map((message) => (
-                  <div
-                    key={message.id}
-                    className={`flex ${message.direction === 'outbound' ? 'justify-end' : 'justify-start'} animate-in fade-in slide-in-from-bottom-2 duration-200`}
-                  >
-                    <div
-                      className={`max-w-[75%] lg:max-w-[60%] rounded-2xl px-4 py-2.5 shadow-sm ${
-                        message.direction === 'outbound'
-                          ? 'bg-gradient-to-br from-blue-600 to-blue-700 text-white'
-                          : 'bg-slate-900/80 border border-slate-700/40 text-white'
-                      }`}
+                <AnimatePresence>
+                  {messages.map((message) => (
+                    <motion.div
+                      key={message.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className={`flex ${message.direction === 'outbound' ? 'justify-end' : 'justify-start'}`}
                     >
-                      <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{message.body}</p>
-                      <div className="flex items-center gap-2 mt-1.5">
-                        <p className={`text-xs ${
-                          message.direction === 'outbound' ? 'text-blue-100' : 'text-slate-400'
-                        }`}>
-                          {format(new Date(message.created_at), 'h:mm a')}
-                        </p>
-                        {message.direction === 'outbound' && (
-                          <span className={`text-xs ${
-                            message.delivery_status === 'delivered' ? 'text-blue-100' :
-                            message.delivery_status === 'failed' ? 'text-red-300' :
-                            'text-blue-200'
+                      <div
+                        className={`max-w-[70%] rounded-2xl px-4 py-3 shadow-lg ${
+                          message.direction === 'outbound'
+                            ? 'bg-gradient-to-br from-blue-600 to-blue-700 text-white'
+                            : 'bg-slate-800/80 border border-slate-700/50 text-white backdrop-blur-sm'
+                        }`}
+                      >
+                        <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{message.body}</p>
+                        <div className="flex items-center gap-2 mt-2">
+                          <p className={`text-xs ${
+                            message.direction === 'outbound' ? 'text-blue-100' : 'text-slate-400'
                           }`}>
-                            • {message.delivery_status}
-                          </span>
-                        )}
+                            {format(new Date(message.created_at), 'h:mm a')}
+                          </p>
+                          {message.direction === 'outbound' && (
+                            <span className={`text-xs ${
+                              message.delivery_status === 'delivered' ? 'text-blue-100' :
+                              message.delivery_status === 'failed' ? 'text-red-300' :
+                              'text-blue-200'
+                            }`}>
+                              • {message.delivery_status}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                ))
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
               )}
             </div>
 
-            <div className="p-4 border-t border-slate-700/40 bg-slate-900/60 backdrop-blur-sm">
+            {/* Message Input */}
+            <div className="p-5 border-t border-slate-700/40 bg-gradient-to-r from-slate-900/80 to-slate-800/60 backdrop-blur-sm">
               {error && (
-                <div className="mb-3 p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-300 text-sm flex items-center gap-2">
+                <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-300 text-sm flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 flex-shrink-0" />
                   <span>{error}</span>
                 </div>
               )}
               
-              <div className="flex gap-2">
+              <div className="flex gap-3">
                 <input
                   type="text"
                   value={newMessage}
@@ -359,41 +540,38 @@ export function TextingConversationsPanel() {
                   placeholder={
                     selectedConversation.status === 'dnc' || selectedConversation.status === 'stopped'
                       ? 'Cannot message this contact'
-                      : 'Type a message...'
+                      : 'Type your message...'
                   }
                   disabled={selectedConversation.status === 'dnc' || selectedConversation.status === 'stopped'}
-                  className="flex-1 px-4 py-3 bg-slate-800/60 border border-slate-700/40 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-slate-900/40 disabled:cursor-not-allowed text-white placeholder-slate-500 transition-all"
+                  className="flex-1 px-4 py-3 bg-slate-800/60 border border-slate-700/40 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-slate-900/40 disabled:cursor-not-allowed text-white placeholder-slate-500 transition-all text-sm"
+                  aria-label="Message input"
                 />
                 <button
                   onClick={handleSendMessage}
                   disabled={sending || !newMessage.trim() || selectedConversation.status === 'dnc' || selectedConversation.status === 'stopped'}
-                  className="px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-lg shadow-blue-900/30"
+                  className="px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-lg shadow-blue-900/30 font-medium"
+                  aria-label="Send message"
                 >
                   <Send className="w-4 h-4" />
-                  <span className="hidden sm:inline">{sending ? 'Sending...' : 'Send'}</span>
+                  <span>{sending ? 'Sending...' : 'Send'}</span>
                 </button>
               </div>
-              
-              {(selectedConversation.status === 'dnc' || selectedConversation.status === 'stopped') && (
-                <p className="text-sm text-red-300 mt-2 flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4" />
-                  Cannot send messages to this contact (status: {selectedConversation.status})
-                </p>
-              )}
             </div>
-          </>
-        ) : (
-          <div className="flex-1 flex items-center justify-center text-slate-400">
-            <div className="text-center">
-              <div className="w-24 h-24 bg-gradient-to-br from-blue-500/10 to-purple-500/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-blue-500/20">
-                <MessageSquare className="w-12 h-12 text-blue-400/50" />
-              </div>
-              <p className="text-lg font-medium text-slate-300">Select a conversation</p>
-              <p className="text-sm text-slate-500 mt-1">Choose a contact to view messages and start chatting</p>
+        </motion.div>
+      )}
+
+      {/* Empty State for xl screens when no conversation selected */}
+      {!selectedConversation && (
+        <div className="hidden xl:flex flex-col items-center justify-center bg-slate-900/60 backdrop-blur-xl rounded-xl border border-slate-700/40 p-8">
+          <div className="text-center max-w-md">
+            <div className="w-32 h-32 bg-gradient-to-br from-blue-500/10 to-purple-500/10 rounded-full flex items-center justify-center mx-auto mb-6 border border-blue-500/20">
+              <MessageSquare className="w-16 h-16 text-blue-400/50" />
             </div>
+            <h3 className="text-2xl font-bold text-slate-300 mb-2">Select a conversation</h3>
+            <p className="text-sm text-slate-500">Choose a contact from the list to view messages and start chatting</p>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
