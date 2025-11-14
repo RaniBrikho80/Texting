@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Shield, Activity, Building2, DollarSign, Settings, 
@@ -160,13 +160,50 @@ const sidebarItems: SidebarItem[] = [
   }
 ];
 
+const SECTION_ROUTES: { id: string; path: string }[] = [
+  { id: 'create-org', path: '/master-admin/organizations/create' },
+  { id: 'organizations', path: '/master-admin/organizations' },
+  { id: 'live-monitor', path: '/master-admin/analytics/live-monitor' },
+  { id: 'analytics', path: '/master-admin/analytics/server' },
+  { id: 'billing', path: '/master-admin/analytics/billing' },
+  { id: 'database', path: '/master-admin/system/database' },
+  { id: 'servers', path: '/master-admin/system/servers' },
+  { id: 'settings', path: '/master-admin/system/settings' },
+  { id: 'did-management', path: '/master-admin/telephony/did-management' },
+  { id: 'transfer-logs', path: '/master-admin/telephony/transfer-logs' },
+  { id: 'texting-oversight', path: '/master-admin/texting/oversight' },
+  { id: 'overview', path: '/master-admin/overview' },
+  { id: 'campaigns', path: '/master-admin/campaigns' },
+  { id: 'receptionists', path: '/master-admin/receptionists' },
+  { id: 'users', path: '/master-admin/users' }
+];
+
+const pathToSection = (pathname: string): string => {
+  const route = SECTION_ROUTES.find(r => pathname.startsWith(r.path));
+  return route ? route.id : 'overview';
+};
+
+const sectionToPath = (sectionId: string): string => {
+  const route = SECTION_ROUTES.find(r => r.id === sectionId);
+  return route ? route.path : '/master-admin/overview';
+};
+
 const MasterAdminPanel: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isMasterAdmin, loading: authLoading } = useAuth();
-  const [activeSection, setActiveSection] = useState('overview');
+  const [activeSection, setActiveSection] = useState(() => pathToSection(location.pathname));
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    // Sync activeSection with URL pathname
+    const sectionFromPath = pathToSection(location.pathname);
+    if (sectionFromPath !== activeSection) {
+      setActiveSection(sectionFromPath);
+    }
+  }, [location.pathname]);
 
   useEffect(() => {
     // Redirect if not master admin
@@ -206,7 +243,7 @@ const MasterAdminPanel: React.FC = () => {
       case 'overview':
         return <SystemOverview />;
       case 'organizations':
-        return <OrganizationsList onNavigateToCreateOrg={() => setActiveSection('create-org')} />;
+        return <OrganizationsList onNavigateToCreateOrg={() => navigate('/master-admin/organizations/create')} />;
       case 'create-org':
         return <CreateOrganizationWizard />;
       case 'campaigns':
@@ -282,7 +319,7 @@ const MasterAdminPanel: React.FC = () => {
               item={item}
               isActive={activeSection === item.id}
               isCollapsed={isSidebarCollapsed}
-              onClick={() => setActiveSection(item.id)}
+              onClick={() => navigate(sectionToPath(item.id))}
             />
           ))}
 
@@ -298,7 +335,7 @@ const MasterAdminPanel: React.FC = () => {
               item={item}
               isActive={activeSection === item.id}
               isCollapsed={isSidebarCollapsed}
-              onClick={() => setActiveSection(item.id)}
+              onClick={() => navigate(sectionToPath(item.id))}
             />
           ))}
 
@@ -314,7 +351,7 @@ const MasterAdminPanel: React.FC = () => {
               item={item}
               isActive={activeSection === item.id}
               isCollapsed={isSidebarCollapsed}
-              onClick={() => setActiveSection(item.id)}
+              onClick={() => navigate(sectionToPath(item.id))}
             />
           ))}
 
@@ -330,7 +367,7 @@ const MasterAdminPanel: React.FC = () => {
               item={item}
               isActive={activeSection === item.id}
               isCollapsed={isSidebarCollapsed}
-              onClick={() => setActiveSection(item.id)}
+              onClick={() => navigate(sectionToPath(item.id))}
             />
           ))}
 
@@ -346,7 +383,7 @@ const MasterAdminPanel: React.FC = () => {
               item={item}
               isActive={activeSection === item.id}
               isCollapsed={isSidebarCollapsed}
-              onClick={() => setActiveSection(item.id)}
+              onClick={() => navigate(sectionToPath(item.id))}
             />
           ))}
 
@@ -362,7 +399,7 @@ const MasterAdminPanel: React.FC = () => {
               item={item}
               isActive={activeSection === item.id}
               isCollapsed={isSidebarCollapsed}
-              onClick={() => setActiveSection(item.id)}
+              onClick={() => navigate(sectionToPath(item.id))}
             />
           ))}
 
@@ -378,7 +415,7 @@ const MasterAdminPanel: React.FC = () => {
               item={item}
               isActive={activeSection === item.id}
               isCollapsed={isSidebarCollapsed}
-              onClick={() => setActiveSection(item.id)}
+              onClick={() => navigate(sectionToPath(item.id))}
             />
           ))}
 
@@ -394,7 +431,7 @@ const MasterAdminPanel: React.FC = () => {
               item={item}
               isActive={activeSection === item.id}
               isCollapsed={isSidebarCollapsed}
-              onClick={() => setActiveSection(item.id)}
+              onClick={() => navigate(sectionToPath(item.id))}
             />
           ))}
         </div>
@@ -500,7 +537,7 @@ const MasterAdminPanel: React.FC = () => {
                 <button
                   key={item.id}
                   onClick={() => {
-                    setActiveSection(item.id);
+                    navigate(sectionToPath(item.id));
                     setIsMobileMenuOpen(false);
                   }}
                   className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all ${
