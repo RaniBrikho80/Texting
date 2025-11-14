@@ -136,7 +136,6 @@ class SuperChargeSMSService {
             }
 
             // Generate SMS based on mode
-            const generationMode = campaign.sms_generation_mode || 'template';
             let smsMessage;
 
             if (generationMode === 'template') {
