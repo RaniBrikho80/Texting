@@ -95,7 +95,7 @@ const allNavItems = [
     children: [
       {
         path: '/texting/campaigns',
-        label: 'Drip Campaigns',
+        label: 'Campaigns',
         icon: Zap,
         description: 'Automated text sequences',
         featureKey: null

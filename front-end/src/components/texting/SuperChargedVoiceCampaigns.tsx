@@ -33,7 +33,8 @@ export function SuperChargedVoiceCampaigns() {
     try {
       setLoading(true);
       const response = await axios.get('/api/v1/campaigns');
-      const activeCampaigns = response.data.filter(
+      const campaigns = response.data?.campaigns ?? [];
+      const activeCampaigns = campaigns.filter(
         (c: Campaign) => c.status === 'active' || c.status === 'paused'
       );
       setCampaigns(activeCampaigns);
