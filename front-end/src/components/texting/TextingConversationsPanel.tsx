@@ -4,8 +4,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { textingApi } from '../../services/texting/textingApi';
 import type { TextingConversation, TextingMessage } from '../../types/texting/conversations';
 import { format } from 'date-fns';
+import { useNotifications } from '../NotificationSystem';
+import { ThreadListSkeleton, MessageDetailSkeleton } from '../ui/TextingSkeletons';
 
 export function TextingConversationsPanel() {
+  const { addNotification } = useNotifications();
   const [conversations, setConversations] = useState<TextingConversation[]>([]);
   const [selectedConversation, setSelectedConversation] = useState<TextingConversation | null>(null);
   const [messages, setMessages] = useState<TextingMessage[]>([]);
@@ -13,6 +16,7 @@ export function TextingConversationsPanel() {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [messagesLoading, setMessagesLoading] = useState(false);
   
   const [campaignFilter, setCampaignFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -54,10 +58,20 @@ export function TextingConversationsPanel() {
 
   const loadMessages = async (conversationId: string) => {
     try {
+      setMessagesLoading(true);
       const data = await textingApi.conversations.messages.list(conversationId);
       setMessages(data.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()));
     } catch (err: any) {
-      setError(err.response?.data?.error || 'Failed to load messages');
+      const errorMsg = err.response?.data?.error || 'Failed to load messages';
+      setError(errorMsg);
+      addNotification({
+        type: 'error',
+        title: 'Load Failed',
+        message: errorMsg,
+        duration: 5000
+      });
+    } finally {
+      setMessagesLoading(false);
     }
   };
 
@@ -82,7 +96,13 @@ export function TextingConversationsPanel() {
         setSelectedConversation(refreshedConversation);
       }
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to send message');
+      const errorMsg = err.response?.data?.error || 'Failed to send message';
+      addNotification({
+        type: 'error',
+        title: 'Send Failed',
+        message: errorMsg,
+        duration: 5000
+      });
     } finally {
       setSending(false);
     }
@@ -165,8 +185,20 @@ export function TextingConversationsPanel() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+      <div className="h-[calc(100vh-12rem)] grid grid-cols-1 xl:grid-cols-[280px_360px_1fr] lg:grid-cols-[280px_1fr] gap-4">
+        {/* Filters Sidebar Skeleton */}
+        <div className="hidden lg:flex flex-col gap-4">
+          <div className="bg-slate-900/60 backdrop-blur-xl rounded-xl border border-slate-700/40 p-4 h-64 animate-pulse">
+            <div className="h-6 bg-slate-700/40 rounded w-24 mb-4" />
+            <div className="space-y-3">
+              <div className="h-10 bg-slate-700/40 rounded" />
+              <div className="h-10 bg-slate-700/40 rounded" />
+              <div className="h-10 bg-slate-700/40 rounded" />
+            </div>
+          </div>
+        </div>
+        {/* Thread List Skeleton */}
+        <ThreadListSkeleton />
       </div>
     );
   }
@@ -474,7 +506,9 @@ export function TextingConversationsPanel() {
               backgroundImage: 'radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.05) 1px, transparent 0)',
               backgroundSize: '40px 40px'
             }}>
-              {messages.length === 0 ? (
+              {messagesLoading ? (
+                <MessageDetailSkeleton />
+              ) : messages.length === 0 ? (
                 <div className="text-center text-slate-400 py-16">
                   <div className="w-20 h-20 bg-gradient-to-br from-blue-500/10 to-purple-500/10 rounded-full flex items-center justify-center mx-auto mb-4 border border-blue-500/20">
                     <MessageSquare className="w-10 h-10 text-blue-400/50" />
