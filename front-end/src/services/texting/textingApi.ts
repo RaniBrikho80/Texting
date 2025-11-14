@@ -79,9 +79,37 @@ export const textingApi = {
   },
 
   conversations: {
-    list: async (params?: { status?: string; campaign_id?: string }): Promise<TextingConversation[]> => {
+    list: async (params?: { status?: string; campaign_id?: string; limit?: number; offset?: number }): Promise<TextingConversation[]> => {
       const response = await axios.get(`${TEXTING_BASE_URL}/conversations`, { params });
       return response.data.conversations || response.data;
+    },
+    
+    listAll: async (params?: { status?: string; campaign_id?: string }): Promise<TextingConversation[]> => {
+      const batchSize = 100;
+      let offset = 0;
+      let allConversations: TextingConversation[] = [];
+      let hasMore = true;
+
+      while (hasMore) {
+        const response = await axios.get(`${TEXTING_BASE_URL}/conversations`, {
+          params: { ...params, limit: batchSize, offset }
+        });
+        const batch = response.data.conversations || response.data;
+        
+        if (batch.length > 0) {
+          allConversations = allConversations.concat(batch);
+          offset += batchSize;
+          
+          // If we got fewer than batchSize, we've reached the end
+          if (batch.length < batchSize) {
+            hasMore = false;
+          }
+        } else {
+          hasMore = false;
+        }
+      }
+
+      return allConversations;
     },
 
     get: async (id: string): Promise<TextingConversation> => {
