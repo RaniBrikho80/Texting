@@ -700,6 +700,35 @@ export async function handleUltravoxCallCompletion(req, res) {
             }
         }
         
+        // === SUPERCHARGE SMS: Send AI-generated SMS on voicemail ===
+        // New feature: Automatically send AI-personalized SMS when calls go to voicemail
+        try {
+            const SuperChargeSMSService = (await import('../../texting/services/SuperChargeSMSService.js')).default;
+            
+            const superchargeResult = await SuperChargeSMSService.processCallOutcome(
+                existingCall,
+                fullTranscript,
+                shortSummary,
+                durationSeconds
+            );
+            
+            if (superchargeResult.success) {
+                logInfo('UltravoxWebhook', 
+                    `✅ SuperCharge SMS sent for voicemail call ${ultravoxCallId} ` +
+                    `(conversation: ${superchargeResult.conversationId}, message: ${superchargeResult.message?.substring(0, 50)}...)`
+                );
+            } else {
+                logDebug('UltravoxWebhook', 
+                    `SuperCharge SMS skipped for call ${ultravoxCallId}: ${superchargeResult.reason}`
+                );
+            }
+        } catch (superchargeError) {
+            logWarn('UltravoxWebhook', 
+                `Failed to process SuperCharge SMS for call ${ultravoxCallId}: ${superchargeError.message}`
+            );
+            // Don't fail the entire webhook if SuperCharge SMS fails
+        }
+
         // === VOICE-TO-TEXT INTEGRATION: Trigger SMS follow-up for voicemail/no-answer ===
         // Automatically send text message follow-up for campaign calls that went to voicemail or no-answer
         try {
