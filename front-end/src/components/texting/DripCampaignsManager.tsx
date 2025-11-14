@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { textingApi } from '../../services/texting/textingApi';
 import { DripCampaignCreationWizard } from './DripCampaignCreationWizard';
 import type { DripCampaignWithSteps } from '../../types/texting/drip-campaigns';
+import { useNotifications } from '../NotificationSystem';
 
 export function DripCampaignsManager() {
   const [campaigns, setCampaigns] = useState<DripCampaignWithSteps[]>([]);
@@ -11,6 +12,7 @@ export function DripCampaignsManager() {
   const [error, setError] = useState<string | null>(null);
   const [showCreationWizard, setShowCreationWizard] = useState(false);
   const [voiceCampaigns] = useState<Array<{ id: string; name: string }>>([]);
+  const { addNotification } = useNotifications();
 
   const loadCampaigns = async () => {
     try {
@@ -32,8 +34,19 @@ export function DripCampaignsManager() {
     try {
       await textingApi.dripCampaigns.activate(id);
       await loadCampaigns();
+      addNotification({
+        type: 'success',
+        title: 'Campaign Activated',
+        message: 'The drip campaign has been activated successfully',
+        duration: 4000
+      });
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to activate campaign');
+      addNotification({
+        type: 'error',
+        title: 'Activation Failed',
+        message: err.response?.data?.error || 'Failed to activate campaign',
+        duration: 5000
+      });
     }
   };
 
@@ -41,8 +54,19 @@ export function DripCampaignsManager() {
     try {
       await textingApi.dripCampaigns.pause(id);
       await loadCampaigns();
+      addNotification({
+        type: 'success',
+        title: 'Campaign Paused',
+        message: 'The drip campaign has been paused successfully',
+        duration: 4000
+      });
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to pause campaign');
+      addNotification({
+        type: 'error',
+        title: 'Pause Failed',
+        message: err.response?.data?.error || 'Failed to pause campaign',
+        duration: 5000
+      });
     }
   };
 
@@ -52,8 +76,19 @@ export function DripCampaignsManager() {
     try {
       await textingApi.dripCampaigns.delete(id);
       await loadCampaigns();
+      addNotification({
+        type: 'success',
+        title: 'Campaign Deleted',
+        message: `"${name}" has been deleted successfully`,
+        duration: 4000
+      });
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to delete campaign');
+      addNotification({
+        type: 'error',
+        title: 'Delete Failed',
+        message: err.response?.data?.error || 'Failed to delete campaign',
+        duration: 5000
+      });
     }
   };
 
