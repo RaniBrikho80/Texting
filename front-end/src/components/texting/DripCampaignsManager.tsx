@@ -5,6 +5,8 @@ import { textingApi } from '../../services/texting/textingApi';
 import { DripCampaignCreationWizard } from './DripCampaignCreationWizard';
 import type { DripCampaignWithSteps } from '../../types/texting/drip-campaigns';
 import { useNotifications } from '../NotificationSystem';
+import { ConfirmationModal } from '../ui/ConfirmationModal';
+import { CampaignCardSkeleton } from '../ui/TextingSkeletons';
 
 export function DripCampaignsManager() {
   const [campaigns, setCampaigns] = useState<DripCampaignWithSteps[]>([]);
@@ -13,6 +15,19 @@ export function DripCampaignsManager() {
   const [showCreationWizard, setShowCreationWizard] = useState(false);
   const [voiceCampaigns] = useState<Array<{ id: string; name: string }>>([]);
   const { addNotification } = useNotifications();
+  
+  // Confirmation modal state
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{
+    isOpen: boolean;
+    campaignId: string | null;
+    campaignName: string | null;
+    isDeleting: boolean;
+  }>({
+    isOpen: false,
+    campaignId: null,
+    campaignName: null,
+    isDeleting: false
+  });
 
   const loadCampaigns = async () => {
     try {
@@ -70,18 +85,30 @@ export function DripCampaignsManager() {
     }
   };
 
-  const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to delete "${name}"?`)) return;
+  const handleDelete = (id: string, name: string) => {
+    setDeleteConfirmation({
+      isOpen: true,
+      campaignId: id,
+      campaignName: name,
+      isDeleting: false
+    });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteConfirmation.campaignId || !deleteConfirmation.campaignName) return;
+
+    setDeleteConfirmation(prev => ({ ...prev, isDeleting: true }));
     
     try {
-      await textingApi.dripCampaigns.delete(id);
+      await textingApi.dripCampaigns.delete(deleteConfirmation.campaignId);
       await loadCampaigns();
       addNotification({
         type: 'success',
         title: 'Campaign Deleted',
-        message: `"${name}" has been deleted successfully`,
+        message: `"${deleteConfirmation.campaignName}" has been deleted successfully`,
         duration: 4000
       });
+      setDeleteConfirmation({ isOpen: false, campaignId: null, campaignName: null, isDeleting: false });
     } catch (err: any) {
       addNotification({
         type: 'error',
@@ -89,6 +116,7 @@ export function DripCampaignsManager() {
         message: err.response?.data?.error || 'Failed to delete campaign',
         duration: 5000
       });
+      setDeleteConfirmation(prev => ({ ...prev, isDeleting: false }));
     }
   };
 
@@ -116,12 +144,14 @@ export function DripCampaignsManager() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-          className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full"
-        />
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold text-white">Drip Campaigns</h2>
+            <p className="text-slate-400 mt-1">Create and manage automated text message sequences</p>
+          </div>
+        </div>
+        <CampaignCardSkeleton count={3} />
       </div>
     );
   }
@@ -328,6 +358,19 @@ export function DripCampaignsManager() {
           voiceCampaigns={voiceCampaigns}
         />
       )}
+
+      <ConfirmationModal
+        isOpen={deleteConfirmation.isOpen}
+        isLoading={deleteConfirmation.isDeleting}
+        onClose={() => setDeleteConfirmation({ isOpen: false, campaignId: null, campaignName: null, isDeleting: false })}
+        onConfirm={confirmDelete}
+        variant="destructive"
+        title="Delete Campaign"
+        message={`Are you sure you want to delete "${deleteConfirmation.campaignName}"? This action cannot be undone and will permanently remove all campaign data and message sequences.`}
+        confirmText="Delete Campaign"
+        cancelText="Cancel"
+        icon={<Trash2 className="w-6 h-6 text-red-400" />}
+      />
     </div>
   );
 }
