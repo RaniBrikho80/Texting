@@ -3,6 +3,7 @@ import { Zap, Sparkles, Settings, AlertCircle, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrganization } from '../../contexts/OrganizationContext';
 import { useNotifications } from '../../contexts/NotificationContext';
+import { SuperchargeConfigModal } from './SuperchargeConfigModal';
 import axios from '../../lib/axiosConfig';
 
 interface Campaign {
@@ -207,6 +208,21 @@ export function SuperChargedVoiceCampaigns() {
             </motion.div>
           ))}
         </div>
+      )}
+
+      {/* Config Modal */}
+      {selectedCampaign && (
+        <SuperchargeConfigModal
+          campaign={selectedCampaign}
+          isOpen={showConfigModal}
+          onClose={() => {
+            setShowConfigModal(false);
+            setSelectedCampaign(null);
+          }}
+          onSave={() => {
+            loadCampaigns();
+          }}
+        />
       )}
     </div>
   );
