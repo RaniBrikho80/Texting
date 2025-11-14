@@ -125,6 +125,11 @@ export const campaigns = pgTable('campaigns', {
   call_hours_start: varchar('call_hours_start', { length: 10 }), // HH:MM format
   call_hours_end: varchar('call_hours_end', { length: 10 }), // HH:MM format
   
+  // SuperCharged Voice Campaigns - AI-powered SMS on voicemail
+  sms_on_voicemail_enabled: boolean('sms_on_voicemail_enabled').default(false),
+  sms_template: text('sms_template'), // Template with {{Random_Name}}, {{campaign_topic}} variables
+  sms_ai_instructions: text('sms_ai_instructions'), // AI instructions for generating unique messages
+  
   // Metadata
   created_at: timestamp('created_at').defaultNow(),
   updated_at: timestamp('updated_at').defaultNow(),

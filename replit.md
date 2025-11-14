@@ -60,6 +60,8 @@ Supabase (PostgreSQL) is the primary database, utilizing Row-Level Security (RLS
 - **Twilio Sync Job Optimization**: Implements job locking with `isSyncing` flag and batch processing to prevent concurrent syncs and manage API load.
 - **Organization Failure Tracking**: Automatic blacklisting of organizations after consecutive Twilio authentication failures to reduce unnecessary API calls.
 - **WebSocket Performance**: Native binary packages (`bufferutil`, `utf-8-validate`) for improved WebSocket compression and validation performance.
+- **SuperCharged Voice Campaigns**: AI-powered SMS on voicemail feature - automatically sends personalized, unique SMS messages using AI when calls go to voicemail. Uses template variables ({{Random_Name}}, {{campaign_topic}}) and AI instructions to generate natural-sounding follow-up messages that increase conversion rates.
+
 ### Feature Specifications
 - **Voice Campaigns:** AI-powered outbound calling, campaign management, call transcription, intent detection, warm transfers, voice-to-text integration.
 - **SMS Texting:** AI text generation and classification, conversation management, DNC enforcement, A2P 10DLC compliance, drip campaign system with admin approval, auto-call triggers for interested replies.
