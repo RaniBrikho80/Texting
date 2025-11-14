@@ -41,7 +41,7 @@ class SuperChargeSMSService {
             // Get campaign SuperCharge settings
             const { data: campaign, error: campaignError } = await supabase
                 .from('campaigns')
-                .select('id, name, sms_on_voicemail_enabled, sms_template, sms_ai_instructions, organization_id')
+                .select('id, name, sms_on_voicemail_enabled, sms_template, sms_ai_instructions, sms_generation_mode, organization_id')
                 .eq('id', campaign_id)
                 .single();
 
@@ -61,14 +61,21 @@ class SuperChargeSMSService {
                 return { success: false, reason: 'supercharge_disabled' };
             }
 
-            // Validate SMS configuration
-            if (!campaign.sms_template || !campaign.sms_ai_instructions) {
-                logWarn('SuperChargeSMS', 'SuperCharge enabled but missing template or instructions', {
-                    campaignId: campaign_id,
-                    hasTemplate: !!campaign.sms_template,
-                    hasInstructions: !!campaign.sms_ai_instructions
+            // Validate SMS configuration based on generation mode
+            const generationMode = campaign.sms_generation_mode || 'template';
+            
+            if (generationMode === 'template' && !campaign.sms_template) {
+                logWarn('SuperChargeSMS', 'Template mode requires sms_template', {
+                    campaignId: campaign_id
                 });
-                return { success: false, reason: 'missing_configuration' };
+                return { success: false, reason: 'missing_template' };
+            }
+
+            if (!campaign.sms_ai_instructions) {
+                logWarn('SuperChargeSMS', 'SuperCharge requires AI instructions', {
+                    campaignId: campaign_id
+                });
+                return { success: false, reason: 'missing_instructions' };
             }
 
             // Derive call outcome to detect voicemail
@@ -128,12 +135,23 @@ class SuperChargeSMSService {
                 return { success: false, reason: 'no_a2p_registration' };
             }
 
-            // Generate AI-powered SMS
-            const smsMessage = await this.generateAISMS(
-                campaign.sms_template,
-                campaign.sms_ai_instructions,
-                campaign.name
-            );
+            // Generate SMS based on mode
+            const generationMode = campaign.sms_generation_mode || 'template';
+            let smsMessage;
+
+            if (generationMode === 'template') {
+                smsMessage = await this.generateTemplateBasedSMS({
+                    template: campaign.sms_template,
+                    ai_instructions: campaign.sms_ai_instructions,
+                    campaign_name: campaign.name
+                });
+            } else {
+                // AI Generation mode - fully generate new message
+                smsMessage = await this.generateAISMS({
+                    campaign_name: campaign.name,
+                    ai_instructions: campaign.sms_ai_instructions
+                });
+            }
 
             // Get or create conversation
             const conversation = await ConversationService.getOrCreateConversation(
@@ -187,14 +205,16 @@ class SuperChargeSMSService {
     }
 
     /**
-     * Generate AI-powered SMS using template and instructions
+     * Generate template-based SMS with AI personalization
+     * Uses template with variables, then AI personalizes it
      * 
-     * @param {string} template - SMS template with variables
-     * @param {string} instructions - AI instructions for personalization
-     * @param {string} campaignName - Campaign name for {{campaign_topic}}
+     * @param {Object} params - Parameters
+     * @param {string} params.template - SMS template with variables
+     * @param {string} params.ai_instructions - AI instructions for personalization
+     * @param {string} params.campaign_name - Campaign name for {{campaign_topic}}
      * @returns {Promise<string>} Generated SMS message
      */
-    async generateAISMS(template, instructions, campaignName) {
+    async generateTemplateBasedSMS({ template, ai_instructions, campaign_name }) {
         try {
             // Replace template variables
             let processedTemplate = template;
@@ -207,14 +227,14 @@ class SuperChargeSMSService {
             
             // {{campaign_topic}} - Campaign name
             if (processedTemplate.includes('{{campaign_topic}}')) {
-                processedTemplate = processedTemplate.replace(/\{\{campaign_topic\}\}/g, campaignName);
+                processedTemplate = processedTemplate.replace(/\{\{campaign_topic\}\}/g, campaign_name);
             }
 
-            // Use OpenRouter with Gemini 2.0 Flash for AI generation
+            // Use OpenRouter with Gemini 2.0 Flash for AI personalization
             const systemPrompt = `You are an expert SMS copywriter. Your goal is to personalize SMS messages while keeping them natural, conversational, and under 160 characters.
 
 Instructions:
-${instructions}
+${ai_instructions}
 
 CRITICAL RULES:
 - Output ONLY the SMS message text, nothing else
@@ -263,7 +283,7 @@ Output only the personalized SMS message:`;
             // Remove any quotes that AI might have added
             const cleanMessage = generatedMessage.replace(/^["']|["']$/g, '');
 
-            logDebug('SuperChargeSMS', 'AI SMS generated', {
+            logDebug('SuperChargeSMS', 'Template-based SMS generated', {
                 template: processedTemplate.substring(0, 50) + '...',
                 generated: cleanMessage.substring(0, 50) + '...',
                 length: cleanMessage.length
@@ -280,8 +300,88 @@ Output only the personalized SMS message:`;
             let fallback = template;
             const randomName = RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
             fallback = fallback.replace(/\{\{Random_Name\}\}/g, randomName);
-            fallback = fallback.replace(/\{\{campaign_topic\}\}/g, campaignName);
+            fallback = fallback.replace(/\{\{campaign_topic\}\}/g, campaign_name);
             return fallback;
+        }
+    }
+
+    /**
+     * Generate fully AI-created SMS (no template)
+     * AI creates unique message from scratch each time
+     * 
+     * @param {Object} params - Parameters
+     * @param {string} params.campaign_name - Campaign name/topic
+     * @param {string} params.ai_instructions - AI instructions for message generation
+     * @returns {Promise<string>} Generated SMS message
+     */
+    async generateAISMS({ campaign_name, ai_instructions }) {
+        try {
+            const systemPrompt = `You are an expert SMS copywriter. Your goal is to write natural, conversational SMS follow-up messages after missed calls.
+
+Instructions:
+${ai_instructions}
+
+CRITICAL RULES:
+- Output ONLY the SMS message text, nothing else
+- No quotes, no explanations, no metadata
+- Keep it under 160 characters
+- Sound human and natural, like a real person texting
+- Follow the instructions exactly`;
+
+            const userPrompt = `Write a follow-up SMS message for someone we just called about: ${campaign_name}
+
+The call went to voicemail. Write a brief, friendly follow-up text.
+
+Output only the SMS message:`;
+
+            const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+                    'Content-Type': 'application/json',
+                    'HTTP-Referer': process.env.REPLIT_DOMAINS || 'http://localhost',
+                    'X-Title': 'lojiq AI SuperCharge SMS'
+                },
+                body: JSON.stringify({
+                    model: 'google/gemini-2.0-flash-001:free',
+                    messages: [
+                        { role: 'system', content: systemPrompt },
+                        { role: 'user', content: userPrompt }
+                    ],
+                    temperature: 0.9, // Higher temperature for more variety
+                    max_tokens: 200
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`OpenRouter API error: ${response.status} ${response.statusText}`);
+            }
+
+            const data = await response.json();
+            const generatedMessage = data.choices?.[0]?.message?.content?.trim();
+
+            if (!generatedMessage) {
+                throw new Error('No message generated by AI');
+            }
+
+            // Remove any quotes that AI might have added
+            const cleanMessage = generatedMessage.replace(/^["']|["']$/g, '');
+
+            logDebug('SuperChargeSMS', 'AI-generated SMS created', {
+                campaign: campaign_name,
+                generated: cleanMessage.substring(0, 50) + '...',
+                length: cleanMessage.length
+            });
+
+            return cleanMessage;
+
+        } catch (error) {
+            logError('SuperChargeSMS', 'Failed to generate AI SMS', {
+                error: error.message
+            });
+            
+            // Fallback: Simple generic message
+            return `Hi! Just tried calling you about ${campaign_name}. When's a good time to chat?`;
         }
     }
 
