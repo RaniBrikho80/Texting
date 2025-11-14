@@ -13,6 +13,7 @@ interface Campaign {
   sms_on_voicemail_enabled: boolean;
   sms_template: string | null;
   sms_ai_instructions: string | null;
+  sms_generation_mode?: 'template' | 'ai_generated';
 }
 
 export function SuperChargedVoiceCampaigns() {
