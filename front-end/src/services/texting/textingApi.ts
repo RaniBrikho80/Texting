@@ -11,9 +11,7 @@ import type {
   SendMessageRequest,
 } from '../../types/texting/conversations';
 import type {
-  DNCEntry,
   DNCListResponse,
-  AddToDNCRequest,
 } from '../../types/texting/dnc';
 
 const TEXTING_BASE_URL = '/api/v1/texting';

@@ -1,24 +1,32 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageSquare, Zap, Settings, Shield } from 'lucide-react';
+import { MessageSquare, Zap, Settings, Shield, Sparkles } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { DripCampaignsManager } from '../components/texting/DripCampaignsManager';
+import { SuperChargedVoiceCampaigns } from '../components/texting/SuperChargedVoiceCampaigns';
 import { TextingConversationsPanel } from '../components/texting/TextingConversationsPanel';
 import { A2PComplianceWizard } from '../components/texting/A2PComplianceWizard';
 import { DNCManagementPanel } from '../components/texting/DNCManagementPanel';
 
 type Tab = 'campaigns' | 'conversations' | 'dnc' | 'settings';
+type CampaignSubTab = 'supercharged' | 'drip';
 
 export function TextingPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<Tab>('campaigns');
+  const [campaignSubTab, setCampaignSubTab] = useState<CampaignSubTab>('supercharged');
 
   useEffect(() => {
     const path = location.pathname;
     if (path.includes('/texting/campaigns')) {
       setActiveTab('campaigns');
+      if (path.includes('/texting/campaigns/drip')) {
+        setCampaignSubTab('drip');
+      } else {
+        setCampaignSubTab('supercharged');
+      }
     } else if (path.includes('/texting/conversations')) {
       setActiveTab('conversations');
     } else if (path.includes('/texting/dnc')) {
@@ -104,7 +112,7 @@ export function TextingPage() {
                   }`}
                 >
                   <Zap className="w-4 h-4 inline mr-2" />
-                  Drip Campaigns
+                  Campaigns
                 </button>
                 <button
                   onClick={() => navigate('/texting/conversations')}
@@ -144,7 +152,41 @@ export function TextingPage() {
 
             {/* Tab Content */}
             <div>
-              {activeTab === 'campaigns' && <DripCampaignsManager />}
+              {activeTab === 'campaigns' && (
+                <div className="space-y-6">
+                  {/* Campaigns Sub-tabs */}
+                  <div className="border-b border-slate-700/40">
+                    <nav className="flex space-x-6">
+                      <button
+                        onClick={() => navigate('/texting/campaigns')}
+                        className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
+                          campaignSubTab === 'supercharged'
+                            ? 'border-purple-400 text-purple-400'
+                            : 'border-transparent text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        <Sparkles className="w-4 h-4 inline mr-2" />
+                        SuperCharged Voice Campaigns
+                      </button>
+                      <button
+                        onClick={() => navigate('/texting/campaigns/drip')}
+                        className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
+                          campaignSubTab === 'drip'
+                            ? 'border-purple-400 text-purple-400'
+                            : 'border-transparent text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        <Zap className="w-4 h-4 inline mr-2" />
+                        Drip Campaigns
+                      </button>
+                    </nav>
+                  </div>
+
+                  {/* Campaigns Content */}
+                  {campaignSubTab === 'supercharged' && <SuperChargedVoiceCampaigns />}
+                  {campaignSubTab === 'drip' && <DripCampaignsManager />}
+                </div>
+              )}
               {activeTab === 'conversations' && <TextingConversationsPanel />}
               {activeTab === 'dnc' && <DNCManagementPanel />}
               {activeTab === 'settings' && <A2PComplianceWizard />}
