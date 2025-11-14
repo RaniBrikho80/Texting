@@ -213,7 +213,7 @@ export default class ContextIsolationEngine {
    */
   static async getMasterAgent(masterAgentId) {
     const { data, error } = await supabase
-      .from('ai_agents')
+      .from('orchestrated_ai_agents')
       .select('*')
       .eq('id', masterAgentId)
       .single();

@@ -126,8 +126,7 @@ export class PromptIntegrationService {
         try {
             // Store the final prompt in the agent record
             const { error: agentError } = await supabase
-                .from('ai_agents')
-                .update({ 
+                .from('ai_agents').update({ 
                     system_prompt: finalPrompt,
                     prompt_generated_at: new Date().toISOString()
                 })
@@ -187,7 +186,7 @@ export class PromptIntegrationService {
         try {
             // Get all receptionist agents for the organization
             const { data: agents, error: agentsError } = await supabase
-                .from('ai_agents')
+                .from('legacy_ai_agents')
                 .select('agent_id, agent_name')
                 .eq('organization_id', organization_id)
                 .eq('agent_type', 'receptionist');

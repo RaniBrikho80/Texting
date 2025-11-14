@@ -53,8 +53,7 @@ class ReceptionistWorkflowService {
 
             // Update agent status
             const { data, error } = await this.supabase
-                .from('ai_agents')
-                .update({
+                .from('ai_agents').update({
                     configuration_status: 'pending_review',
                     assigned_prompt_engineer_id: assignedEngineerId,
                     updated_at: new Date().toISOString()
@@ -93,8 +92,7 @@ class ReceptionistWorkflowService {
             logInfo('ReceptionistWorkflowService', `Approving receptionist ${agentId}`);
 
             const { data, error } = await this.supabase
-                .from('ai_agents')
-                .update({
+                .from('ai_agents').update({
                     configuration_status: 'published',
                     agent_configured: true,
                     approval_notes: notes,
@@ -138,8 +136,7 @@ class ReceptionistWorkflowService {
             }
 
             const { data, error } = await this.supabase
-                .from('ai_agents')
-                .update({
+                .from('ai_agents').update({
                     configuration_status: 'draft',
                     approval_notes: notes,
                     updated_at: new Date().toISOString()
@@ -179,7 +176,7 @@ class ReceptionistWorkflowService {
 
             // Get receptionist configuration
             const { data: agent, error: agentError } = await this.supabase
-                .from('ai_agents')
+                .from('legacy_ai_agents')
                 .select('*, receptionist_configs(*)')
                 .eq('agent_id', agentId)
                 .eq('organization_id', organizationId)
@@ -235,8 +232,7 @@ class ReceptionistWorkflowService {
 
             // Update receptionist with library reference
             await this.supabase
-                .from('ai_agents')
-                .update({
+                .from('ai_agents').update({
                     library_agent_id: data.id,
                     updated_at: new Date().toISOString()
                 })
@@ -264,7 +260,7 @@ class ReceptionistWorkflowService {
     async getWorkflowStatus(agentId, organizationId) {
         try {
             const { data, error } = await this.supabase
-                .from('ai_agents')
+                .from('legacy_ai_agents')
                 .select(`
                     agent_id,
                     agent_name,
@@ -296,7 +292,7 @@ class ReceptionistWorkflowService {
     async getPendingReviews(organizationId, promptEngineerId = null) {
         try {
             let query = this.supabase
-                .from('ai_agents')
+                .from('legacy_ai_agents')
                 .select(`
                     agent_id,
                     agent_name,

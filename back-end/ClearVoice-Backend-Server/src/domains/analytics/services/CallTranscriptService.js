@@ -592,7 +592,7 @@ class CallTranscriptService {
         try {
             // Get agent details to find associated phone number
             const { data: agent, error: agentError } = await this.supabase
-                .from('ai_agents')
+                .from('legacy_ai_agents')
                 .select('agent_id, agent_name, phone_number')
                 .eq('agent_id', agentId)
                 .eq('organization_id', organizationId)

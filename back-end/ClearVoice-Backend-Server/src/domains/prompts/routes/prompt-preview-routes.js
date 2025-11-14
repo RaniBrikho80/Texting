@@ -59,7 +59,7 @@ router.post('/:agentId/preview', async (req, res) => {
 
         // Fetch agent data
         const { data: agent, error: agentError } = await supabase
-            .from('ai_agents')
+            .from('legacy_ai_agents')
             .select('*')
             .eq('agent_id', agentId)
             .single();
@@ -252,7 +252,7 @@ router.get('/:agentId/injections', async (req, res) => {
 
         // Fetch agent to determine type
         const { data: agent, error: agentError } = await supabase
-            .from('ai_agents')
+            .from('legacy_ai_agents')
             .select('agent_type')
             .eq('agent_id', agentId)
             .single();

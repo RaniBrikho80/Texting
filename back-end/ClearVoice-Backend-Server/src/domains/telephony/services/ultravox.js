@@ -600,7 +600,7 @@ export async function createUltravoxCall(callDetails) {
             // has already selected an agent appropriate for its own organization_id.
             // The agent record itself contains its authoritative organization_id.
             const { data: fetchedAgent, error: fetchError } = await supabase
-                .from('ai_agents')
+                .from('legacy_ai_agents')
                 .select('*')
                 .eq('agent_id', ai_agent_id)
                 .single();

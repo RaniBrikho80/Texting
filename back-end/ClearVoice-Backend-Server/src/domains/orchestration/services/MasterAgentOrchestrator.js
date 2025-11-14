@@ -290,7 +290,7 @@ export default class MasterAgentOrchestrator {
   static async getMasterAgent(masterAgentId) {
     try {
       const { data, error } = await supabase
-        .from('ai_agents')
+        .from('orchestrated_ai_agents')
         .select('*')
         .eq('id', masterAgentId)
         .single();

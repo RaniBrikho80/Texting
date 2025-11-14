@@ -58,7 +58,7 @@ router.get('/agents/:agentId', authenticateToken, requireAnyPermission(['master_
     const { agentId } = req.params;
     
     const { data: agent, error } = await supabase
-      .from('ai_agents')
+      .from('legacy_ai_agents')
       .select('tools')
       .eq('agent_id', agentId)
       .single();
@@ -112,8 +112,7 @@ router.put('/agents/:agentId', authenticateToken, requireAnyPermission(['master_
     
     // Update agent in database
     const { data: agent, error } = await supabase
-      .from('ai_agents')
-      .update({ 
+      .from('ai_agents').update({ 
         tools: toolsConfig,
         updated_at: new Date().toISOString()
       })

@@ -345,7 +345,7 @@ class OrganizationalAnalyticsService {
      */
     async getAgentEfficiency(organizationId, dateRange) {
         const { data: agents, error: agentError } = await this.supabase
-            .from('ai_agents')
+            .from('legacy_ai_agents')
             .select('*')
             .eq('organization_id', organizationId);
 
@@ -617,7 +617,7 @@ class OrganizationalAnalyticsService {
                 .eq('organization_id', organizationId)
                 .gte('created_at', sinceDate.toISOString()),
             this.supabase
-                .from('ai_agents')
+                .from('legacy_ai_agents')
                 .select('id, updated_at')
                 .eq('organization_id', organizationId)
                 .gte('updated_at', sinceDate.toISOString()),
@@ -643,7 +643,7 @@ class OrganizationalAnalyticsService {
     async assessConfigurationHealth(organizationId) {
         const [agents, phoneNumbers, prompts] = await Promise.all([
             this.supabase
-                .from('ai_agents')
+                .from('legacy_ai_agents')
                 .select('*')
                 .eq('organization_id', organizationId),
             this.supabase
@@ -1384,7 +1384,7 @@ class OrganizationalAnalyticsService {
     async getAgentDetails(organizationId, agentId) {
         try {
             const { data: agent, error: agentError } = await this.supabase
-                .from('ai_agents')
+                .from('legacy_ai_agents')
                 .select('*')
                 .eq('agent_id', agentId)
                 .eq('organization_id', organizationId)

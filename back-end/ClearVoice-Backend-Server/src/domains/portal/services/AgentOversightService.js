@@ -87,8 +87,7 @@ export default class AgentOversightService {
       
       // Update agent status to approved
       const { data: agent, error: agentError } = await supabase
-        .from('ai_agents')
-        .update({
+        .from('ai_agents').update({
           oversight_status: 'approved',
           approved_by: reviewerId,
           approved_at: new Date().toISOString(),
@@ -160,8 +159,7 @@ export default class AgentOversightService {
       
       // Update agent status back to draft
       const { data: agent, error: agentError } = await supabase
-        .from('ai_agents')
-        .update({
+        .from('ai_agents').update({
           oversight_status: 'draft',
           manager_notes: `Rejected: ${rejectionReason}`
         })
@@ -221,8 +219,7 @@ export default class AgentOversightService {
       
       // Keep agent in pending state but add notes
       await supabase
-        .from('ai_agents')
-        .update({
+        .from('ai_agents').update({
           manager_notes: `Revision requested: ${revisionNotes}`
         })
         .eq('id', approval.agent_id);
@@ -366,8 +363,7 @@ export default class AgentOversightService {
       
       // Update agent back to draft
       await supabase
-        .from('ai_agents')
-        .update({
+        .from('ai_agents').update({
           oversight_status: 'draft'
         })
         .eq('id', approval.agent_id);

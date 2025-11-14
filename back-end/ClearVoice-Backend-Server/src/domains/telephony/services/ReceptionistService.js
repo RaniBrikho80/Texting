@@ -403,6 +403,7 @@ class ReceptionistService {
                 agent_role: 'RECEPTIONIST', // Use uppercase for consistency with validation
                 phone_number: phoneNumber || 'TBD', // Now contains actual phone number string, not UUID
                 voice_persona: voiceId || libraryAgent?.voice_id, // Store voice_id in voice_persona field
+                orchestration_enabled: false,
                 created_at: new Date().toISOString(),
                 updated_at: new Date().toISOString()
             };
@@ -424,8 +425,7 @@ class ReceptionistService {
             }
             
             const { data: agent, error: agentError } = await this.supabase
-                .from('ai_agents')
-                .insert(agentData)
+                .from('ai_agents').insert(agentData)
                 .select()
                 .single();
 
@@ -685,8 +685,7 @@ class ReceptionistService {
             // Update the agent name if changed
             if (agentName && data.agent_id) {
                 await this.supabase
-                    .from('ai_agents')
-                    .update({ agent_name: agentName })
+                    .from('ai_agents').update({ agent_name: agentName })
                     .eq('id', data.agent_id);
             }
 
@@ -838,8 +837,7 @@ class ReceptionistService {
             if (config.agent_id) {
                 logDebug('ReceptionistService', 'Deleting associated AI agent', { agentId: config.agent_id });
                 const { error: agentError } = await this.supabase
-                    .from('ai_agents')
-                    .delete()
+                    .from('ai_agents').delete()
                     .eq('agent_id', config.agent_id);  // FIXED: Use correct column name
                     
                 if (agentError) {
@@ -1552,8 +1550,7 @@ class ReceptionistService {
 
             // Update agent status to mark as approved and ready for live use
             const { data: agent, error: updateError } = await this.supabase
-                .from('ai_agents')
-                .update({
+                .from('ai_agents').update({
                     configuration_status: 'approved',  // Mark as approved and live
                     approval_notes: notes,
                     updated_at: new Date().toISOString()
@@ -1601,8 +1598,7 @@ class ReceptionistService {
 
             // Update agent to send back for changes
             const { data: agent, error: updateError} = await this.supabase
-                .from('ai_agents')
-                .update({
+                .from('ai_agents').update({
                     configuration_status: 'pending_review',
                     agent_configured: false,
                     approval_notes: notes,

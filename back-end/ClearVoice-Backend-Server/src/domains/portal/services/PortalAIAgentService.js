@@ -42,8 +42,7 @@ export default class PortalAIAgentService {
     try {
       // Create the AI agent (source of truth)
       const { data: agent, error: agentError } = await supabase
-        .from('ai_agents')
-        .insert({
+        .from('ai_agents').insert({
           organization_id: organizationId,
           agent_name: agentName,
           agent_role: agentRole,
@@ -51,6 +50,7 @@ export default class PortalAIAgentService {
           portal_mode: true,
           assigned_lead_id: leadId,
           oversight_status: 'draft',
+          orchestration_enabled: false,
           created_at: new Date().toISOString()
         })
         .select()
@@ -172,7 +172,7 @@ export default class PortalAIAgentService {
     try {
       // Get agent
       const { data: agent, error: agentError } = await supabase
-        .from('ai_agents')
+        .from('legacy_ai_agents')
         .select('*')
         .eq('id', agentId)
         .single();
@@ -239,8 +239,7 @@ export default class PortalAIAgentService {
       
       // Mark agent as needing reapproval if it was previously approved
       await supabase
-        .from('ai_agents')
-        .update({
+        .from('ai_agents').update({
           oversight_status: 'draft'
         })
         .eq('id', agentId)
@@ -287,8 +286,7 @@ export default class PortalAIAgentService {
       
       // Update agent status
       await supabase
-        .from('ai_agents')
-        .update({
+        .from('ai_agents').update({
           oversight_status: 'pending_approval'
         })
         .eq('id', agentId);
@@ -313,7 +311,7 @@ export default class PortalAIAgentService {
   static async getAgentsByLead(leadId) {
     try {
       const { data, error } = await supabase
-        .from('ai_agents')
+        .from('legacy_ai_agents')
         .select(`
           *,
           portal_agent_configs(*),
@@ -338,7 +336,7 @@ export default class PortalAIAgentService {
   static async getOrganizationAgents(organizationId, filters = {}) {
     try {
       let query = supabase
-        .from('ai_agents')
+        .from('legacy_ai_agents')
         .select(`
           *,
           portal_agent_configs(*),
@@ -373,8 +371,7 @@ export default class PortalAIAgentService {
   static async activateAgent(agentId) {
     try {
       const { data, error } = await supabase
-        .from('ai_agents')
-        .update({
+        .from('ai_agents').update({
           oversight_status: 'active'
         })
         .eq('id', agentId)
@@ -400,8 +397,7 @@ export default class PortalAIAgentService {
   static async pauseAgent(agentId, reason, userId) {
     try {
       const { data, error } = await supabase
-        .from('ai_agents')
-        .update({
+        .from('ai_agents').update({
           oversight_status: 'paused',
           manager_notes: reason
         })
@@ -431,8 +427,7 @@ export default class PortalAIAgentService {
   static async deactivateAgent(agentId, reason, userId) {
     try {
       const { data, error } = await supabase
-        .from('ai_agents')
-        .update({
+        .from('ai_agents').update({
           oversight_status: 'deactivated',
           manager_notes: reason
         })
@@ -556,8 +551,7 @@ export default class PortalAIAgentService {
       
       // Update agent last_active_at and total_interactions
       await supabase
-        .from('ai_agents')
-        .update({
+        .from('ai_agents').update({
           last_active_at: new Date().toISOString(),
           total_interactions: supabase.raw('total_interactions + 1')
         })
