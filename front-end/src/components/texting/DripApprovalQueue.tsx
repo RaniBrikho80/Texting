@@ -18,10 +18,14 @@ import { dripApi } from '../../services/texting/dripApi';
 import type { DripCampaignWithSteps } from '../../types/texting/drip-campaigns';
 import { format } from 'date-fns';
 import { useOrganization } from '../../lib/context';
+import { useNotifications } from '../NotificationSystem';
+import { ConfirmationModal } from '../ui/ConfirmationModal';
+import { KanbanColumnSkeleton } from '../ui/TextingSkeletons';
 
 export function DripApprovalQueue() {
   console.log('[DripApprovalQueue] Component rendering');
   const { organization } = useOrganization();
+  const { addNotification } = useNotifications();
   const [campaigns, setCampaigns] = useState<DripCampaignWithSteps[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +34,7 @@ export function DripApprovalQueue() {
   const [approvedRecent, setApprovedRecent] = useState<DripCampaignWithSteps[]>([]);
   const [rejectedRecent, setRejectedRecent] = useState<DripCampaignWithSteps[]>([]);
   const [showRejectModal, setShowRejectModal] = useState(false);
+  const [showApproveConfirm, setShowApproveConfirm] = useState(false);
   const [selectedCampaign, setSelectedCampaign] = useState<DripCampaignWithSteps | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
@@ -84,27 +89,44 @@ export function DripApprovalQueue() {
     }
   };
 
-  const handleApprove = async (campaign: DripCampaignWithSteps) => {
-    if (!confirm(`Are you sure you want to approve "${campaign.name}"?`)) {
-      return;
-    }
+  const handleApproveClick = (campaign: DripCampaignWithSteps) => {
+    setSelectedCampaign(campaign);
+    setShowApproveConfirm(true);
+  };
+
+  const handleApproveConfirm = async () => {
+    if (!selectedCampaign) return;
 
     try {
       setActionLoading(true);
       setActionError(null);
-      await dripApi.approveDripCampaign(campaign.id);
+      await dripApi.approveDripCampaign(selectedCampaign.id);
       
       // Move to approved column
-      setApprovedRecent(prev => [{ ...campaign, status: 'approved' as const }, ...prev].slice(0, 10));
-      setCampaigns(prev => prev.filter(c => c.id !== campaign.id));
+      setApprovedRecent(prev => [{ ...selectedCampaign, status: 'approved' as const }, ...prev].slice(0, 10));
+      setCampaigns(prev => prev.filter(c => c.id !== selectedCampaign.id));
       setInReviewIds(prev => {
         const newSet = new Set(prev);
-        newSet.delete(campaign.id);
+        newSet.delete(selectedCampaign.id);
         return newSet;
       });
       setExpandedCampaignId(null);
+      setShowApproveConfirm(false);
+      addNotification({
+        type: 'success',
+        title: 'Campaign Approved',
+        message: `"${selectedCampaign.name}" has been approved and is now live`,
+        duration: 5000
+      });
     } catch (err: any) {
-      setActionError(err.response?.data?.error || 'Failed to approve campaign');
+      const errorMsg = err.response?.data?.error || 'Failed to approve campaign';
+      setActionError(errorMsg);
+      addNotification({
+        type: 'error',
+        title: 'Approval Failed',
+        message: errorMsg,
+        duration: 5000
+      });
     } finally {
       setActionLoading(false);
     }
@@ -138,8 +160,21 @@ export function DripApprovalQueue() {
       });
       setShowRejectModal(false);
       setExpandedCampaignId(null);
+      addNotification({
+        type: 'success',
+        title: 'Campaign Rejected',
+        message: `"${selectedCampaign.name}" has been rejected`,
+        duration: 5000
+      });
     } catch (err: any) {
-      setActionError(err.response?.data?.error || 'Failed to reject campaign');
+      const errorMsg = err.response?.data?.error || 'Failed to reject campaign';
+      setActionError(errorMsg);
+      addNotification({
+        type: 'error',
+        title: 'Rejection Failed',
+        message: errorMsg,
+        duration: 5000
+      });
     } finally {
       setActionLoading(false);
     }
@@ -165,13 +200,10 @@ export function DripApprovalQueue() {
 
   if (!organization?.id || (loading && campaigns.length === 0)) {
     return (
-      <div className="space-y-4">
-        {[...Array(3)].map((_, i) => (
-          <div
-            key={i}
-            className="h-24 bg-slate-900/40 backdrop-blur-xl rounded-lg border border-slate-700/40 animate-pulse"
-          />
-        ))}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <KanbanColumnSkeleton />
+        <KanbanColumnSkeleton />
+        <KanbanColumnSkeleton />
       </div>
     );
   }
@@ -389,7 +421,7 @@ export function DripApprovalQueue() {
                         <motion.button
                           whileHover={{ scale: 1.02 }}
                           whileTap={{ scale: 0.98 }}
-                          onClick={() => handleApprove(campaign)}
+                          onClick={() => handleApproveClick(campaign)}
                           disabled={actionLoading}
                           className="flex-1 px-5 py-3 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-xl hover:from-emerald-700 hover:to-emerald-800 transition-all flex items-center justify-center gap-2 font-medium shadow-lg shadow-emerald-500/20 disabled:opacity-50 disabled:cursor-not-allowed"
                         >
@@ -485,7 +517,7 @@ export function DripApprovalQueue() {
                               Reject
                             </button>
                             <button
-                              onClick={() => handleApprove(campaign)}
+                              onClick={() => handleApproveClick(campaign)}
                               disabled={actionLoading}
                               className="flex-1 px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 text-xs font-medium"
                             >
@@ -631,6 +663,20 @@ export function DripApprovalQueue() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Approve Confirmation Modal */}
+      {showApproveConfirm && selectedCampaign && (
+        <ConfirmationModal
+          isOpen={showApproveConfirm}
+          onClose={() => setShowApproveConfirm(false)}
+          onConfirm={handleApproveConfirm}
+          title="Approve Campaign"
+          message={`Are you sure you want to approve "${selectedCampaign.name}"? This campaign will become active immediately.`}
+          confirmText="Approve Campaign"
+          variant="primary"
+          loading={actionLoading}
+        />
+      )}
     </div>
   );
 }
