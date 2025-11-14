@@ -182,7 +182,7 @@ export const textingApi = {
 
   dnc: {
     list: async (params?: { limit?: number; offset?: number; search?: string }): Promise<DNCListResponse> => {
-      const response = await axios.get(`${TEXTING_BASE_URL}/conversations/dnc`, { params });
+      const response = await axios.get(`${TEXTING_BASE_URL}/dnc`, { params });
       return response.data;
     },
 
@@ -191,7 +191,7 @@ export const textingApi = {
     },
 
     remove: async (phoneNumber: string): Promise<void> => {
-      await axios.delete(`${TEXTING_BASE_URL}/conversations/dnc/${encodeURIComponent(phoneNumber)}`);
+      await axios.delete(`${TEXTING_BASE_URL}/dnc/${encodeURIComponent(phoneNumber)}`);
     },
   },
 };
