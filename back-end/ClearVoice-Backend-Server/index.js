@@ -107,6 +107,7 @@ import portalTaskRoutes from './src/domains/portal/routes/portal-task-routes.js'
 import portalTemplateRoutes from './src/domains/portal/routes/portal-template-routes.js';
 import { default as authModule } from './src/domains/auth/index.js';
 import { conversationRoutes, a2pRoutes, dripCampaignRoutes, inboundSmsWebhook, smsStatusWebhook, DripCampaignSchedulerService } from './src/domains/texting/index.js';
+import orchestrationSmsWebhook from './src/domains/orchestration/webhooks/sms-inbound.js';
 import onboardingRoutes from './src/domains/onboarding/routes/onboarding-routes.js';
 import portalAnalyticsRoutes from './src/domains/portal/routes/portal-analytics-routes.js';
 import { BillingService } from './src/domains/billing/services/BillingService.js';
@@ -1291,6 +1292,9 @@ app.use('/api/v1/ultravox/webhooks', ultravoxWebhookRoutes);
 // Add Twilio SMS webhook routes (no auth - uses signature verification)
 app.use('/webhooks/twilio/sms', inboundSmsWebhook);
 app.use('/webhooks/twilio/sms/status', smsStatusWebhook);
+
+// Add orchestration SMS webhook (no auth - uses signature verification)
+app.use('/api/v1/orchestration/webhooks/sms', orchestrationSmsWebhook);
 
 // Add receptionist management routes (requires authentication)
 app.use('/api/v1/telephony/receptionists', authenticateToken, receptionistRoutes);
