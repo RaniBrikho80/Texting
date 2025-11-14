@@ -6,9 +6,11 @@ import type { DNCEntry } from '../../types/texting/dnc';
 import type { TextingConversation } from '../../types/texting/conversations';
 import { format } from 'date-fns';
 import { useOrganization } from '../../lib/context';
+import { useNotifications } from '../NotificationSystem';
 
 export function DNCManagementPanel() {
   const { organization } = useOrganization();
+  const { addNotification } = useNotifications();
   const [entries, setEntries] = useState<DNCEntry[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -51,8 +53,19 @@ export function DNCManagementPanel() {
       await textingApi.dnc.remove(entry.phone_number);
       setRemoveConfirm(null);
       await loadDNCList();
+      addNotification({
+        type: 'success',
+        title: 'Removed from DNC',
+        message: `${entry.phone_number} has been removed from the Do Not Contact list`,
+        duration: 4000
+      });
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to remove from DNC list');
+      addNotification({
+        type: 'error',
+        title: 'Remove Failed',
+        message: err.response?.data?.error || 'Failed to remove from DNC list',
+        duration: 5000
+      });
     }
   };
 
@@ -65,8 +78,19 @@ export function DNCManagementPanel() {
       setShowBulkDeleteConfirm(false);
       setSelectedEntries(new Set());
       await loadDNCList();
+      addNotification({
+        type: 'success',
+        title: 'Bulk Delete Complete',
+        message: `Successfully removed ${phoneNumbers.length} ${phoneNumbers.length === 1 ? 'entry' : 'entries'} from DNC list`,
+        duration: 4000
+      });
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to remove entries from DNC list');
+      addNotification({
+        type: 'error',
+        title: 'Bulk Delete Failed',
+        message: err.response?.data?.error || 'Failed to remove entries from DNC list',
+        duration: 5000
+      });
     }
   };
 
@@ -500,6 +524,7 @@ export function DNCManagementPanel() {
             setShowAddModal(false);
             loadDNCList();
           }}
+          addNotification={addNotification}
         />
       )}
 
@@ -510,6 +535,7 @@ export function DNCManagementPanel() {
             setShowImportModal(false);
             loadDNCList();
           }}
+          addNotification={addNotification}
         />
       )}
 
@@ -532,7 +558,15 @@ export function DNCManagementPanel() {
   );
 }
 
-function AddToDNCModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: () => void }) {
+function AddToDNCModal({ 
+  onClose, 
+  onSuccess, 
+  addNotification 
+}: { 
+  onClose: () => void; 
+  onSuccess: () => void;
+  addNotification: (notification: any) => void;
+}) {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [reason, setReason] = useState('');
   const [searching, setSearching] = useState(false);
@@ -586,9 +620,22 @@ function AddToDNCModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
       await textingApi.dnc.add(conversation.id, {
         reason: reason.trim() || 'Manually added',
       });
+      addNotification({
+        type: 'success',
+        title: 'Added to DNC',
+        message: `${phoneNumber} has been added to the Do Not Contact list`,
+        duration: 4000
+      });
       onSuccess();
     } catch (err: any) {
-      setError(err.response?.data?.error || 'Failed to add to DNC list');
+      const errorMsg = err.response?.data?.error || 'Failed to add to DNC list';
+      setError(errorMsg);
+      addNotification({
+        type: 'error',
+        title: 'Add Failed',
+        message: errorMsg,
+        duration: 5000
+      });
     } finally {
       setAdding(false);
     }
@@ -710,7 +757,15 @@ function AddToDNCModal({ onClose, onSuccess }: { onClose: () => void; onSuccess:
   );
 }
 
-function ImportCSVModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: () => void }) {
+function ImportCSVModal({ 
+  onClose, 
+  onSuccess, 
+  addNotification 
+}: { 
+  onClose: () => void; 
+  onSuccess: () => void;
+  addNotification: (notification: any) => void;
+}) {
   const [file, setFile] = useState<File | null>(null);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -793,11 +848,32 @@ function ImportCSVModal({ onClose, onSuccess }: { onClose: () => void; onSuccess
       }
 
       if (imported > 0 && failed === 0) {
-        setSuccess(`Successfully imported all ${imported} ${imported === 1 ? 'entry' : 'entries'}.`);
+        const successMsg = `Successfully imported all ${imported} ${imported === 1 ? 'entry' : 'entries'}.`;
+        setSuccess(successMsg);
+        addNotification({
+          type: 'success',
+          title: 'CSV Import Complete',
+          message: successMsg,
+          duration: 5000
+        });
       } else if (imported > 0 && failed > 0) {
-        setSuccess(`Imported ${imported} entries. ${failed} failed (no conversation found or error adding).`);
+        const successMsg = `Imported ${imported} entries. ${failed} failed (no conversation found or error adding).`;
+        setSuccess(successMsg);
+        addNotification({
+          type: 'warning',
+          title: 'CSV Import Partial Success',
+          message: successMsg,
+          duration: 6000
+        });
       } else {
-        setError(`Failed to import all entries. ${failed} entries had no matching conversation or encountered errors. Ensure these phone numbers have active conversations.`);
+        const errorMsg = `Failed to import all entries. ${failed} entries had no matching conversation or encountered errors. Ensure these phone numbers have active conversations.`;
+        setError(errorMsg);
+        addNotification({
+          type: 'error',
+          title: 'CSV Import Failed',
+          message: errorMsg,
+          duration: 6000
+        });
       }
       
       if (imported > 0) {
@@ -806,7 +882,14 @@ function ImportCSVModal({ onClose, onSuccess }: { onClose: () => void; onSuccess
         }, 2000);
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to import CSV file');
+      const errorMsg = err.message || 'Failed to import CSV file';
+      setError(errorMsg);
+      addNotification({
+        type: 'error',
+        title: 'CSV Import Error',
+        message: errorMsg,
+        duration: 5000
+      });
     } finally {
       setImporting(false);
     }
