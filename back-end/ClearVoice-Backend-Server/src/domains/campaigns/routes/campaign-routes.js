@@ -1451,10 +1451,9 @@ router.post('/supercharge/preview', authenticateToken, async (req, res) => {
         }
 
         const SuperChargeSMSService = (await import('../../../domains/texting/services/SuperChargeSMSService.js')).default;
-        const smsService = new SuperChargeSMSService();
 
-        // Generate a preview SMS using AI
-        const previewSms = await smsService.generateAISMS({
+        // Generate a preview SMS using AI (service is a singleton instance)
+        const previewSms = await SuperChargeSMSService.generateAISMS({
             campaign_name,
             ai_instructions,
         });
