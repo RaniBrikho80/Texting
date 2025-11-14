@@ -8,23 +8,13 @@ import { TextingConversationsPanel } from '../components/texting/TextingConversa
 import { A2PComplianceWizard } from '../components/texting/A2PComplianceWizard';
 import { DNCManagementPanel } from '../components/texting/DNCManagementPanel';
 import { DripApprovalQueue } from '../components/texting/DripApprovalQueue';
-import { useOrganization } from '../lib/context';
 
 type Tab = 'campaigns' | 'conversations' | 'approvals' | 'dnc' | 'settings';
 
 export function TextingPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { features } = useOrganization();
   const [activeTab, setActiveTab] = useState<Tab>('campaigns');
-
-  // Feature gate: Redirect if AI Texting is not enabled
-  // Wait for features to load before checking to avoid race condition
-  useEffect(() => {
-    if (features !== undefined && !features.includes('ai_texting_beta')) {
-      navigate('/transfers', { replace: true });
-    }
-  }, [features, navigate]);
 
   useEffect(() => {
     const path = location.pathname;
