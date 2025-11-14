@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Zap, Sparkles, Settings, AlertCircle, Check } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useOrganization } from '../../lib/context';
-import { useNotifications } from '../../lib/context';
+import { useNotifications } from '../NotificationSystem';
 import { SuperchargeConfigModal } from './SuperchargeConfigModal';
 import axios from '../../lib/axiosConfig';
 

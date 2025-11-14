@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X, Sparkles, Info, Save } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNotifications } from '../../lib/context';
+import { useNotifications } from '../NotificationSystem';
 import axios from '../../lib/axiosConfig';
 
 interface SuperchargeConfigModalProps {
