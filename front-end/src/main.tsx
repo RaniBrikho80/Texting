@@ -144,10 +144,6 @@ createRoot(document.getElementById("root")!).render(
                               element={<TextingPage />}
                             />
                             <Route
-                              path="/texting/approvals"
-                              element={<TextingPage />}
-                            />
-                            <Route
                               path="/texting/dnc"
                               element={<TextingPage />}
                             />
