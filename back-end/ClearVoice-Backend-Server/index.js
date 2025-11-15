@@ -110,6 +110,7 @@ import { conversationRoutes, a2pRoutes, dripCampaignRoutes, inboundSmsWebhook, s
 import orchestrationSmsWebhook from './src/domains/orchestration/webhooks/sms-inbound.js';
 import orchestrationMemoryRoutes from './src/domains/orchestration/routes/memory.js';
 import orchestrationEscalationRoutes from './src/domains/orchestration/routes/escalation.js';
+import orchestrationAgentRoutes from './src/domains/orchestration/routes/agents.js';
 import SMSInactivityMonitor from './src/domains/orchestration/services/SMSInactivityMonitor.js';
 import onboardingRoutes from './src/domains/onboarding/routes/onboarding-routes.js';
 import portalAnalyticsRoutes from './src/domains/portal/routes/portal-analytics-routes.js';
@@ -1302,6 +1303,7 @@ app.use('/api/v1/orchestration/webhooks/sms', orchestrationSmsWebhook);
 // Add orchestration API routes (requires authentication)
 app.use('/api/v1/orchestration/memory', authenticateToken, orchestrationMemoryRoutes);
 app.use('/api/v1/orchestration/escalation', authenticateToken, orchestrationEscalationRoutes);
+app.use('/api/v1/orchestration/agents', authenticateToken, orchestrationAgentRoutes);
 
 // Add receptionist management routes (requires authentication)
 app.use('/api/v1/telephony/receptionists', authenticateToken, receptionistRoutes);
