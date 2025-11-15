@@ -4,6 +4,7 @@ import MasterAgentOrchestrator from '../services/MasterAgentOrchestrator.js';
 import SubAgentFactory from '../services/SubAgentFactory.js';
 import MemoryWriteBackService from '../services/MemoryWriteBackService.js';
 import ContextIsolationEngine from '../services/ContextIsolationEngine.js';
+import SMSInactivityMonitor from '../services/SMSInactivityMonitor.js';
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -55,7 +56,7 @@ export default class SMSSubAgentHandler {
           organizationId,
           fromNumber,
           null
-        });
+        );
       }
       
       if (!leadId) {
@@ -135,10 +136,13 @@ export default class SMSSubAgentHandler {
           metadata: {
             ...conversation.metadata,
             last_message_at: new Date().toISOString(),
-            message_count: (conversation.metadata?.message_count || 0) + 2 // user + assistant
+            message_count: (conversation.metadata?.message_count || 0) + 2
           }
         })
         .eq('id', conversation.id);
+      
+      // Register activity for inactivity monitoring
+      SMSInactivityMonitor.registerActivity(conversation.conversation_id);
       
       return {
         success: true,
@@ -168,7 +172,7 @@ export default class SMSSubAgentHandler {
       .limit(1)
       .single();
     
-    if (error && error.code !== 'PGRST116') { // PGRST116 = no rows
+    if (error && error.code !== 'PGRST116') {
       throw error;
     }
     
@@ -180,7 +184,6 @@ export default class SMSSubAgentHandler {
    */
   static async generateSMSResponse({ prompt, messageBody, context }) {
     try {
-      // Check if OpenAI integration is set up
       const openaiKey = process.env.OPENAI_API_KEY;
       
       if (!openaiKey) {
@@ -190,7 +193,6 @@ export default class SMSSubAgentHandler {
       const { default: OpenAI } = await import('openai');
       const openai = new OpenAI({ apiKey: openaiKey });
       
-      // Build conversation history for context
       const messages = [
         {
           role: 'system',
@@ -206,7 +208,7 @@ export default class SMSSubAgentHandler {
         model: 'gpt-4',
         messages,
         temperature: 0.7,
-        max_tokens: 300 // Keep SMS responses concise
+        max_tokens: 300
       });
       
       return completion.choices[0].message.content;
@@ -228,12 +230,8 @@ export default class SMSSubAgentHandler {
     messageExchange
   }) {
     try {
-      // Simple keyword-based extraction for now
-      // In production, you'd use NLP/LLM for better extraction
-      
       const userMessage = messageExchange.user.toLowerCase();
       
-      // Detect preferences
       if (userMessage.includes('prefer') || userMessage.includes('like')) {
         await MemoryWriteBackService.streamKeyFact({
           masterAgentId,
@@ -247,7 +245,6 @@ export default class SMSSubAgentHandler {
         });
       }
       
-      // Detect objections
       if (userMessage.includes('not interested') || userMessage.includes('no thanks') || userMessage.includes('busy')) {
         await MemoryWriteBackService.streamKeyFact({
           masterAgentId,
@@ -261,7 +258,6 @@ export default class SMSSubAgentHandler {
         });
       }
       
-      // Detect commitments
       if (userMessage.includes('yes') || userMessage.includes('sure') || userMessage.includes('okay') || userMessage.includes('schedule')) {
         await MemoryWriteBackService.streamKeyFact({
           masterAgentId,
@@ -277,7 +273,6 @@ export default class SMSSubAgentHandler {
       
     } catch (error) {
       console.error('[SMSSubAgentHandler] extractAndStreamKeyFacts failed:', error);
-      // Don't throw - this is non-critical
     }
   }
   
@@ -315,7 +310,6 @@ export default class SMSSubAgentHandler {
     try {
       console.log('[SMSSubAgentHandler] Ending conversation:', conversationId);
       
-      // Get conversation for transcript
       const { data: conversation, error } = await supabase
         .from('agent_conversations')
         .select('*')
@@ -326,12 +320,10 @@ export default class SMSSubAgentHandler {
         throw new Error('Conversation not found');
       }
       
-      // Calculate duration
       const startedAt = new Date(conversation.started_at);
       const endedAt = new Date();
       const durationSeconds = Math.floor((endedAt - startedAt) / 1000);
       
-      // End conversation atomically
       await MasterAgentOrchestrator.endConversation({
         conversationId,
         outcome: reason === 'completed' ? 'completed' : 'timeout',
@@ -342,9 +334,6 @@ export default class SMSSubAgentHandler {
         }
       });
       
-      // Write conversation summary
-      // Note: For SMS, we don't have a full transcript in one place
-      // In production, you'd aggregate messages from a message log
       await MemoryWriteBackService.writeConversationSummary({
         masterAgentId,
         conversationId,
