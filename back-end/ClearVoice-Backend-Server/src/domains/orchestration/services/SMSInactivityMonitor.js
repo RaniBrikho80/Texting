@@ -18,17 +18,55 @@ export default class SMSInactivityMonitor {
   
   static monitorInterval = null;
   static activeConversations = new Map(); // conversationId -> lastActivityTimestamp
+  static schemaReady = false;
+  
+  /**
+   * Verify orchestration schema exists
+   */
+  static async verifySchema() {
+    try {
+      const { error } = await supabase
+        .from('agent_conversations')
+        .select('id')
+        .limit(1);
+      
+      if (error) {
+        if (error.code === '42P01') {
+          console.log('[SMSInactivityMonitor] ⚠️  Schema not ready: agent_conversations table does not exist');
+          console.log('[SMSInactivityMonitor] Please run database migrations in database_migrations/ folder');
+          return false;
+        }
+        throw error;
+      }
+      
+      return true;
+    } catch (error) {
+      console.error('[SMSInactivityMonitor] Schema verification failed:', error.message);
+      return false;
+    }
+  }
   
   /**
    * Start monitoring SMS conversations
    */
-  static start() {
+  static async start() {
     if (this.monitorInterval) {
       console.log('[SMSInactivityMonitor] Already running');
       return;
     }
     
     console.log('[SMSInactivityMonitor] Starting monitor');
+    
+    // Verify schema exists before starting
+    this.schemaReady = await this.verifySchema();
+    
+    if (!this.schemaReady) {
+      console.log('[SMSInactivityMonitor] ⚠️  Monitor disabled - orchestration database schema not found');
+      console.log('[SMSInactivityMonitor] The monitor will not run until migrations are applied');
+      return;
+    }
+    
+    console.log('[SMSInactivityMonitor] ✅ Schema verified - monitor enabled');
     
     // Initial check
     this.checkInactiveConversations();
@@ -61,6 +99,11 @@ export default class SMSInactivityMonitor {
    * Check for inactive SMS conversations and generate summaries
    */
   static async checkInactiveConversations() {
+    // Skip if schema isn't ready
+    if (!this.schemaReady) {
+      return;
+    }
+    
     try {
       // Get all active SMS conversations
       const { data: activeConversations, error } = await supabase
@@ -70,7 +113,16 @@ export default class SMSInactivityMonitor {
         .eq('status', 'active')
         .order('started_at', { ascending: true });
       
-      if (error) throw error;
+      if (error) {
+        // If table doesn't exist, disable monitor
+        if (error.code === '42P01') {
+          console.log('[SMSInactivityMonitor] Table no longer exists, disabling monitor');
+          this.schemaReady = false;
+          this.stop();
+          return;
+        }
+        throw error;
+      }
       
       const now = Date.now();
       const summariesToGenerate = [];
