@@ -108,6 +108,9 @@ import portalTemplateRoutes from './src/domains/portal/routes/portal-template-ro
 import { default as authModule } from './src/domains/auth/index.js';
 import { conversationRoutes, a2pRoutes, dripCampaignRoutes, inboundSmsWebhook, smsStatusWebhook, DripCampaignSchedulerService } from './src/domains/texting/index.js';
 import orchestrationSmsWebhook from './src/domains/orchestration/webhooks/sms-inbound.js';
+import orchestrationMemoryRoutes from './src/domains/orchestration/routes/memory.js';
+import orchestrationEscalationRoutes from './src/domains/orchestration/routes/escalation.js';
+import SMSInactivityMonitor from './src/domains/orchestration/services/SMSInactivityMonitor.js';
 import onboardingRoutes from './src/domains/onboarding/routes/onboarding-routes.js';
 import portalAnalyticsRoutes from './src/domains/portal/routes/portal-analytics-routes.js';
 import { BillingService } from './src/domains/billing/services/BillingService.js';
@@ -1295,6 +1298,10 @@ app.use('/webhooks/twilio/sms/status', smsStatusWebhook);
 
 // Add orchestration SMS webhook (no auth - uses signature verification)
 app.use('/api/v1/orchestration/webhooks/sms', orchestrationSmsWebhook);
+
+// Add orchestration API routes (requires authentication)
+app.use('/api/v1/orchestration/memory', authenticateToken, orchestrationMemoryRoutes);
+app.use('/api/v1/orchestration/escalation', authenticateToken, orchestrationEscalationRoutes);
 
 // Add receptionist management routes (requires authentication)
 app.use('/api/v1/telephony/receptionists', authenticateToken, receptionistRoutes);
@@ -9525,6 +9532,15 @@ async function startServer() {
                 global.salesforceRetryProcessor = salesforceRetryProcessor;
             } catch (salesforceRetryError) {
                 console.error('[Server] Warning: Salesforce Retry Processor failed to start:', salesforceRetryError.message);
+            }
+
+            // Initialize and start the SMS Inactivity Monitor for orchestration
+            try {
+                SMSInactivityMonitor.start();
+                console.log('[Server] ✅ SMS Inactivity Monitor started successfully (checks every 60 seconds for 5min inactivity)');
+                global.smsInactivityMonitor = SMSInactivityMonitor;
+            } catch (smsMonitorError) {
+                console.error('[Server] Warning: SMS Inactivity Monitor failed to start:', smsMonitorError.message);
             }
             
             console.log('[Server] Background service initialization complete');

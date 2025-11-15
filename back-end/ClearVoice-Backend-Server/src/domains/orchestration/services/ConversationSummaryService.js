@@ -5,14 +5,25 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
-import OpenAI from 'openai';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-const openai = new OpenAI({ apiKey: OPENAI_API_KEY });
+
+// Lazy-load OpenAI to avoid initialization errors when API key is not set
+let openaiClient = null;
+async function getOpenAIClient() {
+  if (!openaiClient) {
+    const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
+    if (!OPENAI_API_KEY) {
+      throw new Error('OPENAI_API_KEY environment variable is required for conversation summaries');
+    }
+    const OpenAI = (await import('openai')).default;
+    openaiClient = new OpenAI({ apiKey: OPENAI_API_KEY });
+  }
+  return openaiClient;
+}
 
 export default class ConversationSummaryService {
   
@@ -233,6 +244,7 @@ ${messages.map(m => `${m.role}: ${m.content}`).join('\n\n')}
 
 Generate a summary with critical information extraction.`;
 
+    const openai = await getOpenAIClient();
     const completion = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [
