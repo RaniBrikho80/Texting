@@ -5,24 +5,51 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
+import axios from 'axios';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-// Lazy-load OpenAI to avoid initialization errors when API key is not set
-let openaiClient = null;
-async function getOpenAIClient() {
-  if (!openaiClient) {
-    const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-    if (!OPENAI_API_KEY) {
-      throw new Error('OPENAI_API_KEY environment variable is required for conversation summaries');
-    }
-    const OpenAI = (await import('openai')).default;
-    openaiClient = new OpenAI({ apiKey: OPENAI_API_KEY });
+// OpenRouter configuration
+const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
+const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
+
+/**
+ * Call OpenRouter API for conversation summarization
+ * Uses Gemini 2.0 Flash as default model
+ */
+async function callOpenRouter(messages, options = {}) {
+  if (!OPENROUTER_API_KEY) {
+    throw new Error('OPENROUTER_API_KEY environment variable is required for conversation summaries');
   }
-  return openaiClient;
+
+  try {
+    const response = await axios.post(
+      `${OPENROUTER_BASE_URL}/chat/completions`,
+      {
+        model: options.model || 'google/gemini-2.0-flash-exp',
+        messages,
+        temperature: options.temperature || 0.3,
+        max_tokens: options.max_tokens || 1000,
+        response_format: options.response_format || { type: 'json_object' }
+      },
+      {
+        headers: {
+          'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
+          'HTTP-Referer': process.env.APP_URL || 'https://lojiq.ai',
+          'X-Title': 'lojiq AI - Conversation Summary',
+          'Content-Type': 'application/json'
+        }
+      }
+    );
+
+    return response.data;
+  } catch (error) {
+    console.error('[OpenRouter] API call failed:', error.message);
+    throw error;
+  }
 }
 
 export default class ConversationSummaryService {
@@ -244,16 +271,14 @@ ${messages.map(m => `${m.role}: ${m.content}`).join('\n\n')}
 
 Generate a summary with critical information extraction.`;
 
-    const openai = await getOpenAIClient();
-    const completion = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userPrompt }
-      ],
-      response_format: { type: 'json_object' },
+    const completion = await callOpenRouter([
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userPrompt }
+    ], {
+      model: 'google/gemini-2.0-flash-exp',
       temperature: 0.3,
-      max_tokens: 1000
+      max_tokens: 1000,
+      response_format: { type: 'json_object' }
     });
     
     const result = JSON.parse(completion.choices[0].message.content);
