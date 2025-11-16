@@ -46,12 +46,12 @@ CREATE TABLE IF NOT EXISTS agent_conversations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   
   -- Agent hierarchy
-  master_agent_id UUID NOT NULL REFERENCES ai_agents(id) ON DELETE CASCADE,
-  sub_agent_id UUID REFERENCES ai_agents(id) ON DELETE SET NULL,
+  master_agent_id UUID NOT NULL REFERENCES ai_agents(agent_id) ON DELETE CASCADE,
+  sub_agent_id UUID REFERENCES ai_agents(agent_id) ON DELETE SET NULL,
   
   -- Context
-  organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  lead_id UUID NOT NULL REFERENCES portal_leads(id) ON DELETE CASCADE,
+  organization_id UUID NOT NULL REFERENCES organizations(organization_id) ON DELETE CASCADE,
+  lead_id UUID NOT NULL REFERENCES portal_leads(lead_id) ON DELETE CASCADE,
   
   -- Conversation details
   conversation_id VARCHAR(255) UNIQUE NOT NULL,
@@ -100,12 +100,12 @@ CREATE TABLE IF NOT EXISTS agent_memory_events (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   
   -- Agent hierarchy
-  master_agent_id UUID NOT NULL REFERENCES ai_agents(id) ON DELETE CASCADE,
+  master_agent_id UUID NOT NULL REFERENCES ai_agents(agent_id) ON DELETE CASCADE,
   conversation_id UUID REFERENCES agent_conversations(id) ON DELETE CASCADE,
   
   -- Context
-  organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  lead_id UUID NOT NULL REFERENCES portal_leads(id) ON DELETE CASCADE,
+  organization_id UUID NOT NULL REFERENCES organizations(organization_id) ON DELETE CASCADE,
+  lead_id UUID NOT NULL REFERENCES portal_leads(lead_id) ON DELETE CASCADE,
   
   -- Memory content
   event_type VARCHAR(50) NOT NULL,
@@ -145,8 +145,8 @@ COMMENT ON COLUMN agent_memory_events.write_strategy IS 'streaming (real-time du
 
 CREATE TABLE IF NOT EXISTS lead_contact_identifiers (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  lead_id UUID NOT NULL REFERENCES portal_leads(id) ON DELETE CASCADE,
-  organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
+  lead_id UUID NOT NULL REFERENCES portal_leads(lead_id) ON DELETE CASCADE,
+  organization_id UUID NOT NULL REFERENCES organizations(organization_id) ON DELETE CASCADE,
   
   -- Contact identifiers
   phone_number VARCHAR(20),
