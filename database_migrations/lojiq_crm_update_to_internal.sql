@@ -48,7 +48,15 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
--- Step 6: Create new RLS policies for internal-only access
+-- Step 6: Drop and recreate RLS policies for internal-only access
+-- Drop existing policies first to make migration idempotent
+DROP POLICY IF EXISTS "Lojiq internal staff can view CRM clients" ON public.lojiq_clients;
+DROP POLICY IF EXISTS "Lojiq internal staff can insert CRM clients" ON public.lojiq_clients;
+DROP POLICY IF EXISTS "Lojiq internal staff can update CRM clients" ON public.lojiq_clients;
+DROP POLICY IF EXISTS "Lojiq internal staff can delete CRM clients" ON public.lojiq_clients;
+DROP POLICY IF EXISTS "Service role has full access to clients" ON public.lojiq_clients;
+
+-- Create new RLS policies
 CREATE POLICY "Lojiq internal staff can view CRM clients"
   ON public.lojiq_clients
   FOR SELECT
