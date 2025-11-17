@@ -18,7 +18,7 @@ router.get('/all', authenticateToken, requirePromptEngineer, async (req, res) =>
     const assignedEngineerId = req.user.id;
 
     let query = supabase
-      .from('legacy_ai_agents')
+      .from('ai_agents')
       .select(`
         agent_id,
         agent_name,
@@ -116,7 +116,7 @@ router.get('/all', authenticateToken, requirePromptEngineer, async (req, res) =>
 router.get('/unassigned', authenticateToken, requireMasterAdmin, async (req, res) => {
   try {
     const { data: receptionists, error } = await supabase
-      .from('legacy_ai_agents')
+      .from('ai_agents')
       .select(`
         agent_id,
         agent_name,
@@ -171,7 +171,7 @@ router.post('/:receptionistId/assign', authenticateToken, requireMasterAdmin, as
     }
 
     const { data: receptionist, error: receptionistError } = await supabase
-      .from('legacy_ai_agents')
+      .from('ai_agents')
       .select('agent_id, agent_name, organization_id')
       .eq('agent_id', receptionistId)
       .eq('agent_type', 'receptionist')
@@ -437,7 +437,7 @@ router.post('/:agentId/prompt', authenticateToken, requirePromptEngineer, async 
     } else {
       // Insert new config (get required fields from ai_agents)
       const { data: agentData } = await supabase
-        .from('legacy_ai_agents')
+        .from('ai_agents')
         .select('agent_name, organization_id')
         .eq('agent_id', agentId)
         .single();
@@ -601,7 +601,7 @@ router.post('/:agentId/test-call', authenticateToken, requirePromptEngineer, asy
 
     // Get receptionist details
     const { data: agent, error: agentError } = await supabase
-      .from('legacy_ai_agents')
+      .from('ai_agents')
       .select('agent_name, phone_number, organization_id')
       .eq('agent_id', agentId)
       .single();
@@ -718,7 +718,7 @@ router.get('/:agentId/messages', authenticateToken, async (req, res) => {
 
     // Get receptionist details (which is an AI agent)
     const { data: agent, error: agentError } = await supabase
-      .from('legacy_ai_agents')
+      .from('ai_agents')
       .select('assigned_prompt_engineer_id, organization_id')
       .eq('agent_id', agentId)
       .single();

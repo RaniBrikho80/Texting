@@ -186,7 +186,7 @@ export class PromptIntegrationService {
         try {
             // Get all receptionist agents for the organization
             const { data: agents, error: agentsError } = await supabase
-                .from('legacy_ai_agents')
+                .from('ai_agents')
                 .select('agent_id, agent_name')
                 .eq('organization_id', organization_id)
                 .eq('agent_type', 'receptionist');

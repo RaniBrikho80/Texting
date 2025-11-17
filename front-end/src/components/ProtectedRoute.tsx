@@ -4,6 +4,7 @@ import { useOrganization } from '../lib/context';
 import { Loader2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { hasPortalAccess, getPortalAccessDeniedMessage } from '../lib/portalAccessControl';
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -79,6 +80,26 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   if (!user) {
     console.log('[ProtectedRoute] No user, redirecting to login');
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  // Portal access control - check if user is trying to access portal routes
+  if (location.pathname.includes('/portal')) {
+    const userHasPortalAccess = hasPortalAccess(user);
+    
+    if (!userHasPortalAccess) {
+      console.log('[ProtectedRoute] Portal access denied - user lacks required role');
+      
+      // Store error message in session storage to show on dashboard
+      sessionStorage.setItem('portal_access_error', getPortalAccessDeniedMessage());
+      
+      // Redirect to dashboard with error state
+      return <Navigate to="/dashboard" state={{ 
+        error: getPortalAccessDeniedMessage(),
+        from: location 
+      }} replace />;
+    }
+    
+    console.log('[ProtectedRoute] Portal access granted for user with system_role:', (user as any).system_role);
   }
 
   // If user is authenticated but hasn't selected an organization

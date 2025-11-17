@@ -199,7 +199,7 @@ class ActionExecutionService {
       if (!aiAgentId) {
         // Find default AI agent for organization
         const { data: defaultAgent } = await this.supabase
-          .from('legacy_ai_agents')
+          .from('ai_agents')
           .select('agent_id')
           .eq('organization_id', callContext.organizationId)
           .eq('agent_role', 'RECEPTIONIST')

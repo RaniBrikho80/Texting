@@ -274,7 +274,7 @@ router.get('/context/:agent_id', authenticateToken, requirePermission('ai_agents
         
         // Verify agent belongs to organization
         const { data: agent, error: agentError } = await businessIntelligenceService.supabase
-            .from('legacy_ai_agents')
+            .from('ai_agents')
             .select('agent_id, agent_name, agent_type')
             .eq('agent_id', agent_id)
             .eq('organization_id', organizationId)

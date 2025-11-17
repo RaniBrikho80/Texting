@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Users,
@@ -8,14 +8,14 @@ import {
   PauseCircle,
   Plus,
   Search,
-  Filter,
   X,
   Loader2
 } from 'lucide-react';
 import { crmApi } from '../services/crmApi';
-import { CRMClient, CRMMetrics, CRMFilters, STATUS_COLORS } from '../types/crm';
+import { CRMClient, CRMMetrics, CRMFilters } from '../types/crm';
 import { AddClientModal } from '../components/crm/AddClientModal';
-import { CRMDataGrid } from '../components/crm/CRMDataGrid';
+import { CRMCompactTable } from '../components/crm/CRMCompactTable';
+import { ClientDetailPanel } from '../components/crm/ClientDetailPanel';
 
 export function CRM() {
   const [clients, setClients] = useState<CRMClient[]>([]);
@@ -25,6 +25,7 @@ export function CRM() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [filters, setFilters] = useState<CRMFilters>({});
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedClient, setSelectedClient] = useState<CRMClient | null>(null);
 
   // Load clients and metrics
   const loadData = async () => {
@@ -70,6 +71,14 @@ export function CRM() {
 
   const handleClientDeleted = () => {
     loadData();
+  };
+
+  const handleClientClick = (client: CRMClient) => {
+    setSelectedClient(client);
+  };
+
+  const handleCloseDetailPanel = () => {
+    setSelectedClient(null);
   };
 
   const formatCurrency = (value: number) => {
@@ -243,14 +252,11 @@ export function CRM() {
           </div>
         )}
 
-        {/* Data Grid */}
+        {/* Compact Table */}
         {!loading && !error && (
-          <CRMDataGrid
+          <CRMCompactTable
             clients={clients}
-            filters={filters}
-            onFilterChange={setFilters}
-            onClientUpdated={handleClientUpdated}
-            onClientDeleted={handleClientDeleted}
+            onClientClick={handleClientClick}
           />
         )}
       </div>
@@ -264,6 +270,15 @@ export function CRM() {
           />
         )}
       </AnimatePresence>
+
+      {/* Client Detail Panel */}
+      {selectedClient && (
+        <ClientDetailPanel
+          client={selectedClient}
+          isOpen={!!selectedClient}
+          onClose={handleCloseDetailPanel}
+        />
+      )}
     </div>
   );
 }

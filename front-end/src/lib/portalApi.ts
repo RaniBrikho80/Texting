@@ -1,21 +1,28 @@
 import { Lead, Task, SMSMessage, SMSTemplate } from '../types/portal';
+import { OrganizationMetrics } from '../types';
 
 const API_BASE_URL = `${import.meta.env.VITE_API_BASE_URL}/api/v1/portal`;
 
 // Get auth headers for API requests
 const getAuthHeaders = () => {
   const token = localStorage.getItem('jwt_token');
-  const organizationId = localStorage.getItem('current_organization_id');
   
-  if (!token || !organizationId) {
-    throw new Error('Missing authentication token or organization ID');
+  if (!token) {
+    throw new Error('Missing authentication token');
   }
 
-  return {
+  const headers: Record<string, string> = {
     'Authorization': `Bearer ${token}`,
-    'X-Organization-ID': organizationId,
     'Content-Type': 'application/json'
   };
+
+  // Organization ID is optional for internal staff portal access
+  const organizationId = localStorage.getItem('current_organization_id');
+  if (organizationId) {
+    headers['X-Organization-ID'] = organizationId;
+  }
+
+  return headers;
 };
 
 // Generic API error handler

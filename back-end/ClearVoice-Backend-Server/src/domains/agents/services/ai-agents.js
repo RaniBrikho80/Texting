@@ -525,7 +525,7 @@ router.get('/', authenticateToken, requirePermission('ai_agents:view'), async (r
     }
 
     let query = supabase
-      .from('legacy_ai_agents')
+      .from('ai_agents')
       .select('*')
       .eq('organization_id', organization_id);
 
@@ -673,7 +673,7 @@ router.get('/:agent_id', authenticateToken, requirePermission('ai_agents:view'),
     }
 
     const { data: agent, error } = await supabase
-      .from('legacy_ai_agents')
+      .from('ai_agents')
       .select('*')
       .eq('agent_id', agent_id)
       .eq('organization_id', organization_id) // Scope to organization
@@ -760,7 +760,7 @@ router.patch('/:agent_id/voice', authenticateToken, requirePermission('ai_agents
 
     // Verify the agent exists and belongs to this organization
     const { data: agent, error: agentError } = await supabase
-      .from('legacy_ai_agents')
+      .from('ai_agents')
       .select('agent_id, agent_type')
       .eq('agent_id', agent_id)
       .eq('organization_id', req_organization_id)
@@ -820,7 +820,7 @@ router.delete('/:agent_id', authenticateToken, requirePermission('ai_agents:dele
 
     // First, check if agent exists and get its type
     const { data: agent, error: fetchError } = await supabase
-      .from('legacy_ai_agents')
+      .from('ai_agents')
       .select('agent_id, agent_name, agent_type')
       .eq('agent_id', agent_id)
       .eq('organization_id', req_organization_id)
@@ -1126,7 +1126,7 @@ router.post('/incoming', express.urlencoded({ extended: false }), async (req, re
 
     // Look up agent by phone_number AND organization_id
     let { data: agent, error: agentError } = await supabase
-      .from('legacy_ai_agents')
+      .from('ai_agents')
       .select('*')
       .eq('phone_number', calledNumber)
       .eq('organization_id', organization_id) // Scope agent lookup to the organization
@@ -1135,7 +1135,7 @@ router.post('/incoming', express.urlencoded({ extended: false }), async (req, re
     if (agentError || !agent) {
       console.warn(`No specific AI agent found for ${calledNumber} in org ${organization_id}. Attempting fallback. Error: ${agentError?.message}`);
       const { data: fallbackAgent, error: fallbackError } = await supabase
-        .from('legacy_ai_agents')
+        .from('ai_agents')
         .select('*')
         .eq('agent_role', 'CUSTOMER_SERVICE') // Standard fallback role
         .eq('organization_id', organization_id) // Fallback within the same organization
@@ -1742,7 +1742,7 @@ router.get('/:agent_id/receptionist-config', authenticateToken, requirePermissio
 
     // First verify the agent exists and belongs to the organization
     const { data: agent, error: agentError } = await supabase
-      .from('legacy_ai_agents')
+      .from('ai_agents')
       .select('agent_id, agent_type')
       .eq('agent_id', agent_id)
       .eq('organization_id', organization_id)
@@ -1792,7 +1792,7 @@ router.post('/:agent_id/receptionist-config', authenticateToken, requirePermissi
 
     // First verify the agent exists and belongs to the organization
     const { data: agent, error: agentError } = await supabase
-      .from('legacy_ai_agents')
+      .from('ai_agents')
       .select('agent_id, agent_type, agent_name')
       .eq('agent_id', agent_id)
       .eq('organization_id', organization_id)
@@ -1873,7 +1873,7 @@ router.put('/:agent_id/receptionist-config', authenticateToken, requirePermissio
 
     // First verify the agent exists and belongs to the organization
     const { data: agent, error: agentError } = await supabase
-      .from('legacy_ai_agents')
+      .from('ai_agents')
       .select('agent_id, agent_type')
       .eq('agent_id', agent_id)
       .eq('organization_id', organization_id)
@@ -1950,7 +1950,7 @@ export async function getAIAgentsMetrics(organization_id) {
     }
     // Query the ai_agents table for agent roles and types
     const { data, error, count } = await supabase
-      .from('legacy_ai_agents')
+      .from('ai_agents')
       .select('agent_role, agent_type', { count: 'exact' })
       .eq('organization_id', organization_id); // Filter by org
 

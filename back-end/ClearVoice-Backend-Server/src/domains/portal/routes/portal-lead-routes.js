@@ -2,6 +2,7 @@ import express from 'express';
 import { createClient } from '@supabase/supabase-js';
 import { PortalLeadService } from '../services/PortalLeadService.js';
 import { authenticateToken, requirePermission } from '../../../shared/middleware/auth.js';
+import { requirePortalAccess } from '../middleware/portalAccessMiddleware.js';
 import { logInfo, logError, logDebug } from '../../../shared/logger.js';
 
 const router = express.Router();
@@ -20,6 +21,10 @@ const supabase = createClient(
 
 // Initialize portal lead service
 const portalLeadService = new PortalLeadService();
+
+// Apply authentication and portal access middleware to all routes
+router.use(authenticateToken);
+router.use(requirePortalAccess);
 
 // Error handling utility function
 const handleError = (res, error, message = 'An error occurred') => {
@@ -50,9 +55,9 @@ const handleError = (res, error, message = 'An error occurred') => {
 /**
  * POST /api/portal/leads
  * Create a new lead
- * Requires authentication and portal_leads:create permission
+ * Requires authentication, portal access, and portal_leads:create permission
  */
-router.post('/leads', authenticateToken, requirePermission('portal_leads:create'), async (req, res) => {
+router.post('/leads', authenticateToken, requirePortalAccess, requirePermission('portal_leads:create'), async (req, res) => {
     try {
         // Validate authentication
         if (!req.user || !req.user.id) {
@@ -121,9 +126,9 @@ router.post('/leads', authenticateToken, requirePermission('portal_leads:create'
 /**
  * GET /api/portal/leads
  * Get all leads with optional search and stage filtering
- * Requires authentication and portal_leads:read permission
+ * Requires authentication, portal access, and portal_leads:read permission
  */
-router.get('/leads', authenticateToken, requirePermission('portal_leads:read'), async (req, res) => {
+router.get('/leads', authenticateToken, requirePortalAccess, requirePermission('portal_leads:read'), async (req, res) => {
     try {
         // Validate authentication
         if (!req.user || !req.user.id) {
@@ -173,9 +178,9 @@ router.get('/leads', authenticateToken, requirePermission('portal_leads:read'), 
 /**
  * PUT /api/portal/leads/:leadId/stage
  * Update lead stage
- * Requires authentication and portal_leads:update permission
+ * Requires authentication, portal access, and portal_leads:update permission
  */
-router.put('/leads/:leadId/stage', authenticateToken, requirePermission('portal_leads:update'), async (req, res) => {
+router.put('/leads/:leadId/stage', authenticateToken, requirePortalAccess, requirePermission('portal_leads:update'), async (req, res) => {
     try {
         // Validate authentication
         if (!req.user || !req.user.id) {
@@ -226,9 +231,9 @@ router.put('/leads/:leadId/stage', authenticateToken, requirePermission('portal_
 /**
  * PUT /api/portal/leads/:leadId/notes
  * Update lead notes
- * Requires authentication and portal_leads:update permission
+ * Requires authentication, portal access, and portal_leads:update permission
  */
-router.put('/leads/:leadId/notes', authenticateToken, requirePermission('portal_leads:update'), async (req, res) => {
+router.put('/leads/:leadId/notes', authenticateToken, requirePortalAccess, requirePermission('portal_leads:update'), async (req, res) => {
     try {
         // Validate authentication
         if (!req.user || !req.user.id) {
@@ -296,9 +301,9 @@ router.put('/leads/:leadId/notes', authenticateToken, requirePermission('portal_
 /**
  * GET /api/portal/leads/:leadId
  * Get specific lead by ID
- * Requires authentication and portal_leads:read permission
+ * Requires authentication, portal access, and portal_leads:read permission
  */
-router.get('/leads/:leadId', authenticateToken, requirePermission('portal_leads:read'), async (req, res) => {
+router.get('/leads/:leadId', authenticateToken, requirePortalAccess, requirePermission('portal_leads:read'), async (req, res) => {
     try {
         // Validate authentication
         if (!req.user || !req.user.id) {
