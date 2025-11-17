@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { logInfo, logError, logDebug } from '../../../shared/logger.js';
 import twilioMessagingService from '../../texting/services/TwilioMessagingService.js';
-import { initiateCall } from '../../telephony/services/ultravox.js';
+import { createUltravoxCall } from '../../telephony/services/ultravox.js';
 
 export class PortalCommunicationsService {
   constructor() {
@@ -239,7 +239,7 @@ export class PortalCommunicationsService {
         }
       };
 
-      const callResult = await initiateCall(callConfig);
+      const callResult = await createUltravoxCall(callConfig);
 
       if (!callResult || !callResult.callId) {
         throw new Error('Failed to initiate Ultravox call');
