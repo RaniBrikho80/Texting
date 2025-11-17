@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Phone, User, Eye } from "lucide-react";
 import { useOrganization } from "../lib/context";
-import { io, Socket } from 'socket.io-client';
+import { useSocket } from "../contexts/SocketContext";
 
 interface ActiveCall {
   id: string;
@@ -25,8 +25,7 @@ export default function ActiveCallsDisplay({
   const [activeCalls, setActiveCalls] = useState<ActiveCall[]>([]);
   const [isLoadingCalls, setIsLoadingCalls] = useState(true);
   const [callsError, setCallsError] = useState<string | null>(null);
-  const [socketConnected, setSocketConnected] = useState(false);
-  const socketRef = useRef<Socket | null>(null);
+  const { on, off, joinOrganization, leaveOrganization, isConnected } = useSocket();
 
   const transformCallData = (call: any): ActiveCall => ({
     id: call.call_sid || call.callSid || call.id || Math.random().toString(),
@@ -96,70 +95,29 @@ export default function ActiveCallsDisplay({
     }
   };
 
-  // Socket.IO connection for real-time updates
+  // Socket.IO listener for real-time active calls updates
+  const handleActiveCallsUpdate = useCallback((data: any) => {
+    console.log('[ActiveCallsDisplay] Received active calls update:', data);
+    if (data.organizationId === organizationId) {
+      const transformedCalls = (data.activeCalls || []).map(transformCallData);
+      setActiveCalls(transformedCalls);
+    }
+  }, [organizationId]);
+
   useEffect(() => {
     if (!organizationId) return;
 
-    const token = localStorage.getItem("jwt_token");
-    if (!token) return;
+    console.log('[ActiveCallsDisplay] Joining organization room:', organizationId);
+    joinOrganization(organizationId);
+    
+    on('active-calls:update', handleActiveCallsUpdate);
 
-    console.log('[ActiveCallsDisplay] Connecting to Socket.IO...');
-
-    // Connect to Socket.IO with fallback to localhost
-    const socketUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
-    const socket = io(socketUrl, {
-      path: '/api/v1/socket.io/',
-      auth: { token },
-      transports: ['websocket', 'polling']
-    });
-
-    socketRef.current = socket;
-
-    socket.on('connect', () => {
-      console.log('[ActiveCallsDisplay] Socket.IO connected');
-      setSocketConnected(true);
-      // Join organization room for active calls updates
-      console.log('[ActiveCallsDisplay] Joining organization room:', organizationId);
-      socket.emit('join-organization', { organizationId });
-    });
-
-    socket.on('organization:joined', (data) => {
-      console.log('[ActiveCallsDisplay] Successfully joined organization room:', data);
-    });
-
-    socket.on('organization:join-error', (data) => {
-      console.error('[ActiveCallsDisplay] Failed to join organization room:', data);
-    });
-
-    socket.on('disconnect', (reason) => {
-      console.log('[ActiveCallsDisplay] Socket.IO disconnected:', reason);
-      setSocketConnected(false);
-    });
-
-    socket.on('connect_error', (error) => {
-      console.error('[ActiveCallsDisplay] Socket.IO connection error:', error);
-      setSocketConnected(false);
-    });
-
-    // Listen for active calls updates
-    socket.on('active-calls:update', (data) => {
-      console.log('[ActiveCallsDisplay] Received active calls update:', data);
-      if (data.organizationId === organizationId) {
-        const transformedCalls = (data.activeCalls || []).map(transformCallData);
-        setActiveCalls(transformedCalls);
-      }
-    });
-
-    // Cleanup on unmount
     return () => {
-      console.log('[ActiveCallsDisplay] Disconnecting Socket.IO');
-      if (organizationId) {
-        socket.emit('leave-organization', { organizationId });
-      }
-      socket.disconnect();
-      socketRef.current = null;
+      console.log('[ActiveCallsDisplay] Leaving organization room:', organizationId);
+      off('active-calls:update', handleActiveCallsUpdate);
+      leaveOrganization(organizationId);
     };
-  }, [organizationId]);
+  }, [organizationId, on, off, joinOrganization, leaveOrganization, handleActiveCallsUpdate]);
 
   // Initial fetch on mount
   useEffect(() => {
@@ -173,7 +131,7 @@ export default function ActiveCallsDisplay({
 
   // Fallback polling ONLY if Socket.IO is disconnected (every 30 seconds instead of 2)
   useEffect(() => {
-    if (!organizationId || socketConnected) return;
+    if (!organizationId || isConnected) return;
 
     console.log('[ActiveCallsDisplay] Socket.IO disconnected, using fallback polling every 30s');
     const interval = setInterval(() => {
@@ -181,7 +139,7 @@ export default function ActiveCallsDisplay({
     }, 30000); // 30 seconds fallback
 
     return () => clearInterval(interval);
-  }, [organizationId, socketConnected]);
+  }, [organizationId, isConnected]);
 
   const formatDuration = (seconds: number) => {
     const minutes = Math.floor(seconds / 60);
