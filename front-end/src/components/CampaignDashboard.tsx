@@ -40,6 +40,7 @@ import { DraftCampaignManager } from "./DraftCampaignManager";
 import { normalizeAnalytics, DEFAULT_ANALYTICS } from "../models/analytics";
 import { CampaignSkeleton } from "./CampaignSkeleton";
 import { ConfigureAgentModal } from "./ConfigureAgentModal";
+import { CampaignTransferHistoryModal } from "./CampaignTransferHistoryModal";
 import { io, Socket } from 'socket.io-client';
 
 interface Campaign {
@@ -98,6 +99,7 @@ export function CampaignDashboard() {
   const [showAnalyticsModal, setShowAnalyticsModal] = useState(false);
   const [showLeadsModal, setShowLeadsModal] = useState(false);
   const [showConfigureModal, setShowConfigureModal] = useState(false);
+  const [showTransferHistoryModal, setShowTransferHistoryModal] = useState(false);
   const [campaignToConfig, setCampaignToConfig] = useState<Campaign | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [showStopConfirmation, setShowStopConfirmation] = useState(false);
@@ -1042,6 +1044,7 @@ export function CampaignDashboard() {
                   }
                   gradient="from-purple-400 to-indigo-400"
                   icon={Target}
+                  onClick={() => setShowTransferHistoryModal(true)}
                 />
                 <KpiCard
                   label="Avg Duration"
@@ -2038,6 +2041,16 @@ export function CampaignDashboard() {
           }}
           campaign={campaignToConfig}
           entityType="campaign"
+        />
+      )}
+      
+      {/* Campaign Transfer History Modal */}
+      {activeCampaign && (
+        <CampaignTransferHistoryModal
+          isOpen={showTransferHistoryModal}
+          onClose={() => setShowTransferHistoryModal(false)}
+          campaignId={activeCampaign.id}
+          campaignName={activeCampaign.name}
         />
       )}
     </div>
