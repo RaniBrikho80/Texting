@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import { 
   UserCircle, 
   Bell, 
@@ -19,7 +20,8 @@ import {
   MessageSquare,
   PhoneCall,
   Voicemail,
-  AlertCircle
+  AlertCircle,
+  ArrowLeft
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
@@ -55,6 +57,7 @@ type TabType = 'account' | 'notifications' | 'communication' | 'integrations' | 
 
 export default function UserProfile() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabType>('account');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -220,6 +223,10 @@ export default function UserProfile() {
       showMessage('error', 'Failed to upload profile picture');
       return null;
     }
+  };
+
+  const goBackToDashboard = () => {
+    navigate('/dashboard');
   };
 
   const saveAccountInfo = async () => {
@@ -641,8 +648,16 @@ export default function UserProfile() {
                     )}
                   </div>
 
-                  {/* Save Button */}
-                  <div className="flex justify-end pt-6 border-t border-slate-700/40">
+                  {/* Action Buttons */}
+                  <div className="flex justify-end gap-3 pt-6 border-t border-slate-700/40">
+                    <button
+                      onClick={goBackToDashboard}
+                      disabled={saving}
+                      className="flex items-center gap-2 px-6 py-3 bg-slate-700/50 hover:bg-slate-700 text-white rounded-xl font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <ArrowLeft className="w-5 h-5" />
+                      Go Back
+                    </button>
                     <button
                       onClick={saveAccountInfo}
                       disabled={saving}
@@ -827,8 +842,16 @@ export default function UserProfile() {
                     </div>
                   </div>
 
-                  {/* Save Button */}
-                  <div className="flex justify-end pt-6 border-t border-slate-700/40">
+                  {/* Action Buttons */}
+                  <div className="flex justify-end gap-3 pt-6 border-t border-slate-700/40">
+                    <button
+                      onClick={goBackToDashboard}
+                      disabled={saving}
+                      className="flex items-center gap-2 px-6 py-3 bg-slate-700/50 hover:bg-slate-700 text-white rounded-xl font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <ArrowLeft className="w-5 h-5" />
+                      Go Back
+                    </button>
                     <button
                       onClick={saveNotificationPreferences}
                       disabled={saving}
@@ -930,8 +953,16 @@ export default function UserProfile() {
                     </div>
                   </div>
 
-                  {/* Save Button */}
-                  <div className="flex justify-end pt-6 border-t border-slate-700/40">
+                  {/* Action Buttons */}
+                  <div className="flex justify-end gap-3 pt-6 border-t border-slate-700/40">
+                    <button
+                      onClick={goBackToDashboard}
+                      disabled={saving}
+                      className="flex items-center gap-2 px-6 py-3 bg-slate-700/50 hover:bg-slate-700 text-white rounded-xl font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <ArrowLeft className="w-5 h-5" />
+                      Go Back
+                    </button>
                     <button
                       onClick={saveCommunicationPreferences}
                       disabled={saving}
