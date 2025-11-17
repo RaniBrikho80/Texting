@@ -71,6 +71,7 @@ import { masterAdminPromptsRouter } from './src/domains/organizations/services/p
 import { authenticateToken, requirePermission, requireAnyPermission } from './src/shared/middleware/auth.js'; // Keeping
 import { trackUserSession } from './src/shared/middleware/session-tracker.js'; // User session tracking
 import userRoutes from './src/domains/organizations/routes/user-routes.js';
+import userProfileRoutes from './src/domains/organizations/routes/user-profile-routes.js';
 import didRoutes from './src/domains/telephony/routes/did-routes.js';
 import billingRoutes from './src/domains/billing/routes/billing-routes.js';
 import enterpriseBillingRoutes from './src/domains/billing/routes/enterprise-billing-routes.js';
@@ -1107,6 +1108,10 @@ app.use('/api/v1/users', authenticateToken, (req, res, next) => {
   // Optional: Add logging here if needed, but authenticateToken already logs.
   next();
 }, userRoutes);
+
+// User profile routes
+app.use('/api/v1/user', authenticateToken, userProfileRoutes);
+
 app.use('/api/v1/organizations', authenticateToken, organizationRoutes);
 
 // Organization Approval Management Routes
