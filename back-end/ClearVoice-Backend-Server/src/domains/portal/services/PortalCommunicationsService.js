@@ -63,16 +63,17 @@ export class PortalCommunicationsService {
       const { data: calls, error: callsError } = await supabaseService
         .from('calls')
         .select('*')
-        .eq('to_number', formattedPhone)
+        .or(`to_number.eq.${formattedPhone},from_number.eq.${formattedPhone}`)
         .order('created_at', { ascending: false })
         .limit(50);
 
       if (!callsError && calls) {
         calls.forEach(call => {
+          const isInbound = call.from_number === formattedPhone;
           communications.push({
             id: call.id,
             type: 'call',
-            direction: 'outbound',
+            direction: isInbound ? 'inbound' : 'outbound',
             timestamp: call.created_at,
             duration: call.duration || 0,
             status: call.status || 'unknown',

@@ -9,7 +9,9 @@ import {
   Plus,
   Search,
   X,
-  Loader2
+  Loader2,
+  ChevronDown,
+  ArrowUpDown
 } from 'lucide-react';
 import { crmApi } from '../services/crmApi';
 import { CRMClient, CRMMetrics, CRMFilters } from '../types/crm';
@@ -60,17 +62,24 @@ export function CRM() {
     setSearchTerm('');
   };
 
+  const handleFilterChange = (key: keyof CRMFilters, value: string | undefined) => {
+    setFilters(prev => ({
+      ...prev,
+      [key]: value || undefined
+    }));
+  };
+
+  const handleSortChange = (sortBy: string) => {
+    setFilters(prev => ({
+      ...prev,
+      sort_by: sortBy,
+      sort_order: prev.sort_by === sortBy && prev.sort_order === 'asc' ? 'desc' : 'asc'
+    }));
+  };
+
   const handleClientAdded = () => {
     loadData();
     setShowAddModal(false);
-  };
-
-  const handleClientUpdated = () => {
-    loadData();
-  };
-
-  const handleClientDeleted = () => {
-    loadData();
   };
 
   const handleClientClick = (client: CRMClient) => {
@@ -205,32 +214,115 @@ export function CRM() {
           className="bg-slate-800/50 backdrop-blur-xl rounded-xl border border-slate-700/50 
                    p-6 shadow-[0_8px_24px_rgba(0,0,0,0.3)]"
         >
-          <div className="flex items-center gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => handleSearch(e.target.value)}
-                placeholder="Search clients by name, contact, email, phase, or action..."
-                className="w-full pl-12 pr-4 py-3 bg-slate-700/50 text-white rounded-xl 
-                         border border-slate-600/50 focus:border-blue-500/50 focus:ring-2 
-                         focus:ring-blue-500/20 outline-none transition-all duration-300"
-              />
+          <div className="space-y-4">
+            {/* Search Bar */}
+            <div className="flex items-center gap-4">
+              <div className="flex-1 relative">
+                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => handleSearch(e.target.value)}
+                  placeholder="Search clients by name, contact, email, phase, or action..."
+                  className="w-full pl-12 pr-4 py-3 bg-slate-700/50 text-white rounded-xl 
+                           border border-slate-600/50 focus:border-blue-500/50 focus:ring-2 
+                           focus:ring-blue-500/20 outline-none transition-all duration-300"
+                />
+              </div>
+              {hasActiveFilters && (
+                <motion.button
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  onClick={handleClearFilters}
+                  className="flex items-center gap-2 px-4 py-3 bg-slate-700/50 text-slate-300 
+                           rounded-xl hover:bg-slate-700 transition-all duration-300 border 
+                           border-slate-600/50"
+                >
+                  <X className="w-4 h-4" />
+                  Clear Filters
+                </motion.button>
+              )}
             </div>
-            {hasActiveFilters && (
+
+            {/* Filter and Sort Controls */}
+            <div className="flex items-center gap-3 flex-wrap">
+              {/* Status Filter */}
+              <div className="relative">
+                <select
+                  value={filters.status || ''}
+                  onChange={(e) => handleFilterChange('status', e.target.value)}
+                  className="px-4 py-2 bg-slate-700/50 text-white rounded-lg border border-slate-600/50
+                           focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 outline-none
+                           transition-all duration-300 appearance-none pr-10 cursor-pointer"
+                >
+                  <option value="">All Statuses</option>
+                  <option value="Lead">Lead</option>
+                  <option value="Prospect">Prospect</option>
+                  <option value="Onboarding">Onboarding</option>
+                  <option value="Active">Active</option>
+                  <option value="Testing">Testing</option>
+                  <option value="On Hold">On Hold</option>
+                  <option value="Churned">Churned</option>
+                </select>
+                <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+              </div>
+
+              {/* Priority Filter */}
+              <div className="relative">
+                <select
+                  value={filters.priority || ''}
+                  onChange={(e) => handleFilterChange('priority', e.target.value)}
+                  className="px-4 py-2 bg-slate-700/50 text-white rounded-lg border border-slate-600/50
+                           focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 outline-none
+                           transition-all duration-300 appearance-none pr-10 cursor-pointer"
+                >
+                  <option value="">All Priorities</option>
+                  <option value="High">High Priority</option>
+                  <option value="Medium">Medium Priority</option>
+                  <option value="Low">Low Priority</option>
+                </select>
+                <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+              </div>
+
+              {/* Sort By */}
+              <div className="relative">
+                <select
+                  value={filters.sort_by || 'client_name'}
+                  onChange={(e) => handleSortChange(e.target.value)}
+                  className="px-4 py-2 bg-slate-700/50 text-white rounded-lg border border-slate-600/50
+                           focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/20 outline-none
+                           transition-all duration-300 appearance-none pr-10 cursor-pointer"
+                >
+                  <option value="client_name">Sort by Name</option>
+                  <option value="status">Sort by Status</option>
+                  <option value="mrr">Sort by MRR</option>
+                  <option value="last_contact">Sort by Last Contact</option>
+                  <option value="created_at">Sort by Date Added</option>
+                </select>
+                <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+              </div>
+
+              {/* Sort Order Toggle */}
               <motion.button
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                onClick={handleClearFilters}
-                className="flex items-center gap-2 px-4 py-3 bg-slate-700/50 text-slate-300 
-                         rounded-xl hover:bg-slate-700 transition-all duration-300 border 
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={() => handleSortChange(filters.sort_by || 'client_name')}
+                className="flex items-center gap-2 px-4 py-2 bg-slate-700/50 text-slate-300 
+                         rounded-lg hover:bg-slate-700 transition-all duration-300 border 
                          border-slate-600/50"
+                title={filters.sort_order === 'asc' ? 'Ascending' : 'Descending'}
               >
-                <X className="w-4 h-4" />
-                Clear Filters
+                <ArrowUpDown className="w-4 h-4" />
+                <span className="text-sm">{filters.sort_order === 'asc' ? 'A-Z' : 'Z-A'}</span>
               </motion.button>
-            )}
+
+              {/* Active Filter Count */}
+              {(filters.status || filters.priority) && (
+                <div className="px-3 py-2 bg-blue-500/20 text-blue-300 rounded-lg border border-blue-400/30 text-sm font-medium">
+                  {[filters.status, filters.priority].filter(Boolean).length} filter{[filters.status, filters.priority].filter(Boolean).length !== 1 ? 's' : ''} active
+                </div>
+              )}
+            </div>
           </div>
         </motion.div>
 
