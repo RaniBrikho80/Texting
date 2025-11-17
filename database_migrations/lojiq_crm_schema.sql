@@ -87,7 +87,7 @@ CREATE POLICY "Users can view their organization's clients"
   USING (
     organization_id IN (
       SELECT organization_id 
-      FROM public.user_organizations 
+      FROM public.user_roles 
       WHERE user_id = auth.uid()
     )
   );
@@ -99,7 +99,7 @@ CREATE POLICY "Users can insert clients to their organization"
   WITH CHECK (
     organization_id IN (
       SELECT organization_id 
-      FROM public.user_organizations 
+      FROM public.user_roles 
       WHERE user_id = auth.uid()
     )
   );
@@ -111,7 +111,7 @@ CREATE POLICY "Users can update their organization's clients"
   USING (
     organization_id IN (
       SELECT organization_id 
-      FROM public.user_organizations 
+      FROM public.user_roles 
       WHERE user_id = auth.uid()
     )
   );
@@ -123,14 +123,22 @@ CREATE POLICY "Users can delete their organization's clients"
   USING (
     organization_id IN (
       SELECT organization_id 
-      FROM public.user_organizations 
+      FROM public.user_roles 
       WHERE user_id = auth.uid()
     )
   );
 
+-- RLS Policy: Service role has full access
+CREATE POLICY "Service role has full access to clients"
+  ON public.lojiq_clients
+  FOR ALL
+  USING (auth.jwt()->>'role' = 'service_role')
+  WITH CHECK (auth.jwt()->>'role' = 'service_role');
+
 -- Grant permissions
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.lojiq_clients TO authenticated;
 GRANT USAGE ON SCHEMA public TO authenticated;
+GRANT ALL ON public.lojiq_clients TO service_role;
 
 -- Add helpful comment
 COMMENT ON TABLE public.lojiq_clients IS 'Stores CRM client data for the Lojiq platform with organization-level isolation';
