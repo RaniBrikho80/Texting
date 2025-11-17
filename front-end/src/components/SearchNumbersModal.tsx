@@ -3,7 +3,7 @@ import { X, Search, Phone, Loader2, MapPin, ShoppingCart, Check, AlertCircle, Sp
 import { motion, AnimatePresence } from 'framer-motion';
 import { AvailableNumber } from '../types';
 import { formatPhoneNumber } from '../utils/format';
-import { useSocket } from '../contexts/SocketContext';
+import { io, Socket } from 'socket.io-client';
 
 interface BulkPurchaseResponse {
   success: boolean;
@@ -79,7 +79,7 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
   } | null>(null);
   
   // Socket.IO state
-  const { on, off, emit, isConnected } = useSocket();
+  const [socket, setSocket] = useState<Socket | null>(null);
 
   // Check for active provisioning job on modal open
   useEffect(() => {
@@ -134,12 +134,44 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
     checkActiveJob();
   }, [isOpen, organizationId]);
   
+  // Socket.IO connection
+  useEffect(() => {
+    if (!isOpen) return;
+    
+    const token = localStorage.getItem('jwt_token');
+    if (!token) return;
+    
+    const socketUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
+    const newSocket = io(socketUrl, {
+      path: '/api/v1/socket.io/',
+      auth: {
+        token: `Bearer ${token}`
+      },
+      transports: ['websocket', 'polling']
+    });
+    
+    newSocket.on('connect', () => {
+      console.log('[SearchNumbersModal] Socket.IO connected');
+      // Join organization room
+      if (organizationId) {
+        newSocket.emit('join', `org:${organizationId}`);
+      }
+    });
+    
+    newSocket.on('disconnect', (reason) => {
+      console.log('[SearchNumbersModal] Socket.IO disconnected:', reason);
+    });
+    
+    setSocket(newSocket);
+    
+    return () => {
+      newSocket.close();
+    };
+  }, [isOpen, organizationId]);
+  
   // Socket.IO provisioning progress listener
   useEffect(() => {
-    if (!isOpen || !organizationId || !provisioningJobId) return;
-    
-    // Join organization room
-    emit('join', `org:${organizationId}`);
+    if (!socket || !organizationId || !provisioningJobId) return;
     
     const handleProgress = (data: any) => {
       if (data.organizationId === organizationId && data.jobId === provisioningJobId) {
@@ -166,14 +198,14 @@ export function SearchNumbersModal({ isOpen, onClose, onPurchase, onPurchaseComp
       }
     };
     
-    on('provisioning:progress', handleProgress);
-    on('provisioning:complete', handleComplete);
+    socket.on('provisioning:progress', handleProgress);
+    socket.on('provisioning:complete', handleComplete);
     
     return () => {
-      off('provisioning:progress', handleProgress);
-      off('provisioning:complete', handleComplete);
+      socket.off('provisioning:progress', handleProgress);
+      socket.off('provisioning:complete', handleComplete);
     };
-  }, [isOpen, organizationId, provisioningJobId, onPurchaseComplete, on, off, emit]);
+  }, [organizationId, provisioningJobId, onPurchaseComplete]);
 
   if (!isOpen) return null;
   

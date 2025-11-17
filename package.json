@@ -23,7 +23,6 @@
     "papaparse": "^5.5.3",
     "react-big-calendar": "^1.19.4",
     "tailwind-merge": "^3.3.1",
-    "terser": "^5.44.1",
     "utf-8-validate": "^6.0.5",
     "xlsx": "^0.18.5"
   }

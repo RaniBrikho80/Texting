@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useOrganization } from '../lib/context';
 import { Clock, Timer, CheckCircle2, XCircle, Play, Pause, Volume2, MessageSquare, ChevronDown, ChevronUp, Loader2, Bot, Sparkles, Zap, User, Star, AlertCircle } from 'lucide-react';
-import { useSocket } from '../contexts/SocketContext';
+import { io, Socket } from 'socket.io-client';
 import { formatPhoneNumber, formatDuration } from '../utils/format';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { useAuth } from '../lib/auth';
@@ -69,7 +69,7 @@ export function PotentialDeals() {
   const [discardLoading, setDiscardLoading] = useState(false);
   
   // Socket.io for real-time updates
-  const { on, off, emit, joinOrganization, leaveOrganization, isConnected } = useSocket();
+  const socketRef = useRef<Socket | null>(null);
   
   // Track current active tab to avoid closure issues in socket/timer handlers
   const activeTabRef = useRef<'available' | 'myDeals' | 'allDeals'>(activeTab);
@@ -132,13 +132,22 @@ export function PotentialDeals() {
 
   // Socket.io real-time updates
   useEffect(() => {
-    if (!organization?.id) return;
+    const token = localStorage.getItem('jwt_token');
+    if (!token || !organization?.id) return;
+
+    // Connect to Socket.io
+    socketRef.current = io(import.meta.env.VITE_API_BASE_URL, {
+      auth: { token },
+      transports: ['websocket', 'polling']
+    });
+
+    const socket = socketRef.current;
 
     // Join organization room
-    joinOrganization(organization.id);
+    socket.emit('join', { organizationId: organization.id });
 
     // Listen for deal events
-    const handleDealClaimed = (data: any) => {
+    socket.on('deal:claimed', (data) => {
       console.log('[Socket] Deal claimed:', data);
       updateDeals(prevDeals =>
         prevDeals.map(deal =>
@@ -155,9 +164,9 @@ export function PotentialDeals() {
         )
       );
       invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
-    };
+    });
 
-    const handleDealReleased = (data: any) => {
+    socket.on('deal:released', (data) => {
       console.log('[Socket] Deal released:', data);
       updateDeals(prevDeals =>
         prevDeals.map(deal =>
@@ -173,36 +182,29 @@ export function PotentialDeals() {
         )
       );
       invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
-    };
+    });
 
-    const handleDealSaved = (data: any) => {
+    socket.on('deal:saved', (data) => {
       console.log('[Socket] Deal saved:', data);
       // Remove deal from list (it's been saved to CRM)
       updateDeals(prevDeals => prevDeals.filter(deal => deal.id !== data.deal.id));
       invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
-    };
+    });
 
-    const handleDealDiscarded = (data: any) => {
+    socket.on('deal:discarded', (data) => {
       console.log('[Socket] Deal discarded:', data);
       // Remove deal from list
       updateDeals(prevDeals => prevDeals.filter(deal => deal.id !== data.deal.id));
       invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
-    };
-
-    on('deal:claimed', handleDealClaimed);
-    on('deal:released', handleDealReleased);
-    on('deal:saved', handleDealSaved);
-    on('deal:discarded', handleDealDiscarded);
+    });
 
     // Cleanup on unmount
     return () => {
-      off('deal:claimed', handleDealClaimed);
-      off('deal:released', handleDealReleased);
-      off('deal:saved', handleDealSaved);
-      off('deal:discarded', handleDealDiscarded);
-      leaveOrganization(organization.id);
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+      }
     };
-  }, [organization?.id, on, off, joinOrganization, leaveOrganization]);
+  }, [organization?.id]);
 
   const fetchDeals = async () => {
     const cachedDeals = dealsCache.current[activeTab];
