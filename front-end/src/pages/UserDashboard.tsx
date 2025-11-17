@@ -213,7 +213,7 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
                 className={`group relative overflow-hidden rounded-2xl p-6 transition-all duration-300
                          ${theme === 'dark'
                            ? 'bg-gradient-to-br from-purple-600 to-indigo-700 hover:from-purple-500 hover:to-indigo-600 border border-purple-500/20 hover:border-purple-400/30 shadow-xl hover:shadow-2xl hover:shadow-purple-500/30'
-                           : 'bg-gradient-to-br from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 border border-purple-400/30 hover:border-purple-500/40 shadow-lg hover:shadow-xl'
+                           : 'bg-gradient-to-br from-purple-400 to-pink-500 hover:from-purple-500 hover:to-pink-600 border border-purple-300/40 hover:border-purple-400/50 shadow-md hover:shadow-lg hover:shadow-purple-300/30'
                          }`}
               >
                 <div className="flex items-center gap-4">
@@ -248,7 +248,7 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
                 className={`group relative overflow-hidden rounded-2xl p-6 transition-all duration-300
                          ${theme === 'dark'
                            ? 'bg-gradient-to-br from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 border border-blue-500/20 hover:border-blue-400/30 shadow-xl hover:shadow-2xl hover:shadow-blue-500/30'
-                           : 'bg-gradient-to-br from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 border border-blue-400/30 hover:border-blue-500/40 shadow-lg hover:shadow-xl'
+                           : 'bg-gradient-to-br from-sky-400 to-teal-500 hover:from-sky-500 hover:to-teal-600 border border-sky-300/40 hover:border-sky-400/50 shadow-md hover:shadow-lg hover:shadow-sky-300/30'
                          }`}
               >
                 <div className="flex items-center gap-4">
