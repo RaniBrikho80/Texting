@@ -105,6 +105,7 @@ import portalLeadRoutes from './src/domains/portal/routes/portal-lead-routes.js'
 import portalSmsRoutes from './src/domains/portal/routes/portal-sms-routes.js';
 import portalTaskRoutes from './src/domains/portal/routes/portal-task-routes.js';
 import portalTemplateRoutes from './src/domains/portal/routes/portal-template-routes.js';
+import portalCRMRoutes from './src/domains/portal/routes/portal-crm-routes.js';
 import { default as authModule } from './src/domains/auth/index.js';
 import { conversationRoutes, a2pRoutes, dripCampaignRoutes, inboundSmsWebhook, smsStatusWebhook, DripCampaignSchedulerService } from './src/domains/texting/index.js';
 import orchestrationSmsWebhook from './src/domains/orchestration/webhooks/sms-inbound.js';
@@ -1341,6 +1342,7 @@ app.use('/api/v1/portal', authenticateToken, portalSmsRoutes);
 app.use('/api/v1/portal', authenticateToken, portalTaskRoutes);
 app.use('/api/v1/portal', authenticateToken, portalTemplateRoutes);
 app.use('/api/v1/portal/analytics', authenticateToken, portalAnalyticsRoutes);
+app.use('/api/v1/portal/crm', authenticateToken, portalCRMRoutes);
 
 // TwilioSyncService API endpoints
 app.get('/api/v1/twilio-sync/status', authenticateToken, (req, res) => {

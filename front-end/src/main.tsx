@@ -37,6 +37,7 @@ import { Pipeline } from "./components/portal/Pipeline";
 import { MyDay } from "./components/portal/MyDay";
 import { Analytics } from "./components/portal/Analytics";
 import { Settings } from "./components/portal/Settings";
+import { CRM } from "./pages/CRM";
 import OrganizationsList from "./pages/MasterAdmin/Organizations/OrganizationsList.tsx";
 import CreateOrganizationWizard from "./pages/MasterAdmin/Organizations/CreateOrganizationWizard.tsx";
 import { PromptEngineerWorkspace } from "./pages/PromptEngineerWorkspace.tsx";
@@ -186,6 +187,7 @@ createRoot(document.getElementById("root")!).render(
                             />
                             <Route path="/portal" element={<PortalLayout />}>
                               <Route index element={<Pipeline />} />
+                              <Route path="crm" element={<CRM />} />
                               <Route path="my-day" element={<MyDay />} />
                               <Route path="analytics" element={<Analytics />} />
                             </Route>

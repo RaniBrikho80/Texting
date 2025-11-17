@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, useLocation, Link } from 'react-router-dom';
-import { BarChart3, Calendar, Settings, GitBranch, LogOut, ArrowLeft, Building2, Sparkles } from 'lucide-react';
+import { BarChart3, Calendar, Settings, GitBranch, LogOut, ArrowLeft, Building2, Sparkles, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -13,6 +13,14 @@ const sidebarItems = [
     icon: GitBranch,
     path: '/portal',
     gradient: 'from-purple-500 to-indigo-500'
+  },
+  {
+    id: 'crm',
+    label: 'CRM',
+    description: 'Client relationship management',
+    icon: Users,
+    path: '/portal/crm',
+    gradient: 'from-blue-500 to-cyan-500'
   },
   {
     id: 'my-day',
