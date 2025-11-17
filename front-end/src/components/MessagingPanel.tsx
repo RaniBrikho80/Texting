@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { useNotifications } from './NotificationSystem';
-import { useSocket } from '../contexts/SocketContext';
+import { io, Socket } from 'socket.io-client';
 
 interface Message {
   id: string;
@@ -49,19 +49,52 @@ export function MessagingPanel({
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { on, off, emit, isConnected } = useSocket();
+  const [socket, setSocket] = useState<Socket | null>(null);
   const [recipientId, setRecipientId] = useState<string | null>(null);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messageInputRef = useRef<HTMLTextAreaElement>(null);
 
-  // Initialize Socket.IO event listeners
+  // Initialize Socket.IO connection
   useEffect(() => {
-    // Join campaign room
-    emit('campaign:join', campaignId);
+    const socketUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
+    
+    // Get auth token from localStorage (Supabase stores it with a dynamic key)
+    const getAuthToken = () => {
+      const keys = Object.keys(localStorage);
+      const authKey = keys.find(key => key.includes('auth-token'));
+      if (authKey) {
+        try {
+          const data = JSON.parse(localStorage.getItem(authKey) || '{}');
+          return data.access_token || null;
+        } catch {
+          return null;
+        }
+      }
+      return null;
+    };
+
+    const token = getAuthToken();
+    
+    const newSocket = io(socketUrl, {
+      auth: {
+        token: token ? `Bearer ${token}` : ''
+      },
+      transports: ['websocket', 'polling']
+    });
+
+    newSocket.on('connect', () => {
+      console.log('[MessagingPanel] Socket connected');
+      // Join campaign room
+      newSocket.emit('campaign:join', campaignId);
+    });
+
+    newSocket.on('disconnect', () => {
+      console.log('[MessagingPanel] Socket disconnected');
+    });
 
     // Listen for new messages
-    const handleCampaignMessage = (message: Message) => {
+    newSocket.on('campaign:message', (message: Message) => {
       if (message.campaign_id === campaignId) {
         setMessages(prev => {
           // Avoid duplicates
@@ -85,23 +118,21 @@ export function MessagingPanel({
         // Scroll to bottom
         setTimeout(() => scrollToBottom(), 100);
       }
-    };
+    });
 
     // Listen for message read events
-    const handleMessageRead = (data: { message_id: string }) => {
+    newSocket.on('campaign:message:read', (data: { message_id: string }) => {
       setMessages(prev => 
         prev.map(m => m.id === data.message_id ? { ...m, is_read: true } : m)
       );
-    };
+    });
 
-    on('campaign:message', handleCampaignMessage);
-    on('campaign:message:read', handleMessageRead);
+    setSocket(newSocket);
 
     return () => {
-      off('campaign:message', handleCampaignMessage);
-      off('campaign:message:read', handleMessageRead);
+      newSocket.disconnect();
     };
-  }, [campaignId, currentUserId, on, off, emit, currentUserRole]);
+  }, [campaignId, currentUserId]);
 
   // Load messages (includes recipient info from backend)
   useEffect(() => {

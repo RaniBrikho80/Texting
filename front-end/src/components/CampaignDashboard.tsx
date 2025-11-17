@@ -39,7 +39,7 @@ import { DraftCampaignManager } from "./DraftCampaignManager";
 import { normalizeAnalytics, DEFAULT_ANALYTICS } from "../models/analytics";
 import { CampaignSkeleton } from "./CampaignSkeleton";
 import { ConfigureAgentModal } from "./ConfigureAgentModal";
-import { useSocket } from "../contexts/SocketContext";
+import { io, Socket } from 'socket.io-client';
 
 interface Campaign {
   id: string;
@@ -127,7 +127,8 @@ export function CampaignDashboard() {
   const canConfigureAgent = systemRole === 'master_admin' || systemRole === 'prompt_engineer';
   
   // Socket.IO for real-time campaign updates
-  const { on, off, emit, isConnected } = useSocket();
+  const socketRef = useRef<Socket | null>(null);
+  const [socketConnected, setSocketConnected] = useState(false);
   const activeCampaignIdRef = useRef<string | null>(null);
   
   // Pagination, Search, and Filtering State
@@ -141,85 +142,209 @@ export function CampaignDashboard() {
   const [selectedCampaign, setSelectedCampaign] = useState<Campaign | null>(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
 
-  // ============================================================================
-  // CALLBACKS - Must be declared BEFORE useEffects that reference them
-  // Order matters: functions must be declared before they're used in other callbacks
-  // ============================================================================
-
-  const fetchCampaignProgress = useCallback(async (
-    campaignId: string,
-    showLoadingState = false,
-  ) => {
-    if (!organization?.id || !campaignId) return;
-
-    // Use a lightweight fetch that doesn't trigger loading states
-    try {
-      if (showLoadingState) {
-        setProgressLoading(true);
-      }
-      const token = localStorage.getItem("jwt_token");
-
-      if (!token) {
-        console.error("No authentication token found");
+  // Check balance requirements
+  useEffect(() => {
+    const checkRequirements = async () => {
+      if (!organization?.id) {
+        setRequirementsCheck(prev => ({ ...prev, loading: false, meetsAllRequirements: true }));
         return;
       }
+      
+      setRequirementsCheck(prev => ({ ...prev, loading: true }));
+      
+      try {
+        const token = localStorage.getItem('jwt_token');
+        const response = await fetch(
+          `${import.meta.env.VITE_API_BASE_URL}/api/v1/payments/balance-requirements`,
+          {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'X-Organization-ID': organization.id
+            }
+          }
+        );
+        
+        if (response.ok) {
+          const data = await response.json();
+          let message = '';
+          
+          if (!data.hasPaymentMethod && !data.hasMinimumBalance) {
+            message = 'Payment method and $20 minimum balance required';
+          } else if (!data.hasPaymentMethod) {
+            message = 'Payment method required';
+          } else if (!data.hasMinimumBalance) {
+            const shortfall = data.balanceShortfall || (data.minimumBalance - data.currentBalance);
+            message = `Insufficient balance (need $${shortfall.toFixed(2)} more)`;
+          }
+          
+          setRequirementsCheck({
+            loading: false,
+            meetsAllRequirements: data.meetsAllRequirements,
+            hasPaymentMethod: data.hasPaymentMethod,
+            hasMinimumBalance: data.hasMinimumBalance,
+            currentBalance: data.currentBalance,
+            minimumBalance: data.minimumBalance,
+            message
+          });
+        } else {
+          console.error('Balance requirements check failed:', response.status);
+          setRequirementsCheck(prev => ({ ...prev, loading: false, meetsAllRequirements: false }));
+        }
+      } catch (error) {
+        console.error('Error checking balance requirements:', error);
+        setRequirementsCheck(prev => ({ ...prev, loading: false, meetsAllRequirements: false }));
+      }
+    };
+    
+    checkRequirements();
+  }, [organization?.id]);
 
-      const response = await axios.get(
-        `/api/v1/campaigns/${campaignId}/progress`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "X-Organization-ID": organization.id,
-            "Content-Type": "application/json",
-          },
-        },
-      );
+  // Socket.IO connection setup for real-time campaign updates
+  useEffect(() => {
+    const token = localStorage.getItem('jwt_token');
+    if (!token) return;
 
-      const data = response.data;
+    // Connect to Socket.IO with correct path
+    const socketUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
+    const socket = io(socketUrl, {
+      path: '/api/v1/socket.io/',
+      auth: {
+        token: token ? `Bearer ${token}` : ''
+      },
+      transports: ['websocket', 'polling']
+    });
 
-      if (data.success && data.progress) {
+    socketRef.current = socket;
+
+    socket.on('connect', () => {
+      console.log('[CampaignDashboard] Socket.IO connected');
+      setSocketConnected(true);
+    });
+
+    socket.on('disconnect', (reason) => {
+      console.log('[CampaignDashboard] Socket.IO disconnected:', reason);
+      setSocketConnected(false);
+    });
+
+    socket.on('connect_error', (error) => {
+      console.error('[CampaignDashboard] Socket.IO connection error:', error);
+      setSocketConnected(false);
+    });
+
+    // Listen for campaign progress updates
+    socket.on('campaign:progress', (data) => {
+      console.log('[CampaignDashboard] Received campaign progress update:', data);
+      if (activeCampaignIdRef.current === data.campaignId) {
         setCampaignProgress(data.progress);
       }
-    } catch (error) {
-      console.error("Error fetching campaign progress:", error);
-    } finally {
-      setProgressLoading(false);
+    });
+
+    // Listen for campaign stats updates
+    socket.on('campaign:stats', (data) => {
+      console.log('[CampaignDashboard] Received campaign stats update:', data);
+      if (activeCampaignIdRef.current === data.campaignId) {
+        setCampaignStats(data.stats);
+      }
+    });
+
+    // Listen for combined campaign updates
+    socket.on('campaign:update', (data) => {
+      console.log('[CampaignDashboard] Received campaign update:', data);
+      if (activeCampaignIdRef.current === data.campaignId) {
+        if (data.progress) setCampaignProgress(data.progress);
+        if (data.stats) setCampaignStats(data.stats);
+      }
+    });
+
+    // Listen for campaign status changes
+    socket.on('campaign:status-change', (data) => {
+      console.log('[CampaignDashboard] Campaign status changed:', data);
+      if (activeCampaignIdRef.current === data.campaignId) {
+        // Refresh campaigns to get latest status
+        fetchCampaigns(false);
+      }
+    });
+
+    // Cleanup on unmount
+    return () => {
+      console.log('[CampaignDashboard] Disconnecting Socket.IO');
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, []); // Only run once on mount
+
+  // Join/leave campaign rooms when active campaign changes
+  useEffect(() => {
+    // Update ref to track current active campaign ID for Socket.IO listeners
+    activeCampaignIdRef.current = activeCampaign?.id || null;
+
+    const socket = socketRef.current;
+    if (!socket || !socket.connected) return;
+
+    if (activeCampaign?.id) {
+      console.log('[CampaignDashboard] Joining campaign room:', activeCampaign.id);
+      socket.emit('join-campaign', activeCampaign.id);
+      
+      // Initial fetch when joining a campaign
+      fetchCampaignProgress(activeCampaign.id);
+      fetchCampaignStats(activeCampaign.id);
+    }
+
+    // Cleanup: leave room when campaign changes or unmounts
+    return () => {
+      if (activeCampaign?.id) {
+        console.log('[CampaignDashboard] Leaving campaign room:', activeCampaign.id);
+        socket.emit('leave-campaign', activeCampaign.id);
+      }
+    };
+  }, [activeCampaign?.id]);
+
+  // Use custom interval hook for more reliable polling
+  useEffect(() => {
+    if (organization?.id) {
+      fetchCampaigns();
+
+      // Set up auto-refresh interval (every 60 seconds)
+      const interval = setInterval(() => {
+        fetchCampaigns(false);
+      }, 60000);
+
+      return () => {
+        clearInterval(interval);
+      };
     }
   }, [organization?.id]);
 
-  const fetchCampaignStats = useCallback(async (
-    campaignId?: string,
-    showLoadingState = false,
-  ) => {
-    if (!activeCampaign && !campaignId) return;
-
-    try {
-      if (showLoadingState) {
-        setLoading(true);
+  // Fallback polling ONLY if Socket.IO is disconnected (30-second interval instead of 300ms)
+  // This provides data continuity if WebSocket connection fails
+  useInterval(
+    () => {
+      if (activeCampaign?.id && !socketConnected) {
+        console.log('[CampaignDashboard] Socket.IO disconnected, using fallback polling');
+        fetchCampaignProgress(activeCampaign.id);
+        fetchCampaignStats(activeCampaign.id);
       }
-      const token = localStorage.getItem("jwt_token");
-      const id = campaignId || activeCampaign?.id;
+    },
+    activeCampaign && !socketConnected ? 30000 : null,
+  ); // Poll every 30 seconds ONLY when Socket.IO is disconnected
 
-      const response = await axios.get(`/api/v1/campaigns/${id}/stats`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "X-Organization-ID": organization?.id || "",
-          "Content-Type": "application/json",
-        },
-      });
-
-      const rawStats = response.data;
-      const normalizedStats = normalizeAnalytics(rawStats);
-      setCampaignStats(normalizedStats);
-    } catch (error) {
-      console.error("Error fetching campaign stats:", error);
-      setCampaignStats(DEFAULT_ANALYTICS);
-    } finally {
-      if (showLoadingState) {
-        setLoading(false);
-      }
+  // Clear pendingResumeId when database confirms campaign is active
+  useEffect(() => {
+    if (pendingResumeId && activeCampaign?.id === pendingResumeId && activeCampaign.status === 'active') {
+      console.log('[CampaignDashboard] Database confirmed active, clearing pendingResumeId');
+      setPendingResumeId(null);
+      setActionLoading(null);
     }
-  }, [activeCampaign?.id, organization?.id]);
+  }, [activeCampaign?.status, pendingResumeId]);
+
+  // Clear pendingPauseId when database confirms campaign is paused
+  useEffect(() => {
+    if (pendingPauseId && activeCampaign?.id === pendingPauseId && activeCampaign.status === 'paused') {
+      console.log('[CampaignDashboard] Database confirmed paused, clearing pendingPauseId');
+      setPendingPauseId(null);
+      setActionLoading(null);
+    }
+  }, [activeCampaign?.status, pendingPauseId]);
 
   const fetchCampaigns = useCallback(async (showLoadingState = true) => {
     if (!organization?.id) return;
@@ -389,7 +514,82 @@ export function CampaignDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [organization?.id, fetchCampaignStats, fetchCampaignProgress]);
+  }, [organization?.id]);
+
+  const fetchCampaignProgress = useCallback(async (
+    campaignId: string,
+    showLoadingState = false,
+  ) => {
+    if (!organization?.id || !campaignId) return;
+
+    // Use a lightweight fetch that doesn't trigger loading states
+    try {
+      if (showLoadingState) {
+        setProgressLoading(true);
+      }
+      const token = localStorage.getItem("jwt_token");
+
+      if (!token) {
+        console.error("No authentication token found");
+        return;
+      }
+
+      const response = await axios.get(
+        `/api/v1/campaigns/${campaignId}/progress`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "X-Organization-ID": organization.id,
+            "Content-Type": "application/json",
+          },
+        },
+      );
+
+      const data = response.data;
+
+      if (data.success && data.progress) {
+        setCampaignProgress(data.progress);
+      }
+    } catch (error) {
+      console.error("Error fetching campaign progress:", error);
+    } finally {
+      setProgressLoading(false);
+    }
+  }, [organization?.id]);
+
+  const fetchCampaignStats = useCallback(async (
+    campaignId?: string,
+    showLoadingState = false,
+  ) => {
+    if (!activeCampaign && !campaignId) return;
+
+    try {
+      if (showLoadingState) {
+        setLoading(true);
+      }
+      const token = localStorage.getItem("jwt_token");
+      const id = campaignId || activeCampaign?.id;
+
+      const response = await axios.get(`/api/v1/campaigns/${id}/stats`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "X-Organization-ID": organization?.id || "",
+          "Content-Type": "application/json",
+        },
+      });
+
+      const rawStats = response.data;
+      const normalizedStats = normalizeAnalytics(rawStats);
+      setCampaignStats(normalizedStats);
+    } catch (error) {
+      console.error("Error fetching campaign stats:", error);
+      setCampaignStats(DEFAULT_ANALYTICS);
+    } finally {
+      if (showLoadingState) {
+        setLoading(false);
+      }
+    }
+  }, [activeCampaign?.id, organization?.id]);
 
   const handleCampaignAction = useCallback(async (
     action: "launch" | "pause" | "resume" | "complete",
@@ -422,190 +622,6 @@ export function CampaignDashboard() {
       setActionLoading(null);
     }
   }, [organization?.id, fetchCampaigns]);
-
-  // ============================================================================
-  // EFFECTS - Now safe to reference the callbacks above
-  // ============================================================================
-
-  // Check balance requirements
-  useEffect(() => {
-    const checkRequirements = async () => {
-      if (!organization?.id) {
-        setRequirementsCheck(prev => ({ ...prev, loading: false, meetsAllRequirements: true }));
-        return;
-      }
-      
-      setRequirementsCheck(prev => ({ ...prev, loading: true }));
-      
-      try {
-        const token = localStorage.getItem('jwt_token');
-        const response = await fetch(
-          `${import.meta.env.VITE_API_BASE_URL}/api/v1/payments/balance-requirements`,
-          {
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'X-Organization-ID': organization.id
-            }
-          }
-        );
-        
-        if (response.ok) {
-          const data = await response.json();
-          let message = '';
-          
-          if (!data.hasPaymentMethod && !data.hasMinimumBalance) {
-            message = 'Payment method and $20 minimum balance required';
-          } else if (!data.hasPaymentMethod) {
-            message = 'Payment method required';
-          } else if (!data.hasMinimumBalance) {
-            const shortfall = data.balanceShortfall || (data.minimumBalance - data.currentBalance);
-            message = `Insufficient balance (need $${shortfall.toFixed(2)} more)`;
-          }
-          
-          setRequirementsCheck({
-            loading: false,
-            meetsAllRequirements: data.meetsAllRequirements,
-            hasPaymentMethod: data.hasPaymentMethod,
-            hasMinimumBalance: data.hasMinimumBalance,
-            currentBalance: data.currentBalance,
-            minimumBalance: data.minimumBalance,
-            message
-          });
-        } else {
-          console.error('Balance requirements check failed:', response.status);
-          setRequirementsCheck(prev => ({ ...prev, loading: false, meetsAllRequirements: false }));
-        }
-      } catch (error) {
-        console.error('Error checking balance requirements:', error);
-        setRequirementsCheck(prev => ({ ...prev, loading: false, meetsAllRequirements: false }));
-      }
-    };
-    
-    checkRequirements();
-  }, [organization?.id]);
-
-  // Join/leave campaign rooms when active campaign changes
-  useEffect(() => {
-    // Update ref to track current active campaign ID for Socket.IO listeners
-    activeCampaignIdRef.current = activeCampaign?.id || null;
-
-    if (activeCampaign?.id) {
-      console.log('[CampaignDashboard] Joining campaign room:', activeCampaign.id);
-      emit('join-campaign', activeCampaign.id);
-      
-      // Initial fetch when joining a campaign
-      fetchCampaignProgress(activeCampaign.id);
-      fetchCampaignStats(activeCampaign.id);
-    }
-
-    // Cleanup: leave room when campaign changes or unmounts
-    return () => {
-      if (activeCampaign?.id) {
-        console.log('[CampaignDashboard] Leaving campaign room:', activeCampaign.id);
-        emit('leave-campaign', activeCampaign.id);
-      }
-    };
-  }, [activeCampaign?.id, emit, fetchCampaignProgress, fetchCampaignStats]);
-
-  // Use custom interval hook for more reliable polling
-  useEffect(() => {
-    if (organization?.id) {
-      fetchCampaigns();
-
-      // Set up auto-refresh interval (every 60 seconds)
-      const interval = setInterval(() => {
-        fetchCampaigns(false);
-      }, 60000);
-
-      return () => {
-        clearInterval(interval);
-      };
-    }
-  }, [organization?.id]);
-
-  // Fallback polling ONLY if Socket.IO is disconnected (30-second interval instead of 300ms)
-  // This provides data continuity if WebSocket connection fails
-  useInterval(
-    () => {
-      if (activeCampaign?.id && !isConnected) {
-        console.log('[CampaignDashboard] Socket.IO disconnected, using fallback polling');
-        fetchCampaignProgress(activeCampaign.id);
-        fetchCampaignStats(activeCampaign.id);
-      }
-    },
-    activeCampaign && !isConnected ? 30000 : null,
-  ); // Poll every 30 seconds ONLY when Socket.IO is disconnected
-
-  // Clear pendingResumeId when database confirms campaign is active
-  useEffect(() => {
-    if (pendingResumeId && activeCampaign?.id === pendingResumeId && activeCampaign.status === 'active') {
-      console.log('[CampaignDashboard] Database confirmed active, clearing pendingResumeId');
-      setPendingResumeId(null);
-      setActionLoading(null);
-    }
-  }, [activeCampaign?.status, pendingResumeId]);
-
-  // Clear pendingPauseId when database confirms campaign is paused
-  useEffect(() => {
-    if (pendingPauseId && activeCampaign?.id === pendingPauseId && activeCampaign.status === 'paused') {
-      console.log('[CampaignDashboard] Database confirmed paused, clearing pendingPauseId');
-      setPendingPauseId(null);
-      setActionLoading(null);
-    }
-  }, [activeCampaign?.status, pendingPauseId]);
-
-  // Socket.IO event handlers for real-time campaign updates
-  useEffect(() => {
-    // Campaign progress updates
-    const handleCampaignProgress = (data: any) => {
-      console.log('[CampaignDashboard] Received campaign progress update:', data);
-      if (activeCampaignIdRef.current === data.campaignId) {
-        setCampaignProgress(data.progress);
-      }
-    };
-
-    // Campaign stats updates
-    const handleCampaignStats = (data: any) => {
-      console.log('[CampaignDashboard] Received campaign stats update:', data);
-      if (activeCampaignIdRef.current === data.campaignId) {
-        setCampaignStats(data.stats);
-      }
-    };
-
-    // Combined campaign updates
-    const handleCampaignUpdate = (data: any) => {
-      console.log('[CampaignDashboard] Received campaign update:', data);
-      if (activeCampaignIdRef.current === data.campaignId) {
-        if (data.progress) setCampaignProgress(data.progress);
-        if (data.stats) setCampaignStats(data.stats);
-      }
-    };
-
-    // Campaign status changes
-    const handleStatusChange = (data: any) => {
-      console.log('[CampaignDashboard] Campaign status changed:', data);
-      if (activeCampaignIdRef.current === data.campaignId) {
-        // Refresh campaigns to get latest status
-        fetchCampaigns(false);
-      }
-    };
-
-    on('campaign:progress', handleCampaignProgress);
-    on('campaign:stats', handleCampaignStats);
-    on('campaign:update', handleCampaignUpdate);
-    on('campaign:status-change', handleStatusChange);
-
-    return () => {
-      off('campaign:progress', handleCampaignProgress);
-      off('campaign:stats', handleCampaignStats);
-      off('campaign:update', handleCampaignUpdate);
-      off('campaign:status-change', handleStatusChange);
-    };
-  }, [on, off, fetchCampaigns]);
-
-  // ============================================================================
-  // REMAINING CALLBACKS - These can stay here as they're not referenced in useEffects
-  // ============================================================================
 
   const handleResumeClick = useCallback((campaignId: string) => {
     // Don't allow resume if pause is in progress (animation not complete)
