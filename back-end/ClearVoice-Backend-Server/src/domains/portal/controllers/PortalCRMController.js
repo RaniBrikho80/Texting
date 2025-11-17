@@ -9,16 +9,29 @@ export class PortalCRMController {
    */
   async getClients(req, res) {
     try {
-      if (!req.user || !req.user.organizationId) {
+      logDebug('PortalCRMController', `GET /clients - User: ${req.user?.id}, OrgID: ${req.user?.organizationId || req.user?.organization_id}`);
+      
+      if (!req.user) {
         return res.status(401).json({
           success: false,
           error: 'Authentication required',
-          message: 'User not authenticated or organization not found'
+          message: 'User not authenticated'
         });
       }
 
-      const organizationId = req.user.organizationId;
-      const userToken = req.user.token || req.headers.authorization?.replace('Bearer ', '');
+      // Support both camelCase and snake_case
+      const organizationId = req.user.organizationId || req.user.organization_id;
+      
+      if (!organizationId) {
+        return res.status(401).json({
+          success: false,
+          error: 'Organization required',
+          message: 'No organization found for user'
+        });
+      }
+      
+      const authHeader = req.headers.authorization;
+      const userToken = authHeader && authHeader.split(' ')[1];
       
       const filters = {
         status: req.query.status,
@@ -52,17 +65,27 @@ export class PortalCRMController {
    */
   async getClientById(req, res) {
     try {
-      if (!req.user || !req.user.organizationId) {
+      if (!req.user) {
         return res.status(401).json({
           success: false,
           error: 'Authentication required',
-          message: 'User not authenticated or organization not found'
+          message: 'User not authenticated'
         });
       }
 
       const { id } = req.params;
-      const organizationId = req.user.organizationId;
-      const userToken = req.user.token || req.headers.authorization?.replace('Bearer ', '');
+      const organizationId = req.user.organizationId || req.user.organization_id;
+      
+      if (!organizationId) {
+        return res.status(401).json({
+          success: false,
+          error: 'Organization required',
+          message: 'No organization found for user'
+        });
+      }
+      
+      const authHeader = req.headers.authorization;
+      const userToken = authHeader && authHeader.split(' ')[1];
 
       const client = await crmService.getClientById(id, organizationId, userToken);
 
@@ -86,16 +109,26 @@ export class PortalCRMController {
    */
   async createClient(req, res) {
     try {
-      if (!req.user || !req.user.organizationId) {
+      if (!req.user) {
         return res.status(401).json({
           success: false,
           error: 'Authentication required',
-          message: 'User not authenticated or organization not found'
+          message: 'User not authenticated'
         });
       }
 
-      const organizationId = req.user.organizationId;
-      const userToken = req.user.token || req.headers.authorization?.replace('Bearer ', '');
+      const organizationId = req.user.organizationId || req.user.organization_id;
+      
+      if (!organizationId) {
+        return res.status(401).json({
+          success: false,
+          error: 'Organization required',
+          message: 'No organization found for user'
+        });
+      }
+      
+      const authHeader = req.headers.authorization;
+      const userToken = authHeader && authHeader.split(' ')[1];
       const clientData = req.body;
 
       const newClient = await crmService.createClient(clientData, organizationId, userToken);
@@ -121,17 +154,27 @@ export class PortalCRMController {
    */
   async updateClient(req, res) {
     try {
-      if (!req.user || !req.user.organizationId) {
+      if (!req.user) {
         return res.status(401).json({
           success: false,
           error: 'Authentication required',
-          message: 'User not authenticated or organization not found'
+          message: 'User not authenticated'
         });
       }
 
       const { id } = req.params;
-      const organizationId = req.user.organizationId;
-      const userToken = req.user.token || req.headers.authorization?.replace('Bearer ', '');
+      const organizationId = req.user.organizationId || req.user.organization_id;
+      
+      if (!organizationId) {
+        return res.status(401).json({
+          success: false,
+          error: 'Organization required',
+          message: 'No organization found for user'
+        });
+      }
+      
+      const authHeader = req.headers.authorization;
+      const userToken = authHeader && authHeader.split(' ')[1];
       const updates = req.body;
 
       const updatedClient = await crmService.updateClient(id, updates, organizationId, userToken);
@@ -157,17 +200,27 @@ export class PortalCRMController {
    */
   async deleteClient(req, res) {
     try {
-      if (!req.user || !req.user.organizationId) {
+      if (!req.user) {
         return res.status(401).json({
           success: false,
           error: 'Authentication required',
-          message: 'User not authenticated or organization not found'
+          message: 'User not authenticated'
         });
       }
 
       const { id } = req.params;
-      const organizationId = req.user.organizationId;
-      const userToken = req.user.token || req.headers.authorization?.replace('Bearer ', '');
+      const organizationId = req.user.organizationId || req.user.organization_id;
+      
+      if (!organizationId) {
+        return res.status(401).json({
+          success: false,
+          error: 'Organization required',
+          message: 'No organization found for user'
+        });
+      }
+      
+      const authHeader = req.headers.authorization;
+      const userToken = authHeader && authHeader.split(' ')[1];
 
       const deletedClient = await crmService.deleteClient(id, organizationId, userToken);
 
@@ -192,16 +245,29 @@ export class PortalCRMController {
    */
   async getMetrics(req, res) {
     try {
-      if (!req.user || !req.user.organizationId) {
+      logDebug('PortalCRMController', `GET /metrics - User: ${req.user?.id}`);
+      
+      if (!req.user) {
         return res.status(401).json({
           success: false,
           error: 'Authentication required',
-          message: 'User not authenticated or organization not found'
+          message: 'User not authenticated'
         });
       }
 
-      const organizationId = req.user.organizationId;
-      const userToken = req.user.token || req.headers.authorization?.replace('Bearer ', '');
+      const organizationId = req.user.organizationId || req.user.organization_id;
+      
+      if (!organizationId) {
+        return res.status(401).json({
+          success: false,
+          error: 'Organization required',
+          message: 'No organization found for user'
+        });
+      }
+      
+      const authHeader = req.headers.authorization;
+      const userToken = authHeader && authHeader.split(' ')[1];
+      
       const metrics = await crmService.getCRMMetrics(organizationId, userToken);
 
       return res.status(200).json({
@@ -223,16 +289,26 @@ export class PortalCRMController {
    */
   async getFilterOptions(req, res) {
     try {
-      if (!req.user || !req.user.organizationId) {
+      if (!req.user) {
         return res.status(401).json({
           success: false,
           error: 'Authentication required',
-          message: 'User not authenticated or organization not found'
+          message: 'User not authenticated'
         });
       }
 
-      const organizationId = req.user.organizationId;
-      const userToken = req.user.token || req.headers.authorization?.replace('Bearer ', '');
+      const organizationId = req.user.organizationId || req.user.organization_id;
+      
+      if (!organizationId) {
+        return res.status(401).json({
+          success: false,
+          error: 'Organization required',
+          message: 'No organization found for user'
+        });
+      }
+      
+      const authHeader = req.headers.authorization;
+      const userToken = authHeader && authHeader.split(' ')[1];
       const options = await crmService.getFilterOptions(organizationId, userToken);
 
       return res.status(200).json({
