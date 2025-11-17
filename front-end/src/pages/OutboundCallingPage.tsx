@@ -9,8 +9,11 @@ import { CreateCampaignModal } from "../components/CreateCampaignModal";
 import ActiveCallsDisplay from "../components/ActiveCallsDisplay";
 import { ActiveCallsDetailedViewModal } from "../components/ActiveCallsDetailedViewModal";
 import { useOrganization } from "../lib/context";
+import { useTheme } from "../contexts/ThemeContext";
 
 export function OutboundCallingPage() {
+  const { theme } = useTheme();
+  
   // State for outbound functionality
   const [isManualDialOpen, setIsManualDialOpen] = useState(false);
   const [fullActiveCallsList, setFullActiveCallsList] = useState<any[]>([]);
@@ -335,7 +338,7 @@ export function OutboundCallingPage() {
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.3, duration: 0.4 }}
-                    className="text-3xl font-bold text-white leading-tight"
+                    className={`text-3xl font-bold leading-tight ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}
                   >
                     Outbound Campaigns
                   </motion.h1>
@@ -343,7 +346,7 @@ export function OutboundCallingPage() {
                     initial={{ opacity: 0, x: -20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.4, duration: 0.4 }}
-                    className="text-white/70 mt-1"
+                    className={`mt-1 ${theme === 'dark' ? 'text-white/70' : 'text-gray-600'}`}
                   >
                     AI-powered campaign management & dialing
                   </motion.p>

@@ -4,6 +4,7 @@ import { Phone, TrendingUp, Clock, Target, Info } from 'lucide-react';
 import { DateRange } from '../../types';
 import { useAuth } from '../../lib/auth';
 import { useOrganization } from '../../lib/context';
+import { useTheme } from '../../contexts/ThemeContext';
 import axios from 'axios';
 
 interface KPITilesProps {
@@ -188,6 +189,7 @@ function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip
 export function KPITiles({ dateRange, campaignId }: KPITilesProps) {
   const { user } = useAuth();
   const { organization } = useOrganization();
+  const { theme } = useTheme();
   const [data, setData] = useState<DashboardMetrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -535,7 +537,7 @@ export function KPITiles({ dateRange, campaignId }: KPITilesProps) {
       icon: Phone,
       title: 'Total Calls',
       value: data.todayCalls,
-      color: 'from-emerald-500 to-emerald-600',
+      color: theme === 'dark' ? 'from-emerald-500 to-emerald-600' : 'from-emerald-400 to-green-500',
       showInfo: false,
       infoTooltip: undefined,
       isTime: false,
@@ -546,7 +548,7 @@ export function KPITiles({ dateRange, campaignId }: KPITilesProps) {
       icon: Clock,
       title: 'Average Duration',
       value: data.avgHandleTime,
-      color: 'from-blue-500 to-blue-600',
+      color: theme === 'dark' ? 'from-blue-500 to-blue-600' : 'from-blue-400 to-cyan-500',
       isTime: true,
       showInfo: false,
       infoTooltip: undefined,
@@ -557,7 +559,7 @@ export function KPITiles({ dateRange, campaignId }: KPITilesProps) {
       icon: TrendingUp,
       title: showIntentIdentified ? 'Intent Identified' : 'Transfers',
       value: showIntentIdentified ? (data.intentIdentified || 0) : (data.transfersCompleted || 0),
-      color: 'from-purple-500 to-purple-600',
+      color: theme === 'dark' ? 'from-purple-500 to-purple-600' : 'from-purple-400 to-pink-500',
       showInfo: false,
       infoTooltip: undefined,
       isTime: false,
@@ -568,7 +570,7 @@ export function KPITiles({ dateRange, campaignId }: KPITilesProps) {
       icon: Target,
       title: 'Current Plan',
       value: data.subscriptionPlan || 'Standard',
-      color: 'from-amber-500 to-amber-600',
+      color: theme === 'dark' ? 'from-amber-500 to-amber-600' : 'from-amber-400 to-orange-500',
       isText: true,
       showInfo: false,
       infoTooltip: undefined,
