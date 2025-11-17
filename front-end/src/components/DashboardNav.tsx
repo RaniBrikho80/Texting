@@ -55,7 +55,7 @@ const PortalDropdown: React.FC<PortalDropdownProps> = ({ children, triggerRef, o
 
 const allNavItems = [
   {
-    path: '/transfers',
+    path: '/dashboard',
     label: 'Dashboard',
     icon: Home,
     description: 'Main dashboard overview',

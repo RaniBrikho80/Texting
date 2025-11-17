@@ -5,8 +5,6 @@ import {
   Routes,
   Route,
   Navigate,
-  useLocation,
-  useNavigate,
 } from "react-router-dom";
 import { SubscriptionGate } from "./components/subscription/SubscriptionGate.tsx";
 import { UserDashboard } from "./pages/UserDashboard.tsx";
@@ -30,13 +28,14 @@ import { DeveloperPage } from "./pages/DeveloperPage.tsx";
 import { OrganizationProvider } from "./components/OrganizationProvider.tsx";
 import { AnimatePresence } from "framer-motion";
 import { OrganizationSelect } from "./pages/OrganizationSelect.tsx";
-import { useAuth } from "./lib/auth";
-import { useOrganization } from "./lib/context";
 import { PortalLayout } from "./components/portal/PortalLayout";
 import { Pipeline } from "./components/portal/Pipeline";
 import { MyDay } from "./components/portal/MyDay";
 import { Analytics } from "./components/portal/Analytics";
+
 import { Settings } from "./components/portal/Settings";
+import { CRM } from "./pages/CRM";
+
 import OrganizationsList from "./pages/MasterAdmin/Organizations/OrganizationsList.tsx";
 import CreateOrganizationWizard from "./pages/MasterAdmin/Organizations/CreateOrganizationWizard.tsx";
 import { PromptEngineerWorkspace } from "./pages/PromptEngineerWorkspace.tsx";
@@ -45,6 +44,7 @@ import { NotificationProvider } from "./components/NotificationSystem.tsx";
 import StaffSupportPortal from "./pages/StaffSupportPortal.tsx";
 import { ThemeProvider } from "./contexts/ThemeContext.tsx";
 import { TextingPage } from "./pages/TextingPage.tsx";
+import UserProfile from "./pages/UserProfile.tsx";
 
 import "./index.css";
 import "./styles/design-system.css";
@@ -87,12 +87,13 @@ createRoot(document.getElementById("root")!).render(
                               path="/agent-library"
                               element={<AgentLibrary />}
                             />
+                            <Route path="/profile" element={<UserProfile />} />
                             <Route
                               path="/"
-                              element={<Navigate to="/transfers" replace />}
+                              element={<Navigate to="/dashboard" replace />}
                             />
                             <Route
-                              path="/transfers"
+                              path="/dashboard"
                               element={<UserDashboard />}
                             />
                             <Route path="/agent" element={<Agent />} />
@@ -169,7 +170,9 @@ createRoot(document.getElementById("root")!).render(
                             />
                             <Route
                               path="/master-admin"
-                              element={<Navigate to="/master-admin/overview" replace />}
+                              element={
+                                <Navigate to="/master-admin/overview" replace />
+                              }
                             />
                             <Route
                               path="/master-admin/*"
@@ -186,6 +189,7 @@ createRoot(document.getElementById("root")!).render(
                             />
                             <Route path="/portal" element={<PortalLayout />}>
                               <Route index element={<Pipeline />} />
+                              <Route path="crm" element={<CRM />} />
                               <Route path="my-day" element={<MyDay />} />
                               <Route path="analytics" element={<Analytics />} />
                             </Route>

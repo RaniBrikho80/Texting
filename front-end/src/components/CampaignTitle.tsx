@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { CampaignIconAnimator } from './CampaignIconAnimator';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface CampaignTitleProps {
   name: string;
@@ -10,13 +11,26 @@ interface CampaignTitleProps {
 }
 
 export function CampaignTitle({ name, state, onPowerUpComplete, onPowerDownComplete }: CampaignTitleProps) {
+  const { theme } = useTheme();
+  
   const getStatusColor = (status: string) => {
+    if (theme === 'light') {
+      switch (status) {
+        case 'active': return 'bg-emerald-100 text-emerald-700 border-emerald-300';
+        case 'paused': return 'bg-amber-100 text-amber-700 border-amber-300';
+        case 'completed': return 'bg-blue-100 text-blue-700 border-blue-300';
+        case 'draft': return 'bg-gray-100 text-gray-700 border-gray-300';
+        default: return 'bg-gray-100 text-gray-700 border-gray-300';
+      }
+    }
+    
+    // Dark theme
     switch (status) {
       case 'active': return 'bg-emerald-500/20 text-emerald-400 border-emerald-400/50';
       case 'paused': return 'bg-amber-500/20 text-amber-400 border-amber-400/50';
-      case 'completed': return 'bg-blue-100 text-blue-800 border-blue-200';
-      case 'draft': return 'bg-gray-100 text-gray-800 border-gray-200';
-      default: return 'bg-gray-100 text-gray-800 border-gray-200';
+      case 'completed': return 'bg-blue-500/20 text-blue-400 border-blue-400/50';
+      case 'draft': return 'bg-gray-500/20 text-gray-400 border-gray-400/50';
+      default: return 'bg-gray-500/20 text-gray-400 border-gray-400/50';
     }
   };
 
@@ -40,17 +54,7 @@ export function CampaignTitle({ name, state, onPowerUpComplete, onPowerDownCompl
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.3, duration: 0.4 }}
-          className="campaign-title text-2xl font-bold mb-1 text-white cursor-pointer
-                   hover:animation-paused"
-          style={{
-            background: 'linear-gradient(45deg, #A78BFA 0%, #F0ABFC 25%, #38BDF8 50%, #A78BFA 75%, #F0ABFC 100%)',
-            backgroundSize: '200% 100%',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            backgroundClip: 'text',
-            filter: 'drop-shadow(0 0 6px rgba(168,85,247,0.25))',
-            animation: 'aurora-shimmer 12s linear infinite'
-          }}
+          className={`text-2xl font-bold mb-1 ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}
         >
           {name}
         </motion.h3>

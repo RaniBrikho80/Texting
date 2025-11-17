@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { useOrganization } from "../lib/context";
 import { useAuth } from "../lib/auth";
+import { useTheme } from "../contexts/ThemeContext";
 import axios from "../lib/axiosConfig";
 import { motion } from "framer-motion";
 import { CreateCampaignModal } from "./CreateCampaignModal";
@@ -80,6 +81,7 @@ interface CampaignStats {
 export function CampaignDashboard() {
   const { organization } = useOrganization();
   const { systemRole } = useAuth();
+  const { theme } = useTheme();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [draftCampaign, setDraftCampaign] = useState<Campaign | null>(null);
   const [activeCampaign, setActiveCampaign] = useState<Campaign | null>(null);
@@ -714,6 +716,21 @@ export function CampaignDashboard() {
   };
 
   const getStatusColor = (status: string) => {
+    if (theme === 'light') {
+      switch (status) {
+        case "active":
+          return "bg-emerald-100 text-emerald-700 border-emerald-300";
+        case "paused":
+          return "bg-amber-100 text-amber-700 border-amber-300";
+        case "completed":
+          return "bg-blue-100 text-blue-700 border-blue-300";
+        case "cancelled":
+          return "bg-red-100 text-red-700 border-red-300";
+        default:
+          return "bg-gray-100 text-gray-700 border-gray-300";
+      }
+    }
+    
     switch (status) {
       case "active":
         return "bg-emerald-500/20 text-emerald-300 border-emerald-500/40";
@@ -880,10 +897,10 @@ export function CampaignDashboard() {
       {/* Active Campaign Status Section */}
       {activeCampaign && (
         <div
-          className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-4 sm:p-6 md:p-8 
+          className={`${theme === 'dark' ? 'bg-slate-800/50 border-slate-700/50' : 'bg-white/80 border-gray-200/70'} backdrop-blur-xl rounded-2xl border p-4 sm:p-6 md:p-8 
                       shadow-[0_12px_40px_rgba(0,0,0,0.4)]
                       hover:shadow-[0_16px_48px_rgba(0,0,0,0.5)]
-                      transition-all duration-300"
+                      transition-all duration-300`}
         >
           <div className="flex flex-col md:flex-row items-center md:justify-between gap-6 mb-8">
             <CampaignTitle
@@ -1057,8 +1074,8 @@ export function CampaignDashboard() {
                       delay: index * 0.1,
                       ease: [0.22, 1, 0.36, 1]
                     }}
-                    className="p-6 bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 
-                              shadow-sm relative overflow-hidden"
+                    className={`p-6 ${theme === 'dark' ? 'bg-slate-800/50 border-slate-700/50' : 'bg-white/80 border-gray-200/70'} backdrop-blur-xl rounded-2xl border 
+                              shadow-sm relative overflow-hidden`}
                   >
                     <div className="relative z-10">
                       <motion.div 
@@ -1075,10 +1092,10 @@ export function CampaignDashboard() {
                       
                       <div className="text-center">
                         {/* Skeleton for value */}
-                        <div className="h-9 w-20 mx-auto bg-slate-700/50 rounded-lg animate-pulse mb-2" />
+                        <div className={`h-9 w-20 mx-auto ${theme === 'dark' ? 'bg-slate-700/50' : 'bg-gray-200/50'} rounded-lg animate-pulse mb-2`} />
                         
                         {/* Label */}
-                        <div className="text-slate-200 font-medium text-sm mt-1">
+                        <div className={`${theme === 'dark' ? 'text-slate-200' : 'text-gray-800'} font-medium text-sm mt-1`}>
                           {card.label}
                         </div>
                       </div>
@@ -1095,21 +1112,21 @@ export function CampaignDashboard() {
 
           {/* Enhanced Progress Bar */}
           {(campaignProgress || campaignStats) && (
-            <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 text-white relative overflow-hidden">
+            <div className={`${theme === 'dark' ? 'bg-slate-800/50 border-slate-700/50 text-white' : 'bg-white/80 border-gray-200/70 text-gray-900'} backdrop-blur-xl rounded-2xl p-6 border relative overflow-hidden`}>
               <div className="flex items-center justify-between mb-4 relative">
-                <span className="text-lg font-semibold text-white">
+                <span className={`text-lg font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
                   Campaign Progress
                 </span>
                 {progressLoading && (
                   <Loader2 className="w-4 h-4 text-blue-400 animate-spin absolute right-0 top-1/2 -translate-y-1/2" />
                 )}
-                <span className="text-sm font-medium text-slate-200">
+                <span className={`text-sm font-medium ${theme === 'dark' ? 'text-slate-200' : 'text-gray-800'}`}>
                   {campaignProgress
                     ? `${campaignProgress.leadsAttempted} / ${campaignProgress.totalLeads} leads`
                     : `${campaignStats?.leads_called || 0} / ${campaignStats?.total_leads || 0} leads`}
                 </span>
               </div>
-              <div className="relative w-full bg-slate-700/50 rounded-full h-4 overflow-hidden shadow-inner progress-bar">
+              <div className={`relative w-full ${theme === 'dark' ? 'bg-slate-700/50' : 'bg-gray-200'} rounded-full h-4 overflow-hidden shadow-inner progress-bar`}>
                 <motion.div
                   className={`absolute top-0 left-0 h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 
                            rounded-full transition-all duration-500 ease-out shadow-sm ${
@@ -1137,13 +1154,13 @@ export function CampaignDashboard() {
                 <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent rounded-full"></div>
               </div>
               <div className="flex justify-between items-center mt-3">
-                <div className="text-sm font-medium text-slate-100">
+                <div className={`text-sm font-medium ${theme === 'dark' ? 'text-slate-100' : 'text-gray-800'}`}>
                   {campaignProgress
                     ? `${campaignProgress.completionPercentage.toFixed(1)}% complete`
                     : `${(campaignStats?.completion_percentage || 0).toFixed(1)}% complete`}
                 </div>
                 {campaignProgress && (
-                  <div className="text-sm text-slate-300">
+                  <div className={`text-sm ${theme === 'dark' ? 'text-slate-300' : 'text-gray-700'}`}>
                     {campaignProgress.leadsRemaining} leads remaining
                   </div>
                 )}
@@ -1187,10 +1204,10 @@ export function CampaignDashboard() {
               </div>
             </motion.div>
 
-            <h3 className="text-4xl font-bold text-white mb-6 tracking-tight">
+            <h3 className={`text-4xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'} mb-6 tracking-tight`}>
               Launch Your First Campaign
             </h3>
-            <p className="text-xl text-white/80 mb-10 max-w-2xl mx-auto leading-relaxed">
+            <p className={`text-xl ${theme === 'dark' ? 'text-white/80' : 'text-gray-700'} mb-10 max-w-2xl mx-auto leading-relaxed`}>
               Transform your outreach with AI-powered campaigns that
               automatically dial leads, engage prospects, and track performance
               in real-time.
@@ -1207,10 +1224,10 @@ export function CampaignDashboard() {
                   alt="AI-Powered Dialing"
                   className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
                 />
-                <h4 className="text-lg font-semibold text-white mb-2">
+                <h4 className={`text-lg font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-900'} mb-2`}>
                   AI-Powered Dialing
                 </h4>
-                <p className="text-white/70 text-sm">
+                <p className={`${theme === 'dark' ? 'text-white/70' : 'text-gray-700'} text-sm`}>
                   Intelligent call routing and automated conversations
                 </p>
               </div>
@@ -1224,10 +1241,10 @@ export function CampaignDashboard() {
                   alt="Real-time Analytics"
                   className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
                 />
-                <h4 className="text-lg font-semibold text-white mb-2">
+                <h4 className={`text-lg font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-900'} mb-2`}>
                   Real-time Analytics
                 </h4>
-                <p className="text-white/70 text-sm">
+                <p className={`${theme === 'dark' ? 'text-white/70' : 'text-gray-700'} text-sm`}>
                   Track performance and optimize campaigns instantly
                 </p>
               </div>
@@ -1241,10 +1258,10 @@ export function CampaignDashboard() {
                   alt="Smart Targeting"
                   className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
                 />
-                <h4 className="text-lg font-semibold text-white mb-2">
+                <h4 className={`text-lg font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-900'} mb-2`}>
                   Smart Targeting
                 </h4>
-                <p className="text-white/70 text-sm">
+                <p className={`${theme === 'dark' ? 'text-white/70' : 'text-gray-700'} text-sm`}>
                   Reach the right prospects at the optimal time
                 </p>
               </div>
@@ -1303,10 +1320,10 @@ export function CampaignDashboard() {
               <Clock className="w-12 h-12 text-white" />
             </motion.div>
 
-            <h3 className="text-3xl font-bold text-white mb-4">
+            <h3 className={`text-3xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'} mb-4`}>
               No Active Campaign
             </h3>
-            <p className="text-xl text-white/80 mb-10 max-w-lg mx-auto leading-relaxed">
+            <p className={`text-xl ${theme === 'dark' ? 'text-white/80' : 'text-gray-700'} mb-10 max-w-lg mx-auto leading-relaxed`}>
               You have ran{" "}
               <span className="font-semibold text-amber-300">
                 {campaigns.length}
@@ -1326,10 +1343,10 @@ export function CampaignDashboard() {
                   alt="AI-Powered Dialing"
                   className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
                 />
-                <h4 className="text-lg font-semibold text-white mb-2">
+                <h4 className={`text-lg font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-900'} mb-2`}>
                   AI-Powered Dialing
                 </h4>
-                <p className="text-white/70 text-sm">
+                <p className={`${theme === 'dark' ? 'text-white/70' : 'text-gray-700'} text-sm`}>
                   Intelligent call routing and automated conversations
                 </p>
               </div>
@@ -1343,10 +1360,10 @@ export function CampaignDashboard() {
                   alt="Real-time Analytics"
                   className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
                 />
-                <h4 className="text-lg font-semibold text-white mb-2">
+                <h4 className={`text-lg font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-900'} mb-2`}>
                   Real-time Analytics
                 </h4>
-                <p className="text-white/70 text-sm">
+                <p className={`${theme === 'dark' ? 'text-white/70' : 'text-gray-700'} text-sm`}>
                   Track performance and optimize campaigns instantly
                 </p>
               </div>
@@ -1360,10 +1377,10 @@ export function CampaignDashboard() {
                   alt="Smart Targeting"
                   className="w-full h-auto rounded-xl mb-4 object-cover border border-white/10"
                 />
-                <h4 className="text-lg font-semibold text-white mb-2">
+                <h4 className={`text-lg font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-900'} mb-2`}>
                   Smart Targeting
                 </h4>
-                <p className="text-white/70 text-sm">
+                <p className={`${theme === 'dark' ? 'text-white/70' : 'text-gray-700'} text-sm`}>
                   Reach the right prospects at the optimal time
                 </p>
               </div>
@@ -1389,10 +1406,10 @@ export function CampaignDashboard() {
                   Create New Campaign
                 </motion.button>
                 {activeCampaign && (
-                  <div className="absolute -bottom-12 left-1/2 transform -translate-x-1/2 whitespace-nowrap
+                  <div className={`absolute -bottom-12 left-1/2 transform -translate-x-1/2 whitespace-nowrap
                                opacity-0 group-hover:opacity-100 transition-opacity duration-200
-                               bg-slate-800 text-slate-200 text-sm px-4 py-2 rounded-lg
-                               border border-slate-600 shadow-xl pointer-events-none z-10">
+                               ${theme === 'dark' ? 'bg-slate-800 text-slate-200 border-slate-600' : 'bg-white text-gray-900 border-gray-300'} text-sm px-4 py-2 rounded-lg
+                               border shadow-xl pointer-events-none z-10`}>
                     Stop current campaign to create a new one
                   </div>
                 )}
@@ -1405,12 +1422,12 @@ export function CampaignDashboard() {
       {/* Enhanced All Campaigns Table */}
       {campaigns.length > 0 && (
         <div
-          className="bg-slate-800/50 backdrop-blur-xl rounded-3xl border border-slate-700/50 overflow-hidden
+          className={`${theme === 'dark' ? 'bg-slate-800/50 border-slate-700/50' : 'bg-white/80 border-gray-200/70'} backdrop-blur-xl rounded-3xl border overflow-hidden
                       shadow-[0_12px_40px_rgba(0,0,0,0.4)]
                       hover:shadow-[0_16px_48px_rgba(0,0,0,0.5)]
-                      transition-all duration-300"
+                      transition-all duration-300`}
         >
-          <div className="p-4 sm:p-6 md:p-8 border-b border-slate-600/50 bg-slate-800/30 backdrop-blur-sm">
+          <div className={`p-4 sm:p-6 md:p-8 border-b ${theme === 'dark' ? 'border-slate-600/50 bg-slate-800/30' : 'border-gray-200 bg-gray-50/50'} backdrop-blur-sm`}>
             <div className="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-4 mb-4 sm:mb-6">
               <div className="flex items-center gap-3 sm:gap-4">
                 <div
@@ -1421,10 +1438,10 @@ export function CampaignDashboard() {
                   <BarChart3 className="w-5 h-5 sm:w-6 sm:h-6 text-purple-600" />
                 </div>
                 <div>
-                  <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                  <h3 className={`text-xl sm:text-2xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'} tracking-tight`}>
                     All Campaigns
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-400 mt-0.5 leading-relaxed">
+                  <p className={`text-xs sm:text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-gray-600'} mt-0.5 leading-relaxed`}>
                     Manage and monitor your campaign portfolio
                   </p>
                 </div>
@@ -1434,9 +1451,9 @@ export function CampaignDashboard() {
                   onClick={() => fetchCampaigns()}
                   whileHover={{ scale: 1.1, rotate: 45 }}
                   whileTap={{ scale: 0.95 }}
-                  className="p-3 text-slate-400 hover:text-white rounded-xl hover:bg-slate-700/50
+                  className={`p-3 ${theme === 'dark' ? 'text-slate-400 hover:text-white hover:bg-slate-700/50 hover:border-slate-500/50' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100 hover:border-gray-300'} rounded-xl
                            transition-all duration-200 shadow-sm hover:shadow-lg
-                           border border-transparent hover:border-slate-500/50"
+                           border border-transparent`}
                 >
                   <RefreshCcw className="w-6 h-6" />
                 </motion.button>
@@ -1459,10 +1476,10 @@ export function CampaignDashboard() {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="bg-gradient-to-r from-slate-700/40 to-slate-600/40 border-b border-slate-500/50">
+                <tr className={`${theme === 'dark' ? 'bg-gradient-to-r from-slate-700/40 to-slate-600/40 border-b border-slate-500/50' : 'bg-gradient-to-r from-gray-100 to-gray-50 border-b border-gray-300'}`}>
                   <th 
                     onClick={() => handleSort("name")}
-                    className="px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 text-left text-xs sm:text-sm font-bold text-slate-200 uppercase tracking-wider cursor-pointer hover:text-white transition-colors"
+                    className={`px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 text-left text-xs sm:text-sm font-bold ${theme === 'dark' ? 'text-slate-200 hover:text-white' : 'text-gray-700 hover:text-gray-900'} uppercase tracking-wider cursor-pointer transition-colors`}
                   >
                     <div className="flex items-center gap-2">
                       Campaign
@@ -1471,7 +1488,7 @@ export function CampaignDashboard() {
                   </th>
                   <th 
                     onClick={() => handleSort("status")}
-                    className="px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 text-left text-xs sm:text-sm font-bold text-slate-200 uppercase tracking-wider cursor-pointer hover:text-white transition-colors"
+                    className={`px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 text-left text-xs sm:text-sm font-bold ${theme === 'dark' ? 'text-slate-200 hover:text-white' : 'text-gray-700 hover:text-gray-900'} uppercase tracking-wider cursor-pointer transition-colors`}
                   >
                     <div className="flex items-center gap-2">
                       Status
@@ -1480,24 +1497,24 @@ export function CampaignDashboard() {
                   </th>
                   <th 
                     onClick={() => handleSort("created_at")}
-                    className="hidden sm:table-cell px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 text-left text-xs sm:text-sm font-bold text-slate-200 uppercase tracking-wider cursor-pointer hover:text-white transition-colors"
+                    className={`hidden sm:table-cell px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 text-left text-xs sm:text-sm font-bold ${theme === 'dark' ? 'text-slate-200 hover:text-white' : 'text-gray-700 hover:text-gray-900'} uppercase tracking-wider cursor-pointer transition-colors`}
                   >
                     <div className="flex items-center gap-2">
                       Created
                       <ArrowUpDown className="w-3 h-3 sm:w-4 sm:h-4" />
                     </div>
                   </th>
-                  <th className="px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 text-left text-xs sm:text-sm font-bold text-slate-200 uppercase tracking-wider">
+                  <th className={`px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 text-left text-xs sm:text-sm font-bold ${theme === 'dark' ? 'text-slate-200' : 'text-gray-700'} uppercase tracking-wider`}>
                     Actions
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-600/30">
+              <tbody className={`divide-y ${theme === 'dark' ? 'divide-slate-600/30' : 'divide-gray-200'}`}>
                 {paginatedCampaigns.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-8 py-12 text-center text-slate-400">
+                    <td colSpan={4} className={`px-8 py-12 text-center ${theme === 'dark' ? 'text-slate-400' : 'text-gray-600'}`}>
                       <div className="flex flex-col items-center gap-3">
-                        <Filter className="w-12 h-12 text-slate-500" />
+                        <Filter className={`w-12 h-12 ${theme === 'dark' ? 'text-slate-500' : 'text-gray-400'}`} />
                         <p className="text-lg font-medium">No campaigns found</p>
                         <p className="text-sm">Try adjusting your search or filters</p>
                       </div>
@@ -1516,18 +1533,18 @@ export function CampaignDashboard() {
                         backgroundColor: "rgba(51, 65, 85, 0.4)",
                         boxShadow: "0 8px 32px rgba(0, 0, 0, 0.3)",
                       }}
-                      className="hover:bg-slate-700/40 transition-all duration-300 cursor-pointer
-                             border-l-2 sm:border-l-4 border-transparent hover:border-blue-400/50"
+                      className={`${theme === 'dark' ? 'hover:bg-slate-700/40' : 'hover:bg-gray-100'} transition-all duration-300 cursor-pointer
+                             border-l-2 sm:border-l-4 border-transparent hover:border-blue-400/50`}
                     >
                       <td className="px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6">
                         <motion.div
                           whileHover={{ x: 4 }}
                           transition={{ duration: 0.2 }}
                         >
-                          <div className="text-sm sm:text-base md:text-lg font-semibold text-white group-hover:text-blue-100 transition-colors">
+                          <div className={`text-sm sm:text-base md:text-lg font-semibold ${theme === 'dark' ? 'text-white group-hover:text-blue-100' : 'text-gray-900 group-hover:text-blue-600'} transition-colors`}>
                             {campaign.name}
                           </div>
-                          <div className="text-xs sm:text-sm text-slate-400 mt-1 group-hover:text-slate-300 transition-colors line-clamp-1">
+                          <div className={`text-xs sm:text-sm ${theme === 'dark' ? 'text-slate-400 group-hover:text-slate-300' : 'text-gray-600 group-hover:text-gray-700'} mt-1 transition-colors line-clamp-1`}>
                             {campaign.description || "No description"}
                           </div>
                         </motion.div>
@@ -1542,7 +1559,7 @@ export function CampaignDashboard() {
                             campaign.status.slice(1)}
                         </motion.span>
                       </td>
-                      <td className="hidden sm:table-cell px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 whitespace-nowrap text-xs sm:text-sm font-medium text-white group-hover:text-cyan-300 transition-colors">
+                      <td className={`hidden sm:table-cell px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 whitespace-nowrap text-xs sm:text-sm font-medium ${theme === 'dark' ? 'text-white group-hover:text-cyan-300' : 'text-gray-900 group-hover:text-blue-600'} transition-colors`}>
                         {new Date(campaign.created_at).toLocaleDateString()}
                       </td>
                       <td className="px-3 sm:px-6 md:px-8 py-3 sm:py-4 md:py-6 whitespace-nowrap text-xs sm:text-sm font-medium">
@@ -1590,9 +1607,9 @@ export function CampaignDashboard() {
 
           {/* Pagination Controls */}
           {totalPages > 1 && (
-            <div className="p-6 border-t border-slate-600/50 bg-slate-800/20 backdrop-blur-sm">
+            <div className={`p-6 border-t ${theme === 'dark' ? 'border-slate-600/50 bg-slate-800/20' : 'border-gray-200 bg-gray-50/50'} backdrop-blur-sm`}>
               <div className="flex items-center justify-between">
-                <div className="text-sm text-slate-400">
+                <div className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-gray-600'}`}>
                   Page {currentPage} of {totalPages}
                 </div>
                 <div className="flex items-center gap-2">
@@ -1603,8 +1620,8 @@ export function CampaignDashboard() {
                     whileTap={currentPage !== 1 ? { scale: 0.95 } : {}}
                     className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 ${
                       currentPage === 1
-                        ? "bg-slate-700/30 text-slate-500 cursor-not-allowed"
-                        : "bg-slate-700/50 text-white hover:bg-slate-600/50"
+                        ? theme === 'dark' ? "bg-slate-700/30 text-slate-500 cursor-not-allowed" : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                        : theme === 'dark' ? "bg-slate-700/50 text-white hover:bg-slate-600/50" : "bg-gray-200 text-gray-900 hover:bg-gray-300"
                     }`}
                   >
                     <ChevronLeft className="w-5 h-5" />
@@ -1634,7 +1651,7 @@ export function CampaignDashboard() {
                           className={`w-10 h-10 rounded-lg transition-all duration-200 ${
                             currentPage === pageNum
                               ? "bg-blue-600 text-white"
-                              : "bg-slate-700/50 text-slate-300 hover:bg-slate-600/50"
+                              : theme === 'dark' ? "bg-slate-700/50 text-slate-300 hover:bg-slate-600/50" : "bg-gray-200 text-gray-700 hover:bg-gray-300"
                           }`}
                         >
                           {pageNum}
@@ -1650,8 +1667,8 @@ export function CampaignDashboard() {
                     whileTap={currentPage !== totalPages ? { scale: 0.95 } : {}}
                     className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 ${
                       currentPage === totalPages
-                        ? "bg-slate-700/30 text-slate-500 cursor-not-allowed"
-                        : "bg-slate-700/50 text-white hover:bg-slate-600/50"
+                        ? theme === 'dark' ? "bg-slate-700/30 text-slate-500 cursor-not-allowed" : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                        : theme === 'dark' ? "bg-slate-700/50 text-white hover:bg-slate-600/50" : "bg-gray-200 text-gray-900 hover:bg-gray-300"
                     }`}
                   >
                     Next
@@ -1701,7 +1718,7 @@ export function CampaignDashboard() {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl shadow-2xl max-w-md w-full border border-red-500/50"
+            className={`${theme === 'dark' ? 'bg-gradient-to-br from-slate-900 to-slate-800' : 'bg-white'} rounded-2xl shadow-2xl max-w-md w-full border border-red-500/50`}
           >
             <div className="p-6">
               {/* Header */}
@@ -1712,10 +1729,10 @@ export function CampaignDashboard() {
                   </div>
                 </div>
                 <div className="flex-1">
-                  <h3 className="text-2xl font-bold text-white mb-2">
+                  <h3 className={`text-2xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'} mb-2`}>
                     Requirements Not Met
                   </h3>
-                  <p className="text-slate-300 text-sm">
+                  <p className={`${theme === 'dark' ? 'text-slate-300' : 'text-gray-700'} text-sm`}>
                     You need to meet the following requirements before creating a campaign
                   </p>
                 </div>
@@ -1732,7 +1749,7 @@ export function CampaignDashboard() {
                         </div>
                       </div>
                       <div>
-                        <p className="text-white font-semibold">Payment Method Required</p>
+                        <p className={`${theme === 'dark' ? 'text-white' : 'text-gray-900'} font-semibold`}>Payment Method Required</p>
                         <p className="text-red-200/80 text-sm">Add a default payment method to your account</p>
                       </div>
                     </div>
@@ -1746,7 +1763,7 @@ export function CampaignDashboard() {
                         </div>
                       </div>
                       <div>
-                        <p className="text-white font-semibold">Minimum Balance Required</p>
+                        <p className={`${theme === 'dark' ? 'text-white' : 'text-gray-900'} font-semibold`}>Minimum Balance Required</p>
                         <p className="text-red-200/80 text-sm">
                           You need ${requirementsCheck.minimumBalance.toFixed(2)} minimum balance
                         </p>
@@ -1760,8 +1777,8 @@ export function CampaignDashboard() {
               <div className="flex gap-3">
                 <button
                   onClick={() => setShowRequirementsModal(false)}
-                  className="flex-1 px-4 py-3 text-slate-300 bg-slate-700/50 hover:bg-slate-700 
-                           rounded-xl transition-all duration-200 font-medium border border-slate-600/50"
+                  className={`flex-1 px-4 py-3 ${theme === 'dark' ? 'text-slate-300 bg-slate-700/50 hover:bg-slate-700 border-slate-600/50' : 'text-gray-700 bg-gray-100 hover:bg-gray-200 border-gray-300'} 
+                           rounded-xl transition-all duration-200 font-medium border`}
                 >
                   Cancel
                 </button>
@@ -1816,7 +1833,7 @@ export function CampaignDashboard() {
       {showStopConfirmation && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 overflow-y-auto">
           <div className="fixed inset-0 flex items-start justify-center p-4 pt-24">
-            <div className="bg-gradient-to-br from-slate-800 via-slate-900 to-slate-800 rounded-2xl shadow-2xl w-full max-w-md border border-slate-700/50 relative overflow-hidden">
+            <div className={`${theme === 'dark' ? 'bg-gradient-to-br from-slate-800 via-slate-900 to-slate-800 border-slate-700/50' : 'bg-white border-gray-200'} rounded-2xl shadow-2xl w-full max-w-md border relative overflow-hidden`}>
               {/* Subtle gradient overlay */}
               <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 to-transparent pointer-events-none" />
               
@@ -1829,19 +1846,18 @@ export function CampaignDashboard() {
                     <Square className="w-8 h-8 text-red-400" />
                   </div>
                 </div>
-                <h3 className="text-2xl font-bold text-white text-center mb-3">
+                <h3 className={`text-2xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'} text-center mb-3`}>
                   Stop Campaign
                 </h3>
-                <p className="text-slate-300 text-center mb-6 leading-relaxed">
+                <p className={`${theme === 'dark' ? 'text-slate-300' : 'text-gray-700'} text-center mb-6 leading-relaxed`}>
                   Are you sure you want to stop this campaign? This will end all
                   active calls and mark the campaign as completed.
                 </p>
                 <div className="flex justify-end gap-3">
                   <button
                     onClick={() => setShowStopConfirmation(false)}
-                    className="px-6 py-3 text-slate-300 bg-slate-700/50 hover:bg-slate-700 
-                             rounded-xl transition-all duration-200 font-medium border border-slate-600/50
-                             hover:border-slate-500/50"
+                    className={`px-6 py-3 ${theme === 'dark' ? 'text-slate-300 bg-slate-700/50 hover:bg-slate-700 border-slate-600/50 hover:border-slate-500/50' : 'text-gray-700 bg-gray-100 hover:bg-gray-200 border-gray-300'} 
+                             rounded-xl transition-all duration-200 font-medium border`}
                   >
                     Cancel
                   </button>
@@ -1881,14 +1897,14 @@ export function CampaignDashboard() {
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="bg-gradient-to-br from-slate-800 via-slate-900 to-slate-800 rounded-3xl shadow-2xl w-full max-w-4xl border border-slate-700/50 relative overflow-hidden"
+              className={`${theme === 'dark' ? 'bg-gradient-to-br from-slate-800 via-slate-900 to-slate-800 border-slate-700/50' : 'bg-white border-gray-200'} rounded-3xl shadow-2xl w-full max-w-4xl border relative overflow-hidden`}
             >
               {/* Gradient overlay */}
               <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-purple-500/5 pointer-events-none" />
               
               <div className="relative">
                 {/* Header */}
-                <div className="p-8 border-b border-slate-600/50 bg-slate-800/30 backdrop-blur-sm">
+                <div className={`p-8 border-b ${theme === 'dark' ? 'border-slate-600/50 bg-slate-800/30' : 'border-gray-200 bg-gray-50/50'} backdrop-blur-sm`}>
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-4 mb-3">
@@ -1896,15 +1912,15 @@ export function CampaignDashboard() {
                           <BarChart3 className="w-7 h-7 text-blue-400" />
                         </div>
                         <div>
-                          <h2 className="text-3xl font-bold text-white">{selectedCampaign.name}</h2>
-                          <p className="text-slate-400 mt-1">{selectedCampaign.description || "No description"}</p>
+                          <h2 className={`text-3xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{selectedCampaign.name}</h2>
+                          <p className={`${theme === 'dark' ? 'text-slate-400' : 'text-gray-600'} mt-1`}>{selectedCampaign.description || "No description"}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
                         <span className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-semibold border ${getStatusColor(selectedCampaign.status)}`}>
                           {selectedCampaign.status.charAt(0).toUpperCase() + selectedCampaign.status.slice(1)}
                         </span>
-                        <span className="text-sm text-slate-400">
+                        <span className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-gray-600'}`}>
                           Created: {new Date(selectedCampaign.created_at).toLocaleDateString()}
                         </span>
                       </div>
@@ -1913,7 +1929,7 @@ export function CampaignDashboard() {
                       onClick={() => setShowDetailsModal(false)}
                       whileHover={{ scale: 1.1, rotate: 90 }}
                       whileTap={{ scale: 0.95 }}
-                      className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-700/50 transition-all duration-200"
+                      className={`p-2 ${theme === 'dark' ? 'text-slate-400 hover:text-white hover:bg-slate-700/50' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'} rounded-xl transition-all duration-200`}
                     >
                       <X className="w-6 h-6" />
                     </motion.button>
@@ -1923,29 +1939,29 @@ export function CampaignDashboard() {
                 {/* Content */}
                 <div className="p-8 space-y-6">
                   {/* Campaign Configuration */}
-                  <div className="bg-slate-700/30 rounded-2xl p-6 border border-slate-600/50">
-                    <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                  <div className={`${theme === 'dark' ? 'bg-slate-700/30 border-slate-600/50' : 'bg-gray-50 border-gray-200'} rounded-2xl p-6 border`}>
+                    <h3 className={`text-xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'} mb-4 flex items-center gap-2`}>
                       <Settings className="w-5 h-5" />
                       Configuration
                     </h3>
                     <div className="grid grid-cols-2 gap-6">
                       <div>
-                        <p className="text-sm text-slate-400 mb-1">Max Attempts</p>
-                        <p className="text-lg font-semibold text-white">{selectedCampaign.max_attempts}</p>
+                        <p className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-gray-600'} mb-1`}>Max Attempts</p>
+                        <p className={`text-lg font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{selectedCampaign.max_attempts}</p>
                       </div>
                       <div>
-                        <p className="text-sm text-slate-400 mb-1">Attempt Spacing</p>
-                        <p className="text-lg font-semibold text-white">{selectedCampaign.attempt_spacing_minutes} minutes</p>
+                        <p className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-gray-600'} mb-1`}>Attempt Spacing</p>
+                        <p className={`text-lg font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{selectedCampaign.attempt_spacing_minutes} minutes</p>
                       </div>
                       <div>
-                        <p className="text-sm text-slate-400 mb-1">Dialing Window</p>
-                        <p className="text-lg font-semibold text-white">
+                        <p className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-gray-600'} mb-1`}>Dialing Window</p>
+                        <p className={`text-lg font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>
                           {selectedCampaign.dialing_window_start} - {selectedCampaign.dialing_window_end}
                         </p>
                       </div>
                       <div>
-                        <p className="text-sm text-slate-400 mb-1">Auto Flag Threshold</p>
-                        <p className="text-lg font-semibold text-white">{selectedCampaign.auto_flag_threshold || "Not set"}</p>
+                        <p className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-gray-600'} mb-1`}>Auto Flag Threshold</p>
+                        <p className={`text-lg font-semibold ${theme === 'dark' ? 'text-white' : 'text-gray-900'}`}>{selectedCampaign.auto_flag_threshold || "Not set"}</p>
                       </div>
                     </div>
                   </div>
@@ -1994,13 +2010,13 @@ export function CampaignDashboard() {
                 </div>
 
                 {/* Footer */}
-                <div className="p-6 border-t border-slate-600/50 bg-slate-800/20 backdrop-blur-sm">
+                <div className={`p-6 border-t ${theme === 'dark' ? 'border-slate-600/50 bg-slate-800/20' : 'border-gray-200 bg-gray-50/50'} backdrop-blur-sm`}>
                   <div className="flex justify-end">
                     <motion.button
                       onClick={() => setShowDetailsModal(false)}
                       whileHover={{ scale: 1.05 }}
                       whileTap={{ scale: 0.95 }}
-                      className="px-6 py-3 bg-slate-700/50 hover:bg-slate-600/50 text-white rounded-xl transition-all duration-200 font-medium"
+                      className={`px-6 py-3 ${theme === 'dark' ? 'bg-slate-700/50 hover:bg-slate-600/50 text-white' : 'bg-gray-100 hover:bg-gray-200 text-gray-900'} rounded-xl transition-all duration-200 font-medium`}
                     >
                       Close
                     </motion.button>

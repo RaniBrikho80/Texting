@@ -1,0 +1,243 @@
+Prompt for Replit AI: Build a CRM Tab for Lojiq Platform
+
+1. Project Overview
+
+Your mission is to build a new "CRM" tab within our existing Lojiq platform. This feature will be a digital, interactive version of our client management spreadsheet, designed to track client onboarding, progress, and revenue. The goal is to provide a clear, actionable view of all client-related tasks and statuses, directly within our application.
+
+This new tab should visually integrate with our existing "Sales Pipeline" dashboard, maintaining a consistent dark theme, UI components, and overall aesthetic.
+
+2. Core Requirements
+
+2.1. Sidebar Navigation
+
+•
+Create a new navigation item in the main sidebar labeled "CRM".
+
+•
+This item should appear directly below the existing "Client Success Portal" and above the "Pipeline" item.
+
+•
+Use a suitable icon that represents client management (e.g., a user-focused icon, a grid, etc.).
+
+2.2. Main View: Client Grid
+
+•
+The main view for this tab will be a full-width, interactive data grid (table) that displays all clients.
+
+•
+This grid should be designed to handle all 18 columns from our spreadsheet, with horizontal scrolling if necessary on smaller screens.
+
+•
+The UI should be clean, responsive, and easy to read, following the existing dark mode theme.
+
+2.3. Header & Summary Cards
+
+•
+At the top of the page, display a series of summary cards similar to the "Sales Pipeline" view.
+
+•
+These cards should provide a high-level overview of the client data. Create cards for:
+
+•
+Total Clients: A count of all active clients (not churned).
+
+•
+Total MRR: The sum of the "MRR ($" column for all clients with a "Revenue Status" of "Paying - Active".
+
+•
+Clients Onboarding: A count of clients with the "Status" of "Onboarding".
+
+•
+Clients in Testing: A count of clients with the "Status" of "Testing".
+
+•
+High Priority Clients: A count of clients with "Priority" set to "High".
+
+•
+Clients on Hold: A count of clients with the "Status" of "On Hold".
+
+
+
+3. Data Model & Schema
+
+The CRM will be built around a central Client data model. The schema must match the columns from our spreadsheet. The fields are:
+
+Field Name
+Data Type
+UI Control
+Validation/Notes
+Client ID
+String
+Text (Read-only)
+Unique identifier (e.g., C001)
+Client Name
+String
+Text Input
+Required
+Contact Person
+String
+Text Input
+Optional
+Email
+String
+Email Input
+Validate for email format
+Phone
+String
+Text Input
+Optional
+Contract Value ($)
+Number
+Number Input
+Format as currency ($)
+MRR ($)
+Number
+Number Input
+Format as currency ($)
+Status
+String
+Dropdown/Select
+Options: Lead, Contract Signed, Onboarding, Setup in Progress, Testing, Live/Running, On Hold, Churned
+Current Phase
+String
+Text Input
+Required
+Next Action Required
+String
+Text Area
+Required, allow for longer text
+Action Owner
+String
+Dropdown/Select
+Options: You, Chad, Rani, Chad/Rani (allow adding new owners)
+Priority
+String
+Dropdown/Select
+Options: High, Medium, Low
+Due Date
+Date
+Date Picker
+Format as YYYY-MM-DD
+Last Contact Date
+Date
+Date Picker
+Format as YYYY-MM-DD
+Days Since Contact
+Number
+Calculated Field
+Auto-calculate: TODAY() - Last Contact Date. Display as an integer.
+Revenue Status
+String
+Dropdown/Select
+Options: Not Yet Paying, Pending First Payment, Paying - Active, Payment Issue, Churned
+Blockers/Issues
+String
+Text Area
+Optional, allow for longer text
+Notes
+String
+Text Area
+Optional, allow for longer text
+
+
+4. Key Functionality
+
+4.1. Data Population from Image
+
+•
+IMPORTANT: On the first run, you MUST populate the CRM database with the client data from the attached screenshot. Analyze the image to extract the data for all 23 real clients (ignore the first 5 example rows). You will need to use OCR or a similar technique to parse the data from the image and map it to the schema defined above.
+
+4.2. Data Grid Features
+
+•
+Sorting: All columns should be sortable (ascending and descending).
+
+•
+Filtering: Provide a powerful filtering mechanism at the top of the grid:
+
+•
+A free-text search bar to filter across all fields.
+
+•
+Dropdown filters for Status, Action Owner, and Priority.
+
+
+
+•
+In-line Editing: Users should be able to click on any cell (except Client ID and Days Since Contact) and edit the data directly in the grid. Changes should be saved automatically.
+
+•
+Color Coding: Apply conditional formatting to the Status column cells to match the spreadsheet. Use these colors:
+
+•
+Lead: #FFF2CC (Yellow)
+
+•
+Contract Signed: #D9EAD3 (Light Green)
+
+•
+Onboarding: #C9DAF8 (Light Blue)
+
+•
+Setup in Progress: #CFE2F3 (Blue)
+
+•
+Testing: #EAD1DC (Pink)
+
+•
+Live/Running: #B6D7A8 (Green)
+
+•
+On Hold: #F4CCCC (Light Red)
+
+•
+Churned: #CCCCCC (Gray)
+
+
+
+•
+Add New Client: Include a "+ Add Client" button to open a modal form for adding a new client record.
+
+4.3. Data Validation
+
+•
+Enforce the dropdown options for Status, Priority, Action Owner, and Revenue Status.
+
+•
+Ensure required fields (Client Name, Current Phase, Next Action Required) are not left empty.
+
+•
+Validate email formats.
+
+5. Technical Implementation Guidance
+
+•
+Frontend: The frontend should be built with a modern framework that can handle a complex data grid. Please ask if you need clarification on our existing stack.
+
+•
+Backend & Database: Our existing infrastructure uses Supabase. You must integrate with our existing Supabase project for data persistence. All backend logic should be implemented using Supabase features (e.g., database functions, edge functions) where possible.
+
+•
+API Endpoints: All API endpoints you create must be prefixed with /api/v1. For example:
+
+•
+GET /api/v1/clients
+
+•
+POST /api/v1/clients
+
+•
+PUT /api/v1/clients/:id
+
+
+
+6. Initial Data Source
+
+•
+The sole source for the initial data population is the provided screenshot of the Google Sheet. Please confirm your ability to extract this data accurately before proceeding with the build.
+
+
+
+
+This prompt provides the necessary details to build the CRM tab. Focus on creating a user-friendly and visually consistent experience that integrates seamlessly with our existing Supabase architecture.
+

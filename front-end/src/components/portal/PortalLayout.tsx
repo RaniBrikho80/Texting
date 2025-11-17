@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Outlet, useLocation, Link } from 'react-router-dom';
-import { BarChart3, Calendar, Settings, GitBranch, LogOut, ArrowLeft, Building2, Sparkles } from 'lucide-react';
+import { BarChart3, Calendar, GitBranch, LogOut, ArrowLeft, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 
 const sidebarItems = [
   {
@@ -13,6 +13,14 @@ const sidebarItems = [
     icon: GitBranch,
     path: '/portal',
     gradient: 'from-purple-500 to-indigo-500'
+  },
+  {
+    id: 'crm',
+    label: 'CRM',
+    description: 'Client relationship management',
+    icon: Users,
+    path: '/portal/crm',
+    gradient: 'from-blue-500 to-cyan-500'
   },
   {
     id: 'my-day',
@@ -37,7 +45,6 @@ export function PortalLayout() {
   const navigate = useNavigate();
   const { signOut } = useAuth();
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Mouse tracking for parallax effects
   useEffect(() => {
@@ -170,17 +177,17 @@ export function PortalLayout() {
         animate="visible"
       >
         {/* Enhanced Header */}
-        <div className="p-8 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm">
+        <div className="p-6 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm flex-shrink-0">
           <motion.div 
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            className="flex items-center gap-4 mb-6"
+            className="flex items-center gap-3 mb-4"
           >
             <motion.img 
               src="https://tlknuakuqrqktrjrfogv.supabase.co/storage/v1/object/sign/images/lojiq_logo_web.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNjMwMzIzMS1lYzM1LTQxMmQtYWE4Mi00YmFhYmEyNzc3MzIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJpbWFnZXMvbG9qaXFfbG9nb193ZWIucG5nIiwiaWF0IjoxNzU1MDM1OTU0LCJleHAiOjMzNjMzNzE5NTR9.tLTNIrZByeIaT5co2gBc47TLOIPxb5LUAr1wjo_B41o"
               alt="Lojiq AI" 
-              className="h-20 w-auto object-contain"
+              className="h-16 w-auto object-contain"
               whileHover={{ scale: 1.05 }}
               transition={{ type: "spring", stiffness: 300 }}
             />
@@ -193,22 +200,22 @@ export function PortalLayout() {
             transition={{ delay: 0.2, duration: 0.6 }}
             className="relative"
           >
-            <div className="bg-slate-700/30 backdrop-blur-sm rounded-xl p-4 border border-slate-600/50
+            <div className="bg-slate-700/30 backdrop-blur-sm rounded-lg p-3 border border-slate-600/50
                           shadow-[0_8px_24px_rgba(0,0,0,0.3)] hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)]
                           transition-all duration-300">
-              <div className="flex items-center gap-3 mb-3">
+              <div className="flex items-center gap-3">
                 <motion.div 
-                  className="w-12 h-12 bg-gradient-to-br from-purple-500/20 to-indigo-500/20 
-                           rounded-xl flex items-center justify-center border border-purple-400/30"
+                  className="w-10 h-10 bg-gradient-to-br from-purple-500/20 to-indigo-500/20 
+                           rounded-lg flex items-center justify-center border border-purple-400/30"
                   whileHover={{ scale: 1.05, rotate: 5 }}
                 >
-                  <GitBranch className="w-6 h-6 text-purple-400" />
+                  <GitBranch className="w-5 h-5 text-purple-400" />
                 </motion.div>
                 <div>
-                  <h1 className="text-xl font-bold text-white tracking-tight">
+                  <h1 className="text-lg font-bold text-white tracking-tight">
                     Client Success
                   </h1>
-                  <p className="text-sm text-slate-400">
+                  <p className="text-xs text-slate-400">
                     Portal
                   </p>
                 </div>
@@ -219,10 +226,10 @@ export function PortalLayout() {
 
         {/* Premium Navigation */}
         <motion.nav 
-          className="flex-1 p-6 space-y-3"
+          className="flex-1 p-6 space-y-2 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-transparent"
           variants={containerVariants}
         >
-          {sidebarItems.map((item, index) => {
+          {sidebarItems.map((item) => {
             const isActive = location.pathname === item.path || 
               (item.path === '/portal' && location.pathname === '/portal');
             const Icon = item.icon;
@@ -231,7 +238,7 @@ export function PortalLayout() {
               <motion.div key={item.id} variants={itemVariants}>
                 <Link
                   to={item.path}
-                  className={`group relative flex items-center gap-4 px-6 py-4 rounded-xl 
+                  className={`group relative flex items-center gap-3 px-4 py-3 rounded-xl 
                             transition-all duration-300 overflow-hidden ${
                     isActive 
                       ? 'bg-gradient-to-r from-purple-600/90 to-indigo-600/90 text-white shadow-lg shadow-purple-500/25 border border-purple-400/50' 
@@ -250,7 +257,7 @@ export function PortalLayout() {
 
                   {/* Navigation Icon */}
                   <motion.div
-                    className={`relative z-10 w-12 h-12 rounded-xl flex items-center justify-center
+                    className={`relative z-10 w-10 h-10 rounded-lg flex items-center justify-center
                               ${isActive 
                                 ? 'bg-white/20 text-white' 
                                 : 'bg-slate-700/50 text-slate-400 group-hover:bg-slate-600/50 group-hover:text-white'
@@ -258,17 +265,17 @@ export function PortalLayout() {
                     whileHover={{ rotate: isActive ? 0 : 5 }}
                     transition={{ type: "spring", stiffness: 300 }}
                   >
-                    <Icon className="w-6 h-6" />
+                    <Icon className="w-5 h-5" />
                   </motion.div>
                   
                   {/* Navigation Text */}
                   <div className="relative z-10 flex-1">
-                    <div className={`font-bold text-lg ${isActive ? 'text-white' : 'text-slate-300 group-hover:text-white'} 
+                    <div className={`font-semibold text-base ${isActive ? 'text-white' : 'text-slate-300 group-hover:text-white'} 
                                    transition-colors duration-300`}>
                       {item.label}
                     </div>
-                    <div className={`text-sm ${isActive ? 'text-purple-100' : 'text-slate-500 group-hover:text-slate-400'} 
-                                   transition-colors duration-300 leading-relaxed`}>
+                    <div className={`text-xs ${isActive ? 'text-purple-100' : 'text-slate-500 group-hover:text-slate-400'} 
+                                   transition-colors duration-300 leading-tight`}>
                       {item.description}
                     </div>
                   </div>
@@ -302,18 +309,18 @@ export function PortalLayout() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4, duration: 0.6 }}
-          className="p-6 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm space-y-3"
+          className="p-4 border-t border-slate-700/50 bg-slate-800/30 backdrop-blur-sm space-y-2 flex-shrink-0"
         >
           <motion.button
             onClick={() => navigate('/select-org')}
             whileHover={{ scale: 1.02, y: -2 }}
             whileTap={{ scale: 0.98 }}
-            className="w-full flex items-center gap-3 px-4 py-3 text-slate-300 bg-slate-700/50 
+            className="w-full flex items-center gap-2 px-3 py-2.5 text-slate-300 bg-slate-700/50 
                      hover:bg-slate-600/50 hover:text-white border border-slate-600/50 hover:border-slate-500/50 
-                     rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
-                     backdrop-blur-sm font-medium group"
+                     rounded-lg transition-all duration-200 shadow-lg hover:shadow-xl
+                     backdrop-blur-sm font-medium text-sm group"
           >
-            <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
             <span>Back to Organizations</span>
           </motion.button>
           
@@ -324,12 +331,12 @@ export function PortalLayout() {
             }}
             whileHover={{ scale: 1.02, y: -2 }}
             whileTap={{ scale: 0.98 }}
-            className="w-full flex items-center gap-3 px-4 py-3 text-red-300 bg-red-500/20 
+            className="w-full flex items-center gap-2 px-3 py-2.5 text-red-300 bg-red-500/20 
                      hover:bg-red-500/30 hover:text-white border border-red-400/30 hover:border-red-400/50 
-                     rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl
-                     backdrop-blur-sm font-medium group"
+                     rounded-lg transition-all duration-200 shadow-lg hover:shadow-xl
+                     backdrop-blur-sm font-medium text-sm group"
           >
-            <LogOut className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+            <LogOut className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             <span>Sign Out</span>
           </motion.button>
         </motion.div>

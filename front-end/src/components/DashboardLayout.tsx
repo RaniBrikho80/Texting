@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
-import { LogOut, Menu, X, Building2, Shield, Settings } from 'lucide-react';
+import { LogOut, Menu, X, Building2, Shield, UserCircle } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useOrganization } from '../lib/context';
 import { DashboardNav } from './DashboardNav';
@@ -10,15 +10,11 @@ import SupportChatWidget from './SupportChatWidget';
 import { ThemeToggle } from './ThemeToggle';
 import { useTheme } from '../contexts/ThemeContext';
 
-interface DashboardLayoutProps {
-  children: React.ReactNode;
-}
-
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, signOut, isAdmin, isMasterAdmin, adminLoading } = useAuth();
+  const { user, signOut, isAdmin } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const { organization, features } = useOrganization();
+  const { organization } = useOrganization();
   const { theme } = useTheme();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
@@ -73,9 +69,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     // 2. Organization is selected
     // 3. We have a saved route
     // 4. Current path is default route (excluding overview-dashboard to prevent immediate redirects)
-    if (user && organization && lastRoute && (location.pathname === '/' || location.pathname === '/transfers')) {
+    if (user && organization && lastRoute && (location.pathname === '/' || location.pathname === '/dashboard')) {
       navigate(lastRoute, { replace: true });
-    } else if (user && organization && (location.pathname === '/' || location.pathname === '/transfers')) {
+    } else if (user && organization && (location.pathname === '/' || location.pathname === '/dashboard')) {
       // If no saved route but user is authenticated and has an organization, go to overview dashboard
       navigate('/overview-dashboard', { replace: true });
     }
@@ -231,14 +227,13 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         {/* Sidebar Header */}
         <div className="flex-none pt-4 px-6 pb-4 border-b dashboard-sidebar-header backdrop-blur-sm">
           <motion.div 
-            className="flex items-center justify-between gap-4 mb-2"
+            className="flex items-center justify-center gap-4 mb-2"
           >
             <img 
               src={logoUrl}
               alt="Lojiq AI" 
               className="h-16 w-auto object-contain hover:scale-105 transition-transform duration-300"
             />
-            <ThemeToggle />
           </motion.div>
           
           {/* Organization Info */}
@@ -294,6 +289,21 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
         {/* Sidebar Footer - Action Buttons */}
         <div className="flex-none p-3 border-t dashboard-sidebar-header backdrop-blur-sm space-y-2">
+          {/* Profile and Theme Icons Section */}
+          <div className="flex items-center justify-center gap-3 mb-3 pb-3 border-b border-slate-700/40">
+            <motion.button
+              onClick={() => navigate('/profile')}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className="p-2.5 rounded-lg theme-toggle border transition-all duration-300 group"
+              aria-label="User Profile"
+              title="User Profile"
+            >
+              <UserCircle className="w-5 h-5 text-slate-300 group-hover:text-blue-400 transition-colors" />
+            </motion.button>
+            <ThemeToggle />
+          </div>
+
           {organizationsCount > 1 && (
             <button
               onClick={() => navigate('/select-org')}
@@ -404,15 +414,12 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               {/* Mobile Sidebar Header */}
               <div className="flex-none pt-4 px-6 pb-4 border-b dashboard-sidebar-header backdrop-blur-sm">
                 <div className="flex items-center justify-between mb-6">
-                  <div className="flex items-center gap-3">
-                    <motion.img 
-                      src={logoUrl}
-                      alt="Lojiq AI" 
-                      className="h-12 w-auto object-contain"
-                      whileHover={{ scale: 1.05 }}
-                    />
-                    <ThemeToggle />
-                  </div>
+                  <motion.img 
+                    src={logoUrl}
+                    alt="Lojiq AI" 
+                    className="h-12 w-auto object-contain"
+                    whileHover={{ scale: 1.05 }}
+                  />
                   <motion.button
                     onClick={() => setIsSidebarOpen(false)}
                     whileHover={{ scale: 1.05, rotate: 90 }}
@@ -469,6 +476,24 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
               {/* Mobile Sidebar Footer */}
               <div className="flex-none p-4 border-t dashboard-sidebar-header backdrop-blur-sm space-y-2">
+                {/* Profile and Theme Icons Section */}
+                <div className="flex items-center justify-center gap-3 mb-3 pb-3 border-b border-slate-700/40">
+                  <motion.button
+                    onClick={() => {
+                      navigate('/profile');
+                      setIsSidebarOpen(false);
+                    }}
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="p-2.5 rounded-lg theme-toggle border transition-all duration-300 group"
+                    aria-label="User Profile"
+                    title="User Profile"
+                  >
+                    <UserCircle className="w-5 h-5 text-slate-300 group-hover:text-blue-400 transition-colors" />
+                  </motion.button>
+                  <ThemeToggle />
+                </div>
+
                 {organizationsCount > 1 && (
                   <button
                     onClick={() => {

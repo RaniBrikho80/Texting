@@ -14,6 +14,7 @@ I prefer simple language and clear, concise explanations. I want iterative devel
 
 ### Core Architectural Patterns
 - **Multi-tenant Architecture:** Data and features are isolated per organization using `organization_id` and Row-Level Security (RLS) in Supabase.
+- **Internal Platform Features:** Certain features (like the Client Success Portal CRM) are internal-only for Lojiq staff and do NOT use organization scoping. These use RLS policies based on user roles (super_admin, master_admin, lojiq_internal) instead of organization_id.
 - **Domain-Driven Design (Backend):** Codebase organized into logical domains (`campaigns`, `texting`, `telephony`, `analytics`).
 - **Feature-Based Organization (Frontend):** Components and services grouped by feature.
 - **API Versioning:** All API routes are versioned under `/api/v1/*`.
@@ -36,7 +37,8 @@ Supabase (PostgreSQL) is the primary database, utilizing Row-Level Security (RLS
 
 ### System Design Choices
 - **UI/UX**: Features full viewport modals and user-friendly empty states for analytics.
-- **Theme Toggle System**: Toggleable light/dark theme with animated sun/moon icon positioned next to Lojiq logo in sidebar. Uses CSS variables for theme-aware styling, preserves the exact original dark theme (#0f172a), and offers a beautiful light theme with proper contrast. Theme preference persists via localStorage.
+- **Routing Architecture**: Main user dashboard is located at `/dashboard` route. The root path `/` automatically redirects to `/dashboard`. Route persistence logic maintains user's last visited page across sessions.
+- **Theme Toggle System**: Toggleable light/dark theme with animated sun/moon icon positioned next to Lojiq logo in sidebar. Uses CSS variables for theme-aware styling, preserves the exact original dark theme (#0f172a), and offers a beautiful light theme with proper contrast. Theme preference persists via localStorage. All primary CTA buttons (Create a Campaign, Create a Receptionist) dynamically adapt their gradient colors, shadows, and borders based on the active theme for consistent premium aesthetics.
 - **Calendar Integration**: Universal Calendar Manager for Google Calendar and Microsoft Outlook.
 - **Universal Phone Book System**: Supports all AI agent types.
 - **AI Receptionist Call History**: Detailed history with filtering, sorting, pagination, recording playback, summaries, and transcripts.
@@ -62,12 +64,18 @@ Supabase (PostgreSQL) is the primary database, utilizing Row-Level Security (RLS
 - **WebSocket Performance**: Native binary packages (`bufferutil`, `utf-8-validate`) for improved WebSocket compression and validation performance.
 - **SuperCharged Voice Campaigns**: AI-powered SMS on voicemail feature - automatically sends personalized, unique SMS messages using AI when calls go to voicemail. Uses template variables ({{Random_Name}}, {{campaign_topic}}) and AI instructions to generate natural-sounding follow-up messages that increase conversion rates.
 
+- **Client Success Portal CRM**: **INTERNAL-ONLY** CRM system for Lojiq staff to track client organizations (PUFF, MortgagePros, etc.). Features spreadsheet-style interface, 18-field client tracking (contact info, financials, status, actions, dates), auto-calculated "Days Since Contact" field (calculated in backend), inline editing, color-coded statuses, summary metrics (Total Clients, MRR, Onboarding, Testing, High Priority, On Hold), advanced filtering/sorting. Uses RLS policies restricting access to users with super_admin/master_admin/lojiq_internal roles only. NOT organization-scoped - no organization_id column. Accessible without selecting an organization context.
+
+- **User Profile Settings**: Comprehensive personal account settings page accessible via icon-only section in the sidebar (profile icon + theme toggle). Six-tab interface covering Account Information (profile picture, name, email, phone, timezone, password change), Notification Preferences (campaign, lead, call, voicemail, SMS, system notifications with granular delivery and frequency controls), Communication Preferences (language, date/time format, default caller ID), Integration Settings (calendar and CRM connection management), Security & Privacy (2FA, active sessions, login history), and Accessibility options. Backend API at `/api/v1/user/*` with server-side validation and proper Supabase Admin API usage for password changes. Database tables: `user_preferences`, `user_notification_preferences`, `user_communication_preferences`.
+
+
 ### Feature Specifications
 - **Voice Campaigns:** AI-powered outbound calling, campaign management, call transcription, intent detection, warm transfers, voice-to-text integration.
 - **SMS Texting:** AI text generation and classification, conversation management, DNC enforcement, A2P 10DLC compliance, drip campaign system with admin approval, auto-call triggers for interested replies.
 - **AI Receptionist:** Inbound call handling, time-based routing, voicemail management.
 - **Analytics:** Call transcripts, campaign performance tracking, deal detection, conversation memory extraction.
 - **Organizations:** Role-based access control, user management, industry templates.
+- **CRM System:** **Internal-only** client relationship management for Lojiq staff in the Client Success Portal. Uses `lojiq_clients` table with spreadsheet-style data grid, inline editing, color-coded statuses, summary metrics, advanced filtering/sorting, and auto-calculated "Days Since Contact" field (backend-calculated). RLS restricts access to Lojiq internal staff only (super_admin/master_admin/lojiq_internal roles). No organization context required.
 
 
 ## External Dependencies

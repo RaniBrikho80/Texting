@@ -71,6 +71,7 @@ import { masterAdminPromptsRouter } from './src/domains/organizations/services/p
 import { authenticateToken, requirePermission, requireAnyPermission } from './src/shared/middleware/auth.js'; // Keeping
 import { trackUserSession } from './src/shared/middleware/session-tracker.js'; // User session tracking
 import userRoutes from './src/domains/organizations/routes/user-routes.js';
+import userProfileRoutes from './src/domains/organizations/routes/user-profile-routes.js';
 import didRoutes from './src/domains/telephony/routes/did-routes.js';
 import billingRoutes from './src/domains/billing/routes/billing-routes.js';
 import enterpriseBillingRoutes from './src/domains/billing/routes/enterprise-billing-routes.js';
@@ -105,6 +106,7 @@ import portalLeadRoutes from './src/domains/portal/routes/portal-lead-routes.js'
 import portalSmsRoutes from './src/domains/portal/routes/portal-sms-routes.js';
 import portalTaskRoutes from './src/domains/portal/routes/portal-task-routes.js';
 import portalTemplateRoutes from './src/domains/portal/routes/portal-template-routes.js';
+import portalCRMRoutes from './src/domains/portal/routes/portal-crm-routes.js';
 import { default as authModule } from './src/domains/auth/index.js';
 import { conversationRoutes, a2pRoutes, dripCampaignRoutes, inboundSmsWebhook, smsStatusWebhook, DripCampaignSchedulerService } from './src/domains/texting/index.js';
 import orchestrationSmsWebhook from './src/domains/orchestration/webhooks/sms-inbound.js';
@@ -1107,6 +1109,10 @@ app.use('/api/v1/users', authenticateToken, (req, res, next) => {
   // Optional: Add logging here if needed, but authenticateToken already logs.
   next();
 }, userRoutes);
+
+// User profile routes
+app.use('/api/v1/user', authenticateToken, userProfileRoutes);
+
 app.use('/api/v1/organizations', authenticateToken, organizationRoutes);
 
 // Organization Approval Management Routes
@@ -1341,6 +1347,7 @@ app.use('/api/v1/portal', authenticateToken, portalSmsRoutes);
 app.use('/api/v1/portal', authenticateToken, portalTaskRoutes);
 app.use('/api/v1/portal', authenticateToken, portalTemplateRoutes);
 app.use('/api/v1/portal/analytics', authenticateToken, portalAnalyticsRoutes);
+app.use('/api/v1/portal/crm', authenticateToken, portalCRMRoutes);
 
 // TwilioSyncService API endpoints
 app.get('/api/v1/twilio-sync/status', authenticateToken, (req, res) => {
