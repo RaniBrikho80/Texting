@@ -1,16 +1,17 @@
 -- =====================================================
--- Lojiq CRM Schema Migration
+-- Lojiq CRM Schema - Internal Platform Feature
 -- =====================================================
--- This migration creates the lojiq_clients table for the CRM feature
+-- This is for LOJIQ's internal team to track their clients
+-- (organizations using the Lojiq platform)
+-- NOT a multi-tenant feature for organizations
 -- Run this manually in the Supabase SQL Editor
 
--- Create the lojiq_clients table
+-- Create the lojiq_clients table (internal use only)
 CREATE TABLE IF NOT EXISTS public.lojiq_clients (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  organization_id UUID NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
   
   -- Client Information
-  client_id VARCHAR(50) NOT NULL,
+  client_id VARCHAR(50) NOT NULL UNIQUE,
   client_name VARCHAR(255) NOT NULL,
   contact_person VARCHAR(255),
   email VARCHAR(255),
@@ -38,16 +39,10 @@ CREATE TABLE IF NOT EXISTS public.lojiq_clients (
   
   -- Metadata
   created_at TIMESTAMPTZ DEFAULT NOW(),
-  updated_at TIMESTAMPTZ DEFAULT NOW(),
-  
-  -- Unique constraint per organization
-  UNIQUE(organization_id, client_id)
+  updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- Create indexes for performance
-CREATE INDEX IF NOT EXISTS idx_lojiq_clients_organization_id 
-  ON public.lojiq_clients(organization_id);
-
 CREATE INDEX IF NOT EXISTS idx_lojiq_clients_status 
   ON public.lojiq_clients(status);
 
@@ -80,53 +75,41 @@ CREATE TRIGGER trigger_update_lojiq_clients_updated_at
 -- Enable Row Level Security (RLS)
 ALTER TABLE public.lojiq_clients ENABLE ROW LEVEL SECURITY;
 
--- RLS Policy: Users can only see clients from their organization
-CREATE POLICY "Users can view their organization's clients"
+-- Helper function to check if user is Lojiq internal staff
+CREATE OR REPLACE FUNCTION is_lojiq_internal_staff()
+RETURNS BOOLEAN AS $$
+BEGIN
+  -- Check if user has a 'lojiq_internal' or 'super_admin' role in user_roles
+  -- This assumes you have a way to mark internal staff in user_roles
+  RETURN EXISTS (
+    SELECT 1 
+    FROM public.user_roles 
+    WHERE user_id = auth.uid() 
+    AND role IN ('super_admin', 'master_admin', 'lojiq_internal')
+  );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- RLS Policy: Only Lojiq internal staff can access CRM
+CREATE POLICY "Lojiq internal staff can view CRM clients"
   ON public.lojiq_clients
   FOR SELECT
-  USING (
-    organization_id IN (
-      SELECT organization_id 
-      FROM public.user_roles 
-      WHERE user_id = auth.uid()
-    )
-  );
+  USING (is_lojiq_internal_staff());
 
--- RLS Policy: Users can insert clients to their organization
-CREATE POLICY "Users can insert clients to their organization"
+CREATE POLICY "Lojiq internal staff can insert CRM clients"
   ON public.lojiq_clients
   FOR INSERT
-  WITH CHECK (
-    organization_id IN (
-      SELECT organization_id 
-      FROM public.user_roles 
-      WHERE user_id = auth.uid()
-    )
-  );
+  WITH CHECK (is_lojiq_internal_staff());
 
--- RLS Policy: Users can update their organization's clients
-CREATE POLICY "Users can update their organization's clients"
+CREATE POLICY "Lojiq internal staff can update CRM clients"
   ON public.lojiq_clients
   FOR UPDATE
-  USING (
-    organization_id IN (
-      SELECT organization_id 
-      FROM public.user_roles 
-      WHERE user_id = auth.uid()
-    )
-  );
+  USING (is_lojiq_internal_staff());
 
--- RLS Policy: Users can delete their organization's clients
-CREATE POLICY "Users can delete their organization's clients"
+CREATE POLICY "Lojiq internal staff can delete CRM clients"
   ON public.lojiq_clients
   FOR DELETE
-  USING (
-    organization_id IN (
-      SELECT organization_id 
-      FROM public.user_roles 
-      WHERE user_id = auth.uid()
-    )
-  );
+  USING (is_lojiq_internal_staff());
 
 -- RLS Policy: Service role has full access
 CREATE POLICY "Service role has full access to clients"
@@ -141,4 +124,4 @@ GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT ALL ON public.lojiq_clients TO service_role;
 
 -- Add helpful comment
-COMMENT ON TABLE public.lojiq_clients IS 'Stores CRM client data for the Lojiq platform with organization-level isolation';
+COMMENT ON TABLE public.lojiq_clients IS 'Internal CRM for Lojiq staff to track client organizations - NOT multi-tenant';

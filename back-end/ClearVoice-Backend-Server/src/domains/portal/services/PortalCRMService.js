@@ -5,6 +5,7 @@ export class PortalCRMService {
   /**
    * Create a Supabase client with the user's JWT token
    * This ensures RLS policies are enforced at the database level
+   * RLS will check if user is Lojiq internal staff
    */
   _getSupabaseClient(userToken) {
     return createClient(
@@ -47,19 +48,19 @@ export class PortalCRMService {
       days_since_contact: this._calculateDaysSinceContact(client.last_contact_date)
     }));
   }
+
   /**
-   * Get all clients for an organization
+   * Get all clients (internal Lojiq CRM - not organization scoped)
    */
-  async getClients(organizationId, filters = {}, userToken) {
+  async getClients(filters = {}, userToken) {
     try {
-      logDebug('PortalCRMService', `Getting clients for organization: ${organizationId}`);
+      logDebug('PortalCRMService', 'Getting all CRM clients');
 
       const supabase = this._getSupabaseClient(userToken);
 
       let query = supabase
         .from('lojiq_clients')
-        .select('*')
-        .eq('organization_id', organizationId);
+        .select('*');
 
       // Apply filters
       if (filters.status) {
@@ -105,7 +106,7 @@ export class PortalCRMService {
       // Add calculated fields
       const enrichedData = this._enrichClientData(data);
 
-      logInfo('PortalCRMService', `Retrieved ${enrichedData?.length || 0} clients`);
+      logInfo('PortalCRMService', `Retrieved ${enrichedData?.length || 0} CRM clients`);
       return enrichedData;
     } catch (error) {
       logError('PortalCRMService', `Failed to get clients: ${error.message}`);
@@ -116,9 +117,9 @@ export class PortalCRMService {
   /**
    * Get a single client by ID
    */
-  async getClientById(clientId, organizationId, userToken) {
+  async getClientById(clientId, userToken) {
     try {
-      logDebug('PortalCRMService', `Getting client ${clientId} for organization: ${organizationId}`);
+      logDebug('PortalCRMService', `Getting client ${clientId}`);
 
       const supabase = this._getSupabaseClient(userToken);
 
@@ -126,7 +127,6 @@ export class PortalCRMService {
         .from('lojiq_clients')
         .select('*')
         .eq('id', clientId)
-        .eq('organization_id', organizationId)
         .single();
 
       if (error) {
@@ -150,9 +150,9 @@ export class PortalCRMService {
   /**
    * Create a new client
    */
-  async createClient(clientData, organizationId, userToken) {
+  async createClient(clientData, userToken) {
     try {
-      logDebug('PortalCRMService', `Creating client for organization: ${organizationId}`);
+      logDebug('PortalCRMService', `Creating CRM client`);
 
       const supabase = this._getSupabaseClient(userToken);
 
@@ -172,8 +172,7 @@ export class PortalCRMService {
         // Get the count of existing clients to generate next ID
         const { count, error: countError } = await supabase
           .from('lojiq_clients')
-          .select('*', { count: 'exact', head: true })
-          .eq('organization_id', organizationId);
+          .select('*', { count: 'exact', head: true });
 
         if (countError) {
           logError('PortalCRMService', `Error counting clients: ${countError.message}`);
@@ -186,10 +185,7 @@ export class PortalCRMService {
 
       const { data, error} = await supabase
         .from('lojiq_clients')
-        .insert({
-          organization_id: organizationId,
-          ...clientData
-        })
+        .insert(clientData)
         .select()
         .single();
 
@@ -198,7 +194,7 @@ export class PortalCRMService {
         throw error;
       }
 
-      logInfo('PortalCRMService', `Created client: ${data.client_name} (${data.client_id})`);
+      logInfo('PortalCRMService', `Created CRM client: ${data.client_name} (${data.client_id})`);
       
       // Add calculated fields
       const enrichedData = this._enrichClientData([data])[0];
@@ -212,14 +208,13 @@ export class PortalCRMService {
   /**
    * Update a client
    */
-  async updateClient(clientId, updates, organizationId, userToken) {
+  async updateClient(clientId, updates, userToken) {
     try {
-      logDebug('PortalCRMService', `Updating client ${clientId} for organization: ${organizationId}`);
+      logDebug('PortalCRMService', `Updating client ${clientId}`);
 
       const supabase = this._getSupabaseClient(userToken);
 
-      // Don't allow updating organization_id or id
-      delete updates.organization_id;
+      // Don't allow updating certain fields
       delete updates.id;
       delete updates.client_id;
       delete updates.days_since_contact; // This is a computed field
@@ -230,7 +225,6 @@ export class PortalCRMService {
         .from('lojiq_clients')
         .update(updates)
         .eq('id', clientId)
-        .eq('organization_id', organizationId)
         .select()
         .single();
 
@@ -243,7 +237,7 @@ export class PortalCRMService {
         throw new Error('Client not found or access denied');
       }
 
-      logInfo('PortalCRMService', `Updated client: ${data.client_name} (${data.client_id})`);
+      logInfo('PortalCRMService', `Updated CRM client: ${data.client_name} (${data.client_id})`);
       
       // Add calculated fields
       const enrichedData = this._enrichClientData([data])[0];
@@ -257,9 +251,9 @@ export class PortalCRMService {
   /**
    * Delete a client
    */
-  async deleteClient(clientId, organizationId, userToken) {
+  async deleteClient(clientId, userToken) {
     try {
-      logDebug('PortalCRMService', `Deleting client ${clientId} for organization: ${organizationId}`);
+      logDebug('PortalCRMService', `Deleting client ${clientId}`);
 
       const supabase = this._getSupabaseClient(userToken);
 
@@ -267,7 +261,6 @@ export class PortalCRMService {
         .from('lojiq_clients')
         .delete()
         .eq('id', clientId)
-        .eq('organization_id', organizationId)
         .select()
         .single();
 
@@ -280,7 +273,7 @@ export class PortalCRMService {
         throw new Error('Client not found or access denied');
       }
 
-      logInfo('PortalCRMService', `Deleted client: ${data.client_name} (${data.client_id})`);
+      logInfo('PortalCRMService', `Deleted CRM client: ${data.client_name} (${data.client_id})`);
       return data;
     } catch (error) {
       logError('PortalCRMService', `Failed to delete client: ${error.message}`);
@@ -291,16 +284,15 @@ export class PortalCRMService {
   /**
    * Get CRM summary metrics
    */
-  async getCRMMetrics(organizationId, userToken) {
+  async getCRMMetrics(userToken) {
     try {
-      logDebug('PortalCRMService', `Getting CRM metrics for organization: ${organizationId}`);
+      logDebug('PortalCRMService', `Getting CRM metrics`);
 
       const supabase = this._getSupabaseClient(userToken);
 
       const { data: clients, error } = await supabase
         .from('lojiq_clients')
-        .select('*')
-        .eq('organization_id', organizationId);
+        .select('*');
 
       if (error) {
         logError('PortalCRMService', `Error fetching clients for metrics: ${error.message}`);
@@ -340,16 +332,15 @@ export class PortalCRMService {
   /**
    * Get unique values for dropdown filters
    */
-  async getFilterOptions(organizationId, userToken) {
+  async getFilterOptions(userToken) {
     try {
-      logDebug('PortalCRMService', `Getting filter options for organization: ${organizationId}`);
+      logDebug('PortalCRMService', `Getting filter options`);
 
       const supabase = this._getSupabaseClient(userToken);
 
       const { data: clients, error } = await supabase
         .from('lojiq_clients')
-        .select('status, priority, action_owner, revenue_status')
-        .eq('organization_id', organizationId);
+        .select('status, priority, action_owner, revenue_status');
 
       if (error) {
         logError('PortalCRMService', `Error fetching filter options: ${error.message}`);
