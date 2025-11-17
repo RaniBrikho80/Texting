@@ -21,35 +21,30 @@ DROP INDEX IF EXISTS idx_lojiq_clients_organization_id;
 ALTER TABLE public.lojiq_clients DROP COLUMN IF EXISTS organization_id;
 
 -- Step 4: Ensure client_id is unique (was only unique per organization before)
-ALTER TABLE public.lojiq_clients ADD CONSTRAINT lojiq_clients_client_id_unique UNIQUE (client_id);
+-- Use DO block to make it idempotent
+DO $$ 
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint 
+    WHERE conname = 'lojiq_clients_client_id_unique'
+  ) THEN
+    ALTER TABLE public.lojiq_clients ADD CONSTRAINT lojiq_clients_client_id_unique UNIQUE (client_id);
+  END IF;
+END $$;
 
 -- Step 5: Create helper function to check if user is Lojiq internal staff
+-- This checks the users table for system_role (master_admin, super_admin, lojiq_internal)
 CREATE OR REPLACE FUNCTION is_lojiq_internal_staff()
 RETURNS BOOLEAN AS $$
 BEGIN
-  -- Check if user has a 'lojiq_internal', 'super_admin', or 'master_admin' role
-  -- First check public.user_roles table (if it exists)
-  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'user_roles') THEN
-    RETURN EXISTS (
-      SELECT 1 
-      FROM public.user_roles 
-      WHERE user_id = auth.uid() 
-      AND user_role IN ('super_admin', 'master_admin', 'lojiq_internal')
-    );
-  END IF;
-  
-  -- Fallback: check public.users table for system_role
-  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'users') THEN
-    RETURN EXISTS (
-      SELECT 1 
-      FROM public.users 
-      WHERE id = auth.uid() 
-      AND system_role IN ('super_admin', 'master_admin', 'lojiq_internal')
-    );
-  END IF;
-  
-  -- If neither table exists, deny access
-  RETURN FALSE;
+  -- Check if user has a system_role of 'super_admin', 'master_admin', or 'lojiq_internal'
+  -- in the public.users table
+  RETURN EXISTS (
+    SELECT 1 
+    FROM public.users 
+    WHERE id = auth.uid() 
+    AND system_role IN ('super_admin', 'master_admin', 'lojiq_internal')
+  );
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
