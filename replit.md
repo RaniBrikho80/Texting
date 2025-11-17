@@ -61,6 +61,7 @@ Supabase (PostgreSQL) is the primary database, utilizing Row-Level Security (RLS
 - **Organization Failure Tracking**: Automatic blacklisting of organizations after consecutive Twilio authentication failures to reduce unnecessary API calls.
 - **WebSocket Performance**: Native binary packages (`bufferutil`, `utf-8-validate`) for improved WebSocket compression and validation performance.
 - **SuperCharged Voice Campaigns**: AI-powered SMS on voicemail feature - automatically sends personalized, unique SMS messages using AI when calls go to voicemail. Uses template variables ({{Random_Name}}, {{campaign_topic}}) and AI instructions to generate natural-sounding follow-up messages that increase conversion rates.
+- **Client Success Portal CRM**: Full-featured CRM system with spreadsheet-style interface, 18-field client tracking (contact info, financials, status, actions, dates), auto-calculated metrics, inline editing, color-coded statuses, advanced filtering/sorting, and enterprise-grade security using user JWT tokens with RLS enforcement instead of service-role keys for complete multi-tenant data isolation.
 
 ### Feature Specifications
 - **Voice Campaigns:** AI-powered outbound calling, campaign management, call transcription, intent detection, warm transfers, voice-to-text integration.
@@ -68,6 +69,7 @@ Supabase (PostgreSQL) is the primary database, utilizing Row-Level Security (RLS
 - **AI Receptionist:** Inbound call handling, time-based routing, voicemail management.
 - **Analytics:** Call transcripts, campaign performance tracking, deal detection, conversation memory extraction.
 - **Organizations:** Role-based access control, user management, industry templates.
+- **CRM System:** Client relationship management for the Client Success Portal with spreadsheet-style data grid, inline editing, color-coded statuses, summary metrics (Total Clients, MRR, Onboarding, Testing, High Priority, On Hold), advanced filtering and sorting, auto-calculated "Days Since Contact" field, and full multi-tenant data isolation with RLS enforcement.
 
 
 ## External Dependencies
