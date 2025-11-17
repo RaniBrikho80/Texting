@@ -224,7 +224,7 @@ export function OrganizationSelect() {
       // Set flag to prevent route restoration
       sessionStorage.setItem('justSelectedOrg', 'true');
       
-      navigate('/transfers');
+      navigate('/dashboard');
 
     } catch (error) {
       console.error('[Organization] Error selecting organization:', {
