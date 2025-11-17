@@ -33,17 +33,17 @@ BEGIN
 END $$;
 
 -- Step 5: Create helper function to check if user is Lojiq internal staff
--- This checks the users table for system_role (master_admin, super_admin, lojiq_internal)
+-- This checks the users table for system_role (master_admin only)
 CREATE OR REPLACE FUNCTION is_lojiq_internal_staff()
 RETURNS BOOLEAN AS $$
 BEGIN
-  -- Check if user has a system_role of 'super_admin', 'master_admin', or 'lojiq_internal'
+  -- Check if user has a system_role of 'master_admin' (the only valid internal staff role)
   -- in the public.users table
   RETURN EXISTS (
     SELECT 1 
     FROM public.users 
     WHERE id = auth.uid() 
-    AND system_role IN ('super_admin', 'master_admin', 'lojiq_internal')
+    AND system_role = 'master_admin'
   );
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
