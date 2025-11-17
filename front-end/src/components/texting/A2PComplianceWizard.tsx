@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Building2,
   MessageSquare,
@@ -15,7 +15,12 @@ import {
   Plus,
   Trash2,
   Sparkles,
+  Shield,
+  FileCheck,
+  Send,
+  Phone,
 } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { textingApi } from '../../services/texting/textingApi';
 
 interface BusinessInfo {
@@ -75,6 +80,14 @@ const USE_CASES = [
   { value: 'MIXED', label: 'Mixed', description: 'Combination of customer care and marketing' },
 ];
 
+interface ComplianceStep {
+  id: string;
+  label: string;
+  description: string;
+  icon: any;
+  status: 'completed' | 'in_progress' | 'pending';
+}
+
 export function A2PComplianceWizard() {
   const [currentStep, setCurrentStep] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -83,6 +96,7 @@ export function A2PComplianceWizard() {
   const [checkingStatus, setCheckingStatus] = useState(true);
   const [polling, setPolling] = useState(false);
   const [timeline, setTimeline] = useState<any[]>([]);
+  const [showHero, setShowHero] = useState(true);
 
   const [businessInfo, setBusinessInfo] = useState<BusinessInfo>({
     businessName: '',
@@ -111,6 +125,133 @@ export function A2PComplianceWizard() {
   });
 
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+
+  // Compute compliance checklist based on wizard progress and registration state
+  const complianceChecklist = useMemo((): ComplianceStep[] => {
+    const hasBusinessInfo = businessInfo.businessName && businessInfo.ein && businessInfo.address;
+    const hasCampaignInfo = campaignInfo.useCase && campaignInfo.description;
+    const isSubmitted = existingRegistration !== null;
+    const isBrandApproved = existingRegistration?.trust_hub_brand_status?.includes('approved') || 
+                            existingRegistration?.trust_hub_brand_status?.includes('verified');
+    const isCampaignApproved = existingRegistration?.campaign_status?.includes('approved') || 
+                               existingRegistration?.campaign_status === 'active';
+    const isFullyApproved = existingRegistration?.texting_enabled === true;
+
+    return [
+      {
+        id: 'business',
+        label: 'Business Information',
+        description: 'Company details and EIN verified',
+        icon: Building2,
+        status: hasBusinessInfo || currentStep > 1 || isSubmitted ? 'completed' : 
+                currentStep === 1 ? 'in_progress' : 'pending'
+      },
+      {
+        id: 'campaign',
+        label: 'Campaign Details',
+        description: 'Use case and messaging configured',
+        icon: MessageSquare,
+        status: hasCampaignInfo || currentStep > 2 || isSubmitted ? 'completed' :
+                currentStep === 2 ? 'in_progress' : 'pending'
+      },
+      {
+        id: 'submit',
+        label: 'Submit Registration',
+        description: 'Application sent to carriers',
+        icon: Send,
+        status: isSubmitted ? 'completed' : currentStep === 3 ? 'in_progress' : 'pending'
+      },
+      {
+        id: 'brand',
+        label: 'Brand Verification',
+        description: 'Business identity approved by carriers',
+        icon: Shield,
+        status: isBrandApproved ? 'completed' :
+                isSubmitted ? 'in_progress' : 'pending'
+      },
+      {
+        id: 'campaign_approval',
+        label: 'Campaign Approval',
+        description: 'Messaging campaign approved for sending',
+        icon: FileCheck,
+        status: isCampaignApproved ? 'completed' :
+                isSubmitted && isBrandApproved ? 'in_progress' : 'pending'
+      },
+      {
+        id: 'texting_enabled',
+        label: 'Texting Enabled',
+        description: 'Ready to send messages',
+        icon: Phone,
+        status: isFullyApproved ? 'completed' :
+                isSubmitted && isBrandApproved && isCampaignApproved ? 'in_progress' : 'pending'
+      }
+    ];
+  }, [currentStep, existingRegistration, businessInfo, campaignInfo]);
+
+  // Compute overall status summary
+  const statusSummary = useMemo(() => {
+    if (existingRegistration?.texting_enabled) {
+      return {
+        status: 'approved',
+        title: 'A2P Texting Enabled',
+        description: 'Your organization is approved to send text messages',
+        icon: Sparkles,
+        color: 'green'
+      };
+    }
+
+    // Check for failed/rejected states
+    if (existingRegistration?.trust_hub_brand_failure_reason || existingRegistration?.campaign_failure_reason) {
+      return {
+        status: 'failed',
+        title: 'Registration Failed',
+        description: 'Your registration was rejected. Please review the errors below and resubmit.',
+        icon: XCircle,
+        color: 'red'
+      };
+    }
+
+    if (existingRegistration?.trust_hub_brand_status?.includes('rejected') || 
+        existingRegistration?.trust_hub_brand_status?.includes('failed') ||
+        existingRegistration?.campaign_status?.includes('rejected') ||
+        existingRegistration?.campaign_status?.includes('failed')) {
+      return {
+        status: 'failed',
+        title: 'Registration Rejected',
+        description: 'Your registration was not approved. Contact support for assistance.',
+        icon: XCircle,
+        color: 'red'
+      };
+    }
+    
+    if (existingRegistration) {
+      return {
+        status: 'pending',
+        title: 'Registration In Review',
+        description: 'Your application is being reviewed by carriers (5-7 business days)',
+        icon: Clock,
+        color: 'yellow'
+      };
+    }
+
+    if (currentStep === 4) {
+      return {
+        status: 'not_started',
+        title: 'No Registration Found',
+        description: 'Start the registration process to enable text messaging',
+        icon: AlertCircle,
+        color: 'slate'
+      };
+    }
+
+    return {
+      status: 'in_progress',
+      title: 'Setup In Progress',
+      description: `Complete step ${currentStep} of 3 to submit your registration`,
+      icon: Loader2,
+      color: 'blue'
+    };
+  }, [existingRegistration, currentStep]);
 
   useEffect(() => {
     loadSavedData();
@@ -359,6 +500,27 @@ export function A2PComplianceWizard() {
     return AlertCircle;
   };
 
+  // Animation variants
+  const fadeInUp = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.4 } }
+  };
+
+  const staggerContainer = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1
+      }
+    }
+  };
+
+  const checklistItemVariants = {
+    hidden: { opacity: 0, x: -20 },
+    visible: { opacity: 1, x: 0 }
+  };
+
   if (checkingStatus) {
     return (
       <div className="bg-slate-900/60 backdrop-blur-xl rounded-lg border border-slate-700/40 p-12 flex flex-col items-center justify-center">
@@ -369,62 +531,219 @@ export function A2PComplianceWizard() {
   }
 
   return (
-    <div className="bg-slate-900/60 backdrop-blur-xl rounded-lg border border-slate-700/40">
-      {currentStep < 4 && (
-        <div className="p-6 border-b border-slate-700/40">
-          <div className="flex items-center justify-between mb-6">
-            {[1, 2, 3, 4].map((step) => {
-              const Icon = getStepIcon(step);
-              const isActive = currentStep === step;
-              const isCompleted = currentStep > step;
-
-              return (
-                <div key={step} className="flex items-center">
-                  <div className={`flex items-center justify-center w-10 h-10 rounded-full transition-all ${
-                    isActive
-                      ? 'bg-blue-600 text-white'
-                      : isCompleted
-                      ? 'bg-green-500/20 text-green-400'
-                      : 'bg-slate-700/40 text-slate-400'
-                  }`}>
-                    {isCompleted ? <CheckCircle className="w-5 h-5" /> : <Icon className="w-5 h-5" />}
-                  </div>
-                  {step < 4 && (
-                    <div className={`w-24 h-1 mx-2 ${
-                      currentStep > step ? 'bg-green-500/40' : 'bg-slate-700/40'
-                    }`} />
-                  )}
-                </div>
-              );
-            })}
+    <div className="space-y-6">
+      {/* Status Overview - only when registration exists */}
+      {existingRegistration && (
+        <motion.section 
+          className="bg-slate-900/60 backdrop-blur-xl rounded-lg border border-slate-700/40 p-8"
+          variants={fadeInUp}
+          initial="hidden"
+          animate="visible"
+        >
+          <div className="flex items-center gap-6">
+            <div className={`w-16 h-16 rounded-full flex items-center justify-center ${
+              statusSummary.color === 'green' ? 'bg-green-500/20' :
+              statusSummary.color === 'yellow' ? 'bg-yellow-500/20' :
+              statusSummary.color === 'blue' ? 'bg-blue-500/20' :
+              statusSummary.color === 'red' ? 'bg-red-500/20' :
+              'bg-slate-500/20'
+            }`}>
+              <statusSummary.icon className={`w-8 h-8 ${
+                statusSummary.color === 'green' ? 'text-green-400' :
+                statusSummary.color === 'yellow' ? 'text-yellow-400' :
+                statusSummary.color === 'blue' ? 'text-blue-400' :
+                statusSummary.color === 'red' ? 'text-red-400' :
+                'text-slate-400'
+              } ${statusSummary.icon === Loader2 ? 'animate-spin' : ''}`} />
+            </div>
+            <div className="flex-1">
+              <h3 className={`text-2xl font-bold ${
+                statusSummary.color === 'green' ? 'text-green-400' :
+                statusSummary.color === 'yellow' ? 'text-yellow-400' :
+                statusSummary.color === 'blue' ? 'text-blue-400' :
+                statusSummary.color === 'red' ? 'text-red-400' :
+                'text-slate-400'
+              }`}>
+                {statusSummary.title}
+              </h3>
+              <p className="text-slate-300 mt-1">{statusSummary.description}</p>
+            </div>
           </div>
-
-          <div className="text-center">
-            <h2 className="text-2xl font-bold text-white mb-2">
-              {currentStep === 1 && 'Business Information'}
-              {currentStep === 2 && 'Campaign Use Case'}
-              {currentStep === 3 && 'Review & Submit'}
-              {currentStep === 4 && 'Status Tracking'}
-            </h2>
-            <p className="text-slate-400">
-              {currentStep === 1 && 'Enter your business details for A2P registration'}
-              {currentStep === 2 && 'Define your messaging campaign details'}
-              {currentStep === 3 && 'Review your information before submitting'}
-              {currentStep === 4 && 'Track your registration status'}
-            </p>
-          </div>
-        </div>
+        </motion.section>
       )}
 
-      <div className="p-6">
-        {error && (
-          <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-lg text-red-300 flex items-center gap-2">
-            <AlertCircle className="w-5 h-5 flex-shrink-0" />
-            <span>{error}</span>
+      {/* Compliance Checklist - always show */}
+      <motion.section 
+        className="bg-slate-900/60 backdrop-blur-xl rounded-lg border border-slate-700/40 p-6"
+        variants={staggerContainer}
+        initial="hidden"
+        animate="visible"
+      >
+        <h3 className="text-lg font-semibold text-white mb-4">Compliance Checklist</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {complianceChecklist.map((step) => {
+            const StepIcon = step.icon;
+            return (
+              <motion.div 
+                key={step.id}
+                variants={checklistItemVariants}
+                className={`bg-slate-800/30 backdrop-blur-sm rounded-lg p-4 border transition-all ${
+                  step.status === 'completed' 
+                    ? 'border-green-500/40 bg-green-500/5' 
+                    : step.status === 'in_progress'
+                    ? 'border-blue-500/40 bg-blue-500/5'
+                    : 'border-slate-700/40'
+                }`}
+              >
+                <div className="flex items-start gap-3">
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
+                    step.status === 'completed'
+                      ? 'bg-green-500/20'
+                      : step.status === 'in_progress'
+                      ? 'bg-blue-500/20 animate-pulse'
+                      : 'bg-slate-700/40'
+                  }`}>
+                    {step.status === 'completed' ? (
+                      <CheckCircle2 className="w-5 h-5 text-green-400" />
+                    ) : (
+                      <StepIcon className={`w-5 h-5 ${
+                        step.status === 'in_progress' ? 'text-blue-400' : 'text-slate-400'
+                      }`} />
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h4 className={`font-semibold text-sm ${
+                      step.status === 'completed' ? 'text-green-400' :
+                      step.status === 'in_progress' ? 'text-blue-400' :
+                      'text-slate-400'
+                    }`}>
+                      {step.label}
+                    </h4>
+                    <p className="text-xs text-slate-500 mt-1">{step.description}</p>
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      </motion.section>
+
+      {/* Main Wizard Card */}
+      <div className="bg-slate-900/60 backdrop-blur-xl rounded-lg border border-slate-700/40">
+        {currentStep < 4 && (
+          <div className="p-6 border-b border-slate-700/40">
+            <div className="flex items-center justify-between mb-6">
+              {[1, 2, 3, 4].map((step) => {
+                const Icon = getStepIcon(step);
+                const isActive = currentStep === step;
+                const isCompleted = currentStep > step;
+
+                return (
+                  <div key={step} className="flex items-center">
+                    <div className={`flex items-center justify-center w-10 h-10 rounded-full transition-all ${
+                      isActive
+                        ? 'bg-blue-600 text-white'
+                        : isCompleted
+                        ? 'bg-green-500/20 text-green-400'
+                        : 'bg-slate-700/40 text-slate-400'
+                    }`}>
+                      {isCompleted ? <CheckCircle className="w-5 h-5" /> : <Icon className="w-5 h-5" />}
+                    </div>
+                    {step < 4 && (
+                      <div className={`w-24 h-1 mx-2 ${
+                        currentStep > step ? 'bg-green-500/40' : 'bg-slate-700/40'
+                      }`} />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="text-center">
+              <h2 className="text-2xl font-bold text-white mb-2">
+                {currentStep === 1 && 'Business Information'}
+                {currentStep === 2 && 'Campaign Use Case'}
+                {currentStep === 3 && 'Review & Submit'}
+                {currentStep === 4 && 'Status Tracking'}
+              </h2>
+              <p className="text-slate-400">
+                {currentStep === 1 && 'Enter your business details for A2P registration'}
+                {currentStep === 2 && 'Define your messaging campaign details'}
+                {currentStep === 3 && 'Review your information before submitting'}
+                {currentStep === 4 && 'Track your registration status'}
+              </p>
+            </div>
           </div>
         )}
 
-        {currentStep === 1 && (
+        <div className="p-6">
+          {error && (
+            <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-lg text-red-300 flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 flex-shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {/* Hero Empty State OR Wizard Steps */}
+          {!existingRegistration && currentStep === 1 && showHero ? (
+            <motion.section
+              className="max-w-2xl mx-auto text-center py-12"
+              variants={fadeInUp}
+              initial="hidden"
+              animate="visible"
+            >
+              <div className="bg-gradient-to-br from-blue-500/10 via-purple-500/10 to-blue-500/10 backdrop-blur-sm rounded-lg border border-blue-500/20 p-8">
+                <div className="w-16 h-16 rounded-full bg-blue-500/20 flex items-center justify-center mx-auto mb-6">
+                  <MessageSquare className="w-8 h-8 text-blue-400" />
+                </div>
+                <h2 className="text-3xl font-bold text-white mb-4">
+                  Enable A2P Text Messaging
+                </h2>
+                <p className="text-slate-300 text-lg mb-8">
+                  Get your business approved to send compliant text messages to your customers. 
+                  Complete the registration process to unlock professional SMS capabilities with 
+                  carrier-approved messaging.
+                </p>
+                <div className="space-y-4 mb-8 text-left">
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2 className="w-5 h-5 text-green-400 flex-shrink-0 mt-1" />
+                    <div>
+                      <h4 className="font-semibold text-white">Carrier Compliance</h4>
+                      <p className="text-sm text-slate-400">Full compliance with A2P 10DLC regulations</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2 className="w-5 h-5 text-green-400 flex-shrink-0 mt-1" />
+                    <div>
+                      <h4 className="font-semibold text-white">Higher Delivery Rates</h4>
+                      <p className="text-sm text-slate-400">Improve message delivery and avoid filtering</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2 className="w-5 h-5 text-green-400 flex-shrink-0 mt-1" />
+                    <div>
+                      <h4 className="font-semibold text-white">Brand Protection</h4>
+                      <p className="text-sm text-slate-400">Protect your brand reputation with verified messaging</p>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setShowHero(false)}
+                  className="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2 mx-auto text-lg font-semibold"
+                >
+                  Get Started
+                  <ArrowRight className="w-5 h-5" />
+                </button>
+              </div>
+            </motion.section>
+          ) : (
+            <motion.div
+              key={currentStep}
+              variants={fadeInUp}
+              initial="hidden"
+              animate="visible"
+            >
+              {currentStep === 1 && (
           <div className="space-y-6 max-w-3xl mx-auto">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
@@ -986,6 +1305,9 @@ export function A2PComplianceWizard() {
             )}
           </div>
         )}
+            </motion.div>
+          )}
+        </div>
 
         {currentStep < 4 && (
           <div className="flex items-center justify-between mt-8 pt-6 border-t border-slate-700/40">

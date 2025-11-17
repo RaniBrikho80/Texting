@@ -140,11 +140,11 @@ createRoot(document.getElementById("root")!).render(
                               element={<TextingPage />}
                             />
                             <Route
-                              path="/texting/conversations"
+                              path="/texting/campaigns/drip"
                               element={<TextingPage />}
                             />
                             <Route
-                              path="/texting/approvals"
+                              path="/texting/conversations"
                               element={<TextingPage />}
                             />
                             <Route
@@ -169,6 +169,10 @@ createRoot(document.getElementById("root")!).render(
                             />
                             <Route
                               path="/master-admin"
+                              element={<Navigate to="/master-admin/overview" replace />}
+                            />
+                            <Route
+                              path="/master-admin/*"
                               element={<MasterAdminPanel />}
                             />
                             <Route path="/admin" element={<AdminPanel />} />

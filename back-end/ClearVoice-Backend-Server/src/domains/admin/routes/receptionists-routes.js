@@ -18,7 +18,7 @@ router.get('/all', authenticateToken, requirePromptEngineer, async (req, res) =>
     const assignedEngineerId = req.user.id;
 
     let query = supabase
-      .from('ai_agents')
+      .from('legacy_ai_agents')
       .select(`
         agent_id,
         agent_name,
@@ -116,7 +116,7 @@ router.get('/all', authenticateToken, requirePromptEngineer, async (req, res) =>
 router.get('/unassigned', authenticateToken, requireMasterAdmin, async (req, res) => {
   try {
     const { data: receptionists, error } = await supabase
-      .from('ai_agents')
+      .from('legacy_ai_agents')
       .select(`
         agent_id,
         agent_name,
@@ -171,7 +171,7 @@ router.post('/:receptionistId/assign', authenticateToken, requireMasterAdmin, as
     }
 
     const { data: receptionist, error: receptionistError } = await supabase
-      .from('ai_agents')
+      .from('legacy_ai_agents')
       .select('agent_id, agent_name, organization_id')
       .eq('agent_id', receptionistId)
       .eq('agent_type', 'receptionist')
@@ -205,8 +205,7 @@ router.post('/:receptionistId/assign', authenticateToken, requireMasterAdmin, as
     }
 
     const { data: updated, error: updateError } = await supabase
-      .from('ai_agents')
-      .update({
+      .from('ai_agents').update({
         assigned_prompt_engineer_id: prompt_engineer_id,
         configuration_status: 'pending_review'
       })
@@ -261,8 +260,7 @@ router.patch('/:receptionistId/status', authenticateToken, requireMasterAdmin, a
     }
 
     const { data: updated, error } = await supabase
-      .from('ai_agents')
-      .update({
+      .from('ai_agents').update({
         configuration_status: status,
         updated_at: new Date().toISOString()
       })
@@ -313,8 +311,7 @@ router.patch('/:receptionistId/progress', authenticateToken, requirePromptEngine
     updateData.updated_at = new Date().toISOString();
 
     const { data: updated, error } = await supabase
-      .from('ai_agents')
-      .update(updateData)
+      .from('ai_agents').update(updateData)
       .eq('agent_id', receptionistId)
       .eq('agent_type', 'receptionist')
       .select()
@@ -440,7 +437,7 @@ router.post('/:agentId/prompt', authenticateToken, requirePromptEngineer, async 
     } else {
       // Insert new config (get required fields from ai_agents)
       const { data: agentData } = await supabase
-        .from('ai_agents')
+        .from('legacy_ai_agents')
         .select('agent_name, organization_id')
         .eq('agent_id', agentId)
         .single();
@@ -469,8 +466,7 @@ router.post('/:agentId/prompt', authenticateToken, requirePromptEngineer, async 
     // agent_configured is only set to true when PE publishes (POST /publish endpoint)
     // This allows intermediate "configuration in progress" state
     const { error: agentError } = await supabase
-      .from('ai_agents')
-      .update({
+      .from('ai_agents').update({
         configuration_status: 'draft',
         updated_at: new Date().toISOString()
       })
@@ -557,8 +553,7 @@ router.post('/:agentId/publish', authenticateToken, requirePromptEngineer, async
     // Mark receptionist as configured (step 2 complete) and ready for customer testing
     // agent_configured=true: Shows step 2 complete, enables step 3 testing
     const { data: agent, error } = await supabase
-      .from('ai_agents')
-      .update({
+      .from('ai_agents').update({
         agent_configured: true,
         configuration_status: 'published',
         updated_at: new Date().toISOString()
@@ -606,7 +601,7 @@ router.post('/:agentId/test-call', authenticateToken, requirePromptEngineer, asy
 
     // Get receptionist details
     const { data: agent, error: agentError } = await supabase
-      .from('ai_agents')
+      .from('legacy_ai_agents')
       .select('agent_name, phone_number, organization_id')
       .eq('agent_id', agentId)
       .single();
@@ -646,8 +641,7 @@ router.post('/:agentId/approve', authenticateToken, requirePromptEngineer, async
 
     // Mark receptionist as ready for launch
     const { data: agent, error } = await supabase
-      .from('ai_agents')
-      .update({
+      .from('ai_agents').update({
         agent_configured: true,
         configuration_status: 'published',
         updated_at: new Date().toISOString()
@@ -686,8 +680,7 @@ router.post('/:agentId/request-changes', authenticateToken, requirePromptEnginee
 
     // Mark receptionist back to pending_review with notes
     const { error } = await supabase
-      .from('ai_agents')
-      .update({
+      .from('ai_agents').update({
         configuration_status: 'pending_review',
         approval_notes: message || 'Changes requested',
         updated_at: new Date().toISOString()
@@ -725,7 +718,7 @@ router.get('/:agentId/messages', authenticateToken, async (req, res) => {
 
     // Get receptionist details (which is an AI agent)
     const { data: agent, error: agentError } = await supabase
-      .from('ai_agents')
+      .from('legacy_ai_agents')
       .select('assigned_prompt_engineer_id, organization_id')
       .eq('agent_id', agentId)
       .single();

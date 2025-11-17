@@ -50,6 +50,66 @@ router.get('/conversations', authenticateToken, async (req, res) => {
     }
 });
 
+router.get('/dnc', authenticateToken, async (req, res) => {
+    try {
+        const organizationId = req.user?.organization_id;
+
+        const options = {
+            limit: parseInt(req.query.limit) || 50,
+            offset: parseInt(req.query.offset) || 0,
+            search: req.query.search || null
+        };
+
+        const dncList = await DNCService.getDNCList(organizationId, options);
+
+        res.json({
+            success: true,
+            ...dncList
+        });
+
+    } catch (error) {
+        logError('ConversationRoutes', 'Failed to get DNC list', {
+            error: error.message
+        });
+
+        res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
+router.delete('/dnc/:phoneNumber', authenticateToken, async (req, res) => {
+    try {
+        const organizationId = req.user?.organization_id;
+        const phoneNumber = req.params.phoneNumber;
+        const userId = req.user?.id;
+
+        await DNCService.removeFromDNC(organizationId, phoneNumber, userId);
+
+        logInfo('ConversationRoutes', 'Phone removed from DNC', {
+            organizationId,
+            phone: phoneNumber,
+            userId
+        });
+
+        res.json({
+            success: true,
+            message: 'Phone removed from do-not-contact list'
+        });
+
+    } catch (error) {
+        logError('ConversationRoutes', 'Failed to remove from DNC', {
+            error: error.message
+        });
+
+        res.status(500).json({
+            success: false,
+            error: error.message
+        });
+    }
+});
+
 router.get('/conversations/:id', authenticateToken, async (req, res) => {
     try {
         const conversationId = req.params.id;
@@ -309,66 +369,6 @@ router.get('/stats', authenticateToken, async (req, res) => {
 
     } catch (error) {
         logError('ConversationRoutes', 'Failed to get stats', {
-            error: error.message
-        });
-
-        res.status(500).json({
-            success: false,
-            error: error.message
-        });
-    }
-});
-
-router.get('/dnc', authenticateToken, async (req, res) => {
-    try {
-        const organizationId = req.user?.organization_id;
-
-        const options = {
-            limit: parseInt(req.query.limit) || 50,
-            offset: parseInt(req.query.offset) || 0,
-            search: req.query.search || null
-        };
-
-        const dncList = await DNCService.getDNCList(organizationId, options);
-
-        res.json({
-            success: true,
-            ...dncList
-        });
-
-    } catch (error) {
-        logError('ConversationRoutes', 'Failed to get DNC list', {
-            error: error.message
-        });
-
-        res.status(500).json({
-            success: false,
-            error: error.message
-        });
-    }
-});
-
-router.delete('/dnc/:phoneNumber', authenticateToken, async (req, res) => {
-    try {
-        const organizationId = req.user?.organization_id;
-        const phoneNumber = req.params.phoneNumber;
-        const userId = req.user?.id;
-
-        await DNCService.removeFromDNC(organizationId, phoneNumber, userId);
-
-        logInfo('ConversationRoutes', 'Phone removed from DNC', {
-            organizationId,
-            phone: phoneNumber,
-            userId
-        });
-
-        res.json({
-            success: true,
-            message: 'Phone removed from do-not-contact list'
-        });
-
-    } catch (error) {
-        logError('ConversationRoutes', 'Failed to remove from DNC', {
             error: error.message
         });
 

@@ -77,7 +77,10 @@ const SupportChatWidget: React.FC = () => {
           }
         }
       } catch (error) {
-        console.error('[SupportChat] Error checking existing ticket:', error);
+        console.error('[SupportChat] Error checking existing ticket:', {
+          message: error instanceof Error ? error.message : 'Unknown error',
+          error
+        });
       }
     };
 

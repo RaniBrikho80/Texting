@@ -1403,4 +1403,146 @@ router.post('/estimate-cost', authenticateToken, async (req, res) => {
     }
 });
 
+// Get SuperCharge configuration for a campaign
+router.get('/:campaignId/supercharge', authenticateToken, requirePermission('campaigns:read'), async (req, res) => {
+    try {
+        const { campaignId } = req.params;
+        const organizationId = req.user.organization_id;
+
+        const { data: campaign, error } = await supabase
+            .from('campaigns')
+            .select('id, name, sms_on_voicemail_enabled, sms_template, sms_ai_instructions')
+            .eq('id', campaignId)
+            .eq('organization_id', organizationId)
+            .single();
+
+        if (error || !campaign) {
+            return res.status(404).json({
+                success: false,
+                error: 'Campaign not found'
+            });
+        }
+
+        res.json({
+            success: true,
+            data: campaign
+        });
+
+    } catch (error) {
+        logError('CampaignRoutes', 'Error fetching supercharge config', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to fetch supercharge configuration',
+            message: error.message
+        });
+    }
+});
+
+// Generate SuperCharge SMS preview
+router.post('/supercharge/preview', authenticateToken, async (req, res) => {
+    try {
+        const { campaign_name, ai_instructions } = req.body;
+
+        if (!campaign_name || !ai_instructions) {
+            return res.status(400).json({
+                success: false,
+                error: 'campaign_name and ai_instructions are required'
+            });
+        }
+
+        const SuperChargeSMSService = (await import('../../../domains/texting/services/SuperChargeSMSService.js')).default;
+
+        // Generate a preview SMS using AI (service is a singleton instance)
+        const previewSms = await SuperChargeSMSService.generateAISMS({
+            campaign_name,
+            ai_instructions,
+        });
+
+        res.json({
+            success: true,
+            preview: previewSms
+        });
+
+    } catch (error) {
+        logError('CampaignRoutes', 'Error generating supercharge preview', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to generate preview',
+            message: error.message
+        });
+    }
+});
+
+// Update SuperCharge configuration for a campaign
+router.put('/:campaignId/supercharge', authenticateToken, requirePermission('campaigns:update'), async (req, res) => {
+    try {
+        const { campaignId } = req.params;
+        const organizationId = req.user.organization_id;
+        const { sms_on_voicemail_enabled, sms_template, sms_ai_instructions, sms_generation_mode } = req.body;
+
+        // Verify campaign belongs to organization
+        const { data: campaign, error: fetchError } = await supabase
+            .from('campaigns')
+            .select('id, name')
+            .eq('id', campaignId)
+            .eq('organization_id', organizationId)
+            .single();
+
+        if (fetchError || !campaign) {
+            return res.status(404).json({
+                success: false,
+                error: 'Campaign not found'
+            });
+        }
+
+        // Build update object
+        const updateData = {};
+        
+        if (typeof sms_on_voicemail_enabled === 'boolean') {
+            updateData.sms_on_voicemail_enabled = sms_on_voicemail_enabled;
+        }
+        
+        if (sms_template !== undefined) {
+            updateData.sms_template = sms_template;
+        }
+        
+        if (sms_ai_instructions !== undefined) {
+            updateData.sms_ai_instructions = sms_ai_instructions;
+        }
+
+        if (sms_generation_mode !== undefined) {
+            updateData.sms_generation_mode = sms_generation_mode;
+        }
+
+        // Update campaign
+        const { data: updatedCampaign, error: updateError } = await supabase
+            .from('campaigns')
+            .update(updateData)
+            .eq('id', campaignId)
+            .eq('organization_id', organizationId)
+            .select('id, name, sms_on_voicemail_enabled, sms_template, sms_ai_instructions, sms_generation_mode')
+            .single();
+
+        if (updateError) {
+            throw updateError;
+        }
+
+        logInfo('CampaignRoutes', `SuperCharge config updated for campaign ${campaignId}: enabled=${sms_on_voicemail_enabled}, mode=${sms_generation_mode}`);
+
+        res.json({
+            success: true,
+            data: updatedCampaign,
+            message: 'SuperCharge configuration updated successfully'
+        });
+
+    } catch (error) {
+        logError('CampaignRoutes', 'Error updating supercharge config', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to update supercharge configuration',
+            message: error.message
+        });
+    }
+});
+
 export default router;

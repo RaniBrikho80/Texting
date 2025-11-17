@@ -92,11 +92,10 @@ const allNavItems = [
     description: 'AI-powered SMS campaigns',
     featureKey: null,
     isParent: true,
-    lockMessage: 'AI Texting is currently in development and will be available soon',
     children: [
       {
         path: '/texting/campaigns',
-        label: 'Drip Campaigns',
+        label: 'Campaigns',
         icon: Zap,
         description: 'Automated text sequences',
         featureKey: null
@@ -292,17 +291,6 @@ export function DashboardNav({ onItemClick, additionalItemsCount = 0 }: Dashboar
   };
   // Filter nav items based on enabled features
   const navItems = allNavItems
-    .map(item => {
-      // Dynamically set locked status based on feature flags
-      if (item.label === 'AI Texting') {
-        const hasFeature = features?.includes('ai_texting_beta');
-        return {
-          ...item,
-          status: hasFeature ? undefined : 'locked'
-        };
-      }
-      return item;
-    })
     .filter(item => {
       // Hide development-only items from non-development orgs
       if (item.isDevelopmentOnly) {

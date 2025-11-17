@@ -1,39 +1,34 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { MessageSquare, Zap, Settings, Shield, CheckCircle, Lock } from 'lucide-react';
+import { MessageSquare, Zap, Settings, Shield, Sparkles } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { DripCampaignsManager } from '../components/texting/DripCampaignsManager';
+import { SuperChargedVoiceCampaigns } from '../components/texting/SuperChargedVoiceCampaigns';
 import { TextingConversationsPanel } from '../components/texting/TextingConversationsPanel';
 import { A2PComplianceWizard } from '../components/texting/A2PComplianceWizard';
 import { DNCManagementPanel } from '../components/texting/DNCManagementPanel';
-import { DripApprovalQueue } from '../components/texting/DripApprovalQueue';
-import { useOrganization } from '../lib/context';
 
-type Tab = 'campaigns' | 'conversations' | 'approvals' | 'dnc' | 'settings';
+type Tab = 'campaigns' | 'conversations' | 'dnc' | 'settings';
+type CampaignSubTab = 'supercharged' | 'drip';
 
 export function TextingPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { features } = useOrganization();
   const [activeTab, setActiveTab] = useState<Tab>('campaigns');
-
-  // Feature gate: Redirect if AI Texting is not enabled
-  // Wait for features to load before checking to avoid race condition
-  useEffect(() => {
-    if (features !== undefined && !features.includes('ai_texting_beta')) {
-      navigate('/transfers', { replace: true });
-    }
-  }, [features, navigate]);
+  const [campaignSubTab, setCampaignSubTab] = useState<CampaignSubTab>('supercharged');
 
   useEffect(() => {
     const path = location.pathname;
     if (path.includes('/texting/campaigns')) {
       setActiveTab('campaigns');
+      if (path.includes('/texting/campaigns/drip')) {
+        setCampaignSubTab('drip');
+      } else {
+        setCampaignSubTab('supercharged');
+      }
     } else if (path.includes('/texting/conversations')) {
       setActiveTab('conversations');
-    } else if (path.includes('/texting/approvals')) {
-      setActiveTab('approvals');
     } else if (path.includes('/texting/dnc')) {
       setActiveTab('dnc');
     } else if (path.includes('/texting/settings')) {
@@ -117,7 +112,7 @@ export function TextingPage() {
                   }`}
                 >
                   <Zap className="w-4 h-4 inline mr-2" />
-                  Drip Campaigns
+                  Campaigns
                 </button>
                 <button
                   onClick={() => navigate('/texting/conversations')}
@@ -129,17 +124,6 @@ export function TextingPage() {
                 >
                   <MessageSquare className="w-4 h-4 inline mr-2" />
                   Conversations
-                </button>
-                <button
-                  onClick={() => navigate('/texting/approvals')}
-                  className={`py-4 px-1 border-b-2 font-medium text-sm transition-colors ${
-                    activeTab === 'approvals'
-                      ? 'border-blue-400 text-blue-400'
-                      : 'border-transparent text-slate-400 hover:text-slate-200 hover:border-slate-600'
-                  }`}
-                >
-                  <CheckCircle className="w-4 h-4 inline mr-2" />
-                  Drip Approvals
                 </button>
                 <button
                   onClick={() => navigate('/texting/dnc')}
@@ -168,9 +152,42 @@ export function TextingPage() {
 
             {/* Tab Content */}
             <div>
-              {activeTab === 'campaigns' && <DripCampaignsManager />}
+              {activeTab === 'campaigns' && (
+                <div className="space-y-6">
+                  {/* Campaigns Sub-tabs */}
+                  <div className="border-b border-slate-700/40">
+                    <nav className="flex space-x-6">
+                      <button
+                        onClick={() => navigate('/texting/campaigns')}
+                        className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
+                          campaignSubTab === 'supercharged'
+                            ? 'border-purple-400 text-purple-400'
+                            : 'border-transparent text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        <Sparkles className="w-4 h-4 inline mr-2" />
+                        SuperCharged Voice Campaigns
+                      </button>
+                      <button
+                        onClick={() => navigate('/texting/campaigns/drip')}
+                        className={`py-3 px-1 border-b-2 font-medium text-sm transition-colors ${
+                          campaignSubTab === 'drip'
+                            ? 'border-purple-400 text-purple-400'
+                            : 'border-transparent text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        <Zap className="w-4 h-4 inline mr-2" />
+                        Drip Campaigns
+                      </button>
+                    </nav>
+                  </div>
+
+                  {/* Campaigns Content */}
+                  {campaignSubTab === 'supercharged' && <SuperChargedVoiceCampaigns />}
+                  {campaignSubTab === 'drip' && <DripCampaignsManager />}
+                </div>
+              )}
               {activeTab === 'conversations' && <TextingConversationsPanel />}
-              {activeTab === 'approvals' && <DripApprovalQueue />}
               {activeTab === 'dnc' && <DNCManagementPanel />}
               {activeTab === 'settings' && <A2PComplianceWizard />}
             </div>

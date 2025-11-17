@@ -1,6 +1,3 @@
-import { useAuth } from '../lib/auth';
-import { useOrganization } from '../lib/context';
-
 // Enhanced response interfaces based on API specification
 export interface ReceptionistDashboardResponse {
   success: boolean;
@@ -321,31 +318,6 @@ class ReceptionistAnalyticsAPI {
       return response.json();
     } catch (error) {
       console.error('Agent Analytics API Error:', error);
-      throw error;
-    }
-  }
-
-  async getCallAnalytics(agentId: string, range: string = '7days') {
-    try {
-      const organizationId = localStorage.getItem('current_organization_id');
-      if (!organizationId) {
-        throw new Error('No organization ID found');
-      }
-
-      const response = await fetch(
-        `${this.baseURL}/api/v1/reporting/agent/${agentId}/call-analytics?range=${range}&organizationId=${organizationId}`,
-        {
-          headers: this.getAuthHeaders()
-        }
-      );
-      
-      if (!response.ok) {
-        throw new Error(`Call Analytics API Error: ${response.status}`);
-      }
-      
-      return response.json();
-    } catch (error) {
-      console.error('Call Analytics API Error:', error);
       throw error;
     }
   }

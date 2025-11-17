@@ -600,7 +600,7 @@ export async function createUltravoxCall(callDetails) {
             // has already selected an agent appropriate for its own organization_id.
             // The agent record itself contains its authoritative organization_id.
             const { data: fetchedAgent, error: fetchError } = await supabase
-                .from('ai_agents')
+                .from('legacy_ai_agents')
                 .select('*')
                 .eq('agent_id', ai_agent_id)
                 .single();
@@ -622,6 +622,88 @@ export async function createUltravoxCall(callDetails) {
     }
     
     campaignLog('Effective Agent for Call:', effectiveAgent ? {id: effectiveAgent.agent_id, name: effectiveAgent.agent_name, role: effectiveAgent.agent_role, org: effectiveAgent.organization_id } : 'None');
+
+    // --- ORCHESTRATION ROUTING: Check if agent uses new orchestration system ---
+    if (effectiveAgent?.orchestration_enabled === true) {
+        try {
+            campaignLog('🔀 ORCHESTRATION ROUTING: Agent has orchestration enabled, routing to VoiceSubAgentHandler');
+            
+            // Import VoiceSubAgentHandler dynamically
+            const { default: VoiceSubAgentHandler } = await import('../../orchestration/handlers/VoiceSubAgentHandler.js');
+            
+            // Extract phone numbers (try multiple sources)
+            const phoneNumber = caller_id || 
+                                lead?.phone_number || 
+                                lead?.lead_phone || 
+                                callDetails.phone_number ||
+                                callDetails.called_number;
+            
+            if (!phoneNumber) {
+                throw new Error('No phone number found in call details - required for orchestration');
+            }
+            
+            // Extract lead ID
+            const leadId = lead?.id || lead?.scheduler_id || null;
+            
+            // Get master agent ID from database (effectiveAgent.id may not exist)
+            // We need to query for the UUID id using agent_id
+            const { data: masterAgent, error: masterError } = await supabase
+                .from('orchestrated_ai_agents')
+                .select('id')
+                .eq('agent_id', effectiveAgent.agent_id)
+                .single();
+            
+            if (masterError || !masterAgent) {
+                throw new Error(`Failed to resolve master agent UUID for agent_id: ${effectiveAgent.agent_id}`);
+            }
+            
+            campaignLog('Orchestration routing: master agent UUID resolved', { 
+                agent_id: effectiveAgent.agent_id, 
+                uuid: masterAgent.id 
+            });
+            
+            // Route to orchestrated voice handler
+            const orchestrationResult = await VoiceSubAgentHandler.handleIncomingCall({
+              masterAgentId: masterAgent.id, // Use resolved UUID
+              phoneNumber,
+              leadId,
+              organizationId: effectiveAgent.organization_id,
+              metadata: {
+                call_type,
+                caller_id,
+                ai_agent_id,
+                original_call_details: callDetails
+              }
+            });
+            
+            campaignLog('✅ Orchestration routing successful', {
+                conversation_id: orchestrationResult.conversation?.conversation_id,
+                ultravox_call_id: orchestrationResult.ultravoxCall?.callId
+            });
+            
+            // Return Ultravox-compatible response
+            return {
+              joinUrl: orchestrationResult.ultravoxCall.joinUrl,
+              callId: orchestrationResult.ultravoxCall.callId,
+              orchestrated: true,
+              conversation: orchestrationResult.conversation
+            };
+            
+        } catch (orchestrationError) {
+            logError('❌ Orchestration routing failed, falling back to legacy flow:', orchestrationError);
+            campaignLog('Orchestration error details:', {
+                error: orchestrationError.message,
+                agent_id: effectiveAgent.agent_id,
+                falling_back: true
+            });
+            // Fall through to legacy flow
+        }
+    }
+    
+    campaignLog('Legacy flow: Continuing with standard Ultravox call creation', {
+        orchestration_enabled: effectiveAgent?.orchestration_enabled,
+        agent_id: effectiveAgent?.agent_id
+    });
 
     // --- 1. Determine Parameters for getPrompt ---
     let organization_id_for_prompt;
