@@ -348,7 +348,7 @@ Remember: Your job is to make this EASY and SECURE for ${contactName}. Be helpfu
       systemPrompt,
       temperature: 0.7, // Balanced creativity and consistency
       voice: "Kyle", // Professional male voice - can be customized
-      model: "fixie-ai/ultravox-glm4.5-355b-preview",
+      model: "fixie-ai/ultravox-glm4.6-355b-preview",
       timeExceededMessage: `I need to wrap up now, but please check your text messages for the upload link. You can upload your ${documentType} anytime within the next 30 days. If you need help, call ${organizationName} directly. Thanks!`,
       maxDuration: 300, // 5 minutes max call duration
       firstSpeaker: "FIRST_SPEAKER_AGENT", // AI speaks first
