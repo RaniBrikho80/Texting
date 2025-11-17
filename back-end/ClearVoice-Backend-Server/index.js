@@ -2433,6 +2433,32 @@ app.post('/api/v1/connect-action', async (req, res) => {
                     })
                     .eq('call_sid', CallSid);
                 
+                // 🆕 UPDATE call_transfers RECORD: Track final phone transfer outcome for KPI
+                // This ensures the "Transfers" KPI on campaign dashboard shows accurate results
+                try {
+                    const { error: transferUpdateError } = await supabaseServiceRole
+                        .from('call_transfers')
+                        .update({
+                            transfer_status: transferStatus,
+                            transfer_completed_at: new Date().toISOString(),
+                            transfer_duration: DialCallDuration ? parseInt(DialCallDuration) : 0,
+                            disposition: DialCallStatus // Store the exact Twilio dial status
+                        })
+                        .eq('call_sid', CallSid);
+                    
+                    if (transferUpdateError) {
+                        console.error('⚠️ DIAL CALLBACK: Failed to update call_transfers record:', {
+                            callSid: CallSid,
+                            error: transferUpdateError.message,
+                            note: 'Transfer outcome won\'t be reflected in KPI dashboard'
+                        });
+                    } else {
+                        console.log('✅ DIAL CALLBACK: call_transfers record updated for', CallSid, 'with status', transferStatus);
+                    }
+                } catch (transferUpdateEx) {
+                    console.error('⚠️ DIAL CALLBACK: Exception updating call_transfers record:', transferUpdateEx.message);
+                }
+                
                 logInfo('connect-action', `✅ Transfer ${transferStatus} for ${CallSid}. Call terminated.`);
             }
             
@@ -2613,6 +2639,40 @@ app.post('/api/v1/connect-action', async (req, res) => {
                 }
                 
                 console.log('✅ PHONE TRANSFER: Atomic transfer status update successful for', CallSid);
+                
+                // 🆕 INSERT call_transfers RECORD: Track phone transfers for campaign KPI
+                // This record enables the "Transfers" KPI on campaign dashboard
+                // Note: call_transfers doesn't have campaign_id column - link via calls.call_sid instead
+                try {
+                    const { error: transferRecordError } = await supabaseServiceRole
+                        .from('call_transfers')
+                        .insert({
+                            call_sid: CallSid,
+                            from_phone: call.from_did || call.from_phone,
+                            to_phone: transferNumber,
+                            agent_id: null, // Phone transfers don't involve agents
+                            transfer_timestamp: new Date().toISOString(),
+                            transfer_status: 'initiated',
+                            transfer_notes: call.transfer_notes || `Phone transfer to ${transferNumber}`,
+                            transfer_mode: 'phone',
+                            transfer_number: transferNumber,
+                            disposition: null,
+                            organization_id: call.organization_id,
+                            lead_id: call.lead_id || null
+                        });
+                    
+                    if (transferRecordError) {
+                        console.error('⚠️ PHONE TRANSFER: Failed to create call_transfers record:', {
+                            callSid: CallSid,
+                            error: transferRecordError.message,
+                            note: 'Transfer will continue but won\'t appear in KPI dashboard'
+                        });
+                    } else {
+                        console.log('✅ PHONE TRANSFER: call_transfers record created for', CallSid);
+                    }
+                } catch (transferRecordEx) {
+                    console.error('⚠️ PHONE TRANSFER: Exception creating call_transfers record:', transferRecordEx.message);
+                }
                 
                 // Get organization's Twilio client for caller ID
                 const orgTwilioClient = await getTwilioClientForOrganization(call.organization_id);
