@@ -198,55 +198,6 @@ export function CampaignDashboard() {
     checkRequirements();
   }, [organization?.id]);
 
-  // Socket.IO event handlers for real-time campaign updates
-  useEffect(() => {
-    // Campaign progress updates
-    const handleCampaignProgress = (data: any) => {
-      console.log('[CampaignDashboard] Received campaign progress update:', data);
-      if (activeCampaignIdRef.current === data.campaignId) {
-        setCampaignProgress(data.progress);
-      }
-    };
-
-    // Campaign stats updates
-    const handleCampaignStats = (data: any) => {
-      console.log('[CampaignDashboard] Received campaign stats update:', data);
-      if (activeCampaignIdRef.current === data.campaignId) {
-        setCampaignStats(data.stats);
-      }
-    };
-
-    // Combined campaign updates
-    const handleCampaignUpdate = (data: any) => {
-      console.log('[CampaignDashboard] Received campaign update:', data);
-      if (activeCampaignIdRef.current === data.campaignId) {
-        if (data.progress) setCampaignProgress(data.progress);
-        if (data.stats) setCampaignStats(data.stats);
-      }
-    };
-
-    // Campaign status changes
-    const handleStatusChange = (data: any) => {
-      console.log('[CampaignDashboard] Campaign status changed:', data);
-      if (activeCampaignIdRef.current === data.campaignId) {
-        // Refresh campaigns to get latest status
-        fetchCampaigns(false);
-      }
-    };
-
-    on('campaign:progress', handleCampaignProgress);
-    on('campaign:stats', handleCampaignStats);
-    on('campaign:update', handleCampaignUpdate);
-    on('campaign:status-change', handleStatusChange);
-
-    return () => {
-      off('campaign:progress', handleCampaignProgress);
-      off('campaign:stats', handleCampaignStats);
-      off('campaign:update', handleCampaignUpdate);
-      off('campaign:status-change', handleStatusChange);
-    };
-  }, [on, off, fetchCampaigns]);
-
   // Join/leave campaign rooms when active campaign changes
   useEffect(() => {
     // Update ref to track current active campaign ID for Socket.IO listeners
@@ -486,6 +437,55 @@ export function CampaignDashboard() {
       setLoading(false);
     }
   }, [organization?.id]);
+
+  // Socket.IO event handlers for real-time campaign updates
+  useEffect(() => {
+    // Campaign progress updates
+    const handleCampaignProgress = (data: any) => {
+      console.log('[CampaignDashboard] Received campaign progress update:', data);
+      if (activeCampaignIdRef.current === data.campaignId) {
+        setCampaignProgress(data.progress);
+      }
+    };
+
+    // Campaign stats updates
+    const handleCampaignStats = (data: any) => {
+      console.log('[CampaignDashboard] Received campaign stats update:', data);
+      if (activeCampaignIdRef.current === data.campaignId) {
+        setCampaignStats(data.stats);
+      }
+    };
+
+    // Combined campaign updates
+    const handleCampaignUpdate = (data: any) => {
+      console.log('[CampaignDashboard] Received campaign update:', data);
+      if (activeCampaignIdRef.current === data.campaignId) {
+        if (data.progress) setCampaignProgress(data.progress);
+        if (data.stats) setCampaignStats(data.stats);
+      }
+    };
+
+    // Campaign status changes
+    const handleStatusChange = (data: any) => {
+      console.log('[CampaignDashboard] Campaign status changed:', data);
+      if (activeCampaignIdRef.current === data.campaignId) {
+        // Refresh campaigns to get latest status
+        fetchCampaigns(false);
+      }
+    };
+
+    on('campaign:progress', handleCampaignProgress);
+    on('campaign:stats', handleCampaignStats);
+    on('campaign:update', handleCampaignUpdate);
+    on('campaign:status-change', handleStatusChange);
+
+    return () => {
+      off('campaign:progress', handleCampaignProgress);
+      off('campaign:stats', handleCampaignStats);
+      off('campaign:update', handleCampaignUpdate);
+      off('campaign:status-change', handleStatusChange);
+    };
+  }, [on, off, fetchCampaigns]);
 
   const fetchCampaignProgress = useCallback(async (
     campaignId: string,
