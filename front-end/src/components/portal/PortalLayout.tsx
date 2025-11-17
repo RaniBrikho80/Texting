@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Outlet, useLocation, Link } from 'react-router-dom';
-import { BarChart3, Calendar, GitBranch, LogOut, ArrowLeft, Users } from 'lucide-react';
+import { BarChart3, Calendar, GitBranch, LogOut, ArrowLeft, Users, ShieldAlert } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../lib/auth';
 import { motion } from 'framer-motion';
+import { hasPortalAccess, getPortalAccessDeniedMessage } from '../../lib/portalAccessControl';
 
 const sidebarItems = [
   {
@@ -43,8 +44,11 @@ const sidebarItems = [
 export function PortalLayout() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { signOut } = useAuth();
+  const { user, signOut } = useAuth();
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  
+  // Check portal access
+  const userHasAccess = hasPortalAccess(user);
 
   // Mouse tracking for parallax effects
   useEffect(() => {
@@ -93,6 +97,48 @@ export function PortalLayout() {
       }
     }
   };
+
+  // If user doesn't have access, show access denied screen
+  if (!userHasAccess) {
+    return (
+      <div className="h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="max-w-md w-full mx-4"
+        >
+          <div className="bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 p-8 shadow-2xl">
+            <div className="flex flex-col items-center text-center space-y-6">
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
+                className="w-20 h-20 rounded-full bg-red-500/20 flex items-center justify-center"
+              >
+                <ShieldAlert className="w-10 h-10 text-red-400" />
+              </motion.div>
+              
+              <div className="space-y-2">
+                <h1 className="text-2xl font-bold text-white">Access Denied</h1>
+                <p className="text-slate-400">
+                  {getPortalAccessDeniedMessage()}
+                </p>
+              </div>
+
+              <button
+                onClick={() => navigate('/dashboard')}
+                className="w-full px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl 
+                         font-semibold transition-all duration-200 shadow-lg hover:shadow-blue-500/25"
+              >
+                Return to Dashboard
+              </button>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
     <motion.div
