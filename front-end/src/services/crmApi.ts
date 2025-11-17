@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { CRMClient, CRMMetrics, CRMFilterOptions, CRMFilters } from '../types/crm';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://lojiq-backend.clearvoice.workers.dev';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
 // Create axios instance with auth interceptor
 const apiClient = axios.create({
@@ -14,7 +14,7 @@ const apiClient = axios.create({
 // Add auth token to requests
 apiClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('authToken');
+    const token = localStorage.getItem('jwt_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }

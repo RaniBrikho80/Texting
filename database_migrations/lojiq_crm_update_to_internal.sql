@@ -28,12 +28,28 @@ CREATE OR REPLACE FUNCTION is_lojiq_internal_staff()
 RETURNS BOOLEAN AS $$
 BEGIN
   -- Check if user has a 'lojiq_internal', 'super_admin', or 'master_admin' role
-  RETURN EXISTS (
-    SELECT 1 
-    FROM public.user_roles 
-    WHERE user_id = auth.uid() 
-    AND role IN ('super_admin', 'master_admin', 'lojiq_internal')
-  );
+  -- First check public.user_roles table (if it exists)
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'user_roles') THEN
+    RETURN EXISTS (
+      SELECT 1 
+      FROM public.user_roles 
+      WHERE user_id = auth.uid() 
+      AND user_role IN ('super_admin', 'master_admin', 'lojiq_internal')
+    );
+  END IF;
+  
+  -- Fallback: check public.users table for system_role
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'users') THEN
+    RETURN EXISTS (
+      SELECT 1 
+      FROM public.users 
+      WHERE id = auth.uid() 
+      AND system_role IN ('super_admin', 'master_admin', 'lojiq_internal')
+    );
+  END IF;
+  
+  -- If neither table exists, deny access
+  RETURN FALSE;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
