@@ -176,7 +176,7 @@ class ReceptionistWorkflowService {
 
             // Get receptionist configuration
             const { data: agent, error: agentError } = await this.supabase
-                .from('legacy_ai_agents')
+                .from('ai_agents')
                 .select('*, receptionist_configs(*)')
                 .eq('agent_id', agentId)
                 .eq('organization_id', organizationId)
@@ -260,7 +260,7 @@ class ReceptionistWorkflowService {
     async getWorkflowStatus(agentId, organizationId) {
         try {
             const { data, error } = await this.supabase
-                .from('legacy_ai_agents')
+                .from('ai_agents')
                 .select(`
                     agent_id,
                     agent_name,
@@ -292,7 +292,7 @@ class ReceptionistWorkflowService {
     async getPendingReviews(organizationId, promptEngineerId = null) {
         try {
             let query = this.supabase
-                .from('legacy_ai_agents')
+                .from('ai_agents')
                 .select(`
                     agent_id,
                     agent_name,

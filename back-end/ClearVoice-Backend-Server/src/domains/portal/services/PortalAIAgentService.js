@@ -172,7 +172,7 @@ export default class PortalAIAgentService {
     try {
       // Get agent
       const { data: agent, error: agentError } = await supabase
-        .from('legacy_ai_agents')
+        .from('ai_agents')
         .select('*')
         .eq('id', agentId)
         .single();
@@ -311,7 +311,7 @@ export default class PortalAIAgentService {
   static async getAgentsByLead(leadId) {
     try {
       const { data, error } = await supabase
-        .from('legacy_ai_agents')
+        .from('ai_agents')
         .select(`
           *,
           portal_agent_configs(*),
@@ -336,7 +336,7 @@ export default class PortalAIAgentService {
   static async getOrganizationAgents(organizationId, filters = {}) {
     try {
       let query = supabase
-        .from('legacy_ai_agents')
+        .from('ai_agents')
         .select(`
           *,
           portal_agent_configs(*),
