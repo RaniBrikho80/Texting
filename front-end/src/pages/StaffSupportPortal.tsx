@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
-import { io, Socket } from 'socket.io-client';
+import { useSocket } from '../contexts/SocketContext';
 
 interface SupportTicket {
   id: string;
@@ -47,7 +47,7 @@ export default function StaffSupportPortal() {
   const [selectedTicket, setSelectedTicket] = useState<SupportTicket | null>(null);
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [newMessage, setNewMessage] = useState('');
-  const [socket, setSocket] = useState<Socket | null>(null);
+  const { on, off, emit, isConnected } = useSocket();
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [loading, setLoading] = useState(true);
 
@@ -85,50 +85,41 @@ export default function StaffSupportPortal() {
     }
   }, [user]);
 
-  // Initialize Socket.io
+  // Initialize Socket.io listeners
   useEffect(() => {
     if (!user || !selectedOrg || selectedOrg === 'all') return;
 
-    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
-    const token = localStorage.getItem('jwt_token');
-    
-    const newSocket = io(`${API_BASE_URL}/support`, {
-      path: '/api/v1/socket.io/',
-      auth: { token },
-      query: { organizationId: selectedOrg }
-    });
-
-    newSocket.on('connect', () => {
-      console.log('[StaffPortal] Socket connected');
-    });
-
-    newSocket.on('support:new_ticket', (data) => {
+    const handleNewTicket = (data: any) => {
       console.log('[StaffPortal] New ticket:', data);
       fetchTickets();
-    });
+    };
 
-    newSocket.on('support:new_message', (message) => {
+    const handleNewMessage = (message: SupportMessage) => {
       console.log('[StaffPortal] New message:', message);
       if (selectedTicket && message.ticket_id === selectedTicket.id) {
         setMessages(prev => [...prev, message]);
       }
       fetchTickets();
-    });
+    };
 
-    newSocket.on('support:ticket_updated', (ticket) => {
+    const handleTicketUpdated = (ticket: SupportTicket) => {
       console.log('[StaffPortal] Ticket updated:', ticket);
       setTickets(prev => prev.map(t => t.id === ticket.id ? ticket : t));
       if (selectedTicket?.id === ticket.id) {
         setSelectedTicket(ticket);
       }
-    });
+    };
 
-    setSocket(newSocket);
+    on('support:new_ticket', handleNewTicket);
+    on('support:new_message', handleNewMessage);
+    on('support:ticket_updated', handleTicketUpdated);
 
     return () => {
-      newSocket.close();
+      off('support:new_ticket', handleNewTicket);
+      off('support:new_message', handleNewMessage);
+      off('support:ticket_updated', handleTicketUpdated);
     };
-  }, [user, selectedOrg]);
+  }, [user, selectedOrg, selectedTicket, on, off, fetchTickets]);
 
   // Fetch tickets
   const fetchTickets = async () => {
@@ -190,9 +181,7 @@ export default function StaffSupportPortal() {
         setMessages(data.messages || []);
         setSelectedTicket(data.ticket);
         
-        if (socket) {
-          socket.emit('join_ticket', ticketId);
-        }
+        emit('join_ticket', ticketId);
       }
     } catch (error) {
       console.error('[StaffPortal] Error fetching messages:', error);

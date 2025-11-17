@@ -39,7 +39,7 @@ import { DraftCampaignManager } from "./DraftCampaignManager";
 import { normalizeAnalytics, DEFAULT_ANALYTICS } from "../models/analytics";
 import { CampaignSkeleton } from "./CampaignSkeleton";
 import { ConfigureAgentModal } from "./ConfigureAgentModal";
-import { io, Socket } from 'socket.io-client';
+import { useSocket } from "../contexts/SocketContext";
 
 interface Campaign {
   id: string;
@@ -127,8 +127,7 @@ export function CampaignDashboard() {
   const canConfigureAgent = systemRole === 'master_admin' || systemRole === 'prompt_engineer';
   
   // Socket.IO for real-time campaign updates
-  const socketRef = useRef<Socket | null>(null);
-  const [socketConnected, setSocketConnected] = useState(false);
+  const { on, off, emit, isConnected } = useSocket();
   const activeCampaignIdRef = useRef<string | null>(null);
   
   // Pagination, Search, and Filtering State
@@ -199,91 +198,63 @@ export function CampaignDashboard() {
     checkRequirements();
   }, [organization?.id]);
 
-  // Socket.IO connection setup for real-time campaign updates
+  // Socket.IO event handlers for real-time campaign updates
   useEffect(() => {
-    const token = localStorage.getItem('jwt_token');
-    if (!token) return;
-
-    // Connect to Socket.IO with correct path
-    const socketUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
-    const socket = io(socketUrl, {
-      path: '/api/v1/socket.io/',
-      auth: {
-        token: token ? `Bearer ${token}` : ''
-      },
-      transports: ['websocket', 'polling']
-    });
-
-    socketRef.current = socket;
-
-    socket.on('connect', () => {
-      console.log('[CampaignDashboard] Socket.IO connected');
-      setSocketConnected(true);
-    });
-
-    socket.on('disconnect', (reason) => {
-      console.log('[CampaignDashboard] Socket.IO disconnected:', reason);
-      setSocketConnected(false);
-    });
-
-    socket.on('connect_error', (error) => {
-      console.error('[CampaignDashboard] Socket.IO connection error:', error);
-      setSocketConnected(false);
-    });
-
-    // Listen for campaign progress updates
-    socket.on('campaign:progress', (data) => {
+    // Campaign progress updates
+    const handleCampaignProgress = (data: any) => {
       console.log('[CampaignDashboard] Received campaign progress update:', data);
       if (activeCampaignIdRef.current === data.campaignId) {
         setCampaignProgress(data.progress);
       }
-    });
+    };
 
-    // Listen for campaign stats updates
-    socket.on('campaign:stats', (data) => {
+    // Campaign stats updates
+    const handleCampaignStats = (data: any) => {
       console.log('[CampaignDashboard] Received campaign stats update:', data);
       if (activeCampaignIdRef.current === data.campaignId) {
         setCampaignStats(data.stats);
       }
-    });
+    };
 
-    // Listen for combined campaign updates
-    socket.on('campaign:update', (data) => {
+    // Combined campaign updates
+    const handleCampaignUpdate = (data: any) => {
       console.log('[CampaignDashboard] Received campaign update:', data);
       if (activeCampaignIdRef.current === data.campaignId) {
         if (data.progress) setCampaignProgress(data.progress);
         if (data.stats) setCampaignStats(data.stats);
       }
-    });
+    };
 
-    // Listen for campaign status changes
-    socket.on('campaign:status-change', (data) => {
+    // Campaign status changes
+    const handleStatusChange = (data: any) => {
       console.log('[CampaignDashboard] Campaign status changed:', data);
       if (activeCampaignIdRef.current === data.campaignId) {
         // Refresh campaigns to get latest status
         fetchCampaigns(false);
       }
-    });
-
-    // Cleanup on unmount
-    return () => {
-      console.log('[CampaignDashboard] Disconnecting Socket.IO');
-      socket.disconnect();
-      socketRef.current = null;
     };
-  }, []); // Only run once on mount
+
+    on('campaign:progress', handleCampaignProgress);
+    on('campaign:stats', handleCampaignStats);
+    on('campaign:update', handleCampaignUpdate);
+    on('campaign:status-change', handleStatusChange);
+
+    return () => {
+      off('campaign:progress', handleCampaignProgress);
+      off('campaign:stats', handleCampaignStats);
+      off('campaign:update', handleCampaignUpdate);
+      off('campaign:status-change', handleStatusChange);
+    };
+  }, [on, off, fetchCampaigns]);
 
   // Join/leave campaign rooms when active campaign changes
   useEffect(() => {
     // Update ref to track current active campaign ID for Socket.IO listeners
     activeCampaignIdRef.current = activeCampaign?.id || null;
 
-    const socket = socketRef.current;
-    if (!socket || !socket.connected) return;
-
     if (activeCampaign?.id) {
       console.log('[CampaignDashboard] Joining campaign room:', activeCampaign.id);
-      socket.emit('join-campaign', activeCampaign.id);
+      emit('join-campaign', activeCampaign.id);
       
       // Initial fetch when joining a campaign
       fetchCampaignProgress(activeCampaign.id);
@@ -294,10 +265,10 @@ export function CampaignDashboard() {
     return () => {
       if (activeCampaign?.id) {
         console.log('[CampaignDashboard] Leaving campaign room:', activeCampaign.id);
-        socket.emit('leave-campaign', activeCampaign.id);
+        emit('leave-campaign', activeCampaign.id);
       }
     };
-  }, [activeCampaign?.id]);
+  }, [activeCampaign?.id, emit, fetchCampaignProgress, fetchCampaignStats]);
 
   // Use custom interval hook for more reliable polling
   useEffect(() => {
@@ -319,13 +290,13 @@ export function CampaignDashboard() {
   // This provides data continuity if WebSocket connection fails
   useInterval(
     () => {
-      if (activeCampaign?.id && !socketConnected) {
+      if (activeCampaign?.id && !isConnected) {
         console.log('[CampaignDashboard] Socket.IO disconnected, using fallback polling');
         fetchCampaignProgress(activeCampaign.id);
         fetchCampaignStats(activeCampaign.id);
       }
     },
-    activeCampaign && !socketConnected ? 30000 : null,
+    activeCampaign && !isConnected ? 30000 : null,
   ); // Poll every 30 seconds ONLY when Socket.IO is disconnected
 
   // Clear pendingResumeId when database confirms campaign is active

@@ -1,54 +1,56 @@
-import { StrictMode } from "react";
+import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BrowserRouter as Router,
   Routes,
   Route,
   Navigate,
-  useLocation,
-  useNavigate,
 } from "react-router-dom";
-import { SubscriptionGate } from "./components/subscription/SubscriptionGate.tsx";
-import { UserDashboard } from "./pages/UserDashboard.tsx";
-import { PotentialDeals } from "./pages/PotentialDeals.tsx";
-import { Scheduler } from "./pages/Scheduler.tsx";
-import { DocumentCollection } from "./pages/DocumentCollection.tsx";
-import { DutchieConnectPage } from "./pages/DutchieConnectPage.tsx";
-import { LoyaltyEnrollmentsPage } from "./pages/LoyaltyEnrollmentsPage.tsx";
-import { ReviewBoosterPage } from "./pages/ReviewBoosterPage.tsx";
-import { OrderReadyCurbsidePage } from "./pages/OrderReadyCurbsidePage.tsx";
-import { OutboundCallingPage } from "./pages/OutboundCallingPage.tsx";
-import { InboundCallingPage } from "./pages/InboundCallingPage.tsx";
-import { UserManagementPage } from "./pages/UserManagementPage.tsx";
-import { AdminPanel } from "./pages/AdminPanel.tsx";
-import { Agent } from "./components/Agent.tsx";
-import { Login } from "./pages/Login.tsx";
+
 import { AuthProvider } from "./components/AuthProvider.tsx";
-import MasterAdminPanel from "./pages/MasterAdminPanel.tsx";
-import { ProtectedRoute } from "./components/ProtectedRoute.tsx";
-import { DeveloperPage } from "./pages/DeveloperPage.tsx";
 import { OrganizationProvider } from "./components/OrganizationProvider.tsx";
-import { AnimatePresence } from "framer-motion";
-import { OrganizationSelect } from "./pages/OrganizationSelect.tsx";
-import { useAuth } from "./lib/auth";
-import { useOrganization } from "./lib/context";
-import { PortalLayout } from "./components/portal/PortalLayout";
-import { Pipeline } from "./components/portal/Pipeline";
-import { MyDay } from "./components/portal/MyDay";
-import { Analytics } from "./components/portal/Analytics";
-import { Settings } from "./components/portal/Settings";
-import OrganizationsList from "./pages/MasterAdmin/Organizations/OrganizationsList.tsx";
-import CreateOrganizationWizard from "./pages/MasterAdmin/Organizations/CreateOrganizationWizard.tsx";
-import { PromptEngineerWorkspace } from "./pages/PromptEngineerWorkspace.tsx";
-import { AgentLibrary } from "./pages/AgentLibrary.tsx";
 import { NotificationProvider } from "./components/NotificationSystem.tsx";
-import StaffSupportPortal from "./pages/StaffSupportPortal.tsx";
 import { ThemeProvider } from "./contexts/ThemeContext.tsx";
-import { TextingPage } from "./pages/TextingPage.tsx";
 import { SocketProvider } from "./contexts/SocketContext.tsx";
+import { ProtectedRoute } from "./components/ProtectedRoute.tsx";
+import { SubscriptionGate } from "./components/subscription/SubscriptionGate.tsx";
+import { AnimatePresence } from "framer-motion";
 
 import "./index.css";
 import "./styles/design-system.css";
+
+const Login = lazy(() => import("./pages/Login.tsx").then(m => ({ default: m.Login })));
+const UserDashboard = lazy(() => import("./pages/UserDashboard.tsx").then(m => ({ default: m.UserDashboard })));
+const PotentialDeals = lazy(() => import("./pages/PotentialDeals.tsx").then(m => ({ default: m.PotentialDeals })));
+const Scheduler = lazy(() => import("./pages/Scheduler.tsx").then(m => ({ default: m.Scheduler })));
+const DocumentCollection = lazy(() => import("./pages/DocumentCollection.tsx").then(m => ({ default: m.DocumentCollection })));
+const DutchieConnectPage = lazy(() => import("./pages/DutchieConnectPage.tsx"));
+const LoyaltyEnrollmentsPage = lazy(() => import("./pages/LoyaltyEnrollmentsPage.tsx"));
+const ReviewBoosterPage = lazy(() => import("./pages/ReviewBoosterPage.tsx"));
+const OrderReadyCurbsidePage = lazy(() => import("./pages/OrderReadyCurbsidePage.tsx"));
+const OutboundCallingPage = lazy(() => import("./pages/OutboundCallingPage.tsx").then(m => ({ default: m.OutboundCallingPage })));
+const InboundCallingPage = lazy(() => import("./pages/InboundCallingPage.tsx").then(m => ({ default: m.InboundCallingPage })));
+const UserManagementPage = lazy(() => import("./pages/UserManagementPage.tsx"));
+const AdminPanel = lazy(() => import("./pages/AdminPanel.tsx").then(m => ({ default: m.AdminPanel })));
+const Agent = lazy(() => import("./components/Agent.tsx").then(m => ({ default: m.Agent })));
+const MasterAdminPanel = lazy(() => import("./pages/MasterAdminPanel.tsx"));
+const DeveloperPage = lazy(() => import("./pages/DeveloperPage.tsx"));
+const OrganizationSelect = lazy(() => import("./pages/OrganizationSelect.tsx").then(m => ({ default: m.OrganizationSelect })));
+const PortalLayout = lazy(() => import("./components/portal/PortalLayout").then(m => ({ default: m.PortalLayout })));
+const Pipeline = lazy(() => import("./components/portal/Pipeline").then(m => ({ default: m.Pipeline })));
+const MyDay = lazy(() => import("./components/portal/MyDay").then(m => ({ default: m.MyDay })));
+const Analytics = lazy(() => import("./components/portal/Analytics").then(m => ({ default: m.Analytics })));
+const Settings = lazy(() => import("./components/portal/Settings").then(m => ({ default: m.Settings })));
+const OrganizationsList = lazy(() => import("./pages/MasterAdmin/Organizations/OrganizationsList.tsx"));
+const CreateOrganizationWizard = lazy(() => import("./pages/MasterAdmin/Organizations/CreateOrganizationWizard.tsx"));
+const PromptEngineerWorkspace = lazy(() => import("./pages/PromptEngineerWorkspace.tsx").then(m => ({ default: m.PromptEngineerWorkspace })));
+const AgentLibrary = lazy(() => import("./pages/AgentLibrary.tsx").then(m => ({ default: m.AgentLibrary })));
+const StaffSupportPortal = lazy(() => import("./pages/StaffSupportPortal.tsx"));
+const TextingPage = lazy(() => import("./pages/TextingPage.tsx").then(m => ({ default: m.TextingPage })));
+
+const LoadingFallback = () => (
+  <div className="min-h-screen bg-slate-900" />
+);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -58,9 +60,10 @@ createRoot(document.getElementById("root")!).render(
           <OrganizationProvider>
             <SocketProvider>
               <NotificationProvider>
-                <AnimatePresence mode="wait" initial={false}>
-                <Routes>
-                  <Route path="/login" element={<Login />} />
+                <Suspense fallback={<LoadingFallback />}>
+                  <AnimatePresence mode="wait" initial={false}>
+                    <Routes>
+                      <Route path="/login" element={<Login />} />
 
                   {/* All protected routes wrapped with SubscriptionGate */}
                   <Route
@@ -196,9 +199,10 @@ createRoot(document.getElementById("root")!).render(
                       </ProtectedRoute>
                     }
                   />
-                </Routes>
-              </AnimatePresence>
-            </NotificationProvider>
+                    </Routes>
+                  </AnimatePresence>
+                </Suspense>
+              </NotificationProvider>
             </SocketProvider>
           </OrganizationProvider>
         </AuthProvider>
