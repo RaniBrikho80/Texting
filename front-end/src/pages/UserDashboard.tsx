@@ -28,6 +28,7 @@ import { NotificationsCard } from '../components/dashboard/NotificationsCard';
 import { DateRangeSelector } from '../components/dashboard/DateRangeSelector';
 import TypewriterText from '../components/TypewriterText';
 import { DateRange } from '../types';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface UserDashboardProps {
   onDeviceRegistrationChange?: (isRegistered: boolean) => void;
@@ -61,6 +62,7 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
 
   const { user, signOut } = useAuth();
   const { organization } = useOrganization();
+  const { theme } = useTheme();
   const navigate = useNavigate();
   const isAdmin = user?.email === 'zoomvoice@clearvoice.ai';
   const previousOrgId = useRef<string | null>(null);
@@ -208,12 +210,11 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
                 onClick={() => navigate('/agentic-calling/outbound')}
                 whileHover={{ scale: 1.02, y: -2 }}
                 whileTap={{ scale: 0.98 }}
-                className="group relative overflow-hidden rounded-2xl p-6 
-                         bg-gradient-to-br from-purple-600 to-indigo-700
-                         hover:from-purple-500 hover:to-indigo-600
-                         border border-purple-500/20 hover:border-purple-400/30
-                         shadow-xl hover:shadow-2xl hover:shadow-purple-500/30
-                         transition-all duration-300"
+                className={`group relative overflow-hidden rounded-2xl p-6 transition-all duration-300
+                         ${theme === 'dark'
+                           ? 'bg-gradient-to-br from-purple-600 to-indigo-700 hover:from-purple-500 hover:to-indigo-600 border border-purple-500/20 hover:border-purple-400/30 shadow-xl hover:shadow-2xl hover:shadow-purple-500/30'
+                           : 'bg-gradient-to-br from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 border border-purple-400/30 hover:border-purple-500/40 shadow-lg hover:shadow-xl'
+                         }`}
               >
                 <div className="flex items-center gap-4">
                   <div className="w-14 h-14 rounded-xl bg-white/10 backdrop-blur-sm 
@@ -244,12 +245,11 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
                 onClick={() => navigate('/agentic-calling/inbound')}
                 whileHover={{ scale: 1.02, y: -2 }}
                 whileTap={{ scale: 0.98 }}
-                className="group relative overflow-hidden rounded-2xl p-6 
-                         bg-gradient-to-br from-blue-600 to-cyan-600
-                         hover:from-blue-500 hover:to-cyan-500
-                         border border-blue-500/20 hover:border-blue-400/30
-                         shadow-xl hover:shadow-2xl hover:shadow-blue-500/30
-                         transition-all duration-300"
+                className={`group relative overflow-hidden rounded-2xl p-6 transition-all duration-300
+                         ${theme === 'dark'
+                           ? 'bg-gradient-to-br from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 border border-blue-500/20 hover:border-blue-400/30 shadow-xl hover:shadow-2xl hover:shadow-blue-500/30'
+                           : 'bg-gradient-to-br from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 border border-blue-400/30 hover:border-blue-500/40 shadow-lg hover:shadow-xl'
+                         }`}
               >
                 <div className="flex items-center gap-4">
                   <div className="w-14 h-14 rounded-xl bg-white/10 backdrop-blur-sm 
