@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS conversation_escalations (
   conversation_id TEXT NOT NULL,
   master_agent_id UUID NOT NULL REFERENCES ai_agents(agent_id) ON DELETE CASCADE,
   organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  lead_id UUID NOT NULL REFERENCES portal_leads(lead_id) ON DELETE CASCADE,
+  lead_id UUID NOT NULL REFERENCES portal_leads(id) ON DELETE CASCADE,
   channel TEXT NOT NULL CHECK (channel IN ('voice', 'sms', 'email')),
   
   -- Escalation details

@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS agent_conversations (
   
   -- Context
   organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  lead_id UUID NOT NULL REFERENCES portal_leads(lead_id) ON DELETE CASCADE,
+  lead_id UUID NOT NULL REFERENCES portal_leads(id) ON DELETE CASCADE,
   
   -- Conversation details
   conversation_id VARCHAR(255) UNIQUE NOT NULL,
@@ -105,7 +105,7 @@ CREATE TABLE IF NOT EXISTS agent_memory_events (
   
   -- Context
   organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  lead_id UUID NOT NULL REFERENCES portal_leads(lead_id) ON DELETE CASCADE,
+  lead_id UUID NOT NULL REFERENCES portal_leads(id) ON DELETE CASCADE,
   
   -- Memory content
   event_type VARCHAR(50) NOT NULL,
@@ -145,7 +145,7 @@ COMMENT ON COLUMN agent_memory_events.write_strategy IS 'streaming (real-time du
 
 CREATE TABLE IF NOT EXISTS lead_contact_identifiers (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  lead_id UUID NOT NULL REFERENCES portal_leads(lead_id) ON DELETE CASCADE,
+  lead_id UUID NOT NULL REFERENCES portal_leads(id) ON DELETE CASCADE,
   organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
   
   -- Contact identifiers
