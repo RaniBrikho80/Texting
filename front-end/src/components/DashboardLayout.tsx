@@ -227,7 +227,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
         {/* Sidebar Header */}
         <div className="flex-none pt-4 px-6 pb-4 border-b dashboard-sidebar-header backdrop-blur-sm">
           <motion.div 
-            className="flex items-center justify-center gap-4 mb-2"
+            className="flex items-center justify-start gap-4 mb-2"
           >
             <img 
               src={logoUrl}
