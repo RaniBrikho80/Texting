@@ -4,6 +4,7 @@ import { MessageCircle, X, Send, Minimize2, User, Bot, XCircle } from 'lucide-re
 import { io, Socket } from 'socket.io-client';
 import { useAuth } from '../lib/auth';
 import { useOrganization } from '../lib/context';
+import { useTheme } from '../contexts/ThemeContext';
 import ReopenTicketModal from './ReopenTicketModal';
 
 interface Message {
@@ -38,6 +39,7 @@ const SupportChatWidget: React.FC = () => {
   const socketRef = useRef<Socket | null>(null);
   const { user } = useAuth();
   const { currentOrganizationId: organizationId } = useOrganization();
+  const { theme } = useTheme();
 
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
 
@@ -419,9 +421,10 @@ const SupportChatWidget: React.FC = () => {
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
             onClick={handleOpen}
-            className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-gradient-to-br from-purple-600 to-indigo-600 
-                     rounded-full shadow-lg hover:shadow-xl transition-shadow duration-300
-                     flex items-center justify-center text-white"
+            className={`fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center text-white
+                     ${theme === 'dark' 
+                       ? 'bg-gradient-to-br from-purple-600 to-indigo-600 hover:shadow-purple-500/50' 
+                       : 'bg-gradient-to-br from-purple-500 to-pink-600 hover:shadow-purple-400/50'}`}
           >
             <MessageCircle className="w-6 h-6" />
             {unreadCount > 0 && (
