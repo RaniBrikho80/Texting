@@ -199,10 +199,10 @@ export default function UserProfile() {
     try {
       const fileExt = profilePictureFile.name.split('.').pop();
       const fileName = `${user.id}-${Date.now()}.${fileExt}`;
-      const filePath = `profile-pictures/${fileName}`;
+      const filePath = `${fileName}`;
 
       const { error } = await supabase.storage
-        .from('images')
+        .from('profile_pictures')
         .upload(filePath, profilePictureFile, {
           cacheControl: '3600',
           upsert: true
@@ -211,7 +211,7 @@ export default function UserProfile() {
       if (error) throw error;
 
       const { data: publicUrlData } = supabase.storage
-        .from('images')
+        .from('profile_pictures')
         .getPublicUrl(filePath);
 
       return publicUrlData.publicUrl;
