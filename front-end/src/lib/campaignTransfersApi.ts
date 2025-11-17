@@ -3,6 +3,7 @@ import axios from './axiosConfig';
 export interface CampaignTransferRecord {
   id: string;
   call_sid: string;
+  call_id: string | null;
   from_phone: string;
   to_phone: string;
   agent_id: string | null;
