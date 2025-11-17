@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS public.lojiq_clients (
   days_since_contact INTEGER GENERATED ALWAYS AS (
     CASE 
       WHEN last_contact_date IS NOT NULL 
-      THEN EXTRACT(DAY FROM (CURRENT_DATE - last_contact_date))::INTEGER
+      THEN (CURRENT_DATE - last_contact_date)::INTEGER
       ELSE NULL
     END
   ) STORED,
