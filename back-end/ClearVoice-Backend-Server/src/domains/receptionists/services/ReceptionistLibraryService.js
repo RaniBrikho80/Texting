@@ -175,7 +175,7 @@ class ReceptionistLibraryService {
 
             // Check if any active receptionists are using this library agent
             const { data: activeAgents, error: checkError } = await this.supabase
-                .from('legacy_ai_agents')
+                .from('ai_agents')
                 .select('agent_id, agent_name')
                 .eq('library_agent_id', libraryId)
                 .eq('organization_id', organizationId);

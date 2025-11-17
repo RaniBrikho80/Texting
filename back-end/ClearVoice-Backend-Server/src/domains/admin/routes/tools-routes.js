@@ -58,7 +58,7 @@ router.get('/agents/:agentId', authenticateToken, requireAnyPermission(['master_
     const { agentId } = req.params;
     
     const { data: agent, error } = await supabase
-      .from('legacy_ai_agents')
+      .from('ai_agents')
       .select('tools')
       .eq('agent_id', agentId)
       .single();

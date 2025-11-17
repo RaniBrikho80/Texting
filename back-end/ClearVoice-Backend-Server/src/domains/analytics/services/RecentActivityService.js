@@ -127,7 +127,7 @@ class RecentActivityService {
             // Filter by agent if specified
             if (agentId) {
                 const { data: agent } = await this.supabase
-                    .from('legacy_ai_agents')
+                    .from('ai_agents')
                     .select('phone_number')
                     .eq('agent_id', agentId)
                     .eq('organization_id', organizationId)
@@ -997,7 +997,7 @@ class RecentActivityService {
     async getAgentInfoByPhoneNumber(organizationId, phoneNumber) {
         try {
             const { data: agent, error } = await this.supabase
-                .from('legacy_ai_agents')
+                .from('ai_agents')
                 .select('agent_id, agent_name, agent_type')
                 .eq('organization_id', organizationId)
                 .eq('phone_number', phoneNumber)
@@ -1022,7 +1022,7 @@ class RecentActivityService {
     async getAgentInfo(organizationId, agentId) {
         try {
             const { data: agent, error } = await this.supabase
-                .from('legacy_ai_agents')
+                .from('ai_agents')
                 .select('agent_id, agent_name, agent_type, phone_number')
                 .eq('organization_id', organizationId)
                 .eq('agent_id', agentId)

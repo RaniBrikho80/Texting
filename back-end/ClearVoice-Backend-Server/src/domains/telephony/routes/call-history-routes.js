@@ -460,7 +460,7 @@ router.get('/filters/options',
 
                 // Get agents
                 callHistoryService.supabase
-                    .from('legacy_ai_agents')
+                    .from('ai_agents')
                     .select('agent_id, agent_name, phone_number')
                     .eq('organization_id', organizationId),
 

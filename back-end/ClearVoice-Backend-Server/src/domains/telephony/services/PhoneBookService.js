@@ -445,7 +445,7 @@ class PhoneBookService {
                 
                 // Verify AI agent exists and belongs to same organization
                 const { data: aiAgentCheck, error: aiAgentError } = await this.supabase
-                    .from('legacy_ai_agents')
+                    .from('ai_agents')
                     .select('agent_id, organization_id')
                     .eq('agent_id', aiAgentId)
                     .single();
@@ -2471,7 +2471,7 @@ Please analyze this transfer request and find the best matching contact. Return 
             } else {
                 // For other agent types (campaigns, general), validate the agent belongs to the organization
                 const { data: agentValidation, error: agentError } = await this.supabase
-                    .from('legacy_ai_agents')
+                    .from('ai_agents')
                     .select('agent_id')
                     .eq('agent_id', agentId)
                     .eq('organization_id', organizationId)
