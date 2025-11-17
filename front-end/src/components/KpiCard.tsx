@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, useSpring, useTransform, useMotionValueEvent } from 'framer-motion';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface KpiCardProps {
   label: string;
@@ -20,6 +21,7 @@ export function KpiCard({
   gradient = 'from-blue-400 to-indigo-400',
   icon: Icon
 }: KpiCardProps) {
+  const { theme } = useTheme();
   const [prevValue, setPrevValue] = useState(value);
   const [deltaColor, setDeltaColor] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
@@ -74,11 +76,11 @@ export function KpiCard({
     if (value !== prevValue && shouldAnimate) {
       setIsUpdating(true);
       
-      // Determine delta color
+      // Determine delta color (theme-aware)
       if (value > prevValue) {
-        setDeltaColor('text-[#34D399]'); // mint for up
+        setDeltaColor(theme === 'dark' ? 'text-[#34D399]' : 'text-emerald-700'); // mint/emerald for up
       } else if (value < prevValue) {
-        setDeltaColor('text-[#FCA5A5]'); // coral for down
+        setDeltaColor(theme === 'dark' ? 'text-[#FCA5A5]' : 'text-red-600'); // coral/red for down
       }
       
       // Flash effect duration
@@ -92,7 +94,7 @@ export function KpiCard({
       // Immediate update for reduced motion
       setPrevValue(value);
     }
-  }, [value, prevValue, shouldAnimate]);
+  }, [value, prevValue, shouldAnimate, theme]);
 
   // Sheen sweep effect
   useEffect(() => {
@@ -127,6 +129,22 @@ export function KpiCard({
     }
     return Math.round(value).toLocaleString();
   };
+  
+  // Theme-aware gradient for value text
+  const getValueGradient = () => {
+    if (theme === 'light') {
+      // Darker gradients for light mode (better contrast on white background)
+      const lightGradients: Record<string, string> = {
+        'from-blue-400 to-indigo-400': 'from-blue-600 to-indigo-700',
+        'from-emerald-400 to-emerald-500': 'from-emerald-600 to-green-700',
+        'from-purple-400 to-purple-500': 'from-purple-600 to-pink-700',
+        'from-amber-400 to-orange-400': 'from-amber-600 to-orange-700',
+      };
+      return lightGradients[gradient] || 'from-gray-700 to-gray-900';
+    }
+    return gradient; // Use original gradient for dark mode
+  };
+  
   return (
     <motion.div
       ref={cardRef}
@@ -145,9 +163,10 @@ export function KpiCard({
         y: -2, 
         transition: { duration: 0.12 }
       }}
-      className={`p-6 bg-slate-800/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 
-                shadow-sm hover:shadow-lg hover:ring-2 hover:ring-white/20 
-                transition-all duration-200 relative overflow-hidden group ${className}`}
+      className={`p-6 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-lg transition-all duration-200 relative overflow-hidden group ${className}
+                ${theme === 'dark' 
+                  ? 'bg-slate-800/50 border border-slate-700/50 hover:ring-2 hover:ring-white/20' 
+                  : 'bg-white/80 border border-gray-200/70 hover:ring-2 hover:ring-gray-300/50'}`}
     >
       {/* Sheen overlay */}
       <div className="absolute inset-0 opacity-0 pointer-events-none">
@@ -173,7 +192,7 @@ export function KpiCard({
         <div className="text-center">
           <motion.span 
             className={`text-3xl font-bold tabular-nums transition-colors duration-250 ${
-              deltaColor || `bg-gradient-to-r ${gradient} bg-clip-text text-transparent`
+              deltaColor || `bg-gradient-to-r ${getValueGradient()} bg-clip-text text-transparent`
             }`}
             aria-live="polite"
            aria-label={`${label} updated to ${formatDisplayValue(value)}${suffix}`}
@@ -181,7 +200,7 @@ export function KpiCard({
            {currentDisplayValue}
             {suffix}
           </motion.span>
-          <div className="text-slate-200 font-medium text-sm mt-1">
+          <div className={`font-medium text-sm mt-1 ${theme === 'dark' ? 'text-slate-200' : 'text-gray-700'}`}>
             {label}
           </div>
         </div>
