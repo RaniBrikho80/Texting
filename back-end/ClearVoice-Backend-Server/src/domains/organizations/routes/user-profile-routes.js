@@ -1,5 +1,5 @@
 import express from 'express';
-import { logImportant, logError, logInfo } from '../../../logger.js';
+import { logImportant, logError, logInfo } from '../../../shared/logger.js';
 import { createClient } from '@supabase/supabase-js';
 
 const router = express.Router();
