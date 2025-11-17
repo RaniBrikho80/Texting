@@ -82,7 +82,7 @@ class CampaignTransfersService {
 
             const callSids = campaignCalls.map(c => c.call_sid);
 
-            // Step 2: Query call_transfers with filters
+            // Step 2: Query call_transfers with filters and pagination in single request
             let query = this.supabase
                 .from('call_transfers')
                 .select(`
@@ -104,8 +104,7 @@ class CampaignTransfersService {
                     created_at
                 `, { count: 'exact' })
                 .eq('organization_id', organizationId)
-                .in('call_sid', callSids)
-                .order(sortBy, { ascending: sortOrder === 'asc' });
+                .in('call_sid', callSids);
 
             // Apply filters
             if (startDate) {
@@ -121,17 +120,13 @@ class CampaignTransfersService {
                 query = query.eq('transfer_mode', transferMode);
             }
 
-            // Get total count first
-            const { count: totalCount, error: countError } = await query;
-            
-            if (countError) {
-                logError('CampaignTransfersService', 'Error counting transfers:', countError);
-                throw countError;
-            }
+            // Apply sorting and pagination
+            query = query
+                .order(sortBy, { ascending: sortOrder === 'asc' })
+                .range(offset, offset + pageSize - 1);
 
-            // Then get paginated results
-            query = query.range(offset, offset + pageSize - 1);
-            const { data: transfers, error: transfersError } = await query;
+            // Execute query once with count
+            const { data: transfers, count: totalCount, error: transfersError } = await query;
 
             if (transfersError) {
                 logError('CampaignTransfersService', 'Error fetching transfers:', transfersError);
@@ -176,6 +171,7 @@ class CampaignTransfersService {
             const { data: calls, error: callsError } = await this.supabase
                 .from('calls')
                 .select(`
+                    id,
                     call_sid,
                     to_number,
                     duration,
@@ -205,6 +201,8 @@ class CampaignTransfersService {
                 
                 return {
                     ...transfer,
+                    // Add call ID for CallDetailsDrawer
+                    call_id: call?.id || null,
                     // Add call details
                     call_duration: call?.duration || null,
                     call_status: call?.status || null,

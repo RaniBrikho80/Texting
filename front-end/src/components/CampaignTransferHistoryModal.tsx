@@ -59,7 +59,7 @@ export function CampaignTransferHistoryModal({
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
 
   // Call details drawer
-  const [selectedCallSid, setSelectedCallSid] = useState<string | null>(null);
+  const [selectedCallId, setSelectedCallId] = useState<string | null>(null);
   const [showCallDetails, setShowCallDetails] = useState(false);
 
   useEffect(() => {
@@ -117,7 +117,7 @@ export function CampaignTransferHistoryModal({
   };
 
   const handleViewTransfer = (transfer: CampaignTransferRecord) => {
-    setSelectedCallSid(transfer.call_sid);
+    setSelectedCallId(transfer.call_id || null);
     setShowCallDetails(true);
   };
 
@@ -435,14 +435,14 @@ export function CampaignTransferHistoryModal({
       </AnimatePresence>
 
       {/* Call Details Drawer */}
-      {selectedCallSid && (
+      {selectedCallId && (
         <CallDetailsDrawer
           isOpen={showCallDetails}
           onClose={() => {
             setShowCallDetails(false);
-            setSelectedCallSid(null);
+            setSelectedCallId(null);
           }}
-          callId={selectedCallSid}
+          callId={selectedCallId}
         />
       )}
     </>
