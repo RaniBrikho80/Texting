@@ -592,7 +592,15 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
       
       // Upload lead list if provided and parsed
       if (parsedLeads.length > 0 && result.campaign?.id) {
-        await uploadParsedLeads(result.campaign.id);
+        setLeadListUploading(true);
+        try {
+          await uploadParsedLeads(result.campaign.id);
+        } catch (uploadError) {
+          console.error('Error uploading leads:', uploadError);
+          setLeadListUploading(false);
+          throw new Error(`Campaign created, but lead upload failed: ${uploadError instanceof Error ? uploadError.message : 'Unknown error'}. Please try uploading leads manually.`);
+        }
+        setLeadListUploading(false);
       }
 
       onSuccess();
@@ -621,66 +629,58 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
       organizationId: organization?.id
     });
     
-    setLeadListUploading(true);
-    try {
-      const token = localStorage.getItem('jwt_token');
-      
-      if (!organization?.id) {
-        throw new Error('Organization context is missing. Please refresh the page and try again.');
-      }
-      
-      // Transform AI-parsed leads to backend format
-      const formattedLeads = parsedLeads.map(lead => ({
-        name: `${lead.firstName} ${lead.lastName}`.trim() || '',
-        phone_number: lead.phoneNumber || '',
-        email: lead.emailAddress || '',
-        company: lead.companyName || '',
-        address: lead.address || '',
-        notes: lead.notes || ''
-      })).filter(lead => lead.phone_number); // Only include leads with phone numbers
-      
-      if (formattedLeads.length === 0) {
-        throw new Error('No valid leads found with phone numbers.');
-      }
-      
-      console.log(`[uploadParsedLeads] Uploading ${formattedLeads.length} leads in single request (backend handles internal batching)`);
-      
-      // Send all leads in one request - backend handles internal batching
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaignId}/leads`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'X-Organization-ID': organization.id,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ leads: formattedLeads })
-      });
-      
-      if (!response.ok) {
-        let errorMessage = `Failed to upload leads (HTTP ${response.status})`;
-        try {
-          const errorData = await response.json();
-          errorMessage = errorData.message || errorData.error || errorMessage;
-        } catch (e) {
-          // Response wasn't JSON, try to get text
-          try {
-            const errorText = await response.text();
-            if (errorText) errorMessage = errorText;
-          } catch (textError) {
-            // Couldn't parse response at all
-          }
-        }
-        throw new Error(errorMessage);
-      }
-      
-      const result = await response.json();
-      console.log(`Successfully uploaded ${result.leads?.uploaded || formattedLeads.length} AI-parsed leads to campaign`);
-    } catch (error) {
-      console.error('Error uploading AI-parsed leads:', error);
-      setError(`Lead upload failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    } finally {
-      setLeadListUploading(false);
+    const token = localStorage.getItem('jwt_token');
+    
+    if (!organization?.id) {
+      throw new Error('Organization context is missing. Please refresh the page and try again.');
     }
+    
+    // Transform AI-parsed leads to backend format
+    const formattedLeads = parsedLeads.map(lead => ({
+      name: `${lead.firstName} ${lead.lastName}`.trim() || '',
+      phone_number: lead.phoneNumber || '',
+      email: lead.emailAddress || '',
+      company: lead.companyName || '',
+      address: lead.address || '',
+      notes: lead.notes || ''
+    })).filter(lead => lead.phone_number); // Only include leads with phone numbers
+    
+    if (formattedLeads.length === 0) {
+      throw new Error('No valid leads found with phone numbers.');
+    }
+    
+    console.log(`[uploadParsedLeads] Uploading ${formattedLeads.length} leads in single request (backend handles internal batching)`);
+    
+    // Send all leads in one request - backend handles internal batching
+    const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/campaigns/${campaignId}/leads`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'X-Organization-ID': organization.id,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ leads: formattedLeads })
+    });
+    
+    if (!response.ok) {
+      let errorMessage = `Failed to upload leads (HTTP ${response.status})`;
+      try {
+        const errorData = await response.json();
+        errorMessage = errorData.message || errorData.error || errorMessage;
+      } catch (e) {
+        // Response wasn't JSON, try to get text
+        try {
+          const errorText = await response.text();
+          if (errorText) errorMessage = errorText;
+        } catch (textError) {
+          // Couldn't parse response at all
+        }
+      }
+      throw new Error(errorMessage);
+    }
+    
+    const result = await response.json();
+    console.log(`Successfully uploaded ${result.leads?.uploaded || formattedLeads.length} AI-parsed leads to campaign`);
   };
 
   const resetForm = () => {
