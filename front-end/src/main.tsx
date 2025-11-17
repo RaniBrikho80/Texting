@@ -89,10 +89,10 @@ createRoot(document.getElementById("root")!).render(
                             />
                             <Route
                               path="/"
-                              element={<Navigate to="/transfers" replace />}
+                              element={<Navigate to="/dashboard" replace />}
                             />
                             <Route
-                              path="/transfers"
+                              path="/dashboard"
                               element={<UserDashboard />}
                             />
                             <Route path="/agent" element={<Agent />} />

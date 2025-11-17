@@ -69,9 +69,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     // 2. Organization is selected
     // 3. We have a saved route
     // 4. Current path is default route (excluding overview-dashboard to prevent immediate redirects)
-    if (user && organization && lastRoute && (location.pathname === '/' || location.pathname === '/transfers')) {
+    if (user && organization && lastRoute && (location.pathname === '/' || location.pathname === '/dashboard')) {
       navigate(lastRoute, { replace: true });
-    } else if (user && organization && (location.pathname === '/' || location.pathname === '/transfers')) {
+    } else if (user && organization && (location.pathname === '/' || location.pathname === '/dashboard')) {
       // If no saved route but user is authenticated and has an organization, go to overview dashboard
       navigate('/overview-dashboard', { replace: true });
     }
