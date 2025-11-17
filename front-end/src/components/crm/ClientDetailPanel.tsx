@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   X, 
@@ -11,7 +11,10 @@ import {
   Activity,
   FileText,
   AlertCircle,
-  Clock
+  Clock,
+  Edit2,
+  Save,
+  XCircle
 } from 'lucide-react';
 import { CRMClient, STATUS_COLORS, ClientStatus } from '../../types/crm';
 import { CommunicationHub } from './CommunicationHub';
@@ -26,8 +29,40 @@ type TabType = 'overview' | 'communications' | 'financial' | 'activity';
 
 export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanelProps) {
   const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const [draftClient, setDraftClient] = useState<CRMClient>(client);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  
+  useEffect(() => {
+    if (isOpen) {
+      setDraftClient(client);
+      setIsEditing(false);
+    }
+  }, [client, isOpen]);
   
   const statusColors = STATUS_COLORS[client.status as ClientStatus] || STATUS_COLORS.Lead;
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    try {
+      console.log('Saving client updates:', draftClient);
+      await new Promise(resolve => setTimeout(resolve, 500));
+      setIsEditing(false);
+    } catch (error) {
+      console.error('Failed to save client:', error);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleCancel = () => {
+    setDraftClient(client);
+    setIsEditing(false);
+  };
+
+  const updateField = (field: keyof CRMClient, value: any) => {
+    setDraftClient(prev => ({ ...prev, [field]: value }));
+  };
 
   const formatCurrency = (value: number | null | undefined) => {
     if (!value) return '-';
@@ -99,15 +134,56 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
                     )}
                   </div>
                 </div>
-                <motion.button
-                  whileHover={{ scale: 1.1, rotate: 90 }}
-                  whileTap={{ scale: 0.9 }}
-                  onClick={onClose}
-                  className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/50 
-                           rounded-lg transition-all duration-200"
-                >
-                  <X className="w-6 h-6" />
-                </motion.button>
+                <div className="flex items-center gap-2">
+                  {isEditing ? (
+                    <>
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={handleSave}
+                        disabled={isSaving}
+                        className="flex items-center gap-2 px-4 py-2 bg-emerald-500/20 hover:bg-emerald-500/30 
+                                 text-emerald-300 rounded-lg border border-emerald-400/50 transition-all duration-200
+                                 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <Save className="w-4 h-4" />
+                        {isSaving ? 'Saving...' : 'Save'}
+                      </motion.button>
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={handleCancel}
+                        disabled={isSaving}
+                        className="flex items-center gap-2 px-4 py-2 bg-slate-700/50 hover:bg-slate-700 
+                                 text-slate-300 rounded-lg border border-slate-600 transition-all duration-200
+                                 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <XCircle className="w-4 h-4" />
+                        Cancel
+                      </motion.button>
+                    </>
+                  ) : (
+                    <motion.button
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => setIsEditing(true)}
+                      className="flex items-center gap-2 px-4 py-2 bg-blue-500/20 hover:bg-blue-500/30 
+                               text-blue-300 rounded-lg border border-blue-400/50 transition-all duration-200"
+                    >
+                      <Edit2 className="w-4 h-4" />
+                      Edit
+                    </motion.button>
+                  )}
+                  <motion.button
+                    whileHover={{ scale: 1.1, rotate: 90 }}
+                    whileTap={{ scale: 0.9 }}
+                    onClick={onClose}
+                    className="p-2 text-slate-400 hover:text-white hover:bg-slate-700/50 
+                             rounded-lg transition-all duration-200"
+                  >
+                    <X className="w-6 h-6" />
+                  </motion.button>
+                </div>
               </div>
 
               <div className="flex gap-2 overflow-x-auto">
@@ -135,7 +211,10 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6">
+            <div 
+              className="flex-1 overflow-y-auto p-6"
+              onClick={(e) => e.stopPropagation()}
+            >
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeTab}
@@ -157,9 +236,22 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
                         <div className="grid grid-cols-1 gap-4">
                           <div>
                             <label className="text-sm text-slate-400 mb-1 block">Contact Person</label>
-                            <div className="text-white font-medium">
-                              {client.contact_person || '-'}
-                            </div>
+                            {isEditing ? (
+                              <input
+                                type="text"
+                                value={draftClient.contact_person || ''}
+                                onChange={(e) => updateField('contact_person', e.target.value)}
+                                onClick={(e) => e.stopPropagation()}
+                                className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600 rounded-lg
+                                         text-white placeholder-slate-400 focus:outline-none focus:ring-2 
+                                         focus:ring-blue-500/50 focus:border-blue-500 transition-all"
+                                placeholder="Enter contact person name"
+                              />
+                            ) : (
+                              <div className="text-white font-medium">
+                                {client.contact_person || '-'}
+                              </div>
+                            )}
                           </div>
                           
                           <div>
@@ -167,14 +259,27 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
                               <Mail className="w-4 h-4" />
                               Email
                             </label>
-                            <div className="text-white font-medium">
-                              {client.email ? (
-                                <a href={`mailto:${client.email}`} 
-                                   className="text-blue-400 hover:text-blue-300 transition-colors">
-                                  {client.email}
-                                </a>
-                              ) : '-'}
-                            </div>
+                            {isEditing ? (
+                              <input
+                                type="email"
+                                value={draftClient.email || ''}
+                                onChange={(e) => updateField('email', e.target.value)}
+                                onClick={(e) => e.stopPropagation()}
+                                className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600 rounded-lg
+                                         text-white placeholder-slate-400 focus:outline-none focus:ring-2 
+                                         focus:ring-blue-500/50 focus:border-blue-500 transition-all"
+                                placeholder="email@example.com"
+                              />
+                            ) : (
+                              <div className="text-white font-medium">
+                                {client.email ? (
+                                  <a href={`mailto:${client.email}`} 
+                                     className="text-blue-400 hover:text-blue-300 transition-colors">
+                                    {client.email}
+                                  </a>
+                                ) : '-'}
+                              </div>
+                            )}
                           </div>
                           
                           <div>
@@ -182,14 +287,27 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
                               <Phone className="w-4 h-4" />
                               Phone
                             </label>
-                            <div className="text-white font-medium">
-                              {client.phone ? (
-                                <a href={`tel:${client.phone}`} 
-                                   className="text-blue-400 hover:text-blue-300 transition-colors">
-                                  {client.phone}
-                                </a>
-                              ) : '-'}
-                            </div>
+                            {isEditing ? (
+                              <input
+                                type="tel"
+                                value={draftClient.phone || ''}
+                                onChange={(e) => updateField('phone', e.target.value)}
+                                onClick={(e) => e.stopPropagation()}
+                                className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600 rounded-lg
+                                         text-white placeholder-slate-400 focus:outline-none focus:ring-2 
+                                         focus:ring-blue-500/50 focus:border-blue-500 transition-all"
+                                placeholder="+1 (555) 123-4567"
+                              />
+                            ) : (
+                              <div className="text-white font-medium">
+                                {client.phone ? (
+                                  <a href={`tel:${client.phone}`} 
+                                     className="text-blue-400 hover:text-blue-300 transition-colors">
+                                    {client.phone}
+                                  </a>
+                                ) : '-'}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -235,16 +353,42 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
                         <div className="grid grid-cols-1 gap-4">
                           <div>
                             <label className="text-sm text-slate-400 mb-1 block">Next Action Required</label>
-                            <div className="text-white font-medium">
-                              {client.next_action_required}
-                            </div>
+                            {isEditing ? (
+                              <input
+                                type="text"
+                                value={draftClient.next_action_required || ''}
+                                onChange={(e) => updateField('next_action_required', e.target.value)}
+                                onClick={(e) => e.stopPropagation()}
+                                className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600 rounded-lg
+                                         text-white placeholder-slate-400 focus:outline-none focus:ring-2 
+                                         focus:ring-blue-500/50 focus:border-blue-500 transition-all"
+                                placeholder="Describe the next action"
+                              />
+                            ) : (
+                              <div className="text-white font-medium">
+                                {client.next_action_required}
+                              </div>
+                            )}
                           </div>
                           
                           <div>
                             <label className="text-sm text-slate-400 mb-1 block">Action Owner</label>
-                            <div className="text-white font-medium">
-                              {client.action_owner || '-'}
-                            </div>
+                            {isEditing ? (
+                              <input
+                                type="text"
+                                value={draftClient.action_owner || ''}
+                                onChange={(e) => updateField('action_owner', e.target.value)}
+                                onClick={(e) => e.stopPropagation()}
+                                className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600 rounded-lg
+                                         text-white placeholder-slate-400 focus:outline-none focus:ring-2 
+                                         focus:ring-blue-500/50 focus:border-blue-500 transition-all"
+                                placeholder="Enter owner name"
+                              />
+                            ) : (
+                              <div className="text-white font-medium">
+                                {client.action_owner || '-'}
+                              </div>
+                            )}
                           </div>
                           
                           <div className="grid grid-cols-2 gap-4">

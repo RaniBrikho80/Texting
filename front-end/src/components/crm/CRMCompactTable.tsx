@@ -128,6 +128,13 @@ export function CRMCompactTable({ clients, onClientClick }: CRMCompactTableProps
 
                   <td className="px-6 py-4 relative">
                     <motion.div
+                      className="absolute inset-0 -z-10 bg-gradient-to-r from-blue-500/5 to-indigo-500/5
+                               pointer-events-none rounded-lg"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: isHovered ? 1 : 0 }}
+                      transition={{ duration: 0.2 }}
+                    />
+                    <motion.div
                       initial={{ opacity: 0, x: 20 }}
                       animate={{ 
                         opacity: isHovered ? 1 : 0,
@@ -170,14 +177,6 @@ export function CRMCompactTable({ clients, onClientClick }: CRMCompactTableProps
                       </motion.button>
                     </motion.div>
                   </td>
-
-                  <motion.div
-                    className="absolute inset-0 -z-10 bg-gradient-to-r from-blue-500/5 to-indigo-500/5
-                             pointer-events-none rounded-lg"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: isHovered ? 1 : 0 }}
-                    transition={{ duration: 0.2 }}
-                  />
                 </motion.tr>
               );
             })}
