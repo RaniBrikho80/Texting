@@ -143,6 +143,7 @@ import salesforceAdminRoutes from './src/domains/integrations/routes/salesforce-
 import salesforceIntakeRoutes from './src/domains/integrations/routes/salesforce-intake-routes.js';
 import salesforceRetryProcessor from './src/domains/integrations/services/SalesforceRetryProcessor.js';
 import vicidialRoutes from './src/domains/integrations/routes/vicidial-routes.js';
+import campaignTransfersRoutes from './src/domains/campaigns/routes/campaign-transfers-routes.js';
 import { initializeSupportSocket } from './src/domains/support/services/support-socket-handler.js';
 import { startAIFallbackMonitoring } from './src/domains/support/services/ai-fallback-service.js';
 const { VoiceResponse } = twilio.twiml;
@@ -1097,6 +1098,7 @@ await autodialer.StopAllOrgs(); // Call the new method to ensure all autodialers
 // Remove the old mass-call endpoint and replace with new autodialer routes
 app.use('/api/v1/autodialer', authenticateToken, autodialerRoutes); // Added authenticateToken middleware
 app.use('/api/v1/campaigns', authenticateToken, campaignRoutes); // Campaign management routes
+app.use('/api/v1/campaigns', authenticateToken, campaignTransfersRoutes); // Campaign transfer history routes
 app.use('/api/v1/ai-agents', aiAgentsRouter); // No auth middleware - /incoming endpoint is a Twilio webhook
 app.use('/api/v1', voiceRoutes); // Voice library routes
 app.use('/api/v1/ai-scheduler', aiSchedulerRouter);
