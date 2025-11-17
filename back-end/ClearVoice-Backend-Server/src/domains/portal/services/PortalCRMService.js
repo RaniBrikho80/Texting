@@ -23,6 +23,30 @@ export class PortalCRMService {
       }
     );
   }
+
+  /**
+   * Calculate days since last contact
+   */
+  _calculateDaysSinceContact(lastContactDate) {
+    if (!lastContactDate) return null;
+    const today = new Date();
+    const contactDate = new Date(lastContactDate);
+    const diffTime = today - contactDate;
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays;
+  }
+
+  /**
+   * Add calculated fields to client records
+   */
+  _enrichClientData(clients) {
+    if (!clients) return [];
+    const clientArray = Array.isArray(clients) ? clients : [clients];
+    return clientArray.map(client => ({
+      ...client,
+      days_since_contact: this._calculateDaysSinceContact(client.last_contact_date)
+    }));
+  }
   /**
    * Get all clients for an organization
    */
@@ -78,8 +102,11 @@ export class PortalCRMService {
         throw error;
       }
 
-      logInfo('PortalCRMService', `Retrieved ${data?.length || 0} clients`);
-      return data || [];
+      // Add calculated fields
+      const enrichedData = this._enrichClientData(data);
+
+      logInfo('PortalCRMService', `Retrieved ${enrichedData?.length || 0} clients`);
+      return enrichedData;
     } catch (error) {
       logError('PortalCRMService', `Failed to get clients: ${error.message}`);
       throw error;
@@ -111,7 +138,9 @@ export class PortalCRMService {
         throw new Error('Client not found');
       }
 
-      return data;
+      // Add calculated fields
+      const enrichedData = this._enrichClientData([data])[0];
+      return enrichedData;
     } catch (error) {
       logError('PortalCRMService', `Failed to get client: ${error.message}`);
       throw error;
@@ -170,7 +199,10 @@ export class PortalCRMService {
       }
 
       logInfo('PortalCRMService', `Created client: ${data.client_name} (${data.client_id})`);
-      return data;
+      
+      // Add calculated fields
+      const enrichedData = this._enrichClientData([data])[0];
+      return enrichedData;
     } catch (error) {
       logError('PortalCRMService', `Failed to create client: ${error.message}`);
       throw error;
@@ -212,7 +244,10 @@ export class PortalCRMService {
       }
 
       logInfo('PortalCRMService', `Updated client: ${data.client_name} (${data.client_id})`);
-      return data;
+      
+      // Add calculated fields
+      const enrichedData = this._enrichClientData([data])[0];
+      return enrichedData;
     } catch (error) {
       logError('PortalCRMService', `Failed to update client: ${error.message}`);
       throw error;

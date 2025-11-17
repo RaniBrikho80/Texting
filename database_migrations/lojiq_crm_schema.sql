@@ -31,15 +31,6 @@ CREATE TABLE IF NOT EXISTS public.lojiq_clients (
   due_date DATE,
   last_contact_date DATE,
   
-  -- Calculated field (computed from last_contact_date)
-  days_since_contact INTEGER GENERATED ALWAYS AS (
-    CASE 
-      WHEN last_contact_date IS NOT NULL 
-      THEN (CURRENT_DATE - last_contact_date)::INTEGER
-      ELSE NULL
-    END
-  ) STORED,
-  
   -- Revenue and Notes
   revenue_status VARCHAR(50),
   blockers_issues TEXT,
