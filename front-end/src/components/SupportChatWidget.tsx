@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCircle, X, Send, Minimize2, User, Bot, XCircle } from 'lucide-react';
-import { io, Socket } from 'socket.io-client';
+import { useSocket } from '../contexts/SocketContext';
 import { useAuth } from '../lib/auth';
 import { useOrganization } from '../lib/context';
 import ReopenTicketModal from './ReopenTicketModal';
@@ -35,7 +35,7 @@ const SupportChatWidget: React.FC = () => {
   const [showReopenModal, setShowReopenModal] = useState(false);
   const [closedTicket, setClosedTicket] = useState<Ticket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const socketRef = useRef<Socket | null>(null);
+  const { on, off, emit, isConnected } = useSocket();
   const { user } = useAuth();
   const { currentOrganizationId: organizationId } = useOrganization();
 
@@ -109,37 +109,23 @@ const SupportChatWidget: React.FC = () => {
     }
   };
 
-  // Initialize Socket.io connection
+  // Initialize Socket.io event listeners
   useEffect(() => {
     if (!user || !organizationId) return;
 
-    const token = localStorage.getItem('jwt_token');
-    const socket = io(`${API_BASE_URL}/support`, {
-      path: '/api/v1/socket.io/',
-      auth: {
-        token
-      },
-      query: {
-        organizationId
-      }
-    });
+    // Join current ticket room if we have one
+    if (currentTicket) {
+      emit('join_ticket', currentTicket.id);
+    }
 
-    socket.on('connect', () => {
-      console.log('[SupportChat] Socket connected');
-      // Join current ticket room if we have one
-      if (currentTicket) {
-        socket.emit('join_ticket', currentTicket.id);
-      }
-    });
-
-    socket.on('support:new_message', (message: Message) => {
+    const handleNewMessage = (message: Message) => {
       setMessages(prev => [...prev, message]);
       if (!isOpen) {
         setUnreadCount(prev => prev + 1);
       }
-    });
+    };
 
-    socket.on('support:ai_joined', () => {
+    const handleAIJoined = () => {
       setMessages(prev => [...prev, {
         id: Date.now().toString(),
         sender_type: 'ai',
@@ -147,9 +133,9 @@ const SupportChatWidget: React.FC = () => {
         message_text: 'AI Assistant has joined the conversation and will help you shortly.',
         created_at: new Date().toISOString()
       }]);
-    });
+    };
 
-    socket.on('support:ticket_closed', (data: { ticketId: string; closedBy: string; allowReopen: boolean }) => {
+    const handleTicketClosed = (data: { ticketId: string; closedBy: string; allowReopen: boolean }) => {
       if (data.ticketId === currentTicket?.id) {
         const updatedTicket = { 
           ...currentTicket, 
@@ -175,9 +161,9 @@ const SupportChatWidget: React.FC = () => {
           setClosedTicket(updatedTicket);
         }
       }
-    });
+    };
 
-    socket.on('support:ticket_reopened', (data: { ticketId: string }) => {
+    const handleTicketReopened = (data: { ticketId: string }) => {
       if (data.ticketId === currentTicket?.id) {
         setCurrentTicket(prev => prev ? { ...prev, status: 'open' } : null);
         
@@ -190,14 +176,20 @@ const SupportChatWidget: React.FC = () => {
           created_at: new Date().toISOString()
         }]);
       }
-    });
+    };
 
-    socketRef.current = socket;
+    on('support:new_message', handleNewMessage);
+    on('support:ai_joined', handleAIJoined);
+    on('support:ticket_closed', handleTicketClosed);
+    on('support:ticket_reopened', handleTicketReopened);
 
     return () => {
-      socket.disconnect();
+      off('support:new_message', handleNewMessage);
+      off('support:ai_joined', handleAIJoined);
+      off('support:ticket_closed', handleTicketClosed);
+      off('support:ticket_reopened', handleTicketReopened);
     };
-  }, [user, organizationId, isOpen, currentTicket?.id]);
+  }, [user, organizationId, isOpen, currentTicket?.id, on, off, emit]);
 
   // Create new ticket
   const createTicket = async () => {
@@ -225,7 +217,7 @@ const SupportChatWidget: React.FC = () => {
       setCurrentTicket(data.ticket);
       
       // Join ticket room
-      socketRef.current?.emit('join_ticket', data.ticket.id);
+      emit('join_ticket', data.ticket.id);
 
       // Add initial message to UI
       if (inputMessage) {
@@ -330,7 +322,7 @@ const SupportChatWidget: React.FC = () => {
       if (data.ticket) {
         setCurrentTicket(data.ticket);
         await loadTicketMessages(data.ticket.id);
-        socketRef.current?.emit('join_ticket', data.ticket.id);
+        emit('join_ticket', data.ticket.id);
       }
 
       setShowReopenModal(false);

@@ -19,7 +19,7 @@ import {
   Loader2
 } from 'lucide-react';
 import { supabase } from '../../../lib/supabase';
-import { io, Socket } from 'socket.io-client';
+import { useSocket } from '../../../contexts/SocketContext';
 
 interface CallData {
   call_sid: string;
@@ -64,9 +64,8 @@ const LiveCampaignMonitor: React.FC = () => {
   const [stats, setStats] = useState<LiveStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [socketConnected, setSocketConnected] = useState(false);
+  const { on, off, emit, isConnected } = useSocket();
   const [expandedOrgs, setExpandedOrgs] = useState<Set<string>>(new Set());
-  const socketRef = useRef<Socket | null>(null);
   const fetchIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Load test state
@@ -120,92 +119,67 @@ const LiveCampaignMonitor: React.FC = () => {
     }
   };
 
-  // Initialize Socket.io connection
+  // Initialize Socket.io event listeners
   useEffect(() => {
-    const initializeSocket = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) {
-        console.error('[LiveCampaignMonitor] No session token available');
-        return;
-      }
+    console.log('[LiveCampaignMonitor] Setting up Socket.io listeners');
+    
+    // Join the master admin monitor room
+    emit('join-master-admin-monitor');
 
-      // Connect to Socket.io (uses same origin, Vite proxy will forward to backend)
-      console.log('[LiveCampaignMonitor] Initializing Socket.io connection');
-      
-      const socket = io({
-        path: '/api/v1/socket.io/',
-        auth: {
-          token: session.access_token
-        },
-        transports: ['websocket', 'polling']
-      });
-
-      socketRef.current = socket;
-
-      socket.on('connect', () => {
-        console.log('[LiveCampaignMonitor] Socket.io connected');
-        setSocketConnected(true);
-        
-        // Join the master admin monitor room
-        socket.emit('join-master-admin-monitor');
-      });
-
-      socket.on('disconnect', () => {
-        console.log('[LiveCampaignMonitor] Socket.io disconnected');
-        setSocketConnected(false);
-      });
-
-      socket.on('master-admin:monitor-joined', (data) => {
-        console.log('[LiveCampaignMonitor] Successfully joined monitor room', data);
-      });
-
-      socket.on('master-admin:monitor-error', (data) => {
-        console.error('[LiveCampaignMonitor] Monitor room error:', data);
-        setError(data.error || 'Failed to join monitor room');
-      });
-
-      // Listen for real-time call events
-      socket.on('campaign:call:started', (event) => {
-        console.log('[LiveCampaignMonitor] Call started:', event);
-        fetchStats(); // Refresh stats when call starts
-      });
-
-      socket.on('campaign:call:updated', (event) => {
-        console.log('[LiveCampaignMonitor] Call updated:', event);
-        // Update specific call in state without full refresh
-        updateCallInState(event);
-      });
-
-      socket.on('campaign:call:ended', (event) => {
-        console.log('[LiveCampaignMonitor] Call ended:', event);
-        fetchStats(); // Refresh stats when call ends
-      });
-
-      socket.on('campaign:stats:refresh', (data) => {
-        console.log('[LiveCampaignMonitor] Stats refresh received:', data);
-        if (data.global_stats && data.organizations) {
-          setStats({
-            global_stats: data.global_stats,
-            organizations: data.organizations
-          });
-        }
-      });
-
-      return () => {
-        socket.emit('leave-master-admin-monitor');
-        socket.disconnect();
-      };
+    // Handle monitor room events
+    const handleMonitorJoined = (data: any) => {
+      console.log('[LiveCampaignMonitor] Successfully joined monitor room', data);
     };
 
-    initializeSocket();
+    const handleMonitorError = (data: any) => {
+      console.error('[LiveCampaignMonitor] Monitor room error:', data);
+      setError(data.error || 'Failed to join monitor room');
+    };
+
+    // Listen for real-time call events
+    const handleCallStarted = (event: any) => {
+      console.log('[LiveCampaignMonitor] Call started:', event);
+      fetchStats(); // Refresh stats when call starts
+    };
+
+    const handleCallUpdated = (event: any) => {
+      console.log('[LiveCampaignMonitor] Call updated:', event);
+      // Update specific call in state without full refresh
+      updateCallInState(event);
+    };
+
+    const handleCallEnded = (event: any) => {
+      console.log('[LiveCampaignMonitor] Call ended:', event);
+      fetchStats(); // Refresh stats when call ends
+    };
+
+    const handleStatsRefresh = (data: any) => {
+      console.log('[LiveCampaignMonitor] Stats refresh received:', data);
+      if (data.global_stats && data.organizations) {
+        setStats({
+          global_stats: data.global_stats,
+          organizations: data.organizations
+        });
+      }
+    };
+
+    on('master-admin:monitor-joined', handleMonitorJoined);
+    on('master-admin:monitor-error', handleMonitorError);
+    on('campaign:call:started', handleCallStarted);
+    on('campaign:call:updated', handleCallUpdated);
+    on('campaign:call:ended', handleCallEnded);
+    on('campaign:stats:refresh', handleStatsRefresh);
 
     return () => {
-      if (socketRef.current) {
-        socketRef.current.emit('leave-master-admin-monitor');
-        socketRef.current.disconnect();
-      }
+      emit('leave-master-admin-monitor');
+      off('master-admin:monitor-joined', handleMonitorJoined);
+      off('master-admin:monitor-error', handleMonitorError);
+      off('campaign:call:started', handleCallStarted);
+      off('campaign:call:updated', handleCallUpdated);
+      off('campaign:call:ended', handleCallEnded);
+      off('campaign:stats:refresh', handleStatsRefresh);
     };
-  }, []);
+  }, [on, off, emit, fetchStats]);
 
   // Fetch stats every 10 seconds as fallback (Socket.io should handle real-time)
   useEffect(() => {
@@ -440,10 +414,10 @@ const LiveCampaignMonitor: React.FC = () => {
             <Beaker className="w-5 h-5" />
             <span className="text-sm font-medium">Load Testing</span>
           </button>
-          <div className={`flex items-center gap-2 px-4 py-2 rounded-xl border ${socketConnected ? 'bg-green-500/10 border-green-500/30' : 'bg-red-500/10 border-red-500/30'}`}>
-            <Signal className={`w-5 h-5 ${socketConnected ? 'text-green-400' : 'text-red-400'}`} />
-            <span className={`text-sm font-medium ${socketConnected ? 'text-green-400' : 'text-red-400'}`}>
-              {socketConnected ? 'Live' : 'Disconnected'}
+          <div className={`flex items-center gap-2 px-4 py-2 rounded-xl border ${isConnected ? 'bg-green-500/10 border-green-500/30' : 'bg-red-500/10 border-red-500/30'}`}>
+            <Signal className={`w-5 h-5 ${isConnected ? 'text-green-400' : 'text-red-400'}`} />
+            <span className={`text-sm font-medium ${isConnected ? 'text-green-400' : 'text-red-400'}`}>
+              {isConnected ? 'Live' : 'Disconnected'}
             </span>
           </div>
         </div>
