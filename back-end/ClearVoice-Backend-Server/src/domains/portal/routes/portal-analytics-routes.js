@@ -2,6 +2,7 @@ import express from 'express';
 import { createClient } from '@supabase/supabase-js';
 import { PortalAnalyticsService } from '../services/PortalAnalyticsService.js';
 import { authenticateToken, requirePermission } from '../../../shared/middleware/auth.js';
+import { requirePortalAccess } from '../middleware/portalAccessMiddleware.js';
 
 const router = express.Router();
 
@@ -19,6 +20,10 @@ const supabase = createClient(
 
 // Initialize portal analytics service
 const portalAnalyticsService = new PortalAnalyticsService();
+
+// Apply authentication and portal access middleware to all routes
+router.use(authenticateToken);
+router.use(requirePortalAccess);
 
 // Error handling utility function
 const handleError = (res, error, message = 'An error occurred') => {

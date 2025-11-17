@@ -1,15 +1,22 @@
 import express from 'express';
 import { PortalCRMController } from '../controllers/PortalCRMController.js';
+import { PortalCommunicationsController } from '../controllers/PortalCommunicationsController.js';
 import { authenticateToken } from '../../../shared/middleware/auth.js';
+import { requirePortalAccess } from '../middleware/portalAccessMiddleware.js';
 import { logInfo, logDebug } from '../../../shared/logger.js';
 
 const router = express.Router();
 const crmController = new PortalCRMController();
+const communicationsController = new PortalCommunicationsController();
 
 // ============================================================================
 // PORTAL CRM ROUTES (for Client Success Portal)
-// All routes require authentication
+// All routes require authentication and portal access
 // ============================================================================
+
+// Apply authentication and portal access middleware to all routes
+router.use(authenticateToken);
+router.use(requirePortalAccess);
 
 /**
  * GET /api/v1/portal/crm/clients
@@ -82,6 +89,33 @@ router.get('/metrics', async (req, res) => {
 router.get('/filter-options', async (req, res) => {
   logDebug('PortalCRMRoutes', `GET /filter-options - User: ${req.user?.id}`);
   await crmController.getFilterOptions(req, res);
+});
+
+/**
+ * GET /api/v1/portal/clients/:clientId/communications
+ * Get all communications (calls and SMS) for a specific client
+ */
+router.get('/clients/:clientId/communications', async (req, res) => {
+  logDebug('PortalCRMRoutes', `GET /clients/${req.params.clientId}/communications - User: ${req.user?.id}`);
+  await communicationsController.getCommunications(req, res);
+});
+
+/**
+ * POST /api/v1/portal/clients/:clientId/sms
+ * Send an SMS message to a client
+ */
+router.post('/clients/:clientId/sms', async (req, res) => {
+  logDebug('PortalCRMRoutes', `POST /clients/${req.params.clientId}/sms - User: ${req.user?.id}`);
+  await communicationsController.sendSMS(req, res);
+});
+
+/**
+ * POST /api/v1/portal/clients/:clientId/call
+ * Initiate an AI call to a client
+ */
+router.post('/clients/:clientId/call', async (req, res) => {
+  logDebug('PortalCRMRoutes', `POST /clients/${req.params.clientId}/call - User: ${req.user?.id}`);
+  await communicationsController.initiateCall(req, res);
 });
 
 export default router;

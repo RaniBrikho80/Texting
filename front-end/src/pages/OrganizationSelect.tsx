@@ -5,6 +5,7 @@ import { useAuth, withTimeout } from '../lib/auth';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrganization } from '../lib/context';
 import { Organization } from '../types';
+import { hasPortalAccess } from '../lib/portalAccessControl';
 
 // Lazy load components for transition
 const ProgressBar = React.lazy(() => import('../components/ProgressBar').then(module => ({ default: module.ProgressBar })));
@@ -433,7 +434,7 @@ export function OrganizationSelect() {
                 </motion.button>
               )}
               
-              {isMasterAdmin && (
+              {hasPortalAccess(user) && (
                 <motion.button
                   onClick={() => navigate('/portal')}
                   whileHover={{ scale: 1.05, y: -2 }}
