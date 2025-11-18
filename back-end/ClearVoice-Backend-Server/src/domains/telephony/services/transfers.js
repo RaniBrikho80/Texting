@@ -1786,7 +1786,7 @@ class CallTracker {
         // Handle transfer history for transferred calls
         if (call.wasTransferred) {
             logDebug('TRANSFER_HISTORY', `Call ${callSid} was transferred, inserting transfer history`);
-            await insertTransferHistory(callSid, call);
+            await insertTransferHistory(callSid, call, organization_id);
         }
 
         // Store transferredTo agent info before potential call removal
