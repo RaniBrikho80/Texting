@@ -305,13 +305,13 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
               animate="visible"
               exit="exit"
               className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
-                       w-full h-full overflow-hidden shadow-[0_32px_80px_rgba(0,0,0,0.4)] flex flex-col"
+                       w-full max-h-[calc(100vh-4rem)] shadow-[0_32px_80px_rgba(0,0,0,0.4)] flex flex-col"
               onClick={(e) => e.stopPropagation()}
             >
             {/* Enhanced Header with animations */}
             <motion.div 
               variants={headerVariants}
-              className="p-8 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm relative overflow-hidden"
+              className="p-8 pt-10 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm relative overflow-visible"
             >
               {/* Animated background elements */}
               <div className="absolute inset-0 overflow-hidden">
