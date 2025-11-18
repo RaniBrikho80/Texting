@@ -1047,7 +1047,11 @@ export function CampaignDashboard() {
                   }
                   gradient="from-purple-400 to-indigo-400"
                   icon={Target}
-                  onClick={() => setShowTransferHistoryModal(true)}
+                  onClick={() => {
+                    console.log('[CampaignDashboard] Transfers clicked. activeCampaign:', activeCampaign);
+                    console.log('[CampaignDashboard] Setting showTransferHistoryModal to true');
+                    setShowTransferHistoryModal(true);
+                  }}
                 />
                 <KpiCard
                   label="Avg Duration"
