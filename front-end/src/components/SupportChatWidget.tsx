@@ -35,6 +35,7 @@ const SupportChatWidget: React.FC = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [showReopenModal, setShowReopenModal] = useState(false);
   const [closedTicket, setClosedTicket] = useState<Ticket | null>(null);
+  const [isReceptionistModalOpen, setIsReceptionistModalOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const socketRef = useRef<Socket | null>(null);
   const { user } = useAuth();
@@ -42,6 +43,18 @@ const SupportChatWidget: React.FC = () => {
   const { theme } = useTheme();
 
   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:6000';
+
+  // Listen for receptionist modal open/close events
+  useEffect(() => {
+    const handleReceptionistModalOpen = (e: CustomEvent) => {
+      setIsReceptionistModalOpen(e.detail.isOpen);
+    };
+
+    window.addEventListener('receptionist-modal-open', handleReceptionistModalOpen as EventListener);
+    return () => {
+      window.removeEventListener('receptionist-modal-open', handleReceptionistModalOpen as EventListener);
+    };
+  }, []);
 
   // Scroll to bottom of messages
   const scrollToBottom = () => {
@@ -399,6 +412,9 @@ const SupportChatWidget: React.FC = () => {
   };
 
   if (!user) return null;
+  
+  // Don't render if receptionist modal is open
+  if (isReceptionistModalOpen) return null;
 
   return (
     <>
