@@ -68,7 +68,7 @@ export const VoiceCard: React.FC<VoiceCardProps> = ({
   return (
     <div
       className={`
-        group relative overflow-hidden rounded-3xl h-[500px]
+        group relative overflow-hidden rounded-3xl h-[380px]
         transition-all duration-500 cursor-pointer
         ${isSelected 
           ? `border-3 ${colors.border} shadow-2xl shadow-${voice.voice_id}-500/30 -translate-y-2` 
