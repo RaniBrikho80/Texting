@@ -882,7 +882,10 @@ export function PotentialDeals() {
                           </div>
                           <div className="flex flex-col">
                             <span className="text-sm text-slate-400">
-                              {new Date(deal.timestamp).toLocaleTimeString([], { 
+                              {new Date(deal.timestamp).toLocaleDateString([], { 
+                                month: 'short', 
+                                day: 'numeric' 
+                              })}, {new Date(deal.timestamp).toLocaleTimeString([], { 
                                 hour: 'numeric', 
                                 minute: '2-digit' 
                               })}

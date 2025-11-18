@@ -64,9 +64,22 @@ Supabase (PostgreSQL) is the primary database, utilizing Row-Level Security (RLS
 - **WebSocket Performance**: Native binary packages (`bufferutil`, `utf-8-validate`) for improved WebSocket compression and validation performance.
 - **SuperCharged Voice Campaigns**: AI-powered SMS on voicemail feature - automatically sends personalized, unique SMS messages using AI when calls go to voicemail. Uses template variables ({{Random_Name}}, {{campaign_topic}}) and AI instructions to generate natural-sounding follow-up messages that increase conversion rates.
 
-- **Client Success Portal CRM**: **INTERNAL-ONLY** CRM system for Lojiq staff to track client organizations (PUFF, MortgagePros, etc.). Features spreadsheet-style interface, 18-field client tracking (contact info, financials, status, actions, dates), auto-calculated "Days Since Contact" field (calculated in backend), inline editing, color-coded statuses, summary metrics (Total Clients, MRR, Onboarding, Testing, High Priority, On Hold), advanced filtering/sorting. Uses RLS policies restricting access to users with super_admin/master_admin/lojiq_internal roles only. NOT organization-scoped - no organization_id column. Accessible without selecting an organization context.
+- **Client Success Portal CRM**: **INTERNAL-ONLY** CRM system for Lojiq staff to track client organizations. Redesigned with modern compact interface featuring:
+  - **Compact Table View**: Shows only essential columns (Client Name, Status, MRR, Contact Person, Next Action) with premium hover effects and inline quick-action buttons
+  - **Slide-out Detail Panel**: Comprehensive client view with 4 tabs:
+    - **Overview**: Complete client information with all 18 tracked fields
+    - **Communications**: Full bidirectional call/SMS history timeline with filtering, recording playback, and transcript viewing
+    - **Financial**: Billing, revenue, and contract details
+    - **Activity**: Timeline of all client interactions
+  - **Communication Hub**: Integrated Ultravox AI calling (one-click calls with pre-configured scripts: onboarding, support, demo, renewal, followup) and SMS composer with quick templates
+  - **Advanced Filtering/Sorting**: Filter by Status and Priority; Sort by Name, Status, MRR, Last Contact, Date Added with ascending/descending toggle
+  - **Role-Based Access Control**: Strict frontend and backend enforcement for super_admin, master_admin, and lojiq_internal roles with RLS policies
+  - **Backend Services**: PortalCommunicationsService handles AI calling, SMS messaging, and retrieves complete bidirectional communication history
+  - NOT organization-scoped - no organization_id column. Accessible without selecting an organization context.
 
 - **User Profile Settings**: Comprehensive personal account settings page accessible via icon-only section in the sidebar (profile icon + theme toggle). Six-tab interface covering Account Information (profile picture, name, email, phone, timezone, password change), Notification Preferences (campaign, lead, call, voicemail, SMS, system notifications with granular delivery and frequency controls), Communication Preferences (language, date/time format, default caller ID), Integration Settings (calendar and CRM connection management), Security & Privacy (2FA, active sessions, login history), and Accessibility options. Backend API at `/api/v1/user/*` with server-side validation and proper Supabase Admin API usage for password changes. Database tables: `user_preferences`, `user_notification_preferences`, `user_communication_preferences`.
+
+- **Custom Role Management System**: Multi-step Role Composer wizard for creating organization-scoped custom roles with granular permissions. Four-stage workflow: (1) Template Selection - choose from system templates, clone existing organization roles, or start from scratch; (2) Role Details - define role name and description with AI-powered description suggestions via OpenRouter (Gemini 2.0 Flash); (3) Permissions Management - select from categorized permissions with search, filtering, and bulk operations; (4) Review & Create - visual summary showing permission breakdown by category, stats dashboard, and role creation with automatic permission assignment. Features draft auto-save to localStorage, context-based state management via RoleComposerContext, real-time validation, and automatic roles list refresh on completion. Integrates seamlessly into UserManagement component with gradient-styled CTA button.
 
 
 ### Feature Specifications

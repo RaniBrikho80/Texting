@@ -534,3 +534,49 @@ export const vicidialApi = {
     return handleApiResponse(response);
   }
 };
+
+// CRM Clients API
+export const crmClientsApi = {
+  // Update a client
+  updateClient: async (clientId: string, updates: Record<string, any>): Promise<any> => {
+    const response = await fetch(`${API_BASE_URL}/crm/clients/${clientId}`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(updates)
+    });
+    
+    const result = await handleApiResponse(response);
+    return result.data;
+  },
+
+  // Get audit log for a client
+  getAuditLog: async (clientId: string): Promise<any[]> => {
+    const response = await fetch(`${API_BASE_URL}/crm/clients/${clientId}/audit`, {
+      headers: getAuthHeaders()
+    });
+    
+    const result = await handleApiResponse(response);
+    return result.data;
+  },
+
+  // Get all organizations (for linking dropdown)
+  getAllOrganizations: async (search?: string): Promise<any[]> => {
+    const searchParams = search ? `?search=${encodeURIComponent(search)}` : '';
+    const response = await fetch(`${API_BASE_URL}/crm/organizations${searchParams}`, {
+      headers: getAuthHeaders()
+    });
+    
+    const result = await handleApiResponse(response);
+    return result.data;
+  },
+
+  // Get organization details
+  getOrganizationDetails: async (organizationId: string): Promise<any> => {
+    const response = await fetch(`${API_BASE_URL}/crm/organizations/${organizationId}`, {
+      headers: getAuthHeaders()
+    });
+    
+    const result = await handleApiResponse(response);
+    return result.data;
+  }
+};

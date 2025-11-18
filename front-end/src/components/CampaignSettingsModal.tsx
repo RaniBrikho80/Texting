@@ -1,10 +1,8 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Settings, Loader2, AlertCircle, Upload, Users, Clock, Target, Phone, MessageSquare } from 'lucide-react';
+import { X, Settings, Loader2, AlertCircle, Clock, Target, Phone, MessageSquare } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrganization } from '../lib/context';
-import { CampaignLeadsTab } from './CampaignLeadsTab';
-import { TransferModeSettings } from './TransferModeSettings';
 
 interface Campaign {
   id: string;
@@ -48,7 +46,7 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
   const [voicemailFollowupDelayMinutes, setVoicemailFollowupDelayMinutes] = useState(campaign.voicemail_followup_delay_minutes || 5);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'general' | 'timing' | 'transfer' | 'leads' | 'texting'>('general');
+  const [activeTab, setActiveTab] = useState<'general' | 'timing' | 'transfer' | 'texting'>('general');
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
 
@@ -149,7 +147,7 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
     }
   };
 
-  const handleTabChange = async (newTab: 'general' | 'timing' | 'transfer' | 'leads' | 'texting') => {
+  const handleTabChange = async (newTab: 'general' | 'timing' | 'transfer' | 'texting') => {
     if (newTab !== activeTab) {
       setIsTransitioning(true);
       await new Promise(resolve => setTimeout(resolve, 150));
@@ -305,13 +303,13 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
               animate="visible"
               exit="exit"
               className="bg-slate-900/95 backdrop-blur-xl rounded-3xl border border-slate-700/50
-                       w-full h-full overflow-hidden shadow-[0_32px_80px_rgba(0,0,0,0.4)] flex flex-col"
+                       w-full max-h-[calc(100vh-4rem)] shadow-[0_32px_80px_rgba(0,0,0,0.4)] flex flex-col"
               onClick={(e) => e.stopPropagation()}
             >
             {/* Enhanced Header with animations */}
             <motion.div 
               variants={headerVariants}
-              className="p-8 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm relative overflow-hidden"
+              className="p-8 pt-10 border-b border-slate-700/50 bg-slate-800/30 backdrop-blur-sm relative overflow-visible"
             >
               {/* Animated background elements */}
               <div className="absolute inset-0 overflow-hidden">
@@ -437,8 +435,7 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
                   { id: 'general', label: 'General', icon: Target },
                   { id: 'timing', label: 'Timing', icon: Clock },
                   { id: 'transfer', label: 'Transfer', icon: Phone },
-                  { id: 'texting', label: 'Texting', icon: MessageSquare },
-                  { id: 'leads', label: 'Leads', icon: Users }
+                  { id: 'texting', label: 'Texting', icon: MessageSquare }
                 ].map((tab, index) => {
                   const Icon = tab.icon;
                   const isActive = activeTab === tab.id;
@@ -803,7 +800,7 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
                                         }`}
                                         whileHover={{ rotate: 10 }}
                                       >
-                                        <Users className={`w-5 h-5 ${
+                                        <Phone className={`w-5 h-5 ${
                                           transferMode === 'softphone' ? 'text-cyan-400' : 'text-slate-400'
                                         }`} />
                                       </motion.div>
@@ -1077,25 +1074,6 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
                           </motion.div>
                         </motion.div>
                       )}
-
-                      {activeTab === 'leads' && (
-                        <motion.div 
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                        >
-                          <motion.div 
-                            variants={contentVariants}
-                            className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-8 border border-slate-700/50
-                                      shadow-[0_8px_24px_rgba(0,0,0,0.3)] hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)]
-                                      transition-all duration-300"
-                          >
-                            <CampaignLeadsTab 
-                              campaignId={campaign.id}
-                              onLeadsUpdated={onSuccess}
-                            />
-                          </motion.div>
-                        </motion.div>
-                      )}
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -1151,8 +1129,7 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
                     Cancel
                   </motion.button>
                   
-                  {activeTab !== 'leads' && (
-                    <motion.button
+                  <motion.button
                       type="submit"
                       disabled={loading}
                       variants={buttonVariants}
@@ -1203,7 +1180,6 @@ export function CampaignSettingsModal({ isOpen, onClose, campaign, onSuccess }: 
                         )}
                       </motion.div>
                     </motion.button>
-                  )}
                 </div>
               </motion.div>
             </form>

@@ -942,10 +942,13 @@ export function CampaignDashboard() {
                 Leads
               </motion.button>
               <motion.button
-                disabled
-                className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-500
-                         bg-slate-600/50 rounded-lg cursor-not-allowed opacity-50"
-                title="Settings temporarily disabled"
+                onClick={() => setShowSettingsModal(true)}
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white 
+                         bg-purple-600 hover:bg-purple-500 rounded-lg transition-colors duration-150
+                         shadow-lg hover:shadow-xl"
+                title="Configure campaign settings"
               >
                 <Settings className="w-4 h-4" />
                 Settings

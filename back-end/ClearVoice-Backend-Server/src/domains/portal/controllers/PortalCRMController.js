@@ -197,8 +197,10 @@ export class PortalCRMController {
       }
       
       const updates = req.body;
+      const userId = req.user.id;
+      const userEmail = req.user.email;
 
-      const updatedClient = await crmService.updateClient(id, updates, userToken);
+      const updatedClient = await crmService.updateClient(id, updates, userToken, userId, userEmail);
 
       return res.status(200).json({
         success: true,
@@ -220,6 +222,143 @@ export class PortalCRMController {
       return res.status(statusCode).json({
         success: false,
         error: 'Failed to update client',
+        message: error.message
+      });
+    }
+  }
+
+  /**
+   * Get audit log for a client
+   */
+  async getAuditLog(req, res) {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          error: 'Authentication required',
+          message: 'User not authenticated'
+        });
+      }
+
+      const { id } = req.params;
+      const authHeader = req.headers.authorization;
+      const userToken = authHeader && authHeader.split(' ')[1];
+      
+      if (!userToken) {
+        return res.status(401).json({
+          success: false,
+          error: 'Authentication required',
+          message: 'No authorization token found'
+        });
+      }
+
+      const auditLog = await crmService.getAuditLog(id, userToken);
+
+      return res.status(200).json({
+        success: true,
+        data: auditLog,
+        count: auditLog.length
+      });
+    } catch (error) {
+      logError('PortalCRMController', `Error getting audit log: ${error.message}`);
+      
+      if (error.message?.includes('row-level security') || error.message?.includes('permission denied')) {
+        return res.status(403).json({
+          success: false,
+          error: 'Access denied',
+          message: 'You do not have permission to access the CRM'
+        });
+      }
+      
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to fetch audit log',
+        message: error.message
+      });
+    }
+  }
+
+  /**
+   * Get all organizations (for linking dropdown)
+   */
+  async getAllOrganizations(req, res) {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          error: 'Authentication required',
+          message: 'User not authenticated'
+        });
+      }
+
+      const authHeader = req.headers.authorization;
+      const userToken = authHeader && authHeader.split(' ')[1];
+      
+      if (!userToken) {
+        return res.status(401).json({
+          success: false,
+          error: 'Authentication required',
+          message: 'No authorization token found'
+        });
+      }
+
+      const { search } = req.query;
+      const organizations = await crmService.getAllOrganizations(userToken, search);
+
+      return res.status(200).json({
+        success: true,
+        data: organizations,
+        count: organizations.length
+      });
+    } catch (error) {
+      logError('PortalCRMController', `Error getting organizations: ${error.message}`);
+      
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to fetch organizations',
+        message: error.message
+      });
+    }
+  }
+
+  /**
+   * Get organization details
+   */
+  async getOrganizationDetails(req, res) {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          error: 'Authentication required',
+          message: 'User not authenticated'
+        });
+      }
+
+      const { organizationId } = req.params;
+      const authHeader = req.headers.authorization;
+      const userToken = authHeader && authHeader.split(' ')[1];
+      
+      if (!userToken) {
+        return res.status(401).json({
+          success: false,
+          error: 'Authentication required',
+          message: 'No authorization token found'
+        });
+      }
+
+      const organization = await crmService.getOrganizationDetails(organizationId, userToken);
+
+      return res.status(200).json({
+        success: true,
+        data: organization
+      });
+    } catch (error) {
+      logError('PortalCRMController', `Error getting organization details: ${error.message}`);
+      
+      const statusCode = error.message.includes('not found') ? 404 : 500;
+      return res.status(statusCode).json({
+        success: false,
+        error: 'Failed to fetch organization details',
         message: error.message
       });
     }

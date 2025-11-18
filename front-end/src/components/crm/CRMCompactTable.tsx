@@ -66,15 +66,20 @@ export function CRMCompactTable({ clients, onClientClick }: CRMCompactTableProps
                   transition={{ delay: index * 0.02 }}
                   onMouseEnter={() => setHoveredRow(client.id)}
                   onMouseLeave={() => setHoveredRow(null)}
-                  className="border-b border-slate-700/30 relative cursor-pointer group"
+                  onClick={() => onClientClick(client)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onClientClick(client);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  className="border-b border-slate-700/30 relative cursor-pointer group
+                           focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:ring-inset"
                 >
                   <td className="px-6 py-4">
-                    <motion.button
-                      onClick={() => onClientClick(client)}
-                      className="text-left"
-                      whileHover={{ scale: 1.02 }}
-                      transition={{ duration: 0.2 }}
-                    >
+                    <div className="text-left">
                       <div className="font-semibold text-white group-hover:text-blue-300 
                                     transition-colors duration-200">
                         {client.client_name}
@@ -82,7 +87,7 @@ export function CRMCompactTable({ clients, onClientClick }: CRMCompactTableProps
                       <div className="text-xs text-slate-400 mt-1 font-mono">
                         {client.client_id}
                       </div>
-                    </motion.button>
+                    </div>
                   </td>
 
                   <td className="px-6 py-4">
@@ -123,6 +128,13 @@ export function CRMCompactTable({ clients, onClientClick }: CRMCompactTableProps
 
                   <td className="px-6 py-4 relative">
                     <motion.div
+                      className="absolute inset-0 -z-10 bg-gradient-to-r from-blue-500/5 to-indigo-500/5
+                               pointer-events-none rounded-lg"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: isHovered ? 1 : 0 }}
+                      transition={{ duration: 0.2 }}
+                    />
+                    <motion.div
                       initial={{ opacity: 0, x: 20 }}
                       animate={{ 
                         opacity: isHovered ? 1 : 0,
@@ -134,6 +146,11 @@ export function CRMCompactTable({ clients, onClientClick }: CRMCompactTableProps
                       <motion.button
                         whileHover={{ scale: 1.1 }}
                         whileTap={{ scale: 0.95 }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          // TODO: Implement call action
+                        }}
                         className="p-2 bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 
                                  rounded-lg border border-blue-400/30 hover:border-blue-400/50
                                  transition-all duration-200 shadow-lg shadow-blue-500/10"
@@ -145,6 +162,11 @@ export function CRMCompactTable({ clients, onClientClick }: CRMCompactTableProps
                       <motion.button
                         whileHover={{ scale: 1.1 }}
                         whileTap={{ scale: 0.95 }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          // TODO: Implement SMS action
+                        }}
                         className="p-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 
                                  rounded-lg border border-emerald-400/30 hover:border-emerald-400/50
                                  transition-all duration-200 shadow-lg shadow-emerald-500/10"
@@ -155,14 +177,6 @@ export function CRMCompactTable({ clients, onClientClick }: CRMCompactTableProps
                       </motion.button>
                     </motion.div>
                   </td>
-
-                  <motion.div
-                    className="absolute inset-0 -z-10 bg-gradient-to-r from-blue-500/5 to-indigo-500/5
-                             pointer-events-none rounded-lg"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: isHovered ? 1 : 0 }}
-                    transition={{ duration: 0.2 }}
-                  />
                 </motion.tr>
               );
             })}
