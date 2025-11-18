@@ -406,7 +406,7 @@ export class PortalCRMService {
   }
 
   /**
-   * Get organization details for a client
+   * Get organization details for a client (with metrics)
    */
   async getOrganizationDetails(organizationId, userToken) {
     try {
@@ -414,23 +414,64 @@ export class PortalCRMService {
 
       const supabase = this._getSupabaseClient(userToken);
 
-      const { data, error } = await supabase
+      // Get basic organization info
+      const { data: orgData, error: orgError } = await supabase
         .from('organizations')
         .select('id, organization_name, logo_url')
         .eq('id', organizationId)
         .single();
 
-      if (error) {
-        logError('PortalCRMService', `Error fetching organization: ${error.message}`);
-        throw error;
+      if (orgError) {
+        logError('PortalCRMService', `Error fetching organization: ${orgError.message}`);
+        throw orgError;
       }
 
-      if (!data) {
+      if (!orgData) {
         throw new Error('Organization not found');
       }
 
-      logInfo('PortalCRMService', `Retrieved organization: ${data.organization_name}`);
-      return data;
+      // Get total calls count
+      const { count: totalCalls, error: callsError } = await supabase
+        .from('calls')
+        .select('*', { count: 'exact', head: true })
+        .eq('organization_id', organizationId);
+
+      if (callsError) {
+        logError('PortalCRMService', `Error counting calls: ${callsError.message}`);
+      }
+
+      // Get total campaigns count
+      const { count: totalCampaigns, error: campaignsError } = await supabase
+        .from('campaigns')
+        .select('*', { count: 'exact', head: true })
+        .eq('organization_id', organizationId);
+
+      if (campaignsError) {
+        logError('PortalCRMService', `Error counting campaigns: ${campaignsError.message}`);
+      }
+
+      // Get active users count
+      const { count: activeUsers, error: usersError } = await supabase
+        .from('organization_users')
+        .select('*', { count: 'exact', head: true })
+        .eq('organization_id', organizationId)
+        .eq('status', 'active');
+
+      if (usersError) {
+        logError('PortalCRMService', `Error counting users: ${usersError.message}`);
+      }
+
+      const result = {
+        ...orgData,
+        metrics: {
+          total_calls: totalCalls || 0,
+          total_campaigns: totalCampaigns || 0,
+          active_users: activeUsers || 0
+        }
+      };
+
+      logInfo('PortalCRMService', `Retrieved organization: ${orgData.organization_name} with metrics`);
+      return result;
     } catch (error) {
       logError('PortalCRMService', `Failed to get organization details: ${error.message}`);
       throw error;

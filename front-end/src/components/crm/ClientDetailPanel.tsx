@@ -508,9 +508,41 @@ export function ClientDetailPanel({ client, isOpen, onClose, onUpdate }: ClientD
                         <OrganizationLinker
                           currentOrganizationId={currentClient.organization_id || null}
                           currentOrganizationName={linkedOrgDetails?.organization_name}
+                          currentOrganizationLogo={linkedOrgDetails?.logo_url}
                           onLink={handleLinkOrganization}
                           onUnlink={handleUnlinkOrganization}
                         />
+
+                        {/* Organization Metrics */}
+                        {linkedOrgDetails?.metrics && (
+                          <div className="mt-4 bg-gradient-to-br from-blue-500/5 to-purple-500/5 
+                                        rounded-xl border border-blue-400/20 p-4">
+                            <h4 className="text-sm font-semibold text-blue-300 mb-3 flex items-center gap-2">
+                              <Activity className="w-4 h-4" />
+                              Organization Metrics
+                            </h4>
+                            <div className="grid grid-cols-3 gap-4">
+                              <div className="text-center">
+                                <div className="text-2xl font-bold text-white">
+                                  {linkedOrgDetails.metrics.total_campaigns.toLocaleString()}
+                                </div>
+                                <div className="text-xs text-slate-400 mt-1">Campaigns</div>
+                              </div>
+                              <div className="text-center">
+                                <div className="text-2xl font-bold text-white">
+                                  {linkedOrgDetails.metrics.total_calls.toLocaleString()}
+                                </div>
+                                <div className="text-xs text-slate-400 mt-1">Total Calls</div>
+                              </div>
+                              <div className="text-center">
+                                <div className="text-2xl font-bold text-white">
+                                  {linkedOrgDetails.metrics.active_users.toLocaleString()}
+                                </div>
+                                <div className="text-xs text-slate-400 mt-1">Active Users</div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </>
                   )}

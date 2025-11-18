@@ -12,6 +12,7 @@ interface Organization {
 interface OrganizationLinkerProps {
   currentOrganizationId: string | null;
   currentOrganizationName?: string;
+  currentOrganizationLogo?: string;
   onLink: (organizationId: string) => void;
   onUnlink: () => void;
 }
@@ -19,6 +20,7 @@ interface OrganizationLinkerProps {
 export function OrganizationLinker({
   currentOrganizationId,
   currentOrganizationName,
+  currentOrganizationLogo,
   onLink,
   onUnlink
 }: OrganizationLinkerProps) {
@@ -85,9 +87,22 @@ export function OrganizationLinker({
         <div className="bg-slate-800/50 backdrop-blur-xl rounded-lg border border-slate-700/40 p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-purple-600 
-                            rounded-lg flex items-center justify-center">
-                <Building2 className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0">
+                {currentOrganizationLogo ? (
+                  <img 
+                    src={currentOrganizationLogo} 
+                    alt={currentOrganizationName}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                      e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                    }}
+                  />
+                ) : null}
+                <div className={`w-full h-full bg-gradient-to-br from-blue-500 to-purple-600 
+                              flex items-center justify-center ${currentOrganizationLogo ? 'hidden' : ''}`}>
+                  <Building2 className="w-5 h-5 text-white" />
+                </div>
               </div>
               <div>
                 <label className="text-xs text-slate-400 block">Linked Organization</label>
@@ -119,9 +134,22 @@ export function OrganizationLinker({
             <div className="bg-slate-800/50 backdrop-blur-xl rounded-lg border border-slate-700/40 p-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 
-                                rounded-lg flex items-center justify-center">
-                    <Building2 className="w-4 h-4 text-white" />
+                  <div className="w-8 h-8 rounded-lg overflow-hidden flex-shrink-0">
+                    {selectedOrg.logo_url ? (
+                      <img 
+                        src={selectedOrg.logo_url} 
+                        alt={selectedOrg.organization_name}
+                        className="w-full h-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                          e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                        }}
+                      />
+                    ) : null}
+                    <div className={`w-full h-full bg-gradient-to-br from-blue-500 to-purple-600 
+                                  flex items-center justify-center ${selectedOrg.logo_url ? 'hidden' : ''}`}>
+                      <Building2 className="w-4 h-4 text-white" />
+                    </div>
                   </div>
                   <span className="text-white font-medium">{selectedOrg.organization_name}</span>
                 </div>
@@ -174,10 +202,23 @@ export function OrganizationLinker({
                         className="w-full px-4 py-3 text-left hover:bg-slate-700/50 
                                  transition-colors flex items-center gap-3 group"
                       >
-                        <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 
-                                      rounded-lg flex items-center justify-center group-hover:scale-110
+                        <div className="w-8 h-8 rounded-lg overflow-hidden flex-shrink-0 group-hover:scale-110
                                       transition-transform duration-200">
-                          <Building2 className="w-4 h-4 text-white" />
+                          {org.logo_url ? (
+                            <img 
+                              src={org.logo_url} 
+                              alt={org.organization_name}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                                e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                              }}
+                            />
+                          ) : null}
+                          <div className={`w-full h-full bg-gradient-to-br from-blue-500 to-purple-600 
+                                        flex items-center justify-center ${org.logo_url ? 'hidden' : ''}`}>
+                            <Building2 className="w-4 h-4 text-white" />
+                          </div>
                         </div>
                         <span className="text-white font-medium">{org.organization_name}</span>
                       </button>
