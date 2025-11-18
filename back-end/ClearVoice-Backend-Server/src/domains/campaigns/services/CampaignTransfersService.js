@@ -88,8 +88,6 @@ class CampaignTransfersService {
                 .select(`
                     id,
                     call_sid,
-                    from_phone,
-                    to_phone,
                     agent_id,
                     transfer_timestamp,
                     transfer_status,
