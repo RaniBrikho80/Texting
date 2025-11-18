@@ -173,6 +173,7 @@ class CampaignTransfersService {
                 .select(`
                     id,
                     call_sid,
+                    to_number,
                     duration,
                     status,
                     summary,
@@ -200,19 +201,8 @@ class CampaignTransfersService {
                 
                 return {
                     ...transfer,
-                    // Map duration to transfer_duration for frontend compatibility
-                    transfer_duration: transfer.duration,
-                    transfer_ended_at: transfer.end_time,
-                    // Add phone numbers from calls table
-                    from_phone: call?.from_number || null,
-                    to_phone: call?.to_number || null,
-                    // Hardcode transfer_mode as 'phone' since we don't track this in the table
-                    transfer_mode: 'phone',
-                    transfer_number: call?.to_number || null,
                     // Add call ID for CallDetailsDrawer
                     call_id: call?.id || null,
-                    // Add lead_id from call if not in transfer
-                    lead_id: transfer.lead_id || call?.lead_id || null,
                     // Add call details
                     call_duration: call?.duration || null,
                     call_status: call?.status || null,
