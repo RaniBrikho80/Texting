@@ -208,11 +208,27 @@ export class PortalCRMService {
   /**
    * Update a client
    */
-  async updateClient(clientId, updates, userToken) {
+  async updateClient(clientId, updates, userToken, userId, userEmail) {
     try {
-      logDebug('PortalCRMService', `Updating client ${clientId}`);
+      logDebug('PortalCRMService', `Updating client ${clientId} by user ${userEmail}`);
 
       const supabase = this._getSupabaseClient(userToken);
+
+      // Get the current client data before update to track changes
+      const { data: oldClient, error: fetchError } = await supabase
+        .from('lojiq_clients')
+        .select('*')
+        .eq('id', clientId)
+        .single();
+
+      if (fetchError) {
+        logError('PortalCRMService', `Error fetching client for update: ${fetchError.message}`);
+        throw fetchError;
+      }
+
+      if (!oldClient) {
+        throw new Error('Client not found or access denied');
+      }
 
       // Don't allow updating certain fields
       delete updates.id;
@@ -221,7 +237,7 @@ export class PortalCRMService {
       delete updates.created_at;
       delete updates.updated_at;
 
-      const { data, error } = await supabase
+      const { data: updatedClient, error } = await supabase
         .from('lojiq_clients')
         .update(updates)
         .eq('id', clientId)
@@ -233,17 +249,155 @@ export class PortalCRMService {
         throw error;
       }
 
-      if (!data) {
+      if (!updatedClient) {
         throw new Error('Client not found or access denied');
       }
 
-      logInfo('PortalCRMService', `Updated CRM client: ${data.client_name} (${data.client_id})`);
+      // Calculate actual changes by comparing old state to new state
+      const fieldChanges = this._calculateFieldChanges(oldClient, updatedClient);
+
+      // Only log audit if there were actual changes
+      if (Object.keys(fieldChanges).length > 0) {
+        await this._logAudit(
+          clientId,
+          userId,
+          userEmail,
+          'update',
+          fieldChanges,
+          userToken
+        );
+      }
+
+      logInfo('PortalCRMService', `Updated CRM client: ${updatedClient.client_name} (${updatedClient.client_id}) by ${userEmail}`);
       
       // Add calculated fields
-      const enrichedData = this._enrichClientData([data])[0];
+      const enrichedData = this._enrichClientData([updatedClient])[0];
       return enrichedData;
     } catch (error) {
       logError('PortalCRMService', `Failed to update client: ${error.message}`);
+      throw error;
+    }
+  }
+
+  /**
+   * Calculate which fields actually changed between old and new client states
+   * Compares the complete before and after records from database
+   */
+  _calculateFieldChanges(oldClient, newClient) {
+    const changes = {};
+    
+    // List of fields we want to track in audit log
+    const trackedFields = [
+      'client_name', 'contact_person', 'email', 'phone', 
+      'status', 'priority', 'current_phase', 'revenue_status',
+      'next_action_required', 'action_owner', 'due_date', 'last_contact_date',
+      'mrr', 'contract_value', 'blockers_issues', 'notes', 'organization_id'
+    ];
+    
+    for (const field of trackedFields) {
+      const oldValue = oldClient[field];
+      const newValue = newClient[field];
+      
+      // Only log if the value actually changed
+      // Use JSON.stringify for deep comparison of objects/arrays
+      if (JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
+        changes[field] = {
+          old: oldValue,
+          new: newValue
+        };
+      }
+    }
+    
+    return changes;
+  }
+
+  /**
+   * Log an audit trail entry
+   */
+  async _logAudit(clientId, userId, userEmail, actionType, fieldChanges, userToken) {
+    try {
+      const supabase = this._getSupabaseClient(userToken);
+
+      const auditEntry = {
+        client_id: clientId,
+        user_id: userId,
+        user_email: userEmail,
+        action_type: actionType,
+        field_changes: fieldChanges
+      };
+
+      const { error } = await supabase
+        .from('lojiq_client_audit_log')
+        .insert(auditEntry);
+
+      if (error) {
+        logError('PortalCRMService', `Error logging audit: ${error.message}`);
+        // Don't throw - audit logging failure shouldn't block the main operation
+      } else {
+        logDebug('PortalCRMService', `Audit log created for client ${clientId}, action: ${actionType}`);
+      }
+    } catch (error) {
+      logError('PortalCRMService', `Failed to log audit: ${error.message}`);
+      // Don't throw - audit logging failure shouldn't block the main operation
+    }
+  }
+
+  /**
+   * Get audit history for a client
+   */
+  async getAuditLog(clientId, userToken) {
+    try {
+      logDebug('PortalCRMService', `Getting audit log for client ${clientId}`);
+
+      const supabase = this._getSupabaseClient(userToken);
+
+      const { data, error } = await supabase
+        .from('lojiq_client_audit_log')
+        .select('*')
+        .eq('client_id', clientId)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        logError('PortalCRMService', `Error fetching audit log: ${error.message}`);
+        throw error;
+      }
+
+      logInfo('PortalCRMService', `Retrieved ${data?.length || 0} audit log entries for client ${clientId}`);
+      return data || [];
+    } catch (error) {
+      logError('PortalCRMService', `Failed to get audit log: ${error.message}`);
+      throw error;
+    }
+  }
+
+  /**
+   * Get organization details for a client
+   */
+  async getOrganizationDetails(organizationId, userToken) {
+    try {
+      logDebug('PortalCRMService', `Getting organization details for ${organizationId}`);
+
+      const supabase = this._getSupabaseClient(userToken);
+
+      const { data, error } = await supabase
+        .from('organizations')
+        .select('id, organization_name, logo_url')
+        .eq('id', organizationId)
+        .single();
+
+      if (error) {
+        logError('PortalCRMService', `Error fetching organization: ${error.message}`);
+        throw error;
+      }
+
+      if (!data) {
+        throw new Error('Organization not found');
+      }
+
+      logInfo('PortalCRMService', `Retrieved organization: ${data.organization_name}`);
+      return data;
+    } catch (error) {
+      logError('PortalCRMService', `Failed to get organization details: ${error.message}`);
       throw error;
     }
   }

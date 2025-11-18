@@ -92,6 +92,24 @@ router.get('/filter-options', async (req, res) => {
 });
 
 /**
+ * GET /api/v1/portal/crm/clients/:id/audit
+ * Get audit history for a client
+ */
+router.get('/clients/:id/audit', async (req, res) => {
+  logDebug('PortalCRMRoutes', `GET /clients/${req.params.id}/audit - User: ${req.user?.id}`);
+  await crmController.getAuditLog(req, res);
+});
+
+/**
+ * GET /api/v1/portal/crm/organizations/:organizationId
+ * Get organization details
+ */
+router.get('/organizations/:organizationId', async (req, res) => {
+  logDebug('PortalCRMRoutes', `GET /organizations/${req.params.organizationId} - User: ${req.user?.id}`);
+  await crmController.getOrganizationDetails(req, res);
+});
+
+/**
  * GET /api/v1/portal/clients/:clientId/communications
  * Get all communications (calls and SMS) for a specific client
  */

@@ -14,10 +14,12 @@ import {
   Clock,
   Edit2,
   Save,
-  XCircle
+  XCircle,
+  CheckCircle
 } from 'lucide-react';
 import { CRMClient, STATUS_COLORS, ClientStatus } from '../../types/crm';
 import { CommunicationHub } from './CommunicationHub';
+import { crmClientsApi } from '../../lib/portalApi';
 
 interface ClientDetailPanelProps {
   client: CRMClient;
@@ -32,6 +34,7 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
   const [draftClient, setDraftClient] = useState<CRMClient>(client);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error', message: string } | null>(null);
   
   useEffect(() => {
     if (isOpen) {
@@ -42,14 +45,37 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
   
   const statusColors = STATUS_COLORS[client.status as ClientStatus] || STATUS_COLORS.Lead;
 
+  const showToast = (type: 'success' | 'error', message: string) => {
+    setToastMessage({ type, message });
+    setTimeout(() => setToastMessage(null), 3000);
+  };
+
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      console.log('Saving client updates:', draftClient);
-      await new Promise(resolve => setTimeout(resolve, 500));
+      const updates: Record<string, any> = {};
+      
+      if (draftClient.contact_person !== client.contact_person) updates.contact_person = draftClient.contact_person;
+      if (draftClient.email !== client.email) updates.email = draftClient.email;
+      if (draftClient.phone !== client.phone) updates.phone = draftClient.phone;
+      if (draftClient.next_action_required !== client.next_action_required) updates.next_action_required = draftClient.next_action_required;
+      if (draftClient.action_owner !== client.action_owner) updates.action_owner = draftClient.action_owner;
+      
+      if (Object.keys(updates).length === 0) {
+        showToast('error', 'No changes to save');
+        setIsEditing(false);
+        return;
+      }
+
+      const updatedClient = await crmClientsApi.updateClient(client.id, updates);
+      
+      Object.assign(client, updatedClient);
+      setDraftClient(updatedClient);
       setIsEditing(false);
+      showToast('success', 'Client updated successfully');
     } catch (error) {
       console.error('Failed to save client:', error);
+      showToast('error', error instanceof Error ? error.message : 'Failed to save changes');
     } finally {
       setIsSaving(false);
     }
@@ -545,6 +571,30 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
               </AnimatePresence>
             </div>
           </motion.div>
+
+          {/* Toast Notification */}
+          <AnimatePresence>
+            {toastMessage && (
+              <motion.div
+                initial={{ opacity: 0, y: 50 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 50 }}
+                className={`fixed bottom-8 right-8 px-6 py-4 rounded-lg shadow-2xl flex items-center gap-3 
+                          backdrop-blur-xl border z-[60] ${
+                  toastMessage.type === 'success'
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/50'
+                    : 'bg-red-500/20 text-red-300 border-red-400/50'
+                }`}
+              >
+                {toastMessage.type === 'success' ? (
+                  <CheckCircle className="w-5 h-5" />
+                ) : (
+                  <AlertCircle className="w-5 h-5" />
+                )}
+                <span className="font-medium">{toastMessage.message}</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </>
       )}
     </AnimatePresence>
