@@ -404,16 +404,42 @@ export function ClientDetailPanel({ client, isOpen, onClose, onUpdate }: ClientD
                           
                           <div>
                             <label className="text-sm text-slate-400 mb-1 block">Current Phase</label>
-                            <div className="text-white font-medium">
-                              {currentClient.current_phase}
-                            </div>
+                            {isEditing ? (
+                              <input
+                                type="text"
+                                value={draftClient.current_phase || ''}
+                                onChange={(e) => updateField('current_phase', e.target.value)}
+                                onClick={(e) => e.stopPropagation()}
+                                className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600 rounded-lg
+                                         text-white placeholder-slate-400 focus:outline-none focus:ring-2 
+                                         focus:ring-blue-500/50 focus:border-blue-500 transition-all"
+                                placeholder="e.g., Platform Configuration, Onboarding, Active"
+                              />
+                            ) : (
+                              <div className="text-white font-medium">
+                                {currentClient.current_phase || '-'}
+                              </div>
+                            )}
                           </div>
                           
                           <div>
                             <label className="text-sm text-slate-400 mb-1 block">Revenue Status</label>
-                            <div className="text-white font-medium">
-                              {currentClient.revenue_status || '-'}
-                            </div>
+                            {isEditing ? (
+                              <input
+                                type="text"
+                                value={draftClient.revenue_status || ''}
+                                onChange={(e) => updateField('revenue_status', e.target.value)}
+                                onClick={(e) => e.stopPropagation()}
+                                className="w-full px-3 py-2 bg-slate-700/50 border border-slate-600 rounded-lg
+                                         text-white placeholder-slate-400 focus:outline-none focus:ring-2 
+                                         focus:ring-blue-500/50 focus:border-blue-500 transition-all"
+                                placeholder="e.g., Pending First Payment, Paying, Delinquent"
+                              />
+                            ) : (
+                              <div className="text-white font-medium">
+                                {currentClient.revenue_status || '-'}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>
