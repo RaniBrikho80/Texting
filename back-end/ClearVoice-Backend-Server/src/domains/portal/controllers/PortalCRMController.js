@@ -279,6 +279,49 @@ export class PortalCRMController {
   }
 
   /**
+   * Get all organizations (for linking dropdown)
+   */
+  async getAllOrganizations(req, res) {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          error: 'Authentication required',
+          message: 'User not authenticated'
+        });
+      }
+
+      const authHeader = req.headers.authorization;
+      const userToken = authHeader && authHeader.split(' ')[1];
+      
+      if (!userToken) {
+        return res.status(401).json({
+          success: false,
+          error: 'Authentication required',
+          message: 'No authorization token found'
+        });
+      }
+
+      const { search } = req.query;
+      const organizations = await crmService.getAllOrganizations(userToken, search);
+
+      return res.status(200).json({
+        success: true,
+        data: organizations,
+        count: organizations.length
+      });
+    } catch (error) {
+      logError('PortalCRMController', `Error getting organizations: ${error.message}`);
+      
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to fetch organizations',
+        message: error.message
+      });
+    }
+  }
+
+  /**
    * Get organization details
    */
   async getOrganizationDetails(req, res) {

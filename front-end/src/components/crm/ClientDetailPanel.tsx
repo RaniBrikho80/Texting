@@ -19,31 +19,51 @@ import {
 } from 'lucide-react';
 import { CRMClient, STATUS_COLORS, ClientStatus } from '../../types/crm';
 import { CommunicationHub } from './CommunicationHub';
+import { OrganizationLinker } from './OrganizationLinker';
+import { AuditHistoryTimeline } from './AuditHistoryTimeline';
 import { crmClientsApi } from '../../lib/portalApi';
 
 interface ClientDetailPanelProps {
   client: CRMClient;
   isOpen: boolean;
   onClose: () => void;
+  onUpdate?: (updatedClient: CRMClient) => void;
 }
 
 type TabType = 'overview' | 'communications' | 'financial' | 'activity';
 
-export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanelProps) {
+export function ClientDetailPanel({ client, isOpen, onClose, onUpdate }: ClientDetailPanelProps) {
   const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const [currentClient, setCurrentClient] = useState<CRMClient>(client);
   const [draftClient, setDraftClient] = useState<CRMClient>(client);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error', message: string } | null>(null);
+  const [linkedOrgDetails, setLinkedOrgDetails] = useState<any>(null);
   
   useEffect(() => {
     if (isOpen) {
+      setCurrentClient(client);
       setDraftClient(client);
       setIsEditing(false);
+      fetchLinkedOrgDetails(client.organization_id);
     }
   }, [client, isOpen]);
+
+  const fetchLinkedOrgDetails = async (organizationId: string | null | undefined) => {
+    if (organizationId) {
+      try {
+        const orgDetails = await crmClientsApi.getOrganizationDetails(organizationId);
+        setLinkedOrgDetails(orgDetails);
+      } catch (error) {
+        console.error('Error fetching organization details:', error);
+      }
+    } else {
+      setLinkedOrgDetails(null);
+    }
+  };
   
-  const statusColors = STATUS_COLORS[client.status as ClientStatus] || STATUS_COLORS.Lead;
+  const statusColors = STATUS_COLORS[currentClient.status as ClientStatus] || STATUS_COLORS.Lead;
 
   const showToast = (type: 'success' | 'error', message: string) => {
     setToastMessage({ type, message });
@@ -55,11 +75,11 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
     try {
       const updates: Record<string, any> = {};
       
-      if (draftClient.contact_person !== client.contact_person) updates.contact_person = draftClient.contact_person;
-      if (draftClient.email !== client.email) updates.email = draftClient.email;
-      if (draftClient.phone !== client.phone) updates.phone = draftClient.phone;
-      if (draftClient.next_action_required !== client.next_action_required) updates.next_action_required = draftClient.next_action_required;
-      if (draftClient.action_owner !== client.action_owner) updates.action_owner = draftClient.action_owner;
+      if (draftClient.contact_person !== currentClient.contact_person) updates.contact_person = draftClient.contact_person;
+      if (draftClient.email !== currentClient.email) updates.email = draftClient.email;
+      if (draftClient.phone !== currentClient.phone) updates.phone = draftClient.phone;
+      if (draftClient.next_action_required !== currentClient.next_action_required) updates.next_action_required = draftClient.next_action_required;
+      if (draftClient.action_owner !== currentClient.action_owner) updates.action_owner = draftClient.action_owner;
       
       if (Object.keys(updates).length === 0) {
         showToast('error', 'No changes to save');
@@ -67,11 +87,12 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
         return;
       }
 
-      const updatedClient = await crmClientsApi.updateClient(client.id, updates);
+      const updatedClient = await crmClientsApi.updateClient(currentClient.id, updates);
       
-      Object.assign(client, updatedClient);
+      setCurrentClient(updatedClient);
       setDraftClient(updatedClient);
       setIsEditing(false);
+      onUpdate?.(updatedClient);
       showToast('success', 'Client updated successfully');
     } catch (error) {
       console.error('Failed to save client:', error);
@@ -82,7 +103,7 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
   };
 
   const handleCancel = () => {
-    setDraftClient(client);
+    setDraftClient(currentClient);
     setIsEditing(false);
   };
 
@@ -107,6 +128,34 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
       day: 'numeric',
       year: 'numeric'
     });
+  };
+
+  const handleLinkOrganization = async (organizationId: string) => {
+    try {
+      const updatedClient = await crmClientsApi.updateClient(currentClient.id, { organization_id: organizationId });
+      setCurrentClient(updatedClient);
+      setDraftClient(updatedClient);
+      onUpdate?.(updatedClient);
+      await fetchLinkedOrgDetails(updatedClient.organization_id);
+      showToast('success', 'Organization linked successfully');
+    } catch (error) {
+      console.error('Failed to link organization:', error);
+      showToast('error', 'Failed to link organization');
+    }
+  };
+
+  const handleUnlinkOrganization = async () => {
+    try {
+      const updatedClient = await crmClientsApi.updateClient(currentClient.id, { organization_id: null });
+      setCurrentClient(updatedClient);
+      setDraftClient(updatedClient);
+      onUpdate?.(updatedClient);
+      await fetchLinkedOrgDetails(null);
+      showToast('success', 'Organization unlinked successfully');
+    } catch (error) {
+      console.error('Failed to unlink organization:', error);
+      showToast('error', 'Failed to unlink organization');
+    }
   };
 
   const tabs = [
@@ -142,20 +191,20 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
               <div className="flex items-start justify-between mb-4">
                 <div className="flex-1">
                   <h2 className="text-2xl font-bold text-white mb-2">
-                    {client.client_name}
+                    {currentClient.client_name}
                   </h2>
                   <div className="flex items-center gap-3">
                     <span className={`inline-flex px-3 py-1.5 rounded-full text-xs font-medium 
                                     ${statusColors.bg} ${statusColors.text} border ${statusColors.border}`}>
-                      {client.status}
+                      {currentClient.status}
                     </span>
-                    {client.priority && (
+                    {currentClient.priority && (
                       <span className={`inline-flex px-3 py-1.5 rounded-full text-xs font-medium ${
-                        client.priority === 'High' ? 'bg-red-500/20 text-red-300 border border-red-400/50' :
-                        client.priority === 'Medium' ? 'bg-amber-500/20 text-amber-300 border border-amber-400/50' :
+                        currentClient.priority === 'High' ? 'bg-red-500/20 text-red-300 border border-red-400/50' :
+                        currentClient.priority === 'Medium' ? 'bg-amber-500/20 text-amber-300 border border-amber-400/50' :
                         'bg-emerald-500/20 text-emerald-300 border border-emerald-400/50'
                       }`}>
-                        {client.priority} Priority
+                        {currentClient.priority} Priority
                       </span>
                     )}
                   </div>
@@ -275,7 +324,7 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
                               />
                             ) : (
                               <div className="text-white font-medium">
-                                {client.contact_person || '-'}
+                                {currentClient.contact_person || '-'}
                               </div>
                             )}
                           </div>
@@ -298,10 +347,10 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
                               />
                             ) : (
                               <div className="text-white font-medium">
-                                {client.email ? (
-                                  <a href={`mailto:${client.email}`} 
+                                {currentClient.email ? (
+                                  <a href={`mailto:${currentClient.email}`} 
                                      className="text-blue-400 hover:text-blue-300 transition-colors">
-                                    {client.email}
+                                    {currentClient.email}
                                   </a>
                                 ) : '-'}
                               </div>
@@ -326,10 +375,10 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
                               />
                             ) : (
                               <div className="text-white font-medium">
-                                {client.phone ? (
-                                  <a href={`tel:${client.phone}`} 
+                                {currentClient.phone ? (
+                                  <a href={`tel:${currentClient.phone}`} 
                                      className="text-blue-400 hover:text-blue-300 transition-colors">
-                                    {client.phone}
+                                    {currentClient.phone}
                                   </a>
                                 ) : '-'}
                               </div>
@@ -349,21 +398,21 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
                           <div>
                             <label className="text-sm text-slate-400 mb-1 block">Client ID</label>
                             <div className="text-white font-mono font-medium">
-                              {client.client_id}
+                              {currentClient.client_id}
                             </div>
                           </div>
                           
                           <div>
                             <label className="text-sm text-slate-400 mb-1 block">Current Phase</label>
                             <div className="text-white font-medium">
-                              {client.current_phase}
+                              {currentClient.current_phase}
                             </div>
                           </div>
                           
                           <div>
                             <label className="text-sm text-slate-400 mb-1 block">Revenue Status</label>
                             <div className="text-white font-medium">
-                              {client.revenue_status || '-'}
+                              {currentClient.revenue_status || '-'}
                             </div>
                           </div>
                         </div>
@@ -392,7 +441,7 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
                               />
                             ) : (
                               <div className="text-white font-medium">
-                                {client.next_action_required}
+                                {currentClient.next_action_required}
                               </div>
                             )}
                           </div>
@@ -412,7 +461,7 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
                               />
                             ) : (
                               <div className="text-white font-medium">
-                                {client.action_owner || '-'}
+                                {currentClient.action_owner || '-'}
                               </div>
                             )}
                           </div>
@@ -421,37 +470,53 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
                             <div>
                               <label className="text-sm text-slate-400 mb-1 block">Due Date</label>
                               <div className="text-white font-medium">
-                                {formatDate(client.due_date)}
+                                {formatDate(currentClient.due_date)}
                               </div>
                             </div>
                             
                             <div>
                               <label className="text-sm text-slate-400 mb-1 block">Last Contact</label>
                               <div className="text-white font-medium">
-                                {formatDate(client.last_contact_date)}
+                                {formatDate(currentClient.last_contact_date)}
                               </div>
                             </div>
                           </div>
                           
-                          {client.days_since_contact !== null && client.days_since_contact !== undefined && (
+                          {currentClient.days_since_contact !== null && currentClient.days_since_contact !== undefined && (
                             <div>
                               <label className="text-sm text-slate-400 mb-1 block">Days Since Contact</label>
                               <span className={`inline-flex px-3 py-1.5 rounded-full text-sm font-medium ${
-                                client.days_since_contact > 30 ? 'bg-red-500/20 text-red-300 border border-red-400/50' :
-                                client.days_since_contact > 14 ? 'bg-amber-500/20 text-amber-300 border border-amber-400/50' :
+                                currentClient.days_since_contact > 30 ? 'bg-red-500/20 text-red-300 border border-red-400/50' :
+                                currentClient.days_since_contact > 14 ? 'bg-amber-500/20 text-amber-300 border border-amber-400/50' :
                                 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/50'
                               }`}>
-                                {client.days_since_contact} days
+                                {currentClient.days_since_contact} days
                               </span>
                             </div>
                           )}
                         </div>
                       </div>
+
+                      {/* Organization Linking */}
+                      <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl border 
+                                    border-slate-700/40 p-6 space-y-4">
+                        <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                          <span className="text-2xl">🔗</span>
+                          Platform Integration
+                        </h3>
+                        
+                        <OrganizationLinker
+                          currentOrganizationId={currentClient.organization_id || null}
+                          currentOrganizationName={linkedOrgDetails?.organization_name}
+                          onLink={handleLinkOrganization}
+                          onUnlink={handleUnlinkOrganization}
+                        />
+                      </div>
                     </>
                   )}
 
                   {activeTab === 'communications' && (
-                    <CommunicationHub client={client} />
+                    <CommunicationHub client={currentClient} />
                   )}
 
                   {activeTab === 'financial' && (
@@ -470,7 +535,7 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
                               Monthly Recurring Revenue
                             </label>
                             <div className="text-3xl font-bold text-emerald-400">
-                              {formatCurrency(client.mrr)}
+                              {formatCurrency(currentClient.mrr)}
                             </div>
                           </div>
                           
@@ -480,20 +545,20 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
                               Total Contract Value
                             </label>
                             <div className="text-3xl font-bold text-blue-400">
-                              {formatCurrency(client.contract_value)}
+                              {formatCurrency(currentClient.contract_value)}
                             </div>
                           </div>
                           
                           <div>
                             <label className="text-sm text-slate-400 mb-1 block">Revenue Status</label>
                             <span className={`inline-flex px-4 py-2 rounded-lg text-sm font-medium ${
-                              client.revenue_status === 'Paying - Active' 
+                              currentClient.revenue_status === 'Paying - Active' 
                                 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/50'
-                                : client.revenue_status === 'Payment Issue'
+                                : currentClient.revenue_status === 'Payment Issue'
                                 ? 'bg-red-500/20 text-red-300 border border-red-400/50'
                                 : 'bg-amber-500/20 text-amber-300 border border-amber-400/50'
                             }`}>
-                              {client.revenue_status || 'Not Set'}
+                              {currentClient.revenue_status || 'Not Set'}
                             </span>
                           </div>
                         </div>
@@ -511,7 +576,7 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
                         </h3>
                         
                         <div className="space-y-4">
-                          {client.blockers_issues && (
+                          {currentClient.blockers_issues && (
                             <div>
                               <label className="text-sm text-red-400 mb-2 block flex items-center gap-2">
                                 <AlertCircle className="w-4 h-4" />
@@ -519,22 +584,22 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
                               </label>
                               <div className="bg-red-500/10 border border-red-400/30 rounded-lg p-4 
                                             text-slate-200">
-                                {client.blockers_issues}
+                                {currentClient.blockers_issues}
                               </div>
                             </div>
                           )}
                           
-                          {client.notes && (
+                          {currentClient.notes && (
                             <div>
                               <label className="text-sm text-slate-400 mb-2 block">Notes</label>
                               <div className="bg-slate-700/30 border border-slate-600/30 rounded-lg p-4 
                                             text-slate-200 whitespace-pre-wrap">
-                                {client.notes}
+                                {currentClient.notes}
                               </div>
                             </div>
                           )}
                           
-                          {!client.blockers_issues && !client.notes && (
+                          {!currentClient.blockers_issues && !currentClient.notes && (
                             <div className="text-center py-8 text-slate-500">
                               No notes or issues recorded
                             </div>
@@ -553,17 +618,28 @@ export function ClientDetailPanel({ client, isOpen, onClose }: ClientDetailPanel
                           <div>
                             <label className="text-slate-400 mb-1 block">Created</label>
                             <div className="text-white">
-                              {formatDate(client.created_at)}
+                              {formatDate(currentClient.created_at)}
                             </div>
                           </div>
                           
                           <div>
                             <label className="text-slate-400 mb-1 block">Last Updated</label>
                             <div className="text-white">
-                              {formatDate(client.updated_at)}
+                              {formatDate(currentClient.updated_at)}
                             </div>
                           </div>
                         </div>
+                      </div>
+
+                      {/* Audit History */}
+                      <div className="bg-slate-800/50 backdrop-blur-xl rounded-xl border 
+                                    border-slate-700/40 p-6 space-y-4">
+                        <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                          <Edit2 className="w-5 h-5 text-blue-400" />
+                          Change History
+                        </h3>
+                        
+                        <AuditHistoryTimeline clientId={currentClient.id} />
                       </div>
                     </div>
                   )}

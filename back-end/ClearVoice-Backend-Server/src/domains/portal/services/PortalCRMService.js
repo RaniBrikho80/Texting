@@ -371,6 +371,41 @@ export class PortalCRMService {
   }
 
   /**
+   * Get all organizations (for linking dropdown)
+   */
+  async getAllOrganizations(userToken, search = null) {
+    try {
+      logDebug('PortalCRMService', `Getting all organizations (search: ${search || 'none'})`);
+
+      const supabase = this._getSupabaseClient(userToken);
+
+      let query = supabase
+        .from('organizations')
+        .select('id, organization_name, logo_url, status')
+        .eq('status', 'active')
+        .order('organization_name', { ascending: true })
+        .limit(100);
+
+      if (search) {
+        query = query.ilike('organization_name', `%${search}%`);
+      }
+
+      const { data, error } = await query;
+
+      if (error) {
+        logError('PortalCRMService', `Error fetching organizations: ${error.message}`);
+        throw error;
+      }
+
+      logInfo('PortalCRMService', `Retrieved ${data?.length || 0} organizations`);
+      return data || [];
+    } catch (error) {
+      logError('PortalCRMService', `Failed to get organizations: ${error.message}`);
+      throw error;
+    }
+  }
+
+  /**
    * Get organization details for a client
    */
   async getOrganizationDetails(organizationId, userToken) {

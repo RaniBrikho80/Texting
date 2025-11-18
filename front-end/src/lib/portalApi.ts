@@ -559,6 +559,17 @@ export const crmClientsApi = {
     return result.data;
   },
 
+  // Get all organizations (for linking dropdown)
+  getAllOrganizations: async (search?: string): Promise<any[]> => {
+    const searchParams = search ? `?search=${encodeURIComponent(search)}` : '';
+    const response = await fetch(`${API_BASE_URL}/crm/organizations${searchParams}`, {
+      headers: getAuthHeaders()
+    });
+    
+    const result = await handleApiResponse(response);
+    return result.data;
+  },
+
   // Get organization details
   getOrganizationDetails: async (organizationId: string): Promise<any> => {
     const response = await fetch(`${API_BASE_URL}/crm/organizations/${organizationId}`, {

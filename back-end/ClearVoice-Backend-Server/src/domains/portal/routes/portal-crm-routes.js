@@ -101,6 +101,15 @@ router.get('/clients/:id/audit', async (req, res) => {
 });
 
 /**
+ * GET /api/v1/portal/crm/organizations
+ * Get all organizations (for linking dropdown)
+ */
+router.get('/organizations', async (req, res) => {
+  logDebug('PortalCRMRoutes', `GET /organizations - User: ${req.user?.id}`);
+  await crmController.getAllOrganizations(req, res);
+});
+
+/**
  * GET /api/v1/portal/crm/organizations/:organizationId
  * Get organization details
  */
