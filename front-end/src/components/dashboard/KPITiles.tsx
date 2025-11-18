@@ -5,11 +5,13 @@ import { DateRange } from '../../types';
 import { useAuth } from '../../lib/auth';
 import { useOrganization } from '../../lib/context';
 import { useTheme } from '../../contexts/ThemeContext';
+import { CampaignTransferHistoryModal } from '../CampaignTransferHistoryModal';
 import axios from 'axios';
 
 interface KPITilesProps {
   dateRange: DateRange;
   campaignId?: string | null;
+  campaignName?: string | null;
 }
 
 // Updated interface to match new metrics
@@ -47,9 +49,10 @@ interface KPITileProps {
   isTime?: boolean;
   isText?: boolean;
   isLoading?: boolean;
+  onClick?: () => void;
 }
 
-function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip, isTime, isText, isLoading }: KPITileProps) {
+function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip, isTime, isText, isLoading, onClick }: KPITileProps) {
   const [showTooltip, setShowTooltip] = useState(false);
 
   return (
@@ -66,10 +69,11 @@ function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip
         y: -4,
         transition: { duration: 0.2, ease: "easeOut" }
       }}
-      className="group relative bg-slate-800/50 backdrop-blur-xl rounded-lg sm:rounded-xl border border-slate-700/50 
+      onClick={onClick}
+      className={`group relative bg-slate-800/50 backdrop-blur-xl rounded-lg sm:rounded-xl border border-slate-700/50 
                p-3 sm:p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),_0_4px_16px_rgba(0,0,0,0.3)]
                hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.15),_0_8px_24px_rgba(0,0,0,0.4)]
-               hover:border-slate-600/50 transition-all duration-300 overflow-hidden cursor-pointer"
+               hover:border-slate-600/50 transition-all duration-300 overflow-hidden ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
     >
       {/* Ambient glow */}
       <div className={`absolute inset-0 bg-gradient-to-br ${color}/10 
@@ -186,13 +190,17 @@ function KPITile({ icon: Icon, title, value, color, index, showInfo, infoTooltip
   );
 }
 
-export function KPITiles({ dateRange, campaignId }: KPITilesProps) {
+export function KPITiles({ dateRange, campaignId, campaignName }: KPITilesProps) {
   const { user } = useAuth();
   const { organization } = useOrganization();
   const { theme } = useTheme();
   const [data, setData] = useState<DashboardMetrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  
+  // Transfer modal state
+  const [showTransferModal, setShowTransferModal] = useState(false);
+  const [activeCampaignForTransfers, setActiveCampaignForTransfers] = useState<string | null>(null);
   
   // Individual tile loading states for progressive loading
   const [tileLoadingStates, setTileLoadingStates] = useState({
@@ -532,52 +540,65 @@ export function KPITiles({ dateRange, campaignId }: KPITilesProps) {
   const intentIndustries = ['marijuana_dispensary', 'retail'];
   const showIntentIdentified = intentIndustries.includes(organization?.organization_type || '');
 
-  const kpiTiles = data ? [
+  // Handler for opening transfer modal (only works when viewing a specific campaign)
+  const handleTransfersClick = () => {
+    if (!showIntentIdentified && campaignId) {
+      setActiveCampaignForTransfers(campaignId);
+      setShowTransferModal(true);
+    }
+  };
+
+  // Always build tiles array (even when data is loading/null)
+  const kpiTiles = [
     {
       icon: Phone,
       title: 'Total Calls',
-      value: data.todayCalls,
+      value: data?.todayCalls || 0,
       color: theme === 'dark' ? 'from-emerald-500 to-emerald-600' : 'from-emerald-400 to-green-500',
       showInfo: false,
       infoTooltip: undefined,
       isTime: false,
       isText: false,
-      isLoading: tileLoadingStates.todayCalls
+      isLoading: tileLoadingStates.todayCalls,
+      onClick: undefined
     },
     {
       icon: Clock,
       title: 'Average Duration',
-      value: data.avgHandleTime,
+      value: data?.avgHandleTime || 0,
       color: theme === 'dark' ? 'from-blue-500 to-blue-600' : 'from-blue-400 to-cyan-500',
       isTime: true,
       showInfo: false,
       infoTooltip: undefined,
       isText: false,
-      isLoading: tileLoadingStates.avgHandleTime
+      isLoading: tileLoadingStates.avgHandleTime,
+      onClick: undefined
     },
     {
       icon: TrendingUp,
       title: showIntentIdentified ? 'Intent Identified' : 'Transfers',
-      value: showIntentIdentified ? (data.intentIdentified || 0) : (data.transfersCompleted || 0),
+      value: showIntentIdentified ? (data?.intentIdentified || 0) : (data?.transfersCompleted || 0),
       color: theme === 'dark' ? 'from-purple-500 to-purple-600' : 'from-purple-400 to-pink-500',
       showInfo: false,
       infoTooltip: undefined,
       isTime: false,
       isText: false,
-      isLoading: tileLoadingStates.transfers
+      isLoading: tileLoadingStates.transfers,
+      onClick: !showIntentIdentified && campaignId ? handleTransfersClick : undefined
     },
     {
       icon: Target,
       title: 'Current Plan',
-      value: data.subscriptionPlan || 'Standard',
+      value: data?.subscriptionPlan || 'Standard',
       color: theme === 'dark' ? 'from-amber-500 to-amber-600' : 'from-amber-400 to-orange-500',
       isText: true,
       showInfo: false,
       infoTooltip: undefined,
       isTime: false,
-      isLoading: tileLoadingStates.subscriptionPlan
+      isLoading: tileLoadingStates.subscriptionPlan,
+      onClick: undefined
     }
-  ] : [];
+  ];
 
   if (error) {
     return (
@@ -599,22 +620,38 @@ export function KPITiles({ dateRange, campaignId }: KPITilesProps) {
   }
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      {kpiTiles.map((tile, index) => (
-        <KPITile
-          key={tile.title}
-          icon={tile.icon}
-          title={tile.title}
-          value={tile.value}
-          color={tile.color}
-          index={index}
-          showInfo={tile.showInfo}
-          infoTooltip={tile.infoTooltip}
-          isTime={tile.isTime}
-          isText={tile.isText}
-          isLoading={tile.isLoading}
+    <>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {kpiTiles.map((tile, index) => (
+          <KPITile
+            key={tile.title}
+            icon={tile.icon}
+            title={tile.title}
+            value={tile.value}
+            color={tile.color}
+            index={index}
+            showInfo={tile.showInfo}
+            infoTooltip={tile.infoTooltip}
+            isTime={tile.isTime}
+            isText={tile.isText}
+            isLoading={tile.isLoading}
+            onClick={tile.onClick}
+          />
+        ))}
+      </div>
+
+      {/* Transfer History Modal */}
+      {showTransferModal && activeCampaignForTransfers && organization && (
+        <CampaignTransferHistoryModal
+          isOpen={showTransferModal}
+          onClose={() => {
+            setShowTransferModal(false);
+            setActiveCampaignForTransfers(null);
+          }}
+          campaignId={activeCampaignForTransfers}
+          campaignName={campaignName || 'Campaign Transfers'}
         />
-      ))}
-    </div>
+      )}
+    </>
   );
 }

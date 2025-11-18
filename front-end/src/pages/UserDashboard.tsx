@@ -327,7 +327,11 @@ export function UserDashboard({ onDeviceRegistrationChange, initialHeartbeatStat
             <div className="grid grid-cols-12 gap-3 sm:gap-4">
               {/* KPI Strip - 6 columns */}
               <div className="col-span-12">
-                <KPITiles dateRange={dateRange} campaignId={selectedCampaignId} />
+                <KPITiles 
+                  dateRange={dateRange} 
+                  campaignId={selectedCampaignId}
+                  campaignName={selectedCampaignName}
+                />
               </div>
             </div>
 
