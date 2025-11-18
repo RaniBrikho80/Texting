@@ -202,7 +202,7 @@ function KanbanColumn({ stage, leads, onCardClick, unreadCounts, onDrop, onAddLe
   return (
     <div
       ref={drop}
-      className={`flex-1 min-w-0 max-w-sm bg-slate-800/50 backdrop-blur-xl rounded-2xl p-4 
+      className={`min-w-[320px] bg-slate-800/50 backdrop-blur-xl rounded-2xl p-4 
                 border border-slate-700/50 shadow-[0_8px_24px_rgba(0,0,0,0.3)]
                 hover:shadow-[0_12px_32px_rgba(0,0,0,0.4)] transition-all duration-300 ${
         isOver ? 'bg-purple-500/20 border-purple-400/50 border-dashed' : ''
