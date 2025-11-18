@@ -648,7 +648,7 @@ export function Pipeline() {
 
         {/* Kanban Board */}
         <div className="flex-1 overflow-hidden relative z-10">
-          <div className="h-full flex gap-6 p-8 overflow-x-auto">
+          <div className="h-full flex gap-4 p-8 overflow-x-auto">
             {stages.map((stage) => (
               <KanbanColumn
                 key={stage.id}
