@@ -93,7 +93,6 @@ class CampaignTransfersService {
                     transfer_status,
                     transfer_notes,
                     transfer_type,
-                    transfer_number,
                     disposition,
                     organization_id,
                     lead_id,
