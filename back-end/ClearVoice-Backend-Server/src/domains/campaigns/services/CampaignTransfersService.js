@@ -92,7 +92,7 @@ class CampaignTransfersService {
                     transfer_timestamp,
                     transfer_status,
                     transfer_notes,
-                    transfer_mode,
+                    transfer_type,
                     transfer_number,
                     disposition,
                     organization_id,
@@ -115,7 +115,7 @@ class CampaignTransfersService {
                 query = query.eq('transfer_status', transferStatus);
             }
             if (transferMode) {
-                query = query.eq('transfer_mode', transferMode);
+                query = query.eq('transfer_type', transferMode);
             }
 
             // Apply sorting and pagination
