@@ -83,24 +83,20 @@ class CampaignTransfersService {
             const callSids = campaignCalls.map(c => c.call_sid);
 
             // Step 2: Query call_transfers with filters and pagination in single request
+            // Note: Only query columns that actually exist in the table
             let query = this.supabase
                 .from('call_transfers')
                 .select(`
                     id,
                     call_sid,
-                    from_phone,
-                    to_phone,
                     agent_id,
                     transfer_timestamp,
                     transfer_status,
                     transfer_notes,
-                    transfer_mode,
-                    transfer_number,
                     disposition,
                     organization_id,
-                    lead_id,
-                    transfer_duration,
-                    transfer_ended_at,
+                    duration,
+                    end_time,
                     created_at
                 `, { count: 'exact' })
                 .eq('organization_id', organizationId)
@@ -116,13 +112,20 @@ class CampaignTransfersService {
             if (transferStatus) {
                 query = query.eq('transfer_status', transferStatus);
             }
-            if (transferMode) {
-                query = query.eq('transfer_mode', transferMode);
-            }
+            // Note: transfer_mode column doesn't exist in call_transfers table
+            // This filter is ignored for now
 
             // Apply sorting and pagination
+            // Map frontend sortBy to actual column names
+            const columnMap = {
+                'transfer_timestamp': 'transfer_timestamp',
+                'transfer_status': 'transfer_status',
+                'transfer_duration': 'duration' // Map to actual column name
+            };
+            const actualSortColumn = columnMap[sortBy] || 'transfer_timestamp';
+            
             query = query
-                .order(sortBy, { ascending: sortOrder === 'asc' })
+                .order(actualSortColumn, { ascending: sortOrder === 'asc' })
                 .range(offset, offset + pageSize - 1);
 
             // Execute query once with count
@@ -173,6 +176,7 @@ class CampaignTransfersService {
                 .select(`
                     id,
                     call_sid,
+                    from_number,
                     to_number,
                     duration,
                     status,
@@ -201,8 +205,19 @@ class CampaignTransfersService {
                 
                 return {
                     ...transfer,
+                    // Map duration to transfer_duration for frontend compatibility
+                    transfer_duration: transfer.duration,
+                    transfer_ended_at: transfer.end_time,
+                    // Add phone numbers from calls table
+                    from_phone: call?.from_number || null,
+                    to_phone: call?.to_number || null,
+                    // Hardcode transfer_mode as 'phone' since we don't track this in the table
+                    transfer_mode: 'phone',
+                    transfer_number: call?.to_number || null,
                     // Add call ID for CallDetailsDrawer
                     call_id: call?.id || null,
+                    // Add lead_id from call if not in transfer
+                    lead_id: transfer.lead_id || call?.lead_id || null,
                     // Add call details
                     call_duration: call?.duration || null,
                     call_status: call?.status || null,
