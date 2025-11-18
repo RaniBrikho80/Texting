@@ -1091,10 +1091,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                     <Mic className="w-5 h-5 text-[#6A8AAF]" />
                     <h3 className="text-lg font-semibold text-gray-100">Voice Selection</h3>
                   </div>
-                  
-                  <p className="text-gray-400 mb-4">
-                    Choose the AI voice for your campaign agent. This voice will be used in all outbound calls.
-                  </p>
 
                   {/* Voice Cards Grid */}
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
