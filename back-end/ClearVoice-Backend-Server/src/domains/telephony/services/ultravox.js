@@ -43,7 +43,7 @@ const ULTRAVOX_API_URL = 'https://api.ultravox.ai/api/calls';
 // Define BASE callConfig at the top level - these are the defaults
 export const baseCallConfig = {
     // systemPrompt will be selected dynamically
-    model: 'fixie-ai/ultravox-glm4.5-355b-preview', // Default model
+    model: 'fixie-ai/ultravox-glm4.6-355b-preview', // Default model
     voice: 'Conversationalist-English', // Default voice (girl voice is e5562b04-3d9b-401d-95de-27817ef40083)
     recordingEnabled: true,
     temperature: 0.3, // Default temperature

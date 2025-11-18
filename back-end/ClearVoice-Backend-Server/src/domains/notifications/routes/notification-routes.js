@@ -2,12 +2,14 @@ import express from 'express';
 import NotificationService from '../services/NotificationService.js';
 import NotificationIntegrationService from '../services/NotificationIntegrationService.js';
 import VoicemailNotificationService from '../services/VoicemailNotificationService.js';
+import BroadcastNotificationService from '../services/BroadcastNotificationService.js';
 import { authenticateToken, requirePermission, requireAnyPermission } from '../../../shared/middleware/auth.js';
 
 const router = express.Router();
 
-// Create notification service instance
+// Create notification service instances
 const notificationService = new NotificationService();
+const broadcastService = new BroadcastNotificationService();
 
 // ============================================================================
 // NOTIFICATION MANAGEMENT ROUTES
@@ -907,6 +909,149 @@ router.post('/integrations/clear-voicemail-cooldown', authenticateToken, require
         res.status(500).json({
             success: false,
             error: 'Failed to clear voicemail cooldown',
+            details: error.message
+        });
+    }
+});
+
+// ============================================================================
+// BROADCAST NOTIFICATION ROUTES (Master Admin Only)
+// ============================================================================
+
+/**
+ * POST /api/v1/notifications/broadcast
+ * Broadcast notification to selected organizations (master admin only)
+ */
+router.post('/broadcast', authenticateToken, requirePermission('notifications:broadcast'), async (req, res) => {
+    try {
+        const {
+            organizationIds,
+            title,
+            message,
+            severity,
+            category,
+            actionUrl,
+            actionLabel,
+            autoExpireHours
+        } = req.body;
+
+        if (!organizationIds || !Array.isArray(organizationIds) || organizationIds.length === 0) {
+            return res.status(400).json({
+                success: false,
+                error: 'organizationIds array is required and must not be empty'
+            });
+        }
+
+        if (!title || !message) {
+            return res.status(400).json({
+                success: false,
+                error: 'title and message are required'
+            });
+        }
+
+        const result = await broadcastService.broadcastToOrganizations({
+            organizationIds,
+            title,
+            message,
+            severity: severity || 'info',
+            category: category || 'system',
+            actionUrl,
+            actionLabel,
+            autoExpireHours,
+            broadcastBy: req.user?.id
+        });
+
+        res.json(result);
+    } catch (error) {
+        console.error('Error broadcasting notifications:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to broadcast notifications',
+            details: error.message
+        });
+    }
+});
+
+/**
+ * POST /api/v1/notifications/broadcast-all
+ * Broadcast notification to ALL organizations (master admin only)
+ */
+router.post('/broadcast-all', authenticateToken, requirePermission('notifications:broadcast'), async (req, res) => {
+    try {
+        const {
+            title,
+            message,
+            severity,
+            category,
+            actionUrl,
+            actionLabel,
+            autoExpireHours
+        } = req.body;
+
+        if (!title || !message) {
+            return res.status(400).json({
+                success: false,
+                error: 'title and message are required'
+            });
+        }
+
+        const result = await broadcastService.broadcastToAllOrganizations({
+            title,
+            message,
+            severity: severity || 'info',
+            category: category || 'system',
+            actionUrl,
+            actionLabel,
+            autoExpireHours,
+            broadcastBy: req.user?.id
+        });
+
+        res.json(result);
+    } catch (error) {
+        console.error('Error broadcasting to all organizations:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to broadcast notifications to all organizations',
+            details: error.message
+        });
+    }
+});
+
+/**
+ * GET /api/v1/notifications/broadcast-history
+ * Get broadcast notification history (master admin only)
+ */
+router.get('/broadcast-history', authenticateToken, requirePermission('notifications:broadcast'), async (req, res) => {
+    try {
+        const limit = parseInt(req.query.limit) || 50;
+        const offset = parseInt(req.query.offset) || 0;
+
+        const result = await broadcastService.getBroadcastHistory({ limit, offset });
+        res.json(result);
+    } catch (error) {
+        console.error('Error getting broadcast history:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to get broadcast history',
+            details: error.message
+        });
+    }
+});
+
+/**
+ * GET /api/v1/notifications/broadcast-stats/:broadcastId
+ * Get statistics for a specific broadcast (master admin only)
+ */
+router.get('/broadcast-stats/:broadcastId', authenticateToken, requirePermission('notifications:broadcast'), async (req, res) => {
+    try {
+        const { broadcastId } = req.params;
+        const result = await broadcastService.getBroadcastStats(broadcastId);
+        res.json(result);
+    } catch (error) {
+        console.error('Error getting broadcast stats:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to get broadcast stats',
             details: error.message
         });
     }

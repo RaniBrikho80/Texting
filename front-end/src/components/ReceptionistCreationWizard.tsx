@@ -7,7 +7,6 @@ import type { Voice as VoiceModalVoice } from './voice/VoiceCard';
 import { useVoicePlayer } from '../hooks/useVoicePlayer';
 import { getVoiceAsset } from '../config/voiceAssets';
 import { PersonalityStep } from './PersonalityStep';
-import { ConfigurationStep } from './ConfigurationStep';
 import { PhoneNumberStep } from './PhoneNumberStep';
 import { EscalationSummary } from '../types/escalation-chat.types';
 
@@ -51,6 +50,7 @@ interface CreateReceptionistData {
   selectedPhoneNumber?: string;
   selectedPhoneId?: string;
   escalationRules?: EscalationSummary | null;
+  phoneBookData?: any;
 }
 
 interface WizardStep {
@@ -540,6 +540,14 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
     }
   };
 
+  // Hide support widget when modal is open
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('receptionist-modal-open', { detail: { isOpen: true } }));
+    return () => {
+      window.dispatchEvent(new CustomEvent('receptionist-modal-open', { detail: { isOpen: false } }));
+    };
+  }, []);
+
   return (
     <motion.div
       variants={containerVariants}
@@ -660,7 +668,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
         </div>
 
         {/* Step Content */}
-        <div className="flex-1 overflow-y-auto bg-slate-800/20 px-4 py-4 sm:px-8 sm:py-6">
+        <div className="flex-1 overflow-y-auto bg-slate-800/20 px-4 py-3 sm:px-8 sm:py-4">
           <AnimatePresence mode="wait">
             {!isTransitioning && (
               <motion.div
@@ -669,7 +677,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                 initial="initial"
                 animate="animate"
                 exit="exit"
-                className="h-full overflow-y-auto"
+                className="h-full"
               >
                 {/* Balance Requirements Warning */}
                 {!requirementsCheck.loading && !requirementsCheck.meetsAllRequirements && (
@@ -707,24 +715,14 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                 )}
 
                 {currentStep === 0 && (
-                  <div className="space-y-6 max-w-6xl mx-auto pr-4 sm:pr-6">
+                  <div className="space-y-4 max-w-6xl mx-auto">
                     {/* Voice Selection Header */}
-                    <div className="text-center space-y-3 mb-8">
-                      <div className="w-20 h-20 bg-gradient-to-br from-purple-500 to-indigo-600 
-                                   rounded-3xl flex items-center justify-center mx-auto shadow-2xl">
-                        <Mic className="w-10 h-10 text-white" />
-                      </div>
-                      
-                      <div>
-                        <h2 className="text-3xl font-bold text-white mb-3">Choose Your AI Voice</h2>
-                        <p className="text-slate-300 text-lg leading-relaxed max-w-xl mx-auto">
-                          Select the perfect voice that represents your brand
-                        </p>
-                      </div>
+                    <div className="text-center mb-3">
+                      <h2 className="text-xl font-bold text-white">Choose Your AI Voice</h2>
                     </div>
 
                     {/* Inline Voice Library Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                       {voices.map((voice, index) => (
                         <div
                           key={voice.id}
@@ -747,7 +745,7 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                       <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-6 border border-slate-700/50 max-w-md mx-auto mt-8"
+                        className="bg-slate-800/50 backdrop-blur-xl rounded-2xl p-4 border border-slate-700/50 max-w-md mx-auto mt-4"
                       >
                         <div className="flex items-center gap-4">
                           <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${

@@ -1298,10 +1298,11 @@ router.post('/:campaignId/leads', authenticateToken, requirePermission('campaign
                 }
 
                 // Auto-generate name from phone number if not provided
-                const full_name = lead.name && lead.name.trim() ? lead.name.trim() : `Lead ${cleanedPhone}`;
+                // IMPORTANT: Replace colons with spaces to prevent breaking the colon-separated format
+                const full_name = (lead.name && lead.name.trim() ? lead.name.trim() : `Lead ${cleanedPhone}`).replace(/:/g, ' ');
                 const credit_score = 'NO_CREDIT'; // Default since frontend doesn't provide this
-                const email_address = lead.email && lead.email.trim() ? lead.email.trim() : 'NO_EMAIL';
-                const property_address = lead.address && lead.address.trim() ? lead.address.trim() : 'NO_ADDRESS';
+                const email_address = (lead.email && lead.email.trim() ? lead.email.trim() : 'NO_EMAIL').replace(/:/g, ' ');
+                const property_address = (lead.address && lead.address.trim() ? lead.address.trim() : 'NO_ADDRESS').replace(/:/g, ' ');
                 const annual_income = 'NO_INCOME'; // Default since frontend doesn't provide this
 
                 // Return colon-separated format

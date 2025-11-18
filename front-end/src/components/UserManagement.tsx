@@ -6,6 +6,7 @@ import { User, Role } from '../types';
 import { UserManagementModal } from './UserManagementModal';
 import { DeleteUserModal } from './DeleteUserModal';
 import { RoleModal } from './RoleModal';
+import { RoleComposer } from './RoleComposer';
 import { motion } from 'framer-motion';
 import { UsersSkeleton } from './UsersSkeleton';
 
@@ -59,6 +60,7 @@ export function UserManagement() {
   const [editingRole, setEditingRole] = useState<Role | null>(null);
   const [roleModalMode, setRoleModalMode] = useState<'create' | 'edit' | 'permissions'>('create');
   const [showDeleteRoleModal, setShowDeleteRoleModal] = useState<string | null>(null);
+  const [showRoleComposer, setShowRoleComposer] = useState(false);
 
   // Fetch data based on active tab
   useEffect(() => {
@@ -907,15 +909,17 @@ export function UserManagement() {
                 <div className="p-6 border-b border-slate-700/50">
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-semibold text-white">Organization Roles</h3>
-                    <button 
-                      disabled
-                      className="flex items-center gap-2 px-4 py-2 bg-slate-700/30 text-slate-500 
-                               rounded-lg text-sm font-medium cursor-not-allowed opacity-50"
-                      title="Create Custom Role feature is temporarily disabled"
+                    <motion.button 
+                      onClick={() => setShowRoleComposer(true)}
+                      whileHover={{ scale: 1.02, y: -1 }}
+                      whileTap={{ scale: 0.98 }}
+                      className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 
+                               hover:from-indigo-700 hover:to-purple-700 text-white rounded-lg text-sm font-semibold
+                               shadow-lg hover:shadow-indigo-500/25 transition-all"
                     >
                       <Plus className="w-4 h-4" />
                       Create Custom Role
-                    </button>
+                    </motion.button>
                   </div>
                 </div>
                 
@@ -1208,6 +1212,19 @@ export function UserManagement() {
             </div>
           </motion.div>
         </div>
+      )}
+
+      {/* Role Composer Wizard */}
+      {organization?.id && (
+        <RoleComposer
+          isOpen={showRoleComposer}
+          onClose={() => setShowRoleComposer(false)}
+          onComplete={() => {
+            setShowRoleComposer(false);
+            fetchRoles(); // Refresh the roles list
+          }}
+          organizationId={organization.id}
+        />
       )}
     </div>
   );

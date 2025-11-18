@@ -10,6 +10,7 @@ interface KpiCardProps {
   className?: string;
   gradient?: string;
   icon?: React.ComponentType<any>;
+  onClick?: () => void;
 }
 
 export function KpiCard({ 
@@ -19,7 +20,8 @@ export function KpiCard({
   decimals = 0, 
   className = '',
   gradient = 'from-blue-400 to-indigo-400',
-  icon: Icon
+  icon: Icon,
+  onClick
 }: KpiCardProps) {
   const { theme } = useTheme();
   const [prevValue, setPrevValue] = useState(value);
@@ -163,7 +165,8 @@ export function KpiCard({
         y: -2, 
         transition: { duration: 0.12 }
       }}
-      className={`p-6 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-lg transition-all duration-200 relative overflow-hidden group ${className}
+      onClick={onClick}
+      className={`p-6 backdrop-blur-xl rounded-2xl shadow-sm hover:shadow-lg transition-all duration-200 relative overflow-hidden group ${onClick ? 'cursor-pointer' : ''} ${className}
                 ${theme === 'dark' 
                   ? 'bg-slate-800/50 border border-slate-700/50 hover:ring-2 hover:ring-white/20' 
                   : 'bg-white/80 border border-gray-200/70 hover:ring-2 hover:ring-gray-300/50'}`}
