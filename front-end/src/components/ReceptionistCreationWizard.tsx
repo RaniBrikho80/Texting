@@ -717,18 +717,8 @@ Always maintain a helpful, courteous tone and ensure callers feel valued.`,
                 {currentStep === 0 && (
                   <div className="space-y-4 max-w-6xl mx-auto">
                     {/* Voice Selection Header */}
-                    <div className="text-center space-y-2 mb-4">
-                      <div className="w-16 h-16 bg-gradient-to-br from-purple-500 to-indigo-600 
-                                   rounded-3xl flex items-center justify-center mx-auto shadow-2xl">
-                        <Mic className="w-8 h-8 text-white" />
-                      </div>
-                      
-                      <div>
-                        <h2 className="text-2xl font-bold text-white mb-2">Choose Your AI Voice</h2>
-                        <p className="text-slate-300 text-base leading-relaxed max-w-xl mx-auto">
-                          Select the perfect voice that represents your brand
-                        </p>
-                      </div>
+                    <div className="text-center mb-3">
+                      <h2 className="text-xl font-bold text-white">Choose Your AI Voice</h2>
                     </div>
 
                     {/* Inline Voice Library Grid */}
