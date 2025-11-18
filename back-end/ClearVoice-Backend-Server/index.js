@@ -8939,24 +8939,63 @@ if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
             
             // CRITICAL FIX: ALWAYS prefer database lookup for phone number over metadata
             // Metadata often contains the DID (number we called FROM) instead of lead's phone (number we called TO)
+            // USE RETRY LOGIC: The webhook may fire before the call record is written, so retry with backoff
             let phoneNumber = '';
             
             try {
                 // PRIMARY SOURCE: Get lead's phone number from calls table using ultravox_call_id
                 // ALWAYS use to_number (lead's actual phone) NOT phone_number (DID that called FROM)
-                const { data: callRecord, error: callError } = await supabase
-                    .from('calls')
-                    .select('to_number, lead_id')
-                    .eq('ultravox_call_id', callId)
-                    .eq('organization_id', current_organization_id)
-                    .maybeSingle();
+                // RETRY MECHANISM: Wait for call record to be written (race condition fix)
+                let callRecord = null;
+                const maxRetries = 3;
+                const retryDelayMs = 500;
+                
+                for (let attempt = 1; attempt <= maxRetries; attempt++) {
+                    console.log(`[PhoneLookup] Attempt ${attempt}/${maxRetries} to find call record for ultravox_call_id: ${callId}`);
+                    
+                    // Use service role to bypass RLS and ensure we can read the record
+                    const { data, error } = await supabaseServiceRole
+                        .from('calls')
+                        .select('to_number, lead_id, from_number')
+                        .eq('ultravox_call_id', callId)
+                        .eq('organization_id', current_organization_id)
+                        .maybeSingle();
+                    
+                    if (data) {
+                        // Preserve call record even if to_number is absent (we might have lead_id for fallback)
+                        callRecord = data;
+                        
+                        if (data.to_number) {
+                            console.log(`✅ Found call record with to_number on attempt ${attempt}:`, {
+                                to_number: data.to_number,
+                                from_number: data.from_number,
+                                callId
+                            });
+                            break;
+                        } else if (data.lead_id) {
+                            console.log(`⚠️ Found call record with lead_id but no to_number on attempt ${attempt}, will try leads table fallback`);
+                            break;
+                        } else {
+                            console.warn(`⚠️ Attempt ${attempt}: Found call record but no to_number or lead_id`);
+                        }
+                    } else if (error) {
+                        console.warn(`⚠️ Attempt ${attempt} query error:`, error.message);
+                    } else {
+                        console.warn(`⚠️ Attempt ${attempt}: Call record not found yet, retrying in ${retryDelayMs}ms...`);
+                    }
+                    
+                    // Wait before next retry (unless this is the last attempt)
+                    if (attempt < maxRetries) {
+                        await new Promise(resolve => setTimeout(resolve, retryDelayMs));
+                    }
+                }
                 
                 if (callRecord?.to_number) {
                     phoneNumber = callRecord.to_number;
                     console.log('✅ Retrieved lead phone number from calls.to_number:', phoneNumber);
                 } else if (callRecord?.lead_id) {
                     // SECONDARY SOURCE: Try to get phone number from leads table
-                    const { data: leadRecord, error: leadError } = await supabase
+                    const { data: leadRecord, error: leadError } = await supabaseServiceRole
                         .from('leads')
                         .select('phone_number')
                         .eq('id', callRecord.lead_id)
@@ -8966,6 +9005,8 @@ if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
                         phoneNumber = leadRecord.phone_number;
                         console.log('✅ Retrieved lead phone number from leads table:', phoneNumber);
                     }
+                } else {
+                    console.error(`❌ Failed to find call record after ${maxRetries} attempts for ultravox_call_id: ${callId}`);
                 }
             } catch (lookupError) {
                 console.error('❌ Phone number database lookup failed:', lookupError);
