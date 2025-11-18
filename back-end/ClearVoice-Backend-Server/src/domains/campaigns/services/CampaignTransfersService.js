@@ -83,20 +83,24 @@ class CampaignTransfersService {
             const callSids = campaignCalls.map(c => c.call_sid);
 
             // Step 2: Query call_transfers with filters and pagination in single request
-            // Note: Only query columns that actually exist in the table
             let query = this.supabase
                 .from('call_transfers')
                 .select(`
                     id,
                     call_sid,
+                    from_phone,
+                    to_phone,
                     agent_id,
                     transfer_timestamp,
                     transfer_status,
                     transfer_notes,
+                    transfer_mode,
+                    transfer_number,
                     disposition,
                     organization_id,
-                    duration,
-                    end_time,
+                    lead_id,
+                    transfer_duration,
+                    transfer_ended_at,
                     created_at
                 `, { count: 'exact' })
                 .eq('organization_id', organizationId)
@@ -112,20 +116,13 @@ class CampaignTransfersService {
             if (transferStatus) {
                 query = query.eq('transfer_status', transferStatus);
             }
-            // Note: transfer_mode column doesn't exist in call_transfers table
-            // This filter is ignored for now
+            if (transferMode) {
+                query = query.eq('transfer_mode', transferMode);
+            }
 
             // Apply sorting and pagination
-            // Map frontend sortBy to actual column names
-            const columnMap = {
-                'transfer_timestamp': 'transfer_timestamp',
-                'transfer_status': 'transfer_status',
-                'transfer_duration': 'duration' // Map to actual column name
-            };
-            const actualSortColumn = columnMap[sortBy] || 'transfer_timestamp';
-            
             query = query
-                .order(actualSortColumn, { ascending: sortOrder === 'asc' })
+                .order(sortBy, { ascending: sortOrder === 'asc' })
                 .range(offset, offset + pageSize - 1);
 
             // Execute query once with count
@@ -176,8 +173,6 @@ class CampaignTransfersService {
                 .select(`
                     id,
                     call_sid,
-                    from_number,
-                    to_number,
                     duration,
                     status,
                     summary,
