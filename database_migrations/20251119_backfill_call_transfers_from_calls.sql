@@ -12,7 +12,7 @@ SELECT COUNT(*) as records_to_insert
 FROM calls c
 WHERE c.organization_id = '39f2c6df-be0a-4bd3-af25-0ea3683bafde'  -- Lend-A-Loan org (UPDATE THIS ID if different)
   AND c.transfer_number IS NOT NULL  -- Must have a transfer number
-  AND c.transfer_status = 'completed'  -- ONLY completed transfers (not initiated/failed)
+  AND c.transfer_status IS NOT NULL  -- ANY transfer status (completed, failed, initiated, etc.)
   AND c.transfer_number != c.to_number  -- Must be different number (actual agent handoff)
   AND NOT EXISTS (
     SELECT 1 FROM call_transfers ct 
@@ -83,7 +83,7 @@ SELECT
 FROM calls c
 WHERE c.organization_id = '39f2c6df-be0a-4bd3-af25-0ea3683bafde'  -- CRITICAL: Lend-A-Loan org only (UPDATE THIS ID if different)
   AND c.transfer_number IS NOT NULL  -- CRITICAL: Must have a transfer number (actual transfer)
-  AND c.transfer_status = 'completed'  -- ONLY completed transfers (not initiated/failed)
+  AND c.transfer_status IS NOT NULL  -- ANY transfer status (completed, failed, initiated, etc.)
   AND c.transfer_number != c.to_number  -- CRITICAL: Actual handoff to different number
   AND NOT EXISTS (  -- Don't insert duplicates
     SELECT 1 FROM call_transfers ct 

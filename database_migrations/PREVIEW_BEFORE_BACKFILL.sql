@@ -6,7 +6,7 @@ SELECT COUNT(*) as records_to_insert
 FROM calls c
 WHERE c.organization_id = '39f2c6df-be0a-4bd3-af25-0ea3683bafde'
   AND c.transfer_number IS NOT NULL
-  AND c.transfer_status = 'completed'              -- ✅ MUST be completed
+  AND c.transfer_status IS NOT NULL                -- ✅ ANY transfer status (completed, failed, initiated)
   AND c.transfer_number != c.to_number             -- ✅ MUST be actual transfer (not same number)
   AND NOT EXISTS (
     SELECT 1 FROM call_transfers ct 
@@ -23,7 +23,7 @@ FROM calls c
 LEFT JOIN campaigns camp ON c.campaign_id = camp.id
 WHERE c.organization_id = '39f2c6df-be0a-4bd3-af25-0ea3683bafde'
   AND c.transfer_number IS NOT NULL
-  AND c.transfer_status = 'completed'
+  AND c.transfer_status IS NOT NULL
   AND c.transfer_number != c.to_number
   AND NOT EXISTS (
     SELECT 1 FROM call_transfers ct 
@@ -45,7 +45,7 @@ FROM calls c
 LEFT JOIN campaigns camp ON c.campaign_id = camp.id
 WHERE c.organization_id = '39f2c6df-be0a-4bd3-af25-0ea3683bafde'
   AND c.transfer_number IS NOT NULL
-  AND c.transfer_status = 'completed'
+  AND c.transfer_status IS NOT NULL
   AND c.transfer_number != c.to_number
   AND NOT EXISTS (
     SELECT 1 FROM call_transfers ct 
