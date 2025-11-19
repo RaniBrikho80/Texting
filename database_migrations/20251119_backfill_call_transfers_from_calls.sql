@@ -4,9 +4,14 @@
 -- Dependencies: Must run AFTER 20251119_add_campaign_id_to_call_transfers.sql AND after rollback
 
 -- PREVIEW: Check how many records will be inserted (RUN THIS FIRST)
+-- First, find the Lend-A-Loan organization ID:
+SELECT id, name FROM organizations WHERE name ILIKE '%lend%loan%';
+
+-- Then count records for that specific organization (replace the UUID below with the actual org ID):
 SELECT COUNT(*) as records_to_insert
 FROM calls c
-WHERE c.transfer_number IS NOT NULL  -- Must have a transfer number
+WHERE c.organization_id = '39f2c6df-be0a-4bd3-af25-0ea3683bafde'  -- Lend-A-Loan org (UPDATE THIS ID if different)
+  AND c.transfer_number IS NOT NULL  -- Must have a transfer number
   AND c.transferred_at IS NOT NULL   -- Must have a transfer timestamp
   AND c.transfer_status = 'completed'  -- ONLY completed transfers (not initiated/failed)
   AND c.transfer_number != c.to_number  -- Must be different number (actual agent handoff)
@@ -16,10 +21,12 @@ WHERE c.transfer_number IS NOT NULL  -- Must have a transfer number
       AND ct.organization_id = c.organization_id
   );
 
--- OPTIONAL: See breakdown by campaign to verify the counts
--- SELECT campaign_id, COUNT(*) as transfer_count
+-- OPTIONAL: See breakdown by campaign to verify the counts for Lend-A-Loan
+-- SELECT c.campaign_id, camp.name as campaign_name, COUNT(*) as transfer_count
 -- FROM calls c
--- WHERE c.transfer_number IS NOT NULL
+-- LEFT JOIN campaigns camp ON c.campaign_id = camp.id
+-- WHERE c.organization_id = '39f2c6df-be0a-4bd3-af25-0ea3683bafde'  -- Lend-A-Loan org
+--   AND c.transfer_number IS NOT NULL
 --   AND c.transferred_at IS NOT NULL
 --   AND c.transfer_status = 'completed'
 --   AND c.transfer_number != c.to_number
@@ -28,7 +35,7 @@ WHERE c.transfer_number IS NOT NULL  -- Must have a transfer number
 --     WHERE ct.call_sid = c.call_sid 
 --       AND ct.organization_id = c.organization_id
 --   )
--- GROUP BY campaign_id
+-- GROUP BY c.campaign_id, camp.name
 -- ORDER BY transfer_count DESC;
 
 -- After confirming the count above is reasonable (should be ~9), uncomment below to insert:
@@ -67,7 +74,8 @@ SELECT
   c.transfer_notes,
   c.disposition
 FROM calls c
-WHERE c.transfer_number IS NOT NULL  -- CRITICAL: Must have a transfer number (actual transfer)
+WHERE c.organization_id = '39f2c6df-be0a-4bd3-af25-0ea3683bafde'  -- CRITICAL: Lend-A-Loan org only (UPDATE THIS ID if different)
+  AND c.transfer_number IS NOT NULL  -- CRITICAL: Must have a transfer number (actual transfer)
   AND c.transferred_at IS NOT NULL   -- CRITICAL: Must have a transfer timestamp
   AND c.transfer_status = 'completed'  -- ONLY completed transfers (not initiated/failed)
   AND c.transfer_number != c.to_number  -- CRITICAL: Actual handoff to different number
