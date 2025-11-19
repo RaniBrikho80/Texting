@@ -1,10 +1,22 @@
--- Migration: Backfill call_transfers table from calls table
--- Purpose: INSERT call_transfers records for all historical transfers from calls table
+-- Migration: Backfill call_transfers table from calls table (CORRECTED)
+-- Purpose: INSERT call_transfers records for ACTUAL transfers (not just calls with transfer_status set)
 -- Date: 2025-11-19
--- Dependencies: Must run AFTER 20251119_add_campaign_id_to_call_transfers.sql
+-- Dependencies: Must run AFTER 20251119_add_campaign_id_to_call_transfers.sql AND after rollback
 
--- Insert records into call_transfers for all calls that have transfer_status set
--- This captures all historical transfers that were tracked in the calls table
+-- PREVIEW: Check how many records will be inserted (RUN THIS FIRST)
+SELECT COUNT(*) as records_to_insert
+FROM calls c
+WHERE c.transfer_number IS NOT NULL  -- Must have a transfer number
+  AND c.transferred_at IS NOT NULL   -- Must have a transfer timestamp
+  AND c.transfer_status IN ('initiated', 'completed', 'failed')  -- Valid transfer statuses
+  AND NOT EXISTS (
+    SELECT 1 FROM call_transfers ct 
+    WHERE ct.call_sid = c.call_sid 
+      AND ct.organization_id = c.organization_id
+  );
+
+-- After confirming the count above is reasonable (should be ~9), uncomment below to insert:
+/*
 INSERT INTO call_transfers (
   call_sid,
   campaign_id,
@@ -25,11 +37,11 @@ SELECT
   c.campaign_id,
   c.organization_id,
   c.lead_id,
-  c.from_number,  -- The DID used for the outbound call
-  c.to_number,     -- The lead's phone number
-  c.transfer_number,  -- Phone number being transferred to
+  c.from_number,           -- The DID used for the outbound call
+  c.to_number,             -- The lead's phone number
+  c.transfer_number,       -- Phone number being transferred to
   COALESCE(c.transfer_mode, 'phone') as transfer_type,
-  COALESCE(c.transferred_at, c.updated_at) as transfer_timestamp,
+  c.transferred_at as transfer_timestamp,  -- Use actual transfer timestamp
   c.transfer_status,
   CASE 
     WHEN c.transferred_at IS NOT NULL AND c.ended_at IS NOT NULL 
@@ -39,15 +51,17 @@ SELECT
   c.transfer_notes,
   c.disposition
 FROM calls c
-WHERE c.transfer_status IS NOT NULL  -- Only get calls that were transferred
+WHERE c.transfer_number IS NOT NULL  -- CRITICAL: Must have a transfer number (actual transfer)
+  AND c.transferred_at IS NOT NULL   -- CRITICAL: Must have a transfer timestamp
   AND c.transfer_status IN ('initiated', 'completed', 'failed')  -- Valid transfer statuses
-  AND NOT EXISTS (  -- Don't insert duplicates if record already exists
+  AND NOT EXISTS (  -- Don't insert duplicates
     SELECT 1 FROM call_transfers ct 
     WHERE ct.call_sid = c.call_sid 
       AND ct.organization_id = c.organization_id
   );
+*/
 
--- Verification query (run this after the migration to check results)
+-- Verification query (run after insert to check results)
 -- SELECT 
 --   'Total call_transfers records' as metric,
 --   COUNT(*) as count
@@ -57,10 +71,4 @@ WHERE c.transfer_status IS NOT NULL  -- Only get calls that were transferred
 --   'call_transfers with campaign_id' as metric,
 --   COUNT(*) as count
 -- FROM call_transfers
--- WHERE campaign_id IS NOT NULL
--- UNION ALL
--- SELECT 
---   'call_transfers by campaign' as metric,
---   COUNT(*) as count
--- FROM call_transfers
--- GROUP BY campaign_id;
+-- WHERE campaign_id IS NOT NULL;
