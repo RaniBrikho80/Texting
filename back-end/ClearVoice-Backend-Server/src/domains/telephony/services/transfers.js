@@ -2893,7 +2893,8 @@ class CallTracker {
                         transfer_notes: transferNotes,
                         disposition: null,
                         organization_id,
-                        lead_id: call.lead_id || null
+                        lead_id: call.lead_id || null,
+                        campaign_id: call.campaign_id || null
                     });
                 if (insertError) {
                     console.error('Error inserting initial call_transfers record:', insertError);
@@ -2902,7 +2903,8 @@ class CallTracker {
                         from_number: originalCallerNumber || call.from_number,
                         to_number: call.to_number || call.to_phone,
                         transfer_number: transferNumber,
-                        transfer_type: transferMode || 'phone'
+                        transfer_type: transferMode || 'phone',
+                        campaign_id: call.campaign_id || null
                     });
                 }
             } catch (insertEx) {
@@ -5363,7 +5365,8 @@ async function insertTransferHistory(callSid, call, organization_id) {
             transfer_notes: transferNotes,
             transfer_status: 'completed',
             organization_id,
-            lead_id: call.lead_id || null
+            lead_id: call.lead_id || null,
+            campaign_id: call.campaign_id || null
         };
         logDebug('TRANSFER_HISTORY', `Inserting into call_transfers for call ${callSid}`);
         const { data: insertData, error: insertError, status } = await supabase
