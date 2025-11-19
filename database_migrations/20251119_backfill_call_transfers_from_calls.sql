@@ -8,12 +8,28 @@ SELECT COUNT(*) as records_to_insert
 FROM calls c
 WHERE c.transfer_number IS NOT NULL  -- Must have a transfer number
   AND c.transferred_at IS NOT NULL   -- Must have a transfer timestamp
-  AND c.transfer_status IN ('initiated', 'completed', 'failed')  -- Valid transfer statuses
+  AND c.transfer_status = 'completed'  -- ONLY completed transfers (not initiated/failed)
+  AND c.transfer_number != c.to_number  -- Must be different number (actual agent handoff)
   AND NOT EXISTS (
     SELECT 1 FROM call_transfers ct 
     WHERE ct.call_sid = c.call_sid 
       AND ct.organization_id = c.organization_id
   );
+
+-- OPTIONAL: See breakdown by campaign to verify the counts
+-- SELECT campaign_id, COUNT(*) as transfer_count
+-- FROM calls c
+-- WHERE c.transfer_number IS NOT NULL
+--   AND c.transferred_at IS NOT NULL
+--   AND c.transfer_status = 'completed'
+--   AND c.transfer_number != c.to_number
+--   AND NOT EXISTS (
+--     SELECT 1 FROM call_transfers ct 
+--     WHERE ct.call_sid = c.call_sid 
+--       AND ct.organization_id = c.organization_id
+--   )
+-- GROUP BY campaign_id
+-- ORDER BY transfer_count DESC;
 
 -- After confirming the count above is reasonable (should be ~9), uncomment below to insert:
 /*
@@ -53,7 +69,8 @@ SELECT
 FROM calls c
 WHERE c.transfer_number IS NOT NULL  -- CRITICAL: Must have a transfer number (actual transfer)
   AND c.transferred_at IS NOT NULL   -- CRITICAL: Must have a transfer timestamp
-  AND c.transfer_status IN ('initiated', 'completed', 'failed')  -- Valid transfer statuses
+  AND c.transfer_status = 'completed'  -- ONLY completed transfers (not initiated/failed)
+  AND c.transfer_number != c.to_number  -- CRITICAL: Actual handoff to different number
   AND NOT EXISTS (  -- Don't insert duplicates
     SELECT 1 FROM call_transfers ct 
     WHERE ct.call_sid = c.call_sid 
