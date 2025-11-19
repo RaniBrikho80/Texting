@@ -289,13 +289,12 @@ export async function getCampaignReportingSummary(organization_id, campaign_id) 
       ? Math.round(totalDurationSec / completedCalls.length) 
       : 0;
     
-    // 3. Count ALL transfer attempts (regardless of status)
+    // 3. Count ALL transfer attempts using call_transfers table (single source of truth)
     const { count: transfersCompleted, error: transferError } = await supabase
-      .from('calls')
+      .from('call_transfers')
       .select('*', { count: 'exact', head: true })
       .eq('campaign_id', campaign_id)
-      .eq('organization_id', organization_id)
-      .not('transfer_status', 'is', null); // Count all transfers where status is not null
+      .eq('organization_id', organization_id);
     
     if (transferError) {
       console.error('Error counting transfers:', transferError);
@@ -569,66 +568,15 @@ router.get('/campaign/latest', requirePermission('reporting:read'), async (req, 
       ? Math.round(totalDuration / completedCalls.length)
       : 0;
     
-    // 3. Count transfer attempts from call_transfers table (source of truth)
-    let transfersCompleted = 0;
-    try {
-      // Get all call_sids for this campaign with pagination to handle large campaigns
-      const BATCH_SIZE = 1000;
-      let offset = 0;
-      let hasMore = true;
-      const allCallSids = [];
-
-      while (hasMore) {
-        const { data: campaignCalls, error: callSidsError } = await supabase
-          .from('calls')
-          .select('call_sid')
-          .eq('campaign_id', latestCampaign.id)
-          .eq('organization_id', organization_id)
-          .not('call_sid', 'is', null)
-          .range(offset, offset + BATCH_SIZE - 1);
-        
-        if (callSidsError) {
-          throw callSidsError;
-        }
-
-        if (campaignCalls && campaignCalls.length > 0) {
-          allCallSids.push(...campaignCalls.map(c => c.call_sid));
-          offset += BATCH_SIZE;
-          
-          if (campaignCalls.length < BATCH_SIZE) {
-            hasMore = false;
-          }
-        } else {
-          hasMore = false;
-        }
-      }
-
-      if (allCallSids.length > 0) {
-        // Query call_transfers in chunks to avoid hitting query size limits
-        // Note: Supabase .in() filter has a limit of ~400-500 items
-        const CHUNK_SIZE = 300;
-        let totalTransfers = 0;
-
-        for (let i = 0; i < allCallSids.length; i += CHUNK_SIZE) {
-          const chunk = allCallSids.slice(i, i + CHUNK_SIZE);
-          
-          const { count: chunkCount, error: transferError } = await supabase
-            .from('call_transfers')
-            .select('id', { count: 'exact' })
-            .eq('organization_id', organization_id)
-            .in('call_sid', chunk);
-
-          if (transferError) {
-            throw transferError;
-          }
-
-          totalTransfers += chunkCount || 0;
-        }
-
-        transfersCompleted = totalTransfers;
-      }
-    } catch (error) {
-      console.error('[CampaignLatest] Error counting transfers from call_transfers table:', error);
+    // 3. Count transfer attempts using call_transfers table with campaign_id (single source of truth)
+    const { count: transfersCompleted, error: transferError } = await supabase
+      .from('call_transfers')
+      .select('*', { count: 'exact', head: true })
+      .eq('campaign_id', latestCampaign.id)
+      .eq('organization_id', organization_id);
+    
+    if (transferError) {
+      console.error('[CampaignLatest] Error counting transfers:', transferError);
     }
     
     // 4. Count calls with intent identified (using AI-detected intent_identified column)
