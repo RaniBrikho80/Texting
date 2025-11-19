@@ -12,13 +12,15 @@ WHERE organization_id = '39f2c6df-be0a-4bd3-af25-0ea3683bafde'
 SELECT 
   call_sid,
   transfer_timestamp,
-  created_at,
   transfer_status,
-  'Recent transfers in call_transfers' as description
+  transfer_duration,
+  from_number,
+  to_number,
+  transfer_number
 FROM call_transfers
 WHERE organization_id = '39f2c6df-be0a-4bd3-af25-0ea3683bafde'
   AND campaign_id = '88ed94be-3a5a-4605-8456-393b2f6f38ad'
-ORDER BY created_at DESC
+ORDER BY transfer_timestamp DESC
 LIMIT 10;
 
 -- 3. How many completed transfers exist in calls table for this campaign?
@@ -35,9 +37,9 @@ WHERE c.organization_id = '39f2c6df-be0a-4bd3-af25-0ea3683bafde'
 -- 4. Do the call_sids from the screenshot still exist in calls table?
 -- (These are the 7 call_sids visible in your screenshot)
 SELECT 
-  call_sid,
-  transfer_status,
-  transfer_number,
+  c.call_sid,
+  c.transfer_status,
+  c.transfer_number,
   CASE 
     WHEN EXISTS (
       SELECT 1 FROM call_transfers ct 
