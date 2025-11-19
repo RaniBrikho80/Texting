@@ -30,8 +30,7 @@ INSERT INTO call_transfers (
   transfer_status,
   transfer_duration,
   transfer_notes,
-  disposition,
-  created_at
+  disposition
 )
 SELECT 
   c.call_sid,
@@ -50,8 +49,7 @@ SELECT
     ELSE NULL
   END as transfer_duration,
   c.transfer_notes,
-  c.disposition,
-  COALESCE(c.transferred_at, c.updated_at) as created_at
+  c.disposition
 FROM calls c
 WHERE c.transfer_status IS NOT NULL  -- Only get calls that were transferred
   AND NOT EXISTS (  -- Don't insert duplicates if record already exists
