@@ -12,7 +12,6 @@ SELECT COUNT(*) as records_to_insert
 FROM calls c
 WHERE c.organization_id = '39f2c6df-be0a-4bd3-af25-0ea3683bafde'  -- Lend-A-Loan org (UPDATE THIS ID if different)
   AND c.transfer_number IS NOT NULL  -- Must have a transfer number
-  AND c.transferred_at IS NOT NULL   -- Must have a transfer timestamp
   AND c.transfer_status = 'completed'  -- ONLY completed transfers (not initiated/failed)
   AND c.transfer_number != c.to_number  -- Must be different number (actual agent handoff)
   AND NOT EXISTS (
@@ -21,13 +20,21 @@ WHERE c.organization_id = '39f2c6df-be0a-4bd3-af25-0ea3683bafde'  -- Lend-A-Loan
       AND ct.organization_id = c.organization_id
   );
 
+-- DIAGNOSTIC: See which transfers have null transferred_at (should show the 2 missing ones)
+-- SELECT call_sid, transferred_at, ended_at, updated_at, transfer_status, transfer_number
+-- FROM calls c
+-- WHERE c.organization_id = '39f2c6df-be0a-4bd3-af25-0ea3683bafde'
+--   AND c.transfer_number IS NOT NULL
+--   AND c.transfer_status = 'completed'
+--   AND c.transfer_number != c.to_number
+-- ORDER BY transferred_at NULLS FIRST;
+
 -- OPTIONAL: See breakdown by campaign to verify the counts for Lend-A-Loan
 -- SELECT c.campaign_id, camp.name as campaign_name, COUNT(*) as transfer_count
 -- FROM calls c
 -- LEFT JOIN campaigns camp ON c.campaign_id = camp.id
 -- WHERE c.organization_id = '39f2c6df-be0a-4bd3-af25-0ea3683bafde'  -- Lend-A-Loan org
 --   AND c.transfer_number IS NOT NULL
---   AND c.transferred_at IS NOT NULL
 --   AND c.transfer_status = 'completed'
 --   AND c.transfer_number != c.to_number
 --   AND NOT EXISTS (
@@ -39,7 +46,7 @@ WHERE c.organization_id = '39f2c6df-be0a-4bd3-af25-0ea3683bafde'  -- Lend-A-Loan
 -- ORDER BY transfer_count DESC;
 
 -- After confirming the count above is reasonable (should be ~9), uncomment below to insert:
-/*
+
 INSERT INTO call_transfers (
   call_sid,
   campaign_id,
@@ -64,7 +71,7 @@ SELECT
   c.to_number,             -- The lead's phone number
   c.transfer_number,       -- Phone number being transferred to
   COALESCE(c.transfer_mode, 'phone') as transfer_type,
-  c.transferred_at as transfer_timestamp,  -- Use actual transfer timestamp
+  COALESCE(c.transferred_at, c.ended_at, c.updated_at) as transfer_timestamp,  -- Use best available timestamp
   c.transfer_status,
   CASE 
     WHEN c.transferred_at IS NOT NULL AND c.ended_at IS NOT NULL 
@@ -76,7 +83,6 @@ SELECT
 FROM calls c
 WHERE c.organization_id = '39f2c6df-be0a-4bd3-af25-0ea3683bafde'  -- CRITICAL: Lend-A-Loan org only (UPDATE THIS ID if different)
   AND c.transfer_number IS NOT NULL  -- CRITICAL: Must have a transfer number (actual transfer)
-  AND c.transferred_at IS NOT NULL   -- CRITICAL: Must have a transfer timestamp
   AND c.transfer_status = 'completed'  -- ONLY completed transfers (not initiated/failed)
   AND c.transfer_number != c.to_number  -- CRITICAL: Actual handoff to different number
   AND NOT EXISTS (  -- Don't insert duplicates
@@ -84,7 +90,7 @@ WHERE c.organization_id = '39f2c6df-be0a-4bd3-af25-0ea3683bafde'  -- CRITICAL: L
     WHERE ct.call_sid = c.call_sid 
       AND ct.organization_id = c.organization_id
   );
-*/
+
 
 -- Verification query (run after insert to check results)
 -- SELECT 
