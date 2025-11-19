@@ -19,7 +19,7 @@ WITH candidate_failed_transfers AS (
     c.updated_at
   FROM calls c
   WHERE c.call_sid IN (
-    'CA9349247867575716f98ce11146cf9a7',  -- Failed transfer 1 (2025-11-18 20:34:53)
+    'CA93492478d7575716f98ce1111d6cf9a7',  -- Failed transfer 1 (2025-11-18 20:34:53)
     'CA3c4ae67c297f85ddc7a1bb97b774cdea'   -- Failed transfer 2 (2025-11-18 19:26:25)
   )
   AND c.campaign_id = '88ed94be-3a5a-4605-8456-393b2f6f38ad'  -- Recent Credit Triggers
@@ -53,7 +53,7 @@ WITH candidate_failed_transfers AS (
     c.transfer_number
   FROM calls c
   WHERE c.call_sid IN (
-    'CA9349247867575716f98ce11146cf9a7',
+    'CA93492478d7575716f98ce1111d6cf9a7',
     'CA3c4ae67c297f85ddc7a1bb97b774cdea'
   )
   AND c.campaign_id = '88ed94be-3a5a-4605-8456-393b2f6f38ad'
@@ -106,7 +106,7 @@ SELECT
   c.disposition
 FROM calls c
 WHERE c.call_sid IN (
-  'CA9349247867575716f98ce11146cf9a7',  -- Failed transfer 1
+  'CA93492478d7575716f98ce1111d6cf9a7',  -- Failed transfer 1
   'CA3c4ae67c297f85ddc7a1bb97b774cdea'   -- Failed transfer 2
 )
 AND c.campaign_id = '88ed94be-3a5a-4605-8456-393b2f6f38ad'  -- Recent Credit Triggers
