@@ -2884,14 +2884,13 @@ class CallTracker {
                     .from('call_transfers')
                     .insert({
                         call_sid: twilioCallSid,
-                        from_phone: originalCallerNumber || call.from_phone,
-                        to_phone: call.to_phone,
-                        agent_id: agentId,
+                        from_number: originalCallerNumber || call.from_number,
+                        to_number: call.to_number || call.to_phone,
+                        transfer_number: transferNumber,
+                        transfer_type: transferMode || 'phone', // 'phone' or 'zoom'
                         transfer_timestamp: new Date().toISOString(),
                         transfer_status: 'initiated',
                         transfer_notes: transferNotes,
-                        transfer_mode: transferMode,
-                        transfer_number: transferNumber,
                         disposition: null,
                         organization_id,
                         lead_id: call.lead_id || null
@@ -2899,7 +2898,12 @@ class CallTracker {
                 if (insertError) {
                     console.error('Error inserting initial call_transfers record:', insertError);
                 } else {
-                    console.log('Inserted initial call_transfers record for call', twilioCallSid);
+                    console.log('✅ Inserted initial call_transfers record for call', twilioCallSid, {
+                        from_number: originalCallerNumber || call.from_number,
+                        to_number: call.to_number || call.to_phone,
+                        transfer_number: transferNumber,
+                        transfer_type: transferMode || 'phone'
+                    });
                 }
             } catch (insertEx) {
                 console.error('Exception inserting initial call_transfers record:', insertEx);
@@ -5341,23 +5345,25 @@ async function insertTransferHistory(callSid, call, organization_id) {
         }
         console.log('>>> ENTERED insertTransferHistory for call', callSid);
         const transferStartTime = call.transferStartTime || Date.now();
-        const agentId = call.transferredTo || call.transferInitiatedByAgent || null;
         const transferNotes = call.transferNotes || null;
         logDebug('TRANSFER_HISTORY', `Preparing call_transfers insert for call ${callSid}`, {
-            transferStartTime, agentId, transferNotes
+            transferStartTime, transferNotes
         });
         const durationSeconds = Math.floor((Date.now() - transferStartTime) / 1000);
         const payload = {
             call_sid: callSid,
-            agent_id: agentId,
+            from_number: call.from_number || call.from || null,
+            to_number: call.to_number || call.to || null,
+            transfer_number: call.transfer_number || null,
+            transfer_type: call.transfer_mode || call.transfer_type || 'phone',
             transfer_timestamp: new Date(transferStartTime).toISOString(),
-            end_time: new Date().toISOString(),
-            duration: durationSeconds,
+            transfer_ended_at: new Date().toISOString(),
+            transfer_duration: durationSeconds,
             disposition: call.disposition || null,
             transfer_notes: transferNotes,
-            lead_data: call.leadData || null,
             transfer_status: 'completed',
-            organization_id
+            organization_id,
+            lead_id: call.lead_id || null
         };
         logDebug('TRANSFER_HISTORY', `Inserting into call_transfers for call ${callSid}`);
         const { data: insertData, error: insertError, status } = await supabase
