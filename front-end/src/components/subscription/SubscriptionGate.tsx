@@ -94,6 +94,12 @@ export function SubscriptionGate({ children, onSubscriptionComplete }: Subscript
             return;
           }
         }
+        
+        // Check if this is a server/network error (502, 503, 504)
+        if (response.status >= 502 && response.status <= 504) {
+          throw new Error('SERVER_DOWN');
+        }
+        
         throw new Error(`Failed to check user subscription status: ${response.status}`);
       }
 
@@ -316,6 +322,14 @@ export function SubscriptionGate({ children, onSubscriptionComplete }: Subscript
     } catch (error) {
       console.error('Error checking user subscription status:', error);
       
+      // Check if this is a network/server error
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      const isNetworkError = errorMessage === 'SERVER_DOWN' || 
+                            errorMessage.includes('Failed to fetch') || 
+                            errorMessage.includes('NetworkError') ||
+                            errorMessage.includes('ECONNREFUSED') ||
+                            errorMessage.includes('ERR_CONNECTION_REFUSED');
+      
       // For development organizations, allow access even if there's an error
       const orgName = localStorage.getItem('current_organization_name');
       if (orgName?.includes('Development') || orgName?.includes('lojiq')) {
@@ -336,7 +350,14 @@ export function SubscriptionGate({ children, onSubscriptionComplete }: Subscript
         setError(null);
       } else {
         console.log('[SubscriptionGate] ERROR FALLBACK - Setting subscription required due to error');
-        setError(error instanceof Error ? error.message : 'Failed to check user subscription status');
+        
+        // Set user-friendly error message for network issues
+        if (isNetworkError) {
+          setError('The server is experiencing network issues, and they will be resolved shortly. Please try again shortly.');
+        } else {
+          setError(errorMessage);
+        }
+        
         // Set a fallback that shows subscription gate
         setSubscriptionStatus({
           requiresSubscription: true,
