@@ -8,7 +8,6 @@ const CallOutcomeSchema = z.object({
   noAnswer: z.number().default(0),
   busy: z.number().default(0),
   failed: z.number().default(0),
-  pending: z.number().default(0),
 });
 
 const CallVolumeDataSchema = z.object({
@@ -32,6 +31,10 @@ const ProgressSchema = z.object({
   }),
   totalCalls: z.number().default(0),
   averageCallDuration: z.number().default(0),
+  transfersCompleted: z.number().optional().default(0),
+  intentIdentified: z.number().optional().default(0),
+  potentialDeals: z.number().optional().default(0),
+  connectionRate: z.number().optional().default(0),
 });
 
 const TrendDataSchema = z.array(z.any()); // Placeholder, refine if specific structure is known
@@ -69,7 +72,6 @@ export const DEFAULT_ANALYTICS: CampaignAnalytics = {
     noAnswer: 0,
     busy: 0,
     failed: 0,
-    pending: 0,
   },
   satisfactionScore: 0,
   transferRate: 0,
@@ -81,6 +83,10 @@ export const DEFAULT_ANALYTICS: CampaignAnalytics = {
     completionPercentage: 0,
     totalCalls: 0,
     averageCallDuration: 0,
+    transfersCompleted: 0,
+    intentIdentified: 0,
+    potentialDeals: 0,
+    connectionRate: 0,
   },
   successRate: 0,
   trends: {
@@ -127,7 +133,6 @@ export function normalizeAnalytics(raw: any): CampaignAnalytics {
   normalized.callOutcomes.noAnswer = getValue(rawCallOutcomes, 'noAnswer', 'no_answer', 0);
   normalized.callOutcomes.busy = getValue(rawCallOutcomes, 'busy', 'busy', 0);
   normalized.callOutcomes.failed = getValue(rawCallOutcomes, 'failed', 'failed', 0);
-  normalized.callOutcomes.pending = getValue(rawCallOutcomes, 'pending', 'pending', 0);
 
   // Normalize progress
   const rawProgress = getValue(raw, 'progress', 'progress', {});
@@ -137,6 +142,10 @@ export function normalizeAnalytics(raw: any): CampaignAnalytics {
   normalized.progress.completionPercentage = getValue(rawProgress, 'completionPercentage', 'completion_percentage', 0);
   normalized.progress.totalCalls = getValue(rawProgress, 'totalCalls', 'total_calls', 0);
   normalized.progress.averageCallDuration = getValue(rawProgress, 'averageCallDuration', 'average_call_duration', 0);
+  normalized.progress.transfersCompleted = getValue(rawProgress, 'transfersCompleted', 'transfers_completed', 0);
+  normalized.progress.intentIdentified = getValue(rawProgress, 'intentIdentified', 'intent_identified', 0);
+  normalized.progress.potentialDeals = getValue(rawProgress, 'potentialDeals', 'potential_deals', 0);
+  normalized.progress.connectionRate = getValue(rawProgress, 'connectionRate', 'connection_rate', 0);
 
   // Normalize successRate
   // Assuming successRate might be an object with a nested 'successRate' property or a direct number

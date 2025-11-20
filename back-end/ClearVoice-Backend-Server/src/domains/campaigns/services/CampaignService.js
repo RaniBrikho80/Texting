@@ -767,23 +767,100 @@ class CampaignService {
             // Get basic analytics from campaign_analytics table
             const basicAnalytics = await this.getCampaignAnalytics(organizationId, campaignId, filters);
 
-            // Get campaign progress
+            // Get campaign progress (includes transfersCompleted and intentIdentified)
             const progress = await this.getCampaignProgress(organizationId, campaignId);
 
             // Get success rate metrics from AI analysis
             const successMetrics = await getCampaignSuccessMetrics(organizationId, campaignId, filters);
 
+            // Get potential deals count (AI Success metric)
+            let potentialDealsCount = 0;
+            try {
+                const { count: dealsCount, error: dealsError } = await this.supabase
+                    .from('potential_deals')
+                    .select('id', { count: 'exact' })
+                    .eq('organization_id', organizationId)
+                    .eq('campaign_id', campaignId);
+
+                if (dealsError) {
+                    logWarn('CampaignService', `Failed to get potential deals count: ${dealsError.message}`);
+                } else {
+                    potentialDealsCount = dealsCount || 0;
+                }
+            } catch (error) {
+                logWarn('CampaignService', `Error getting potential deals: ${error.message}`);
+            }
+
+            // Get call outcomes breakdown with single efficient query
+            const callOutcomes = {
+                aiVerifiedSuccess: potentialDealsCount,
+                humanConnected: 0,
+                voicemailMachine: 0,
+                noAnswer: 0,
+                busy: 0,
+                failed: 0
+            };
+
+            let totalCallsFromOutcomes = 0;
+
+            try {
+                // Single query to get all call data we need
+                const { data: callsData, error: callsError } = await this.supabase
+                    .from('calls')
+                    .select('status, voicemail_detected')
+                    .eq('organization_id', organizationId)
+                    .eq('campaign_id', campaignId);
+
+                if (callsError) {
+                    logWarn('CampaignService', `Failed to get call outcomes: ${callsError.message}`);
+                } else if (callsData) {
+                    // Process all calls in a single pass
+                    callsData.forEach(call => {
+                        const status = call.status?.toLowerCase();
+                        
+                        // Voicemail takes precedence (don't double-count)
+                        if (call.voicemail_detected) {
+                            callOutcomes.voicemailMachine++;
+                        } else if (status === 'completed' || status === 'in-progress') {
+                            callOutcomes.humanConnected++;
+                        } else if (status === 'no-answer') {
+                            callOutcomes.noAnswer++;
+                        } else if (status === 'busy') {
+                            callOutcomes.busy++;
+                        } else if (status === 'failed') {
+                            callOutcomes.failed++;
+                        }
+                    });
+
+                    totalCallsFromOutcomes = callsData.length;
+                }
+            } catch (error) {
+                logWarn('CampaignService', `Error calculating call outcomes: ${error.message}`);
+            }
+
+            // Calculate connection rate from same dataset to ensure accuracy
+            const connectedCalls = callOutcomes.humanConnected;
+            const connectionRate = totalCallsFromOutcomes > 0 ? (connectedCalls / totalCallsFromOutcomes) * 100 : 0;
+
+            // Create augmented progress object with new metrics
+            const augmentedProgress = {
+                ...progress,
+                potentialDeals: potentialDealsCount,
+                connectionRate: Math.round(connectionRate * 100) / 100
+            };
+
             // Combine all analytics
             const comprehensiveAnalytics = {
                 basicAnalytics,
-                progress,
+                progress: augmentedProgress,
                 successRate: {
                     totalAnalyzed: successMetrics.totalAnalyzed,
                     successfulCalls: successMetrics.successfulCalls,
                     failedCalls: successMetrics.failedCalls,
                     successRate: successMetrics.successRate,
                     averageConfidence: successMetrics.averageConfidence
-                }
+                },
+                callOutcomes
             };
 
             logDebug('CampaignService', `Comprehensive analytics retrieved for campaign ${campaignId}`, comprehensiveAnalytics);
