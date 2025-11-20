@@ -44,7 +44,7 @@ class CampaignService {
         
         // Cache for campaign progress to improve performance for frequent polling
         this.progressCache = new Map();
-        this.progressCacheExpiry = 1000; // 1 second cache for progress data - matches real-time UI expectations
+        this.progressCacheExpiry = 60000; // 60 second cache for progress data - reduce DB load during analytics viewing
         
         // Minimum balance required to start a campaign (in dollars)
         this.minimumCampaignBalance = 10.00; // $10 minimum to cover initial calls
@@ -764,39 +764,66 @@ class CampaignService {
         try {
             logInfo('CampaignService', `Getting comprehensive analytics for campaign ${campaignId}`);
 
-            // Get basic analytics from campaign_analytics table
-            const basicAnalytics = await this.getCampaignAnalytics(organizationId, campaignId, filters);
-
-            // Get campaign progress (includes transfersCompleted and intentIdentified)
-            const progress = await this.getCampaignProgress(organizationId, campaignId);
-
-            // Get success rate metrics from AI analysis
-            const successMetrics = await getCampaignSuccessMetrics(organizationId, campaignId, filters);
-
-            // Get potential deals count (AI Success metric)
-            let potentialDealsCount = 0;
-            try {
-                const { count: dealsCount, error: dealsError } = await this.supabase
+            // PERFORMANCE OPTIMIZATION: Run all queries in parallel using Promise.all
+            const [
+                basicAnalytics,
+                progress,
+                successMetrics,
+                potentialDealsResult,
+                callOutcomesResult
+            ] = await Promise.all([
+                // Query 1: Basic analytics
+                this.getCampaignAnalytics(organizationId, campaignId, filters),
+                
+                // Query 2: Campaign progress (cached)
+                this.getCampaignProgress(organizationId, campaignId),
+                
+                // Query 3: Success metrics
+                getCampaignSuccessMetrics(organizationId, campaignId, filters),
+                
+                // Query 4: Potential deals count
+                this.supabase
                     .from('potential_deals')
                     .select('id', { count: 'exact' })
                     .eq('organization_id', organizationId)
-                    .eq('campaign_id', campaignId);
-
-                if (dealsError) {
-                    logWarn('CampaignService', `Failed to get potential deals count: ${dealsError.message}`);
-                } else {
-                    potentialDealsCount = dealsCount || 0;
-                }
-            } catch (error) {
-                logWarn('CampaignService', `Error getting potential deals: ${error.message}`);
-            }
+                    .eq('campaign_id', campaignId)
+                    .then(({ count, error }) => {
+                        if (error) {
+                            logWarn('CampaignService', `Failed to get potential deals count: ${error.message}`);
+                            return 0;
+                        }
+                        return count || 0;
+                    })
+                    .catch(error => {
+                        logWarn('CampaignService', `Error getting potential deals: ${error.message}`);
+                        return 0;
+                    }),
+                
+                // Query 5: Call outcomes using SQL aggregation (much faster than fetching all records)
+                this.supabase.rpc('get_campaign_call_outcomes', {
+                    p_organization_id: organizationId,
+                    p_campaign_id: campaignId
+                })
+                .then(({ data, error }) => {
+                    if (error) {
+                        logWarn('CampaignService', `Failed to get call outcomes via RPC: ${error.message}`);
+                        return null;
+                    }
+                    return data;
+                })
+                .catch(error => {
+                    logWarn('CampaignService', `Error calling RPC for call outcomes: ${error.message}`);
+                    return null;
+                })
+            ]);
 
             // Calculate AI Success: potential deals + successful transfers
+            const potentialDealsCount = potentialDealsResult;
             const transfersCompleted = progress?.transfersCompleted ?? 0;
             const aiSuccessCount = potentialDealsCount + transfersCompleted;
 
-            // Get call outcomes breakdown with single efficient query
-            const callOutcomes = {
+            // Process call outcomes from SQL aggregation or fallback to default
+            let callOutcomes = {
                 aiVerifiedSuccess: aiSuccessCount,
                 humanConnected: 0,
                 voicemailMachine: 0,
@@ -806,44 +833,33 @@ class CampaignService {
             };
 
             let totalCallsFromOutcomes = 0;
+            let connectedCalls = 0;
 
-            try {
-                // Single query to get all call data we need
-                const { data: callsData, error: callsError } = await this.supabase
-                    .from('calls')
-                    .select('status, voicemail_detected')
-                    .eq('organization_id', organizationId)
-                    .eq('campaign_id', campaignId);
+            if (callOutcomesResult && Array.isArray(callOutcomesResult)) {
+                // Process aggregated results from database
+                callOutcomesResult.forEach(outcome => {
+                    const count = parseInt(outcome.count) || 0;
+                    totalCallsFromOutcomes += count;
 
-                if (callsError) {
-                    logWarn('CampaignService', `Failed to get call outcomes: ${callsError.message}`);
-                } else if (callsData) {
-                    // Process all calls in a single pass
-                    callsData.forEach(call => {
-                        const status = call.status?.toLowerCase();
-                        
-                        // Voicemail takes precedence (don't double-count)
-                        if (call.voicemail_detected) {
-                            callOutcomes.voicemailMachine++;
-                        } else if (status === 'completed' || status === 'in-progress') {
-                            callOutcomes.humanConnected++;
+                    if (outcome.voicemail_detected) {
+                        callOutcomes.voicemailMachine += count;
+                    } else {
+                        const status = outcome.status?.toLowerCase();
+                        if (status === 'completed' || status === 'in-progress') {
+                            callOutcomes.humanConnected += count;
+                            connectedCalls += count;
                         } else if (status === 'no-answer') {
-                            callOutcomes.noAnswer++;
+                            callOutcomes.noAnswer += count;
                         } else if (status === 'busy') {
-                            callOutcomes.busy++;
+                            callOutcomes.busy += count;
                         } else if (status === 'failed') {
-                            callOutcomes.failed++;
+                            callOutcomes.failed += count;
                         }
-                    });
-
-                    totalCallsFromOutcomes = callsData.length;
-                }
-            } catch (error) {
-                logWarn('CampaignService', `Error calculating call outcomes: ${error.message}`);
+                    }
+                });
             }
 
-            // Calculate connection rate from same dataset to ensure accuracy
-            const connectedCalls = callOutcomes.humanConnected;
+            // Calculate connection rate
             const connectionRate = totalCallsFromOutcomes > 0 ? (connectedCalls / totalCallsFromOutcomes) * 100 : 0;
 
             // Create augmented progress object with new metrics
