@@ -12,26 +12,26 @@ CREATE OR REPLACE FUNCTION get_campaign_call_outcomes(
 )
 RETURNS TABLE (
     status VARCHAR,
-    voicemail_detected BOOLEAN,
+    answered_by VARCHAR,
     count BIGINT
 ) AS $$
 BEGIN
     RETURN QUERY
     SELECT 
         c.status,
-        c.voicemail_detected,
+        c.answered_by,
         COUNT(*)::BIGINT as count
     FROM calls c
     WHERE c.organization_id = p_organization_id
         AND c.campaign_id = p_campaign_id
-    GROUP BY c.status, c.voicemail_detected;
+    GROUP BY c.status, c.answered_by;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- 2. Create indexes for faster campaign analytics queries
 -- Index on calls table for campaign filtering
 CREATE INDEX IF NOT EXISTS idx_calls_campaign_analytics 
-ON calls(organization_id, campaign_id, status, voicemail_detected);
+ON calls(organization_id, campaign_id, status, answered_by);
 
 -- Index on leads table for campaign progress queries
 CREATE INDEX IF NOT EXISTS idx_leads_campaign_progress 

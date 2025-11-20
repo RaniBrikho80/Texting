@@ -77,15 +77,39 @@ const BestCallingHoursSchema = z.object({
 const CampaignAnalyticsSchema = z.object({
   callVolume: z.array(CallVolumeDataSchema).default([]),
   responseTime: z.array(ResponseTimeDataSchema).default([]),
-  callOutcomes: CallOutcomeSchema.default({}),
+  callOutcomes: CallOutcomeSchema.optional().default({
+    aiVerifiedSuccess: 0,
+    humanConnected: 0,
+    voicemailMachine: 0,
+    noAnswer: 0,
+    busy: 0,
+    failed: 0
+  }),
   satisfactionScore: z.number().default(0).transform(val => {
     // Ensure satisfactionScore is a number
     return typeof val === 'number' ? val : parseFloat(String(val)) || 0;
   }),
   transferRate: z.number().default(0),
   resolutionRate: z.number().default(0),
-  progress: ProgressSchema.default({}),
-  successRate: SuccessRateSchema.default({}),
+  progress: ProgressSchema.optional().default({
+    totalLeads: 0,
+    leadsAttempted: 0,
+    leadsRemaining: 0,
+    completionPercentage: 0,
+    totalCalls: 0,
+    averageCallDuration: 0,
+    transfersCompleted: 0,
+    intentIdentified: 0,
+    potentialDeals: 0,
+    connectionRate: 0
+  }),
+  successRate: SuccessRateSchema.optional().default({
+    totalAnalyzed: 0,
+    successfulCalls: 0,
+    failedCalls: 0,
+    successRate: 0,
+    averageConfidence: 0
+  }),
   trends: z.object({
     callsPerDay: z.array(CallsPerDaySchema).default([]),
     hourlyPerformance: z.array(HourlyPerformanceSchema).default([]),

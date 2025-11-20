@@ -811,7 +811,7 @@ class CampaignService {
                         logWarn('CampaignService', `RPC not available, falling back to fetch all calls: ${error.message}`);
                         const fallbackResult = await this.supabase
                             .from('calls')
-                            .select('status, voicemail_detected')
+                            .select('status, answered_by')
                             .eq('organization_id', organizationId)
                             .eq('campaign_id', campaignId);
                         
@@ -823,11 +823,11 @@ class CampaignService {
                         // Transform to match RPC output format
                         const aggregated = {};
                         (fallbackResult.data || []).forEach(call => {
-                            const key = `${call.status}-${call.voicemail_detected}`;
+                            const key = `${call.status}-${call.answered_by}`;
                             if (!aggregated[key]) {
                                 aggregated[key] = {
                                     status: call.status,
-                                    voicemail_detected: call.voicemail_detected,
+                                    answered_by: call.answered_by,
                                     count: 0
                                 };
                             }
@@ -844,7 +844,7 @@ class CampaignService {
                     try {
                         const fallbackResult = await this.supabase
                             .from('calls')
-                            .select('status, voicemail_detected')
+                            .select('status, answered_by')
                             .eq('organization_id', organizationId)
                             .eq('campaign_id', campaignId);
                         
@@ -856,11 +856,11 @@ class CampaignService {
                         // Transform to match RPC output format
                         const aggregated = {};
                         (fallbackResult.data || []).forEach(call => {
-                            const key = `${call.status}-${call.voicemail_detected}`;
+                            const key = `${call.status}-${call.answered_by}`;
                             if (!aggregated[key]) {
                                 aggregated[key] = {
                                     status: call.status,
-                                    voicemail_detected: call.voicemail_detected,
+                                    answered_by: call.answered_by,
                                     count: 0
                                 };
                             }
@@ -899,20 +899,37 @@ class CampaignService {
                     const count = parseInt(outcome.count) || 0;
                     totalCallsFromOutcomes += count;
 
-                    if (outcome.voicemail_detected) {
+                    const answeredBy = outcome.answered_by?.toLowerCase();
+                    const status = outcome.status?.toLowerCase();
+
+                    // Check for voicemail/machine detection first (highest priority)
+                    if (answeredBy === 'machine_start' ||
+                        answeredBy === 'machine_end_beep' ||
+                        answeredBy === 'machine_end_silence' ||
+                        status === 'voicemail') {
                         callOutcomes.voicemailMachine += count;
-                    } else {
-                        const status = outcome.status?.toLowerCase();
-                        if (status === 'completed' || status === 'in-progress') {
-                            callOutcomes.humanConnected += count;
-                            connectedCalls += count;
-                        } else if (status === 'no-answer') {
-                            callOutcomes.noAnswer += count;
-                        } else if (status === 'busy') {
-                            callOutcomes.busy += count;
-                        } else if (status === 'failed') {
-                            callOutcomes.failed += count;
-                        }
+                    }
+                    // Human answered (connected call)
+                    else if (answeredBy === 'human' ||
+                             (status === 'completed' && answeredBy !== 'no_answer' && answeredBy !== 'busy')) {
+                        callOutcomes.humanConnected += count;
+                        connectedCalls += count;
+                    }
+                    // No answer
+                    else if (answeredBy === 'no_answer' || status === 'no-answer') {
+                        callOutcomes.noAnswer += count;
+                    }
+                    // Busy
+                    else if (answeredBy === 'busy' || status === 'busy') {
+                        callOutcomes.busy += count;
+                    }
+                    // Failed calls
+                    else if (status === 'failed') {
+                        callOutcomes.failed += count;
+                    }
+                    // Default to failed for anything else
+                    else {
+                        callOutcomes.failed += count;
                     }
                 });
             }
