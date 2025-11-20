@@ -2543,31 +2543,45 @@ class CallTracker {
                 twilioCallSid = this.ultravoxToTwilioMap.get(callId);
                 
                 if (!twilioCallSid) {
-                    console.log('[Transfer] Map lookup failed, trying database fallback for Ultravox ID:', callId);
+                    console.log('[Transfer] 🔍 Map lookup failed, trying database fallback for Ultravox ID:', callId);
+                    console.log('[Transfer] Current in-memory map contents:', Array.from(this.ultravoxToTwilioMap.entries()).slice(0, 10));
                     
-                    // First, let's see all calls with this ultravox_call_id regardless of status
-                    const { data: allCallsWithUltravoxId, error: allSearchError } = await supabase
-                        .from('calls')
-                        .select('call_sid, ultravox_call_id, status, created_at')
-                        .eq('ultravox_call_id', callId);
+                    // 🔧 CRITICAL FIX: Retry database lookup with backoff (race condition protection)
+                    // The AMD webhook may still be updating the database when transfer is attempted
+                    let callsWithUltravoxId = null;
+                    let searchError = null;
+                    const maxRetries = 3;
                     
-                    console.log('[Transfer] All calls with Ultravox ID in database:', {
+                    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+                        console.log(`[Transfer] Database lookup attempt ${attempt}/${maxRetries} for Ultravox ID: ${callId}`);
+                        
+                        const { data, error } = await supabase
+                            .from('calls')
+                            .select('call_sid, ultravox_call_id, status, created_at, organization_id')
+                            .eq('ultravox_call_id', callId)
+                            .eq('organization_id', organization_id)
+                            .order('created_at', { ascending: false })
+                            .limit(1);
+                        
+                        callsWithUltravoxId = data;
+                        searchError = error;
+                        
+                        if (data && data.length > 0) {
+                            console.log(`[Transfer] ✅ Found call on attempt ${attempt}:`, data[0]);
+                            break;
+                        }
+                        
+                        // Wait before retry (exponential backoff: 100ms, 200ms, 400ms)
+                        if (attempt < maxRetries) {
+                            const delay = 100 * Math.pow(2, attempt - 1);
+                            console.log(`[Transfer] No results yet, waiting ${delay}ms before retry...`);
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                        }
+                    }
+                    
+                    console.log('[Transfer] Final database lookup result:', {
                         ultravoxCallId: callId,
-                        found: allCallsWithUltravoxId ? allCallsWithUltravoxId.length : 0,
-                        error: allSearchError,
-                        results: allCallsWithUltravoxId,
-                        timestamp: new Date().toISOString()
-                    });
-                    
-                    // If not found, try to find a call with matching ultravoxCallId in Supabase
-                    const { data: callsWithUltravoxId, error: searchError } = await supabase
-                        .from('calls')
-                        .select('call_sid, ultravox_call_id, status')
-                        .eq('ultravox_call_id', callId)
-                        .not('status', 'in', '("completed","failed","busy","no-answer","canceled")');
-                    
-                    console.log('[Transfer] Database lookup result:', {
-                        ultravoxCallId: callId,
+                        organization_id,
                         found: callsWithUltravoxId ? callsWithUltravoxId.length : 0,
                         error: searchError,
                         results: callsWithUltravoxId,
@@ -2578,12 +2592,16 @@ class CallTracker {
                         const matchingCall = callsWithUltravoxId[0];
                         if (matchingCall) {
                             twilioCallSid = matchingCall.call_sid;
-                            console.log('Found matching active call by Ultravox ID:', {
+                            console.log('[Transfer] ✅ Found matching call by Ultravox ID:', {
                                 ultravoxCallId: callId,
                                 twilioCallSid: matchingCall.call_sid,
                                 callStatus: matchingCall.status,
                                 timestamp: new Date().toISOString()
                             });
+                            
+                            // 🔧 Populate the in-memory map for future lookups
+                            this.ultravoxToTwilioMap.set(callId, twilioCallSid);
+                            console.log('[Transfer] Added missing mapping to in-memory cache');
                         }
                     }
                 }
