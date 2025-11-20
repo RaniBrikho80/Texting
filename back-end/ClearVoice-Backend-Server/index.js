@@ -2139,6 +2139,28 @@ app.post('/api/v1/call-status', async (req, res) => {
             });
 
             // ============================================================================
+            // REAL-TIME SOCKET.IO UPDATE: Broadcast call status change to organization
+            // ============================================================================
+            if (global.io && organization_id) {
+                global.io.to(`org:${organization_id}`).emit('call:status-updated', {
+                    callSid: CallSid,
+                    status: CallStatus,
+                    duration: callData.duration,
+                    answeredBy: callData.answered_by,
+                    campaignId: call.campaign_id,
+                    leadId: call.lead_id,
+                    timestamp: new Date().toISOString()
+                });
+                
+                if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
+                    console.log(`[Socket.IO] Emitted call:status-updated to org:${organization_id}:`, {
+                        callSid: CallSid,
+                        status: CallStatus
+                    });
+                }
+            }
+
+            // ============================================================================
             // COMPREHENSIVE BILLING: Dual-webhook system for Twilio + Ultravox
             // ============================================================================
             if (terminalStates.includes(CallStatus) && CallDuration && parseInt(CallDuration) > 0) {
