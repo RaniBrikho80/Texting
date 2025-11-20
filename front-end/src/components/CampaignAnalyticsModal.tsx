@@ -341,7 +341,7 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign }: CampaignAn
         initial="hidden"
         animate="visible"
         exit="exit"
-        className="fixed top-0 right-0 bottom-0 left-0 md:left-64 bg-black/60 backdrop-blur-sm z-50 overflow-hidden"
+        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 overflow-hidden"
         style={{
           background: `
             radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
