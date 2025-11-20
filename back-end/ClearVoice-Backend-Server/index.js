@@ -6394,12 +6394,52 @@ app.post('/api/v1/amd-result', async (req, res) => {
                         console.log(`[AMD] ✅ Copying caller_id_mode from temp_call_details: ${callerIdMode}`);
                     }
                     
-                    await supabase
+                    console.log(`[AMD] 🔍 DIAGNOSTIC: About to update database with ultravox_call_id:`, {
+                        callSid,
+                        ultravoxCallId,
+                        organizationId,
+                        updateData,
+                        timestamp: new Date().toISOString()
+                    });
+                    
+                    const { error: updateError } = await supabase
                         .from('calls')
                         .update(updateData)
                         .eq('call_sid', callSid)
                         .eq('organization_id', organizationId);
-                    console.log(`[AMD] Existing call record updated for ${callSid}`);
+                    
+                    if (updateError) {
+                        console.error(`[AMD] ❌ DATABASE UPDATE FAILED:`, {
+                            error: updateError.message,
+                            code: updateError.code,
+                            details: updateError.details,
+                            hint: updateError.hint,
+                            callSid,
+                            ultravoxCallId,
+                            organizationId
+                        });
+                    } else {
+                        console.log(`[AMD] ✅ Database update successful for ${callSid}`);
+                        
+                        // VERIFY the update worked by reading it back
+                        const { data: verifyRecord, error: verifyError } = await supabase
+                            .from('calls')
+                            .select('ultravox_call_id, status, call_sid')
+                            .eq('call_sid', callSid)
+                            .eq('organization_id', organizationId)
+                            .single();
+                        
+                        if (verifyError) {
+                            console.error(`[AMD] ❌ Could not verify database update:`, verifyError);
+                        } else {
+                            console.log(`[AMD] 🔍 VERIFICATION: Database record after update:`, {
+                                call_sid: verifyRecord.call_sid,
+                                ultravox_call_id: verifyRecord.ultravox_call_id,
+                                status: verifyRecord.status,
+                                matches: verifyRecord.ultravox_call_id === ultravoxCallId
+                            });
+                        }
+                    }
                     
                     // IMPORTANT: Add the Ultravox-to-Twilio mapping for campaign calls
                     console.log(`[AMD] Checking mapping conditions:`, {
@@ -6416,9 +6456,9 @@ app.post('/api/v1/amd-result', async (req, res) => {
                             timestamp: new Date().toISOString()
                         });
                         callTracker.ultravoxToTwilioMap.set(ultravoxCallId, callSid);
-                        console.log(`[AMD] Mapping added successfully. Total mappings: ${callTracker.ultravoxToTwilioMap.size}`);
+                        console.log(`[AMD] ✅ Mapping added successfully. Total mappings: ${callTracker.ultravoxToTwilioMap.size}`);
                     } else {
-                        console.error(`[AMD] Cannot add mapping - missing requirements:`, {
+                        console.error(`[AMD] ❌ Cannot add mapping - missing requirements:`, {
                             ultravoxCallId: ultravoxCallId || 'MISSING',
                             callTracker: callTracker ? 'present' : 'MISSING',
                             ultravoxToTwilioMap: (callTracker && callTracker.ultravoxToTwilioMap) ? 'present' : 'MISSING'
