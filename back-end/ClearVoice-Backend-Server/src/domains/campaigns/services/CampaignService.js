@@ -800,20 +800,78 @@ class CampaignService {
                     }),
                 
                 // Query 5: Call outcomes using SQL aggregation (much faster than fetching all records)
+                // Falls back to fetching all records if RPC function doesn't exist yet
                 this.supabase.rpc('get_campaign_call_outcomes', {
                     p_organization_id: organizationId,
                     p_campaign_id: campaignId
                 })
-                .then(({ data, error }) => {
+                .then(async ({ data, error }) => {
                     if (error) {
-                        logWarn('CampaignService', `Failed to get call outcomes via RPC: ${error.message}`);
-                        return null;
+                        // RPC doesn't exist yet - fall back to old method
+                        logWarn('CampaignService', `RPC not available, falling back to fetch all calls: ${error.message}`);
+                        const fallbackResult = await this.supabase
+                            .from('calls')
+                            .select('status, voicemail_detected')
+                            .eq('organization_id', organizationId)
+                            .eq('campaign_id', campaignId);
+                        
+                        if (fallbackResult.error) {
+                            logWarn('CampaignService', `Fallback query failed: ${fallbackResult.error.message}`);
+                            return null;
+                        }
+                        
+                        // Transform to match RPC output format
+                        const aggregated = {};
+                        (fallbackResult.data || []).forEach(call => {
+                            const key = `${call.status}-${call.voicemail_detected}`;
+                            if (!aggregated[key]) {
+                                aggregated[key] = {
+                                    status: call.status,
+                                    voicemail_detected: call.voicemail_detected,
+                                    count: 0
+                                };
+                            }
+                            aggregated[key].count++;
+                        });
+                        
+                        return Object.values(aggregated);
                     }
                     return data;
                 })
-                .catch(error => {
-                    logWarn('CampaignService', `Error calling RPC for call outcomes: ${error.message}`);
-                    return null;
+                .catch(async (error) => {
+                    // RPC doesn't exist yet - fall back to old method
+                    logWarn('CampaignService', `RPC error, falling back to fetch all calls: ${error.message}`);
+                    try {
+                        const fallbackResult = await this.supabase
+                            .from('calls')
+                            .select('status, voicemail_detected')
+                            .eq('organization_id', organizationId)
+                            .eq('campaign_id', campaignId);
+                        
+                        if (fallbackResult.error) {
+                            logWarn('CampaignService', `Fallback query failed: ${fallbackResult.error.message}`);
+                            return null;
+                        }
+                        
+                        // Transform to match RPC output format
+                        const aggregated = {};
+                        (fallbackResult.data || []).forEach(call => {
+                            const key = `${call.status}-${call.voicemail_detected}`;
+                            if (!aggregated[key]) {
+                                aggregated[key] = {
+                                    status: call.status,
+                                    voicemail_detected: call.voicemail_detected,
+                                    count: 0
+                                };
+                            }
+                            aggregated[key].count++;
+                        });
+                        
+                        return Object.values(aggregated);
+                    } catch (fallbackError) {
+                        logWarn('CampaignService', `Fallback failed: ${fallbackError.message}`);
+                        return null;
+                    }
                 })
             ]);
 
