@@ -7295,9 +7295,28 @@ app.post('/api/v1/do-not-call', async (req, res) => {
         
         try {
           // Query database for call record using Ultravox call ID
+          // Join with leads table to get complete lead data for downstream processing
           const { data: callRecord, error: dbError } = await supabaseServiceRole
             .from('calls')
-            .select('call_sid, ultravox_call_id, phone_number, lead_id, organization_id')
+            .select(`
+              call_sid, 
+              ultravox_call_id, 
+              phone_number, 
+              lead_id, 
+              organization_id,
+              campaign_id,
+              receptionist_id,
+              status,
+              created_at,
+              answered_at,
+              leads:lead_id (
+                id,
+                phone_number,
+                first_name,
+                last_name,
+                metadata
+              )
+            `)
             .eq('ultravox_call_id', callId)
             .eq('organization_id', organization_id)
             .single();
@@ -7309,17 +7328,42 @@ app.post('/api/v1/do-not-call', async (req, res) => {
               call_sid: callRecord.call_sid,
               ultravox_call_id: callRecord.ultravox_call_id,
               phone_number: callRecord.phone_number,
-              lead_id: callRecord.lead_id
+              lead_id: callRecord.lead_id,
+              organization_id: callRecord.organization_id,
+              campaign_id: callRecord.campaign_id
             });
             
-            // Create a pseudo-call object for downstream processing
+            // Create a complete pseudo-call object matching callTracker structure
+            // This ensures downstream CRM sync and logging work correctly
+            const leadDetails = callRecord.leads ? {
+              id: callRecord.leads.id,
+              phone_number: callRecord.leads.phone_number,
+              first_name: callRecord.leads.first_name,
+              last_name: callRecord.leads.last_name,
+              metadata: callRecord.leads.metadata
+            } : null;
+            
             foundCall = {
               callSid: callRecord.call_sid,
               ultravoxCallId: callRecord.ultravox_call_id,
               phoneNumber: callRecord.phone_number,
-              leadData: callRecord.lead_id ? { id: callRecord.lead_id, phone_number: callRecord.phone_number } : null,
-              status: 'in-progress'
+              leadData: leadDetails,
+              status: callRecord.status || 'in-progress',
+              organization_id: callRecord.organization_id,
+              campaign_id: callRecord.campaign_id,
+              receptionist_id: callRecord.receptionist_id,
+              createdAt: callRecord.created_at,
+              answeredAt: callRecord.answered_at,
+              // Set flag indicating this is a database-reconstructed call
+              _reconstructedFromDatabase: true
             };
+            
+            console.log(`[DNC] 📦 Reconstructed call object from database with ${Object.keys(foundCall).length} fields`, {
+              lead_id: leadDetails?.id,
+              campaign_id: callRecord.campaign_id,
+              organization_id: callRecord.organization_id,
+              reconstructed: true
+            });
           } else {
             console.log(`[DNC] ⚠️ No database record found for Ultravox call ID: ${callId}`);
           }
