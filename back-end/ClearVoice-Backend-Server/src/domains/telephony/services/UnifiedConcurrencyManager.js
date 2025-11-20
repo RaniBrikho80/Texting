@@ -158,6 +158,35 @@ class UnifiedConcurrencyManager {
                 };
             }
             
+            // INTELLIGENT THROTTLING: Prevent "initiated" call backlog
+            // If too many calls are stuck in "initiated" state, slow down call creation
+            // to let Twilio process the queue before adding more
+            const INITIATED_SOFT_LIMIT = 30; // Start warning
+            const INITIATED_HARD_LIMIT = 50; // Stop creating calls
+            
+            if (counts.initiated >= INITIATED_HARD_LIMIT) {
+                return {
+                    canMakeCall: false,
+                    reason: `Too many calls in "initiated" state (${counts.initiated}/${INITIATED_HARD_LIMIT}) - letting queue drain`,
+                    details: { 
+                        initiated: counts.initiated,
+                        hardLimit: INITIATED_HARD_LIMIT,
+                        byStatus: counts.byStatus,
+                        recommendation: 'Twilio is processing calls slower than we are creating them. Pausing to prevent backlog.'
+                    }
+                };
+            }
+            
+            // Log warning if approaching limit
+            if (counts.initiated >= INITIATED_SOFT_LIMIT) {
+                logWarn('UnifiedConcurrencyManager', 
+                    `Approaching "initiated" call limit: ${counts.initiated}/${INITIATED_HARD_LIMIT}. ` +
+                    `Consider slowing down if this persists.`, {
+                        byStatus: counts.byStatus,
+                        organizationId
+                    });
+            }
+            
             return {
                 canMakeCall: true,
                 details: {
@@ -660,18 +689,30 @@ class UnifiedConcurrencyManager {
             const { data: activeCalls, error } = await this.supabase
                 .from('calls')
                 .select('id, organization_id, campaign_id, ultravox_call_id, status')
-                .in('status', ['ringing', 'in-progress']);
+                .in('status', ['initiated', 'ringing', 'in-progress']);
                 
             if (error) throw error;
             
             const counts = {
                 global: activeCalls?.length || 0,
                 ultravox: 0,
+                initiated: 0,
                 byOrganization: {},
-                byCampaign: {}
+                byCampaign: {},
+                byStatus: { initiated: 0, ringing: 0, 'in-progress': 0 }
             };
             
             activeCalls?.forEach(call => {
+                // Count by status for monitoring
+                if (call.status === 'initiated') {
+                    counts.initiated++;
+                    counts.byStatus.initiated++;
+                } else if (call.status === 'ringing') {
+                    counts.byStatus.ringing++;
+                } else if (call.status === 'in-progress') {
+                    counts.byStatus['in-progress']++;
+                }
+                
                 // Count Ultravox calls (only in-progress with ultravox_call_id)
                 if (call.ultravox_call_id && call.status === 'in-progress') {
                     counts.ultravox++;
@@ -701,8 +742,10 @@ class UnifiedConcurrencyManager {
             return {
                 global: 0,
                 ultravox: 0,
+                initiated: 0,
                 byOrganization: {},
-                byCampaign: {}
+                byCampaign: {},
+                byStatus: { initiated: 0, ringing: 0, 'in-progress': 0 }
             };
         }
     }

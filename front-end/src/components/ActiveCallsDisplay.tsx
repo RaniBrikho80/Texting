@@ -7,7 +7,7 @@ interface ActiveCall {
   id: string;
   leadName?: string;
   phoneNumber: string;
-  status: "ringing" | "in-progress" | "queued";
+  status: "initiated" | "ringing" | "in-progress" | "queued";
   duration: string;
   callSid?: string;
   startTime?: string;
@@ -150,6 +150,38 @@ export default function ActiveCallsDisplay({
       }
     });
 
+    // Listen for individual call status updates (real-time from Twilio webhooks)
+    socket.on('call:status-updated', (data) => {
+      console.log('[ActiveCallsDisplay] Received call status update:', data);
+      
+      setActiveCalls((prevCalls) => {
+        // If call is in a terminal state, remove it from active calls
+        const terminalStates = ['completed', 'failed', 'busy', 'no-answer', 'canceled'];
+        if (terminalStates.includes(data.status)) {
+          return prevCalls.filter((call) => call.callSid !== data.callSid);
+        }
+        
+        // Update existing call or add new one
+        const existingCallIndex = prevCalls.findIndex((call) => call.callSid === data.callSid);
+        
+        if (existingCallIndex >= 0) {
+          // Update existing call
+          const updatedCalls = [...prevCalls];
+          updatedCalls[existingCallIndex] = {
+            ...updatedCalls[existingCallIndex],
+            status: data.status.toLowerCase(),
+            duration: data.duration ? formatDuration(data.duration) : updatedCalls[existingCallIndex].duration
+          };
+          return updatedCalls;
+        } else if (data.status === 'initiated' || data.status === 'ringing' || data.status === 'in-progress') {
+          // Add new active call
+          return [...prevCalls, transformCallData(data)];
+        }
+        
+        return prevCalls;
+      });
+    });
+
     // Cleanup on unmount
     return () => {
       console.log('[ActiveCallsDisplay] Disconnecting Socket.IO');
@@ -195,6 +227,8 @@ export default function ActiveCallsDisplay({
         return "theme-badge-success";
       case "ringing":
         return "theme-badge-warning";
+      case "initiated":
+        return "theme-badge-info";
       case "queued":
         return "theme-badge-info";
       default:
@@ -208,6 +242,8 @@ export default function ActiveCallsDisplay({
         return "In Progress";
       case "ringing":
         return "Ringing";
+      case "initiated":
+        return "Initiated";
       case "queued":
         return "Queued";
       default:
