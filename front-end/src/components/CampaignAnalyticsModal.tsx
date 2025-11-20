@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, BarChart3, Phone, Users, Clock, Target, Download, RefreshCcw, ChevronDown, CheckCircle2, PhoneCall, Voicemail, PhoneOff, AlertCircle, Timer, Sparkles } from 'lucide-react';
+import { X, BarChart3, Phone, Users, Clock, Target, Download, RefreshCcw, ChevronDown, CheckCircle2, PhoneCall, Voicemail, PhoneOff, AlertCircle, Sparkles } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import { normalizeAnalytics } from '../models/analytics';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -35,8 +35,7 @@ const mockData: CampaignAnalytics = {
     voicemailMachine: 450,
     noAnswer: 1200,
     busy: 340,
-    failed: 876,
-    pending: 0
+    failed: 876
   },
   trends: {
     callsPerDay: [
@@ -90,6 +89,10 @@ interface CampaignAnalytics {
     completionPercentage: number;
     totalCalls: number;
     averageCallDuration: number;
+    transfersCompleted?: number;
+    intentIdentified?: number;
+    potentialDeals?: number;
+    connectionRate?: number;
   };
   successRate: {
     totalAnalyzed: number;
@@ -105,7 +108,6 @@ interface CampaignAnalytics {
     noAnswer: number;
     busy: number;
     failed: number;
-    pending: number;
   };
   trends?: {
     callsPerDay: Array<{ date: string; calls: number; success: number; }>;
@@ -129,7 +131,6 @@ interface CampaignAnalyticsModalProps {
 export function CampaignAnalyticsModal({ isOpen, onClose, campaign }: CampaignAnalyticsModalProps) {
   const [analytics, setAnalytics] = useState<CampaignAnalytics | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const { organization } = useOrganization();
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
@@ -173,7 +174,6 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign }: CampaignAn
     console.log('[CampaignAnalyticsModal] fetchAnalytics called - START');
     try {
       setLoading(true);
-      setError(null);
       const token = localStorage.getItem('jwt_token');
 
       if (!token || !organization?.id) {
@@ -208,8 +208,7 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign }: CampaignAn
       console.log('[CampaignAnalyticsModal] Analytics data set successfully.');
     } catch (error) {
       console.error('Error fetching analytics:', error);
-      setError(error instanceof Error ? error.message : 'Failed to load analytics');
-      setAnalytics(normalizeAnalytics(mockData)); // Fallback to normalized mock data on error
+      setAnalytics(mockData); // Fallback to mock data on error
     } finally {
       setLoading(false);
       console.log('[CampaignAnalyticsModal] fetchAnalytics - END');
@@ -261,12 +260,11 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign }: CampaignAn
 
   const callOutcomesData = analytics ? [
     { name: 'AI Success', value: analytics.callOutcomes?.aiVerifiedSuccess || 0, color: '#00FFFF', icon: CheckCircle2 },
-    { name: 'Human Connected', value: analytics.callOutcomes?.humanConnected || 0, color: '#9F00FF', icon: PhoneCall },
+    { name: 'Connected', value: analytics.callOutcomes?.humanConnected || 0, color: '#9F00FF', icon: PhoneCall },
     { name: 'Voicemail', value: analytics.callOutcomes?.voicemailMachine || 0, color: '#FFD700', icon: Voicemail },
     { name: 'No Answer', value: analytics.callOutcomes?.noAnswer || 0, color: '#39FF14', icon: PhoneOff },
     { name: 'Busy', value: analytics.callOutcomes?.busy || 0, color: '#FF6B35', icon: Phone },
-    { name: 'Failed', value: analytics.callOutcomes?.failed || 0, color: '#EF4444', icon: AlertCircle },
-    { name: 'Pending', value: analytics.callOutcomes?.pending || 0, color: '#06B6D4', icon: Timer }
+    { name: 'Failed', value: analytics.callOutcomes?.failed || 0, color: '#EF4444', icon: AlertCircle }
   ] : [];
 
   const containerVariants = {
@@ -343,7 +341,7 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign }: CampaignAn
         initial="hidden"
         animate="visible"
         exit="exit"
-        className="fixed top-0 right-0 bottom-0 left-0 md:left-72 bg-black/60 backdrop-blur-sm z-50 overflow-hidden"
+        className="fixed top-0 right-0 bottom-0 left-0 md:left-64 bg-black/60 backdrop-blur-sm z-50 overflow-hidden"
         style={{
           background: `
             radial-gradient(ellipse at ${mousePosition.x}% ${mousePosition.y}%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
@@ -567,8 +565,8 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign }: CampaignAn
                             },
                             { 
                               icon: Target, 
-                              title: 'Success Rate', 
-                              value: `${(analytics?.successRate?.successRate || 0).toFixed(1)}%`,
+                              title: 'Transfers', 
+                              value: analytics?.progress?.transfersCompleted?.toString() || '0',
                               color: 'from-purple-500 to-violet-600',
                               glow: 'shadow-[0_0_20px_rgba(147,51,234,0.5)]'
                             },
@@ -682,36 +680,28 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign }: CampaignAn
   
                             <div className="bg-slate-700/30 rounded-2xl p-6 border border-slate-600/30">
                               <h4 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-                                <Clock className="w-5 h-5 text-cyan-400" />
-                                Success Metrics
+                                <PhoneCall className="w-5 h-5 text-cyan-400" />
+                                Connection Rate
                               </h4>
                               {analytics ? (
-                                <div className="grid grid-cols-2 gap-4">
-                                  <div className="text-center">
-                                    <div className="text-3xl font-bold text-emerald-400 mb-1">
-                                      {(analytics.successRate?.successRate || 0).toFixed(1)}%
-                                    </div>
-                                    <div className="text-slate-400 text-sm">Success Rate</div>
+                                <div className="text-center">
+                                  <div className="text-5xl font-bold text-emerald-400 mb-2">
+                                    {(analytics.progress?.connectionRate || 0).toFixed(1)}%
                                   </div>
-                                  <div className="text-center">
-                                    <div className="text-3xl font-bold text-purple-400 mb-1">
-                                      {analytics.successRate?.averageConfidence || 0}%
-                                    </div>
-                                    <div className="text-slate-400 text-sm">Avg Confidence</div>
+                                  <div className="text-slate-400 text-sm mb-4">
+                                    Percentage of calls that connected
+                                  </div>
+                                  <div className="text-sm text-slate-300">
+                                    <span className="font-semibold text-emerald-400">{analytics.callOutcomes?.humanConnected || 0}</span> connected out of <span className="font-semibold text-blue-400">{analytics.progress?.totalCalls || 0}</span> total calls
                                   </div>
                                 </div>
                               ) : (
                                 <div className="text-center py-8">
-                                  <div className="text-slate-400 mb-4">Loading success metrics...</div>
-                                  <div className="grid grid-cols-2 gap-4 animate-pulse">
-                                  <div className="text-center">
-                                    <div className="h-8 bg-slate-600/50 rounded mb-1"></div>
-                                    <div className="h-3 bg-slate-600/50 rounded w-20 mx-auto"></div>
-                                  </div>
-                                  <div className="text-center">
-                                    <div className="h-8 bg-slate-600/50 rounded mb-1"></div>
-                                    <div className="h-3 bg-slate-600/50 rounded w-20 mx-auto"></div>
-                                  </div>
+                                  <div className="text-slate-400 mb-4">Loading connection rate...</div>
+                                  <div className="animate-pulse">
+                                    <div className="h-12 bg-slate-600/50 rounded mb-2 mx-auto w-32"></div>
+                                    <div className="h-3 bg-slate-600/50 rounded w-40 mx-auto mb-4"></div>
+                                    <div className="h-3 bg-slate-600/50 rounded w-48 mx-auto"></div>
                                   </div>
                                 </div>
                               )}
