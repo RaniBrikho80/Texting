@@ -7288,13 +7288,53 @@ app.post('/api/v1/do-not-call', async (req, res) => {
         }
       }
       
-      // If we didn't find the call, let's wait a moment and try again
-      // Sometimes the Ultravox request comes in before the call is fully added to the tracker
+      // 🔧 FIX: Add database fallback if not found in memory
+      // The in-memory map may be cleared on server restart or if call tracking failed
       if (!foundCall) {
-        console.log(`Call with ultravoxCallId ${callId} not found on first attempt, waiting 2s and retrying...`);
+        console.log(`[DNC] 🔍 Call with ultravoxCallId ${callId} not found in memory, checking database...`);
+        
+        try {
+          // Query database for call record using Ultravox call ID
+          const { data: callRecord, error: dbError } = await supabaseServiceRole
+            .from('calls')
+            .select('call_sid, ultravox_call_id, phone_number, lead_id, organization_id')
+            .eq('ultravox_call_id', callId)
+            .eq('organization_id', organization_id)
+            .single();
+          
+          if (dbError) {
+            console.error(`[DNC] ❌ Database lookup error:`, dbError);
+          } else if (callRecord) {
+            console.log(`[DNC] ✅ Found call in database:`, {
+              call_sid: callRecord.call_sid,
+              ultravox_call_id: callRecord.ultravox_call_id,
+              phone_number: callRecord.phone_number,
+              lead_id: callRecord.lead_id
+            });
+            
+            // Create a pseudo-call object for downstream processing
+            foundCall = {
+              callSid: callRecord.call_sid,
+              ultravoxCallId: callRecord.ultravox_call_id,
+              phoneNumber: callRecord.phone_number,
+              leadData: callRecord.lead_id ? { id: callRecord.lead_id, phone_number: callRecord.phone_number } : null,
+              status: 'in-progress'
+            };
+          } else {
+            console.log(`[DNC] ⚠️ No database record found for Ultravox call ID: ${callId}`);
+          }
+        } catch (dbLookupError) {
+          console.error(`[DNC] ❌ Error during database lookup:`, dbLookupError);
+        }
+      }
+      
+      // If still not found after database lookup, try waiting and checking memory again
+      // This handles the edge case where the call is being added while we're processing
+      if (!foundCall) {
+        console.log(`Call with ultravoxCallId ${callId} not found in database, waiting 2s and retrying memory...`);
         await new Promise(resolve => setTimeout(resolve, 2000));
         
-        // Try again after the delay
+        // Try memory again after the delay
         for (const [callSid, callData] of callTracker.activeCalls.entries()) {
           console.log(`Retry - Checking call ${callSid} for ultravoxCallId: ${callData.ultravoxCallId}`);
           if (callData.ultravoxCallId === callId) {
