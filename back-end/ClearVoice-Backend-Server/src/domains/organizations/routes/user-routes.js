@@ -911,6 +911,58 @@ router.put('/:userId', requirePermission('users:update'), async (req, res) => {
     }
 });
 
+// --- Admin password reset (Master Admin only) ---
+router.post('/:userId/admin-reset-password', isMasterAdmin, async (req, res) => {
+    const { userId } = req.params;
+    const { newPassword } = req.body;
+
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    if (!uuidRegex.test(userId)) {
+        return res.status(400).json({ message: 'Invalid User ID format.' });
+    }
+
+    if (!newPassword) {
+        return res.status(400).json({ message: 'New password is required.' });
+    }
+
+    try {
+        // Get organization ID and request metadata for audit logging
+        const organizationId = req.headers['x-organization-id'] || 'system';
+        const ipAddress = req.ip || req.connection?.remoteAddress || '127.0.0.1';
+        const userAgent = req.headers['user-agent'] || 'Unknown';
+
+        // Call service method to reset password
+        const result = await userService.adminResetPassword(
+            userId,
+            newPassword,
+            req.user.id,
+            organizationId,
+            ipAddress,
+            userAgent
+        );
+
+        res.status(200).json({
+            success: true,
+            message: 'Password reset successfully'
+        });
+
+    } catch (error) {
+        console.error('Error in admin password reset endpoint:', error.message);
+        
+        // Sanitize error messages - don't expose internal details
+        if (error.message.includes('not found')) {
+            return res.status(404).json({ message: 'User not found.' });
+        }
+        if (error.message.includes('Password must')) {
+            return res.status(400).json({ message: error.message });
+        }
+        
+        return res.status(500).json({
+            message: 'Failed to reset password. Please try again.'
+        });
+    }
+});
+
 // --- Soft delete a user ---
 router.delete('/:userId', requirePermission('users:delete'), async (req, res) => {
     const { userId } = req.params;

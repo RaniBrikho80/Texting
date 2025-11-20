@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Users, Search, Edit2, Trash2, AlertCircle, Loader2, Filter, RefreshCcw, Shield, UserPlus, UserX2, Settings, Plus, Edit3 } from 'lucide-react';
+import { Users, Search, Edit2, Trash2, AlertCircle, Loader2, Filter, RefreshCcw, Shield, UserPlus, UserX2, Settings, Plus, Edit3, Key } from 'lucide-react';
 import { useOrganization } from '../lib/context';
 import { useAuth } from '../lib/auth';
 import { User, Role } from '../types';
 import { UserManagementModal } from './UserManagementModal';
 import { DeleteUserModal } from './DeleteUserModal';
+import { PasswordResetModal } from './PasswordResetModal';
 import { RoleModal } from './RoleModal';
 import { RoleComposer } from './RoleComposer';
 import { motion } from 'framer-motion';
@@ -54,6 +55,10 @@ export function UserManagement() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [roleFilter, setRoleFilter] = useState<string>('all');
   const [showContent, setShowContent] = useState(false);
+  
+  // Password reset state
+  const [showPasswordResetModal, setShowPasswordResetModal] = useState(false);
+  const [resettingUser, setResettingUser] = useState<User | null>(null);
   
   // Role management state
   const [showRoleModal, setShowRoleModal] = useState(false);
@@ -474,6 +479,48 @@ export function UserManagement() {
     }
   };
 
+  const handlePasswordReset = async (newPassword: string) => {
+    if (!resettingUser) return;
+
+    try {
+      const token = localStorage.getItem('jwt_token');
+
+      if (!token) {
+        throw new Error('Authentication required');
+      }
+
+      const response = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/users/${resettingUser.id}/admin-reset-password`,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            'X-Organization-ID': organization?.id || ''
+          },
+          body: JSON.stringify({ newPassword })
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to reset password');
+      }
+
+      const data = await response.json();
+      console.log('[UserManagement] Password reset successful:', data);
+
+      setShowPasswordResetModal(false);
+      setResettingUser(null);
+      
+      setError(null);
+
+    } catch (error) {
+      console.error('[UserManagement] Error resetting password:', error);
+      throw error;
+    }
+  };
+
   // Use server-side filtered users directly (no client-side filtering)
   const filteredUsers = users;
 
@@ -813,6 +860,19 @@ export function UserManagement() {
                             >
                               <Edit2 className="w-4 h-4" />
                             </button>
+                            {isMasterAdmin && (
+                              <button
+                                onClick={() => {
+                                  setResettingUser(user);
+                                  setShowPasswordResetModal(true);
+                                }}
+                                className="text-blue-400 hover:text-blue-300 p-1.5 rounded 
+                                         hover:bg-blue-500/10 transition-colors"
+                                title="Reset Password"
+                              >
+                                <Key className="w-4 h-4" />
+                              </button>
+                            )}
                             <button
                               disabled
                               className="text-slate-500 p-1 rounded cursor-not-allowed opacity-50"
@@ -1212,6 +1272,20 @@ export function UserManagement() {
             </div>
           </motion.div>
         </div>
+      )}
+
+      {/* Password Reset Modal */}
+      {resettingUser && (
+        <PasswordResetModal
+          isOpen={showPasswordResetModal}
+          onClose={() => {
+            setShowPasswordResetModal(false);
+            setResettingUser(null);
+          }}
+          onConfirm={handlePasswordReset}
+          userEmail={resettingUser.email}
+          userName={resettingUser.full_name || resettingUser.email}
+        />
       )}
 
       {/* Role Composer Wizard */}

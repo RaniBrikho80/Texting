@@ -1292,6 +1292,114 @@ class UserService {
     }
 
     /**
+     * Admin password reset - Directly set user password without email verification
+     * @param {string} userId - User ID
+     * @param {string} newPassword - New password
+     * @param {string} adminUserId - Admin user ID performing the reset
+     * @param {string} organizationId - Organization ID for audit logging
+     * @param {string} ipAddress - Request IP address
+     * @param {string} userAgent - Request user agent
+     * @returns {Promise<Object>} Reset result
+     */
+    async adminResetPassword(userId, newPassword, adminUserId, organizationId, ipAddress = '127.0.0.1', userAgent = 'Unknown') {
+        try {
+            console.log(`[UserService] Admin password reset initiated for user ${userId} by admin ${adminUserId}`);
+
+            // Comprehensive password validation - all requirements must be met
+            if (!newPassword) {
+                throw new Error('Password must be at least 12 characters long');
+            }
+
+            const hasMinLength = newPassword.length >= 12;
+            const hasUppercase = /[A-Z]/.test(newPassword);
+            const hasLowercase = /[a-z]/.test(newPassword);
+            const hasNumber = /[0-9]/.test(newPassword);
+            
+            if (!hasMinLength) {
+                throw new Error('Password must be at least 12 characters long');
+            }
+            
+            if (!hasUppercase || !hasLowercase || !hasNumber) {
+                throw new Error('Password must contain at least one uppercase letter, one lowercase letter, and one number');
+            }
+
+            // Verify the target user exists
+            const { data: targetUser, error: fetchError } = await this.supabase
+                .from('users')
+                .select('id, email, full_name')
+                .eq('id', userId)
+                .single();
+
+            if (fetchError || !targetUser) {
+                throw new Error('User not found');
+            }
+
+            // Use Supabase Admin API to reset password
+            const { data, error: resetError } = await this.supabase.auth.admin.updateUserById(
+                userId,
+                { password: newPassword }
+            );
+
+            if (resetError) {
+                console.error(`[UserService] Error resetting password: ${resetError.message}`);
+                // Don't expose internal Supabase error messages
+                throw new Error('Failed to reset password');
+            }
+
+            console.log(`[UserService] Password reset successful for user ${userId}`);
+
+            // Create audit log for successful password reset
+            await this.auditService.createAuditLog(
+                organizationId,
+                adminUserId,
+                'admin_password_reset',
+                'user',
+                userId,
+                {
+                    target_user_id: userId,
+                    target_user_email: targetUser.email,
+                    target_user_name: targetUser.full_name,
+                    reset_by: adminUserId,
+                    ip_address: ipAddress,
+                    user_agent: userAgent
+                },
+                'success'
+            );
+
+            return {
+                success: true,
+                message: 'Password reset successfully'
+            };
+
+        } catch (error) {
+            console.error(`[UserService] Error in admin password reset: ${error.message}`);
+            
+            // Log failed attempt with detailed error context
+            try {
+                await this.auditService.createAuditLog(
+                    organizationId,
+                    adminUserId,
+                    'admin_password_reset',
+                    'user',
+                    userId,
+                    {
+                        target_user_id: userId,
+                        reset_by: adminUserId,
+                        failure_reason: error.message,
+                        ip_address: ipAddress,
+                        user_agent: userAgent
+                    },
+                    'failure'
+                );
+            } catch (auditError) {
+                console.error(`[UserService] Failed to log failed password reset: ${auditError.message}`);
+            }
+            
+            throw error;
+        }
+    }
+
+    /**
      * Handle error with proper logging and cleanup
      * @param {Error} error - Error object
      * @param {string} context - Context where error occurred
