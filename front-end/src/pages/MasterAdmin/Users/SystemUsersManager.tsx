@@ -15,6 +15,7 @@ import {
 import { fetchWithAuth } from '../../../lib/fetchWithAuth';
 import { useNotifications } from '../../../components/NotificationSystem';
 import { ManageOrganizationsModal } from '../../../components/ManageOrganizationsModal';
+import { PasswordResetModal } from '../../../components/PasswordResetModal';
 
 interface SystemRole {
   role_name: string;
@@ -355,6 +356,8 @@ const SystemUsersManager: React.FC = () => {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [managingOrgsUser, setManagingOrgsUser] = useState<User | null>(null);
+  const [resettingUser, setResettingUser] = useState<User | null>(null);
+  const [showPasswordResetModal, setShowPasswordResetModal] = useState(false);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -454,6 +457,47 @@ const SystemUsersManager: React.FC = () => {
       });
     } finally {
       setCreating(false);
+    }
+  };
+
+  const handlePasswordReset = async (newPassword: string) => {
+    if (!resettingUser) return;
+
+    try {
+      const response = await fetchWithAuth(
+        `${import.meta.env.VITE_API_BASE_URL}/api/v1/users/${resettingUser.id}/admin-reset-password`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ newPassword })
+        }
+      );
+
+      if (response.ok) {
+        addNotification({
+          type: 'success',
+          title: 'Success',
+          message: `Password reset successfully for ${resettingUser.full_name}`,
+          duration: 5000
+        });
+
+        setShowPasswordResetModal(false);
+        setResettingUser(null);
+      } else {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to reset password');
+      }
+    } catch (error) {
+      console.error('Error resetting password:', error);
+      addNotification({
+        type: 'error',
+        title: 'Error',
+        message: error instanceof Error ? error.message : 'Failed to reset password',
+        duration: 5000
+      });
+      throw error;
     }
   };
 
@@ -643,6 +687,19 @@ const SystemUsersManager: React.FC = () => {
                           <Building2 className="w-4 h-4" />
                           Organizations
                         </motion.button>
+                        <motion.button
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => {
+                            setResettingUser(user);
+                            setShowPasswordResetModal(true);
+                          }}
+                          className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors"
+                          title="Reset Password"
+                        >
+                          <Key className="w-4 h-4" />
+                          Reset Password
+                        </motion.button>
                       </div>
                       <p className="text-xs text-slate-500">
                         Created {new Date(user.created_at).toLocaleDateString()}
@@ -789,6 +846,20 @@ const SystemUsersManager: React.FC = () => {
             organization_memberships: managingOrgsUser.organization_memberships || []
           }}
           onUpdate={loadUsers}
+        />
+      )}
+
+      {/* Password Reset Modal */}
+      {resettingUser && (
+        <PasswordResetModal
+          isOpen={showPasswordResetModal}
+          onClose={() => {
+            setShowPasswordResetModal(false);
+            setResettingUser(null);
+          }}
+          onConfirm={handlePasswordReset}
+          userEmail={resettingUser.email}
+          userName={resettingUser.full_name || resettingUser.email}
         />
       )}
     </div>
