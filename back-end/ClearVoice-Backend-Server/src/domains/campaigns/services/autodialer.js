@@ -122,6 +122,24 @@ class Autodialer {
         this.cleanupInterval = setInterval(() => this._cleanupCompletedCalls(), 30000);
         logInfo('Autodialer', `Cleanup interval started. Interval ID: ${this.cleanupInterval ? 'Set' : 'Not Set'}`);
 
+        // Start orphaned calls cleanup interval (every 5 minutes)
+        if (this.orphanedCallsCleanupInterval) clearInterval(this.orphanedCallsCleanupInterval);
+        this.orphanedCallsCleanupInterval = setInterval(() => {
+            this._cleanupOrphanedCalls().catch(error => {
+                logError('Autodialer', 'Error in orphaned calls cleanup:', error);
+            });
+        }, 300000); // 5 minutes
+        logInfo('Autodialer', 'Orphaned calls cleanup interval started (5 min)');
+
+        // Start DID metrics logging interval (every 10 minutes)
+        if (this.didMetricsInterval) clearInterval(this.didMetricsInterval);
+        this.didMetricsInterval = setInterval(() => {
+            this._logDIDMetrics().catch(error => {
+                logError('Autodialer', 'Error logging DID metrics:', error);
+            });
+        }, 600000); // 10 minutes
+        logInfo('Autodialer', 'DID metrics logging interval started (10 min)');
+
         logInfo('Autodialer', '=== Autodialer Multi-Tenant Initialization Complete ===');
     }
 
@@ -1011,6 +1029,70 @@ class Autodialer {
             }
         }
     }
+
+    /**
+     * Clean up orphaned "initiated" calls that never progressed
+     * These are calls stuck in "initiated" status for >5 minutes
+     * This is a safety mechanism to prevent inflated call counts
+     */
+    async _cleanupOrphanedCalls() {
+        try {
+            const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+            
+            // Find calls stuck in "initiated" status for >5 minutes
+            const { data: orphanedCalls, error } = await supabase
+                .from('calls')
+                .select('id, call_sid, organization_id, campaign_id, lead_id, phone_number')
+                .eq('status', 'initiated')
+                .lt('created_at', fiveMinutesAgo);
+
+            if (error) {
+                logError('Autodialer', 'Error fetching orphaned calls:', error);
+                return;
+            }
+
+            if (!orphanedCalls || orphanedCalls.length === 0) {
+                return; // No orphaned calls to clean up
+            }
+
+            logInfo('Autodialer', `🧹 Found ${orphanedCalls.length} orphaned "initiated" calls older than 5 minutes`);
+
+            // Mark them as failed with a clear reason
+            const orphanedIds = orphanedCalls.map(call => call.id);
+            const { error: updateError } = await supabase
+                .from('calls')
+                .update({
+                    status: 'failed',
+                    error_message: 'Call stuck in initiated status - automatically cleaned up',
+                    ended_at: new Date().toISOString()
+                })
+                .in('id', orphanedIds);
+
+            if (updateError) {
+                logError('Autodialer', 'Error updating orphaned calls:', updateError);
+                return;
+            }
+
+            logInfo('Autodialer', `✅ Cleaned up ${orphanedIds.length} orphaned calls`, {
+                call_ids: orphanedIds.slice(0, 5), // Log first 5 IDs
+                total_cleaned: orphanedIds.length
+            });
+
+            // Log details for monitoring
+            const orgBreakdown = {};
+            for (const call of orphanedCalls) {
+                if (!orgBreakdown[call.organization_id]) {
+                    orgBreakdown[call.organization_id] = 0;
+                }
+                orgBreakdown[call.organization_id]++;
+            }
+
+            logInfo('Autodialer', `Orphaned calls by organization:`, orgBreakdown);
+
+        } catch (error) {
+            logError('Autodialer', 'Error in orphaned calls cleanup:', error);
+        }
+    }
     
     // This function might need to be org-aware if TwiML apps are per-org
     async _updateCallWithStreamTwiML(callSid, organization_id) {
@@ -1083,12 +1165,11 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
      * @param {Object} config - Organization configuration
      */
     async _processCampaignLead(lead, organization_id, config) {
+        let slotReserved = false;
         try {
-            logInfo('Campaign', `🟢🟢🟢 STEP 1: _processCampaignLead EXECUTING for lead ${lead.id}, campaign ${lead._campaign_id}`);
-            logInfo('Campaign', `Processing campaign lead ${lead.id} for campaign ${lead._campaign_id}`);
+            logInfo('Campaign', `🟢 Processing campaign lead ${lead.id} for campaign ${lead._campaign_id}`);
 
             // SAFETY CHECK: Verify campaign is still active before dialing
-            // This prevents race conditions where campaign was stopped after lead was queued
             const { data: campaignStatus, error: statusError } = await supabase
                 .from('campaigns')
                 .select('status')
@@ -1116,7 +1197,6 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
             
             if (!availability.canMakeCall) {
                 logInfo('Campaign', `Cannot make call for campaign ${lead._campaign_id}: ${availability.reason}`);
-                // Put lead back at end of queue for later retry, but remove from processing set
                 config.callQueue.push(lead);
                 if (config.processingLeadIds) {
                     config.processingLeadIds.delete(lead.id);
@@ -1129,27 +1209,112 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
             
             if (!reservation.success) {
                 logInfo('Campaign', `Failed to reserve call slot for campaign ${lead._campaign_id}: ${reservation.reason}`);
-                // Put lead back at end of queue for later retry, but remove from processing set
                 config.callQueue.push(lead);
                 if (config.processingLeadIds) {
                     config.processingLeadIds.delete(lead.id);
                 }
                 return;
             }
+            
+            slotReserved = true;
 
-            // Initiate the actual call first (like normal autodialer)
-            // This will create the Twilio call and get the call_sid
-            logInfo('Campaign', `Initiating call for lead ${lead.id}, campaign ${lead._campaign_id}`);
+            // 🚀 CRITICAL FIX: Pre-flight validation BEFORE creating any database records
+            // This prevents duplicate "failed" call records when infrastructure prerequisites aren't met
+            
+            const phoneNumber = lead?.phone_number;
+            if (!phoneNumber) {
+                logWarn('Campaign', `⚠️ Skipping lead ${lead.id}: Missing phone number`);
+                await this.campaignEngine.releaseCallSlot(organization_id);
+                slotReserved = false;
+                if (config.processingLeadIds) {
+                    config.processingLeadIds.delete(lead.id);
+                }
+                return;
+            }
+
+            // Check DNC lists BEFORE creating call record
+            const dnc = await isInDoNotCallList(phoneNumber, organization_id);
+            if (dnc) {
+                logInfo('Campaign', `⛔ Skipping lead ${lead.id}: Number ${phoneNumber} is on voice DNC list`);
+                try {
+                    await supabase.from('leads').update({
+                        status: 'do_not_call',
+                        last_call_attempt: new Date().toISOString(),
+                        notes: (lead.notes ? lead.notes + '\n' : '') + 'Number is on voice DNC list - call skipped'
+                    }).eq('id', lead.id);
+                } catch (updateError) {
+                    logError('Campaign', `Error updating lead status to DNC:`, updateError);
+                }
+                await this.campaignEngine.releaseCallSlot(organization_id);
+                slotReserved = false;
+                if (config.processingLeadIds) {
+                    config.processingLeadIds.delete(lead.id);
+                }
+                return;
+            }
+
+            const textingDNC = await DNCService.isOnDNC(organization_id, phoneNumber);
+            if (textingDNC) {
+                logInfo('Campaign', `⛔ Skipping lead ${lead.id}: Number ${phoneNumber} is on texting DNC list`);
+                try {
+                    await supabase.from('leads').update({
+                        status: 'do_not_call',
+                        last_call_attempt: new Date().toISOString(),
+                        notes: (lead.notes ? lead.notes + '\n' : '') + 'Number is on texting DNC list (STOP request) - call skipped'
+                    }).eq('id', lead.id);
+                } catch (updateError) {
+                    logError('Campaign', `Error updating lead status to texting DNC:`, updateError);
+                }
+                await this.campaignEngine.releaseCallSlot(organization_id);
+                slotReserved = false;
+                if (config.processingLeadIds) {
+                    config.processingLeadIds.delete(lead.id);
+                }
+                return;
+            }
+
+            // 🎯 CRITICAL: Check DID availability BEFORE creating call record
+            // This is the root cause of duplicate call records (826 calls vs 429 leads)
+            const fromDID = await getMatchingDID(lead.phone_number, organization_id);
+            
+            if (!fromDID) {
+                logWarn('Campaign', `⚠️ No suitable DID for lead ${lead.id} (${lead.phone_number}). Skipping without creating call record.`);
+                
+                // Track DID unavailability metrics (don't create call records)
+                if (!config.didUnavailableCount) {
+                    config.didUnavailableCount = 0;
+                }
+                config.didUnavailableCount++;
+                
+                // Update lead status to reflect DID unavailability
+                try {
+                    await supabase.from('leads').update({
+                        status: 'error_no_did',
+                        last_call_attempt: new Date().toISOString(),
+                        notes: (lead.notes ? lead.notes + '\n' : '') + 'No suitable DID available for call attempt.'
+                    }).eq('id', lead.id);
+                } catch (updateError) {
+                    logWarn('Campaign', `Failed to update lead ${lead.id} status:`, updateError);
+                }
+                
+                await this.campaignEngine.releaseCallSlot(organization_id);
+                slotReserved = false;
+                if (config.processingLeadIds) {
+                    config.processingLeadIds.delete(lead.id);
+                }
+                return;
+            }
+
+            // ✅ All prerequisites passed - proceed with call initiation
+            logInfo('Campaign', `✅ Pre-flight checks passed for lead ${lead.id}. Initiating call with DID: ${fromDID}`);
 
             const callResult = await this._initiateCallForCampaign(lead, organization_id, config);
             
             if (callResult.success) {
                 logInfo('Campaign', `Call initiated with AMD-first approach for lead ${lead.id}`);
                 logInfo('Campaign', `Twilio call created: ${callResult.twilioCallSid}, temp_id: ${callResult.tempId}`);
-                logInfo('Campaign', `AMD will determine if Ultravox call should be created (cost optimization)`);
 
-                // CRITICAL: Record call attempt immediately to prevent duplicate lead selection
-                // This updates the lead's attempt count and timestamp to prevent race conditions
+                // Record successful call attempt in database
                 const callData = {
                     phone_number: lead.phone_number,
                     status: 'initiated',
@@ -1162,14 +1327,13 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                     lead.id,
                     callData
                 );
-                logInfo('Campaign', `Call attempt recorded immediately: attempt #${attemptResult.attemptNumber} for lead ${lead.id}`);
-
+                logInfo('Campaign', `✅ Call record created: attempt #${attemptResult.attemptNumber} for lead ${lead.id}`);
                 
             } else {
-                // Call failed due to prerequisites (DNC, no DID, etc.)
-                logInfo('Campaign', `Call failed for lead ${lead.id}: ${callResult.reason}`);
-
-                // Still record the attempt but with failure status
+                // Call failed during actual Twilio call creation (after passing all prerequisites)
+                // This is a genuine technical failure that should be recorded
+                logWarn('Campaign', `Call initiation failed for lead ${lead.id}: ${callResult.reason}`);
+                
                 const callData = {
                     phone_number: lead.phone_number,
                     status: 'failed',
@@ -1182,22 +1346,26 @@ logInfo('Autodialer', `Updating call ${callSid} for org ${organization_id} with 
                     lead.id,
                     callData
                 );
-logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.attemptNumber} for lead ${lead.id}`);
-
+                logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.attemptNumber} for lead ${lead.id}`);
                 
-                // Release call slot since call didn't actually happen
                 await this.campaignEngine.releaseCallSlot(organization_id);
+                slotReserved = false;
             }
 
         } catch (error) {
             logError('Campaign', `Error processing campaign lead ${lead.id}:`, error);
-            // Release call slot on error
-            try {
-                await this.campaignEngine.releaseCallSlot(organization_id);
-            } catch (releaseError) {
-                logError('Campaign', `Error releasing call slot after campaign lead processing failure:`, releaseError);
+            if (slotReserved) {
+                try {
+                    await this.campaignEngine.releaseCallSlot(organization_id);
+                } catch (releaseError) {
+                    logError('Campaign', `Error releasing call slot after campaign lead processing failure:`, releaseError);
+                }
             }
             throw error;
+        } finally {
+            if (config.processingLeadIds) {
+                config.processingLeadIds.delete(lead.id);
+            }
         }
     }
 
@@ -1264,128 +1432,10 @@ logInfo('Campaign', `Failed call attempt recorded: attempt #${attemptResult.atte
         }
         
         try {
+            // Prerequisites (DNC, DID) are now checked in _processCampaignLead()
+            // This function only handles actual call initiation after all checks pass
             const phoneNumber = lead?.phone_number;
-            if (!phoneNumber) {
-                logError('Campaign', `Cannot make call for org ${organization_id}: missing phone number`, { leadId: lead?.id });
-                orgConfig.metrics.errors++;
-                
-                if (lead._is_call_request && lead._call_request_id) {
-                    await supabase
-                        .from('autodialer_call_requests')
-                        .update({
-                            status: 'failed',
-                            error_message: 'Missing phone number',
-                            processed_at: new Date().toISOString()
-                        })
-                        .eq('id', lead._call_request_id);
-                }
-                
-                return { success: false, reason: 'Missing phone number' };
-            }
-
-            // Ensure orgConfig is fully loaded, especially twilio_twiml_app_sid
-            if (!orgConfig || !orgConfig.isLoaded) {
-                logError('Campaign', `Org config not fully loaded for ${organization_id}. Cannot initiate call reliably.`);
-                orgConfig.metrics.errors++;
-                // Update lead status to reflect this specific error
-                try {
-                    await supabase.from('leads').update({
-                        status: 'error_org_config_not_loaded',
-                        last_call_attempt: new Date().toISOString(),
-                        notes: (lead.notes ? lead.notes + '\n' : '') + 'Organization configuration not fully loaded for call attempt.'
-                    }).eq('id', lead.id);
-                } catch (updateError) {
-                    logError('Campaign', `Error updating lead status to error_org_config_not_loaded for org ${organization_id}:`, { error: updateError.message, leadId: lead?.id });
-                }
-                return { success: false, reason: 'Organization configuration not fully loaded' };
-            }
-
-            const dnc = await isInDoNotCallList(phoneNumber, organization_id);
-            if (dnc) {
-                logInfo('Campaign', `Skipping call to ${phoneNumber} for org ${organization_id} - number is in voice DNC list.`);
-                orgConfig.metrics.errors++; // Or a specific DNC metric
-                try {
-                    await supabase.from('leads').update({
-                        status: 'do_not_call',
-                        last_call_attempt: new Date().toISOString(),
-                        notes: (lead.notes ? lead.notes + '\n' : '') + 'Number is on voice DNC list - call skipped'
-                    }).eq('id', lead.id);
-                } catch (updateError) {
-                    logError('Campaign', `Error updating lead status to DNC for org ${organization_id}:`, { error: updateError.message, leadId: lead?.id });
-                }
-                
-                if (lead._is_call_request && lead._call_request_id) {
-                    await supabase
-                        .from('autodialer_call_requests')
-                        .update({
-                            status: 'failed',
-                            error_message: 'Number is on voice DNC list',
-                            processed_at: new Date().toISOString()
-                        })
-                        .eq('id', lead._call_request_id);
-                }
-                
-                return { success: false, reason: 'Number is on voice DNC list' };
-            }
-
-            const textingDNC = await DNCService.isOnDNC(organization_id, phoneNumber);
-            if (textingDNC) {
-                logInfo('Campaign', `Skipping call to ${phoneNumber} for org ${organization_id} - number is in texting DNC list.`);
-                orgConfig.metrics.errors++;
-                try {
-                    await supabase.from('leads').update({
-                        status: 'do_not_call',
-                        last_call_attempt: new Date().toISOString(),
-                        notes: (lead.notes ? lead.notes + '\n' : '') + 'Number is on texting DNC list (STOP request) - call skipped'
-                    }).eq('id', lead.id);
-                } catch (updateError) {
-                    logError('Campaign', `Error updating lead status to texting DNC for org ${organization_id}:`, { error: updateError.message, leadId: lead?.id });
-                }
-                
-                if (lead._is_call_request && lead._call_request_id) {
-                    await supabase
-                        .from('autodialer_call_requests')
-                        .update({
-                            status: 'failed',
-                            error_message: 'Number is on texting DNC list (STOP request)',
-                            processed_at: new Date().toISOString()
-                        })
-                        .eq('id', lead._call_request_id);
-                }
-                
-                return { success: false, reason: 'Number is on texting DNC list (STOP request)' };
-            }
-
-            // Call getMatchingDID to get an organization-scoped DID
             const fromDID = await getMatchingDID(lead.phone_number, organization_id);
-
-            if (!fromDID) {
-                logError('DIDService', `No suitable DID found for org ${organization_id} to call lead ${lead.id} (${lead.phone_number}). Skipping call.`);
-                orgConfig.metrics.errors++;
-                // Update lead status to reflect no DID found
-                try {
-                    await supabase.from('leads').update({
-                        status: 'error_no_did',
-                        last_call_attempt: new Date().toISOString(),
-                        notes: (lead.notes ? lead.notes + '\n' : '') + 'No suitable DID found for call attempt.'
-                    }).eq('id', lead.id);
-                } catch (updateError) {
-                    logError('DIDService', `Error updating lead status to error_no_did for org ${organization_id}:`, { error: updateError.message, leadId: lead?.id });
-                }
-                
-                if (lead._is_call_request && lead._call_request_id) {
-                    await supabase
-                        .from('autodialer_call_requests')
-                        .update({
-                            status: 'failed',
-                            error_message: 'No suitable DID found',
-                            processed_at: new Date().toISOString()
-                        })
-                        .eq('id', lead._call_request_id);
-                }
-                
-                return { success: false, reason: 'No suitable DID found' };
-            }
 
             // --- AMD-First Cost Optimization for Campaign Calls ---
             // Store call details temporarily instead of creating Ultravox call immediately
