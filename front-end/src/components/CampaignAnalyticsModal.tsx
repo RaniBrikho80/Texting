@@ -131,11 +131,15 @@ interface CampaignAnalyticsModalProps {
 export function CampaignAnalyticsModal({ isOpen, onClose, campaign }: CampaignAnalyticsModalProps) {
   const [analytics, setAnalytics] = useState<CampaignAnalytics | null>(null);
   const [loading, setLoading] = useState(false);
+  const [initialLoad, setInitialLoad] = useState(true);
 
   const { organization } = useOrganization();
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
+  
+  // Cache for optimistic loading - show stale data while fetching fresh data
+  const analyticsCache = useState(() => new Map<string, CampaignAnalytics>())[0];
 
   // Fetch data immediately when modal opens
   useEffect(() => { 
@@ -172,8 +176,23 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign }: CampaignAn
 
   const fetchAnalytics = async () => {
     console.log('[CampaignAnalyticsModal] fetchAnalytics called - START');
+    
+    // OPTIMISTIC LOADING: Check cache first and show immediately
+    const cacheKey = `${organization?.id}-${campaign.id}`;
+    const cachedData = analyticsCache.get(cacheKey);
+    
+    if (cachedData && initialLoad) {
+      console.log('[CampaignAnalyticsModal] Using cached data for instant display');
+      setAnalytics(cachedData);
+      setInitialLoad(false);
+    }
+    
     try {
-      setLoading(true);
+      // Show loading only if no cached data
+      if (!cachedData) {
+        setLoading(true);
+      }
+      
       const token = localStorage.getItem('jwt_token');
 
       if (!token || !organization?.id) {
@@ -202,15 +221,21 @@ export function CampaignAnalyticsModal({ isOpen, onClose, campaign }: CampaignAn
       
       // Extract the actual analytics object if it's nested
       const analyticsData = rawData.analytics || rawData; 
+      const normalizedData = normalizeAnalytics(analyticsData);
       
-      setAnalytics(normalizeAnalytics(analyticsData));
+      // Update both state and cache
+      setAnalytics(normalizedData);
+      analyticsCache.set(cacheKey, normalizedData);
       setLastUpdated(new Date());
       console.log('[CampaignAnalyticsModal] Analytics data set successfully.');
     } catch (error) {
       console.error('Error fetching analytics:', error);
-      setAnalytics(mockData); // Fallback to mock data on error
+      if (!cachedData) {
+        setAnalytics(mockData); // Fallback to mock data on error only if no cache
+      }
     } finally {
       setLoading(false);
+      setInitialLoad(false);
       console.log('[CampaignAnalyticsModal] fetchAnalytics - END');
     }
   };

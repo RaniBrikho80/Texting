@@ -37,7 +37,42 @@ const ProgressSchema = z.object({
   connectionRate: z.number().optional().default(0),
 });
 
-const TrendDataSchema = z.array(z.any()); // Placeholder, refine if specific structure is known
+const SuccessRateSchema = z.object({
+  totalAnalyzed: z.number().default(0),
+  successfulCalls: z.number().default(0),
+  failedCalls: z.number().default(0),
+  successRate: z.number().default(0),
+  averageConfidence: z.number().default(0),
+});
+
+const CallsPerDaySchema = z.object({
+  date: z.string(),
+  calls: z.number(),
+  success: z.number(),
+});
+
+const HourlyPerformanceSchema = z.object({
+  hour: z.number(),
+  calls: z.number(),
+  successRate: z.number(),
+});
+
+const AttemptAnalysisSchema = z.object({
+  attempt: z.number(),
+  count: z.number(),
+  successRate: z.number(),
+});
+
+const DurationDistributionSchema = z.object({
+  range: z.string(),
+  count: z.number(),
+});
+
+const BestCallingHoursSchema = z.object({
+  hour: z.number(),
+  day: z.string(),
+  performance: z.number(),
+});
 
 const CampaignAnalyticsSchema = z.object({
   callVolume: z.array(CallVolumeDataSchema).default([]),
@@ -50,12 +85,16 @@ const CampaignAnalyticsSchema = z.object({
   transferRate: z.number().default(0),
   resolutionRate: z.number().default(0),
   progress: ProgressSchema.default({}),
-  successRate: z.number().default(0),
+  successRate: SuccessRateSchema.default({}),
   trends: z.object({
-    daily_per_day: TrendDataSchema.default([]),
-    hourly_performance: TrendDataSchema.default([]),
-    attempt_analysis: TrendDataSchema.default([]),
-  }).default({}),
+    callsPerDay: z.array(CallsPerDaySchema).default([]),
+    hourlyPerformance: z.array(HourlyPerformanceSchema).default([]),
+    attemptAnalysis: z.array(AttemptAnalysisSchema).default([]),
+  }).optional(),
+  performance: z.object({
+    durationDistribution: z.array(DurationDistributionSchema).default([]),
+    bestCallingHours: z.array(BestCallingHoursSchema).default([]),
+  }).optional(),
 });
 
 // Define TypeScript interface from Zod schema
@@ -88,11 +127,21 @@ export const DEFAULT_ANALYTICS: CampaignAnalytics = {
     potentialDeals: 0,
     connectionRate: 0,
   },
-  successRate: 0,
+  successRate: {
+    totalAnalyzed: 0,
+    successfulCalls: 0,
+    failedCalls: 0,
+    successRate: 0,
+    averageConfidence: 0,
+  },
   trends: {
-    daily_per_day: [],
-    hourly_performance: [],
-    attempt_analysis: [],
+    callsPerDay: [],
+    hourlyPerformance: [],
+    attemptAnalysis: [],
+  },
+  performance: {
+    durationDistribution: [],
+    bestCallingHours: [],
   },
 };
 
@@ -147,17 +196,30 @@ export function normalizeAnalytics(raw: any): CampaignAnalytics {
   normalized.progress.potentialDeals = getValue(rawProgress, 'potentialDeals', 'potential_deals', 0);
   normalized.progress.connectionRate = getValue(rawProgress, 'connectionRate', 'connection_rate', 0);
 
-  // Normalize successRate
-  // Assuming successRate might be an object with a nested 'successRate' property or a direct number
+  // Normalize successRate object
   const rawSuccessRate = getValue(raw, 'successRate', 'success_rate', {});
-  normalized.successRate = getValue(rawSuccessRate, 'successRate', 'success_rate', 0);
-  if (typeof rawSuccessRate === 'number') normalized.successRate = rawSuccessRate; // Handle if it's a direct number
+  if (typeof rawSuccessRate === 'object' && rawSuccessRate !== null) {
+    normalized.successRate.totalAnalyzed = getValue(rawSuccessRate, 'totalAnalyzed', 'total_analyzed', 0);
+    normalized.successRate.successfulCalls = getValue(rawSuccessRate, 'successfulCalls', 'successful_calls', 0);
+    normalized.successRate.failedCalls = getValue(rawSuccessRate, 'failedCalls', 'failed_calls', 0);
+    normalized.successRate.successRate = getValue(rawSuccessRate, 'successRate', 'success_rate', 0);
+    normalized.successRate.averageConfidence = getValue(rawSuccessRate, 'averageConfidence', 'average_confidence', 0);
+  }
 
   // Normalize trends collections
   const rawTrends = getValue(raw, 'trends', 'trends', {});
-  normalized.trends.daily_per_day = getValue(rawTrends, 'dailyPerDay', 'daily_per_day', []);
-  normalized.trends.hourly_performance = getValue(rawTrends, 'hourlyPerformance', 'hourly_performance', []);
-  normalized.trends.attempt_analysis = getValue(rawTrends, 'attemptAnalysis', 'attempt_analysis', []);
+  if (normalized.trends) {
+    normalized.trends.callsPerDay = getValue(rawTrends, 'callsPerDay', 'calls_per_day', []);
+    normalized.trends.hourlyPerformance = getValue(rawTrends, 'hourlyPerformance', 'hourly_performance', []);
+    normalized.trends.attemptAnalysis = getValue(rawTrends, 'attemptAnalysis', 'attempt_analysis', []);
+  }
+  
+  // Normalize performance collections
+  const rawPerformance = getValue(raw, 'performance', 'performance', {});
+  if (normalized.performance) {
+    normalized.performance.durationDistribution = getValue(rawPerformance, 'durationDistribution', 'duration_distribution', []);
+    normalized.performance.bestCallingHours = getValue(rawPerformance, 'bestCallingHours', 'best_calling_hours', []);
+  }
 
   // Normalize callVolume and responseTime (assuming they are arrays of objects)
   normalized.callVolume = Array.isArray(raw.callVolume) ? raw.callVolume : Array.isArray(raw.call_volume) ? raw.call_volume : [];
