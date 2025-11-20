@@ -791,9 +791,13 @@ class CampaignService {
                 logWarn('CampaignService', `Error getting potential deals: ${error.message}`);
             }
 
+            // Calculate AI Success: potential deals + successful transfers
+            const transfersCompleted = progress?.transfersCompleted ?? 0;
+            const aiSuccessCount = potentialDealsCount + transfersCompleted;
+
             // Get call outcomes breakdown with single efficient query
             const callOutcomes = {
-                aiVerifiedSuccess: potentialDealsCount,
+                aiVerifiedSuccess: aiSuccessCount,
                 humanConnected: 0,
                 voicemailMachine: 0,
                 noAnswer: 0,
