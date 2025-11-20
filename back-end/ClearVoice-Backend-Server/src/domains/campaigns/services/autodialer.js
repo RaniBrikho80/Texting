@@ -131,15 +131,6 @@ class Autodialer {
         }, 300000); // 5 minutes
         logInfo('Autodialer', 'Orphaned calls cleanup interval started (5 min)');
 
-        // Start DID metrics logging interval (every 10 minutes)
-        if (this.didMetricsInterval) clearInterval(this.didMetricsInterval);
-        this.didMetricsInterval = setInterval(() => {
-            this._logDIDMetrics().catch(error => {
-                logError('Autodialer', 'Error logging DID metrics:', error);
-            });
-        }, 600000); // 10 minutes
-        logInfo('Autodialer', 'DID metrics logging interval started (10 min)');
-
         logInfo('Autodialer', '=== Autodialer Multi-Tenant Initialization Complete ===');
     }
 
@@ -1042,7 +1033,7 @@ class Autodialer {
             // Find calls stuck in "initiated" status for >5 minutes
             const { data: orphanedCalls, error } = await supabase
                 .from('calls')
-                .select('id, call_sid, organization_id, campaign_id, lead_id, phone_number')
+                .select('id, call_sid, organization_id, campaign_id, lead_id, to_number')
                 .eq('status', 'initiated')
                 .lt('created_at', fiveMinutesAgo);
 
