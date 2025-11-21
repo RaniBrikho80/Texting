@@ -7628,7 +7628,8 @@ app.post('/api/v1/do-not-call', async (req, res) => {
     });
     
     // Add to Supabase do_not_call table
-    const { data, error } = await supabase
+    // 🔒 Use supabaseServiceRole to bypass RLS for webhook-triggered operations
+    const { data, error } = await supabaseServiceRole
       .from('do_not_call')
       .insert([
         {
@@ -7655,8 +7656,9 @@ app.post('/api/v1/do-not-call', async (req, res) => {
         const leadId = foundCall.leadData.id;
         console.log(`Updating specific lead ${leadId} to do_not_call status`);
         
-                const { error: updateError } = await supabase
-                    .from('leads')
+        // 🔒 Use supabaseServiceRole to bypass RLS for webhook-triggered operations
+        const { error: updateError } = await supabaseServiceRole
+          .from('leads')
           .update({ status: 'do_not_call' })
           .eq('id', leadId);
         
@@ -7671,7 +7673,8 @@ app.post('/api/v1/do-not-call', async (req, res) => {
       if (phone_number) {
         console.log(`Updating all pending leads with phone ${phone_number} to do_not_call status`);
         
-        const { error: bulkUpdateError } = await supabase
+        // 🔒 Use supabaseServiceRole to bypass RLS for webhook-triggered operations
+        const { error: bulkUpdateError } = await supabaseServiceRole
           .from('leads')
           .update({ status: 'do_not_call' })
           .eq('phone_number', phone_number)
