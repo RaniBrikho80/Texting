@@ -3485,18 +3485,86 @@ app.post('/api/v1/update-interest', async (req, res) => {
     }
 
     try {
-        const call = callTracker.activeCalls.get(callId);
-        if (!call || call.organization_id !== organization_id) {
+        let call = callTracker.activeCalls.get(callId);
+        
+        // 🔧 DATABASE FALLBACK: If call not found in memory, check database
+        if (!call) {
+            console.log(`[UpdateInterest] Call ${callId} not found in memory, checking database...`);
+            
+            const { data: callRecord, error: dbError } = await supabaseServiceRole
+                .from('calls')
+                .select('*')
+                .or(`call_sid.eq.${callId},ultravox_call_id.eq.${callId}`)
+                .eq('organization_id', organization_id)
+                .maybeSingle();
+            
+            if (dbError || !callRecord) {
+                console.error(`[UpdateInterest] Call not found in database:`, dbError || 'No record found');
+                return res.status(404).json({ 
+                    success: false,
+                    message: 'Call not found and no active calls available'
+                });
+            }
+            
+            console.log(`[UpdateInterest] ✅ Found call in database, proceeding with update`);
+            // For update-interest, we can update the database directly
+            // since this is primarily for potential deals tracking
+        }
+        
+        if (call && call.organization_id !== organization_id) {
             throw new Error('Call not found for this organization');
         }
 
-        // Update call data with interest level and notes
-        call.interestLevel = interestLevel;
-        call.transferNotes = notes;
-        callTracker.activeCalls.set(callId, call);
-
-        // Broadcast update to clients
-        callTracker._broadcastUpdate();
+        // Update call data in memory if available
+        if (call) {
+            call.interestLevel = interestLevel;
+            call.transferNotes = notes;
+            callTracker.activeCalls.set(callId, call);
+            
+            // Broadcast update to clients
+            callTracker._broadcastUpdate();
+        }
+        
+        // Always update database to ensure persistence
+        // Fetch existing metadata first to merge, not overwrite
+        const { data: existingCall, error: fetchError } = await supabaseServiceRole
+            .from('calls')
+            .select('metadata')
+            .or(`call_sid.eq.${callId},ultravox_call_id.eq.${callId}`)
+            .eq('organization_id', organization_id)
+            .maybeSingle();
+        
+        if (fetchError) {
+            console.error('[UpdateInterest] Error fetching existing metadata:', fetchError);
+            return res.status(500).json({ 
+                success: false,
+                error: 'Failed to update interest level',
+                message: fetchError.message
+            });
+        }
+        
+        // Merge new interest data with existing metadata
+        const updatedMetadata = {
+            ...(existingCall?.metadata || {}),
+            interestLevel,
+            transferNotes: notes,
+            updatedAt: new Date().toISOString()
+        };
+        
+        const { error: updateError } = await supabaseServiceRole
+            .from('calls')
+            .update({ metadata: updatedMetadata })
+            .or(`call_sid.eq.${callId},ultravox_call_id.eq.${callId}`)
+            .eq('organization_id', organization_id);
+        
+        if (updateError) {
+            console.error('[UpdateInterest] Error updating metadata:', updateError);
+            return res.status(500).json({ 
+                success: false,
+                error: 'Failed to update interest level',
+                message: updateError.message
+            });
+        }
 
         res.json({ success: true });
     } catch (error) {
@@ -4186,19 +4254,69 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
         // Continue with Twilio SID format handling
         // Check if call exists in active calls
         if (!callTracker.activeCalls.has(callId)) {
-            console.error('Call not found in active calls:', {
+            console.error('Call not found in active calls, checking database...', {
                 callId,
                 activeCallsCount: callTracker.activeCalls.size,
-                activeCalls: Array.from(callTracker.activeCalls.keys()),
                 timestamp: new Date().toISOString()
             });
             
-            return res.status(404).json({ 
-                error: 'Call not found',
-                message: 'The specified call is not currently active.',
-                callId,
-                activeCalls: Array.from(callTracker.activeCalls.keys())
-            });
+            // 🔧 DATABASE FALLBACK: Try to find the call in database
+            // The in-memory map may be cleared on server restart or if call tracking failed
+            try {
+                console.log(`[Transfer] 🔍 Call ${callId} not found in memory, checking database...`);
+                
+                const { data: callRecord, error: dbError } = await supabaseServiceRole
+                    .from('calls')
+                    .select('*')
+                    .eq('call_sid', callId)
+                    .maybeSingle();
+                
+                if (dbError) {
+                    console.error(`[Transfer] ❌ Database lookup error:`, dbError);
+                } else if (callRecord) {
+                    console.log(`[Transfer] ✅ Found call in database:`, {
+                        call_sid: callRecord.call_sid,
+                        ultravox_call_id: callRecord.ultravox_call_id,
+                        organization_id: callRecord.organization_id,
+                        campaign_id: callRecord.campaign_id,
+                        status: callRecord.status
+                    });
+                    
+                    // Verify this call belongs to the provided organization
+                    if (!organization_id) {
+                        organization_id = callRecord.organization_id;
+                        console.log(`[Transfer] Extracted organization_id from database: ${organization_id}`);
+                    } else if (callRecord.organization_id !== organization_id) {
+                        console.error(`[Transfer] ❌ Organization mismatch:`, {
+                            provided: organization_id,
+                            actual: callRecord.organization_id
+                        });
+                        return res.status(404).json({
+                            success: false,
+                            message: 'Call not found for this organization'
+                        });
+                    }
+                    
+                    // Call exists in database - proceed to transfer via the service
+                    // The transfer service has its own database fallback logic
+                    console.log(`[Transfer] 📦 Call found in database, proceeding with transfer via service`);
+                    // Skip the in-memory check and proceed directly to transfer logic below
+                } else {
+                    console.log(`[Transfer] ⚠️ No database record found for call: ${callId}`);
+                    return res.status(404).json({ 
+                        success: false,
+                        message: 'Call not found and no active calls available',
+                        callId
+                    });
+                }
+            } catch (dbLookupError) {
+                console.error(`[Transfer] ❌ Error during database lookup:`, dbLookupError);
+                return res.status(404).json({ 
+                    success: false,
+                    message: 'Call not found and no active calls available',
+                    callId
+                });
+            }
         }
         
         console.log('Call validation successful:', {
@@ -4206,31 +4324,41 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
             timestamp: new Date().toISOString()
         });
         
-        // Check for existing transfer
+        // Check for existing transfer (only if call exists in memory)
         const call = callTracker.activeCalls.get(callId);
-        if (!call || call.organization_id !== organization_id) {
-            return res.status(404).json({
-                error: 'Call not found for this organization',
+        if (call) {
+            // Call found in memory - validate organization and check transfer status
+            if (call.organization_id !== organization_id) {
+                return res.status(404).json({
+                    error: 'Call not found for this organization',
+                    callId,
+                    organization_id
+                });
+            }
+            if (call.transferStatus === 'in-progress' || call.transferStatus === 'queued') {
+                console.log('Transfer already in progress or queued:', {
+                    callId,
+                    transferStatus: call.transferStatus,
+                    transferredTo: call.transferredTo,
+                    timestamp: new Date().toISOString()
+                });
+                
+                // Return the current queue status for this call
+                return res.json({
+                    success: true,
+                    message: 'Transfer already in progress or queued',
+                    transferId: call.transferId || callId,
+                    status: call.transferStatus,
+                    queuePosition: call.queuePosition,
+                    transferredTo: call.transferredTo
+                });
+            }
+        } else {
+            // Call not in memory but exists in database - transfer service will handle it
+            console.log('[Transfer] Call not in activeCalls map, but exists in database. Transfer service will handle lookup.', {
                 callId,
-                organization_id
-            });
-        }
-        if (call.transferStatus === 'in-progress' || call.transferStatus === 'queued') {
-            console.log('Transfer already in progress or queued:', {
-                callId,
-                transferStatus: call.transferStatus,
-                transferredTo: call.transferredTo,
+                organization_id,
                 timestamp: new Date().toISOString()
-            });
-            
-            // Return the current queue status for this call
-            return res.json({
-                success: true,
-                message: 'Transfer already in progress or queued',
-                transferId: call.transferId || callId,
-                status: call.transferStatus,
-                queuePosition: call.queuePosition,
-                transferredTo: call.transferredTo
             });
         }
 
