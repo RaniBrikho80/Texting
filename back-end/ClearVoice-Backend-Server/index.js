@@ -3485,17 +3485,33 @@ app.post('/api/v1/update-interest', async (req, res) => {
     }
 
     try {
-        const call = callTracker.activeCalls.get(callId);
+        let call = callTracker.activeCalls.get(callId);
         
+        // 🔧 DATABASE FALLBACK: If call not found in memory (e.g., server restart), check database
         if (!call) {
-            console.error(`[UpdateInterest] Call ${callId} not found in activeCalls`);
-            return res.status(404).json({ 
-                success: false,
-                message: 'Call not found - call may have ended or tracking failed'
-            });
+            console.log(`[UpdateInterest] Call ${callId} not found in memory, checking database...`);
+            
+            const { data: callRecord, error: dbError } = await supabaseServiceRole
+                .from('calls')
+                .select('*')
+                .or(`call_sid.eq.${callId},ultravox_call_id.eq.${callId}`)
+                .eq('organization_id', organization_id)
+                .maybeSingle();
+            
+            if (dbError || !callRecord) {
+                console.error(`[UpdateInterest] Call not found in database:`, dbError || 'No record found');
+                return res.status(404).json({ 
+                    success: false,
+                    message: 'Call not found - call may have ended or tracking failed'
+                });
+            }
+            
+            console.log(`[UpdateInterest] ✅ Found call in database, proceeding with update`);
+            // For update-interest, we can update the database directly
+            // since this is primarily for potential deals tracking
         }
         
-        if (call.organization_id !== organization_id) {
+        if (call && call.organization_id !== organization_id) {
             throw new Error('Call not found for this organization');
         }
 
@@ -4237,55 +4253,112 @@ app.post('/api/v1/initiate-transfer', async (req, res) => {
         
         // Continue with Twilio SID format handling
         // Check if call exists in active calls
-        const call = callTracker.activeCalls.get(callId);
-        
-        if (!call) {
-            console.error('[Transfer] Call not found in activeCalls:', {
+        if (!callTracker.activeCalls.has(callId)) {
+            console.error('Call not found in active calls, checking database...', {
                 callId,
                 activeCallsCount: callTracker.activeCalls.size,
                 timestamp: new Date().toISOString()
             });
             
-            return res.status(404).json({ 
-                success: false,
-                message: 'Call not found - call may have ended or tracking failed',
-                callId
-            });
-        }
-        
-        // Validate call belongs to the organization
-        if (call.organization_id !== organization_id) {
-            return res.status(404).json({
-                error: 'Call not found for this organization',
-                callId,
-                organization_id
-            });
-        }
-        
-        // Check if transfer already in progress
-        if (call.transferStatus === 'in-progress' || call.transferStatus === 'queued') {
-            console.log('Transfer already in progress or queued:', {
-                callId,
-                transferStatus: call.transferStatus,
-                transferredTo: call.transferredTo,
-                timestamp: new Date().toISOString()
-            });
-            
-            // Return the current queue status for this call
-            return res.json({
-                success: true,
-                message: 'Transfer already in progress or queued',
-                transferId: call.transferId || callId,
-                status: call.transferStatus,
-                queuePosition: call.queuePosition,
-                transferredTo: call.transferredTo
-            });
+            // 🔧 DATABASE FALLBACK: Try to find the call in database (handles server restarts)
+            try {
+                console.log(`[Transfer] 🔍 Call ${callId} not found in memory, checking database...`);
+                
+                const { data: callRecord, error: dbError } = await supabaseServiceRole
+                    .from('calls')
+                    .select('*')
+                    .eq('call_sid', callId)
+                    .maybeSingle();
+                
+                if (dbError) {
+                    console.error(`[Transfer] ❌ Database lookup error:`, dbError);
+                } else if (callRecord) {
+                    console.log(`[Transfer] ✅ Found call in database:`, {
+                        call_sid: callRecord.call_sid,
+                        ultravox_call_id: callRecord.ultravox_call_id,
+                        organization_id: callRecord.organization_id,
+                        campaign_id: callRecord.campaign_id,
+                        status: callRecord.status
+                    });
+                    
+                    // Verify this call belongs to the provided organization
+                    if (!organization_id) {
+                        organization_id = callRecord.organization_id;
+                        console.log(`[Transfer] Extracted organization_id from database: ${organization_id}`);
+                    } else if (callRecord.organization_id !== organization_id) {
+                        console.error(`[Transfer] ❌ Organization mismatch:`, {
+                            provided: organization_id,
+                            actual: callRecord.organization_id
+                        });
+                        return res.status(404).json({
+                            success: false,
+                            message: 'Call not found for this organization'
+                        });
+                    }
+                    
+                    // Call exists in database - proceed to transfer via the service
+                    console.log(`[Transfer] 📦 Call found in database, proceeding with transfer via service`);
+                    // Skip the in-memory check and proceed directly to transfer logic below
+                } else {
+                    console.log(`[Transfer] ⚠️ No database record found for call: ${callId}`);
+                    return res.status(404).json({ 
+                        success: false,
+                        message: 'Call not found - call may have ended or tracking failed',
+                        callId
+                    });
+                }
+            } catch (dbLookupError) {
+                console.error(`[Transfer] ❌ Error during database lookup:`, dbLookupError);
+                return res.status(404).json({ 
+                    success: false,
+                    message: 'Call not found - call may have ended or tracking failed',
+                    callId
+                });
+            }
         }
         
         console.log('Call validation successful:', {
             callId,
             timestamp: new Date().toISOString()
         });
+        
+        // Check for existing transfer (only if call exists in memory)
+        const call = callTracker.activeCalls.get(callId);
+        if (call) {
+            // Call found in memory - validate organization and check transfer status
+            if (call.organization_id !== organization_id) {
+                return res.status(404).json({
+                    error: 'Call not found for this organization',
+                    callId,
+                    organization_id
+                });
+            }
+            if (call.transferStatus === 'in-progress' || call.transferStatus === 'queued') {
+                console.log('Transfer already in progress or queued:', {
+                    callId,
+                    transferStatus: call.transferStatus,
+                    transferredTo: call.transferredTo,
+                    timestamp: new Date().toISOString()
+                });
+                
+                // Return the current queue status for this call
+                return res.json({
+                    success: true,
+                    message: 'Transfer already in progress or queued',
+                    transferId: call.transferId || callId,
+                    status: call.transferStatus,
+                    queuePosition: call.queuePosition,
+                    transferredTo: call.transferredTo
+                });
+            }
+        } else {
+            // Call not in memory but exists in database - transfer service will handle it
+            console.log('[Transfer] Call not in activeCalls map, but exists in database. Transfer service will handle lookup.', {
+                callId,
+                organization_id,
+                timestamp: new Date().toISOString()
+            });
+        }
 
         // Determine transfer settings with this priority:
         // 1. Direct request parameters (highest priority)
@@ -7404,6 +7477,89 @@ app.post('/api/v1/do-not-call', async (req, res) => {
           foundCall = callData;
           console.log(`Found matching call: ${callSid} with ultravoxCallId: ${callId}`);
           break;
+        }
+      }
+      
+      // 🔧 DATABASE FALLBACK: If not found in memory (e.g., server restart), check database
+      if (!foundCall) {
+        console.log(`[DNC] 🔍 Call with ultravoxCallId ${callId} not found in memory, checking database...`);
+        
+        try {
+          // Query database for call record using Ultravox call ID
+          // Join with leads table to get complete lead data for downstream processing
+          const { data: callRecord, error: dbError } = await supabaseServiceRole
+            .from('calls')
+            .select(`
+              call_sid, 
+              ultravox_call_id, 
+              phone_number, 
+              lead_id, 
+              organization_id,
+              campaign_id,
+              receptionist_id,
+              status,
+              created_at,
+              answered_at,
+              leads:lead_id (
+                id,
+                phone_number,
+                first_name,
+                last_name,
+                metadata
+              )
+            `)
+            .eq('ultravox_call_id', callId)
+            .eq('organization_id', organization_id)
+            .single();
+          
+          if (dbError) {
+            console.error(`[DNC] ❌ Database lookup error:`, dbError);
+          } else if (callRecord) {
+            console.log(`[DNC] ✅ Found call in database:`, {
+              call_sid: callRecord.call_sid,
+              ultravox_call_id: callRecord.ultravox_call_id,
+              phone_number: callRecord.phone_number,
+              lead_id: callRecord.lead_id,
+              organization_id: callRecord.organization_id,
+              campaign_id: callRecord.campaign_id
+            });
+            
+            // Create a complete pseudo-call object matching callTracker structure
+            // This ensures downstream CRM sync and logging work correctly
+            const leadDetails = callRecord.leads ? {
+              id: callRecord.leads.id,
+              phone_number: callRecord.leads.phone_number,
+              first_name: callRecord.leads.first_name,
+              last_name: callRecord.leads.last_name,
+              metadata: callRecord.leads.metadata
+            } : null;
+            
+            foundCall = {
+              callSid: callRecord.call_sid,
+              ultravoxCallId: callRecord.ultravox_call_id,
+              phoneNumber: callRecord.phone_number,
+              leadData: leadDetails,
+              status: callRecord.status || 'in-progress',
+              organization_id: callRecord.organization_id,
+              campaign_id: callRecord.campaign_id,
+              receptionist_id: callRecord.receptionist_id,
+              createdAt: callRecord.created_at,
+              answeredAt: callRecord.answered_at,
+              // Set flag indicating this is a database-reconstructed call
+              _reconstructedFromDatabase: true
+            };
+            
+            console.log(`[DNC] 📦 Reconstructed call object from database with ${Object.keys(foundCall).length} fields`, {
+              lead_id: leadDetails?.id,
+              campaign_id: callRecord.campaign_id,
+              organization_id: callRecord.organization_id,
+              reconstructed: true
+            });
+          } else {
+            console.log(`[DNC] ⚠️ No database record found for Ultravox call ID: ${callId}`);
+          }
+        } catch (dbLookupError) {
+          console.error(`[DNC] ❌ Error during database lookup:`, dbLookupError);
         }
       }
       
