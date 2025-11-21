@@ -7211,7 +7211,7 @@ if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
             if (metadata.lead_phone_number) dealData.lead_phone_number = metadata.lead_phone_number;
             
             console.log(`Creating potential deal from Ultravox call-ended for Org ${organization_id}, UVox Call ${callId}`);
-            const {data: deal, error: dealError} = await supabaseServiceRole.from('potential_deals').insert(dealData).select().single();
+            const {data: deal, error: dealError} = await supabase.from('potential_deals').insert(dealData).select().single();
             if(dealError) {
                 console.error(`Error creating potential deal from call-ended for Org ${organization_id}, UVox Call ${callId}:`, dealError);
             } else {
@@ -9381,7 +9381,7 @@ if (!DISABLE_WEBHOOK_DEBUG_LOGS) {
             }
 
             // Insert into potential_deals table with enhanced Meta-AI fields
-            const { data: insertData, error: insertError } = await supabaseServiceRole.from('potential_deals').insert([{
+            const { data: insertData, error: insertError } = await supabase.from('potential_deals').insert([{
                 call_datetime: callDateTime,
                 lead_name: leadName || null,
                 phone_number: phoneNumber,
