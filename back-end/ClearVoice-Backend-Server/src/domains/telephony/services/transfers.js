@@ -2123,6 +2123,35 @@ class CallTracker {
         this.callCheckQueuesByOrg.get(organization_id)?.delete(callSid);
         logInfo('END_CALL', `Call ${callSid} (org: ${organization_id}) removed from call check queue.`);
         
+        // 🔥 CRITICAL FIX: Remove call from activeCalls when it ends
+        // This prevents memory leaks and ensures tool endpoints don't find completed calls
+        // Try to find and remove by ultravox_call_id first (what tool endpoints use)
+        const ultravoxCallId = callInDB.ultravox_call_id;
+        let removedFromActiveCalls = false;
+        
+        if (ultravoxCallId && this.activeCalls.has(ultravoxCallId)) {
+            this.activeCalls.delete(ultravoxCallId);
+            removedFromActiveCalls = true;
+            logInfo('END_CALL', `Call removed from activeCalls by ultravox_call_id: ${ultravoxCallId}. Remaining: ${this.activeCalls.size}`);
+        }
+        
+        // Also remove by Twilio CallSid (some legacy code might use this)
+        if (this.activeCalls.has(callSid)) {
+            this.activeCalls.delete(callSid);
+            removedFromActiveCalls = true;
+            logInfo('END_CALL', `Call removed from activeCalls by callSid: ${callSid}. Remaining: ${this.activeCalls.size}`);
+        }
+        
+        // Also remove from ultravoxToTwilioMap
+        if (ultravoxCallId && this.ultravoxToTwilioMap.has(ultravoxCallId)) {
+            this.ultravoxToTwilioMap.delete(ultravoxCallId);
+            logInfo('END_CALL', `Mapping removed from ultravoxToTwilioMap: ${ultravoxCallId}. Remaining: ${this.ultravoxToTwilioMap.size}`);
+        }
+        
+        if (!removedFromActiveCalls) {
+            logTrace('END_CALL', `Call ${callSid} (ultravox: ${ultravoxCallId || 'none'}) was not in activeCalls map.`);
+        }
+        
         this.cleanupCallMonitors(callSid); // Currently a no-op
 
         const transferredToAgentId = callInDB.transferred_to;
