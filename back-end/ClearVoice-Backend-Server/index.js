@@ -3485,33 +3485,17 @@ app.post('/api/v1/update-interest', async (req, res) => {
     }
 
     try {
-        let call = callTracker.activeCalls.get(callId);
+        const call = callTracker.activeCalls.get(callId);
         
-        // 🔧 DATABASE FALLBACK: If call not found in memory, check database
         if (!call) {
-            console.log(`[UpdateInterest] Call ${callId} not found in memory, checking database...`);
-            
-            const { data: callRecord, error: dbError } = await supabaseServiceRole
-                .from('calls')
-                .select('*')
-                .or(`call_sid.eq.${callId},ultravox_call_id.eq.${callId}`)
-                .eq('organization_id', organization_id)
-                .maybeSingle();
-            
-            if (dbError || !callRecord) {
-                console.error(`[UpdateInterest] Call not found in database:`, dbError || 'No record found');
-                return res.status(404).json({ 
-                    success: false,
-                    message: 'Call not found and no active calls available'
-                });
-            }
-            
-            console.log(`[UpdateInterest] ✅ Found call in database, proceeding with update`);
-            // For update-interest, we can update the database directly
-            // since this is primarily for potential deals tracking
+            console.error(`[UpdateInterest] Call ${callId} not found in activeCalls`);
+            return res.status(404).json({ 
+                success: false,
+                message: 'Call not found - call may have ended or tracking failed'
+            });
         }
         
-        if (call && call.organization_id !== organization_id) {
+        if (call.organization_id !== organization_id) {
             throw new Error('Call not found for this organization');
         }
 
