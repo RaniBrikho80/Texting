@@ -37,6 +37,14 @@ const supabase = createClient(
 const ULTRAVOX_API_KEY = process.env.ULTRAVOX_API_KEY;
 const ULTRAVOX_API_URL = 'https://api.ultravox.ai/api/calls';
 
+// Use APP_BASE_URL (which exists in environment) instead of BASE_URL (which doesn't)
+// This ensures Ultravox tool webhooks point to the correct backend URL
+const BASE_URL = process.env.APP_BASE_URL || process.env.DEV_BACKEND_URL;
+
+if (!BASE_URL) {
+  throw new Error('❌ CRITICAL: APP_BASE_URL or DEV_BACKEND_URL must be set for Ultravox tool webhooks to work');
+}
+
 // Old SYSTEM_PROMPT and other hardcoded prompts are now fetched via getPrompt('PROMPT_NAME', organization_id)
 
 
@@ -80,7 +88,7 @@ export const baseCallConfig = {
                     }
                 ],
                 http: {
-                    baseUrlPattern: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/update-interest`,
+                    baseUrlPattern: `${BASE_URL}/api/v1/update-interest`,
                     httpMethod: 'POST'
                 }
             }
@@ -108,7 +116,7 @@ export const baseCallConfig = {
                     }
                 ],
                 http: {
-                    baseUrlPattern: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/voicemail-detection`,
+                    baseUrlPattern: `${BASE_URL}/api/v1/voicemail-detection`,
                     httpMethod: 'POST'
                 }
             }
@@ -154,7 +162,7 @@ export const baseCallConfig = {
                     }
                 ],
                 http: {
-                    baseUrlPattern: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/initiate-transfer`,
+                    baseUrlPattern: `${BASE_URL}/api/v1/initiate-transfer`,
                     httpMethod: 'POST'
                 }
             }
@@ -191,7 +199,7 @@ export const baseCallConfig = {
                     }
                 ],
                 http: {
-                    baseUrlPattern: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/do-not-call`,
+                    baseUrlPattern: `${BASE_URL}/api/v1/do-not-call`,
                     httpMethod: 'POST'
                 }
             }
@@ -228,7 +236,7 @@ export const baseCallConfig = {
                     }
                 ],
                 http: {
-                    baseUrlPattern: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/voicemail/transfer`,
+                    baseUrlPattern: `${BASE_URL}/api/v1/voicemail/transfer`,
                     httpMethod: 'POST'
                 }
             }
@@ -282,7 +290,7 @@ export const baseCallConfig = {
                     }
                 ],
                 http: {
-                    baseUrlPattern: `${process.env.BASE_URL || 'https://clearaivoice.com'}/api/v1/salesforce/tools/submit_intake`,
+                    baseUrlPattern: `${BASE_URL}/api/v1/salesforce/tools/submit_intake`,
                     httpMethod: 'POST'
                 }
             }

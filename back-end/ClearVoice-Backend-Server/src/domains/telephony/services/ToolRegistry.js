@@ -12,7 +12,13 @@
 import dotenv from 'dotenv';
 dotenv.config();
 
-const BASE_URL = process.env.BASE_URL || 'https://clearaivoice.com';
+// Use APP_BASE_URL (which exists in environment) instead of BASE_URL (which doesn't)
+// This ensures Ultravox tool webhooks point to the correct backend URL
+const BASE_URL = process.env.APP_BASE_URL || process.env.DEV_BACKEND_URL;
+
+if (!BASE_URL) {
+  throw new Error('❌ CRITICAL: APP_BASE_URL or DEV_BACKEND_URL must be set for Ultravox tool webhooks to work');
+}
 
 /**
  * All available UltraVox tools for ClearVoice AI agents
