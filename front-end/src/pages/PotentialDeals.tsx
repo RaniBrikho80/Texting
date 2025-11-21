@@ -68,28 +68,40 @@ export function PotentialDeals() {
   const [saveLoading, setSaveLoading] = useState(false);
   const [discardLoading, setDiscardLoading] = useState(false);
   
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage] = useState(50);
+  const [totalDeals, setTotalDeals] = useState(0);
+  
   // Socket.io for real-time updates
   const socketRef = useRef<Socket | null>(null);
   
-  // Track current active tab to avoid closure issues in socket/timer handlers
+  // Track current active tab and page to avoid closure issues in socket/timer handlers
   const activeTabRef = useRef<'available' | 'myDeals' | 'allDeals'>(activeTab);
+  const currentPageRef = useRef<number>(currentPage);
   
-  // Data caching for seamless tab transitions
+  // Data caching for seamless tab transitions - now page-aware
   const dealsCache = useRef<{
-    available: PotentialDeal[] | null;
-    myDeals: PotentialDeal[] | null;
-    allDeals: PotentialDeal[] | null;
+    available: { [page: number]: PotentialDeal[] };
+    myDeals: { [page: number]: PotentialDeal[] };
+    allDeals: { [page: number]: PotentialDeal[] };
   }>({
-    available: null,
-    myDeals: null,
-    allDeals: null
+    available: {},
+    myDeals: {},
+    allDeals: {}
   });
   
-  // Helper to update both state and cache together (uses ref to avoid closure issues)
+  // Helper to update both state and cache together (uses refs to avoid closure issues)
   const updateDeals = (updater: (prevDeals: PotentialDeal[]) => PotentialDeal[]) => {
     setDeals(prevDeals => {
       const newDeals = updater(prevDeals);
-      dealsCache.current[activeTabRef.current] = newDeals;
+      // Ensure page bucket exists before writing (prevents undefined writes after cache clear)
+      const currentTab = activeTabRef.current;
+      const currentPg = currentPageRef.current;
+      if (!dealsCache.current[currentTab]) {
+        dealsCache.current[currentTab] = {};
+      }
+      dealsCache.current[currentTab][currentPg] = newDeals;
       return newDeals;
     });
   };
@@ -99,7 +111,7 @@ export function PotentialDeals() {
     const tabs: Array<'available' | 'myDeals' | 'allDeals'> = ['available', 'myDeals', 'allDeals'];
     tabs.forEach(tab => {
       if (!except.includes(tab)) {
-        dealsCache.current[tab] = null;
+        dealsCache.current[tab] = {};
       }
     });
   };
@@ -107,27 +119,39 @@ export function PotentialDeals() {
   // Check if user is admin (master_admin, organization_admin, or manager)
   const isAdmin = userIsAdmin || systemRole === 'master_admin' || systemRole === 'organization_admin' || systemRole === 'manager';
 
-  // Sync activeTabRef with activeTab state to avoid closure issues
+  // Fetch deals when tab or page changes (consolidated to avoid race conditions)
   useEffect(() => {
-    activeTabRef.current = activeTab;
-  }, [activeTab]);
-
-  useEffect(() => {
-    const cachedDeals = dealsCache.current[activeTab];
+    const cachedDeals = dealsCache.current[activeTab]?.[currentPage];
     if (cachedDeals) {
       setDeals(cachedDeals);
       setLoading(false);
+      return; // Use cached data, skip fetch
     }
     fetchDeals();
-  }, [activeTab]);
+  }, [activeTab, currentPage]);
+  
+  // Helper to handle tab changes with page reset (updates refs immediately to avoid race window)
+  const handleTabChange = (tab: 'available' | 'myDeals' | 'allDeals') => {
+    activeTabRef.current = tab; // Update ref IMMEDIATELY to close race window
+    currentPageRef.current = 1; // Reset page ref IMMEDIATELY
+    setActiveTab(tab);
+    setCurrentPage(1);
+  };
+  
+  // Helper to handle page changes (updates ref immediately to avoid race window)
+  const handlePageChange = (page: number) => {
+    currentPageRef.current = page; // Update ref IMMEDIATELY to close race window
+    setCurrentPage(page);
+  };
   
   // Reset cache when organization changes
   useEffect(() => {
     dealsCache.current = {
-      available: null,
-      myDeals: null,
-      allDeals: null
+      available: {},
+      myDeals: {},
+      allDeals: {}
     };
+    handlePageChange(1);
   }, [organization?.id]);
 
   // Socket.io real-time updates
@@ -163,6 +187,8 @@ export function PotentialDeals() {
             : deal
         )
       );
+      // Clear ALL pages for active tab to prevent stale cache
+      dealsCache.current[activeTabRef.current] = {};
       invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
     });
 
@@ -173,14 +199,16 @@ export function PotentialDeals() {
           deal.id === data.deal.id
             ? {
                 ...deal,
-                claimed_by: null,
-                claimed_at: null,
-                claim_expires_at: null,
+                claimed_by: undefined,
+                claimed_at: undefined,
+                claim_expires_at: undefined,
                 snaggedBy: undefined
               }
             : deal
         )
       );
+      // Clear ALL pages for active tab to prevent stale cache
+      dealsCache.current[activeTabRef.current] = {};
       invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
     });
 
@@ -188,6 +216,8 @@ export function PotentialDeals() {
       console.log('[Socket] Deal saved:', data);
       // Remove deal from list (it's been saved to CRM)
       updateDeals(prevDeals => prevDeals.filter(deal => deal.id !== data.deal.id));
+      // Clear ALL pages for active tab to prevent stale cache
+      dealsCache.current[activeTabRef.current] = {};
       invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
     });
 
@@ -195,6 +225,8 @@ export function PotentialDeals() {
       console.log('[Socket] Deal discarded:', data);
       // Remove deal from list
       updateDeals(prevDeals => prevDeals.filter(deal => deal.id !== data.deal.id));
+      // Clear ALL pages for active tab to prevent stale cache
+      dealsCache.current[activeTabRef.current] = {};
       invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
     });
 
@@ -207,7 +239,11 @@ export function PotentialDeals() {
   }, [organization?.id]);
 
   const fetchDeals = async () => {
-    const cachedDeals = dealsCache.current[activeTab];
+    // Capture current tab and page at start of fetch to verify response is still relevant
+    const fetchTab = activeTab;
+    const fetchPage = currentPage;
+    
+    const cachedDeals = dealsCache.current[fetchTab]?.[fetchPage];
     if (!cachedDeals) {
       setLoading(true);
     }
@@ -225,9 +261,12 @@ export function PotentialDeals() {
       }
       
       // Determine view parameter based on active tab
-      const viewParam = activeTab === 'allDeals' ? 'all' : activeTab === 'myDeals' ? 'my_deals' : 'available';
+      const viewParam = fetchTab === 'allDeals' ? 'all' : fetchTab === 'myDeals' ? 'my_deals' : 'available';
       
-      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals?view=${viewParam}`, {
+      // Calculate offset for pagination
+      const offset = (fetchPage - 1) * itemsPerPage;
+      
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals?view=${viewParam}&limit=${itemsPerPage}&offset=${offset}`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'X-Organization-ID': organization.id,
@@ -300,8 +339,23 @@ export function PotentialDeals() {
           transfer_info: deal.transfer_info || null
         }));
         
-        dealsCache.current[activeTab] = transformedDeals;
-        setDeals(transformedDeals);
+        // Verify response is still relevant before updating state (prevent stale fetch overwrites)
+        if (activeTab === fetchTab && currentPage === fetchPage) {
+          // Update total count from pagination metadata
+          if (data?.pagination?.total !== undefined) {
+            setTotalDeals(data.pagination.total);
+          }
+          dealsCache.current[fetchTab][fetchPage] = transformedDeals;
+          setDeals(transformedDeals);
+          setError(null); // Clear error on successful fetch
+        } else {
+          console.log('[Deals] Discarding stale response:', { 
+            fetchTab, 
+            fetchPage, 
+            currentTab: activeTab, 
+            currentPage 
+          });
+        }
       } catch (e) {
         console.error('[Deals] Failed to parse response:', e);
         throw new Error('Invalid response format from server');
@@ -312,7 +366,10 @@ export function PotentialDeals() {
         message: error instanceof Error ? error.message : 'Unknown error',
         stack: error instanceof Error ? error.stack : undefined
       });
-      setError('Failed to load potential deals');
+      // Only set error if this fetch is still relevant
+      if (activeTab === fetchTab && currentPage === fetchPage) {
+        setError('Failed to load potential deals');
+      }
       // Set mock deals on error to prevent mapping issues
       const mockDeals: PotentialDeal[] = [
         {
@@ -324,7 +381,7 @@ export function PotentialDeals() {
           aiConfidence: 85,
           transcript: ['Hello, I\'m interested in learning more about your mortgage rates.'],
           status: 'pending',
-          snaggedBy: null
+          snaggedBy: undefined
         },
         {
           id: 'mock-2',
@@ -338,14 +395,23 @@ export function PotentialDeals() {
           snaggedBy: user?.id || 'mock-user-id'
         }
       ];
-      dealsCache.current[activeTab] = mockDeals;
-      setDeals(mockDeals);
+      // Verify response is still relevant before updating state (prevent stale fetch overwrites)
+      if (activeTab === fetchTab && currentPage === fetchPage) {
+        dealsCache.current[fetchTab][fetchPage] = mockDeals;
+        setDeals(mockDeals);
+      }
     } finally {
       console.log('[Deals] Fetch complete');
-      // Add 200ms delay to show skeleton animation longer
-      setTimeout(() => {
-        setLoading(false);
-      }, 200);
+      // Only clear loading if this fetch is still relevant (recheck inside timeout to prevent race)
+      if (activeTab === fetchTab && currentPage === fetchPage) {
+        // Add 200ms delay to show skeleton animation longer
+        setTimeout(() => {
+          // Recheck relevance inside timeout callback
+          if (activeTab === fetchTab && currentPage === fetchPage) {
+            setLoading(false);
+          }
+        }, 200);
+      }
     }
   };
 
@@ -437,6 +503,10 @@ export function PotentialDeals() {
       
       if (!token) {
         throw new Error('No authentication token found');
+      }
+
+      if (!organization?.id) {
+        throw new Error('No organization ID found');
       }
 
       const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/v1/potential_deals/${ultravoxCallId}/recording`, {
@@ -638,9 +708,9 @@ export function PotentialDeals() {
             hasExpired = true;
             return {
               ...deal,
-              claimed_by: null,
-              claimed_at: null,
-              claim_expires_at: null,
+              claimed_by: undefined,
+              claimed_at: undefined,
+              claim_expires_at: undefined,
               snaggedBy: undefined
             };
           }
@@ -649,6 +719,8 @@ export function PotentialDeals() {
       );
       // Only invalidate caches if we actually cleared an expired claim
       if (hasExpired) {
+        // Clear ALL pages for active tab to prevent stale cache
+        dealsCache.current[activeTabRef.current] = {};
         invalidateCaches([activeTabRef.current]); // Clear other tabs to force refetch
       }
     }, 1000); // Check every second
@@ -743,7 +815,7 @@ export function PotentialDeals() {
                   <motion.button
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    onClick={() => setActiveTab('available')}
+                    onClick={() => handleTabChange('available')}
                     className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
                       activeTab === 'available'
                         ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/30'
@@ -765,7 +837,7 @@ export function PotentialDeals() {
                   <motion.button
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    onClick={() => setActiveTab('myDeals')}
+                    onClick={() => handleTabChange('myDeals')}
                     className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
                       activeTab === 'myDeals'
                         ? 'bg-gradient-to-r from-purple-600 to-violet-600 text-white shadow-lg shadow-purple-500/30'
@@ -788,7 +860,7 @@ export function PotentialDeals() {
                     <motion.button
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
-                      onClick={() => setActiveTab('allDeals')}
+                      onClick={() => handleTabChange('allDeals')}
                       className={`flex-1 px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-300 relative z-10 ${
                         activeTab === 'allDeals'
                           ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-500/30'
@@ -1193,6 +1265,130 @@ export function PotentialDeals() {
               </AnimatePresence>
             )}
           </div>
+          
+          {/* Pagination Controls */}
+          {filteredDeals.length > 0 && totalDeals > itemsPerPage && (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4
+                       bg-slate-800/30 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-6"
+            >
+              {/* Results summary */}
+              <div className="text-sm text-slate-400">
+                Showing{' '}
+                <span className="font-semibold text-white">
+                  {(currentPage - 1) * itemsPerPage + 1}
+                </span>
+                {' '}-{' '}
+                <span className="font-semibold text-white">
+                  {Math.min(currentPage * itemsPerPage, totalDeals)}
+                </span>
+                {' '}of{' '}
+                <span className="font-semibold text-white">{totalDeals}</span>
+                {' '}deals
+              </div>
+              
+              {/* Page controls */}
+              <div className="flex items-center gap-2">
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => handlePageChange(Math.max(1, currentPage - 1))}
+                  disabled={currentPage === 1}
+                  className="px-4 py-2 bg-slate-700/50 text-white rounded-lg
+                           hover:bg-slate-700 transition-colors disabled:opacity-30 disabled:cursor-not-allowed
+                           flex items-center gap-2 border border-slate-600/50"
+                >
+                  <ChevronDown className="w-4 h-4 rotate-90" />
+                  Previous
+                </motion.button>
+                
+                {/* Page numbers */}
+                <div className="flex items-center gap-1">
+                  {(() => {
+                    const totalPages = Math.ceil(totalDeals / itemsPerPage);
+                    const pages = [];
+                    const maxVisible = 5;
+                    
+                    let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+                    let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+                    
+                    if (endPage - startPage + 1 < maxVisible) {
+                      startPage = Math.max(1, endPage - maxVisible + 1);
+                    }
+                    
+                    if (startPage > 1) {
+                      pages.push(
+                        <button
+                          key={1}
+                          onClick={() => handlePageChange(1)}
+                          className="w-10 h-10 rounded-lg bg-slate-700/30 text-slate-300 hover:bg-slate-700 transition-colors"
+                        >
+                          1
+                        </button>
+                      );
+                      if (startPage > 2) {
+                        pages.push(
+                          <span key="ellipsis-1" className="text-slate-500 px-2">...</span>
+                        );
+                      }
+                    }
+                    
+                    for (let i = startPage; i <= endPage; i++) {
+                      pages.push(
+                        <motion.button
+                          key={i}
+                          whileHover={{ scale: 1.1 }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={() => handlePageChange(i)}
+                          className={`w-10 h-10 rounded-lg transition-all ${
+                            i === currentPage
+                              ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/30'
+                              : 'bg-slate-700/30 text-slate-300 hover:bg-slate-700'
+                          }`}
+                        >
+                          {i}
+                        </motion.button>
+                      );
+                    }
+                    
+                    if (endPage < totalPages) {
+                      if (endPage < totalPages - 1) {
+                        pages.push(
+                          <span key="ellipsis-2" className="text-slate-500 px-2">...</span>
+                        );
+                      }
+                      pages.push(
+                        <button
+                          key={totalPages}
+                          onClick={() => handlePageChange(totalPages)}
+                          className="w-10 h-10 rounded-lg bg-slate-700/30 text-slate-300 hover:bg-slate-700 transition-colors"
+                        >
+                          {totalPages}
+                        </button>
+                      );
+                    }
+                    
+                    return pages;
+                  })()}
+                </div>
+                
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => handlePageChange(Math.min(Math.ceil(totalDeals / itemsPerPage), currentPage + 1))}
+                  disabled={currentPage >= Math.ceil(totalDeals / itemsPerPage)}
+                  className="px-4 py-2 bg-slate-700/50 text-white rounded-lg
+                           hover:bg-slate-700 transition-colors disabled:opacity-30 disabled:cursor-not-allowed
+                           flex items-center gap-2 border border-slate-600/50"
+                >
+                  Next
+                  <ChevronDown className="w-4 h-4 -rotate-90" />
+                </motion.button>
+              </div>
+            </motion.div>
+          )}
         </div>
       </div>
 
