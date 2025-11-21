@@ -6479,7 +6479,7 @@ app.post('/api/v1/amd-result', async (req, res) => {
                             } else {
                                 console.log(`[AMD] Successfully updated call with Ultravox ID in database`);
                                 
-                                // Also add to the in-memory map
+                                // Also add to the in-memory maps
                                 if (callTracker && callTracker.ultravoxToTwilioMap) {
                                     console.log(`[AMD] Adding Ultravox-to-Twilio mapping for race condition campaign call:`, {
                                         ultravoxCallId,
@@ -6488,6 +6488,33 @@ app.post('/api/v1/amd-result', async (req, res) => {
                                     });
                                     callTracker.ultravoxToTwilioMap.set(ultravoxCallId, callSid);
                                     console.log(`[AMD] Mapping added successfully. Total mappings: ${callTracker.ultravoxToTwilioMap.size}`);
+                                    
+                                    // 🔥 CRITICAL FIX: Also add to activeCalls (race condition path)
+                                    console.log(`[AMD] 🔥 CRITICAL FIX: Adding call to activeCalls (race condition path)`);
+                                    const callObject = {
+                                        callSid: callSid,
+                                        ultravoxCallId: ultravoxCallId,
+                                        phoneNumber: callDetails?.lead?.phone_number || To,
+                                        joinUrl: ultravoxJoinUrl,
+                                        leadData: callDetails?.lead || null,
+                                        organization_id: organizationId,
+                                        campaign_id: callDetails?.campaign_id || null,
+                                        status: 'in-progress',
+                                        answered_by: 'human',
+                                        startTime: Date.now(),
+                                        metadata: {
+                                            joinUrl: ultravoxJoinUrl,
+                                            ai_agent_id: callDetails?.ai_agent_id || null,
+                                            transfer_mode: transferMode,
+                                            transfer_number: transferNumber,
+                                            caller_id_mode: callerIdMode
+                                        },
+                                        transfer_mode: transferMode,
+                                        transfer_number: transferNumber,
+                                        caller_id_mode: callerIdMode
+                                    };
+                                    callTracker.activeCalls.set(ultravoxCallId, callObject);
+                                    console.log(`[AMD] ✅ Call added to activeCalls (race condition). Total: ${callTracker.activeCalls.size}`);
                                 }
                             }
                         }
@@ -6585,6 +6612,45 @@ app.post('/api/v1/amd-result', async (req, res) => {
                         });
                         callTracker.ultravoxToTwilioMap.set(ultravoxCallId, callSid);
                         console.log(`[AMD] ✅ Mapping added successfully. Total mappings: ${callTracker.ultravoxToTwilioMap.size}`);
+                        
+                        // 🔥 CRITICAL FIX: Add call to activeCalls so tool endpoints can find it
+                        // This fixes potential deals, transfers, and DNC which all depend on finding calls here
+                        console.log(`[AMD] 🔥 CRITICAL FIX: Adding call to callTracker.activeCalls for ultravox_call_id: ${ultravoxCallId}`);
+                        const callObject = {
+                            callSid: callSid,
+                            ultravoxCallId: ultravoxCallId,
+                            phoneNumber: callDetails?.lead?.phone_number || To,
+                            joinUrl: ultravoxJoinUrl,
+                            leadData: callDetails?.lead || null,
+                            organization_id: organizationId,
+                            campaign_id: callDetails?.campaign_id || null,
+                            status: 'in-progress',
+                            answered_by: 'human',
+                            startTime: Date.now(),
+                            metadata: {
+                                joinUrl: ultravoxJoinUrl,
+                                ai_agent_id: callDetails?.ai_agent_id || null,
+                                transfer_mode: transferMode,
+                                transfer_number: transferNumber,
+                                caller_id_mode: callerIdMode
+                            },
+                            transfer_mode: transferMode,
+                            transfer_number: transferNumber,
+                            caller_id_mode: callerIdMode
+                        };
+                        
+                        // Add to activeCalls using ultravox_call_id as the key (this is what tool endpoints look for)
+                        callTracker.activeCalls.set(ultravoxCallId, callObject);
+                        console.log(`[AMD] ✅ Call added to activeCalls. Total active calls: ${callTracker.activeCalls.size}`);
+                        console.log(`[AMD] 🔍 Call object structure:`, {
+                            ultravoxCallId,
+                            callSid,
+                            organization_id: organizationId,
+                            campaign_id: callDetails?.campaign_id,
+                            has_leadData: !!callDetails?.lead,
+                            transfer_mode: transferMode,
+                            transfer_number: transferNumber
+                        });
                     } else {
                         console.error(`[AMD] ❌ Cannot add mapping - missing requirements:`, {
                             ultravoxCallId: ultravoxCallId || 'MISSING',
