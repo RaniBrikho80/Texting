@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Eye, Phone, TrendingUp, Calendar, Edit3, Copy, Archive, Trash2 } from 'lucide-react';
+import { ChevronRight, Phone, TrendingUp, Calendar, Edit3, Copy, Archive, Trash2 } from 'lucide-react';
 import { AgentHologram } from './AgentHologram';
 import { useState } from 'react';
 
@@ -15,6 +15,7 @@ interface AgentLibraryCardProps {
     conversion_rate?: number;
     quality_score?: number;
   };
+  isSelected?: boolean;
   onSelect?: (agentId: string) => void;
   onViewDetails?: (agentId: string) => void;
   onEdit?: (agentId: string) => void;
@@ -26,6 +27,7 @@ interface AgentLibraryCardProps {
 
 export function AgentLibraryCard({ 
   agent, 
+  isSelected = false,
   onSelect, 
   onViewDetails,
   onEdit,
@@ -66,9 +68,28 @@ export function AgentLibraryCard({
       onHoverEnd={() => setShowActions(false)}
     >
       {/* Glassmorphic card */}
-      <div className="relative bg-slate-800/60 backdrop-blur-xl border border-slate-700/40 rounded-2xl overflow-hidden
-                    shadow-lg group-hover:shadow-2xl group-hover:shadow-blue-500/10 transition-all duration-300">
+      <div className={`relative bg-slate-800/60 backdrop-blur-xl rounded-2xl overflow-hidden
+                    shadow-lg group-hover:shadow-2xl transition-all duration-300
+                    ${isSelected 
+                      ? 'border-2 border-blue-500 shadow-2xl shadow-blue-500/30' 
+                      : 'border border-slate-700/40 group-hover:shadow-blue-500/10'}`}>
         
+        {/* Selection indicator - top left corner */}
+        {isSelected && (
+          <div className="absolute top-4 left-4 z-10">
+            <motion.div
+              className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center shadow-lg shadow-blue-500/50"
+              initial={{ scale: 0, rotate: -180 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ type: "spring", stiffness: 200 }}
+            >
+              <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+              </svg>
+            </motion.div>
+          </div>
+        )}
+
         {/* Quality badge - top right corner */}
         {qualityBadge && (
           <div className="absolute top-4 right-4 z-10">
@@ -146,8 +167,8 @@ export function AgentLibraryCard({
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
             >
-              <Eye className="w-4 h-4" />
               <span>View Details</span>
+              <ChevronRight className="w-4 h-4" />
             </motion.button>
 
             {/* Secondary action - Select */}
