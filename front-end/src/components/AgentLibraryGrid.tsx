@@ -54,10 +54,10 @@ export function AgentLibraryGrid({
   const [sortBy, setSortBy] = useState<'recent' | 'popular' | 'performance'>('recent');
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
 
-  // Handle view details - select the agent and call parent handler
-  const handleViewDetails = (agentId: string) => {
+  // Handle agent selection - shows blue border & checkmark
+  const handleSelectAgent = (agentId: string) => {
     setSelectedAgentId(agentId);
-    onViewDetails?.(agentId);
+    onSelectAgent?.(agentId);
   };
 
   // Get unique industries from agents
@@ -252,8 +252,8 @@ export function AgentLibraryGrid({
                   quality_score: agent.performance_metrics?.success_rate
                 }}
                 isSelected={selectedAgentId === agent.id}
-                onSelect={onSelectAgent}
-                onViewDetails={handleViewDetails}
+                onSelect={handleSelectAgent}
+                onViewDetails={onViewDetails}
                 onEdit={onEdit}
                 onDuplicate={onDuplicate}
                 onArchive={onArchive}

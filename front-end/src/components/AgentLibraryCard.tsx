@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight, Phone, TrendingUp, Calendar, Edit3, Copy, Archive, Trash2 } from 'lucide-react';
 import { AgentHologram } from './AgentHologram';
 import { useState } from 'react';
@@ -37,6 +37,7 @@ export function AgentLibraryCard({
   isMasterAdmin = false
 }: AgentLibraryCardProps) {
   const [showActions, setShowActions] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
   const gender = agent.voice_gender || 'male';
 
   // Format dates
@@ -157,18 +158,20 @@ export function AgentLibraryCard({
 
           {/* Action buttons */}
           <div className="space-y-2">
-            {/* Primary action - View Details */}
+            {/* Primary action - Preview Details */}
             <motion.button
-              onClick={() => onViewDetails?.(agent.id)}
+              onClick={() => setShowPreview(!showPreview)}
               className="w-full flex items-center justify-center gap-2 px-4 py-2.5 
-                       bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500
+                       bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500
                        text-white font-medium rounded-xl transition-all duration-200
-                       shadow-lg shadow-blue-500/20 hover:shadow-blue-500/40"
+                       shadow-lg shadow-purple-500/20 hover:shadow-purple-500/40"
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
             >
-              <span>View Details</span>
-              <ChevronRight className="w-4 h-4" />
+              <span>{showPreview ? 'Hide' : 'Preview'} Details</span>
+              <motion.div animate={{ rotate: showPreview ? 180 : 0 }}>
+                <ChevronRight className="w-4 h-4" />
+              </motion.div>
             </motion.button>
 
             {/* Secondary action - Select */}
@@ -186,6 +189,43 @@ export function AgentLibraryCard({
               </motion.button>
             )}
           </div>
+
+          {/* Preview Details Panel - Expands inside the card */}
+          <AnimatePresence>
+            {showPreview && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.3 }}
+                className="mt-4 pt-4 border-t border-slate-700/50 space-y-3"
+              >
+                {/* Agent summary/description */}
+                <div className="text-sm text-slate-300 space-y-2">
+                  {agent.industry && (
+                    <div>
+                      <p className="text-xs text-slate-400 font-medium">Industry</p>
+                      <p className="text-slate-200">{agent.industry}</p>
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-xs text-slate-400 font-medium">Created</p>
+                    <p className="text-slate-200">{formatDate(agent.created_at)}</p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 pt-2">
+                    <div className="bg-slate-700/30 rounded-lg p-2">
+                      <p className="text-xs text-slate-400">Total Calls</p>
+                      <p className="text-lg font-bold text-blue-400">{(agent.total_calls || 0).toLocaleString()}</p>
+                    </div>
+                    <div className="bg-slate-700/30 rounded-lg p-2">
+                      <p className="text-xs text-slate-400">Success Rate</p>
+                      <p className="text-lg font-bold text-green-400">{(agent.conversion_rate || 0).toFixed(1)}%</p>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Master Admin Actions */}
           {isMasterAdmin && showActions && (
