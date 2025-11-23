@@ -1,11 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Target, Phone, Zap, Sparkles, Building2, Calendar, Upload, AlertCircle, CheckCircle, Info, Mic, Search, Filter } from 'lucide-react';
+import { X, Target, Phone, Zap, Sparkles, Building2, Calendar, Upload, AlertCircle, CheckCircle, Info, Mic } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useOrganization } from '../lib/context';
 import { TransferModeSettings } from './TransferModeSettings';
 import { VoiceCard, type Voice } from './voice/VoiceCard';
-import { AgentCard } from './AgentCard';
+import { AgentLibraryGrid } from './AgentLibraryGrid';
 import { useVoicePlayer } from '../hooks/useVoicePlayer';
 import { getVoiceAsset } from '../config/voiceAssets';
 
@@ -59,9 +59,6 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
   const [savedAgents, setSavedAgents] = useState<any[]>([]);
   const [selectedAgent, setSelectedAgent] = useState<any | null>(null);
   const [loadingAgents, setLoadingAgents] = useState(false);
-  const [agentSearchQuery, setAgentSearchQuery] = useState('');
-  const [agentKpiFilter, setAgentKpiFilter] = useState('all');
-  const [showAgentFilters, setShowAgentFilters] = useState(false);
   
   // Scheduled Launch Features
   const [scheduledLaunchDate, setScheduledLaunchDate] = useState('');
@@ -907,175 +904,54 @@ export function CreateCampaignModal({ isOpen, onClose, onSuccess }: CreateCampai
                 </div>
               )}
 
-              {/* Agent Selection Premium UI (when reuse mode is selected) */}
+              {/* Premium Holographic Agent Library (when reuse mode is selected) */}
               {currentStep === 1 && agentMode === 'reuse' && (
                 <div className="space-y-6">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
-                      <Sparkles className="w-5 h-5 text-[#6A8AAF]" />
-                      <h3 className="text-lg font-semibold text-gray-100">Select Agent from Library</h3>
+                      <Sparkles className="w-5 h-5 text-blue-400" />
+                      <h3 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">
+                        AI Agent Library
+                      </h3>
                     </div>
                   </div>
 
-                  {loadingAgents ? (
-                    <div className="flex items-center justify-center py-8">
-                      <div className="w-8 h-8 border-2 border-[#5B7A9F] border-t-transparent rounded-full animate-spin"></div>
-                      <span className="ml-3 text-gray-400">Loading saved agents...</span>
+                  <p className="text-slate-300 mb-6">
+                    Select a holographic AI agent from your library. Each agent is a battle-tested AI personality with proven performance metrics.
+                  </p>
+
+                  {savedAgents.length > 0 ? (
+                    <AgentLibraryGrid
+                      agents={savedAgents}
+                      loading={loadingAgents}
+                      onSelectAgent={handleAgentSelect}
+                      onViewDetails={(agentId) => {
+                        const agent = savedAgents.find(a => a.id === agentId);
+                        if (agent) handleAgentSelect(agent);
+                      }}
+                      onDelete={handleAgentDelete}
+                      isMasterAdmin={false}
+                    />
+                  ) : loadingAgents ? (
+                    <div className="flex items-center justify-center py-12">
+                      <div className="w-12 h-12 border-4 border-blue-500/20 border-t-blue-500 rounded-full animate-spin" />
                     </div>
-                  ) : savedAgents.length > 0 ? (
-                    <>
-                      <p className="text-gray-400 mb-4">
-                        Choose a previously configured agent to use for this campaign. The agent's voice and settings will be applied automatically.
-                      </p>
-
-                      {/* Search and Filter Bar */}
-                      <div className="flex flex-col sm:flex-row gap-3">
-                        {/* Search Input */}
-                        <div className="relative flex-1">
-                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                          <input
-                            type="text"
-                            placeholder="Search agents by name or industry..."
-                            value={agentSearchQuery}
-                            onChange={(e) => setAgentSearchQuery(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2.5 bg-[#1A2332] border border-[#2A3F5F] rounded-xl
-                                     text-gray-100 placeholder-gray-500 focus:border-[#5B7A9F] focus:outline-none transition-colors"
-                          />
-                        </div>
-
-                        {/* Filter Toggle Button */}
-                        <button
-                          type="button"
-                          onClick={() => setShowAgentFilters(!showAgentFilters)}
-                          className={`px-4 py-2.5 rounded-xl border transition-all flex items-center gap-2 whitespace-nowrap
-                                    ${showAgentFilters 
-                                      ? 'bg-[#5B7A9F]/20 border-[#5B7A9F] text-[#6A8AAF]' 
-                                      : 'bg-[#1A2332] border-[#2A3F5F] text-gray-400 hover:border-[#3D5573]'}`}
-                        >
-                          <Filter className="w-5 h-5" />
-                          <span>Filters</span>
-                          {agentKpiFilter !== 'all' && (
-                            <span className="px-2 py-0.5 bg-[#5B7A9F] text-white text-xs rounded-full">1</span>
-                          )}
-                        </button>
-                      </div>
-
-                      {/* Filter Pills (shown when filters are active) */}
-                      {showAgentFilters && (
-                        <div className="flex flex-wrap gap-2 p-4 bg-[#1A2332] border border-[#2A3F5F] rounded-xl">
-                          <span className="text-sm text-gray-400 mr-2">Filter by KPI:</span>
-                          <button
-                            type="button"
-                            onClick={() => setAgentKpiFilter('all')}
-                            className={`px-3 py-1.5 rounded-lg text-sm transition-all
-                                      ${agentKpiFilter === 'all'
-                                        ? 'bg-[#5B7A9F] text-white'
-                                        : 'bg-[#2A3F5F] text-gray-400 hover:bg-[#3D5573]'}`}
-                          >
-                            All Agents
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setAgentKpiFilter('transfers_completed')}
-                            className={`px-3 py-1.5 rounded-lg text-sm transition-all
-                                      ${agentKpiFilter === 'transfers_completed'
-                                        ? 'bg-blue-500 text-white'
-                                        : 'bg-[#2A3F5F] text-gray-400 hover:bg-[#3D5573]'}`}
-                          >
-                            Transfers
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setAgentKpiFilter('interest_expressed')}
-                            className={`px-3 py-1.5 rounded-lg text-sm transition-all
-                                      ${agentKpiFilter === 'interest_expressed'
-                                        ? 'bg-green-500 text-white'
-                                        : 'bg-[#2A3F5F] text-gray-400 hover:bg-[#3D5573]'}`}
-                          >
-                            Interest
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setAgentKpiFilter('appointments_set')}
-                            className={`px-3 py-1.5 rounded-lg text-sm transition-all
-                                      ${agentKpiFilter === 'appointments_set'
-                                        ? 'bg-purple-500 text-white'
-                                        : 'bg-[#2A3F5F] text-gray-400 hover:bg-[#3D5573]'}`}
-                          >
-                            Appointments
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setAgentKpiFilter('information_captured')}
-                            className={`px-3 py-1.5 rounded-lg text-sm transition-all
-                                      ${agentKpiFilter === 'information_captured'
-                                        ? 'bg-orange-500 text-white'
-                                        : 'bg-[#2A3F5F] text-gray-400 hover:bg-[#3D5573]'}`}
-                          >
-                            Info Captured
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setAgentKpiFilter('positive_sentiment')}
-                            className={`px-3 py-1.5 rounded-lg text-sm transition-all
-                                      ${agentKpiFilter === 'positive_sentiment'
-                                        ? 'bg-yellow-500 text-white'
-                                        : 'bg-[#2A3F5F] text-gray-400 hover:bg-[#3D5573]'}`}
-                          >
-                            Sentiment
-                          </button>
-                        </div>
-                      )}
-
-                      {/* Agent Cards Grid */}
-                      {(() => {
-                        const filteredAgents = savedAgents.filter(agent => {
-                          const matchesSearch = agentSearchQuery === '' || 
-                            agent.name?.toLowerCase().includes(agentSearchQuery.toLowerCase()) ||
-                            agent.industry?.toLowerCase().includes(agentSearchQuery.toLowerCase()) ||
-                            agent.ai_generated_summary?.toLowerCase().includes(agentSearchQuery.toLowerCase());
-                          
-                          const matchesKpi = agentKpiFilter === 'all' || agent.success_kpi_type === agentKpiFilter;
-                          
-                          return matchesSearch && matchesKpi;
-                        });
-
-                        return filteredAgents.length > 0 ? (
-                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[500px] overflow-y-auto pr-2">
-                            {filteredAgents.map((agent) => (
-                              <AgentCard
-                                key={agent.id}
-                                agent={agent}
-                                isSelected={selectedAgent?.id === agent.id}
-                                onSelect={() => handleAgentSelect(agent)}
-                                onDelete={handleAgentDelete}
-                                showDeleteButton={true}
-                              />
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="p-8 bg-[#1A2332] border-2 border-dashed border-[#2A3F5F] rounded-xl text-center">
-                            <AlertCircle className="w-12 h-12 text-gray-500 mx-auto mb-3" />
-                            <h4 className="text-lg font-semibold text-gray-100 mb-2">No matching agents found</h4>
-                            <p className="text-gray-400">Try adjusting your search or filter criteria</p>
-                          </div>
-                        );
-                      })()}
-                    </>
                   ) : (
-                    <div className="p-8 bg-[#1A2332] border-2 border-dashed border-[#2A3F5F] rounded-xl text-center">
-                      <AlertCircle className="w-12 h-12 text-gray-500 mx-auto mb-3" />
-                      <h4 className="text-lg font-semibold text-gray-100 mb-2">No saved agents yet</h4>
-                      <p className="text-gray-400 mb-4">Configure your first agent to start building your library</p>
+                    <div className="p-12 bg-slate-800/60 backdrop-blur-xl border-2 border-dashed border-slate-700/40 rounded-2xl text-center">
+                      <div className="w-20 h-20 bg-slate-700/60 backdrop-blur-xl border border-slate-600/40 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <Sparkles className="w-10 h-10 text-slate-400" />
+                      </div>
+                      <h4 className="text-xl font-bold text-white mb-2">No AI Agents Yet</h4>
+                      <p className="text-slate-400 mb-6">Create your first AI agent to start building your holographic library</p>
                       <button
                         type="button"
                         onClick={() => {
                           setAgentMode('new');
                           setCurrentStep(2);
                         }}
-                        className="px-4 py-2 bg-gradient-to-r from-[#5B7A9F] to-[#4A6B8A] 
-                                 text-white rounded-xl hover:from-[#6A8AAF] hover:to-[#5B7A9F] 
-                                 transition-all duration-200"
+                        className="px-6 py-3 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500
+                                 text-white font-medium rounded-xl transition-all duration-200
+                                 shadow-lg shadow-blue-500/20 hover:shadow-blue-500/40"
                       >
                         Configure New Agent
                       </button>
