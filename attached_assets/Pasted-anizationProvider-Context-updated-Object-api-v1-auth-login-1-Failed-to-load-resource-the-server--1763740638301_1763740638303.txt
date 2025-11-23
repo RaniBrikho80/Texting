@@ -1,0 +1,67 @@
+anizationProvider] Context updated: Object
+api/v1/auth/login:1  Failed to load resource: the server responded with a status of 401 ()Understand this error
+index-CmfOOCCh.js:869 [Auth] Sign in attempt 1 failed with error: Error: Invalid email or password
+    at tK (index-CmfOOCCh.js:869:74634)
+    at async G (index-CmfOOCCh.js:2895:9911)
+tK @ index-CmfOOCCh.js:869Understand this error
+index-CmfOOCCh.js:869 [Auth] Will retry in 2000ms...
+index-CmfOOCCh.js:869 [Auth] Sign in attempt 2/3 for: ZoomVoice@clearvoice.ai
+index-CmfOOCCh.js:869 [Auth] Waiting 2000ms before retry...
+index-CmfOOCCh.js:869 [Auth] Attempting backend proxy authentication...
+api/v1/auth/login:1  Failed to load resource: the server responded with a status of 401 ()Understand this error
+index-CmfOOCCh.js:869 [Auth] Sign in attempt 2 failed with error: Error: Invalid email or password
+    at tK (index-CmfOOCCh.js:869:74634)
+    at async G (index-CmfOOCCh.js:2895:9911)
+tK @ index-CmfOOCCh.js:869Understand this error
+index-CmfOOCCh.js:869 [Auth] Will retry in 4000ms...
+index-CmfOOCCh.js:869 [Auth] Sign in attempt 3/3 for: ZoomVoice@clearvoice.ai
+index-CmfOOCCh.js:869 [Auth] Waiting 4000ms before retry...
+index-CmfOOCCh.js:869 [Auth] Attempting backend proxy authentication...
+api/v1/auth/login:1  Failed to load resource: the server responded with a status of 401 ()Understand this error
+index-CmfOOCCh.js:869 [Auth] Sign in attempt 3 failed with error: Error: Invalid email or password
+    at tK (index-CmfOOCCh.js:869:74634)
+    at async G (index-CmfOOCCh.js:2895:9911)
+tK @ index-CmfOOCCh.js:869Understand this error
+index-CmfOOCCh.js:869 [Auth] All sign in attempts failed
+tK @ index-CmfOOCCh.js:869Understand this error
+index-CmfOOCCh.js:2895 [Login] Sign in error: Error: Invalid email or password
+    at tK (index-CmfOOCCh.js:869:74634)
+    at async G (index-CmfOOCCh.js:2895:9911)
+G @ index-CmfOOCCh.js:2895Understand this error
+index-CmfOOCCh.js:2945 [OrganizationProvider] Clearing organization data
+index-CmfOOCCh.js:869 [Auth] Sign in attempt 1/3 for: ZoomVoice@clearvoice.ai
+index-CmfOOCCh.js:869 [Auth] Attempting backend proxy authentication...
+index-CmfOOCCh.js:2945 [OrganizationProvider] Context updated: Object
+index-CmfOOCCh.js:869 [Auth] Backend authentication successful, session established
+index-CmfOOCCh.js:869 [Auth] JWT token stored
+index-CmfOOCCh.js:869 [Auth] User data stored: zoomvoice@clearvoice.ai
+index-CmfOOCCh.js:869 [Auth] Supabase session set successfully from backend response
+index-CmfOOCCh.js:869 [Auth] Sign in process completed successfully via backend proxy
+index-CmfOOCCh.js:2937 [AuthProvider] Sign-in success event received, re-initializing auth...
+index-CmfOOCCh.js:2937 [Auth] Checking for JWT token authentication...
+index-CmfOOCCh.js:2937 [Auth] JWT token found, using cached session data
+index-CmfOOCCh.js:2937 [Auth] Setting user from cached data: zoomvoice@clearvoice.ai
+index-CmfOOCCh.js:2937 [Auth] Setting up automatic token refresh...
+index-CmfOOCCh.js:2937 [TokenRefresh] Scheduling token refresh in 55 minutes (token expires at 11/21/2025, 11:55:09 AM)
+index-CmfOOCCh.js:2937 [Auth] Setting loading to false - auth initialization complete
+index-CmfOOCCh.js:2937 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+index-CmfOOCCh.js:2945 [ProtectedRoute] Current state: Object
+index-CmfOOCCh.js:2945 [ProtectedRoute] REDIRECT DECISION - No organization, redirecting to select-org: Object
+index-CmfOOCCh.js:2945 [ProtectedRoute] No organization, redirecting to select-org
+index-CmfOOCCh.js:2945 [OrganizationProvider] Effect triggered
+index-CmfOOCCh.js:2945 [OrganizationProvider] Loading persisted organization...
+index-CmfOOCCh.js:2945 [OrganizationProvider] Saved org ID: null
+index-CmfOOCCh.js:2945 [OrganizationProvider] No saved organization ID found
+index-CmfOOCCh.js:2945 [OrganizationProvider] Provider loading complete
+index-CmfOOCCh.js:2937 [AdminStatus-DEBUG] useEffect executing NOW Object
+index-CmfOOCCh.js:2937 [AdminStatus] useEffect triggered: Object
+index-CmfOOCCh.js:2937 [AdminStatus] Conditions not met, waiting... Object
+index-CmfOOCCh.js:2937 [AuthProvider] Rendering with user: zoomvoice@clearvoice.ai loading: false
+index-CmfOOCCh.js:2945 [ProtectedRoute] Current state: Object
+index-CmfOOCCh.js:2945 [ProtectedRoute] FINAL STATE - All checks passed, rendering children: Object
+index-CmfOOCCh.js:2945 [ProtectedRoute] All checks passed, rendering children
+index-CmfOOCCh.js:911 [SubscriptionGate] ACCESS GRANTED - Rendering children: Object
+index-CmfOOCCh.js:2945 [Organizations] Token status: Object
+index-CmfOOCCh.js:2945 [Organizations] Fetching organizations for user: zoomvoice@clearvoice.ai
+index-CmfOOCCh.js:2945 [Organization] Current state: Object
+index-CmfOOCCh.js:906 [SubscriptionGate] STATUS BROADCAST - Dispatching subscription gate status: Object

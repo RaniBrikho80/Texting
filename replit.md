@@ -57,7 +57,7 @@ Supabase (PostgreSQL) is the primary database, utilizing Row-Level Security (RLS
 - **Premium Phone Number Provisioning System**: Multi-step modal flow for bulk phone number purchasing.
 - **Call Protection Systems**: Safeguards against stale calls, unwanted calls for paused campaigns, and infinite transfer reconnection loops.
 - **Master Admin DID Management**: Comprehensive phone number management (DID) system for master admins, including viewing, moving, releasing DIDs across Twilio accounts, bulk operations, and audit logging.
-- **Partner Integration System**: Organization-scoped integrations for Salesforce (real-time intake, OAuth, retry queue) and Vicidial (automatic summary sending to webhooks).
+- **Partner Integration System**: Organization-scoped integrations for Salesforce (real-time intake, OAuth, retry queue) and Vicidial (enhanced campaign call transfer integration - automatically sends complete lead data with all 11 required fields immediately during transfer, before human agent picks up. Supports both legacy 6-field format and new 11-field format with backward compatibility. Non-blocking webhook delivery with comprehensive logging and error handling).
 - **Real-Time Campaign Dashboard**: Utilizes Socket.IO for real-time updates, significantly reducing HTTP polling.
 - **Twilio Sync Job Optimization**: Implements job locking with `isSyncing` flag and batch processing to prevent concurrent syncs and manage API load.
 - **Organization Failure Tracking**: Automatic blacklisting of organizations after consecutive Twilio authentication failures to reduce unnecessary API calls.

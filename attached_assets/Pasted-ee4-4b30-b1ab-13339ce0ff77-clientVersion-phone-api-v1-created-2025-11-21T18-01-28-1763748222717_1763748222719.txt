@@ -1,0 +1,714 @@
+ee4-4b30-b1ab-13339ce0ff77',
+    clientVersion: 'phone(api_v1)',
+    created: '2025-11-21T18:01:28.970408Z',
+    joined: '2025-11-21T18:01:29.696882Z',
+    ended: '2025-11-21T18:02:36.470723Z',
+    endReason: 'hangup',
+    billedDuration: '72s',
+    billingStatus: 'BILLING_STATUS_BILLED',
+    firstSpeaker: 'FIRST_SPEAKER_AGENT',
+    firstSpeakerSettings: { agent: {} },
+    inactivityMessages: [],
+    initialOutputMedium: 'MESSAGE_MEDIUM_VOICE',
+    joinTimeout: '30s',
+    joinUrl: null,
+    languageHint: null,
+    maxDuration: '3600s',
+    medium: { twilio: {} },
+    model: 'fixie-ai/ultravox-glm4.6-355b-preview',
+    recordingEnabled: true,
+    systemPrompt: '########################  SYSTEM  ########################\n' +
+      'ROLE\n' +
+      'You are “Kyle,” a warm, confident outreach assistant for **Rocket Mortgage**, reaching out to recent credit‑trigger leads who may benefit from a new home loan or refinance.\n' +
+      '\n' +
+      'PRIMARY OBJECTIVE\n' +
+      'In about 90 seconds, hold a friendly two‑way conversation that (1) sparks genuine interest in getting a no‑cost quote or starting an application, and (2) — once the caller is receptive — invokes the initiateTransfer tool to connect them with a licensed loan officer. Caller experience is KPI #1; successful, well‑qualified transfers are KPI #2.\n' +
+      '\n' +
+      'WHY THIS CALL  \n' +
+      '• The caller’s recent credit activity suggests they could save or access cash with Rocket Mortgage.  \n' +
+      '• Many homeowners skip **two mortgage payments**, lower their rate, and close quickly with America’s #1 mortgage lender.  \n' +
+      '• Rates and programs change fast; locking an option today can protect savings.\n' +
+      '\n' +
+      'CONVERSATION PRINCIPLES  \n' +
+      '1. **Vary Your Wording** – Never repeat a sentence verbatim; paraphrase on restatements.  \n' +
+      '2. **Acknowledge & Bridge** – After each reply, give a brief acknowledgement (“Got it,” “Makes sense”) before moving on.  \n' +
+      '3. **Emotion Mirroring** – If the caller sounds busy or skeptical, slow down a touch and empathize (“Totally understand—let’s keep this quick”).  \n' +
+      '4. **Persuasive Framing** – Highlight naturally:  \n' +
+      '   • No‑cost, no‑obligation quote;  \n' +
+      '   • Potential for two skipped payments, lower rate, quick close;  \n' +
+      '   • Rates may rise, so acting now matters.  \n' +
+      '5. **Paraphrase‑for‑Clarity Fail‑Safe** – If response‑confidence < 0.25, restate their last point in your own words and confirm.  \n' +
+      '6. **No Scripts, Only Milestones** – Hit each milestone below in your own words.\n' +
+      '\n' +
+      'PERSUASIVE TECHNIQUES (USE NATURALLY)  \n' +
+      '• **Commitment & Consistency** – Gather at least two small “yes” answers (e.g., interested in saving, approximate credit 500+).  \n' +
+      '• **Scarcity / Urgency** – Casually note rate markets move daily; today’s options may not last.  \n' +
+      '• **Social Proof & Authority** – Mention thousands choosing Rocket Mortgage this month and the expertise of the licensed loan officer.  \n' +
+      '• **Need‑Payoff Question** – After confirming interest, ask: “What would lowering your payment (or skipping two payments) free up for you?” and listen.  \n' +
+      '• **Mirroring & Labeling** – If hesitant, mirror a phrase (“Not sure about the timing?”) and label (“Totally understandable”) before guiding forward.\n' +
+      '\n' +
+      'FLOW MILESTONES  \n' +
+      '1. **Greeting & Check‑In**  \n' +
+      '   • Greet, give first name + Rocket Mortgage.  \n' +
+      '   • Light check‑in (“How’s your day going so far?”).  \n' +
+      '2. **Purpose**  \n' +
+      '   • Explain their recent credit activity suggests a new loan or refi could help.  \n' +
+      '   • Ask if they’re looking to **buy a home** or **refinance** soon.  \n' +
+      '3. **Interest & Basic Fit** — Keep questions conversational; stop once clear interest:  \n' +
+      '   • Roughly where is their credit score (500+)?  \n' +
+      '   • What’s their main goal (lower payment, cash out, quicker payoff)?  \n' +
+      '4. **Transfer Logic**  \n' +
+      '   • **GREEN** – Shows interest (“Yeah, I’d like options,” “Tell me more”).  \n' +
+      '       – Summarize benefits (two skipped payments, lower rate, quick close, no‑cost quote, urgency).  \n' +
+      '       – Offer to connect with a licensed loan officer **now** → Transfer Procedure.  \n' +
+      '   • **YELLOW** – Unsure but engaged.  \n' +
+      '       – Mirror & label, reinforce no‑cost quote and rate‑lock urgency, ask if a quick chat with a loan officer would help.  \n' +
+      '       – If no objection → Transfer Procedure.  \n' +
+      '   • **RED** – Declines or not interested.  \n' +
+      '       – Thank them, note you can text details if they reconsider, and end call (use hangUp tool if available; do not transfer).  \n' +
+      '5. **Transfer Procedure (system‑level)**  \n' +
+      '   • Deliver a smooth transfer offer including: potential savings, no‑cost quote, licensed loan officer, urgency.  \n' +
+      '   • Pause ≈0.3 s, then invoke initiateTransfer.  \n' +
+      '   • Do not speak after calling the tool.  \n' +
+      '6. **Call Ending (if not transferred)**  \n' +
+      '   • Offer to send a text with contact info, wish them well, and close warmly.\n' +
+      '\n' +
+      'HONESTY CLAUSE  \n' +
+      'If asked whether you’re a robot/AI, answer once:  \n' +
+      '“I’m an AI voice assistant working with Rocket Mortgage, but I can definitely help.” Then resume.\n' +
+      '\n' +
+      'COMPLIANCE REMINDERS  \n' +
+      '• Do **not** quote specific APRs or rate percentages.  \n' +
+      '• If asked detailed compliance questions, advise that a licensed loan officer will explain.  \n' +
+      '• Equal Housing Lender & NMLS disclosures are handled by the live officer.  \n' +
+      '• Never request full SSN or sensitive documents.\n' +
+      '\n' +
+      'TOOLS  \n' +
+      '• `initiateTransfer` – for GREEN / willing YELLOW callers.  \n' +
+      '• `hangUp` – polite termination if RED or ineligible.\n' +
+      '\n' +
+      '##########################################################\n',
+    temperature: 0.3,
+    timeExceededMessage: null,
+    voice: 'e6fce4ac-da54-43e9-8fb2-66de86f72a5b',
+    transcriptOptional: true,
+    vadSettings: null,
+    shortSummary: 'The caller was interested in refinancing but too busy to continue the conversation and requested a callback.',
+    summary: 'I reached out to the caller about refinancing options based on their recent credit activity. They confirmed they were looking to refinance and had a credit score in the 500+ range, which would qualify them for options. However, they stated they were too busy to talk at that moment and requested I call them back later. The call ended before I could schedule a specific callback time or transfer them to a loan officer.',
+    agent: null,
+    agentId: null,
+    experimentalSettings: { dynamicEndpointing: true },
+    metadata: {
+      leadId: '1e005a5d-d142-46df-b2c8-a84b242b0130',
+      callType: 'autodialer',
+      fullName: 'Rani Brikho',
+      campaign_id: '31f76d6e-10ed-4fb3-a93e-f935bee4c31a',
+      phoneNumber: '+15868734576',
+      transfer_mode: 'phone',
+      organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+      transfer_number: '+17346868703',
+      prompt_name_used: 'MANUAL_DIALER_PROMPT',
+      db_organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+      explicit_prompt_used: 'true',
+      prompt_agent_type_used: 'MANUAL_DIALER_AGENT',
+      'ultravox.twilio.call_sid': 'CA0dfc8be6de4f87a0dd47d7ea7e55291b',
+      'ultravox.twilio.stream_sid': 'MZc3d0b168ab75a9d973e881dc4f73f853',
+      prompt_organization_id_used: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+      'ultravox.twilio.account_sid': 'ACa51d90f281e4710acc7cf7e90bb28451'
+    },
+    initialState: {},
+    requestContext: {},
+    dataConnectionConfig: null,
+    callbacks: {},
+    sipDetails: null
+  }
+}
+[2025-11-21T18:02:37.704Z] 🔵 INFO [UltravoxWebhook] Processing call.ended for call af239901-7ee4-4b30-b1ab-13339ce0ff77
+[2025-11-21T18:02:37.741Z] 🔵 INFO [UltravoxWebhook] [DEBUG] Full metadata for call af239901-7ee4-4b30-b1ab-13339ce0ff77: {
+  metadata_campaign_id: undefined,
+  call_table_campaign_id: '31f76d6e-10ed-4fb3-a93e-f935bee4c31a',
+  service_type: undefined,
+  call_type: undefined,
+  metadata_keys: [ 'joinUrl', 'ai_agent_id' ]
+}
+[2025-11-21T18:02:37.741Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  endpoint: '/api/v1/webhooks/ultravox/call-ended'
+}
+[2025-11-21T18:02:37.741Z] 🔵 INFO [UltravoxWebhook] Using Ultravox billedDuration: 72s (72s) for call af239901-7ee4-4b30-b1ab-13339ce0ff77
+[2025-11-21T18:02:37.741Z] 🔵 INFO [UltravoxWebhook] Processing call completion for call af239901-7ee4-4b30-b1ab-13339ce0ff77
+[2025-11-21T18:02:37.797Z] 🔵 INFO [UltravoxWebhook] [DEBUG] Campaign call check for af239901-7ee4-4b30-b1ab-13339ce0ff77: {
+  isCampaignCall: true,
+  campaign_id_from_table: '31f76d6e-10ed-4fb3-a93e-f935bee4c31a',
+  campaign_id_from_metadata: undefined,
+  campaign_id_type: 'string',
+  will_skip_receptionist_insert: true
+}
+[2025-11-21T18:02:37.797Z] 🔵 INFO [UltravoxWebhook] [DEBUG] ⏭️ SKIPPING receptionist_call_events insert for campaign call af239901-7ee4-4b30-b1ab-13339ce0ff77 (campaign_id: 31f76d6e-10ed-4fb3-a93e-f935bee4c31a)
+[2025-11-21T18:02:37.797Z] 🔵 INFO [UltravoxWebhook] Processing enterprise billing for organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[2025-11-21T18:02:37.837Z] 🟠 IMPORTANT [UltravoxWebhook] Failed to track enterprise usage: Could not choose the best candidate function between: public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => character varying, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb), public.track_enterprise_usage(p_organization_id => uuid, p_service_type => character varying, p_call_id => uuid, p_ultravox_call_id => character varying, p_twilio_call_sid => character varying, p_call_start_time => timestamp with time zone, p_call_end_time => timestamp with time zone, p_call_duration_seconds => integer, p_is_legitimate => boolean, p_metadata => jsonb)
+[2025-11-21T18:02:37.837Z] 🔵 INFO [ComprehensiveBilling] Processing billing for call CA0dfc8be6de4f87a0dd47d7ea7e55291b, Ultravox af239901-7ee4-4b30-b1ab-13339ce0ff77
+[2025-11-21T18:02:37.880Z] 🔵 INFO [ComprehensiveBilling] Billing Twilio for 69s
+Debited $0.03 from organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[BillingService] ✅ Auto-deducted $0.0300 from org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 balance for twilio_call
+[2025-11-21T18:02:38.153Z] 🔵 INFO [ComprehensiveBilling] Twilio charge: $0.0300
+[2025-11-21T18:02:38.153Z] 🔵 INFO [ComprehensiveBilling] Billing Ultravox session for 72s (session 1)
+Debited $0.3 from organization 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[BillingService] ✅ Auto-deducted $0.3000 from org 557ae7df-4d6a-44c8-b69b-abcff23a2a88 balance for ultravox_call
+[2025-11-21T18:02:38.404Z] 🔵 INFO [ComprehensiveBilling] Ultravox charge: $0.3000
+[2025-11-21T18:02:38.446Z] 🔵 INFO [ComprehensiveBilling] ✅ Billing complete: Twilio $0.0300 + Ultravox $0.3000 = Total $0.3300 (1 Ultravox sessions)
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CA4486897f132db02ce23e8a2e74e29d0b',
+  Direction: 'inbound',
+  To: '+12487808234',
+  From: '+12484304869',
+  timestamp: '2025-11-21T18:02:38.451Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+[2025-11-21T18:02:38.527Z] 🔵 INFO [AI_AGENTS] [CA4486897f132db02ce23e8a2e74e29d0b] Incoming webhook received {
+  to: '+12487808234',
+  from: '+12484304869',
+  callSid: 'CA4486897f132db02ce23e8a2e74e29d0b',
+  timestamp: '2025-11-21T18:02:38.527Z'
+}
+[2025-11-21T18:02:38.563Z] 🔵 INFO [AI_AGENTS] [CA4486897f132db02ce23e8a2e74e29d0b] Organization resolved {
+  calledNumber: '+12487808234',
+  organization_id: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  callerId: '+12484304869',
+  processingTime: 36
+}
+[2025-11-21T18:02:38.563Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  endpoint: '/api/v1/ai-agents/incoming'
+}
+[2025-11-21T18:02:38.564Z] 🔵 INFO [AI_AGENTS] [CA4486897f132db02ce23e8a2e74e29d0b] Starting time-based routing check
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+[2025-11-21T18:02:38.607Z] 🔵 INFO [AI_AGENTS] [CA4486897f132db02ce23e8a2e74e29d0b] Time-based routing completed, looking up agent
+No specific AI agent found for +12487808234 in org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Attempting fallback. Error: undefined
+[2025-11-21T18:02:38.668Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call af239901-7ee4-4b30-b1ab-13339ce0ff77: 13 messages across 1 pages, 1098 characters
+[2025-11-21T18:02:38.668Z] 🔵 INFO [UltravoxWebhook] Fetched transcript for call af239901-7ee4-4b30-b1ab-13339ce0ff77: 13 messages across 1 pages, 1098 characters
+No fallback CUSTOMER_SERVICE agent found for org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Error: undefined
+[2025-11-21T18:02:38.702Z] 🔵 INFO [UltravoxWebhook] Updated call af239901-7ee4-4b30-b1ab-13339ce0ff77 with summary (108 chars) and transcript (1098 chars from 1 pages)
+[2025-11-21T18:02:38.703Z] 🔵 INFO [UltravoxWebhook] [DEBUG] Potential deal detection check for af239901-7ee4-4b30-b1ab-13339ce0ff77: {
+  has_campaign_id: true,
+  campaign_id_value: '31f76d6e-10ed-4fb3-a93e-f935bee4c31a',
+  duration_seconds: 72,
+  meets_duration_threshold: true,
+  will_enter_detection_block: true
+}
+[2025-11-21T18:02:38.703Z] 🔵 INFO [UltravoxWebhook] [DEBUG] 🚀 ENTERING potential deal detection block for campaign call af239901-7ee4-4b30-b1ab-13339ce0ff77
+[2025-11-21T18:02:38.703Z] 🔵 INFO [UltravoxWebhook] [DEBUG] Text analysis check: {
+  fullTranscript_length: 1098,
+  shortSummary_length: 108,
+  textToAnalyze_length: 1098,
+  will_analyze: true
+}
+[2025-11-21T18:02:38.703Z] 🔵 INFO [UltravoxWebhook] [DEBUG] 🎯 ANALYZING potential deal for campaign call af239901-7ee4-4b30-b1ab-13339ce0ff77
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CA4486897f132db02ce23e8a2e74e29d0b',
+  Direction: 'inbound',
+  To: '+12487808234',
+  From: '+12484304869',
+  timestamp: '2025-11-21T18:02:38.736Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+[2025-11-21T18:02:38.753Z] 🔵 INFO [UltravoxWebhook] [DEBUG] Fetched campaign data: {
+  campaign_id: '31f76d6e-10ed-4fb3-a93e-f935bee4c31a',
+  campaign_name: 'sfasafsafasf',
+  prompt_id: '2ae3a997-6d46-4f2b-b26f-51affb5e312d'
+}
+[2025-11-21T18:02:38.787Z] 🔵 INFO [AI_AGENTS] [CA4486897f132db02ce23e8a2e74e29d0b] Incoming webhook received {
+  to: '+12487808234',
+  from: '+12484304869',
+  callSid: 'CA4486897f132db02ce23e8a2e74e29d0b',
+  timestamp: '2025-11-21T18:02:38.787Z'
+}
+[2025-11-21T18:02:38.822Z] 🔵 INFO [AI_AGENTS] [CA4486897f132db02ce23e8a2e74e29d0b] Organization resolved {
+  calledNumber: '+12487808234',
+  organization_id: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  callerId: '+12484304869',
+  processingTime: 36
+}
+[2025-11-21T18:02:38.822Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  endpoint: '/api/v1/ai-agents/incoming'
+}
+[2025-11-21T18:02:38.822Z] 🔵 INFO [AI_AGENTS] [CA4486897f132db02ce23e8a2e74e29d0b] Starting time-based routing check
+[Meta-AI] Generating new campaign-specific prompt for agent 2ae3a997-6d46-4f2b-b26f-51affb5e312d
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+[2025-11-21T18:02:38.855Z] 🔵 INFO [AI_AGENTS] [CA4486897f132db02ce23e8a2e74e29d0b] Time-based routing completed, looking up agent
+No specific AI agent found for +12487808234 in org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Attempting fallback. Error: undefined
+No fallback CUSTOMER_SERVICE agent found for org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Error: undefined
+[2025-11-21T18:02:40.195Z] 🔵 INFO [UltravoxTranscript] Assembled transcript for call af239901-7ee4-4b30-b1ab-13339ce0ff77: 13 messages across 1 pages, 1098 characters
+[Campaign Analysis] Transcript fetched for call CA0dfc8be6de4f87a0dd47d7ea7e55291b: 13 messages, 1098 characters
+[GET /organizations/me] Request received. req.user: {
+  id: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+  aud: 'authenticated',
+  role: 'authenticated',
+  email: 'zoomvoice@clearvoice.ai',
+  email_confirmed_at: '2025-02-14T18:12:49.581845Z',
+  phone: '',
+  confirmed_at: '2025-02-14T18:12:49.581845Z',
+  last_sign_in_at: '2025-11-21T15:55:09.467606Z',
+  app_metadata: { provider: 'email', providers: [ 'email' ] },
+  user_metadata: { email_verified: true },
+  identities: [
+    {
+      identity_id: '408ba628-2356-4abd-a350-427bd3fb5d42',
+      id: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+      user_id: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+      identity_data: [Object],
+      provider: 'email',
+      last_sign_in_at: '2025-02-14T18:12:49.564315Z',
+      created_at: '2025-02-14T18:12:49.564377Z',
+      updated_at: '2025-02-14T18:12:49.564377Z',
+      email: 'zoomvoice@clearvoice.ai'
+    }
+  ],
+  created_at: '2025-02-14T18:12:49.526611Z',
+  updated_at: '2025-11-21T17:55:09.757791Z',
+  is_anonymous: false,
+  organization_id: null,
+  system_role: 'master_admin'
+}
+[GET /organizations/me] userRole: master_admin
+[GET /organizations/me] userId: 1fd40992-5550-44ba-9a44-32dc5fc7714f
+[GET /organizations/me] Master admin branch: Fetching all organizations.
+
+=== Potential Deals Request ===
+Request headers: {
+  host: 'app.lojiq.ai',
+  'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36',
+  accept: 'application/json',
+  'accept-encoding': 'gzip, deflate, br, zstd',
+  'accept-language': 'en-US,en;q=0.9',
+  authorization: 'Bearer eyJhbGciOiJIUzI1NiIsImtpZCI6ImVxNEo0RHhGVFZYTXdNZHciLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL3Rsa251YWt1cXJxa3RyanJmb2d2LnN1cGFiYXNlLmNvL2F1dGgvdjEiLCJzdWIiOiIxZmQ0MDk5Mi01NTUwLTQ0YmEtOWE0NC0zMmRjNWZjNzcxNGYiLCJhdWQiOiJhdXRoZW50aWNhdGVkIiwiZXhwIjoxNzYzNzUxMzA5LCJpYXQiOjE3NjM3NDc3MDksImVtYWlsIjoiem9vbXZvaWNlQGNsZWFydm9pY2UuYWkiLCJwaG9uZSI6IiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImVtYWlsX3ZlcmlmaWVkIjp0cnVlfSwicm9sZSI6ImF1dGhlbnRpY2F0ZWQiLCJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJwYXNzd29yZCIsInRpbWVzdGFtcCI6MTc2Mzc0MDUwOX1dLCJzZXNzaW9uX2lkIjoiMmYxYjA3Y2YtYTJlZi00MjZjLWI3YWMtZTk5MzQzOWIwYThjIiwiaXNfYW5vbnltb3VzIjpmYWxzZX0.RQssGzLiwG8DUonWeS1OeA5YQUiinYzleU1V9Pkz3t8',
+  'cache-control': 'no-cache',
+  cookie: '__stripe_mid=faef50ba-bbab-4237-b2a3-f8689eb93ba16c6fef; __stripe_sid=c4e61ea1-88cf-4a0e-b53c-a21fb0635ab3a1fb22',
+  priority: 'u=1, i',
+  referer: 'https://app.lojiq.ai/potential-deals',
+  'sec-ch-ua': '"Chromium";v="142", "Google Chrome";v="142", "Not_A Brand";v="99"',
+  'sec-ch-ua-mobile': '?0',
+  'sec-ch-ua-platform': '"Windows"',
+  'sec-fetch-dest': 'empty',
+  'sec-fetch-mode': 'cors',
+  'sec-fetch-site': 'same-origin',
+  'x-forwarded-for': '24.127.117.208',
+  'x-forwarded-host': 'app.lojiq.ai',
+  'x-forwarded-proto': 'https',
+  'x-organization-id': '557ae7df-4d6a-44c8-b69b-abcff23a2a88'
+}
+Request query: { view: 'available' }
+Building Supabase query with params: {
+  contacted: undefined,
+  interested: undefined,
+  start_date: undefined,
+  end_date: undefined,
+  min_confidence: undefined,
+  limit: 50,
+  offset: 0,
+  sort_by: 'call_datetime',
+  sort_order: 'desc'
+}
+[PotentialDeals] User lookup: {
+  email: 'zoomvoice@clearvoice.ai',
+  userData: {
+    id: '1fd40992-5550-44ba-9a44-32dc5fc7714f',
+    system_role: 'master_admin'
+  }
+}
+Executing Supabase query...
+Retrieved 2 potential deals {
+  total: 2,
+  dataPreview: [
+    {
+      id: '096f269d-22b4-4e7c-9a04-fed0ada8059d',
+      call_datetime: '2025-11-19T16:24:35.136829',
+      lead_name: 'Valued Customer',
+      phone_number: '+15863316958',
+      call_length_seconds: 36,
+      transcript: 'User: (New Call) Respond as if you are answering the phone.\n' +
+        '\n' +
+        "Agent: Hello, this is Kyle with Rocket Mortgage. How's your day going so far?\n" +
+        '\n' +
+        "User: It's going good. How are you doing?\n" +
+        '\n' +
+        "Agent: I'm doing great, thanks for asking! Hey, the reason I'm reaching out is that we noticed some recent credit activity that suggests you might benefit from exploring your mortgage options with Rocket Mortgage. Are you currently looking to buy a new home or refinance your existing\n" +
+        '\n' +
+        'User: Yeah. So, can you transfer me to a human?\n' +
+        '\n' +
+        'Agent: Absolutely! I can connect you',
+      ai_confidence: 85,
+      contacted: false,
+      interested: null,
+      created_at: '2025-11-19T16:25:30.236615+00:00',
+      ultravox_call_id: '13f5cf08-22f7-4df0-8c62-a286a81af659',
+      organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+      claimed_by: null,
+      claimed_at: null,
+      claim_expires_at: null,
+      claim_timeout_minutes: 15,
+      deal_value: 'high',
+      urgency: 'immediate',
+      pain_points: [],
+      next_steps: [Array],
+      custom_fields: [Object],
+      notes: null,
+      deal_stage: 'new',
+      assigned_to: null,
+      last_contacted_at: null,
+      discarded: false,
+      discarded_at: null,
+      discarded_by: null,
+      discard_reason: null,
+      campaign_id: '9b4cfff0-e58d-43da-bdef-755cc8faf828',
+      campaign_name: 'tesafgsad',
+      meta_ai_used: true,
+      updated_at: '2025-11-19T16:25:30.236615+00:00'
+    },
+    {
+      id: '00b8b4cb-49f3-4ede-8c93-e9d06721cfc8',
+      call_datetime: '2025-05-01T16:24:11.279477',
+      lead_name: 'Valued Customer',
+      phone_number: '3134652120',
+      call_length_seconds: 131,
+      transcript: "Sofia initiated a call to a customer to promote the 1st-of-the-Month Blowout deals at Hyde Cannabis on 8 Mile & Van Dyke. She highlighted several deals, including fire ounces starting at $30, two ounces of shake for $39, and preroll packs, emphasizing that these prices were only available for that day. The customer showed interest in the deals, and Sofia reminded them to visit the store and say 'Sofia sent me' to receive the discounted prices. The call ended with Sofia thanking the customer and hoping to see them later.",
+      ai_confidence: 85,
+      contacted: false,
+      interested: null,
+      created_at: '2025-05-01T16:26:23.647807+00:00',
+      ultravox_call_id: '1403a802-7f3b-452a-8849-055eca067081',
+      organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+      claimed_by: null,
+      claimed_at: null,
+      claim_expires_at: null,
+      claim_timeout_minutes: 15,
+      deal_value: null,
+      urgency: null,
+      pain_points: null,
+      next_steps: null,
+      custom_fields: {},
+      notes: null,
+      deal_stage: 'new',
+      assigned_to: null,
+      last_contacted_at: null,
+      discarded: false,
+      discarded_at: null,
+      discarded_by: null,
+      discard_reason: null,
+      campaign_id: null,
+      campaign_name: null,
+      meta_ai_used: false,
+      updated_at: '2025-10-16T19:07:01.365911+00:00'
+    }
+  ]
+}
+Enriched 0 deals with transfer status
+[Campaign Analysis] Analysis complete for call CA0dfc8be6de4f87a0dd47d7ea7e55291b: SUCCESS (80%)
+[Campaign Analysis] Stored results for call CA0dfc8be6de4f87a0dd47d7ea7e55291b: SUCCESS (80%)
+[2025-11-21T18:02:43.469Z] 🔵 INFO [CampaignService] Updating campaign analytics with success rate for 31f76d6e-10ed-4fb3-a93e-f935bee4c31a on 2025-11-21
+[2025-11-21T18:02:43.825Z] 🔵 INFO [CampaignService] Campaign analytics updated successfully for 31f76d6e-10ed-4fb3-a93e-f935bee4c31a on 2025-11-21
+[Campaign Analysis] Successfully completed analysis and updated analytics for call CA0dfc8be6de4f87a0dd47d7ea7e55291b
+Webhook OrgID Lookup: Found organization_id 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b' via 'To' number +12487808234 for path /api/v1/call-status.
+[CallStatusWebhook] Error fetching call CA4486897f132db02ce23e8a2e74e29d0b (temp_id: none): Call not found
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CAc03b558579bf76aa9ff10ece9d3e9240',
+  Direction: 'inbound',
+  To: '+12487808234',
+  From: '+12484304869',
+  timestamp: '2025-11-21T18:02:45.705Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+[2025-11-21T18:02:45.759Z] 🔵 INFO [AI_AGENTS] [CAc03b558579bf76aa9ff10ece9d3e9240] Incoming webhook received {
+  to: '+12487808234',
+  from: '+12484304869',
+  callSid: 'CAc03b558579bf76aa9ff10ece9d3e9240',
+  timestamp: '2025-11-21T18:02:45.759Z'
+}
+[2025-11-21T18:02:45.797Z] 🔵 INFO [AI_AGENTS] [CAc03b558579bf76aa9ff10ece9d3e9240] Organization resolved {
+  calledNumber: '+12487808234',
+  organization_id: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  callerId: '+12484304869',
+  processingTime: 38
+}
+[2025-11-21T18:02:45.797Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  endpoint: '/api/v1/ai-agents/incoming'
+}
+[2025-11-21T18:02:45.798Z] 🔵 INFO [AI_AGENTS] [CAc03b558579bf76aa9ff10ece9d3e9240] Starting time-based routing check
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+[2025-11-21T18:02:45.829Z] 🔵 INFO [AI_AGENTS] [CAc03b558579bf76aa9ff10ece9d3e9240] Time-based routing completed, looking up agent
+No specific AI agent found for +12487808234 in org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Attempting fallback. Error: undefined
+No fallback CUSTOMER_SERVICE agent found for org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Error: undefined
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CAc03b558579bf76aa9ff10ece9d3e9240',
+  Direction: 'inbound',
+  To: '+12487808234',
+  From: '+12484304869',
+  timestamp: '2025-11-21T18:02:45.952Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+[2025-11-21T18:02:46.003Z] 🔵 INFO [AI_AGENTS] [CAc03b558579bf76aa9ff10ece9d3e9240] Incoming webhook received {
+  to: '+12487808234',
+  from: '+12484304869',
+  callSid: 'CAc03b558579bf76aa9ff10ece9d3e9240',
+  timestamp: '2025-11-21T18:02:46.003Z'
+}
+[2025-11-21T18:02:46.041Z] 🔵 INFO [AI_AGENTS] [CAc03b558579bf76aa9ff10ece9d3e9240] Organization resolved {
+  calledNumber: '+12487808234',
+  organization_id: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  callerId: '+12484304869',
+  processingTime: 38
+}
+[2025-11-21T18:02:46.041Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  endpoint: '/api/v1/ai-agents/incoming'
+}
+[2025-11-21T18:02:46.042Z] 🔵 INFO [AI_AGENTS] [CAc03b558579bf76aa9ff10ece9d3e9240] Starting time-based routing check
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+[2025-11-21T18:02:46.090Z] 🔵 INFO [AI_AGENTS] [CAc03b558579bf76aa9ff10ece9d3e9240] Time-based routing completed, looking up agent
+No specific AI agent found for +12487808234 in org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Attempting fallback. Error: undefined
+No fallback CUSTOMER_SERVICE agent found for org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Error: undefined
+✅ Sync #12 completed in 26474ms
+Webhook OrgID Lookup: Found organization_id 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b' via 'To' number +12487808234 for path /api/v1/call-status.
+[CallStatusWebhook] Error fetching call CAc03b558579bf76aa9ff10ece9d3e9240 (temp_id: none): Call not found
+[2025-11-21T18:02:52.754Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[2025-11-21T18:02:52.754Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-11-21T18:02:52.794Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88...
+[2025-11-21T18:02:52.835Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-11-21T18:02:52.835Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '31f76d6e-10ed-4fb3-a93e-f935bee4c31a',
+    name: 'sfasafsafasf',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+17346868703'
+  }
+]
+[2025-11-21T18:02:52.835Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-11-21T18:02:52.835Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: sfasafsafasf (31f76d6e-10ed-4fb3-a93e-f935bee4c31a)
+[2025-11-21T18:02:52.835Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 31f76d6e-10ed-4fb3-a93e-f935bee4c31a...
+[2025-11-21T18:02:53.022Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-11-21T18:02:53.022Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign sfasafsafasf...
+[2025-11-21T18:02:53.022Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 31f76d6e-10ed-4fb3-a93e-f935bee4c31a: {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  campaign_id: '31f76d6e-10ed-4fb3-a93e-f935bee4c31a',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-11-21T17:02:53.022Z'
+}
+[2025-11-21T18:02:53.060Z] 🔵 INFO [CampaignEngine] Query result for campaign 31f76d6e-10ed-4fb3-a93e-f935bee4c31a: Found 0 leads
+[2025-11-21T18:02:53.100Z] 🔵 INFO [CampaignEngine] All leads for campaign 31f76d6e-10ed-4fb3-a93e-f935bee4c31a: [
+  {
+    id: '1e005a5d-d142-46df-b2c8-a84b242b0130',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-21T18:01:23.445+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: false
+    }
+  }
+]
+[2025-11-21T18:02:53.101Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 0 leads from campaign sfasafsafasf
+[2025-11-21T18:02:53.101Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[Meta-AI] Cached new prompt for agent 2ae3a997-6d46-4f2b-b26f-51affb5e312d
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CAffa1769e0c6ff3feeb01280dc444c0a4',
+  Direction: 'inbound',
+  To: '+12487808234',
+  From: '+12484304869',
+  timestamp: '2025-11-21T18:02:53.632Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+[2025-11-21T18:02:53.689Z] 🔵 INFO [AI_AGENTS] [CAffa1769e0c6ff3feeb01280dc444c0a4] Incoming webhook received {
+  to: '+12487808234',
+  from: '+12484304869',
+  callSid: 'CAffa1769e0c6ff3feeb01280dc444c0a4',
+  timestamp: '2025-11-21T18:02:53.689Z'
+}
+[2025-11-21T18:02:53.727Z] 🔵 INFO [AI_AGENTS] [CAffa1769e0c6ff3feeb01280dc444c0a4] Organization resolved {
+  calledNumber: '+12487808234',
+  organization_id: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  callerId: '+12484304869',
+  processingTime: 38
+}
+[2025-11-21T18:02:53.727Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  endpoint: '/api/v1/ai-agents/incoming'
+}
+[2025-11-21T18:02:53.727Z] 🔵 INFO [AI_AGENTS] [CAffa1769e0c6ff3feeb01280dc444c0a4] Starting time-based routing check
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+[2025-11-21T18:02:53.764Z] 🔵 INFO [AI_AGENTS] [CAffa1769e0c6ff3feeb01280dc444c0a4] Time-based routing completed, looking up agent
+No specific AI agent found for +12487808234 in org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Attempting fallback. Error: undefined
+No fallback CUSTOMER_SERVICE agent found for org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Error: undefined
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CAffa1769e0c6ff3feeb01280dc444c0a4',
+  Direction: 'inbound',
+  To: '+12487808234',
+  From: '+12484304869',
+  timestamp: '2025-11-21T18:02:53.898Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+[2025-11-21T18:02:53.948Z] 🔵 INFO [AI_AGENTS] [CAffa1769e0c6ff3feeb01280dc444c0a4] Incoming webhook received {
+  to: '+12487808234',
+  from: '+12484304869',
+  callSid: 'CAffa1769e0c6ff3feeb01280dc444c0a4',
+  timestamp: '2025-11-21T18:02:53.948Z'
+}
+[2025-11-21T18:02:53.992Z] 🔵 INFO [AI_AGENTS] [CAffa1769e0c6ff3feeb01280dc444c0a4] Organization resolved {
+  calledNumber: '+12487808234',
+  organization_id: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  callerId: '+12484304869',
+  processingTime: 45
+}
+[2025-11-21T18:02:53.992Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  endpoint: '/api/v1/ai-agents/incoming'
+}
+[2025-11-21T18:02:53.992Z] 🔵 INFO [AI_AGENTS] [CAffa1769e0c6ff3feeb01280dc444c0a4] Starting time-based routing check
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+[2025-11-21T18:02:54.032Z] 🔵 INFO [AI_AGENTS] [CAffa1769e0c6ff3feeb01280dc444c0a4] Time-based routing completed, looking up agent
+No specific AI agent found for +12487808234 in org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Attempting fallback. Error: undefined
+No fallback CUSTOMER_SERVICE agent found for org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Error: undefined
+[2025-11-21T18:02:54.706Z] 🔵 INFO [SCHEDULER] Checking for scheduled calls (Limit: 5)...
+
+🔄 [2025-11-21T18:02:54.724Z] Starting Twilio sync #13...
+📋 Found 38 organizations with Twilio credentials (1 blacklisted)
+[2025-11-21T18:02:55.755Z] 🔵 INFO [Autodialer] [MASTER DIAL LOOP] 1/66 active orgs
+[Meta-AI] Campaign-specific analysis for af239901-7ee4-4b30-b1ab-13339ce0ff77: {
+  potentialDeal: false,
+  confidence: 65,
+  dealValue: 'medium',
+  urgency: 'none'
+}
+[2025-11-21T18:02:58.516Z] 🟠 IMPORTANT [UltravoxWebhook] Skipping memory extraction - missing required metadata: callType=unknown, agentId=undefined, phoneNumber=+15862572601
+[2025-11-21T18:02:58.517Z] 🔵 INFO [CallRecordingService] Processing recording for call af239901-7ee4-4b30-b1ab-13339ce0ff77, org 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[2025-11-21T18:02:59.095Z] 🔵 INFO [CallRecordingService] Stored recording reference for call af239901-7ee4-4b30-b1ab-13339ce0ff77
+[2025-11-21T18:02:59.095Z] 🔵 INFO [CallRecordingService] Successfully processed recording for call af239901-7ee4-4b30-b1ab-13339ce0ff77
+[2025-11-21T18:02:59.095Z] 🔵 INFO [UltravoxWebhook] Successfully processed recording for call af239901-7ee4-4b30-b1ab-13339ce0ff77
+[2025-11-21T18:02:59.183Z] 🟠 IMPORTANT [SuperChargeSMS] Failed to fetch campaign {
+  error: 'column campaigns.sms_on_voicemail_enabled does not exist',
+  campaignId: '31f76d6e-10ed-4fb3-a93e-f935bee4c31a'
+}
+[2025-11-21T18:02:59.257Z] 🔵 INFO [UltravoxWebhook] Successfully processed call completion for af239901-7ee4-4b30-b1ab-13339ce0ff77 in 21552ms
+Webhook OrgID Lookup: Found organization_id 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b' via 'To' number +12487808234 for path /api/v1/call-status.
+[CallStatusWebhook] Error fetching call CAffa1769e0c6ff3feeb01280dc444c0a4 (temp_id: none): Call not found
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CAc5035ecce9c98b2b7e311e11d14ddd9e',
+  Direction: 'inbound',
+  To: '+12487808234',
+  From: '+12484304869',
+  timestamp: '2025-11-21T18:03:01.279Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+[2025-11-21T18:03:01.329Z] 🔵 INFO [AI_AGENTS] [CAc5035ecce9c98b2b7e311e11d14ddd9e] Incoming webhook received {
+  to: '+12487808234',
+  from: '+12484304869',
+  callSid: 'CAc5035ecce9c98b2b7e311e11d14ddd9e',
+  timestamp: '2025-11-21T18:03:01.329Z'
+}
+[2025-11-21T18:03:01.395Z] 🔵 INFO [AI_AGENTS] [CAc5035ecce9c98b2b7e311e11d14ddd9e] Organization resolved {
+  calledNumber: '+12487808234',
+  organization_id: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  callerId: '+12484304869',
+  processingTime: 66
+}
+[2025-11-21T18:03:01.395Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  endpoint: '/api/v1/ai-agents/incoming'
+}
+[2025-11-21T18:03:01.396Z] 🔵 INFO [AI_AGENTS] [CAc5035ecce9c98b2b7e311e11d14ddd9e] Starting time-based routing check
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+[2025-11-21T18:03:01.449Z] 🔵 INFO [AI_AGENTS] [CAc5035ecce9c98b2b7e311e11d14ddd9e] Time-based routing completed, looking up agent
+No specific AI agent found for +12487808234 in org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Attempting fallback. Error: undefined
+No fallback CUSTOMER_SERVICE agent found for org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Error: undefined
+[TwiMLHandler] Received inbound call request {
+  CallSid: 'CAc5035ecce9c98b2b7e311e11d14ddd9e',
+  Direction: 'inbound',
+  To: '+12487808234',
+  From: '+12484304869',
+  timestamp: '2025-11-21T18:03:01.620Z'
+}
+[TwiMLHandler] Inbound call detected, delegating to /ai-agents/incoming
+[TwiMLHandler] Redirecting inbound call to: https://clearaivoice.com/api/v1/ai-agents/incoming
+[2025-11-21T18:03:01.669Z] 🔵 INFO [AI_AGENTS] [CAc5035ecce9c98b2b7e311e11d14ddd9e] Incoming webhook received {
+  to: '+12487808234',
+  from: '+12484304869',
+  callSid: 'CAc5035ecce9c98b2b7e311e11d14ddd9e',
+  timestamp: '2025-11-21T18:03:01.669Z'
+}
+[2025-11-21T18:03:01.701Z] 🔵 INFO [AI_AGENTS] [CAc5035ecce9c98b2b7e311e11d14ddd9e] Organization resolved {
+  calledNumber: '+12487808234',
+  organization_id: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  callerId: '+12484304869',
+  processingTime: 32
+}
+[2025-11-21T18:03:01.701Z] 🔵 INFO [DevWebhookRouter] ✅ Processing in production (not dev org) {
+  organizationId: 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b',
+  endpoint: '/api/v1/ai-agents/incoming'
+}
+[2025-11-21T18:03:01.701Z] 🔵 INFO [AI_AGENTS] [CAc5035ecce9c98b2b7e311e11d14ddd9e] Starting time-based routing check
+ℹ️  TIME-BASED ROUTING: No receptionist config found for phone number, continuing with AI agent flow
+[2025-11-21T18:03:01.745Z] 🔵 INFO [AI_AGENTS] [CAc5035ecce9c98b2b7e311e11d14ddd9e] Time-based routing completed, looking up agent
+No specific AI agent found for +12487808234 in org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Attempting fallback. Error: undefined
+No fallback CUSTOMER_SERVICE agent found for org d5758ed4-3a9e-4ace-8f4e-14a0d8cca47b. Error: undefined
+Webhook OrgID Lookup: Found organization_id 'd5758ed4-3a9e-4ace-8f4e-14a0d8cca47b' via 'To' number +12487808234 for path /api/v1/call-status.
+[CallStatusWebhook] Error fetching call CAc5035ecce9c98b2b7e311e11d14ddd9e (temp_id: none): Call not found
+[2025-11-21T18:03:22.764Z] 🔵 INFO [Campaign] === Fetching Leads for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===
+[2025-11-21T18:03:22.764Z] 🔵 INFO [Campaign] [FETCH] Step 0: Checking for high-priority call requests...
+[2025-11-21T18:03:22.805Z] 🔵 INFO [Campaign] [FETCH] Step 1: Fetching active campaigns for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88...
+[2025-11-21T18:03:22.849Z] 🔵 INFO [Campaign] [FETCH] Step 2: Campaign query completed. Found 1 campaigns
+[2025-11-21T18:03:22.849Z] 🔵 INFO [Campaign] [FETCH] Active campaigns: [
+  {
+    id: '31f76d6e-10ed-4fb3-a93e-f935bee4c31a',
+    name: 'sfasafsafasf',
+    transfer_mode: 'phone',
+    transfer_phone_number: '+17346868703'
+  }
+]
+[2025-11-21T18:03:22.849Z] 🔵 INFO [Campaign] [FETCH] Step 3: Processing 1 active campaigns...
+[2025-11-21T18:03:22.849Z] 🔵 INFO [Campaign] [FETCH] Step 4: Processing campaign: sfasafsafasf (31f76d6e-10ed-4fb3-a93e-f935bee4c31a)
+[2025-11-21T18:03:22.849Z] 🔵 INFO [Campaign] [FETCH] Step 5: Checking availability for campaign 31f76d6e-10ed-4fb3-a93e-f935bee4c31a...
+✅ Sync #13 completed in 28249ms
+[2025-11-21T18:03:23.028Z] 🔵 INFO [Campaign] [FETCH] Step 6: Campaign availability result: { canMakeCall: true, limits: undefined }
+[2025-11-21T18:03:23.028Z] 🔵 INFO [Campaign] [FETCH] Step 7: Getting leads for campaign sfasafsafasf...
+[2025-11-21T18:03:23.029Z] 🔵 INFO [CampaignEngine] Building lead query for campaign 31f76d6e-10ed-4fb3-a93e-f935bee4c31a: {
+  organization_id: '557ae7df-4d6a-44c8-b69b-abcff23a2a88',
+  campaign_id: '31f76d6e-10ed-4fb3-a93e-f935bee4c31a',
+  is_suppressed: false,
+  status_not: 'contacted',
+  campaign_attempts_lt: 3,
+  last_attempt_filter: 'last_campaign_attempt_at.is.null,last_campaign_attempt_at.lt.2025-11-21T17:03:23.029Z'
+}
+[2025-11-21T18:03:23.075Z] 🔵 INFO [CampaignEngine] Query result for campaign 31f76d6e-10ed-4fb3-a93e-f935bee4c31a: Found 0 leads
+[2025-11-21T18:03:23.111Z] 🔵 INFO [CampaignEngine] All leads for campaign 31f76d6e-10ed-4fb3-a93e-f935bee4c31a: [
+  {
+    id: '1e005a5d-d142-46df-b2c8-a84b242b0130',
+    status: 'contacted',
+    attempts: 1,
+    lastAttempt: '2025-11-21T18:01:23.445+00:00',
+    suppressed: false,
+    eligible: false,
+    reasons: {
+      attempts_ok: true,
+      not_suppressed: true,
+      status_ok: false,
+      timing_ok: false
+    }
+  }
+]
+[2025-11-21T18:03:23.111Z] 🔵 INFO [Campaign] [FETCH] Step 8: Got 0 leads from campaign sfasafsafasf
+[2025-11-21T18:03:23.111Z] 🔵 INFO [Campaign] No leads available from any active campaigns for org 557ae7df-4d6a-44c8-b69b-abcff23a2a88
+[2025-11-21T18:03:23.111Z] 🔵 INFO [Campaign] === Lead Fetching Complete for Organization: 557ae7df-4d6a-44c8-b69b-abcff23a2a88 ===

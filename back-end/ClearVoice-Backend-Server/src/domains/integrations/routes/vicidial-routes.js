@@ -20,19 +20,63 @@ const supabaseServiceRole = createClient(
 );
 
 /**
+ * Helper: Check if user has access to organization
+ * Checks system_role (from req.user) first, then user_roles table
+ * @param {Object} user - req.user object with id and system_role (already validated by authenticateToken)
+ * @param {string} organizationId - Organization UUID to check access for
+ * @param {boolean} requireAdmin - Whether admin/owner role is required
+ */
+async function verifyOrganizationAccess(user, organizationId, requireAdmin = false) {
+  try {
+    // First check if user is a system admin (master_admin or super_admin)
+    // req.user.system_role is already securely validated by authenticateToken middleware
+    if (user.system_role === 'master_admin' || user.system_role === 'super_admin') {
+      return { hasAccess: true, isSystemAdmin: true, role: user.system_role };
+    }
+
+    // Check organization-specific role(s)
+    // Use service-role client since user is already authenticated via JWT by authenticateToken middleware
+    // Use array query to handle users with multiple roles
+    const { data: userRoles, error: roleError} = await supabaseServiceRole
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', user.id)
+      .eq('organization_id', organizationId);
+
+    if (roleError || !userRoles || userRoles.length === 0) {
+      return { hasAccess: false, isSystemAdmin: false };
+    }
+
+    // If admin access is required, check if ANY role is admin or owner
+    if (requireAdmin) {
+      const hasAdminRole = userRoles.some(r => r.role === 'admin' || r.role === 'owner');
+      if (!hasAdminRole) {
+        return { hasAccess: false, isSystemAdmin: false, insufficientRole: true };
+      }
+    }
+
+    // User has at least one role in the organization
+    return { hasAccess: true, isSystemAdmin: false, role: userRoles[0].role };
+
+  } catch (error) {
+    logError('[VicidialRoutes] Unexpected error in verifyOrganizationAccess', {
+      error: error.message,
+      userId: user.id,
+      organizationId
+    });
+    return { hasAccess: false, isSystemAdmin: false };
+  }
+}
+
+/**
  * GET /api/v1/integrations/vicidial/status
  * Get Vicidial integration status for organization
  */
 router.get('/status', async (req, res) => {
   try {
-    const token = req.headers.authorization?.split('Bearer ')[1];
-    if (!token) {
-      return res.status(401).json({ error: 'Unauthorized: No token provided' });
-    }
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    if (authError || !user) {
-      return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+    // User is already authenticated by authenticateToken middleware
+    if (!req.user) {
+      return res.status(401).json({ error: 'Unauthorized: User not authenticated' });
     }
 
     const organizationId = req.query.organization_id;
@@ -40,15 +84,9 @@ router.get('/status', async (req, res) => {
       return res.status(400).json({ error: 'organization_id is required' });
     }
 
-    // Verify user has access to this organization
-    const { data: userRole, error: roleError } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', user.id)
-      .eq('organization_id', organizationId)
-      .single();
-
-    if (roleError || !userRole) {
+    // Verify user has access to this organization (system admins or org members)
+    const accessCheck = await verifyOrganizationAccess(req.user, organizationId);
+    if (!accessCheck.hasAccess) {
       return res.status(403).json({ error: 'Access denied to this organization' });
     }
 
@@ -94,14 +132,9 @@ router.get('/status', async (req, res) => {
  */
 router.post('/configure', async (req, res) => {
   try {
-    const token = req.headers.authorization?.split('Bearer ')[1];
-    if (!token) {
-      return res.status(401).json({ error: 'Unauthorized: No token provided' });
-    }
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    if (authError || !user) {
-      return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+    // User is already authenticated by authenticateToken middleware
+    if (!req.user) {
+      return res.status(401).json({ error: 'Unauthorized: User not authenticated' });
     }
 
     const { organization_id, endpoint_url } = req.body;
@@ -122,26 +155,19 @@ router.post('/configure', async (req, res) => {
       });
     }
 
-    // Verify user has admin access to this organization
-    const { data: userRole, error: roleError } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', user.id)
-      .eq('organization_id', organization_id)
-      .single();
-
-    if (roleError || !userRole) {
+    // Verify user has admin access to this organization (system admins or org admins/owners)
+    const accessCheck = await verifyOrganizationAccess(req.user, organization_id, true);
+    if (!accessCheck.hasAccess) {
+      if (accessCheck.insufficientRole) {
+        return res.status(403).json({ error: 'Admin access required' });
+      }
       return res.status(403).json({ error: 'Access denied to this organization' });
-    }
-
-    if (userRole.role !== 'admin' && userRole.role !== 'owner') {
-      return res.status(403).json({ error: 'Admin access required' });
     }
 
     logInfo('[VicidialRoutes] Configuring Vicidial integration', {
       organizationId: organization_id,
       endpointUrl: endpoint_url,
-      userId: user.id
+      userId: req.user.id
     });
 
     // Upsert Vicidial integration (create or update)
@@ -151,7 +177,7 @@ router.post('/configure', async (req, res) => {
         organization_id,
         endpoint_url,
         is_active: true,
-        created_by: user.id,
+        created_by: req.user.id,
         updated_at: new Date().toISOString()
       }, {
         onConflict: 'organization_id'
@@ -194,14 +220,9 @@ router.post('/configure', async (req, res) => {
  */
 router.delete('/disable', async (req, res) => {
   try {
-    const token = req.headers.authorization?.split('Bearer ')[1];
-    if (!token) {
-      return res.status(401).json({ error: 'Unauthorized: No token provided' });
-    }
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    if (authError || !user) {
-      return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+    // User is already authenticated by authenticateToken middleware
+    if (!req.user) {
+      return res.status(401).json({ error: 'Unauthorized: User not authenticated' });
     }
 
     const organizationId = req.query.organization_id;
@@ -209,25 +230,18 @@ router.delete('/disable', async (req, res) => {
       return res.status(400).json({ error: 'organization_id is required' });
     }
 
-    // Verify user has admin access to this organization
-    const { data: userRole, error: roleError } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', user.id)
-      .eq('organization_id', organizationId)
-      .single();
-
-    if (roleError || !userRole) {
+    // Verify user has admin access to this organization (system admins or org admins/owners)
+    const accessCheck = await verifyOrganizationAccess(req.user, organizationId, true);
+    if (!accessCheck.hasAccess) {
+      if (accessCheck.insufficientRole) {
+        return res.status(403).json({ error: 'Admin access required' });
+      }
       return res.status(403).json({ error: 'Access denied to this organization' });
-    }
-
-    if (userRole.role !== 'admin' && userRole.role !== 'owner') {
-      return res.status(403).json({ error: 'Admin access required' });
     }
 
     logInfo('[VicidialRoutes] Disabling Vicidial integration', {
       organizationId,
-      userId: user.id
+      userId: req.user.id
     });
 
     // Set is_active to false instead of deleting
@@ -263,14 +277,9 @@ router.delete('/disable', async (req, res) => {
  */
 router.get('/webhook-logs', async (req, res) => {
   try {
-    const token = req.headers.authorization?.split('Bearer ')[1];
-    if (!token) {
-      return res.status(401).json({ error: 'Unauthorized: No token provided' });
-    }
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    if (authError || !user) {
-      return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+    // User is already authenticated by authenticateToken middleware
+    if (!req.user) {
+      return res.status(401).json({ error: 'Unauthorized: User not authenticated' });
     }
 
     const organizationId = req.query.organization_id;
@@ -280,15 +289,9 @@ router.get('/webhook-logs', async (req, res) => {
       return res.status(400).json({ error: 'organization_id is required' });
     }
 
-    // Verify user has access to this organization
-    const { data: userRole, error: roleError } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', user.id)
-      .eq('organization_id', organizationId)
-      .single();
-
-    if (roleError || !userRole) {
+    // Verify user has access to this organization (system admins or org members)
+    const accessCheck = await verifyOrganizationAccess(req.user, organizationId);
+    if (!accessCheck.hasAccess) {
       return res.status(403).json({ error: 'Access denied to this organization' });
     }
 

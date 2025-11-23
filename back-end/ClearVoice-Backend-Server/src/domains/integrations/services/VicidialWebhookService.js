@@ -18,10 +18,11 @@ const supabaseServiceRole = createClient(
 
 export class VicidialWebhookService {
   /**
-   * Send call transfer data to Vicidial webhook
+   * Send call transfer data to Vicidial webhook with complete lead information
    * @param {Object} params
    * @param {string} params.organizationId - Organization UUID
-   * @param {string} params.phoneNumber - Phone number being transferred to
+   * @param {Object} params.leadData - Complete lead data with all Vicidial fields (optional for backward compatibility)
+   * @param {string} params.phoneNumber - Phone number being transferred to (fallback if leadData not provided)
    * @param {string} params.aiSummary - AI-generated summary of the call
    * @param {number} params.callId - Internal call ID (optional)
    * @param {string} params.ultravoxCallId - Ultravox call ID (optional)
@@ -29,6 +30,7 @@ export class VicidialWebhookService {
    */
   static async sendTransferWebhook({
     organizationId,
+    leadData = null,
     phoneNumber,
     aiSummary,
     callId = null,
@@ -36,6 +38,7 @@ export class VicidialWebhookService {
   }) {
     logInfo('[VicidialWebhook] Starting webhook delivery', {
       organizationId,
+      hasLeadData: !!leadData,
       phoneNumber: phoneNumber?.substring(0, 6) + '...',
       summaryLength: aiSummary?.length || 0,
       callId,
@@ -54,23 +57,27 @@ export class VicidialWebhookService {
         };
       }
 
-      // 2. Build webhook payload
+      // 2. Build webhook payload with all 11 required Vicidial fields
+      // Format matches the test payload: first_name, last_name, phone_number, email,
+      // property_address, city, state, postal_code, credit_score, ssn, ai_summary
       const payload = {
-        phone_number: phoneNumber,
-        ai_summary: aiSummary,
-        call_id: callId?.toString() || ultravoxCallId,
-        transfer_timestamp: new Date().toISOString(),
-        organization_id: organizationId,
-        // Additional context that might be useful
-        metadata: {
-          ultravox_call_id: ultravoxCallId,
-          internal_call_id: callId
-        }
+        first_name: leadData?.first_name || '',
+        last_name: leadData?.last_name || '',
+        phone_number: leadData?.phone_number || phoneNumber || '',
+        email: leadData?.email_address || '',
+        property_address: leadData?.property_address || '',
+        city: leadData?.city || '',
+        state: leadData?.state || '',
+        postal_code: leadData?.postal_code || '',
+        credit_score: leadData?.credit_score?.toString() || '',
+        ssn: leadData?.ssn || '',
+        ai_summary: aiSummary || ''
       };
 
       logInfo('[VicidialWebhook] Sending webhook to endpoint', {
         endpoint: integration.endpoint_url,
-        payloadKeys: Object.keys(payload)
+        payloadKeys: Object.keys(payload),
+        hasAllFields: Object.values(payload).every(val => val !== '')
       });
 
       // 3. Create webhook log entry (pending)

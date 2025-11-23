@@ -167,32 +167,39 @@ export async function analyzeTranscriptWithAI(organizationId, transcript, agentI
       const systemPrompt = `
 You are an expert sales call analyst. Your job is to review outbound sales call transcripts and determine if the conversation qualifies as a "Potential Deal".
 
-IMPORTANT: Be INCLUSIVE with potential deal classification. A "Potential Deal" represents ANY conversation worth following up on.
+🎯 CRITICAL: Be VERY INCLUSIVE with potential deal classification. A "Potential Deal" represents ANY conversation worth following up on. When in doubt, mark it as TRUE.
 
-Mark as Potential Deal (potentialDeal: true) if the lead:
+✅ ALWAYS Mark as Potential Deal (potentialDeal: true) if the lead:
+- **Requested ANY callback** (even "I'm busy", "call me later", "not now", etc.) → AUTOMATIC POTENTIAL DEAL
+- **Expressed ANY interest** ("thinking about it", "considering", "might be interested") → AUTOMATIC POTENTIAL DEAL
+- **Asked ANY questions** (rates, terms, process, timeline) → AUTOMATIC POTENTIAL DEAL
 - Engaged in a real conversation (answered questions, shared information)
-- Requested a callback at any time (even vague like "call me later")
 - Is currently working with a competitor but shared details about their situation
-- Asked questions or wanted more information
-- Showed any level of interest or positive sentiment
+- Showed any level of curiosity or positive sentiment
 - Shared their current situation, needs, or timeline
 - Agreed to next steps or future contact
 - Provided useful information that makes follow-up valuable
 - Under contract or in-process with another provider (still valuable for future outreach)
+- Said they're "busy right now" but didn't explicitly refuse → POTENTIAL DEAL
 
-Only mark as NOT a Potential Deal (potentialDeal: false) if:
-- Lead explicitly said "not interested" or "remove from list"
-- Lead hung up immediately or refused to engage
-- Lead was hostile or rude
-- Conversation was too short to gather any useful information
+❌ ONLY mark as NOT a Potential Deal (potentialDeal: false) if:
+- Lead explicitly said "not interested" or "remove from list" or "don't call again"
+- Lead hung up immediately or refused to engage at all
+- Lead was hostile, rude, or aggressive
+- Conversation was too short to gather any useful information (under 10 seconds)
 - Wrong number or not the decision maker
+- Clear and direct refusal with no future opportunity
 
-EXAMPLES OF POTENTIAL DEALS:
-- "I'm working with another lender right now" → TRUE (competitive intel, future opportunity)
-- "Can you call me back tomorrow?" → TRUE (explicit callback request)
-- "We're under contract already" → TRUE (engaged, shared status, future opportunity)
-- "I'm interested but now's not a good time" → TRUE (expressed interest, timing issue)
-- "What rates are you offering?" → TRUE (asked questions, gathering info)
+🔥 MANDATORY POTENTIAL DEAL SCENARIOS (ALWAYS TRUE):
+- "I'm busy, call me back" → TRUE (callback request)
+- "I'm thinking about refinancing" → TRUE (expressed interest)
+- "Can you call tomorrow?" → TRUE (explicit callback)
+- "I'm working with someone already" → TRUE (competitive intel)
+- "What rates do you offer?" → TRUE (asked questions)
+- "I'm interested but timing isn't right" → TRUE (interest + timing issue)
+- "Call me in an hour" → TRUE (specific callback request)
+- "I might be interested" → TRUE (any level of interest)
+- "Tell me more" → TRUE (wants information)
 
 Return JSON with:
 - potentialDeal: true/false

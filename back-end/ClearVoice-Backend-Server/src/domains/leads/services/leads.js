@@ -27,7 +27,9 @@ const supabase = createClient(
 
 /**
  * Stores leads in Supabase.
- * @param {string[]} leads - Array of strings formatted as "full_name:phone_number:credit_score:email_address:property_address:annual_income".
+ * @param {string[]} leads - Array of strings formatted as either:
+ *   - NEW FORMAT (11 fields): "first_name:last_name:phone_number:email:property_address:city:state:postal_code:credit_score:ssn:annual_income"
+ *   - OLD FORMAT (6 fields): "full_name:phone_number:credit_score:email_address:property_address:annual_income"
  * @returns {Promise<object>} - Success or error response.
  */
 async function storeLeadsInSupabase(leads, organization_id, campaign_id) {
@@ -94,42 +96,103 @@ async function storeLeadsInSupabase(leads, organization_id, campaign_id) {
             }
 
             const parts = lead.split(':');
-            if (parts.length !== 6) {
-                throw new Error(`Invalid lead format at index ${index}. Expected "full_name:phone_number:credit_score:email_address:property_address:annual_income", got: ${lead}`);
-            }
-
-            const [full_name, phone_number, credit_score, email_address, property_address, annual_income] = parts;
             
-            // Allow phone numbers with + prefix and digits only
-            if (!phone_number || !/^\+?\d+$/.test(phone_number.trim())) {
-                throw new Error(`Invalid phone number at index ${index}: ${phone_number}`);
-            }
-
-            // Handle credit score - convert to number if not NO_CREDIT
-            let parsedCreditScore = null;
-            if (credit_score !== 'NO_CREDIT') {
-                parsedCreditScore = parseInt(credit_score);
-                if (isNaN(parsedCreditScore)) {
-                    throw new Error(`Invalid credit score at index ${index}: ${credit_score}`);
+            // Support both NEW (11 fields) and OLD (6 fields) formats
+            let leadData;
+            
+            if (parts.length === 11) {
+                // NEW FORMAT: first_name:last_name:phone_number:email:property_address:city:state:postal_code:credit_score:ssn:annual_income
+                const [first_name, last_name, phone_number, email, property_address, city, state, postal_code, credit_score, ssn, annual_income] = parts;
+                
+                // Validate phone number
+                if (!phone_number || !/^\+?\d+$/.test(phone_number.trim())) {
+                    throw new Error(`Invalid phone number at index ${index}: ${phone_number}`);
                 }
-            }
-
-            // Handle annual income - convert to number if not NO_INCOME
-            let parsedAnnualIncome = null;
-            if (annual_income !== 'NO_INCOME') {
-                parsedAnnualIncome = parseInt(annual_income.replace(/\D/g, ''));
-                if (isNaN(parsedAnnualIncome)) {
-                    throw new Error(`Invalid annual income at index ${index}: ${annual_income}`);
+                
+                // Handle credit score
+                let parsedCreditScore = null;
+                if (credit_score && credit_score !== 'NO_CREDIT') {
+                    parsedCreditScore = parseInt(credit_score);
+                    if (isNaN(parsedCreditScore)) {
+                        throw new Error(`Invalid credit score at index ${index}: ${credit_score}`);
+                    }
                 }
+                
+                // Handle annual income
+                let parsedAnnualIncome = null;
+                if (annual_income && annual_income !== 'NO_INCOME') {
+                    parsedAnnualIncome = parseInt(annual_income.replace(/\D/g, ''));
+                    if (isNaN(parsedAnnualIncome)) {
+                        throw new Error(`Invalid annual income at index ${index}: ${annual_income}`);
+                    }
+                }
+                
+                leadData = {
+                    first_name: first_name === 'NO_FIRST_NAME' ? null : first_name.trim(),
+                    last_name: last_name === 'NO_LAST_NAME' ? null : last_name.trim(),
+                    full_name: (first_name && last_name) ? `${first_name.trim()} ${last_name.trim()}` : null,
+                    phone_number: phone_number.trim(),
+                    email_address: email === 'NO_EMAIL' ? null : email.trim(),
+                    property_address: property_address === 'NO_ADDRESS' ? null : property_address.trim(),
+                    city: city === 'NO_CITY' ? null : city.trim(),
+                    state: state === 'NO_STATE' ? null : state.trim(),
+                    postal_code: postal_code === 'NO_POSTAL_CODE' ? null : postal_code.trim(),
+                    credit_score: parsedCreditScore,
+                    ssn: ssn === 'NO_SSN' ? null : ssn.trim(),
+                    annual_income: parsedAnnualIncome
+                };
+            } else if (parts.length === 6) {
+                // OLD FORMAT: full_name:phone_number:credit_score:email_address:property_address:annual_income
+                const [full_name, phone_number, credit_score, email_address, property_address, annual_income] = parts;
+                
+                // Validate phone number
+                if (!phone_number || !/^\+?\d+$/.test(phone_number.trim())) {
+                    throw new Error(`Invalid phone number at index ${index}: ${phone_number}`);
+                }
+                
+                // Handle credit score
+                let parsedCreditScore = null;
+                if (credit_score !== 'NO_CREDIT') {
+                    parsedCreditScore = parseInt(credit_score);
+                    if (isNaN(parsedCreditScore)) {
+                        throw new Error(`Invalid credit score at index ${index}: ${credit_score}`);
+                    }
+                }
+                
+                // Handle annual income
+                let parsedAnnualIncome = null;
+                if (annual_income !== 'NO_INCOME') {
+                    parsedAnnualIncome = parseInt(annual_income.replace(/\D/g, ''));
+                    if (isNaN(parsedAnnualIncome)) {
+                        throw new Error(`Invalid annual income at index ${index}: ${annual_income}`);
+                    }
+                }
+                
+                // Try to split full_name into first and last (best effort)
+                const nameParts = full_name.trim().split(' ');
+                const firstName = nameParts[0] || null;
+                const lastName = nameParts.slice(1).join(' ') || null;
+                
+                leadData = {
+                    full_name: full_name.trim(),
+                    first_name: firstName,
+                    last_name: lastName,
+                    phone_number: phone_number.trim(),
+                    email_address: email_address === 'NO_EMAIL' ? null : email_address.trim(),
+                    property_address: property_address === 'NO_ADDRESS' ? null : property_address.trim(),
+                    credit_score: parsedCreditScore,
+                    annual_income: parsedAnnualIncome,
+                    city: null,
+                    state: null,
+                    postal_code: null,
+                    ssn: null
+                };
+            } else {
+                throw new Error(`Invalid lead format at index ${index}. Expected 11 fields (NEW) or 6 fields (OLD), got ${parts.length} fields`);
             }
 
             return {
-                full_name: full_name.trim(),
-                phone_number: phone_number.trim(),
-                credit_score: parsedCreditScore,
-                email_address: email_address === 'NO_EMAIL' ? null : email_address.trim(),
-                property_address: property_address === 'NO_ADDRESS' ? null : property_address.trim(),
-                annual_income: parsedAnnualIncome,
+                ...leadData,
                 created_at: new Date().toISOString(),
                 status: 'pending',
                 call_duration: null,

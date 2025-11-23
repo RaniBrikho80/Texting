@@ -2123,6 +2123,35 @@ class CallTracker {
         this.callCheckQueuesByOrg.get(organization_id)?.delete(callSid);
         logInfo('END_CALL', `Call ${callSid} (org: ${organization_id}) removed from call check queue.`);
         
+        // 🔥 CRITICAL FIX: Remove call from activeCalls when it ends
+        // This prevents memory leaks and ensures tool endpoints don't find completed calls
+        // Try to find and remove by ultravox_call_id first (what tool endpoints use)
+        const ultravoxCallId = callInDB.ultravox_call_id;
+        let removedFromActiveCalls = false;
+        
+        if (ultravoxCallId && this.activeCalls.has(ultravoxCallId)) {
+            this.activeCalls.delete(ultravoxCallId);
+            removedFromActiveCalls = true;
+            logInfo('END_CALL', `Call removed from activeCalls by ultravox_call_id: ${ultravoxCallId}. Remaining: ${this.activeCalls.size}`);
+        }
+        
+        // Also remove by Twilio CallSid (some legacy code might use this)
+        if (this.activeCalls.has(callSid)) {
+            this.activeCalls.delete(callSid);
+            removedFromActiveCalls = true;
+            logInfo('END_CALL', `Call removed from activeCalls by callSid: ${callSid}. Remaining: ${this.activeCalls.size}`);
+        }
+        
+        // Also remove from ultravoxToTwilioMap
+        if (ultravoxCallId && this.ultravoxToTwilioMap.has(ultravoxCallId)) {
+            this.ultravoxToTwilioMap.delete(ultravoxCallId);
+            logInfo('END_CALL', `Mapping removed from ultravoxToTwilioMap: ${ultravoxCallId}. Remaining: ${this.ultravoxToTwilioMap.size}`);
+        }
+        
+        if (!removedFromActiveCalls) {
+            logTrace('END_CALL', `Call ${callSid} (ultravox: ${ultravoxCallId || 'none'}) was not in activeCalls map.`);
+        }
+        
         this.cleanupCallMonitors(callSid); // Currently a no-op
 
         const transferredToAgentId = callInDB.transferred_to;
@@ -2722,6 +2751,70 @@ class CallTracker {
                 })
                 .eq('call_sid', twilioCallSid)
                 .eq('organization_id', organization_id);
+
+            // === VICIDIAL INTEGRATION: Send lead data to Vicidial on campaign call transfer ===
+            // This triggers immediately during transfer for campaign calls with Vicidial integration enabled
+            if (call.campaign_id && call.lead_id) {
+                try {
+                    logInfo('VICIDIAL_TRANSFER', `Campaign call transfer detected - checking Vicidial integration`, {
+                        callSid: twilioCallSid,
+                        campaignId: call.campaign_id,
+                        leadId: call.lead_id,
+                        organizationId: organization_id
+                    });
+
+                    // Fetch lead data with all Vicidial-required fields
+                    const { data: leadData, error: leadError } = await supabase
+                        .from('leads')
+                        .select('first_name, last_name, phone_number, email_address, property_address, city, state, postal_code, credit_score, ssn')
+                        .eq('id', call.lead_id)
+                        .eq('organization_id', organization_id)
+                        .single();
+
+                    if (leadError || !leadData) {
+                        logWarn('VICIDIAL_TRANSFER', `Lead data not found for Vicidial webhook`, {
+                            leadId: call.lead_id,
+                            error: leadError?.message
+                        });
+                    } else {
+                        // Import and trigger Vicidial webhook service
+                        const { VicidialWebhookService } = await import('../../integrations/services/VicidialWebhookService.js');
+                        
+                        // Get AI summary from transfer notes or call metadata
+                        const aiSummary = transferNotes || call.metadata?.ai_summary || 'Campaign call transfer - AI summary pending';
+
+                        const vicidialResult = await VicidialWebhookService.sendTransferWebhook({
+                            organizationId: organization_id,
+                            leadData: leadData,
+                            phoneNumber: transferNumber || transferMode === 'phone' ? transferNumber : null,
+                            aiSummary: aiSummary,
+                            callId: call.id,
+                            ultravoxCallId: call.ultravox_call_id
+                        });
+
+                        if (vicidialResult.success) {
+                            logInfo('VICIDIAL_TRANSFER', `✅ Vicidial webhook sent successfully during transfer`, {
+                                callSid: twilioCallSid,
+                                leadId: call.lead_id,
+                                httpStatus: vicidialResult.httpStatus
+                            });
+                        } else {
+                            logWarn('VICIDIAL_TRANSFER', `Vicidial webhook failed during transfer`, {
+                                callSid: twilioCallSid,
+                                leadId: call.lead_id,
+                                error: vicidialResult.errorMessage
+                            });
+                        }
+                    }
+                } catch (vicidialError) {
+                    logError('VICIDIAL_TRANSFER', `Error sending Vicidial webhook during transfer: ${vicidialError.message}`, {
+                        callSid: twilioCallSid,
+                        error: vicidialError.message,
+                        stack: vicidialError.stack
+                    });
+                    // Don't fail the transfer if Vicidial webhook fails - just log it
+                }
+            }
 
             // Handle screened transfers using SmartTransferService
             if (screened && transferMode === 'phone' && transferNumber) {
