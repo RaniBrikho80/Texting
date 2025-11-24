@@ -73,11 +73,17 @@ Remember to:
      * @param {Object} params.context - Context from ContextAwarenessEngine
      * @param {string} params.greeting - Current greeting message
      * @param {string} params.organization_id - Organization ID
+     * @param {Object} params.leadData - Lead data for variable replacement (optional, for outbound campaigns)
      * @returns {Promise<string>} Built prompt
      */
-    async build({ config, context, greeting, organization_id }) {
+    async build({ config, context, greeting, organization_id, leadData }) {
         try {
-            logDebug('[PromptBuilder] Building prompt', { organization_id, hasConfig: !!config, hasContext: !!context });
+            logDebug('[PromptBuilder] Building prompt', { 
+                organization_id, 
+                hasConfig: !!config, 
+                hasContext: !!context,
+                hasLeadData: !!leadData 
+            });
 
             // Get the organization prompt template
             const template = await this.getOrganizationPrompt(organization_id, 'receptionist');
@@ -90,10 +96,15 @@ Remember to:
                 config,
                 context,
                 greeting,
-                organization_id
+                organization_id,
+                leadData // Pass lead data for variable replacement
             });
 
-            logInfo('[PromptBuilder] Successfully built prompt', { organization_id, length: processedPrompt.length });
+            logInfo('[PromptBuilder] Successfully built prompt', { 
+                organization_id, 
+                length: processedPrompt.length,
+                hadLeadData: !!leadData 
+            });
             return processedPrompt;
         } catch (error) {
             logError('[PromptBuilder] Error building prompt:', error);
@@ -360,15 +371,60 @@ Remember to:
     }
 
     /**
+     * Process lead-specific variables for outbound campaigns
+     * @param {string} template - Template with lead variables
+     * @param {Object} leadData - Lead data object
+     * @returns {string} Template with lead variables replaced
+     */
+    processLeadVariables(template, leadData) {
+        if (!leadData) {
+            return template;
+        }
+
+        let processed = template;
+
+        // Define lead variable mappings
+        const leadVariableMappings = {
+            '{{first_name}}': leadData.first_name || leadData.full_name?.split(' ')[0] || '',
+            '{{full_name}}': leadData.full_name || '',
+            '{{name_of_lender}}': leadData.name_of_lender || '',
+            '{{phone_number}}': leadData.phone_number || '',
+            '{{email_address}}': leadData.email_address || '',
+            '{{company}}': leadData.company || '',
+            '{{address}}': leadData.address || '',
+            '{{city}}': leadData.city || '',
+            '{{state}}': leadData.state || '',
+            '{{zip_code}}': leadData.zip_code || ''
+        };
+
+        // Replace each lead variable
+        for (const [variable, value] of Object.entries(leadVariableMappings)) {
+            // Use global regex to replace all occurrences
+            processed = processed.replace(new RegExp(variable.replace(/[{}]/g, '\\$&'), 'g'), value);
+        }
+
+        logDebug('[PromptBuilder] Lead variables replaced', { 
+            variablesFound: Object.keys(leadVariableMappings).filter(v => template.includes(v))
+        });
+
+        return processed;
+    }
+
+    /**
      * Process any custom placeholders not in the standard list
      * @param {string} template - Template with potential custom placeholders
      * @param {Object} data - Data for replacements
      * @returns {Promise<string>} Processed template
      */
     async processCustomPlaceholders(template, data) {
+        // First, process lead variables if lead data is provided
+        let processed = template;
+        if (data.leadData) {
+            processed = this.processLeadVariables(processed, data.leadData);
+        }
+
         // Look for any remaining placeholders in {{PLACEHOLDER}} format
         const customPlaceholderRegex = /\{\{([A-Z_]+)\}\}/g;
-        let processed = template;
         let match;
 
         while ((match = customPlaceholderRegex.exec(template)) !== null) {
