@@ -30,19 +30,18 @@ export async function generateCampaignSpecificDealPrompt(campaignScript, campaig
   const metaAISystemPrompt = `
 You are a Meta-AI Prompt Engineering Expert specializing in sales conversation analysis. Your job is to analyze an outbound campaign AI agent's script and generate an OPTIMAL potential deal detection prompt that will be used by another AI to analyze call transcripts.
 
-Your goal: Create a highly specific, campaign-tailored prompt that maximizes deal identification while minimizing false positives.
+Your goal: Create a highly specific, campaign-tailored prompt that balances deal identification with precision, based on genuine engagement and context.
 
 ANALYSIS PROCESS:
 1. Identify the campaign's PRIMARY OBJECTIVE (what defines success for this campaign)
 2. Extract KEY SUCCESS INDICATORS from the script (what words, phrases, or patterns indicate interest)
 3. Determine DISQUALIFICATION SIGNALS (what indicates this is NOT a potential deal)
-4. Set OPTIMAL CONFIDENCE THRESHOLD (based on campaign complexity and value)
-5. Define MUST-HAVE vs NICE-TO-HAVE engagement patterns
+4. Define contextual engagement patterns that indicate genuine prospect interest
 
 OUTPUT REQUIREMENTS:
 Return a JSON object with:
 - dealDetectionPrompt: A complete, ready-to-use system prompt for transcript analysis (500-800 words)
-- confidenceThreshold: Recommended threshold (0-100) for marking as potential deal
+- confidenceThreshold: Recommended threshold (0-100) for marking as potential deal - DEFAULT to 50 for balanced detection
 - keyIndicators: Array of 5-8 specific phrases/patterns that indicate a strong lead
 - disqualifiers: Array of 3-5 patterns that indicate NOT a deal
 - campaignType: Categorize as "appointment_setting", "direct_sale", "lead_qualification", "event_invitation", or "other"
@@ -51,10 +50,13 @@ Return a JSON object with:
 PROMPT ENGINEERING BEST PRACTICES:
 - Be SPECIFIC to this campaign's language and objectives
 - Include examples of what constitutes interest for THIS campaign
-- Set clear criteria for confidence scoring
+- Focus on GENUINE ENGAGEMENT and CONVERSATION QUALITY rather than arbitrary metrics
+- Do NOT include rigid requirements like conversation ratios, minimum yes counts, or mechanical checklists
+- Evaluate based on CONTEXT and INTENT, not conversation mechanics
 - Account for both explicit interest ("Yes, I'm interested") and implicit signals ("Tell me more", asking questions)
 - Consider industry-specific terminology and conversation patterns
 - Balance sensitivity (catching all deals) with precision (avoiding false positives)
+- Set confidence threshold to 50 by default - only adjust higher for complex, high-value sales cycles
 `;
 
   const campaignContext = `
@@ -76,7 +78,7 @@ ${campaignScript}
     model: "openai/gpt-4o",
     messages,
     max_tokens: 1500,
-    temperature: 0.3 // Lower temperature for more consistent, focused prompts
+    temperature: 0.4 // Balanced temperature for nuanced yet consistent prompts
   });
 
   return new Promise((resolve, reject) => {
