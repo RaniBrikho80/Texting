@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Bot, Loader2, AlertCircle } from 'lucide-react';
 import { OrganizationPrompt } from '../types';
+import { VariableHelperTooltip } from './VariableHelperTooltip';
 
 interface PromptEditorProps {
   prompt: OrganizationPrompt | null;
@@ -96,9 +97,12 @@ export function PromptEditor({ prompt, onSave, onClose }: PromptEditorProps) {
               </div>
 
               <div>
-                <label htmlFor="promptContent" className="block text-sm font-medium text-gray-700 mb-1">
-                  Prompt Content <span className="text-red-500">*</span>
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label htmlFor="promptContent" className="block text-sm font-medium text-gray-700">
+                    Prompt Content <span className="text-red-500">*</span>
+                  </label>
+                  <VariableHelperTooltip agentType="all" />
+                </div>
                 <textarea
                   id="promptContent"
                   value={promptContent}
@@ -108,6 +112,7 @@ export function PromptEditor({ prompt, onSave, onClose }: PromptEditorProps) {
                            focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500
                            font-mono"
                   required
+                  placeholder="Write your prompt here... Use variables like {{first_name}} or {{name_of_lender}} for outbound campaigns."
                 />
               </div>
             </div>
