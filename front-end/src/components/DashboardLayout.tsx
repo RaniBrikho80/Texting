@@ -99,7 +99,18 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
         if (response.ok) {
           const organizations = await response.json();
-          setOrganizationsCount(Array.isArray(organizations) ? organizations.length : 1);
+          
+          // Filter for only ACTIVE organizations
+          const activeOrganizations = Array.isArray(organizations) 
+            ? organizations.filter(org => org.status === 'active')
+            : [];
+          
+          setOrganizationsCount(activeOrganizations.length);
+          
+          console.log('[DashboardLayout] Organizations count:', {
+            total: organizations.length,
+            active: activeOrganizations.length
+          });
         } else {
           console.warn('[DashboardLayout] Non-OK response when fetching organizations:', response.status);
           setOrganizationsCount(1); // Default to 1 on non-OK responses
